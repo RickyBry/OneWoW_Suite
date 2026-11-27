@@ -27,6 +27,27 @@ local IDLE_KINDS = { "session", "mounts", "pets", "toys", "tip" }
 -- Must match #IDLE_TIP_KEYS in OneWoW StatusCards.
 local IDLE_TIP_COUNT = 4
 
+-- Character actions (saved as GetModuleBucket("afkpanel").action). IDs are
+-- PlayerModel AnimationList IDs: 0 Stand, 67 EmoteWave, 69 EmoteDance,
+-- 96 SitGroundDown, 97 SitGround. A step with a duration hands off to the next
+-- step on a cancellable timer; a step without one holds. loop restarts at step 1.
+local ACTION_DEFAULT = "default"
+local ACTION_STEPS = {
+    default = {
+        { anim = 67, duration = 2.3 },
+        { anim = 0,  duration = 40 },
+        { anim = 69, duration = 300 },
+        { anim = 0 },
+    },
+    dance = { { anim = 69 } },
+    sit   = { { anim = 96, duration = 1 }, { anim = 97 } },
+    stand = { { anim = 0 } },
+    wave  = { { anim = 67, duration = 2.3 }, { anim = 0, duration = 40 }, loop = true },
+}
+local ACTION_ORDER = { "default", "dance", "sit", "stand", "wave" }
+
+local collapsedCards = {}
+
 -- Intentional cinematic palette; not tied to suite theme.
 local PALETTE = {
     BAR_DARK_BG     = { 0.05, 0.05, 0.05, 0.95 },
@@ -107,6 +128,22 @@ end
 local function ApplyModelCamera(model)
     model:SetCamDistanceScale(MODEL_CAM_DISTANCE)
     model:SetFacing(6)
+end
+
+local function GetAction()
+    local action = ns.ModuleRegistry:GetModuleBucket("afkpanel").action
+    if ACTION_STEPS[action] then
+        return action
+    end
+    return ACTION_DEFAULT
+end
+
+local function ActionLabel(action)
+    if action == "dance" then return L["AFKPANEL_ACTION_DANCE"] end
+    if action == "sit" then return L["AFKPANEL_ACTION_SIT"] end
+    if action == "stand" then return L["AFKPANEL_ACTION_STAND"] end
+    if action == "wave" then return L["AFKPANEL_ACTION_WAVE"] end
+    return DEFAULT
 end
 
 function AFKPanelModule:ApplyCardWidths()
@@ -298,18 +335,7 @@ function AFKPanelModule:SetAFK(status)
         OneWoW.UIParent:Hide()
         self:RefreshCards()
 
-        local model = self._model
-        model.curAnimation = "wave"
-        model.startTime    = GetTime()
-        model.duration     = 2.3
-        model.isIdle       = nil
-        model.idleDuration = 40
-        model:SetUnit("player")
-        ApplyModelCamera(model)
-        model:SetAnimation(67)
-        model:SetScript("OnUpdate", function(myself)
-            AFKPanelModule:Model_OnUpdate(myself)
-        end)
+        self:StartModel()
 
         if self._timer then
             self._timer:Cancel()
@@ -328,17 +354,11 @@ function AFKPanelModule:SetAFK(status)
 
         self:CameraSpin(false)
 
-        if self._model then
-            self._model:SetScript("OnUpdate", nil)
-        end
+        self:StopModel()
 
         if self._timer then
             self._timer:Cancel()
             self._timer = nil
-        end
-        if self._animTimer then
-            self._animTimer:Cancel()
-            self._animTimer = nil
         end
 
         OneWoW.StatusCards:SetYouTimer(self._youPanel, 0)
@@ -388,33 +408,155 @@ function AFKPanelModule:CheckAFK()
     end)
 end
 
-function AFKPanelModule:LoopAnimations()
-    local model = self._model
-    if not model then
-        return
-    end
-    if model.curAnimation == "wave" then
-        model:SetAnimation(69)
-        model.curAnimation = "dance"
-        model.startTime    = GetTime()
-        model.duration     = 300
-        model.isIdle       = false
-        model.idleDuration = 120
+function AFKPanelModule:StopModel()
+    if self._animTimer then
+        self._animTimer:Cancel()
+        self._animTimer = nil
     end
 end
 
-function AFKPanelModule:Model_OnUpdate(model)
-    if not model.isIdle then
-        local timePassed = GetTime() - model.startTime
-        if timePassed > model.duration then
-            model:SetAnimation(0)
-            model.isIdle = true
+function AFKPanelModule:PlayActionStep(steps, index)
+    local step = steps[index]
+    if not step then
+        if not steps.loop then
+            return
+        end
+        index = 1
+        step = steps[1]
+    end
+    self._model:SetAnimation(step.anim)
+    if step.duration then
+        self._animTimer = C_Timer.NewTimer(step.duration, function()
+            AFKPanelModule._animTimer = nil
+            AFKPanelModule:PlayActionStep(steps, index + 1)
+        end)
+    end
+end
 
-            self._animTimer = C_Timer.After(model.idleDuration, function()
-                AFKPanelModule:LoopAnimations()
-            end)
+-- (Re)starts the character from the first step of the saved action, or hides
+-- it when show_model is off. Called on AFK start, show_model flips, and action
+-- changes while AFK.
+function AFKPanelModule:StartModel()
+    self:StopModel()
+    if not ns.ModuleRegistry:GetToggleValue("afkpanel", "show_model") then
+        self._modelHolder:Hide()
+        return
+    end
+    self._modelHolder:Show()
+    local model = self._model
+    model:SetUnit("player")
+    ApplyModelCamera(model)
+    self:PlayActionStep(ACTION_STEPS[GetAction()], 1)
+end
+
+function AFKPanelModule:SetAction(action)
+    ns.ModuleRegistry:GetModuleBucket("afkpanel").action = action
+    if self.isAFK then
+        self:StartModel()
+    end
+end
+
+function AFKPanelModule:CreateCustomDetail(parent, yOffset, _, registerRefresh)
+    local cardsHost = CreateFrame("Frame", nil, parent)
+    cardsHost:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yOffset)
+    cardsHost:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, yOffset)
+
+    local stack = OneWoW_GUI:CreateCardStack(cardsHost, {
+        getCollapsed = function(key) return collapsedCards[key] end,
+        setCollapsed = function(key, collapsed) collapsedCards[key] = collapsed end,
+    })
+
+    local function applyHostHeight()
+        local h = math.max(1, cardsHost:GetHeight())
+        if parent.UpdateDetailHeight then
+            parent:SetHeight(h)
+            parent.UpdateDetailHeight()
+        else
+            parent:SetHeight(math.abs(yOffset) + h + 20)
+            if parent.updateThumb then
+                parent.updateThumb()
+            end
         end
     end
+    stack.OnRelayout = applyHostHeight
+
+    stack:AddCard("afkpanel:action", L["AFKPANEL_ACTION"], function(content, contentWidth)
+        local gap = 8
+        local w = tonumber(contentWidth) or 0
+        if w < 1 then
+            w = content:GetWidth() or 0
+        end
+
+        local actionDesc = OneWoW_GUI:CreateFS(content, 11)
+        actionDesc:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+        actionDesc:SetJustifyH("LEFT")
+        actionDesc:SetWordWrap(true)
+        actionDesc:SetSpacing(2)
+        if w >= 1 then
+            actionDesc:SetWidth(w)
+        else
+            actionDesc:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+        end
+        actionDesc:SetText(L["AFKPANEL_ACTION_DESC"])
+        actionDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+
+        local currentAction = GetAction()
+        local actionDropdown, actionDropdownText = OneWoW_GUI:CreateDropdown(content, {
+            width = 160,
+            height = 26,
+            text = ActionLabel(currentAction),
+        })
+        actionDropdown:SetPoint("TOPLEFT", actionDesc, "BOTTOMLEFT", 0, -gap)
+        actionDropdown._activeValue = currentAction
+
+        OneWoW_GUI:AttachFilterMenu(actionDropdown, {
+            searchable = false,
+            menuHeight = 140,
+            buildItems = function()
+                local items = {}
+                for _, action in ipairs(ACTION_ORDER) do
+                    items[#items + 1] = { value = action, text = ActionLabel(action) }
+                end
+                return items
+            end,
+            onSelect = function(value, text)
+                AFKPanelModule:SetAction(value)
+                actionDropdown._activeValue = value
+                actionDropdownText:SetText(text)
+            end,
+            getActiveValue = function()
+                return GetAction()
+            end,
+        })
+
+        -- Also called from OnToggle so flipping show_model updates the open panel.
+        AFKPanelModule._actionRefresh = function()
+            local usable = ns.ModuleRegistry:IsEnabled("afkpanel")
+                and ns.ModuleRegistry:GetToggleValue("afkpanel", "show_model")
+            if usable then
+                actionDropdown:Enable()
+                actionDropdownText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            else
+                actionDropdown:Disable()
+                actionDropdownText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            end
+        end
+        AFKPanelModule._actionRefresh()
+
+        local descH = actionDesc:GetStringHeight() or 14
+        return math.max(1, descH + gap + 26 + 4)
+    end)
+
+    stack:Finish()
+    applyHostHeight()
+
+    if registerRefresh then
+        registerRefresh(function()
+            AFKPanelModule._actionRefresh()
+        end)
+    end
+
+    return yOffset - cardsHost:GetHeight()
 end
 
 function AFKPanelModule:OnEnable()
@@ -499,6 +641,13 @@ function AFKPanelModule:OnToggle(toggleId, value)
     elseif toggleId == "show_dock_bg" then
         if self._bottomPanel then
             self:ApplyDockBackground()
+        end
+    elseif toggleId == "show_model" then
+        if self.isAFK then
+            self:StartModel()
+        end
+        if self._actionRefresh then
+            self._actionRefresh()
         end
     end
 end

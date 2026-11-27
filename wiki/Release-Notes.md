@@ -4,11 +4,17 @@
 
 ---
 
-*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+### QoL
+
+- **AFK Panel** has a new **Show character** toggle to hide your character, and a **Character action** choice in its settings: Default (wave, then dance), Dance, Sit, Stand, or Wave. Changes apply right away, even while you are AFK.
 
 ---
 
-- **Last Updated**: Nov 13, 2026
+*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, Trackers, Shopping List, Bags, or DevTool.*
+
+---
+
+- **Last Updated**: Nov 27, 2026
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

@@ -18,6 +18,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles     = {
         { id = "camera_spin",  label = "AFKPANEL_CAMERA_SPIN", default = true },
         { id = "show_dock_bg", label = "AFKPANEL_SHOW_DOCK", description = "AFKPANEL_SHOW_DOCK_DESC", default = true },
+        { id = "show_model",   label = "AFKPANEL_SHOW_MODEL", description = "AFKPANEL_SHOW_MODEL_DESC", default = true },
     },
     preview        = true,
     defaultEnabled = true,
@@ -31,6 +32,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     _infoPanel   = nil,
     _timer       = nil,
     _animTimer   = nil,
+    _actionRefresh = nil,
     _startTime   = nil,
     _idleKind    = nil,
     _idleTipIndex = nil,
