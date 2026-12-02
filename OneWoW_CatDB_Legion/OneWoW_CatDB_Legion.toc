@@ -1,5 +1,5 @@
 ## Interface: 120105, 120107
-## Version: R6.2611.2405
+## Version: R6.2612.0118
 ## Title: OneWoW - Data: |cFFFFFFFFLegion|r
 ## Notes: OneWoW Catalog data for Legion.
 ## Author: OneWoW Dev Team

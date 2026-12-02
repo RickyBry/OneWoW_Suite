@@ -1,5 +1,5 @@
 ## Interface: 120105, 120107
-## Version: R6.2611.2405
+## Version: R6.2612.0118
 ## Title: |cFF00FF00OneWoW|r
 ## Notes: OneWoW - Central Hub for all OneWoW addons
 ## Author: OneWoW Dev Team
