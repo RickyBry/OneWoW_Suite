@@ -4,11 +4,17 @@
 
 ---
 
-*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+### DevTool
+- No more game version warnings in chat at login after a small game patch, and the texture, atlas, and sound lists load again.
+- The sound list is updated for the current game patch.
 
 ---
 
-- **Last Updated**: Nov 27, 2026
+*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, or Bags.*
+
+---
+
+- **Last Updated**: Dec 06, 2026
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

@@ -1,5 +1,9 @@
 # OneWoW Suite Changelog
 ---
-*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+# DevTool
+- No more game version warnings in chat at login after a small game patch, and the texture, atlas, and sound lists load again.
+- The sound list is updated for the current game patch.
 ---
-- **Last Updated**: Nov 27, 2026
+*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, or Bags.*
+---
+- **Last Updated**: Dec 06, 2026

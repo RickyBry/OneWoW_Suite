@@ -39,13 +39,13 @@ function ns.DevTool_WipeSoundAssetData()
 	collectgarbage("collect")
 end
 
--- Match if major.minor.patch (first three dotted segments) agree; build/hotfix
--- suffix may differ. Falls back to full string equality if a side lacks three segments.
+-- Match if major.minor (first two dotted segments) agree; patch and build may
+-- differ. Falls back to full string equality if a side lacks two segments.
 local function devToolDataVersionMatches(gameVersion, expectedVersion)
-	local a1, a2, a3 = gameVersion:match("^([^.]+)%.([^.]+)%.([^.]+)")
-	local b1, b2, b3 = expectedVersion:match("^([^.]+)%.([^.]+)%.([^.]+)")
+	local a1, a2 = gameVersion:match("^([^.]+)%.([^.]+)")
+	local b1, b2 = expectedVersion:match("^([^.]+)%.([^.]+)")
 	if a1 and b1 then
-		return a1 == b1 and a2 == b2 and a3 == b3
+		return a1 == b1 and a2 == b2
 	end
 	return gameVersion == expectedVersion
 end
