@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Exibe o nome da montaria na sua janela de chat quando você seleciona um jogador montado.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Igualar montaria",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Adiciona uma opção de clique direito nos jogadores para invocar uma montaria do mesmo tipo que eles estão usando.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Segurar SHIFT para ver todos os detalhes",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "As dicas de montaria mostram apenas o nome da montaria até você segurar SHIFT. Então mostram o nível escolhido em Modo de exibição.",
     ["PLAYMOUNTS_COLLECTED"] = "(Coletada)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Não coletada)",
     ["PLAYMOUNTS_USING"] = "%s está usando %s",

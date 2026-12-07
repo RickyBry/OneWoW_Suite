@@ -9,6 +9,8 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Prints the mount name to your chat window when you select a player who is mounted.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Match Mount",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Adds a right-click option on players to summon a mount of the same type they are riding.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Hold Shift for Full Details",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "Mount tooltips show only the mount name until you hold Shift, then show the level chosen in Display Mode.",
     ["PLAYMOUNTS_COLLECTED"] = "(Collected)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Not Collected)",
     ["PLAYMOUNTS_USING"] = "%s is using %s",

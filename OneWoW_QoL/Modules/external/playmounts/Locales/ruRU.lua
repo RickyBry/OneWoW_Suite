@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Выводит название средства передвижения в окно чата, когда вы выбираете игрока верхом.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Подобрать средство",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Добавляет игрокам опцию правого щелчка для призыва средства передвижения того же типа, что и у них.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Удерживать SHIFT для полных сведений",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "Подсказки показывают только название средства передвижения, пока вы не удерживаете SHIFT. Тогда показывается уровень из настройки Режим экрана.",
     ["PLAYMOUNTS_COLLECTED"] = "(Получено)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Не получено)",
     ["PLAYMOUNTS_USING"] = "%s использует %s",

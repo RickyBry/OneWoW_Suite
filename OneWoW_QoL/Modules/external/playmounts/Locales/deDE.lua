@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Gibt den Reittiernamen in deinem Chatfenster aus, wenn du einen aufgesessenen Spieler auswählst.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Reittier abgleichen",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Fügt bei Spielern eine Rechtsklick-Option hinzu, um ein Reittier desselben Typs zu rufen, das sie gerade reiten.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Umschalttaste für alle Details",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "Reittier-Tooltips zeigen nur den Namen des Reittiers, bis Ihr die Umschalttaste gedrückt haltet. Dann wird die im Anzeigemodus gewählte Stufe angezeigt.",
     ["PLAYMOUNTS_COLLECTED"] = "(Gesammelt)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Nicht gesammelt)",
     ["PLAYMOUNTS_USING"] = "%s verwendet %s",

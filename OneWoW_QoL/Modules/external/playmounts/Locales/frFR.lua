@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Affiche le nom de la monture dans votre fenêtre de chat lorsque vous sélectionnez un joueur monté.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Monture assortie",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Ajoute une option de clic droit sur les joueurs pour invoquer une monture du même type que celle qu'ils chevauchent.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Maintenir MAJ pour tous les détails",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "Les infobulles de monture n'affichent que le nom de la monture jusqu'à ce que vous mainteniez la touche MAJ, puis affichent le niveau choisi dans Mode d'affichage.",
     ["PLAYMOUNTS_COLLECTED"] = "(Collectée)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Non collectée)",
     ["PLAYMOUNTS_USING"] = "%s utilise %s",

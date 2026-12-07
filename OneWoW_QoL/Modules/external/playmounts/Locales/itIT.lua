@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Stampa il nome della cavalcatura nella tua finestra di chat quando selezioni un giocatore in sella.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Abbina cavalcatura",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Aggiunge un'opzione col clic destro sui giocatori per evocare una cavalcatura dello stesso tipo che stanno usando.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Tieni premuto MAIUSC per tutti i dettagli",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "Le descrizioni della cavalcatura mostrano solo il nome finché non tieni premuto MAIUSC, poi mostrano il livello scelto in Visualizzazione.",
     ["PLAYMOUNTS_COLLECTED"] = "(Ottenuta)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(Non ottenuta)",
     ["PLAYMOUNTS_USING"] = "%s sta usando %s",

@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "Muestra el nombre de la montura en tu ventana de chat cuando seleccionas a un jugador montado.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "Igualar montura",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "Añade una opción de clic derecho sobre los jugadores para invocar una montura del mismo tipo que la que están usando.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "Mantener Mayús para ver todos los detalles",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "La información de montura solo muestra el nombre de la montura hasta que mantienes pulsada la tecla Mayús. Entonces muestra el nivel elegido en Modo de visualización.",
     ["PLAYMOUNTS_COLLECTED"] = "(Conseguida)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(No conseguida)",
     ["PLAYMOUNTS_USING"] = "%s está usando %s",

@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "當你選取一名已騎乘的玩家時，在聊天視窗中顯示坐騎名稱。",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "比對坐騎",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "在玩家身上新增一個右鍵選項，以召喚與其所騎相同類型的坐騎。",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "按住SHIFT顯示完整詳情",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "坐騎提示只顯示坐騎名稱，按住SHIFT鍵時顯示在顯示模式中選擇的詳細程度。",
     ["PLAYMOUNTS_COLLECTED"] = "（已收集）",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "（未收集）",
     ["PLAYMOUNTS_USING"] = "%s 正在使用 %s",

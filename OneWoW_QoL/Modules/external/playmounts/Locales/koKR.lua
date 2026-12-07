@@ -10,6 +10,8 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["PLAYMOUNTS_TOGGLE_CHAT_DESC"] = "탈것에 탄 플레이어를 선택하면 대화창에 탈것 이름을 표시합니다.",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT"] = "탈것 맞추기",
     ["PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC"] = "플레이어에 오른쪽 클릭 옵션을 추가하여 그들이 타고 있는 것과 같은 종류의 탈것을 소환합니다.",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS"] = "SHIFT 키를 눌러 전체 정보 보기",
+    ["PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC"] = "탈것 툴팁에는 탈것 이름만 표시되며, SHIFT 키를 누르고 있으면 화면 모드에서 선택한 정보가 표시됩니다.",
     ["PLAYMOUNTS_COLLECTED"] = "(수집함)",
     ["PLAYMOUNTS_NOT_COLLECTED"] = "(수집 안 함)",
     ["PLAYMOUNTS_USING"] = "%s님이 %s 사용 중",

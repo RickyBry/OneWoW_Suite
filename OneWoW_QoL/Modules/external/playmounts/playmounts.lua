@@ -47,6 +47,15 @@ local function SetDisplayMode(mode)
     ns.ModuleRegistry:GetModuleBucket("playmounts").displayMode = mode
 end
 
+-- With "Hold Shift for Full Details" on, tooltips stay at name + collected
+-- until Shift is held; chat output always uses the Display Mode level.
+local function GetTooltipDisplayMode()
+    if GetToggle("shiftDetails") and not IsShiftKeyDown() then
+        return "name"
+    end
+    return GetDisplayMode()
+end
+
 function PlayMountsModule:GetMountTypeName(mountTypeID)
     return MOUNT_TYPES[mountTypeID] or "Unknown"
 end
@@ -114,7 +123,7 @@ local function PlayerMountsTooltipProvider(_, context)
     local mountInfo = PlayMountsModule:DetectMountOnUnit(context.unit)
     if not mountInfo then return nil end
 
-    local displayMode = GetDisplayMode()
+    local displayMode = GetTooltipDisplayMode()
     local lines = {}
 
     if mountInfo.isMovementForm then
@@ -157,6 +166,27 @@ local function PlayerMountsTooltipProvider(_, context)
 
     if #lines == 0 then return nil end
     return lines
+end
+
+-- Re-run the tooltip data pipeline when Shift changes over a player tooltip so
+-- the provider rebuilds its lines at the new detail level.
+-- RefreshDataNextUpdate() defers the rebuild to the tooltip's own OnUpdate
+-- (Blizzard's path, same as the item tracker tooltip); a direct RefreshData()
+-- from addon code can error on secret unit values. Skipped in combat and while
+-- auras are secret, when the provider adds no mount line anyway.
+function PlayMountsModule:OnModifierStateChanged(key)
+    if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+    if not GetToggle("shiftDetails") then return end
+    if OneWoW.Restriction.IsInCombat() or OneWoW.Restriction.ShouldAurasBeSecret() then return end
+    if not OneWoW.TooltipEngine:IsFeatureEnabled("playermounts") then return end
+    if not GameTooltip:IsShown() then return end
+
+    local data = GameTooltip:GetPrimaryTooltipData()
+    if not data or OneWoW.Restriction.IsSecret(data.type) or data.type ~= Enum.TooltipDataType.Unit then return end
+    local guid = data.guid
+    if not guid or OneWoW.Restriction.IsSecret(guid) or not strfind(guid, "^Player%-") then return end
+
+    GameTooltip:RefreshDataNextUpdate()
 end
 
 function PlayMountsModule:OnTargetChanged()
@@ -372,13 +402,16 @@ end
 function PlayMountsModule:OnEnable()
     if not self._frame then
         self._frame = CreateFrame("Frame", "OneWoW_QoL_PlayerMounts")
-        self._frame:SetScript("OnEvent", function(_, event)
+        self._frame:SetScript("OnEvent", function(_, event, ...)
             if event == "PLAYER_TARGET_CHANGED" then
                 self:OnTargetChanged()
+            elseif event == "MODIFIER_STATE_CHANGED" then
+                self:OnModifierStateChanged(...)
             end
         end)
     end
     self._frame:RegisterEvent("PLAYER_TARGET_CHANGED")
+    self._frame:RegisterEvent("MODIFIER_STATE_CHANGED")
 end
 
 function PlayMountsModule:OnDisable()
