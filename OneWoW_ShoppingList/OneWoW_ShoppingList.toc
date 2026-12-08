@@ -42,6 +42,7 @@ Locales\itIT.lua
 # Core (continued)
 Core\Database.lua
 Core\API.lua
+Search.lua
 
 # Modules
 Modules\ShoppingList.lua

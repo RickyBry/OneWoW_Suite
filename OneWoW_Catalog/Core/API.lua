@@ -34,7 +34,9 @@ end
 ---@param itemName string|nil
 ---@param retryCount number|nil
 function OneWoW_Catalog_API.OpenItemSearch(itemID, itemName, retryCount)
-    if ns.UI and ns.UI.OpenItemSearch then
+    OneWoW.UI:Show("catalog")
+    OneWoW.UI:SelectSubTab("catalog", "itemsearch")
+    if ns.UI.OpenItemSearch then
         ns.UI.OpenItemSearch(itemID, itemName, retryCount)
     end
 end

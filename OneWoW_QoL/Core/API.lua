@@ -50,6 +50,23 @@ function OneWoW_QoL_API.GetModuleToggle(moduleId, toggleId, defaultValue)
     return ns.ModuleRegistry:GetToggleValue(moduleId, toggleId)
 end
 
+--- Enable or disable a QoL module. Runs OnEnable / OnDisable.
+---@param moduleId string
+---@param enabled boolean
+function OneWoW_QoL_API.SetModuleEnabled(moduleId, enabled)
+    if not ns.ModuleRegistry then return end
+    ns.ModuleRegistry:SetEnabled(moduleId, enabled and true or false)
+end
+
+--- Set a module toggle. Runs OnToggle.
+---@param moduleId string
+---@param toggleId string
+---@param value boolean
+function OneWoW_QoL_API.SetModuleToggle(moduleId, toggleId, value)
+    if not ns.ModuleRegistry then return end
+    ns.ModuleRegistry:SetToggleValue(moduleId, toggleId, value and true or false)
+end
+
 local function DeepCopy(src)
     if type(src) ~= "table" then return src end
     local dst = {}
@@ -119,4 +136,17 @@ end
 ---@param featureId string
 function OneWoW_QoL_API.SelectTooltipFeature(featureId)
     ns.UI.SelectTooltipFeature(featureId)
+end
+
+--- Open QoL → Features on one module, and one of its toggles when given.
+---@param moduleId string
+---@param toggleId string|nil
+function OneWoW_QoL_API.SelectFeature(moduleId, toggleId)
+    ns.UI.SelectFeature(moduleId, toggleId)
+end
+
+--- Open QoL → Toggles on one CVar row and show its detail.
+---@param cvar string
+function OneWoW_QoL_API.SelectCVar(cvar)
+    ns.UI.SelectCVar(cvar)
 end

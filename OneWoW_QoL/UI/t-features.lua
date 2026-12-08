@@ -27,6 +27,7 @@ local modDetailsContent = nil
 
 -- Session-only collapse memory for Features toggle cards (cleared on /reload).
 local collapsedToggleCards = {}
+local revealToggleId
 
 local function QoLUiFavorites()
     local db = ns.db.global
@@ -215,6 +216,9 @@ local function ShowModuleDetail(split, module)
         detailScrollChild:SetWidth(fw)
     end
     OneWoW_GUI:ClearFrame(detailScrollChild)
+    split._toggleMarkers = {}
+    local wantToggle = revealToggleId
+    revealToggleId = nil
     -- Module-owned markers left on the shared scroll child (ClearFrame only
     -- unparents children; it does not wipe custom keys).
     detailScrollChild._qibContainer = nil
@@ -414,9 +418,22 @@ local function ShowModuleDetail(split, module)
 
             for _, cardDef in ipairs(cards) do
                 local toggles = cardDef.toggles
+                if wantToggle then
+                    for _, t in ipairs(toggles) do
+                        if t.id == wantToggle then
+                            collapsedToggleCards[cardDef.key] = false
+                        end
+                    end
+                end
                 stack:AddCard(cardDef.key, cardDef.title, function(content, contentWidth)
                     local rowY = 0
                     for _, toggle in ipairs(toggles) do
+                        if wantToggle and toggle.id == wantToggle then
+                            local mark = CreateFrame("Frame", nil, content)
+                            mark:SetSize(1, 1)
+                            mark:SetPoint("TOPLEFT", content, "TOPLEFT", 12, rowY)
+                            split._toggleMarkers[toggle.id] = mark
+                        end
                         local capturedToggle = toggle
                         local capturedModule = module
                         local currentVal = ns.ModuleRegistry:GetToggleValue(module.id, toggle.id)
@@ -660,8 +677,28 @@ function ns.UI.CreateFeaturesTab(parent)
     end)
 end
 
-function ns.UI.SelectFeature(moduleId)
+local function ScrollIntoView(scroll, target)
+    if not scroll or not target then
+        return
+    end
+    local scrollTop = scroll:GetTop()
+    local targetTop = target:GetTop()
+    if not scrollTop or not targetTop then
+        return
+    end
+    local y = scroll:GetVerticalScroll() + (scrollTop - targetTop) - 8
+    local maxScroll = scroll:GetVerticalScrollRange()
+    if y < 0 then
+        y = 0
+    elseif maxScroll and y > maxScroll then
+        y = maxScroll
+    end
+    scroll:SetVerticalScroll(y)
+end
+
+function ns.UI.SelectFeature(moduleId, toggleId)
     if not moduleId then return end
+    revealToggleId = toggleId
 
     OneWoW.UI:Show("qol")
     -- Show("qol") only switches to the QoL module — it lands on whatever
@@ -674,6 +711,7 @@ function ns.UI.SelectFeature(moduleId)
     -- timer, so a fixed delay can race on the first open. Poll briefly until
     -- the row is available, then highlight it.
     local detailShown = false
+    local scrolledDetail = false
     local attempts = 0
     local function trySelect()
         attempts = attempts + 1
@@ -693,10 +731,25 @@ function ns.UI.SelectFeature(moduleId)
             detailShown = true
         end
 
-        if split.featureRows and split.featureRows[moduleId] then
+        if toggleId and not scrolledDetail and split._toggleMarkers and split._toggleMarkers[toggleId] then
+            local mark = split._toggleMarkers[toggleId]
+            if mark:GetTop() then
+                ScrollIntoView(split.detailScrollFrame, mark)
+                scrolledDetail = true
+            end
+        end
+
+        local rowReady = split.featureRows and split.featureRows[moduleId]
+        if rowReady then
             selectedRow = split.featureRows[moduleId]
             selectedRow:SetActive(true)
-        elseif attempts < 20 then
+            if selectedRow:GetTop() then
+                ScrollIntoView(split.listScrollFrame, selectedRow)
+            else
+                rowReady = false
+            end
+        end
+        if attempts < 20 and (not rowReady or (toggleId and not scrolledDetail)) then
             C_Timer.After(0.05, trySelect)
         end
     end

@@ -197,6 +197,12 @@ UI\Framework.lua
 Search\SearchRegistry.lua
 Search\CoreEntries.lua
 Search\SearchFrame.lua
+Search\Providers\Mounts.lua
+Search\Providers\Catalog.lua
+Search\Providers\Journals.lua
+Search\Providers\Housing.lua
+Search\Providers\Inventory.lua
+Search\Providers\Answers.lua
 
 # Hub UI
 UI\navigation.lua

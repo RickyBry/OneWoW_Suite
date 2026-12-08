@@ -1,4 +1,9 @@
 <Bindings>
+    <Binding name="ONEWOW_SEARCH" category="BINDING_HEADER_ONEWOW">
+        if OneWoW and OneWoW.Search and OneWoW.Search.Open then
+            OneWoW.Search:Open()
+        end
+    </Binding>
     <Binding name="ONEWOW_TOGGLE" category="BINDING_HEADER_ONEWOW">
         if OneWoW and OneWoW.UI and OneWoW.UI.Toggle then
             OneWoW.UI:Toggle()

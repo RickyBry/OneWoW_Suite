@@ -51,6 +51,7 @@ Data\ShortNames.lua
 
 Core\CharacterCleanup.lua
 Core\API.lua
+Search.lua
 
 # Main Addon File
 OneWoW_AltTracker.lua

@@ -326,6 +326,8 @@ local function SetToggleCVar(cvar, value)
     end
 end
 
+OneWoW.SearchRegistry:SetCVarWriter(SetToggleCVar)
+
 local function GetRowDisplay(entry)
     local val = C_CVar.GetCVar(entry.cvar)
     if val == nil then return "N/A", nil end
@@ -491,6 +493,7 @@ local function BuildTogglesList(split, filterText)
     local child = split.listScrollChild
     OneWoW_GUI:ClearFrame(child)
     selectedRow = nil
+    split.toggleRows = {}
 
     local filter    = (filterText and #filterText > 0) and filterText:lower() or nil
     local shownCount = 0
@@ -536,6 +539,9 @@ local function BuildTogglesList(split, filterText)
         local row = OneWoW_GUI:CreateListRowBasic(child, rowOptions)
         row:SetPoint("TOPLEFT",  child, "TOPLEFT",  4, yOfs)
         row:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, yOfs)
+        if capturedEntry.cvar then
+            split.toggleRows[capturedEntry.cvar] = row
+        end
         shownCount = shownCount + 1
         return yOfs - rowH - 3
     end
@@ -603,12 +609,67 @@ local function BuildTogglesList(split, filterText)
     end
 end
 
+local function ScrollIntoView(scroll, target)
+    if not scroll or not target then
+        return
+    end
+    local scrollTop = scroll:GetTop()
+    local targetTop = target:GetTop()
+    if not scrollTop or not targetTop then
+        return
+    end
+    local y = scroll:GetVerticalScroll() + (scrollTop - targetTop) - 8
+    local maxScroll = scroll:GetVerticalScrollRange()
+    if y < 0 then
+        y = 0
+    elseif maxScroll and y > maxScroll then
+        y = maxScroll
+    end
+    scroll:SetVerticalScroll(y)
+end
+
+function ns.UI.SelectCVar(cvar)
+    if not cvar then
+        return
+    end
+    OneWoW.UI:Show("qol")
+    OneWoW.UI:SelectSubTab("qol", "toggles")
+    local attempts = 0
+    local function try()
+        attempts = attempts + 1
+        local split = ns.UI._togglesSplit
+        if not split then
+            if attempts < 20 then
+                C_Timer.After(0.05, try)
+            end
+            return
+        end
+        if split.searchBox and split.searchBox:GetSearchText() ~= "" then
+            split.searchBox:SetText("")
+        end
+        if not split.toggleRows or not split.toggleRows[cvar] then
+            BuildTogglesList(split, "")
+        end
+        local row = split.toggleRows and split.toggleRows[cvar]
+        if row then
+            row:Click()
+            ScrollIntoView(split.listScrollFrame, row)
+            return
+        end
+        if attempts < 20 then
+            C_Timer.After(0.05, try)
+        end
+    end
+    C_Timer.After(0.05, try)
+end
+
 function ns.UI.CreateTogglesTab(parent)
     local split = OneWoW_GUI:CreateSplitPanel(parent, {
         showSearch = true,
         searchPlaceholder = L["SEARCH_HINT"],
         hideTitles = true,
     })
+    ns.UI._togglesSplit = split
 
     if split.searchBox then
         split.searchBox:SetScript("OnTextChanged", function(self)

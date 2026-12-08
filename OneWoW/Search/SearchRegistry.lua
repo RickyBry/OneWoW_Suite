@@ -34,6 +34,7 @@ local reg = ns.SearchRegistry
 
 local entries = {}
 local byId = {}
+local providers = {}
 
 local PATH_SEP = " > "
 
@@ -387,7 +388,13 @@ function reg:RegisterFeature(tabName, featureData)
                 return ResolveText(featureData.title, "OneWoW_QoL")
             end,
         },
-        nav = { module = "qol", subtab = tabName },
+        nav = {
+            module = "qol",
+            subtab = tabName,
+            open = (tabName == "tooltips") and function()
+                OneWoW_QoL_API.SelectTooltipFeature(featureData.id)
+            end or nil,
+        },
     })
 end
 
@@ -411,7 +418,23 @@ local function MakeQoLToggleEntry(def, toggle, qolL, scope)
             function() return ResolveText(def.title, scope) end,
             function() return ResolveText(toggle.label, scope) end,
         },
-        nav = { module = "qol", subtab = "features" },
+        nav = {
+            module = "qol",
+            subtab = "features",
+            open = function()
+                OneWoW_QoL_API.SelectFeature(def.id, toggle.id)
+            end,
+        },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_QoL_API.GetModuleToggle(def.id, toggle.id)
+            end,
+            set = function(on)
+                OneWoW_QoL_API.SetModuleToggle(def.id, toggle.id, on)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
     }
 end
 
@@ -438,7 +461,23 @@ function reg:RegisterQoLModule(def)
             function() return qolL()["TAB_FEATURES"] end,
             function() return ResolveText(def.title, scope) end,
         },
-        nav = { module = "qol", subtab = "features" },
+        nav = {
+            module = "qol",
+            subtab = "features",
+            open = function()
+                OneWoW_QoL_API.SelectFeature(def.id)
+            end,
+        },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_QoL_API.IsModuleEnabled(def.id)
+            end,
+            set = function(on)
+                OneWoW_QoL_API.SetModuleEnabled(def.id, on)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
     })
     local toggles = def.toggles
     if type(toggles) ~= "table" then
@@ -513,8 +552,94 @@ function reg:RegisterCVarRow(row)
                 return ResolveText(row.name, "OneWoW_QoL")
             end,
         },
-        nav = { module = "qol", subtab = "toggles" },
+        nav = {
+            module = "qol",
+            subtab = "toggles",
+            open = function()
+                OneWoW_QoL_API.SelectCVar(row.cvar)
+            end,
+        },
+        hintKey = row.widget == "checkbox" and "SEARCH_HINT_CHECK" or "SEARCH_HINT_OPEN",
     })
+    if row.widget == "checkbox" then
+        local cvar = row.cvar
+        local entry = byId["cvar:" .. cvar]
+        entry.control = {
+            kind = "check",
+            get = function()
+                return C_CVar.GetCVarBool(cvar) == true
+            end,
+            set = function(on)
+                local value = on and "1" or "0"
+                if reg.cvarWriter then
+                    reg.cvarWriter(cvar, value)
+                else
+                    C_CVar.SetCVar(cvar, value)
+                end
+            end,
+        }
+    end
+end
+
+--- QoL owns the cvar side effects (linked cvars, combat-text refresh).
+---@param fn fun(cvar: string, value: string)
+function reg:SetCVarWriter(fn)
+    reg.cvarWriter = fn
+end
+
+--- True when every token is a substring of text. Used by name providers.
+---@param text string|nil
+---@param tokens string[]
+---@return boolean
+function reg:TextMatches(text, tokens)
+    if type(text) ~= "string" or text == "" or #tokens == 0 then
+        return false
+    end
+    local hay = strlower(text)
+    for i = 1, #tokens do
+        if not strfind(hay, tokens[i], 1, true) then
+            return false
+        end
+    end
+    return true
+end
+
+--- A catalog that stays out of the section scan until a trigger word is typed.
+---@param provider table
+function reg:RegisterProvider(provider)
+    if type(provider) ~= "table" or type(provider.id) ~= "string" then
+        return
+    end
+    if type(provider.rows) ~= "function" then
+        return
+    end
+    if not provider.always and type(provider.words) ~= "table" then
+        return
+    end
+    for i = 1, #providers do
+        if providers[i].id == provider.id then
+            providers[i] = provider
+            return
+        end
+    end
+    tinsert(providers, provider)
+end
+
+local function ProviderWanted(provider, content)
+    if provider.always then
+        return #content > 0
+    end
+    local words = provider.words
+    for t = 1, #content do
+        local tok = content[t]
+        for w = 1, #words do
+            local word = words[w]
+            if tok == word or (#tok >= 4 and strfind(word, tok, 1, true) == 1) then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 ---@param query string
@@ -612,6 +737,18 @@ function reg:Query(query, limit)
                 desc = entry._desc,
                 title = entry._title,
             })
+        end
+    end
+
+    for p = 1, #providers do
+        local provider = providers[p]
+        if ProviderWanted(provider, content) then
+            local extra = provider.rows(query, content)
+            if type(extra) == "table" then
+                for e = 1, #extra do
+                    tinsert(hits, extra[e])
+                end
+            end
         end
     end
 

@@ -62,6 +62,7 @@ Core\WayPinsCompanion.lua
 Core\PlayersData.lua
 Core\NPCsData.lua
 Core\CollectiblesData.lua
+Search.lua
 Core\CollectiblesMerchant.lua
 
 # Main
@@ -91,6 +92,3 @@ UI\ui-waypin-pack-dialogs.lua
 UI\ui-waypin-pack-detail.lua
 UI\ui-waypin-find.lua
 UI\ui-category-manager.lua
-
-# Hub search leftovers (WayPins settings, zone window, pinned scale)
-Search.lua

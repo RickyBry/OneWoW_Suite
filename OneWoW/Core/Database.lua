@@ -52,6 +52,8 @@ local DEFAULTS = {
         schemaVersion = 0,
         entries = {}, -- [id] = { id, kind, name, formerNames, body, created }
     },
+    -- Floating search bar: { point, relativePoint, x, y }. Empty until the first drag.
+    searchBar = {},
     portalHub = {
         escEnabled = true,
         randomHearthstone = true,
