@@ -72,7 +72,7 @@ local function FormatCount(n, oneKey, manyKey)
 end
 
 -- Compact inbox expiry. Color threshold mirrors Blizzard InboxFrame_Update
--- (.wow_docs/mail/MailFrame.lua ~254-257): >= 1 day green, else red.
+-- (.wow_docs_retail/mail/MailFrame.lua ~254-257): >= 1 day green, else red.
 ---@param daysLeft number|nil fractional days from GetInboxHeaderInfo
 ---@return string text
 ---@return boolean urgent true when under one day

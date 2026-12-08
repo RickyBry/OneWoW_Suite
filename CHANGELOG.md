@@ -1,5 +1,8 @@
 # OneWoW Suite Changelog
 ---
+## WoW Forever
+- OneWoW can now load on WoW Forever. Retail collection packs stay on Retail. Forever has its own collection addon, and it starts empty.
+---
 # DevTool
 - No more game version warnings in chat at login after a small game patch, and the texture, atlas, and sound lists load again.
 - The texture atlas and sound lists are updated for the current game patch.

@@ -3,7 +3,7 @@
 Inventory of every chat slash command registered by OneWoW load units.
 Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 `OneWoW_GUI.DB:RegisterSlashCommand(...)` calls (excluding `Libs/` and
-`.wow_docs/`).
+`.wow_docs_retail/`).
 
 **Last audited:** 2026-09-19
 

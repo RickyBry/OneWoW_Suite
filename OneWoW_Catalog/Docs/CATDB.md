@@ -30,4 +30,4 @@ python bin/catalog/emit_base.py
 python bin/catalog/emit_extra.py
 ```
 
-`Data/` is client/Wago. `DataExtra/` is 2-DataSet + Offline drop (new ids; hole-fill existing Data rows). Intermediates: `.warehouse/Generated/CatDB/`. Stats: [`.warehouse/CatalogDataStats.md`](../../../.warehouse/CatalogDataStats.md) in OneWoW_Workspace ([pointer](CatalogDataStats.md)). Contribute lands in `2-DataSet/1wContribute`, then extra emit.
+`Data/` is client/Wago. `DataExtra/` is 2-DataSet + Offline drop (new ids; hole-fill existing Data rows). Intermediates: `.warehouse_retail/Generated/CatDB/`. Stats: [`.warehouse_retail/CatalogDataStats.md`](../../../.warehouse_retail/CatalogDataStats.md) in OneWoW_Workspace ([pointer](CatalogDataStats.md)). Contribute lands in `2-DataSet/1wContribute`, then extra emit.

@@ -1,4 +1,6 @@
 ## Interface: 120105, 120107
+## AllowLoadGameType: standard
+## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Bags|r
 ## Notes: Unified bag interface for World of Warcraft. Part of the OneWoW Suite.
@@ -18,6 +20,7 @@
 ## X-BugGrabber-Display: OneWow
 
 # Locales
+Flavor/Retail/Load.lua
 Locales\LocaleManager.lua
 Locales\enUS.lua
 Locales\koKR.lua

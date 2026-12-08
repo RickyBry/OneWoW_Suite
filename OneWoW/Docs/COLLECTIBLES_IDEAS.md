@@ -276,7 +276,7 @@ Trackers doc).
 
 Blizzard “Contains one of the following items:” tooltips (`PUNCH_LIST_ITEM_CACHE_TOOLTIP`)
 list content as **name-only** lines — no itemIDs, no NestedBlock. There is no
-FrameXML / C_* API to enumerate punch-list contents (validated against `.wow_docs`
+FrameXML / C_* API to enumerate punch-list contents (validated against `.wow_docs_retail`
 and wow-ui-source). Some chests have no punch-list at all but share the same
 known loot pool.
 

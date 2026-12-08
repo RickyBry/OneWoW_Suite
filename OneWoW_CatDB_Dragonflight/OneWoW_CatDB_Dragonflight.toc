@@ -1,4 +1,6 @@
 ## Interface: 120105, 120107
+## AllowLoadGameType: standard
+## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: OneWoW - Data: |cFFFFFFFFDragonflight|r
 ## Notes: OneWoW Catalog data for Dragonflight.

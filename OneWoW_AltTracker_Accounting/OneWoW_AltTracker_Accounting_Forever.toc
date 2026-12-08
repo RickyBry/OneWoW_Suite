@@ -1,0 +1,50 @@
+## Interface: 16001
+## AllowLoadGameType: forever
+## ExcludeLoadGameType: standard, classic
+## Version: R6.2612.0118
+## Title: OneWoW - Data: |cFFFFFFFFAccounting|r
+## Notes: OneWoW Data Addon that: tracks all gold income and expenses for all your characters.
+## Author: OneWoW Dev Team
+
+## RequiredDeps: OneWoW
+## LoadOnDemand: 1
+## Category: OneWoW
+## Group: OneWoW_AltTracker
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
+
+## SavedVariables: OneWoW_AltTracker_Accounting_DB
+
+## X-Website: https://onewow.net/
+## X-Category: |cFFFFD100OneWoW|r
+## X-BugGrabber-Display: OneWow
+
+# Localization
+Flavor/Forever/Load.lua
+Locales\enUS.lua
+
+# Core
+Core\Database.lua
+Core\API.lua
+Core\Core.lua
+
+# Data Collection Modules
+Modules\Transactions.lua
+Modules\Analytics.lua
+Modules\AuctionTracker.lua
+Modules\TransmogTracker.lua
+Modules\MiscTracker.lua
+Modules\VendorTracker.lua
+Modules\TradeTracker.lua
+Modules\BankTracker.lua
+Modules\MailSendTracker.lua
+Modules\NpcOrderTracker.lua
+Modules\TrainerTracker.lua
+Modules\InteractionTracker.lua
+Modules\GoldWatcher.lua
+Modules\Compaction.lua
+
+# Data Manager (orchestrates all modules)
+Modules\DataManager.lua
+
+# Main Addon File
+OneWoW_AltTracker_Accounting.lua

@@ -1,4 +1,6 @@
 ## Interface: 120105, 120107
+## AllowLoadGameType: standard
+## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: OneWoW - Data: |cFFFFFFFFEndgame|r
 ## Notes: OneWoW Data Addon that: tracks Mythic+, Raids, Great Vault, PVP, and endgame progression for all your characters.
@@ -17,6 +19,7 @@
 ## X-BugGrabber-Display: OneWow
 
 # Localization
+Flavor/Retail/Load.lua
 Locales\enUS.lua
 Locales\koKR.lua
 Locales\frFR.lua

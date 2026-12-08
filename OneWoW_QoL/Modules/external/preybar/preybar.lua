@@ -9,7 +9,7 @@
 --     Widget IDs are discovered at runtime through GetPowerBarWidgetSetID +
 --     GetAllWidgetsBySetID (filter PreyHuntProgress), with a widgetFrames
 --     container fallback. Visibility filtering mirrors Blizzard's template
---     (.wow_docs/preyhunt/Blizzard_UIWidgetTemplatePreyHuntProgress.lua):
+--     (.wow_docs_retail/preyhunt/Blizzard_UIWidgetTemplatePreyHuntProgress.lua):
 --     discard entries where shownState == Hidden. UPDATE_UI_WIDGET /
 --     UPDATE_ALL_UI_WIDGETS drive refresh; IDs are never hardcoded.
 --   - Active hunt boss/difficulty comes from C_QuestLog.GetActivePreyQuest +

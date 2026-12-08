@@ -53,7 +53,7 @@ This is the developer import path. Players never do this.
 1. Site: `php OneWoW_ComWeb/tools/export_contribute.php --out PATH`
 2. Workspace: `python bin/warehouse/contribute_pull.py` (also inside
    `python bin/warehouse/update.py`). Export lands in
-   `.warehouse/Sources/2-DataSet/1wContribute`.
+   `.warehouse_retail/Sources/2-DataSet/1wContribute`.
 3. Extra emit: `python bin/catalog/emit_extra.py` — hole-fill existing
    `Data/` rows or write new ids to `DataExtra/`.
 

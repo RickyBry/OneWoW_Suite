@@ -1,0 +1,53 @@
+## Interface: 16001
+## AllowLoadGameType: forever
+## ExcludeLoadGameType: standard, classic
+## Version: R6.2612.0118
+## Title: OneWoW - Data: |cFFFFFFFFProfessions|r
+## Notes: OneWoW Data Addon that: tracks profession levels, recipes, equipment, cooldowns, and trainers for all your characters.
+## Author: OneWoW Dev Team
+
+## RequiredDeps: OneWoW
+## LoadOnDemand: 1
+## Category: OneWoW
+## Group: OneWoW_AltTracker
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
+
+## SavedVariables: OneWoW_AltTracker_Professions_DB
+
+## X-Website: https://onewow.net/
+## X-Category: |cFFFFD100OneWoW|r
+## X-BugGrabber-Display: OneWow
+
+# Localization
+Flavor/Forever/Load.lua
+Locales\enUS.lua
+Locales\koKR.lua
+Locales\frFR.lua
+Locales\deDE.lua
+Locales\zhCN.lua
+Locales\esES.lua
+Locales\zhTW.lua
+Locales\esMX.lua
+Locales\ruRU.lua
+Locales\ptBR.lua
+Locales\itIT.lua
+
+# Core
+Core\Database.lua
+Core\API.lua
+Core\Core.lua
+
+# Data Collection Modules
+Modules\ProfessionBasics.lua
+Modules\ProfessionAdvanced.lua
+Modules\ProfessionRecipeCommit.lua
+Modules\ProfessionEquipment.lua
+Modules\ProfessionConcentration.lua
+Modules\ProfessionCooldowns.lua
+Modules\ProfessionTrainers.lua
+
+# Data Manager (orchestrates all modules)
+Modules\DataManager.lua
+
+# Main Addon File
+OneWoW_AltTracker_Professions.lua

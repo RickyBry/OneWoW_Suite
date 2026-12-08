@@ -1,4 +1,6 @@
 ## Interface: 120105, 120107
+## AllowLoadGameType: standard
+## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Shopping List|r
 ## Notes: OneWoW Addon that: manages your shopping lists and crafting materials.
@@ -17,6 +19,7 @@
 ## X-BugGrabber-Display: OneWow
 
 # Core
+Flavor/Retail/Load.lua
 Core\Constants.lua
 
 # Locales

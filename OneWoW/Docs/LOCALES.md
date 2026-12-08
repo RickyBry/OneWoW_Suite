@@ -87,10 +87,10 @@ plausible-sounding alternative. The **source of truth** is Blizzard's per-locale
 GlobalStrings, in **OneWoW_Workspace** at:
 
 ```
-.wow_docs/blizzard-interface-resources/Resources/GlobalStrings/<locale>.lua   (all 11 locales)
+.wow_docs_retail/blizzard-interface-resources/Resources/GlobalStrings/<locale>.lua   (all 11 locales)
 ```
 
-These are indexed in OneWoW_Workspace `.wow_docs/manifest.json` — use it as a quick scan for what reference
+These are indexed in OneWoW_Workspace `.wow_docs_retail/manifest.json` — use it as a quick scan for what reference
 material is available. To find an official term: locate the English value's key in
 `…/GlobalStrings/enUS.lua`, then read that same key in each locale file.
 
