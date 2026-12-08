@@ -1161,8 +1161,6 @@ local function ApplyCompanionIcon(tex, comp)
 end
 
 local function AddEnhancedButton(comp, action)
-    action = action or GetCompanionAction(comp)
-
     local btn = CreateFrame("Button", nil, containerFrame)
     btn:SetSize(28, 28)
 
@@ -1195,7 +1193,11 @@ local function AddEnhancedButton(comp, action)
     btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     btn:SetScript("OnClick", function()
-        local click = OneWoW:ResolveFeatureIconClick(comp.addon, action)
+        -- Suite tiles resolve on click. This row is built during QoL login,
+        -- before later units call RegisterMinimap. A handler saved at build
+        -- time is a slash scan that returns without opening anything.
+        local clickAction = action or GetCompanionAction(comp)
+        local click = OneWoW:ResolveFeatureIconClick(comp.addon, clickAction)
         if click then
             click()
         else
@@ -1524,11 +1526,9 @@ end
 
 local function ShowContainer()
     if not containerFrame then return end
-    -- The enhanced row is first built at OnEnable, when OneWoW companions may
-    -- not all have registered yet (load-order race) — leaving tiles missing or
-    -- wired to stale actions until a /reload. Rebuild here when the loaded
-    -- component count has changed since the last build, so opening the panel
-    -- always reflects the fully-populated, correctly-wired set.
+    -- Units that finish loading after the collector enables are missing from
+    -- the row until the component count changes. Click actions are resolved
+    -- on click, so a tile built early still opens the window it registered.
     local companions = OneWoW:GetLoadedComponents()
     if GetSettings().enhancedMenu and companions
         and enhancedBuiltCount ~= #companions then
