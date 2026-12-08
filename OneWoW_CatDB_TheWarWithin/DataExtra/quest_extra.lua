@@ -1,5 +1,29 @@
 -- quest_extra.lua
 local ADDON_NAME = ...
 OneWoW.CatalogData:Defer(ADDON_NAME, 'quest', function()
-return {}
+return {
+[79121] = {id=79121,name="Bug Test",level=78,requiredLevel=78,faction="both",expansion=10,zoneID=14752,description="Oh, I'm sorry, did you think this was a one and done assignment? If you did, Vix'aron would gladly \"show you the door\", as it were. The stagshells will require constant maintenance. Food. Water. Those sorts of things. Loathe as I am to admit it, the niffen are much more skilled at caring for swarmbeasts than Vix'aron or I. They can enlighten you on your duties, if this was not explanation enough.",rewardGold=309800,rewardXP=10595,starts={{npcID=214359,x=0.76,y=0.824,zoneID=14752}},ends={{npcID=214359,x=0.76,y=0.824,zoneID=14752}},coords={x=0.76,y=0.824,source="quest_giver",zoneID=14752},questType="standard"},
+[85085] = {id=85085,name="Undermine Emissary",level=80,requiredLevel=80,faction="none",expansion=10,zoneID=15347,objectivesText="Level 80",questType="standard"},
+[85108] = {id=85108,name="Emissary of the Trust",level=80,requiredLevel=80,faction="none",expansion=10,zoneID=15336,objectivesText="Level 80",questType="standard"},
+[85212] = {id=85212,name="A Void Test of Wills",level=80,requiredLevel=80,faction="both",expansion=10,zoneID=15336,description="This will be dangerous. I intend to use the Void to break his will and extract what I can from his mind. , stand ready to assist. First, we'll set up some ritual devices. Then, listen for my instructions. One false move could mean our doom.",rewardGold=154900,rewardXP=5885,starts={{npcID=233885,x=0.608,y=0.28,zoneID=15336}},ends={{npcID=233980,x=0.608,y=0.28,zoneID=15336}},coords={x=0.608,y=0.28,source="quest_giver",zoneID=15336},questType="standard"},
+[85249] = {id=85249,name="A Bee Test",level=80,requiredLevel=80,faction="both",expansion=10,zoneID=9042,description="I will send your... guest... to the Atrium to handle the bees. You should check on her. No doubt she needs assistance.",rewardGold=30900,rewardXP=1470,starts={{npcID=231820,x=0.758,y=0.342,zoneID=15336}},ends={{npcID=231919,x=0.484,y=0.612,zoneID=15336},{npcID=231919,x=0.724,y=0.698,zoneID=9042}},coords={x=0.758,y=0.342,source="quest_giver",zoneID=15336},questType="standard"},
+[85829] = {id=85829,name="Dwarven District",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15942,objectivesText="Level 50 Requirements: - Defeat Brainwashed Gnomes x 3 - Explosives placed x 8 - Defeat Therum",questType="standard"},
+[85830] = {id=85830,name="Trade District",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15942,objectivesText="Level 50 Requirements: - Rescue Captives x 8",questType="standard"},
+[85831] = {id=85831,name="Mage Quarter",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15942,objectivesText="Level 50 Requirements: - Close Void Portals x 5 - Defeat Magister Umbric",questType="standard"},
+[85832] = {id=85832,name="Old Town",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15942,objectivesText="Level 50 Requirements: - Obtain Terenson's Key - Obtain Alx'kov's Key - Kill Mathias Shaw",questType="standard"},
+[85950] = {id=85950,name="Valley of Honor",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15946,objectivesText="Level 50 Requirements: - Defeat Rexxar",questType="standard"},
+[85951] = {id=85951,name="Valley of Spirits",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15946,objectivesText="Level 50 Requirements: - Defeat the Oblivion Elemental",questType="standard"},
+[85952] = {id=85952,name="Valley of Wisdom",level=50,requiredLevel=50,faction="none",expansion=10,zoneID=15946,objectivesText="Level 50 Requirements: - LT Credit x 4 - Big Credit x 20 - Normal Credit x 50 - Small Credit x 100 - Defeat Vez'okk the Lightless",questType="standard"},
+[86480] = {id=86480,name="LFGDungeons - 11.0 The War Within - Raid Finder - Nth",level=30,requiredLevel=30,faction="none",expansion=10,rewardGold=1229760,questType="standard"},
+[86535] = {id=86535,name="Test Run",level=80,requiredLevel=80,faction="both",expansion=10,zoneID=14771,description="Hey, you lookin' to make a few coins? We made a deal with the earthen to build a teleporter up in Dornogal. We get all the tourism traffic we want, and they get their pick of the finest cracked, chipped, or otherwise unsellable gemstones Undermine 's jewelers can offer. I just got this end of things workin', but I haven't tested it out yet. You wanna try? If you come out the other side, my coworker Kenzi will compensate ya. We'll say this constitutes a verbal waiver, yeah?",rewardGold=30900,rewardXP=1470,starts={{npcID=235402,x=0.276,y=0.542,zoneID=15347}},ends={{npcID=235403,x=0.524,y=0.508,zoneID=14771}},coords={x=0.276,y=0.542,source="quest_giver",zoneID=15347},questType="standard"},
+[86921] = {id=86921,name="This is a repro test",level=0,requiredLevel=0,faction="none",expansion=10,questType="standard"},
+[86995] = {id=86995,name="LFGDungeons - 11.1 The War Within - Raid Finder - Nth",level=80,requiredLevel=80,faction="none",expansion=10,rewardGold=1115280,questType="standard"},
+[87325] = {id=87325,name="Test Endeavor - Gather",level=70,requiredLevel=70,faction="none",expansion=10,questType="standard"},
+[88751] = {id=88751,name="Tracking Quest",level=10,requiredLevel=10,faction="none",expansion=10,rewardXP=2830,questType="standard"},
+[88971] = {id=88971,name="LFGDungeons - 11.2 The War Within - Raid Finder - Nth",level=80,requiredLevel=80,faction="none",expansion=10,rewardGold=1115280,questType="standard"},
+[90751] = {id=90751,name="Lumber Processing",level=0,requiredLevel=0,faction="none",expansion=10,objectivesText="Requirements: - Odd Glob of Wax x 5",questType="standard"},
+[91283] = {id=91283,name="Greedy Emissary",level=0,requiredLevel=0,faction="none",expansion=10,questType="standard"},
+[91392] = {id=91392,name="Greedy Emissary",level=0,requiredLevel=0,faction="none",expansion=10,questType="standard"},
+[92524] = {id=92524,name="Tracking Quest",level=10,requiredLevel=10,faction="none",expansion=10,rewardXP=2830,questType="standard"},
+}
 end)
