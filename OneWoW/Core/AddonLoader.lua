@@ -360,8 +360,8 @@ local function GetManifestParent(storeName)
 end
 
 --- True when a store still TOC-depends on its manifest parent (soft opt-out of
---- the parent must block EnsureLoaded). Most AltTracker stores load with OneWoW
---- only; Endgame and all Catalog packs remain parent-required.
+--- the parent must block EnsureLoaded). Every AltTracker store and every
+--- Catalog pack is parent-required.
 ---@param storeName string
 ---@return boolean
 function ns:StoreRequiresParent(storeName)
@@ -683,9 +683,15 @@ ns.ModuleManifest = {
     { addon = "OneWoW_Notes",           display = "Notes",         cmd = "/1wn",   module = "notes",      tabOrder = 1, loadPhase = "login" },
     { addon = "OneWoW_AltTracker",      display = "AltTracker",    cmd = "/1wat",  module = "alttracker", tabOrder = 2, loadPhase = "login",
         storePolicy = "optional",
-        -- Endgame still TOC-Depends on the hub (season/progress config API).
+        -- Every AltTracker store TOC-depends on the hub.
         parentRequiredStores = {
+            OneWoW_AltTracker_Storage = true,
+            OneWoW_AltTracker_Character = true,
+            OneWoW_AltTracker_Professions = true,
+            OneWoW_AltTracker_Collections = true,
             OneWoW_AltTracker_Endgame = true,
+            OneWoW_AltTracker_Accounting = true,
+            OneWoW_AltTracker_Auctions = true,
         },
         stores = {
             "OneWoW_AltTracker_Storage",
@@ -881,7 +887,7 @@ local Orchestrator = ns.LoadOrchestrator
 --- EnsureLoaded drives each unit's OnAddonLoaded hook synchronously, so every
 --- DB is built in core-controlled order before the one-shot PLAYER_LOGIN fires.
 --- A Blizzard-disabled (incl. per-character) module just fails EnsureLoaded with
---- "DISABLED" and is skipped; parent-required stores (Endgame, Catalog packs) are
+--- "DISABLED" and is skipped; parent-required stores (AltTracker and Catalog packs) are
 --- also skipped when their hub is soft-opted-out via StoreRequiresParent.
 --- Catalog `lazyStores` are skipped here; they load on the tab / quest event /
 --- Item Search source that needs them.
@@ -900,9 +906,8 @@ function Orchestrator:RunStartupPhase()
             end
         end
     end
-    -- Independent stores opted in while their owning hub is soft-opted-out
-    -- (e.g. Storage without AltTracker). BringUp skipped them with the hub;
-    -- parent-required stores still refuse via StoreRequiresParent.
+    -- Stores opted in while their owning hub is soft-opted-out. BringUp skipped
+    -- them with the hub; parent-required stores still refuse via StoreRequiresParent.
     -- lazyStores (Catalog packs) stay unloaded until a tab / quest event /
     -- Item Search source asks for them.
     for _, m in ipairs(Manifest) do

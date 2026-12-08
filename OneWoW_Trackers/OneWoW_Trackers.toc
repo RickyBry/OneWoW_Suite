@@ -1,20 +1,23 @@
-## Interface: 120105, 120107
-## AllowLoadGameType: standard
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
+## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Trackers|r
 ## Notes: OneWoW Addon that: provides tracker lists, guides, dailies, weeklies, and todo tracking.
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
 ## RequiredDeps: OneWoW
-## LoadOnDemand: 1
 ## OptionalDeps: TradeSkillMaster, Auctionator
+## LoadOnDemand: 1
 ## Category: OneWoW
 ## Group: OneWoW
-## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## SavedVariables: OneWoW_Trackers_DB
 ## SavedVariablesPerCharacter: OneWoW_Trackers_CharDB
+
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

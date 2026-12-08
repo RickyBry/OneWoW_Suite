@@ -57,7 +57,7 @@ flowchart TB
 
     subgraph Stores [Data stores — LoadOnDemand: 1]
         CatDB[OneWoW_CatDB_*<br/>RequiredDeps: OneWoW + Catalog]
-        AltData[OneWoW_AltTracker_* most: OneWoW only<br/>Endgame: + AltTracker hub]
+        AltData[OneWoW_AltTracker_*<br/>RequiredDeps: OneWoW + AltTracker]
     end
     Catalog --> CatDB
     AltTracker --> AltData
@@ -78,7 +78,7 @@ flowchart TB
 |---|---|---|---|
 | **1 — Core hub** | `OneWoW` | Always | Orchestrator, Manage Features, hub UI, shared engines, GUI toolkit (`OneWoW_GUI` global) |
 | **2 — Feature modules** | AltTracker, Catalog, Notes, Trackers, QoL, ShoppingList, DirectDeposit, Mail, Bags | On demand | `RequiredDeps: OneWoW` + `LoadOnDemand: 1` |
-| **3 — Data stores** | `OneWoW_AltTracker_*`, `OneWoW_CatDB_*` | On demand | Owned under `ModuleManifest.stores`. Most AltTracker stores: `RequiredDeps: OneWoW` (consumers may load without the owning hub). **Exceptions:** Endgame still `RequiredDeps: …, OneWoW_AltTracker`; all Catalog packs `RequiredDeps: …, OneWoW_Catalog` (`parentRequiredStores`). Catalog Home / Manage Features stores are per-expansion CatDB addons, Other, and Tradeskills. Query APIs live on Catalog. `PackResolver` role loads return Catalog (or TradeSkillDB). |
+| **3 — Data stores** | `OneWoW_AltTracker_*`, `OneWoW_CatDB_*` | On demand | Owned under `ModuleManifest.stores`. Every AltTracker store: `RequiredDeps: OneWoW, OneWoW_AltTracker`. Every Catalog pack: `RequiredDeps: OneWoW, OneWoW_Catalog`. Both sit in `parentRequiredStores`. Catalog Home / Manage Features stores are per-expansion CatDB addons, Other, and Tradeskills. Query APIs live on Catalog. `PackResolver` role loads return Catalog (or TradeSkillDB). |
 | **4 — Utility** | `OneWoW_Utility_DevTool` | On demand, opt-in | `RequiredDeps: OneWoW` + `LoadOnDemand: 1`; soft-opted-out on a fresh account and excluded from recommended preset; `loadPhase = "login"` when wanted |
 
 Verified against current `.toc` files:
@@ -96,8 +96,7 @@ Verified against current `.toc` files:
 | **OneWoW_Mail** | OneWoW | — | 1 |
 | **OneWoW_Bags** | OneWoW | TradeSkillMaster, Baganator, Masque | 1 |
 | **OneWoW_Utility_DevTool** | OneWoW | !BugGrabber | 1 |
-| **OneWoW_AltTracker_\*** (except Endgame) | OneWoW | — | 1 |
-| **OneWoW_AltTracker_Endgame** | OneWoW, OneWoW_AltTracker | — | 1 |
+| **OneWoW_AltTracker_\*** | OneWoW, OneWoW_AltTracker | — | 1 |
 | **OneWoW_CatDB_\*** | OneWoW, OneWoW_Catalog | — | 1 (Catalog packs: `lazyStores`; parse on tab / quest event / Item Search source) |
 
 ### OptionalDeps policy
@@ -391,11 +390,10 @@ OneWoW:CreateItemDataLoader(dbTable)            -> ItemDataLoader (shared async 
 
 - **Soft opt-out enforced:** returns `"OPTED_OUT"` when the unit itself is opted out,
   or when `StoreRequiresParent(unit)` and the manifest parent is opted out
-  (`parentRequiredStores`: Endgame and all Catalog packs). Other AltTracker stores
-  load with the owning hub soft-opted-out.
+  (`parentRequiredStores`: every AltTracker store and every Catalog pack).
 - **`BringUp` consumer pulls:** appends `FirstRun.CATALOG[].datastores` for the
-  feature (e.g. Bags → Storage + Character) so a Bags-only install loads data
-  without AltTracker.
+  feature (e.g. Bags → Storage + Character). Those stores still require their
+  owning hub, because the TOC lists it.
 - **`{ deferInCombat = true }`** queues the `WithAddon` call (every caller's
   callbacks, in order) and replays it via
   `Restriction.RunWhenUnrestricted("lockdown", ...)`.
@@ -572,10 +570,9 @@ AltTracker. `storePolicy` is `optional` for both. Notes can also list
 `inUnitFeatures` on its CATALOG entry (OneWay Pins today). Those use the same
 sub-row chrome but are **not** load units: Apply calls the feature setter
 (`OneWoW_Notes_API.SetWayPinsEnabled`) instead of `SetFeatureOptOut` /
-`EnsureLoaded`. The row mutes when Notes is unchecked. AltTracker stores (except
-Endgame) toggle independently of their owning hub; Endgame and all Catalog packs
-stay parent-required (`parentRequiredStores` / TOC) and mute when the hub is
-off. Unticking Catalog stops every Catalog pack from loading. Consumer pulls (Bags / Mail → Storage/Character, ShoppingList →
+`EnsureLoaded`. The row mutes when Notes is unchecked. Every AltTracker store
+and every Catalog pack stay parent-required (`parentRequiredStores` / TOC) and
+mute when the hub is off. Unticking Catalog stops every Catalog pack from loading. Consumer pulls (Bags / Mail → Storage/Character, ShoppingList →
 Storage / TradeSkillDB) still show “required by …” and stay non-interactive while
 that consumer is on. Soft Apply writes per-store `SetFeatureOptOut` and
 `EnsureLoaded`s wanted-but-unloaded **eager** stores; cold start also

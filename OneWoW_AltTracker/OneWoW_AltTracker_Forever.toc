@@ -1,18 +1,21 @@
-## Interface: 16001
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, classic
+## ExcludeLoadGameType: standard, mainline, classic
 ## Version: R6.2612.0118
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00AltTracker|r
 ## Notes: OneWoW Addon that: tracks all your characters' progress, gold, professions, bank, auctions, and more.
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
 ## RequiredDeps: OneWoW
 ## LoadOnDemand: 1
 ## Category: OneWoW
 ## Group: OneWoW_AltTracker
-## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## SavedVariables: OneWoW_AltTracker_DB
+
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

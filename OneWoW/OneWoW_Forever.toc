@@ -1,10 +1,12 @@
-## Interface: 16001
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, classic
+## ExcludeLoadGameType: standard, mainline, classic
 ## Version: R6.2612.0118
 ## Title: |cFF00FF00OneWoW|r
 ## Notes: OneWoW - Central Hub for all OneWoW addons
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
 ## OptionalDeps: Auctionator, Pawn, TradeSkillMaster
 ## Category: OneWoW

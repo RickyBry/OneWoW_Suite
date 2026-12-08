@@ -1,15 +1,18 @@
-## Interface: 120105, 120107
-## AllowLoadGameType: standard
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
+## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: forever, classic
 ## Version: R6.2612.0118
 ## Title: OneWoW - Data: |cFFFFFFFFBurningCrusade|r
 ## Notes: OneWoW Catalog data for BurningCrusade.
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
 ## RequiredDeps: OneWoW, OneWoW_Catalog
 ## LoadOnDemand: 1
 ## Category: OneWoW
 ## Group: OneWoW_Catalog
+
 ## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## X-Website: https://onewow.net/

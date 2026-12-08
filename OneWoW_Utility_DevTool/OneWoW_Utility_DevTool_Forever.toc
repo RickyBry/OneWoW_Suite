@@ -1,14 +1,15 @@
-## Interface: 16001
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, classic
+## ExcludeLoadGameType: standard, mainline, classic
 ## Version: R6.2612.0118
 ## Title: |cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r
 ## Notes: OneWoW Utility Addon that: provides frame inspection and addon development utilities.
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
 ## RequiredDeps: OneWoW
 ## OptionalDeps: !BugGrabber
-## DefaultState: disabled
 ## LoadOnDemand: 1
 ## Category: OneWoW
 ## Group: OneWoW
@@ -20,7 +21,7 @@
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r
 ## X-BugGrabber-Display: OneWow
-
+## DefaultState: disabled
 
 # Locales
 Flavor/Forever/Load.lua

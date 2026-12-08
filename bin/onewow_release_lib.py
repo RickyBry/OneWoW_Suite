@@ -40,6 +40,18 @@ def discover_addon_dirs() -> list[Path]:
     return [toc.parent for toc in discover_tocs()]
 
 
+def discover_all_tocs() -> list[Path]:
+    """Every shippable TOC, including _Classic and _Forever siblings."""
+    tocs: list[Path] = []
+    for toc in discover_tocs():
+        tocs.append(toc)
+        for suffix in ("_Classic", "_Forever"):
+            sibling = toc.with_name(f"{toc.stem}{suffix}.toc")
+            if sibling.is_file():
+                tocs.append(sibling)
+    return tocs
+
+
 def parse_interface_list(raw: str) -> list[str]:
     """Split a ## Interface: value into digit strings."""
     parts: list[str] = []
@@ -97,7 +109,7 @@ def read_toc_interfaces(path: Path) -> list[str]:
 
 def require_uniform_version(tocs: list[Path] | None = None) -> str:
     """Return the shared ## Version: across all shippable TOCs, or exit."""
-    paths = tocs if tocs is not None else discover_tocs()
+    paths = tocs if tocs is not None else discover_all_tocs()
     if not paths:
         raise SystemExit("No shippable OneWoW*.toc files found")
     versions: dict[str, list[str]] = {}
@@ -114,7 +126,7 @@ def require_uniform_version(tocs: list[Path] | None = None) -> str:
 
 def require_uniform_interfaces(tocs: list[Path] | None = None) -> list[str]:
     """Return the shared ## Interface: list across all shippable TOCs, or exit."""
-    paths = tocs if tocs is not None else discover_tocs()
+    paths = tocs if tocs is not None else discover_all_tocs()
     if not paths:
         raise SystemExit("No shippable OneWoW*.toc files found")
     by_key: dict[tuple[str, ...], list[str]] = {}

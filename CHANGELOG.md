@@ -4,6 +4,12 @@
 ## Forever
 - OneWoW can now load on WoW Forever. Retail collection packs stay on Retail. Forever has its own collection addon, and it starts empty.
 ---
+## AddOn list
+- OneWoW stays current on live and test clients for Retail, Classic, and Forever, including Titan Reforged.
+---
+# Mail
+- The AddOn list icon matches the rest of OneWoW.
+---
 # DevTool
 ## Retail
 - No more game version warnings in chat at login after a small game patch, and the texture, atlas, and sound lists load again.
@@ -21,6 +27,6 @@
 ## Retail
 - OneWay Pins now includes an expansion pack of treasures, rares, vendors, glyphs, holidays, portals, ferry stops, shrines, and decor dig spots. They show on the world map and minimap. Turn a pack off on the Pins tab to hide it. Pins you saved yourself are unchanged.
 ---
-*No user-facing changes this release for Direct Deposit, Mail, AltTracker, Trackers, Shopping List, or Bags.*
+*No user-facing changes this release for Direct Deposit, AltTracker, Trackers, Shopping List, or Bags.*
 ---
 - **Last Updated**: Dec 08, 2026

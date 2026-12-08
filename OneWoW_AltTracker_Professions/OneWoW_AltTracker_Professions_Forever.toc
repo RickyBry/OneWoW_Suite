@@ -1,18 +1,21 @@
-## Interface: 16001
+## 1WData: Supported
+## AddonSites: Curse, Wago, WoWInterface
+## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, classic
+## ExcludeLoadGameType: standard, mainline, classic
 ## Version: R6.2612.0118
 ## Title: OneWoW - Data: |cFFFFFFFFProfessions|r
 ## Notes: OneWoW Data Addon that: tracks profession levels, recipes, equipment, cooldowns, and trainers for all your characters.
-## Author: OneWoW Dev Team
+## Author: Ignored Society LLC
 
-## RequiredDeps: OneWoW
+## RequiredDeps: OneWoW, OneWoW_AltTracker
 ## LoadOnDemand: 1
 ## Category: OneWoW
 ## Group: OneWoW_AltTracker
-## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## SavedVariables: OneWoW_AltTracker_Professions_DB
+
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

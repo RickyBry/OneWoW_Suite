@@ -1047,9 +1047,8 @@ function FirstRun:BuildPanel(parent, opts)
                         local manifest = ns:GetManifestByAddon(addon)
                         if manifest and manifest.storePolicy == "optional" and manifest.stores then
                             if not checked then
-                                -- Unticking the hub only clears parent-required
-                                -- stores (Endgame / Catalog packs). Independent
-                                -- AltTracker stores keep their own selection.
+                                -- Unticking the hub clears parent-required stores
+                                -- (every AltTracker store and every Catalog pack).
                                 for _, store in ipairs(manifest.stores) do
                                     if ns:StoreRequiresParent(store) then
                                         storeSelections[store] = false
