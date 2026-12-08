@@ -120,26 +120,26 @@ Follow [OneWoW_QoL/DEVELOPERS.md](OneWoW_QoL/DEVELOPERS.md). Submit them as a
 pull request so they can be reviewed and shipped with the suite.
 
 Set `author` in `module.lua` to **your name** (plain text). Players see it in
-the module's Details dialog. Leave it empty only if the module is OneWoW team
-work — empty means the OneWoW Development Team.
+the module's Details dialog. Leave it empty only for Ignored Society LLC work. Empty means
+Ignored Society LLC.
 
-Submitting does **not** give OneWoW exclusive ownership. The OneWoW
-Development Team may change, modify, or edit the shipped module at any time.
+Submitting does **not** give Ignored Society LLC exclusive ownership.
+Ignored Society LLC may change, modify, or edit the shipped module at any time.
 Your name stays on Details until a complete rewrite; then you keep
 **concept** credit in [MODULE_CREDITS.md](MODULE_CREDITS.md).
 
 If you want your own terms, put a `LICENSE` in the module folder (must still
 be compatible with official OneWoW). If you do not, the module is a
-contribution to the OneWoW Development Team and that copy becomes OneWoW
+contribution to Ignored Society LLC and that copy becomes OneWoW
 codebase ([LICENSE.md](LICENSE.md)).
 
 ## License
 
-See [LICENSE.md](LICENSE.md). Copyright the OneWoW Development Team except
+See [LICENSE.md](LICENSE.md). Copyright Ignored Society LLC except
 third-party files in [THIRD_PARTY.md](THIRD_PARTY.md) and community modules
 in [MODULE_CREDITS.md](MODULE_CREDITS.md) that name their own license.
 
-By submitting a pull request you grant the team the right to include,
+By submitting a pull request you grant Ignored Society LLC the right to include,
 modify, and ship your work as part of official OneWoW. A named license is
 **non-exclusive** (you keep your rights elsewhere). Unlicensed
 contributions become part of the OneWoW codebase under LICENSE.md.

@@ -363,7 +363,7 @@ characters.
 
 ## Author
 
-OneWoW Development Team
+Ignored Society LLC
 
 ## Website
 

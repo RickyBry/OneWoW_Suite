@@ -534,7 +534,7 @@ OneWoW_AltTracker_Storage/
 **Current Version:** B6.2602.1600
 
 ## Author
-OneWoW Development Team
+Ignored Society LLC
 
 ## Website
 https://onewow.net/

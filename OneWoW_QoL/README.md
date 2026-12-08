@@ -136,8 +136,8 @@ Part of the [OneWoW Suite](../README.md). See the suite README for the full addo
 
 ---
 
-**Author:** OneWoW Development Team
+**Author:** Ignored Society LLC
 
 **Website:** https://onewow.net/
 
-**License:** See [LICENSE.md](../LICENSE.md). Copyright the OneWoW Development Team except third-party files and community modules that name their own license ([MODULE_CREDITS.md](../MODULE_CREDITS.md)). All rights reserved.
+**License:** See [LICENSE.md](LICENSE.md). Copyright (c) 2024 Ignored Society LLC except third-party files and community modules that name their own license (listed in the suite MODULE_CREDITS file). All rights reserved.

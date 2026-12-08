@@ -1,20 +1,19 @@
 # License
 
-Copyright (c) 2026 OneWoW Development Team
+Copyright (c) 2024 Ignored Society LLC
 https://onewow.net/
 
 The contents of this repository, excluding third-party resources listed in
 [THIRD_PARTY.md](THIRD_PARTY.md) and community QoL modules in
 [MODULE_CREDITS.md](MODULE_CREDITS.md) that name their own license, are
-copyrighted to the OneWoW Development Team (the authors who maintain this
-project) with all rights reserved.
+copyrighted to Ignored Society LLC with all rights reserved.
 
 This is not an OSI open-source license. The source is public so you can
 inspect it and contribute.
 
 World of Warcraft and related game data are copyright Blizzard
 Entertainment. This file does not grant any rights in Blizzard intellectual
-property. OneWoW claims copyright only in original OneWoW code and in the
+property. Ignored Society LLC claims copyright only in original OneWoW code and in the
 original arrangement of shipped tables, not in Blizzard's underlying game
 data.
 
@@ -24,19 +23,19 @@ terms follow the sections below and [MODULE_CREDITS.md](MODULE_CREDITS.md).
 
 ## Contributions
 
-Submitting a pull request does **not**, by itself, make the OneWoW
-Development Team the exclusive owner of your work.
+Submitting a pull request does **not**, by itself, make Ignored Society
+LLC the exclusive owner of your work.
 
-By submitting, you grant the OneWoW Development Team a right to include,
+By submitting, you grant Ignored Society LLC a right to include,
 change, modify, and ship that work as part of official OneWoW at any time.
 
 - If you **name a license** (for a module: a `LICENSE` file in that folder,
-  recorded in MODULE_CREDITS.md), that license controls your work. OneWoW's
-  right to the copy in this repo is **non-exclusive**; you keep your rights
-  elsewhere. A named license must still be compatible with shipping inside
-  official OneWoW.
-- If you **do not name a license**, the submission is a contribution to the
-  OneWoW Development Team. That copy becomes part of the OneWoW codebase
+  recorded in MODULE_CREDITS.md), that license controls your work. Ignored
+  Society LLC's right to the copy in this repo is **non-exclusive**; you keep
+  your rights elsewhere. A named license must still be compatible with
+  shipping inside official OneWoW.
+- If you **do not name a license**, the submission is a contribution to
+  Ignored Society LLC. That copy becomes part of the OneWoW codebase
   under this LICENSE.md.
 
 ## QoL modules
@@ -45,16 +44,16 @@ Each module under `OneWoW_QoL/Modules/external/<id>/` is credited by the
 `author` string in that folder's `module.lua` (shown in the in-game Details
 dialog). List community modules in [MODULE_CREDITS.md](MODULE_CREDITS.md).
 
-- If `author` is omitted or empty, credit is the OneWoW Development Team.
-- If `author` is a team credit (for example `OneWoW`, `OneWoW Development
-  Team`, or a Development Team member's name on a team-written module), that
-  is in-game credit. Those folders are OneWoW codebase unless listed in
-  MODULE_CREDITS.md with a named license.
+- If `author` is omitted or empty, credit is Ignored Society LLC.
+- If `author` is a team credit (for example `Ignored Society LLC`, `OneWoW`,
+  or a person's name on a team-written module), that is in-game credit.
+  Those folders are OneWoW codebase unless listed in MODULE_CREDITS.md with
+  a named license. Copyright stays with Ignored Society LLC.
 - A **community** `author` keeps credit while we maintain and edit the
   shipped module. Giving it to OneWoW is not exclusive ownership; see
   **Contributions** above.
-- If the team later **rewrites** the module (the shipped code is no longer
-  that author's work), Details credit becomes the OneWoW Development Team.
+- If Ignored Society LLC later **rewrites** the module (the shipped code is
+  no longer that author's work), Details credit becomes Ignored Society LLC.
   The original author keeps **concept** credit in MODULE_CREDITS.md.
 
 ## You may
@@ -89,8 +88,8 @@ dialog). List community modules in [MODULE_CREDITS.md](MODULE_CREDITS.md).
    other suite code into another addon or product, commercially or otherwise.
 3. Use OneWoW code or shipped data for a commercial product, or redistribute
    that code or data, except as granted above.
-4. Use OneWoW code without keeping copyright notices and credit to the
-   OneWoW Development Team, or strip a community module author's credit
+4. Use OneWoW code without keeping copyright notices and credit to
+   Ignored Society LLC, or strip a community module author's credit
    (see MODULE_CREDITS.md).
 5. Use a modified copy of OneWoW except privately.
 6. Claim the work as your own or remove the OneWoW name from a copy.

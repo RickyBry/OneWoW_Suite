@@ -142,8 +142,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for code style, locale workflow, pull req
 
 ---
 
-**Author:** OneWoW Development Team
+**Author:** Ignored Society LLC
 
 **Website:** https://onewow.net/
 
-**License:** See [LICENSE.md](LICENSE.md). Copyright the OneWoW Development Team except third-party files and community modules that name their own license ([MODULE_CREDITS.md](MODULE_CREDITS.md)). All rights reserved.
+**License:** See [LICENSE.md](LICENSE.md). Copyright (c) 2024 Ignored Society LLC except third-party files and community modules that name their own license ([MODULE_CREDITS.md](MODULE_CREDITS.md)). All rights reserved.

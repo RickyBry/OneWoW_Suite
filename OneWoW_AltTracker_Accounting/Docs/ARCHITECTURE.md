@@ -85,7 +85,7 @@ This data addon works with the main AltTracker:
 
 ---
 
-**Author:** OneWoW Development Team
+**Author:** Ignored Society LLC
 
 **Website:** https://onewow.net/
 
