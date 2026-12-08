@@ -21346,7 +21346,7 @@ r[1315292] = {
     prof = "Blacksmithing",
     exp = "Shadowlands",
     min = 1,
-    lo = 85,
+    lo = 95,
     hi = 100,
     rg = {
         {171833, 6, 1},

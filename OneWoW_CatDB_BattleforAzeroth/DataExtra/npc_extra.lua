@@ -8,5 +8,6 @@ return {
 [139372] = {npcID=139372,name="Vengeful Chicken",expansion=7,displayID=86231,roles={"rare"},placeKeys={"instance:1021"}},
 [140125] = {npcID=140125,name="Miimii",expansion=7,displayID=86574,roles={"boss"},placeKeys={"instance:1041"},encounterIDs={2172}},
 [152671] = {npcID=152671,expansion=7,roles={"rare"},placeKeys={"zone:1355"},encounterIDs={2363}},
+[276134] = {npcID=276134,expansion=7,category="housing",roles={"vendor"},locations={[1165]={x=42.19,y=35.29}},placeKeys={"zone:1165"}},
 }
 end)

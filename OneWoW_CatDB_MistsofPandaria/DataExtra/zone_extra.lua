@@ -316,6 +316,7 @@ return {
 			{itemID=87349,diffs={31357},faction=-1,questIDs={31357}},
 			{itemID=87350,diffs={31357},faction=-1,questIDs={31357}},
 			{itemID=87806,diffs={},faction=-1},
+			{itemID=89427,diffs={},faction=-1},
 			{itemID=89428,diffs={},faction=-1},
 		},
 	},

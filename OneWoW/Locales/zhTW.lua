@@ -229,6 +229,8 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "關閉 Catalog 後，任務對話不再報錯。",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - 目前資料片",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只載入你所在的資料片，因此分頁開啟更快、佔用記憶體更少。在篩選中選擇資料片或全部，或在物品搜尋中輸入兩個以上字母，即可載入其餘資料片。本區域仍會列出地圖上的所有地城、團隊副本和探究。",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地圖標記",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "每個資料片都有一個 OneWay Pin 包，包含寶藏、稀有、商人、雕紋、節日、傳送門、渡口、聖壇和裝飾挖掘點。它們會顯示在世界地圖和小地圖上。在 Pins 標籤頁關閉某個包即可隱藏。你自己儲存的標記保持不變。",
     ["CMD_TOGGLE_ONEWOW"] = "切換 OneWoW",
     ["CMD_KEYWORD_HELP"] = "開啟搜尋關鍵字說明",
     ["CMD_OPEN_ALTTRACKER"] = "開啟 AltTracker",

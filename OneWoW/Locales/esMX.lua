@@ -230,6 +230,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "Los diálogos de misión ya no muestran un error cuando Catalog está desactivado.",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - Expansión actual",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog solo carga la expansión en la que estás, así que sus pestañas se abren más rápido y usan menos memoria. Elige una expansión o Todas en un filtro, o escribe dos o más letras en Búsqueda de objetos, para cargar el resto. En esta zona sigue mostrando cada mazmorra, banda y Profundidad de tu mapa.",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Marcadores del mapa",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "Cada expansión tiene un pack de OneWay Pins con tesoros, raros, vendedores, glifos, fiestas, portales, ferris, santuarios y puntos de decoración. Aparecen en el mapa del mundo y el minimapa. Desactiva un pack en la pestaña Pins para ocultarlo. Los marcadores que guardaste tú no cambian.",
     ["CMD_TOGGLE_ONEWOW"] = "Alternar OneWoW",
     ["CMD_KEYWORD_HELP"] = "Abrir la ayuda de palabras clave de búsqueda",
     ["CMD_OPEN_ALTTRACKER"] = "Abrir AltTracker",

@@ -1,12 +1,5 @@
 -- quest_extra.lua
 local ADDON_NAME = ...
 OneWoW.CatalogData:Defer(ADDON_NAME, 'quest', function()
-return {
-[49375] = {id=49375,name="LARRY TEST QUEST",level=1,requiredLevel=1,faction="none",expansion=7,zoneID=8501,mapID=864,questType="standard"},
-[49882] = {id=49882,name="A Test of Quills",level=10,requiredLevel=10,faction="both",expansion=7,zoneID=8499,description="The recipe you're after, young one, is that of the Sanguine Feather Quill of Lana'thel. I... Miju motions to a pile of stuff.> Am the only other person I know of who has one... err... somewhere. But be warned, this trial may be your undoing! I shall have to invoke all four contracts against you. You must defeat each of the creatures, and from each one learn the rune needed to carve into your quill. Once you've learned all four runes, your trial shall be completed.",rewardGold=514800,rewardXP=1770,starts={{npcID=131397,x=0.326,y=0.86,zoneID=8499}},ends={{npcID=152261,x=0.33,y=0.856,zoneID=8499}},coords={x=0.326,y=0.86,source="quest_giver",zoneID=8499},questType="standard"},
-[53358] = {id=53358,name="Test of Hyphen Tech",level=10,requiredLevel=10,faction="none",expansion=7,questType="standard"},
-[54004] = {id=54004,name="Test Case #1; Mech vs. Mekkatorque",level=50,requiredLevel=50,faction="horde",expansion=7,zoneID=8567,mapID=895,description="Alright, we got PLENTY of Azerite in this baby to blow up Mekkatorque and his airship. That radioactive freak is gonna pay for sendin' his toys to attack one of MY, er, OUR bases! Hop in, . We got a gnome to blow up.",rewardGold=23400,rewardXP=850,starts={{npcID=145816,x=0.372,y=0.26,mapID=896}},ends={{npcID=146073,x=0.546,y=0.646,mapID=895}},coords={x=0.372,y=0.26,source="quest_giver",mapID=895},questType="standard"},
-[55224] = {id=55224,name="Rank 2 - Poen test",level=50,requiredLevel=50,faction="none",expansion=7,zoneID=10052,mapID=1355,description="Gather corrupted ink sacs from the Nazothian Brain squids. The naga use them to control us, let's see if it works the other way.",rewardItems={156871},questType="standard"},
-[55696] = {id=55696,name="Test Drive",level=10,requiredLevel=10,faction="both",expansion=7,zoneID=10290,description="There's still a lot of work to do, but it's running! We need to give the engine, brakes and gyro-balance actuator a good test. You want to take it out for a drive and see how well they work?",rewardGold=257400,rewardXP=1415,starts={{npcID=150573,x=0.714,y=0.386,zoneID=10290}},ends={{npcID=150573,x=0.714,y=0.386,zoneID=10290}},coords={x=0.714,y=0.386,source="quest_giver",zoneID=10290},questType="standard"},
-}
+return {}
 end)

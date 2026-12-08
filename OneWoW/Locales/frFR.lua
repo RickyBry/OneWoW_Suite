@@ -229,6 +229,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "Les dialogues de quête ne signalent plus d'erreur lorsque Catalog est désactivé.",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - Extension actuelle",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog ne charge que l'extension où vous vous trouvez : ses onglets s'ouvrent plus vite et utilisent moins de mémoire. Choisissez une extension ou Tout dans un filtre, ou tapez au moins deux lettres dans Recherche d'objets, pour charger le reste. Dans cette zone liste toujours chaque donjon, raid et Gouffre de votre carte.",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Repères de carte",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "Chaque extension a un pack de repères OneWay : trésors, rares, vendeurs, glyphes, fêtes, portails, ferries, sanctuaires et emplacements de décoration. Ils s'affichent sur la carte du monde et la minicarte. Désactivez un pack dans l'onglet Pins pour le masquer. Les repères que vous avez enregistrés vous-même ne changent pas.",
     ["CMD_TOGGLE_ONEWOW"] = "Basculer OneWoW",
     ["CMD_KEYWORD_HELP"] = "Ouvrir l'aide des mots-clés de recherche",
     ["CMD_OPEN_ALTTRACKER"] = "Ouvrir AltTracker",

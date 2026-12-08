@@ -229,6 +229,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "关闭 Catalog 后，任务对话不再报错。",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - 当前资料片",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只加载你所在的资料片，因此标签打开更快、占用内存更少。在筛选中选择资料片或全部，或在物品搜索中输入两个及以上字母，即可加载其余资料片。本区域仍会列出地图上的所有地下城、团队副本和地下堡。",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地图标记",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "每个资料片都有一个 OneWay Pin 包，包含宝藏、稀有、商人、雕文、节日、传送门、渡口、圣坛和装饰挖掘点。它们会显示在世界地图和小地图上。在 Pins 标签页关闭某个包即可隐藏。你自己保存的标记保持不变。",
     ["CMD_TOGGLE_ONEWOW"] = "切换 OneWoW",
     ["CMD_KEYWORD_HELP"] = "打开搜索关键词帮助",
     ["CMD_OPEN_ALTTRACKER"] = "打开 AltTracker",

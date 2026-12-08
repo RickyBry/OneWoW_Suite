@@ -290,7 +290,7 @@ places={
 		flags=0,
 		order=0,
 		instanceType="party",
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		encounterIDs={467,468,469,470,471,472,473,748,10006912,10007057,20000239},
 		npcIDs={2748,4854,6906,6907,6908,6912,7023,7057,7206,7228,7291},
 		entrance={{mapID=0,x=-6055.5,y=-2955,faction=-1}},
@@ -3204,7 +3204,7 @@ encounters={
 		dungeonEncounterID=547,
 		uiMapID=230,
 		pin={x=0.5342,y=0.7254},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		displayIDs={5945},
 		loot={
 			{itemID=9387,diffs={},faction=-1},
@@ -3223,7 +3223,7 @@ encounters={
 		dungeonEncounterID=548,
 		uiMapID=230,
 		pin={x=0.5847,y=0.9201},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={6906,6907,6908},
 		displayIDs={5708,5709,5710},
 		loot={
@@ -3245,7 +3245,7 @@ encounters={
 		dungeonEncounterID=549,
 		uiMapID=230,
 		pin={x=0.373,y=0.7398},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={7228},
 		displayIDs={6089},
 		loot={
@@ -3264,7 +3264,7 @@ encounters={
 		dungeonEncounterID=551,
 		uiMapID=230,
 		pin={x=0.4754,y=0.4406},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={7206},
 		displayIDs={10798},
 		loot={
@@ -3284,7 +3284,7 @@ encounters={
 		dungeonEncounterID=552,
 		uiMapID=230,
 		pin={x=0.2678,y=0.3279},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={7291},
 		displayIDs={6059},
 		loot={
@@ -3302,7 +3302,7 @@ encounters={
 		dungeonEncounterID=553,
 		uiMapID=230,
 		pin={x=0.2199,y=0.2561},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={4854},
 		displayIDs={11165},
 		loot={
@@ -3322,7 +3322,7 @@ encounters={
 		dungeonEncounterID=554,
 		uiMapID=231,
 		pin={x=0.5533,y=0.5041},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={2748},
 		displayIDs={5988},
 		loot={
@@ -3989,7 +3989,7 @@ encounters={
 		dungeonEncounterID=1887,
 		uiMapID=230,
 		pin={x=0.2894,y=0.5974},
-		difficultyIDs={1},
+		difficultyIDs={1,236},
 		npcIDs={7023},
 		displayIDs={5285},
 		loot={

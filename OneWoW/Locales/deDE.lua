@@ -229,6 +229,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "Questdialoge melden keinen Fehler mehr, wenn Catalog ausgeschaltet ist.",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - Aktuelle Erweiterung",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog lädt nur die Erweiterung, in der du dich befindest. Die Tabs öffnen schneller und brauchen weniger Speicher. Wähle in einem Filter eine Erweiterung oder Alle, oder gib in der Gegenstandssuche mindestens zwei Buchstaben ein, um den Rest zu laden. In dieser Zone listet weiterhin jeden Dungeon, Schlachtzug und jede Tiefe auf deiner Karte.",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Kartenmarkierungen",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "Jede Erweiterung hat ein OneWay-Pin-Paket mit Schätzen, Raren, Händlern, Glyphen, Feiertagen, Portalen, Fähren, Schreinen und Deko-Fundorten. Sie erscheinen auf der Weltkarte und der Minikarte. Schalte ein Paket im Pins-Tab aus, um es auszublenden. Pins, die du selbst gespeichert hast, bleiben unverändert.",
     ["CMD_TOGGLE_ONEWOW"] = "OneWoW umschalten",
     ["CMD_KEYWORD_HELP"] = "Hilfe zu Suchbegriffen öffnen",
     ["CMD_OPEN_ALTTRACKER"] = "AltTracker öffnen",

@@ -229,6 +229,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_H_QUESTDIALOG_BODY"] = "Catalog를 꺼도 퀘스트 대화에서 오류가 나지 않습니다.",
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - 현재 확장팩",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog는 지금 있는 확장팩만 로드하므로 탭이 더 빨리 열리고 메모리를 덜 씁니다. 나머지는 필터에서 확장팩이나 전체를 고르거나 아이템 검색에 두 글자 이상 입력하면 로드됩니다. 이 지역에는 지도에 있는 모든 던전, 공격대, 구렁이 계속 표시됩니다.",
+    ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 지도 핀",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "각 확장팩에 보물, 희귀, 상인, 문양, 축제, 차원문, 나루터, 성소, 장식 발굴 지점이 담긴 OneWay Pin 팩이 있습니다. 세계 지도와 미니맵에 표시됩니다. 핀 탭에서 팩을 끄면 숨겨집니다. 직접 저장한 핀은 그대로입니다.",
     ["CMD_TOGGLE_ONEWOW"] = "OneWoW 전환",
     ["CMD_KEYWORD_HELP"] = "검색 키워드 도움말 열기",
     ["CMD_OPEN_ALTTRACKER"] = "AltTracker 열기",

@@ -3854,7 +3854,7 @@ r[1273064] = {
     prof = "Alchemy",
     exp = "BurningCrusade",
     min = 1,
-    lo = 60,
+    lo = 70,
     hi = 75,
     rg = {
         {242691, 5, 1},
@@ -3874,7 +3874,7 @@ r[1273070] = {
     prof = "Alchemy",
     exp = "BurningCrusade",
     min = 1,
-    lo = 60,
+    lo = 70,
     hi = 75,
     rg = {
         {242691, 5, 1},
@@ -9166,7 +9166,7 @@ r[1262152] = {
 r[1262154] = {
     id = 1262154,
     item = 256680,
-    icon = 7425921,
+    icon = 7583098,
     cat = 2372,
     pid = 171,
     prof = "Alchemy",
