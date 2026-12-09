@@ -5,7 +5,7 @@
 ## ExcludeLoadGameType: standard, classic
 ## Version: R6.2612.0906
 ## Title: OneWoW - Data: |cFFFFFFFFForever|r
-## Notes: Catalog data for WoW Forever. Packs are added here over time.
+## Notes: Retired. Forever Catalog data now loads from each expansion addon's Data_Forever folder.
 ## Author: Ignored Society LLC
 
 ## RequiredDeps: OneWoW
@@ -20,30 +20,3 @@
 ## X-BugGrabber-Display: OneWow
 
 Load.lua
-
-Zone\hubs.lua
-Zone\zone.lua
-Zone\zone_extra.lua
-Npc\npc.lua
-Npc\npc_extra.lua
-Quest\quest.lua
-Quest\quest_extra.lua
-Item\item.lua
-Item\item_extra.lua
-Achievement\achievement.lua
-MapPin\mappin.lua
-
-Tradeskill\Alchemy.lua
-Tradeskill\Blacksmithing.lua
-Tradeskill\Cooking.lua
-Tradeskill\Enchanting.lua
-Tradeskill\Engineering.lua
-Tradeskill\FirstAid.lua
-Tradeskill\Fishing.lua
-Tradeskill\Herbalism.lua
-Tradeskill\Inscription.lua
-Tradeskill\Jewelcrafting.lua
-Tradeskill\Leatherworking.lua
-Tradeskill\Mining.lua
-Tradeskill\Skinning.lua
-Tradeskill\Tailoring.lua

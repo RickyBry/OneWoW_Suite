@@ -95,14 +95,6 @@ function Module:CollectData(charKey, charData)
     stats.haste = publicNumberOrNil(GetHaste())
     stats.mastery = publicNumberOrNil(GetMastery())
 
-    local versRating = publicNumberOrNil(GetCombatRatingBonus(CR_VERSATILITY_DAMAGE_DONE))
-    local versExtra = publicNumberOrNil(GetVersatilityBonus(CR_VERSATILITY_DAMAGE_DONE))
-    if versRating ~= nil and versExtra ~= nil then
-        stats.versatility = versRating + versExtra
-    else
-        stats.versatility = nil
-    end
-
     local specIndex = C_SpecializationInfo.GetSpecialization()
     if specIndex then
         local id, name, _, icon, background, role = C_SpecializationInfo.GetSpecializationInfo(specIndex)
@@ -113,10 +105,17 @@ function Module:CollectData(charKey, charData)
         stats.specIcon = icon
     end
 
-    local heroSpecID = C_ClassTalents.GetActiveHeroTalentSpec()
-    stats.heroSpecName = HeroSpecs[heroSpecID] or nil
-
     charData.stats = stats
+
+    if ns.Flavor == "retail" then
+        local versRating = publicNumberOrNil(GetCombatRatingBonus(CR_VERSATILITY_DAMAGE_DONE))
+        local versExtra = publicNumberOrNil(GetVersatilityBonus(CR_VERSATILITY_DAMAGE_DONE))
+        if versRating ~= nil and versExtra ~= nil then
+            stats.versatility = versRating + versExtra
+        end
+        local heroSpecID = C_ClassTalents.GetActiveHeroTalentSpec()
+        stats.heroSpecName = HeroSpecs[heroSpecID] or nil
+    end
 
     return true
 end

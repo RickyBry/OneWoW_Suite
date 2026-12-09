@@ -47,7 +47,7 @@ end
 
 ns.SearchRegistry:RegisterProvider({
     id = "housing",
-    games = { "retail", "forever" },
+    games = { "retail" },
     always = true,
     rows = function(query, content)
         if #content == 0 or #query < 2 then

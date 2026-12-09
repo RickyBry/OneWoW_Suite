@@ -19,5 +19,6 @@ ns.WhatsNewData = {
         { titleKey = "WHATS_NEW_H_QUESTS_TITLE", bodyKey = "WHATS_NEW_H_RETAILQUESTS_BODY" },
         { titleKey = "WHATS_NEW_H_CATALOG_ERA_TITLE", bodyKey = "WHATS_NEW_H_CATALOG_ERA_BODY" },
         { titleKey = "WHATS_NEW_H_QUESTDIALOG_TITLE", bodyKey = "WHATS_NEW_H_QUESTDIALOG_BODY" },
+        { titleKey = "CAT_MOD_ERA_FOREVER", bodyKey = "WHATS_NEW_H_FOREVER_BODY" },
     },
 }

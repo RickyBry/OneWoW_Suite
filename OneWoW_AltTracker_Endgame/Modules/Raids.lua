@@ -174,8 +174,17 @@ end
 function Module:CollectData(charKey, charData)
     if not charKey or not charData then return false end
 
-    local seasonData = OneWoW_AltTracker_API.GetSeasonData()
     local lockouts = CollectLockouts()
+    if ns.Flavor ~= "retail" then
+        charData.raids = {
+            lastUpdated = time(),
+            lockouts = lockouts,
+            bosses = {},
+        }
+        return true
+    end
+
+    local seasonData = OneWoW_AltTracker_API.GetSeasonData()
 
     local raidsData = {
         lastUpdated = time(),

@@ -139,6 +139,7 @@ function ns.UI.CreateSummaryTab(parent)
     end
 
     local dt
+    columns = ns.UI.ColumnsForFlavor(columns)
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columns,
         headerHeight = 26,
@@ -156,7 +157,7 @@ function ns.UI.CreateSummaryTab(parent)
     parent.columnsConfig = columns
 
     local status = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
-        text = string.format(L["CHARACTERS_TRACKED"], 1, ""),
+        text = ns.UI.CharactersTrackedText(0),
     })
 
     parent.overviewPanel = overview.panel
@@ -278,6 +279,15 @@ function ns.UI.RefreshSummaryTab(summaryTab)
     end, currentSortColumn, currentSortAscending)
 
     if #allChars == 0 then
+        if summaryTab.statusText then
+            summaryTab.statusText:SetText(ns.UI.CharactersTrackedText(0))
+        end
+        if summaryTab.scrollContent then
+            OneWoW_GUI:ClearDataRows(summaryTab.scrollContent)
+            wipe(characterRows)
+            if summaryTab.dataTable then summaryTab.dataTable:ClearRows() end
+        end
+        ns.UI.RefreshSummaryStats(summaryTab)
         return
     end
 
@@ -856,7 +866,7 @@ function ns.UI.RefreshSummaryTab(summaryTab)
     end
 
     if summaryTab.statusText then
-        summaryTab.statusText:SetText(string.format(L["CHARACTERS_TRACKED"], #allChars, ""))
+        summaryTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
     end
 
     ns.UI.RefreshSummaryStats(summaryTab)

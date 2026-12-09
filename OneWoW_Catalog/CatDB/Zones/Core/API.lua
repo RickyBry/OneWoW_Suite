@@ -66,7 +66,10 @@ local ACHIEVEMENT_ENC_ID = -2
 local QUEST_ENC_ID = -3
 
 local function ExpansionName(expansionID)
-    return expansionNameByID[expansionID] or OneWoW:GetExpansionName(expansionID) or ""
+    return expansionNameByID[expansionID]
+        or OneWoW:GetPackName(expansionID)
+        or OneWoW:GetExpansionName(expansionID)
+        or ""
 end
 
 local function ParsePlaceKey(placeKey)
@@ -1079,6 +1082,22 @@ function OneWoW_CatDB_ZoneDB_API.GetAvailableExpansions(typeFilter)
         if present[exp.expansionID] then
             tinsert(result, { expansionID = exp.expansionID, displayName = exp.displayName })
         end
+    end
+    -- Forever packs (30+) are not in the Retail list above.
+    local extra = {}
+    for expansionID in pairs(present) do
+        if not expansionNameByID[expansionID] then
+            local displayName = OneWoW:GetPackName(expansionID)
+            if displayName and displayName ~= "" then
+                tinsert(extra, { expansionID = expansionID, displayName = displayName })
+            end
+        end
+    end
+    sort(extra, function(a, b)
+        return a.expansionID < b.expansionID
+    end)
+    for i = 1, #extra do
+        tinsert(result, extra[i])
     end
     return result
 end

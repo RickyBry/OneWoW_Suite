@@ -393,6 +393,7 @@ local function UpdateCharServerMinWidths(contentFrame, allChars)
 end
 
 local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
+    columnsConfig = ns.UI.ColumnsForFlavor(columnsConfig)
     local state = subTabState[subTabKey]
     state.columns = columnsConfig
 
@@ -886,6 +887,9 @@ local function RefreshSubTabContent(contentFrame, subTabKey, progressTab, buildC
     if dt then dt:ClearRows() end
 
     local allChars = GetSortedCharacters(subTabKey)
+    if progressTab and progressTab.statusText then
+        progressTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
+    end
     if #allChars == 0 then return end
 
     UpdateCharServerMinWidths(contentFrame, allChars)
@@ -966,7 +970,7 @@ local function RefreshSubTabContent(contentFrame, subTabKey, progressTab, buildC
     end
 
     if progressTab and progressTab.statusText then
-        progressTab.statusText:SetText(string.format(L["CHARACTERS_TRACKED"], #allChars, ""))
+        progressTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
     end
 
     OneWoW_GUI:ApplyFontToFrame(contentFrame)
@@ -1612,18 +1616,19 @@ local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
 end
 
 function ns.UI.CreateProgressTab(parent)
+    local progressStats = ns.UI.ColumnsForFlavor({
+        {label = L["CHARACTERS"], value = "0", ttTitle = L["CHARACTERS"], ttDesc = L["TT_PROGRESS_CHARACTERS_DESC"]},
+        {games = { "retail" }, label = L["PROGRESS_KEYS"], value = "0", ttTitle = L["PROGRESS_KEYS"], ttDesc = L["TT_PROGRESS_KEYS_DESC"]},
+        {games = { "retail" }, label = L["PROGRESS_VAULT"], value = "0", ttTitle = L["PROGRESS_VAULT"], ttDesc = L["TT_PROGRESS_VAULT_DESC"]},
+        {games = { "retail" }, label = L["PROGRESS_HIGHEST_KEY"], value = "0", ttTitle = L["TT_PROGRESS_HIGHEST_KEY"], ttDesc = L["TT_PROGRESS_HIGHEST_KEY_DESC"]},
+        {games = { "retail" }, label = L["PROGRESS_AVG_RATING"], value = "0", ttTitle = L["PROGRESS_AVG_RATING"], ttDesc = L["TT_PROGRESS_AVG_RATING_DESC"]},
+        {label = L["PROGRESS_AVG_ILVL"], value = "0", ttTitle = L["PROGRESS_AVG_ILVL"], ttDesc = L["TT_PROGRESS_AVG_ILVL_DESC"]},
+        {games = { "retail" }, label = L["PROGRESS_WORLD_BOSSES"], value = "0", ttTitle = L["TT_PROGRESS_WORLD_BOSSES"], ttDesc = L["TT_PROGRESS_WORLD_BOSSES_DESC"]},
+    })
     local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
         height = 70,
-        columns = 7,
-        stats = {
-            {label = L["CHARACTERS"],   value = "0", ttTitle = L["CHARACTERS"],   ttDesc = L["TT_PROGRESS_CHARACTERS_DESC"]},
-            {label = L["PROGRESS_KEYS"],         value = "0", ttTitle = L["PROGRESS_KEYS"],         ttDesc = L["TT_PROGRESS_KEYS_DESC"]},
-            {label = L["PROGRESS_VAULT"],        value = "0", ttTitle = L["PROGRESS_VAULT"],        ttDesc = L["TT_PROGRESS_VAULT_DESC"]},
-            {label = L["PROGRESS_HIGHEST_KEY"],  value = "0", ttTitle = L["TT_PROGRESS_HIGHEST_KEY"],  ttDesc = L["TT_PROGRESS_HIGHEST_KEY_DESC"]},
-            {label = L["PROGRESS_AVG_RATING"],   value = "0", ttTitle = L["PROGRESS_AVG_RATING"],   ttDesc = L["TT_PROGRESS_AVG_RATING_DESC"]},
-            {label = L["PROGRESS_AVG_ILVL"],     value = "0", ttTitle = L["TT_PROGRESS_AVG_ILVL"],     ttDesc = L["TT_PROGRESS_AVG_ILVL_DESC"]},
-            {label = L["PROGRESS_WORLD_BOSSES"], value = "0", ttTitle = L["TT_PROGRESS_WORLD_BOSSES"], ttDesc = L["TT_PROGRESS_WORLD_BOSSES_DESC"]},
-        },
+        columns = #progressStats,
+        stats = progressStats,
     })
 
     local trackingBar = OneWoW_GUI:CreateFrame(parent, { bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE" })
@@ -1673,7 +1678,18 @@ function ns.UI.CreateProgressTab(parent)
 
     local subTabButtons = {}
     local subTabFrames = {}
-    local subTabOrder = {"mythicplus", "raids", "weekly", "currencies"}
+    local subTabGames = {
+        mythicplus = { "retail" },
+        raids = { "retail", "forever" },
+        weekly = { "retail" },
+        currencies = { "retail", "forever" },
+    }
+    local subTabOrder = {}
+    for _, key in ipairs({ "mythicplus", "raids", "weekly", "currencies" }) do
+        if ns.UI.RunsOn(subTabGames[key]) then
+            subTabOrder[#subTabOrder + 1] = key
+        end
+    end
     local subTabNames = {
         mythicplus = L["SUBTAB_MYTHICPLUS"],
         raids      = RAIDS,
@@ -1683,7 +1699,7 @@ function ns.UI.CreateProgressTab(parent)
 
     local status = OneWoW_GUI:CreateStatusBar(parent, nil, {
         anchorPoint = "BOTTOM",
-        text = string.format(L["CHARACTERS_TRACKED"], 0, "s"),
+        text = ns.UI.CharactersTrackedText(0),
     })
 
     local function SelectSubTab(name)
@@ -1756,28 +1772,36 @@ function ns.UI.CreateProgressTab(parent)
     subTabBar:SetScript("OnSizeChanged", LayoutSubTabButtons)
     C_Timer.After(0.1, LayoutSubTabButtons)
 
-    local mpCols = CreateMythicPlusColumns()
-    CreateSubTabContent(subTabFrames["mythicplus"], mpCols, "mythicplus")
-    subTabFrames["mythicplus"].refreshFunc = function(frame)
-        RefreshSubTabContent(frame, "mythicplus", parent, BuildMythicPlusCells, BuildMythicPlusTooltip)
+    if subTabFrames["mythicplus"] then
+        local mpCols = CreateMythicPlusColumns()
+        CreateSubTabContent(subTabFrames["mythicplus"], mpCols, "mythicplus")
+        subTabFrames["mythicplus"].refreshFunc = function(frame)
+            RefreshSubTabContent(frame, "mythicplus", parent, BuildMythicPlusCells, BuildMythicPlusTooltip)
+        end
     end
 
-    local raidCols = CreateRaidsColumns()
-    CreateSubTabContent(subTabFrames["raids"], raidCols, "raids")
-    subTabFrames["raids"].refreshFunc = function(frame)
-        RefreshSubTabContent(frame, "raids", parent, BuildRaidsCells, BuildRaidsTooltip)
+    if subTabFrames["raids"] then
+        local raidCols = CreateRaidsColumns()
+        CreateSubTabContent(subTabFrames["raids"], raidCols, "raids")
+        subTabFrames["raids"].refreshFunc = function(frame)
+            RefreshSubTabContent(frame, "raids", parent, BuildRaidsCells, BuildRaidsTooltip)
+        end
     end
 
-    local weeklyCols = CreateWeeklyColumns()
-    CreateSubTabContent(subTabFrames["weekly"], weeklyCols, "weekly")
-    subTabFrames["weekly"].refreshFunc = function(frame)
-        RefreshSubTabContent(frame, "weekly", parent, BuildWeeklyCells, BuildWeeklyTooltip)
+    if subTabFrames["weekly"] then
+        local weeklyCols = CreateWeeklyColumns()
+        CreateSubTabContent(subTabFrames["weekly"], weeklyCols, "weekly")
+        subTabFrames["weekly"].refreshFunc = function(frame)
+            RefreshSubTabContent(frame, "weekly", parent, BuildWeeklyCells, BuildWeeklyTooltip)
+        end
     end
 
-    local curCols = CreateCurrenciesColumns()
-    CreateSubTabContent(subTabFrames["currencies"], curCols, "currencies")
-    subTabFrames["currencies"].refreshFunc = function(frame)
-        RefreshSubTabContent(frame, "currencies", parent, BuildCurrenciesCells, BuildCurrenciesTooltip)
+    if subTabFrames["currencies"] then
+        local curCols = CreateCurrenciesColumns()
+        CreateSubTabContent(subTabFrames["currencies"], curCols, "currencies")
+        subTabFrames["currencies"].refreshFunc = function(frame)
+            RefreshSubTabContent(frame, "currencies", parent, BuildCurrenciesCells, BuildCurrenciesTooltip)
+        end
     end
 
     parent.overviewPanel = overview.panel
@@ -1793,7 +1817,9 @@ function ns.UI.CreateProgressTab(parent)
     OneWoW_GUI:ApplyFontToFrame(parent)
 
     C_Timer.After(0.5, function()
-        SelectSubTab("mythicplus")
+        if subTabOrder[1] then
+            SelectSubTab(subTabOrder[1])
+        end
         if ns.UI.RefreshProgressStats then
             ns.UI.RefreshProgressStats(parent)
         end

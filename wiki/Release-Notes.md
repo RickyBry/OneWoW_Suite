@@ -21,12 +21,17 @@
 ---
 
 #### Forever
-- OneWoW can now load on WoW Forever. Retail collection packs stay on Retail. Forever has its own collection addon, and it starts empty.
+- OneWoW can now load on WoW Forever. Retail expansions stay on Retail.
 
 ---
 
 #### AddOn list
 - OneWoW stays current on live and test clients for Retail, Classic, and Forever, including Titan Reforged.
+
+---
+
+#### Window
+- Windows, panels, buttons, menus, checkboxes, and sliders across OneWoW use rounded corners in your current color theme. The font size control is a round slider.
 
 ---
 
@@ -55,6 +60,8 @@
 ### Catalog
 #### Retail
 - Catalog data is updated for the current patch: more items, NPCs, and achievements, one new Inscription recipe, and dungeon and raid difficulty lists now include the new difficulties.
+#### Forever
+- Catalog on Forever lists Classic, plus tradeskills. Burning Crusade through Midnight stay on Retail until Forever has that era. Classic holds this game's zones, quests, items, NPCs, and recipes, including Demon Fall Canyon. Turn Classic on under Catalog in Manage Features.
 
 ---
 
@@ -64,7 +71,13 @@
 
 ---
 
-*No user-facing changes this release for Direct Deposit, AltTracker, Trackers, Shopping List, or Bags.*
+### AltTracker
+#### Forever
+- Alt Tracker records your character on Forever, including gold, level, location, and professions. The status line shows 0 characters when none are stored. Mythic+, Great Vault, concentration, tier sets, mastery, and versatility stay on Retail.
+
+---
+
+*No user-facing changes this release for Direct Deposit, Trackers, Shopping List, or Bags.*
 
 ---
 

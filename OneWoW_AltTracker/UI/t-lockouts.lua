@@ -79,7 +79,7 @@ function ns.UI.CreateLockoutsTab(parent)
     })
 
     local statusBar = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
-        text = string.format(L["CHARACTERS_TRACKED"], 0, ""),
+        text = ns.UI.CharactersTrackedText(0),
     })
 
     parent.dataTable = dt
@@ -138,7 +138,17 @@ function ns.UI.RefreshLockoutsTab(lockoutsTab)
             return charData.name or ""
         end
     end, currentSortColumn, currentSortAscending)
-    if #allChars == 0 then return end
+    if lockoutsTab.statusText then
+        lockoutsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
+    end
+    if #allChars == 0 then
+        if lockoutsTab.scrollContent then
+            OneWoW_GUI:ClearDataRows(lockoutsTab.scrollContent)
+            wipe(characterRows)
+            if lockoutsTab.dataTable then lockoutsTab.dataTable:ClearRows() end
+        end
+        return
+    end
 
     local scrollContent = lockoutsTab.scrollContent
     local dt = lockoutsTab.dataTable
@@ -362,7 +372,7 @@ function ns.UI.RefreshLockoutsTab(lockoutsTab)
     end
 
     if lockoutsTab.statusText then
-        lockoutsTab.statusText:SetText(string.format(L["CHARACTERS_TRACKED"], #allChars, ""))
+        lockoutsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
     end
 
     ns.UI.RefreshLockoutsStats(lockoutsTab)

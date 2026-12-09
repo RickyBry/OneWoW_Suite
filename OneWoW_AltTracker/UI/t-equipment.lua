@@ -99,7 +99,7 @@ function ns.UI.CreateEquipmentTab(parent)
         {key = "durability", label = L["EQUIPMENT_COL_DURABILITY"], width = 50, fixed = false, align = "center",                  ttTitle = DURABILITY,       ttDesc = L["TT_COL_DURABILITY_DESC"]},
         {key = "enchants",  label = L["EQUIPMENT_COL_ENCHANTS"], width = 60,  fixed = false, align = "center",                   ttTitle = ENCHANTS,         ttDesc = L["TT_COL_ENCHANTS_DESC"]},
         {key = "gems",      label = L["EQUIPMENT_COL_GEMS"],    width = 60,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_GEMS"],             ttDesc = L["TT_COL_GEMS_DESC"]},
-        {key = "tierSet",   label = L["EQUIPMENT_COL_TIER_SET"], width = 45,  fixed = false, align = "center",                   ttTitle = L["TT_COL_TIER_SET"],         ttDesc = L["TT_COL_TIER_SET_DESC"]},
+        {key = "tierSet",   games = { "retail" }, label = L["EQUIPMENT_COL_TIER_SET"], width = 45,  fixed = false, align = "center",                   ttTitle = L["TT_COL_TIER_SET"],         ttDesc = L["TT_COL_TIER_SET_DESC"]},
         {key = "str",       label = STR,      width = 45,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_STR"],              ttDesc = L["TT_COL_STR_DESC"]},
         {key = "agi",       label = AGI,      width = 45,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_AGI"],              ttDesc = L["TT_COL_AGI_DESC"]},
         {key = "sta",       label = STA,      width = 45,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_STA"],              ttDesc = L["TT_COL_STA_DESC"]},
@@ -108,10 +108,11 @@ function ns.UI.CreateEquipmentTab(parent)
         {key = "ap",        label = L["EQUIPMENT_COL_AP"],       width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_AP"],               ttDesc = L["TT_COL_AP_DESC"]},
         {key = "crit",      label = L["EQUIPMENT_COL_CRIT"],     width = 45,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_CRIT"],             ttDesc = L["TT_COL_CRIT_DESC"]},
         {key = "haste",     label = L["TT_COL_HASTE"],    width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_HASTE"],            ttDesc = L["TT_COL_HASTE_DESC"]},
-        {key = "mastery",   label = L["EQUIPMENT_COL_MASTERY"],  width = 60,  fixed = false, align = "center",                   ttTitle = L["TT_COL_MASTERY"],          ttDesc = L["TT_COL_MASTERY_DESC"]},
-        {key = "vers",      label = L["EQUIPMENT_COL_VERS"],     width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_VERS"],             ttDesc = L["TT_COL_VERS_DESC"]},
+        {key = "mastery",   games = { "retail" }, label = L["EQUIPMENT_COL_MASTERY"],  width = 60,  fixed = false, align = "center",                   ttTitle = L["TT_COL_MASTERY"],          ttDesc = L["TT_COL_MASTERY_DESC"]},
+        {key = "vers",      games = { "retail" }, label = L["EQUIPMENT_COL_VERS"],     width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_VERS"],             ttDesc = L["TT_COL_VERS_DESC"]},
         {key = "status",    label = STATUS,   width = 40,  fixed = false, align = "center",                   ttTitle = STATUS,           ttDesc = L["TT_COL_STATUS_DESC"]}
     }
+    columnsConfig = ns.UI.ColumnsForFlavor(columnsConfig)
 
     local onHeaderCreate = function(btn, col, _)
         if col.key == "expand" then
@@ -156,7 +157,7 @@ function ns.UI.CreateEquipmentTab(parent)
     parent.columnsConfig = columnsConfig
 
     local status = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
-        text = string.format(L["CHARACTERS_TRACKED"], 0, ""),
+        text = ns.UI.CharactersTrackedText(0),
     })
 
     parent.overviewPanel = overview.panel
@@ -295,7 +296,18 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
             return charData.name or ""
         end
     end, currentSortColumn, currentSortAscending)
-    if #allChars == 0 then return end
+    if equipmentTab.statusText then
+        equipmentTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
+    end
+    if #allChars == 0 then
+        if equipmentTab.scrollContent then
+            OneWoW_GUI:ClearDataRows(equipmentTab.scrollContent)
+            wipe(characterRows)
+            if equipmentTab.dataTable then equipmentTab.dataTable:ClearRows() end
+        end
+        ns.UI.RefreshEquipmentStats(equipmentTab, allChars, 0, 0)
+        return
+    end
 
     local scrollContent = equipmentTab.scrollContent
     if not scrollContent then return end
@@ -504,6 +516,7 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
         end
         table.insert(charRow.cells, gemsCell)
 
+        if ns.UI.RunsOn({ "retail" }) then
         local tierCell = CreateFrame("Frame", nil, charRow)
         tierCell:SetHeight(32)
         tierCell:EnableMouse(true)
@@ -539,6 +552,7 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
             tierSetText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
         end
         table.insert(charRow.cells, tierCell)
+        end
 
         local strText = OneWoW_GUI:CreateFS(charRow, 12)
         strText:SetText(tostring((charData.stats and charData.stats.strength) or 0))
@@ -582,6 +596,7 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
         hasteText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         table.insert(charRow.cells, hasteText)
 
+        if ns.UI.RunsOn({ "retail" }) then
         local masteryText = OneWoW_GUI:CreateFS(charRow, 12)
         local masteryValue = (charData.stats and charData.stats.mastery) or 0
         masteryText:SetText(string.format("%.1f%%", masteryValue))
@@ -594,6 +609,7 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
         versText:SetText(string.format("%.1f%%", versValue))
         versText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         table.insert(charRow.cells, versText)
+        end
 
         local statusCell = CreateFrame("Frame", nil, charRow)
         statusCell:SetHeight(32)
@@ -676,7 +692,7 @@ function ns.UI.RefreshEquipmentTab(equipmentTab)
     end
 
     if equipmentTab.statusText then
-        equipmentTab.statusText:SetText(string.format(L["CHARACTERS_TRACKED"], #allChars, ""))
+        equipmentTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
     end
 
     ns.UI.RefreshEquipmentStats(equipmentTab, allChars, charCount, totalILevel)

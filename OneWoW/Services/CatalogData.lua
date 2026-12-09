@@ -26,7 +26,6 @@ ns.CatalogData = CatalogData
 local RUNTIME_ADDON = "OneWoW_Catalog"
 local TRADESKILL_ADDON = "OneWoW_CatDB_TradeSkillDB"
 local OTHER_ADDON = "OneWoW_CatDB_Other"
-local OTHER_EXPANSION_ID = 99
 
 local TOPICS = {
     "hubs",
@@ -44,15 +43,24 @@ for i = 1, #TOPICS do
     TOPIC_SET[TOPICS[i]] = true
 end
 
--- Suite expansion 1-12 -> LE expansion 0-11 (GetExpansionName).
-local SUITE_TO_LE = {
-    [1] = 0, [2] = 1, [3] = 2, [4] = 3, [5] = 4, [6] = 5,
-    [7] = 6, [8] = 7, [9] = 8, [10] = 9, [11] = 10, [12] = 11,
-}
-
+-- This client's packs, from ns.ExpansionPacks. Retail keeps 1-12.
+-- Forever keeps 30 (Classic) and later 31-59. Other is 99 or 98.
+-- Two packs that share a Blizzard level resolve to the lower pack id.
+local OTHER_EXPANSION_ID
+local SUITE_TO_LE = {}
 local LE_TO_SUITE = {}
-for suite, le in pairs(SUITE_TO_LE) do
-    LE_TO_SUITE[le] = suite
+for packID, pack in pairs(ns.ExpansionPacks) do
+    if pack.game == ns.Flavor then
+        if pack.other then
+            OTHER_EXPANSION_ID = packID
+        elseif pack.le ~= nil then
+            SUITE_TO_LE[packID] = pack.le
+            local previous = LE_TO_SUITE[pack.le]
+            if not previous or packID < previous then
+                LE_TO_SUITE[pack.le] = packID
+            end
+        end
+    end
 end
 
 local journalShardJob
@@ -134,18 +142,16 @@ local function ScanInstalled()
         local exp = C_AddOns.GetAddOnMetadata(name, "X-OneWoW-CatDB")
         if exp and exp ~= "" then
             local expansionID = tonumber(exp)
-            local title
-            if expansionID == OTHER_EXPANSION_ID then
-                title = ns.L["CAT_MOD_ERA_OTHER"]
-            else
-                local le = SUITE_TO_LE[expansionID]
-                title = le and ns:GetExpansionName(le) or name
+            local pack = expansionID and ns.ExpansionPacks[expansionID]
+            -- A Retail TOC and a Forever TOC can share a folder. Only the
+            -- pack row for this client becomes an era.
+            if pack and pack.game == ns.Flavor then
+                tinsert(eras, {
+                    addon = name,
+                    expansionID = expansionID,
+                    title = ns:GetPackName(expansionID) or name,
+                })
             end
-            tinsert(eras, {
-                addon = name,
-                expansionID = expansionID,
-                title = title,
-            })
         end
     end
     sort(eras, function(a, b)
@@ -780,14 +786,25 @@ end
 ---@return number expansionID 0 when no journal pack is wanted
 function CatalogData:GetCurrentSuiteExpansionID()
     ScanInstalled()
-    local current = LE_TO_SUITE[GetExpansionLevel()] or 12
+    local current = LE_TO_SUITE[GetExpansionLevel()]
+    if not current then
+        -- Forever's client level is Classic. An unmapped level stays on that
+        -- pack instead of Retail's newest id.
+        current = ns.Flavor == "forever" and (LE_TO_SUITE[0] or 0) or 12
+    end
     for i = 1, #eras do
         local era = eras[i]
         if era.expansionID == current and ns:IsFeatureWanted(era.addon) then
             return current
         end
     end
-    for i = #eras, 1, -1 do
+    -- Forever's client level may not match a pack. Prefer the earliest
+    -- installed pack (Classic) instead of the newest empty one.
+    local from, to, step = #eras, 1, -1
+    if ns.Flavor == "forever" then
+        from, to, step = 1, #eras, 1
+    end
+    for i = from, to, step do
         local era = eras[i]
         if era.expansionID ~= OTHER_EXPANSION_ID and ns:IsFeatureWanted(era.addon) then
             return era.expansionID

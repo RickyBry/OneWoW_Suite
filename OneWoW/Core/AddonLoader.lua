@@ -773,6 +773,20 @@ local STORE_LABEL_KEYS = {
     OneWoW_CatDB_TradeSkillDB       = "CAT_MOD_TRADESKILLDB",
 }
 
+if ns.Flavor == "forever" then
+    for _, entry in ipairs(Manifest) do
+        if entry.stores then
+            local kept = {}
+            for _, store in ipairs(entry.stores) do
+                if C_AddOns.DoesAddOnExist(store) then
+                    tinsert(kept, store)
+                end
+            end
+            entry.stores = kept
+        end
+    end
+end
+
 --- Manifest entry for a root load unit, or nil.
 ---@param addonName string
 ---@return table|nil

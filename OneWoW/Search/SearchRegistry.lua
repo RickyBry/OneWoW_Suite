@@ -337,7 +337,7 @@ function reg:RegisterHubModule(moduleInfo)
     end
     for i = 1, #tabs do
         local tab = tabs[i]
-        if tab and tab.name then
+        if tab and tab.name and ns:RunsOn(tab.games) then
             local tags = MergeTags({ tab.name, moduleInfo.name }, TAB_EXTRA_TAGS[tab.name])
             self:Register({
                 id = "hub:" .. moduleInfo.name .. ":" .. tab.name,

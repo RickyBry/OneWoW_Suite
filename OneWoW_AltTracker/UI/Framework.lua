@@ -198,6 +198,45 @@ OneWoW_AltTracker = OneWoW_AltTracker or {}
 OneWoW_AltTracker.UI = OneWoW_AltTracker.UI or {}
 OneWoW_AltTracker.UI.RefreshMailIcons = ns.UI.RefreshMailIcons
 
+--- True when this flavor is in games. Omitted games means every shipped game.
+---@param games string[]|nil
+---@return boolean
+function ns.UI.RunsOn(games)
+    if type(games) ~= "table" then
+        return true
+    end
+    local flavor = ns.Flavor
+    for i = 1, #games do
+        if games[i] == flavor then
+            return true
+        end
+    end
+    return false
+end
+
+--- Column headers for this game. A column with no games list stays.
+---@param columns table
+---@return table
+function ns.UI.ColumnsForFlavor(columns)
+    local out = {}
+    for i = 1, #columns do
+        local col = columns[i]
+        if ns.UI.RunsOn(col.games) then
+            out[#out + 1] = col
+        end
+    end
+    return out
+end
+
+--- "N character(s) tracked". The locale string takes the count and an s or empty.
+---@param count number
+---@return string
+function ns.UI.CharactersTrackedText(count)
+    local n = count or 0
+    local plural = (n == 1) and "" or "s"
+    return string.format(ns.L["CHARACTERS_TRACKED"], n, plural)
+end
+
 function ns.UI.GetSortedCharacters(getSortValue, sortColumn, sortAscending)
     if not OneWoW_AltTracker_Character_API then return {} end
     local allChars = {}

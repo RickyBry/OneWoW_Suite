@@ -19,7 +19,7 @@ local function RegisterWithOneWoW()
             { name = "quests",      displayName = function() return ns.L["TAB_QUESTS"]      end, requiresCatalogRole = "quests", requiresAddon = ns.ResolveCatalogPack("quests"),      create = function(p) ns.UI.CreateQuestsTab(p)     end },
             { name = "itemsearch",  displayName = function() return ns.L["TAB_ITEMSEARCH"]  end, requiresCatalogRole = "items", create = function(p) ns.UI.CreateItemSearchTab(p) end },
             { name = "collectibles", displayName = function() return ns.L["TAB_COLLECTIBLES"] end, create = function(p) ns.UI.CreateCollectiblesTab(p) end },
-            { name = "housing",     displayName = function() return ns.L["JOURNAL_FILTER_HOUSING"] end, create = function(p) ns.UI.CreateHousingTab(p) end },
+            { name = "housing", games = { "retail" }, displayName = function() return ns.L["JOURNAL_FILTER_HOUSING"] end, create = function(p) ns.UI.CreateHousingTab(p) end },
         },
     })
     OneWoW:RegisterSettingsPanel({

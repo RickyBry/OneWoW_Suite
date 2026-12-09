@@ -13,7 +13,8 @@ local characterRows = {}
 -- translatable string; an em dash for "unavailable").
 local DASH = "\226\128\148"
 
-local columnsConfig = {
+local columnsConfig
+columnsConfig = {
     {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
     {key = "star", label = "", width = 30, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_STAR"], ttDesc = L["TT_COL_STAR_DESC"]},
     {key = "faction", label = L["COL_FACTION"], width = 25, fixed = true, align = "icon", sortable = false, ttTitle = FACTION, ttDesc = L["PROF_TT_FACTION_DESC"]},
@@ -21,14 +22,15 @@ local columnsConfig = {
     {key = "name", label = CHARACTER, width = 135, fixed = false, align = "left", ttTitle = CHARACTER, ttDesc = L["PROF_TT_CHAR_NAME_DESC"]},
     {key = "level", label = L["COL_LEVEL"], width = 40, fixed = true, align = "center", ttTitle = LEVEL, ttDesc = L["PROF_TT_CHAR_LEVEL_DESC"]},
     {key = "primary1", label = L["PROF_COL_PRIMARY_1"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_1"], ttDesc = L["PROF_TT_PRIMARY_1_DESC"]},
-    {key = "conc1", label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
+    {key = "conc1", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
     {key = "primary2", label = L["PROF_COL_PRIMARY_2"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_2"], ttDesc = L["PROF_TT_PRIMARY_2_DESC"]},
-    {key = "conc2", label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
+    {key = "conc2", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
     {key = "cooking", label = L["PROF_COL_COOKING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_COOKING"], ttDesc = L["PROF_TT_COOKING_DESC"]},
     {key = "fishing", label = L["PROF_COL_FISHING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_FISHING"], ttDesc = L["PROF_TT_FISHING_DESC"]},
-    {key = "archeology", label = L["PROF_COL_ARCHEOLOGY"], width = 80, fixed = false, align = "center", ttTitle = L["PROF_COL_ARCHEOLOGY"], ttDesc = L["PROF_TT_ARCHAEOLOGY_DESC"]},
-    {key = "gear", label = L["PROF_COL_GEAR"], width = 50, fixed = false, align = "left", ttTitle = L["PROF_COL_GEAR"], ttDesc = L["PROF_TT_GEAR_DESC"]}
+    {key = "archeology", games = { "retail" }, label = L["PROF_COL_ARCHEOLOGY"], width = 80, fixed = false, align = "center", ttTitle = L["PROF_COL_ARCHEOLOGY"], ttDesc = L["PROF_TT_ARCHAEOLOGY_DESC"]},
+    {key = "gear", games = { "retail" }, label = L["PROF_COL_GEAR"], width = 50, fixed = false, align = "left", ttTitle = L["PROF_COL_GEAR"], ttDesc = L["PROF_TT_GEAR_DESC"]}
 }
+columnsConfig = ns.UI.ColumnsForFlavor(columnsConfig)
 
 local onHeaderCreate = function(btn, col, _)
     if col.key == "expand" then
@@ -91,7 +93,7 @@ function ns.UI.CreateProfessionsTab(parent)
     })
 
     local statusBar = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
-        text = string.format(L["CHARACTERS_TRACKED"], 0, ""),
+        text = ns.UI.CharactersTrackedText(0),
     })
 
     parent.dataTable = dt
@@ -537,7 +539,17 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
             return charData.name or ""
         end
     end, currentSortColumn, currentSortAscending)
-    if #allChars == 0 then return end
+    if professionsTab.statusText then
+        professionsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
+    end
+    if #allChars == 0 then
+        if professionsTab.scrollContent then
+            OneWoW_GUI:ClearDataRows(professionsTab.scrollContent)
+            wipe(characterRows)
+            if professionsTab.dataTable then professionsTab.dataTable:ClearRows() end
+        end
+        return
+    end
 
     local scrollContent = professionsTab.scrollContent
     local dt = professionsTab.dataTable
@@ -596,6 +608,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         primary1Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         table.insert(charRow.cells, primary1Frame)
 
+        if ns.UI.RunsOn({ "retail" }) then
         local conc1Frame = CreateFrame("Frame", nil, charRow)
         conc1Frame:SetSize(40, 32)
         local conc1Text = OneWoW_GUI:CreateFS(conc1Frame, 12)
@@ -613,6 +626,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
             conc1Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
         end
         table.insert(charRow.cells, conc1Frame)
+        end
 
         local prof2 = professions.Primary2
         local primary2Frame = CreateFrame("Frame", nil, charRow)
@@ -631,6 +645,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         primary2Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         table.insert(charRow.cells, primary2Frame)
 
+        if ns.UI.RunsOn({ "retail" }) then
         local conc2Frame = CreateFrame("Frame", nil, charRow)
         conc2Frame:SetSize(40, 32)
         local conc2Text = OneWoW_GUI:CreateFS(conc2Frame, 12)
@@ -648,6 +663,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
             conc2Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
         end
         table.insert(charRow.cells, conc2Frame)
+        end
 
         local cookingFrame = CreateFrame("Frame", nil, charRow)
         cookingFrame:SetSize(60, 32)
@@ -683,6 +699,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         fishingText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         table.insert(charRow.cells, fishingFrame)
 
+        if ns.UI.RunsOn({ "retail" }) then
         local archeologyFrame = CreateFrame("Frame", nil, charRow)
         archeologyFrame:SetSize(80, 32)
         local archeologyText = OneWoW_GUI:CreateFS(archeologyFrame, 12)
@@ -740,6 +757,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         end
         gearText:SetJustifyH("LEFT")
         table.insert(charRow.cells, gearText)
+        end
 
         if dt and dt.headerRow and dt.headerRow.columnButtons and columnsConfig then
             for i, cell in ipairs(charRow.cells) do

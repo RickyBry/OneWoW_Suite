@@ -39,17 +39,24 @@ function DataManager:RegisterEvents()
         "TIME_PLAYED_MSG",
         "TRAIT_CONFIG_CREATED",
         "TRAIT_CONFIG_UPDATED",
-        "PLAYER_HOUSE_LIST_UPDATED",
-        "CURRENT_HOUSE_INFO_UPDATED",
-        "CURRENT_HOUSE_INFO_RECIEVED",
-        "HOUSE_LEVEL_FAVOR_UPDATED",
-        "HOUSE_LEVEL_CHANGED",
-        "RECEIVED_HOUSE_LEVEL_REWARDS",
-        "NEIGHBORHOOD_INITIATIVE_UPDATED",
-        "INITIATIVE_TASK_COMPLETED",
-        "INITIATIVE_COMPLETED",
-        "HOUSING_STORAGE_UPDATED",
     }
+    if ns.Flavor == "retail" then
+        local housingEvents = {
+            "PLAYER_HOUSE_LIST_UPDATED",
+            "CURRENT_HOUSE_INFO_UPDATED",
+            "CURRENT_HOUSE_INFO_RECIEVED",
+            "HOUSE_LEVEL_FAVOR_UPDATED",
+            "HOUSE_LEVEL_CHANGED",
+            "RECEIVED_HOUSE_LEVEL_REWARDS",
+            "NEIGHBORHOOD_INITIATIVE_UPDATED",
+            "INITIATIVE_TASK_COMPLETED",
+            "INITIATIVE_COMPLETED",
+            "HOUSING_STORAGE_UPDATED",
+        }
+        for i = 1, #housingEvents do
+            events[#events + 1] = housingEvents[i]
+        end
+    end
 
     for _, event in ipairs(events) do
         eventFrame:RegisterEvent(event)
@@ -125,16 +132,18 @@ function DataManager:CollectAllData()
     if not charData then return false end
 
     ns.CharacterBasics:CollectData(charKey, charData)
-    ns.CharacterStats:CollectData(charKey, charData)
-    ns.XPProgression:CollectData(charKey, charData)
+    ns.Economy:CollectData(charKey, charData)
     ns.Location:CollectData(charKey, charData)
     ns.Guild:CollectData(charKey, charData)
-    ns.Economy:CollectData(charKey, charData)
-    ns.Equipment:CollectData(charKey, charData)
+    ns.XPProgression:CollectData(charKey, charData)
     ns.PlayTime:CollectData(charKey, charData)
+    ns.CharacterStats:CollectData(charKey, charData)
+    ns.Equipment:CollectData(charKey, charData)
     ns.Weeklies:CollectData(charKey, charData)
-    ns.Housing:CollectAccount()
-    ns.Weeklies:CollectAccount()
+    if ns.Flavor == "retail" then
+        ns.Housing:CollectAccount()
+        ns.Weeklies:CollectAccount()
+    end
 
     return true
 end

@@ -1,10 +1,11 @@
 """Check every shipped addon TOC: flavor files, load lines and one shared Version.
 
-Code addons ship two TOCs: `<Folder>.toc` (Retail) and `<Folder>_Forever.toc`. CatDB data
-packs ship one `<Folder>.toc` whose AllowLoadGameType line sets its game. Classic is not
-supported: a leftover `<Folder>_Classic.toc` (or a pack folder that only has a Classic TOC) is
-ignored, never an error. Interface numbers are stamped at release by the release bot, so a
-value outside the file's game is reported as a warning only.
+Code addons ship two TOCs: `<Folder>.toc` (Retail) and `<Folder>_Forever.toc`.
+CatDB packs ship a Forever TOC only when that era exists on Forever (Classic
+and TradeSkillDB today). Later Retail eras stay Retail-only until a Forever
+pack id in 31-59 is assigned. A leftover `<Folder>_Classic.toc` is ignored,
+never an error. Interface numbers are stamped at release by the release bot,
+so a value outside the file's game is reported as a warning only.
 """
 import pathlib
 import re
@@ -20,6 +21,22 @@ LOAD = {
 INTERFACE_RANGE = {
     "retail": range(100000, 1000000),
     "forever": range(16000, 17000),
+}
+# No Forever era yet. Pack ids 31-59 are reserved for when one is added.
+RETAIL_ONLY = {
+    "OneWoW_CatDB2_Forever",
+    "OneWoW_CatDB_BattleforAzeroth",
+    "OneWoW_CatDB_BurningCrusade",
+    "OneWoW_CatDB_Cataclysm",
+    "OneWoW_CatDB_Dragonflight",
+    "OneWoW_CatDB_Legion",
+    "OneWoW_CatDB_Midnight",
+    "OneWoW_CatDB_MistsofPandaria",
+    "OneWoW_CatDB_Other",
+    "OneWoW_CatDB_Shadowlands",
+    "OneWoW_CatDB_TheWarWithin",
+    "OneWoW_CatDB_WarlordsofDraenor",
+    "OneWoW_CatDB_WrathoftheLichKing",
 }
 
 
@@ -59,8 +76,10 @@ def main():
                 if not is_leftover_classic(name, t, t.read_text(encoding="utf-8-sig"))]
         if not tocs:
             continue
-        is_pack = name.startswith("OneWoW_CatDB")
-        want = {f"{name}.toc"} if is_pack else {f"{name}.toc", f"{name}_Forever.toc"}
+        if name in RETAIL_ONLY:
+            want = {f"{name}.toc"}
+        else:
+            want = {f"{name}.toc", f"{name}_Forever.toc"}
         have = {t.name for t in tocs}
         for missing in sorted(want - have):
             errors.append(f"{name}: missing {missing}")

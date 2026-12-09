@@ -119,6 +119,7 @@ local COLON_METHODS = {
     "RegisterSettingsPanel",
     "GetAddonVersion",
     "GetExpansionName",
+    "GetPackName",
     "InitializeContextMenus",
     "MarkItemJunkKeybind",
     "MarkItemProtectedKeybind",

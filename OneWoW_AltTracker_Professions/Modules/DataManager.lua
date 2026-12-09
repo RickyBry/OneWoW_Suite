@@ -59,9 +59,11 @@ function DataManager:OnProfessionWindowReady()
     if not charData then return false end
 
     ns.ProfessionBasics:CollectData(charKey, charData)
-    ns.ProfessionEquipment:CollectData(charKey, charData)
-    ns.ProfessionConcentration:CollectData(charKey, charData)
-    ns.ProfessionBasics:CollectExpansionSkills(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.ProfessionEquipment:CollectData(charKey, charData)
+        ns.ProfessionConcentration:CollectData(charKey, charData)
+        ns.ProfessionBasics:CollectExpansionSkills(charKey, charData)
+    end
 
     return true
 end
@@ -74,7 +76,9 @@ function DataManager:UpdateEquipment()
     if not charData then return false end
 
     ns.ProfessionBasics:CollectData(charKey, charData)
-    ns.ProfessionEquipment:CollectData(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.ProfessionEquipment:CollectData(charKey, charData)
+    end
 
     return true
 end
@@ -90,7 +94,9 @@ function DataManager:UpdateConcentration()
         ns.ProfessionBasics:CollectData(charKey, charData)
     end
 
-    ns.ProfessionConcentration:CollectData(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.ProfessionConcentration:CollectData(charKey, charData)
+    end
 
     return true
 end
@@ -103,8 +109,10 @@ function DataManager:CollectAllBasicData()
     if not charData then return false end
 
     ns.ProfessionBasics:CollectData(charKey, charData)
-    ns.ProfessionEquipment:CollectData(charKey, charData)
-    ns.ProfessionConcentration:CollectData(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.ProfessionEquipment:CollectData(charKey, charData)
+        ns.ProfessionConcentration:CollectData(charKey, charData)
+    end
 
     return true
 end
@@ -117,8 +125,10 @@ function DataManager:ForceFullScan()
     if not charData then return false end
 
     ns.ProfessionBasics:CollectData(charKey, charData)
-    ns.ProfessionEquipment:CollectData(charKey, charData)
-    ns.ProfessionConcentration:CollectData(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.ProfessionEquipment:CollectData(charKey, charData)
+        ns.ProfessionConcentration:CollectData(charKey, charData)
+    end
 
     -- Recipes flow through the core OneWoW.ProfessionRecipe funnel; if a window is
     -- open it has already delivered (and committed) a scan. Refresh the live

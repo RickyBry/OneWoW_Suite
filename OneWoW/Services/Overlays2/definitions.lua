@@ -63,7 +63,7 @@ local PRESETS = {
     },
     {
         id = "housingdecor",
-        games = { "retail", "forever" },
+        games = { "retail" },
         title = "OVR_HOUSINGDECOR_TITLE", description = "OVR_HOUSINGDECOR_DESC",
         expression = "#housingdecor",
         defaults = { icon = "shop-icon-housing-beds-selected", position = "TOPLEFT" },

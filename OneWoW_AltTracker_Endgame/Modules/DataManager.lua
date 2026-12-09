@@ -18,17 +18,24 @@ function DataManager:RegisterEvents()
 
     local events = {
         "PLAYER_ALIVE",
-        "CHALLENGE_MODE_MAPS_UPDATE",
-        "MYTHIC_PLUS_CURRENT_AFFIX_UPDATE",
         "UPDATE_INSTANCE_INFO",
         "ENCOUNTER_END",
-        "WEEKLY_REWARDS_UPDATE",
         "CURRENCY_DISPLAY_UPDATE",
-        "PVP_RATED_STATS_UPDATE",
-        "HONOR_LEVEL_UPDATE",
         "QUEST_TURNED_IN",
         "QUEST_REMOVED",
     }
+    if ns.Flavor == "retail" then
+        local retailEvents = {
+            "CHALLENGE_MODE_MAPS_UPDATE",
+            "MYTHIC_PLUS_CURRENT_AFFIX_UPDATE",
+            "WEEKLY_REWARDS_UPDATE",
+            "PVP_RATED_STATS_UPDATE",
+            "HONOR_LEVEL_UPDATE",
+        }
+        for i = 1, #retailEvents do
+            events[#events + 1] = retailEvents[i]
+        end
+    end
 
     for _, event in ipairs(events) do
         eventFrame:RegisterEvent(event)
@@ -44,12 +51,16 @@ function DataManager:OnEnteringWorld()
         self:CollectAllData()
     end)
     C_Timer.After(8, function()
-        self:UpdateGreatVault()
         self:UpdateRaids()
+        if ns.Flavor == "retail" then
+            self:UpdateGreatVault()
+        end
     end)
-    C_Timer.After(20, function()
-        self:UpdateGreatVault()
-    end)
+    if ns.Flavor == "retail" then
+        C_Timer.After(20, function()
+            self:UpdateGreatVault()
+        end)
+    end
 end
 
 function DataManager:HandleEvent(event)
@@ -104,13 +115,15 @@ function DataManager:CollectAllData()
     charData.lastLogin = time()
 
     RequestRaidInfo()
-    ns.MythicPlus:CollectData(charKey, charData)
     ns.Raids:CollectData(charKey, charData)
-    ns.GreatVault:CollectData(charKey, charData)
-    ns.PVP:CollectData(charKey, charData)
-    ns.WorldBoss:CollectData(charKey, charData)
     ns.Currencies:CollectData(charKey, charData)
-    ns.WeeklyActivities:CollectData(charKey, charData)
+    if ns.Flavor == "retail" then
+        ns.MythicPlus:CollectData(charKey, charData)
+        ns.GreatVault:CollectData(charKey, charData)
+        ns.PVP:CollectData(charKey, charData)
+        ns.WorldBoss:CollectData(charKey, charData)
+        ns.WeeklyActivities:CollectData(charKey, charData)
+    end
 
     return true
 end
