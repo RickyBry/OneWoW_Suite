@@ -13,7 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKIP = {"OneWoW_AccountSync"}
 LOAD = {
     "retail": ({"standard", "mainline"}, {"forever", "classic"}),
-    "forever": ({"forever"}, {"standard", "mainline", "classic"}),
+    # mainline is the family that contains forever. Excluding it blocks the Forever client.
+    "forever": ({"forever"}, {"standard", "classic"}),
     "classic": ({"vanilla"}, {"standard", "mainline", "forever", "tbc", "wrath", "cata", "mists"}),
 }
 INTERFACE_RANGE = {
