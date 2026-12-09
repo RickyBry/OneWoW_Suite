@@ -9,6 +9,9 @@
 - Hover a result to see its tooltip: items include where they come from, who sells them, and what they cost. Mounts, spells, quests, achievements, toys, and pets do the same.
 - The search bar has the faction icon on the left. Drag that icon to move the bar. The arrow on the right filters result types, and can limit the list to what you have or what you do not have.
 ---
+## Retail
+- Bag items such as Disenchant targets or the monthly brew no longer stop working after you visit the Auction House, bank, or mailbox with Blizzard's bags. You no longer need a /reload to use them again.
+---
 ## Forever
 - OneWoW can now load on WoW Forever. Retail collection packs stay on Retail. Forever has its own collection addon, and it starts empty.
 ---
@@ -38,4 +41,4 @@
 ---
 *No user-facing changes this release for Direct Deposit, AltTracker, Trackers, Shopping List, or Bags.*
 ---
-- **Last Updated**: Dec 08, 2026
+- **Last Updated**: Dec 09, 2026

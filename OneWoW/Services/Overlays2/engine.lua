@@ -247,14 +247,10 @@ end
 -- Button pipeline
 -- ----------------------------------------------------------------------------
 
-local function SyncItemContextMatching(button)
-    -- BankDepositing (and other) context can stick at Mismatch after an early
-    -- eval; re-sync once overlay paint runs (including async ContinueOnItemLoad).
-    if button.UpdateItemContextMatching then
-        button:UpdateItemContextMatching()
-    end
-end
-
+-- Never call Blizzard's UpdateItemContextMatching on a button from here: running
+-- it from addon code taints the button, and the protected use of its item
+-- (C_Container.UseContainerItem) is then blocked until /reload. Blizzard
+-- refreshes its own dim layer; only the open bank re-syncs (see surfaces).
 local function PaintButton(button, itemID, itemLink, itemLocation, context, classID)
     local matches = EvaluateMatches(itemID, itemLink, itemLocation, context)
     for i, def in ipairs(matches) do
@@ -284,7 +280,6 @@ local function PaintButton(button, itemID, itemLink, itemLocation, context, clas
 
     Renderer:ShowContainer(button)
     button._owbOverlayPaintGen = paintGeneration
-    SyncItemContextMatching(button)
 end
 
 local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
