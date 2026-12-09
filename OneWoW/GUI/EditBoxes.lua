@@ -139,7 +139,7 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     else
         box:SetHeight(height)
     end
-    box:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
     OneWoW_GUI:BindThemeColor(box, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(box, "border", "BORDER_SUBTLE")
     box:SetFontObject(GameFontHighlight)

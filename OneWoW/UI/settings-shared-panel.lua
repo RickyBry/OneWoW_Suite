@@ -45,15 +45,25 @@ local THEME_MENU_GROUPS = Constants.THEME_MENU_GROUPS
 
 local ICON_TEXTURES = Constants.ICON_TEXTURES
 local panelBackdrop = Constants.BACKDROP_INNER_NO_INSETS
-local simpleBackdrop = Constants.BACKDROP_SIMPLE
 
-local dropdownBackdrop = {
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = false,
-    edgeSize = 12,
-    insets = { left = 2, right = 2, top = 2, bottom = 2 },
-}
+-- Disc button (7px at 26px and taller) and the list popup (shadow 14, surface 9, row hover 5).
+local function RoundButton(frame, height, fillKey)
+    frame:SetBackdrop(nil)
+    frame.round = OneWoW_GUI:PaintRoundBox(frame, height >= 26 and 7 or 6, fillKey, 1, "BACKGROUND", -5)
+    return frame.round
+end
+
+local function RoundMenu(frame)
+    frame:SetBackdrop(nil)
+    OneWoW_GUI:PaintRoundShadow(frame, 14, 6, 0.5)
+    OneWoW_GUI:PaintRoundSurface(frame, 9, "BG_PRIMARY", 0.98)
+end
+
+local function RoundHover(frame)
+    local hover = OneWoW_GUI:PaintRoundBox(frame, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    hover:SetShown(false)
+    return hover
+end
 
 local function CreateDropdownMenu(parent, items, onSelect)
     local overlay = CreateFrame("Button", nil, UIParent)
@@ -67,9 +77,7 @@ local function CreateDropdownMenu(parent, items, onSelect)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:SetFrameLevel(10)
     menu:SetClampedToScreen(true)
-    menu:SetBackdrop(dropdownBackdrop)
-    menu:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    menu:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    RoundMenu(menu)
     menu:EnableMouse(true)
 
     overlay:SetScript("OnClick", function()
@@ -82,12 +90,11 @@ local function CreateDropdownMenu(parent, items, onSelect)
     local yOff = -4
     local maxWidth = 180
     for _, item in ipairs(items) do
-        local btn = CreateFrame("Button", nil, menu, "BackdropTemplate")
+        local btn = CreateFrame("Button", nil, menu)
         btn:SetHeight(24)
         btn:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, yOff)
         btn:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -4, yOff)
-        btn:SetBackdrop(simpleBackdrop)
-        btn:SetBackdropColor(0, 0, 0, 0)
+        local hover = RoundHover(btn)
 
         if item.icon then
             local icon = btn:CreateTexture(nil, "OVERLAY")
@@ -107,11 +114,11 @@ local function CreateDropdownMenu(parent, items, onSelect)
         local textW = btn.text:GetStringWidth() + (item.icon and 40 or 20)
         if textW > maxWidth then maxWidth = textW end
 
-        btn:SetScript("OnEnter", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+        btn:SetScript("OnEnter", function()
+            hover:SetShown(true)
         end)
-        btn:SetScript("OnLeave", function(self)
-            self:SetBackdropColor(0, 0, 0, 0)
+        btn:SetScript("OnLeave", function()
+            hover:SetShown(false)
         end)
         btn:SetScript("OnClick", function()
             menu:Hide()
@@ -209,9 +216,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local langDropdown = CreateFrame("Button", nil, langPanel, "BackdropTemplate")
     langDropdown:SetSize(190, 30)
     langDropdown:SetPoint("TOPLEFT", langPanel, "TOPLEFT", 15, -115)
-    langDropdown:SetBackdrop(dropdownBackdrop)
-    langDropdown:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    langDropdown:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    RoundButton(langDropdown, 30, "BG_TERTIARY")
 
     local langDropText = langDropdown:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     langDropText:SetPoint("LEFT", 10, 0)
@@ -262,9 +267,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local themeDropdown = CreateFrame("Button", nil, themePanel, "BackdropTemplate")
     themeDropdown:SetSize(210, 30)
     themeDropdown:SetPoint("TOPLEFT", themePanel, "TOPLEFT", 15, -115)
-    themeDropdown:SetBackdrop(dropdownBackdrop)
-    themeDropdown:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    themeDropdown:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    RoundButton(themeDropdown, 30, "BG_TERTIARY")
 
     local themeColorPreview = themeDropdown:CreateTexture(nil, "OVERLAY")
     themeColorPreview:SetSize(14, 14)
@@ -305,9 +308,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         menu:SetFrameLevel(10)
         menu:SetClampedToScreen(true)
         menu:SetWidth(268)
-        menu:SetBackdrop(dropdownBackdrop)
-        menu:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        menu:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+        RoundMenu(menu)
         menu:EnableMouse(true)
 
         overlay:SetScript("OnClick", function() menu:Hide() end)
@@ -350,12 +351,11 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
             else
                 dotR, dotG, dotB = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY", previewThemeKey)
             end
-            local tbtn = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
+            local tbtn = CreateFrame("Button", nil, scrollChild)
             tbtn:SetHeight(rowH)
             tbtn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, y)
             tbtn:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, y)
-            tbtn:SetBackdrop(simpleBackdrop)
-            tbtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
+            local hover = RoundHover(tbtn)
             local dot = tbtn:CreateTexture(nil, "OVERLAY")
             dot:SetSize(14, 14)
             dot:SetPoint("LEFT", tbtn, "LEFT", 8, 0)
@@ -366,12 +366,12 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
             txt:SetJustifyH("LEFT")
             txt:SetText(label)
             txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            tbtn:SetScript("OnEnter", function(s)
-                s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+            tbtn:SetScript("OnEnter", function()
+                hover:SetShown(true)
                 txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
             end)
-            tbtn:SetScript("OnLeave", function(s)
-                s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
+            tbtn:SetScript("OnLeave", function()
+                hover:SetShown(false)
                 txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
             end)
             tbtn:SetScript("OnClick", function()
@@ -489,100 +489,19 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     fsCurrentLabel:SetText(Current(FormatOffset(currentOffset)))
     fsCurrentLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
-    local stepperMinusBtn = CreateFrame("Button", nil, fontSizePanel, "BackdropTemplate")
-    stepperMinusBtn:SetSize(28, 28)
-    stepperMinusBtn:SetPoint("TOPLEFT", fsCurrentLabel, "BOTTOMLEFT", 0, -6)
-    stepperMinusBtn:SetBackdrop(dropdownBackdrop)
-    stepperMinusBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    stepperMinusBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    stepperMinusBtn:RegisterForClicks("AnyDown", "AnyUp")
-
-    local minusText = stepperMinusBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    minusText:SetPoint("CENTER")
-    minusText:SetText("-")
-    minusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local stepperPlusBtn = CreateFrame("Button", nil, fontSizePanel, "BackdropTemplate")
-    stepperPlusBtn:SetSize(28, 28)
-    stepperPlusBtn:SetPoint("LEFT", stepperMinusBtn, "RIGHT", 44, 0)
-    stepperPlusBtn:SetBackdrop(dropdownBackdrop)
-    stepperPlusBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    stepperPlusBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    stepperPlusBtn:RegisterForClicks("AnyDown", "AnyUp")
-
-    local plusText = stepperPlusBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    plusText:SetPoint("CENTER")
-    plusText:SetText("+")
-    plusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local stepperValueText = fontSizePanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    stepperValueText:SetPoint("LEFT", stepperMinusBtn, "RIGHT", 6, 0)
-    stepperValueText:SetPoint("RIGHT", stepperPlusBtn, "LEFT", -6, 0)
-    stepperValueText:SetJustifyH("CENTER")
-    stepperValueText:SetText(FormatOffset(currentOffset))
-    stepperValueText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local function UpdateStepperState(val)
-        stepperValueText:SetText(FormatOffset(val))
+    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontSizePanel, 210, -3, 5, 0)
+    fontSizeSlider:SetPoint("TOPLEFT", fsCurrentLabel, "BOTTOMLEFT", 0, -8)
+    fontSizeSlider.onChange = function(value)
+        local val = math.floor(value + 0.5)
+        if val ~= OneWoW_GUI:GetSetting("fontSizeOffset") then
+            OneWoW_GUI:SetSetting("fontSizeOffset", val)
+        end
         fsCurrentLabel:SetText(Current(FormatOffset(val)))
-        if val <= -3 then
-            stepperMinusBtn:Disable()
-            minusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        else
-            stepperMinusBtn:Enable()
-            minusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-        if val >= 5 then
-            stepperPlusBtn:Disable()
-            plusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        else
-            stepperPlusBtn:Enable()
-            plusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
         local curFontData = OneWoW_GUI:GetFontInfoByKey(OneWoW_GUI:GetSetting("font") or "default")
         OneWoW_GUI:SafeSetFont(fontPreview, curFontData and curFontData.file, 14)
         fontPreview:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
-
-    stepperMinusBtn:SetScript("OnEnter", function(s)
-        if s:IsEnabled() then
-            s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            s:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        end
-    end)
-    stepperMinusBtn:SetScript("OnLeave", function(s)
-        s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        s:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    end)
-    stepperMinusBtn:SetScript("OnClick", function()
-        local cur = OneWoW_GUI:GetSetting("fontSizeOffset") or 0
-        local newVal = math.max(-3, cur - 1)
-        if newVal ~= cur then
-            OneWoW_GUI:SetSetting("fontSizeOffset", newVal)
-            UpdateStepperState(newVal)
-        end
-    end)
-
-    stepperPlusBtn:SetScript("OnEnter", function(s)
-        if s:IsEnabled() then
-            s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            s:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        end
-    end)
-    stepperPlusBtn:SetScript("OnLeave", function(s)
-        s:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        s:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    end)
-    stepperPlusBtn:SetScript("OnClick", function()
-        local cur = OneWoW_GUI:GetSetting("fontSizeOffset") or 0
-        local newVal = math.min(5, cur + 1)
-        if newVal ~= cur then
-            OneWoW_GUI:SetSetting("fontSizeOffset", newVal)
-            UpdateStepperState(newVal)
-        end
-    end)
-
-    UpdateStepperState(currentOffset)
+    fontSizeSlider:SetValue(currentOffset)
 
     OneWoW_GUI:AttachFilterMenu(fontDropdown, {
         searchable = true,
@@ -658,9 +577,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local iconDropdown = CreateFrame("Button", nil, mmRightPanel, "BackdropTemplate")
     iconDropdown:SetSize(190, 30)
     iconDropdown:SetPoint("TOPLEFT", mmRightPanel, "TOPLEFT", 15, -115)
-    iconDropdown:SetBackdrop(dropdownBackdrop)
-    iconDropdown:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    iconDropdown:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    RoundButton(iconDropdown, 30, "BG_TERTIARY")
 
     local iconDropIcon = iconDropdown:CreateTexture(nil, "OVERLAY")
     iconDropIcon:SetSize(18, 18)

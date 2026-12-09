@@ -161,20 +161,27 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     options = options or {}
     local title = options.title or ""
     local height = options.height or Constants.GUI.TITLEBAR_HEIGHT
+    if height < 36 then height = 36 end
     local onClose = options.onClose
     local showBrand = options.showBrand
 
-    local titleBg = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local template
+    if not options.noFill then
+        template = "BackdropTemplate"
+    end
+    local titleBg = CreateFrame("Frame", nil, parent, template)
     titleBg:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -1)
     titleBg:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -1, -1)
     titleBg:SetHeight(height)
-    titleBg:SetBackdrop(Constants.BACKDROP_SIMPLE)
-    OneWoW_GUI:BindThemeColor(titleBg, "bg", "TITLEBAR_BG")
+    if not options.noFill then
+        titleBg:SetBackdrop(Constants.BACKDROP_SIMPLE)
+        OneWoW_GUI:BindThemeColor(titleBg, "bg", "TITLEBAR_BG")
+    end
     titleBg:SetFrameLevel(parent:GetFrameLevel() + 1)
 
     titleBg._titleText = titleBg:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    OneWoW_GUI:SetFontBaseSize(titleBg._titleText, 12)
-    OneWoW_GUI:SafeSetFont(titleBg._titleText, OneWoW_GUI:GetFont(), 12)
+    OneWoW_GUI:SetFontBaseSize(titleBg._titleText, 13)
+    OneWoW_GUI:SafeSetFont(titleBg._titleText, OneWoW_GUI:GetFont(), 13)
 
     if showBrand then
         local factionTheme = options.factionTheme
@@ -182,8 +189,8 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
             factionTheme = self:GetSetting("minimap.theme") or "horde"
         end
         local brandIcon = titleBg:CreateTexture(nil, "OVERLAY")
-        brandIcon:SetSize(14, 14)
-        brandIcon:SetPoint("LEFT", titleBg, "LEFT", OneWoW_GUI:GetSpacing("SM"), 0)
+        brandIcon:SetSize(26, 26)
+        brandIcon:SetPoint("LEFT", titleBg, "LEFT", 0, 0)
         brandIcon:SetTexture(self:GetBrandIcon(factionTheme))
         titleBg.brandIcon = brandIcon
 
@@ -195,24 +202,45 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         end
 
         local brandText = titleBg:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        OneWoW_GUI:SetFontBaseSize(brandText, 12)
-        OneWoW_GUI:SafeSetFont(brandText, OneWoW_GUI:GetFont(), 12)
-        brandText:SetPoint("LEFT", brandIcon, "RIGHT", 4, 0)
+        OneWoW_GUI:SetFontBaseSize(brandText, 11)
+        OneWoW_GUI:SafeSetFont(brandText, OneWoW_GUI:GetFont(), 11)
         brandText:SetText("OneWoW")
-        OneWoW_GUI:BindThemeColor(brandText, "text", "ACCENT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(brandText, "text", "TEXT_MUTED")
 
-        titleBg._titleText:SetPoint("CENTER", titleBg, "CENTER", 0, 0)
+        titleBg._titleText:SetPoint("TOPLEFT", brandIcon, "TOPRIGHT", 8, 1)
+        titleBg._titleText:SetPoint("RIGHT", titleBg, "RIGHT", -34, 0)
+        titleBg._titleText:SetJustifyH("LEFT")
+        titleBg._titleText:SetWordWrap(false)
         titleBg._titleText:SetText(title)
         OneWoW_GUI:BindThemeColor(titleBg._titleText, "text", "TEXT_PRIMARY")
+        brandText:SetPoint("TOPLEFT", titleBg._titleText, "BOTTOMLEFT", 0, -2)
     else
-        titleBg._titleText:SetPoint("LEFT", titleBg, "LEFT", OneWoW_GUI:GetSpacing("MD"), 0)
+        titleBg._titleText:SetPoint("LEFT", titleBg, "LEFT", 0, 0)
+        titleBg._titleText:SetPoint("RIGHT", titleBg, "RIGHT", -34, 0)
+        titleBg._titleText:SetJustifyH("LEFT")
+        titleBg._titleText:SetWordWrap(false)
         titleBg._titleText:SetText(title)
         OneWoW_GUI:BindThemeColor(titleBg._titleText, "text", "ACCENT_PRIMARY")
     end
 
     if onClose then
-        local closeBtn = self:CreateButton(titleBg, { text = "X", width = 20, height = 20 })
-        closeBtn:SetPoint("RIGHT", titleBg, "RIGHT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
+        local closeBtn = CreateFrame("Button", nil, titleBg)
+        closeBtn:SetSize(26, 26)
+        local bg = OneWoW_GUI:PaintRoundBox(closeBtn, 7, "BTN_NORMAL", 1, "BACKGROUND", -5)
+        bg:SetShown(false)
+        local label = OneWoW_GUI:CreateFS(closeBtn, 12)
+        label:SetPoint("CENTER")
+        label:SetText("X")
+        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+        closeBtn:SetScript("OnEnter", function()
+            bg:SetShown(true)
+            OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
+        end)
+        closeBtn:SetScript("OnLeave", function()
+            bg:SetShown(false)
+            OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+        end)
+        closeBtn:SetPoint("TOPRIGHT", titleBg, "TOPRIGHT", 0, 0)
         closeBtn:SetScript("OnClick", onClose)
         titleBg._closeBtn = closeBtn
     end

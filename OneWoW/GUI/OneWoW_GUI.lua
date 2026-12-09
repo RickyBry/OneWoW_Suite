@@ -285,7 +285,6 @@ function OneWoW_GUI:CreateFrame(parent, options)
     local height = options.height
     local backdrop = options.backdrop or Constants.BACKDROP_INNER_NO_INSETS
     local bgColor = options.bgColor or "BG_PRIMARY"
-    local borderColor = options.borderColor or "BORDER_DEFAULT"
     parent = parent or UIParent
     local frame = CreateFrame("Frame", name, parent, "BackdropTemplate")
     if width and height then
@@ -295,9 +294,11 @@ function OneWoW_GUI:CreateFrame(parent, options)
     elseif height then
         frame:SetHeight(height)
     end
-    frame:SetBackdrop(backdrop)
+    OneWoW_GUI:ApplyRoundChrome(frame, backdrop)
     OneWoW_GUI:BindThemeColor(frame, "bg", bgColor)
-    OneWoW_GUI:BindThemeColor(frame, "border", borderColor)
+    if options.borderColor then
+        OneWoW_GUI:BindThemeColor(frame, "border", options.borderColor)
+    end
     return frame
 end
 

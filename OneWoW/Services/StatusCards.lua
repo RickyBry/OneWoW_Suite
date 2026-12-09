@@ -95,7 +95,7 @@ local function CreateThemedCard(parent, opts)
     local asButton = opts.interactive == true
     local panel = CreateFrame(asButton and "Button" or "Frame", opts.name, parent, "BackdropTemplate")
     panel:SetSize(opts.width or 350, opts.height or 140)
-    panel:SetBackdrop(C.BACKDROP_SOFT)
+    OneWoW_GUI:ApplyRoundChrome(panel, nil, "panel")
     PaintCard(panel, false)
 
     local accent = panel:CreateTexture(nil, "ARTWORK")

@@ -14,9 +14,21 @@ function OneWoW_GUI:CreateButton(parent, options)
     local height = options.height or Constants.GUI.BUTTON_HEIGHT
     local btn = CreateFrame("Button", name, parent, "BackdropTemplate")
     btn:SetSize(width, height)
-    btn:SetBackdrop(Constants.BACKDROP_INNER)
+    local box = OneWoW_GUI:PaintRoundBox(btn, height >= 26 and 7 or 6, nil, 1, "BACKGROUND", -5)
+    local br, bgg, bb, ba = 0, 0, 0, 1
+    function btn:SetBackdropColor(r, g, b, a)
+        br, bgg, bb, ba = r, g, b, a or 1
+        box:SetRGBA(br, bgg, bb, ba)
+    end
+    function btn:GetBackdropColor()
+        return br, bgg, bb, ba
+    end
+    function btn:SetBackdropBorderColor() end
+    function btn:GetBackdropBorderColor()
+        return 0, 0, 0, 0
+    end
+    function btn:SetBackdrop() end
     OneWoW_GUI:BindThemeColor(btn, "bg", "BTN_NORMAL")
-    OneWoW_GUI:BindThemeColor(btn, "border", "BTN_BORDER")
 
     btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     OneWoW_GUI:SetFontBaseSize(btn.text, 12)

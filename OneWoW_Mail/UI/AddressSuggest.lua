@@ -82,7 +82,7 @@ function AddressSuggest:Attach(box, options)
 
     local suggestionFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     suggestionFrame:SetSize(options.width or box:GetWidth() or 320, 200)
-    suggestionFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SOFT)
+    OneWoW_GUI:ApplyRoundChrome(suggestionFrame, nil, "menu")
     do
         local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
         suggestionFrame:SetBackdropColor(r, g, b, 1)

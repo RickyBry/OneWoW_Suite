@@ -16,6 +16,8 @@ local RawSetFrameStrata      = UIParent.SetFrameStrata
 local RawSetFrameLevel       = UIParent.SetFrameLevel
 local RawSetFixedFrameStrata = UIParent.SetFixedFrameStrata
 local RawSetFixedFrameLevel  = UIParent.SetFixedFrameLevel
+local RawHide                = UIParent.Hide
+local RawShow                = UIParent.Show
 
 local IS_RETAIL = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE)
 
@@ -44,6 +46,10 @@ local searchFilter     = ""
 local autoCloseTimer   = nil
 local _layouting       = false
 local _relayoutTimer   = nil
+local openingFly       = false
+local flyDriver        = CreateFrame("Frame")
+local flyToken         = 0
+local lastFlyButtons   = {}
 local _compartmentHooksRegistered = false
 local _minimapFadeHooks = false
 
@@ -388,7 +394,8 @@ local function isHandMadeMinimapButton(frame)
         return false
     end
     if frame:IsProtected() then return false end
-    if not frame:IsShown() then return false end
+    -- Another collector hides buttons in place. They keep their size, so a
+    -- shown-only check would miss every button it already took.
     if not FrameHasClick(frame) then return false end
     local w, h = frame:GetSize()
     if ValueIsSecret(w) or ValueIsSecret(h) then return false end
@@ -396,18 +403,6 @@ local function isHandMadeMinimapButton(frame)
         return false
     end
     return true
-end
-
-local function updateLayoutIfVisibilityChanged(frame)
-    if not frame or not frame._OneWoWMBBCollected then return end
-    -- During LayoutContainer we Hide() every collected button; hooksecurefunc would
-    -- set collectedMap to false and FilteredButtons() would drop all icons (empty panel).
-    if _layouting then return end
-    local visibility = frame:IsShown()
-    if collectedMap[frame] ~= visibility then
-        collectedMap[frame] = visibility
-        ScheduleRelayout()
-    end
 end
 
 -- Parent hide (e.g. closing the collector) can fire Hide on children and poison
@@ -527,11 +522,29 @@ local function SyncMiniToolsHideAddonIcons()
     end
 end
 
--- Force a collected button's stacking + visibility to our panel's values via the
--- Raw* UIParent methods, bypassing both any fixed-frame locks a rival collector
--- set and our own noop'd instance methods. Clears the SetFixedFrame* locks first
--- (otherwise strata/level assignments are silently dropped), then pins the button
--- above the container backdrop at full alpha.
+-- Rival collectors hook Show and then Hide the real button, which emptied the
+-- grid. Hide from anyone else is ignored while we own the button.
+---@param frame table
+local function OwnHide(frame)
+    if frame._OneWoWMBBInHide then return end
+    frame._OneWoWMBBInHide = true
+    if frame._OneWoWMBBCollected and not frame._OneWoWMBBAllowHide then
+        if frame.db and frame.db.hide then
+            collectedMap[frame] = false
+            RawHide(frame)
+            if not _layouting then
+                ScheduleRelayout()
+            end
+        end
+        frame._OneWoWMBBInHide = false
+        return
+    end
+    RawHide(frame)
+    frame._OneWoWMBBInHide = false
+end
+
+-- Pin strata, level, and alpha through the raw methods. The button's own
+-- setters are nooped while it is collected.
 ---@param frame table
 local function PinCollectedStacking(frame)
     RawSetFixedFrameStrata(frame, false)
@@ -585,11 +598,20 @@ local function CollectButton(frame)
 
     if not frame._OneWoWMBBShowHooked then
         hooksecurefunc(frame, "Show", function()
-            updateLayoutIfVisibilityChanged(frame)
+            if not frame._OneWoWMBBCollected or _layouting or frame._OneWoWMBBInHide then
+                return
+            end
+            if frame.db and frame.db.hide then
+                collectedMap[frame] = false
+                ScheduleRelayout()
+                return
+            end
+            collectedMap[frame] = true
+            RawShow(frame)
+            RawSetParent(frame, containerFrame)
+            PinCollectedStacking(frame)
         end)
-        hooksecurefunc(frame, "Hide", function()
-            updateLayoutIfVisibilityChanged(frame)
-        end)
+        frame.Hide = OwnHide
         frame._OneWoWMBBShowHooked = true
     end
 
@@ -634,6 +656,7 @@ local function UncollectButton(frame)
     frame.SetFrameLevel       = nil
     frame.SetFixedFrameStrata = nil
     frame.SetFixedFrameLevel  = nil
+    frame.Hide                = nil
     RawSetScale(frame, 1)
     RawSetAlpha(frame, 1)
     RestoreLibDBIconMouseoverFade(frame)
@@ -997,6 +1020,10 @@ end
 -- button (so the settings UI can list it even when the collector is off),
 -- then delegates the "where should this live?" decision to ApplyPrefImmediate
 -- so the same logic is shared between scans and direct UI clicks.
+-- Frames we have already accepted. A rival collector reparents them off the
+-- minimap, so a later child scan would never see them again.
+local rememberedButtons = {}
+
 local function ConsiderButton(frame, hint)
     if not frame or not frame.GetName then return end
     local frameName = frame:GetName()
@@ -1005,6 +1032,7 @@ local function ConsiderButton(frame, hint)
         or frameName == OWN_BUTTON_NAME then
         return
     end
+    rememberedButtons[frame] = true
     RegisterDetectedButton(frameName, hint)
 
     if not containerFrame then return end
@@ -1070,6 +1098,11 @@ function MinimapButtonsModule:DiscoverButtons()
     for btn in pairs(hiddenButtons) do
         local n = btn and btn.GetName and btn:GetName()
         if n then RegisterDetectedButton(n) end
+    end
+    for frame in pairs(rememberedButtons) do
+        if frame and frame.GetName and frame:GetName() then
+            ConsiderButton(frame)
+        end
     end
 end
 
@@ -1433,8 +1466,15 @@ function MinimapButtonsModule:LayoutContainer()
     local maxCols = s.maxColumns
     local maxRows = s.maxRows
 
+    wipe(lastFlyButtons)
+
     for _, btn in ipairs(collectedButtons) do
-        btn:Hide()
+        if btn.db and btn.db.hide then
+            collectedMap[btn] = false
+        else
+            collectedMap[btn] = true
+        end
+        RawHide(btn)
     end
 
     local visibleButtons = FilteredButtons()
@@ -1461,12 +1501,19 @@ function MinimapButtonsModule:LayoutContainer()
         for i, btn in ipairs(enhancedRow) do
             local row = math.floor((i - 1) / owCols)
             local col = (i - 1) % owCols
+            local x = 4 + col * (owSize + owSpacing)
+            local y = -(4 + yOff + row * (owSize + owSpacing))
+            btn._owFlyX, btn._owFlyY, btn._owFlyRaw = x, y, false
             btn:ClearAllPoints()
             btn:SetSize(owSize, owSize)
-            btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT",
-                4 + col * (owSize + owSpacing),
-                -(4 + yOff + row * (owSize + owSpacing)))
+            btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, y)
+            if openingFly then
+                btn:SetAlpha(0)
+            else
+                btn:SetAlpha(1)
+            end
             btn:Show()
+            lastFlyButtons[#lastFlyButtons + 1] = btn
         end
 
         local owWidth = owCols * (owSize + owSpacing) - owSpacing + 8
@@ -1493,10 +1540,9 @@ function MinimapButtonsModule:LayoutContainer()
     if showSearch then
         if not searchBox then
             searchBox = CreateFrame("EditBox", nil, containerFrame, "BackdropTemplate")
-            searchBox:SetSize(120, 20)
-            searchBox:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-            searchBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            searchBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            searchBox:SetSize(140, 26)
+            OneWoW_GUI:ApplyRoundChrome(searchBox, nil, "panel")
+            OneWoW_GUI:BindThemeColor(searchBox, "bg", "BG_SECONDARY")
             searchBox:SetFontObject(GameFontHighlightSmall)
             searchBox:SetTextInsets(4, 4, 0, 0)
             searchBox:SetAutoFocus(false)
@@ -1543,22 +1589,27 @@ function MinimapButtonsModule:LayoutContainer()
         if i <= maxVisible then
             local row = math.floor((i - 1) / cols)
             local col = (i - 1) % cols
-
-            RawClearAllPoints(btn)
-
             local bSize = btnSize
+            local x = 4 + col * (bSize + spacing)
+            local y = -(4 + yOff + row * (bSize + spacing))
+            btn._owFlyX, btn._owFlyY, btn._owFlyRaw = x, y, true
+
+            RawSetParent(btn, containerFrame)
+            RawClearAllPoints(btn)
             btn:SetSize(bSize, bSize)
 
-            RawSetPoint(btn, "TOPLEFT", containerFrame, "TOPLEFT",
-                4 + col * (bSize + spacing),
-                -(4 + yOff + row * (bSize + spacing)))
+            RawSetPoint(btn, "TOPLEFT", containerFrame, "TOPLEFT", x, y)
 
             -- Re-assert stacking + alpha every layout as belt-and-suspenders:
             -- CollectButton already noop'd these mutators, but a button collected
             -- before that seizure (or via a future path) still gets pinned here.
             PinCollectedStacking(btn)
+            if openingFly then
+                RawSetAlpha(btn, 0)
+            end
 
-            btn:Show()
+            RawShow(btn)
+            lastFlyButtons[#lastFlyButtons + 1] = btn
         end
     end
 
@@ -1606,6 +1657,137 @@ local function PositionContainer()
     end
 end
 
+local function StopFly()
+    flyToken = flyToken + 1
+    flyDriver:SetScript("OnUpdate", nil)
+end
+
+local function EaseOut(p)
+    local inv = 1 - p
+    return 1 - inv * inv * inv
+end
+
+-- Hub center expressed as the button's TOPLEFT inside the collector panel.
+local function HubTopLeft(size)
+    if not hubButton or not containerFrame then return nil end
+    local hx, hy = hubButton:GetCenter()
+    local left, top = containerFrame:GetLeft(), containerFrame:GetTop()
+    if not hx or not hy or not left or not top then return nil end
+    if ValueIsSecret(hx) or ValueIsSecret(hy) or ValueIsSecret(left) or ValueIsSecret(top) then
+        return nil
+    end
+    local scale = containerFrame:GetEffectiveScale()
+    if not scale or scale == 0 or ValueIsSecret(scale) then return nil end
+    local cx = (hx - left) / scale
+    local cy = (hy - top) / scale
+    return cx - size / 2, cy + size / 2
+end
+
+local function PlaceFlyButton(btn, x, y)
+    if btn._owFlyRaw then
+        RawClearAllPoints(btn)
+        RawSetPoint(btn, "TOPLEFT", containerFrame, "TOPLEFT", x, y)
+    else
+        btn:ClearAllPoints()
+        btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, y)
+    end
+end
+
+local function ButtonFlyScale(btn, p)
+    if not btn._owFlyRaw then return end
+    local base = (GetSettings().buttonScale or 10) / 10
+    RawSetScale(btn, base * (0.55 + 0.45 * p))
+end
+
+local function FinishFlyButton(btn)
+    PlaceFlyButton(btn, btn._owFlyX or 0, btn._owFlyY or 0)
+    if btn._owFlyRaw then
+        RawSetAlpha(btn, 1)
+        ApplyCollectedButtonScale(btn)
+        PinCollectedStacking(btn)
+        RawShow(btn)
+    else
+        btn:SetAlpha(1)
+        btn:Show()
+    end
+end
+
+-- Buttons leave the hub and settle into the grid the player already chose
+-- (columns, spacing, grow direction). Closing runs the same path backward.
+local function FlyButtons(towardHub, onDone)
+    local jobs = {}
+    for i, btn in ipairs(lastFlyButtons) do
+        if btn and btn._owFlyX then
+            local size = btn:GetWidth() or 0
+            if ValueIsSecret(size) then size = 0 end
+            local hx, hy = HubTopLeft(size > 0 and size or 34)
+            if not hx then
+                StopFly()
+                for _, doneBtn in ipairs(lastFlyButtons) do
+                    FinishFlyButton(doneBtn)
+                end
+                if onDone then onDone() end
+                return
+            end
+            local x1, y1 = btn._owFlyX, btn._owFlyY
+            local x0, y0 = hx, hy
+            if towardHub then
+                x0, y0, x1, y1 = x1, y1, hx, hy
+            end
+            jobs[#jobs + 1] = {
+                btn = btn,
+                x0 = x0, y0 = y0, x1 = x1, y1 = y1,
+                delay = (i - 1) * 0.04,
+                dur = 0.32,
+            }
+        end
+    end
+    if #jobs == 0 then
+        if onDone then onDone() end
+        return
+    end
+    StopFly()
+    local token = flyToken
+    local elapsed = 0
+    flyDriver:SetScript("OnUpdate", function(_, dt)
+        if token ~= flyToken then return end
+        elapsed = elapsed + dt
+        local allDone = true
+        for _, job in ipairs(jobs) do
+            local t = elapsed - job.delay
+            local p
+            if t < 0 then
+                allDone = false
+                p = 0
+            elseif t >= job.dur then
+                p = 1
+            else
+                allDone = false
+                p = EaseOut(t / job.dur)
+            end
+            local showP = towardHub and (1 - p) or p
+            PlaceFlyButton(job.btn, job.x0 + (job.x1 - job.x0) * p, job.y0 + (job.y1 - job.y0) * p)
+            ButtonFlyScale(job.btn, showP)
+            if job.btn._owFlyRaw then
+                RawSetAlpha(job.btn, showP)
+                RawShow(job.btn)
+            else
+                job.btn:SetAlpha(showP)
+                job.btn:Show()
+            end
+        end
+        if allDone then
+            flyDriver:SetScript("OnUpdate", nil)
+            for _, job in ipairs(jobs) do
+                if not towardHub then
+                    FinishFlyButton(job.btn)
+                end
+            end
+            if onDone then onDone() end
+        end
+    end)
+end
+
 local function ShowContainer()
     if not containerFrame then return end
     -- Units that finish loading after the collector enables are missing from
@@ -1617,19 +1799,40 @@ local function ShowContainer()
         BuildEnhancedRow()
     end
     ResetCollectedVisibilityMap()
-    MinimapButtonsModule:CollectAll()
+    StopFly()
     PositionContainer()
+    openingFly = true
+    local s = GetSettings()
+    -- Opening the collector is the player using it. Leave an explicit "no"
+    -- alone; otherwise gather now so the panel is not an empty list.
+    if s.collectConsent == nil and not s.collectNoAsk then
+        MinimapButtonsModule:SetCollectConsent(true)
+    else
+        MinimapButtonsModule:CollectAll()
+    end
+    openingFly = false
     containerFrame:Show()
+    FlyButtons(false)
     MinimapButtonsModule:StartAutoCloseTimer()
     C_Timer.After(0.2, function()
         MinimapButtonsModule:TryCollectPrompt(true)
     end)
 end
 
-local function HideContainer()
-    if not containerFrame then return end
+local function HideContainer(immediate)
+    if not containerFrame or not containerFrame:IsShown() then return end
     MinimapButtonsModule:CancelAutoCloseTimer()
-    containerFrame:Hide()
+    if immediate or #lastFlyButtons == 0 then
+        StopFly()
+        containerFrame:Hide()
+        return
+    end
+    FlyButtons(true, function()
+        containerFrame:Hide()
+        for _, btn in ipairs(lastFlyButtons) do
+            FinishFlyButton(btn)
+        end
+    end)
 end
 
 local function ToggleContainer()
@@ -1859,7 +2062,7 @@ function MinimapButtonsModule:CollectPromptButtons()
     for name, info in pairs(s.buttons) do
         if info.seen and info.pref == "mini" then
             local frame = FindButtonFrame(name)
-            if frame and frame:IsVisible() and not (frame.db and frame.db.hide) then
+            if frame and not (frame.db and frame.db.hide) then
                 out[#out + 1] = frame
             end
         end
@@ -2133,6 +2336,7 @@ function MinimapButtonsModule:OnEnable()
     C_Timer.After(0, function() self:CollectAll() end)
     C_Timer.After(1, function() self:CollectAll() end)
     C_Timer.After(3, function() self:CollectAll() end)
+    C_Timer.After(8, function() self:CollectAll() end)
     C_Timer.After(6, function() self:TryCollectPrompt() end)
     if not self._collectPromptTicker then
         self._collectPromptTicker = C_Timer.NewTicker(30, function()

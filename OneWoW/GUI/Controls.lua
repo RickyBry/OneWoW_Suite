@@ -244,6 +244,7 @@ function OneWoW_GUI:CreateCheckbox(parent, options)
         cb:SetScript("OnClick", onClick)
     end
 
+    OneWoW_GUI:PaintRoundSwitch(cb)
     return cb
 end
 
@@ -253,11 +254,10 @@ function OneWoW_GUI:CreateDropdown(parent, options)
     local height = options.height or 26
     local defaultText = options.text or ""
 
-    local dropdown = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local dropdown = CreateFrame("Button", nil, parent)
     dropdown:SetSize(width, height)
-    dropdown:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(dropdown, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(dropdown, "border", "BORDER_SUBTLE")
+    -- Button disc: 7px once the control is at least 26px tall, otherwise 6.
+    dropdown.round = OneWoW_GUI:PaintRoundBox(dropdown, height >= 26 and 7 or 6, "BTN_NORMAL", 1, "BACKGROUND", -5)
 
     local text = dropdown:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     OneWoW_GUI:SetFontBaseSize(text, 10)
@@ -276,10 +276,10 @@ function OneWoW_GUI:CreateDropdown(parent, options)
     arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
 
     dropdown:SetScript("OnEnter", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_FOCUS")
+        myself.round:SetFillKey("BTN_HOVER")
     end)
     dropdown:SetScript("OnLeave", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
+        myself.round:SetFillKey("BTN_NORMAL")
     end)
 
     dropdown._text = text
@@ -327,12 +327,13 @@ local function BuildDivider()
 end
 
 local function BuildCheckRow()
-    local row = CreateFrame("Button", nil, FM.scrollChild, "BackdropTemplate")
-    row:SetHeight(26)
-    row:SetBackdrop(Constants.BACKDROP_SIMPLE)
+    local row = CreateFrame("Button", nil, FM.scrollChild)
+    row.hover = OneWoW_GUI:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    row.hover:SetShown(false)
     local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
     cb:SetSize(18, 18)
     cb:SetPoint("LEFT", row, "LEFT", 4, 0)
+    row:SetHeight(26)
     row.checkbox = cb
     local label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     label:SetPoint("LEFT", cb, "RIGHT", 2, 0)
@@ -341,8 +342,9 @@ local function BuildCheckRow()
 end
 
 local function BuildItemButton()
-    local btn = CreateFrame("Button", nil, FM.scrollChild, "BackdropTemplate")
-    btn:SetBackdrop(Constants.BACKDROP_SIMPLE)
+    local btn = CreateFrame("Button", nil, FM.scrollChild)
+    btn.hover = OneWoW_GUI:PaintRoundBox(btn, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    btn.hover:SetShown(false)
     btn._icon = btn:CreateTexture(nil, "ARTWORK")
     btn._icon:SetPoint("LEFT", btn, "LEFT", 8, 0)
     btn._right = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -408,12 +410,13 @@ local function EnsureFilterMenu()
     overlay:Hide()
     FM.overlay = overlay
 
-    local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local menu = CreateFrame("Frame", nil, UIParent)
     menu:SetToplevel(true)
     menu:SetClampedToScreen(true)
-    menu:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
     menu:EnableMouse(true)
     menu:Hide()
+    OneWoW_GUI:PaintRoundShadow(menu, 14, 6, 0.5)
+    OneWoW_GUI:PaintRoundSurface(menu, 9, "BG_PRIMARY", 0.98)
     FM.menu = menu
 
     overlay:SetScript("OnClick", function()
@@ -443,19 +446,13 @@ local function EnsureFilterMenu()
         GameTooltip:Hide()
     end)
 
-    local searchBox = CreateFrame("EditBox", nil, menu, "BackdropTemplate")
+    local searchBox = CreateFrame("EditBox", nil, menu)
     searchBox:SetPoint("TOPLEFT", menu, "TOPLEFT", 2, -2)
-    searchBox:SetBackdrop(Constants.BACKDROP_INNER)
     searchBox:SetFontObject(GameFontHighlight)
     searchBox:SetTextInsets(8, 8, 0, 0)
     searchBox:SetAutoFocus(false)
     searchBox:SetMaxLetters(50)
-    searchBox:SetScript("OnEditFocusGained", function(s)
-        OneWoW_GUI:BindThemeColor(s, "border", "BORDER_FOCUS")
-    end)
-    searchBox:SetScript("OnEditFocusLost", function(s)
-        OneWoW_GUI:BindThemeColor(s, "border", "BORDER_SUBTLE")
-    end)
+    OneWoW_GUI:PaintRoundSurface(searchBox, 7, "BG_TERTIARY", 1)
     searchBox:SetScript("OnTextChanged", function(s)
         RenderFilterList(s:GetText():lower())
     end)
@@ -520,18 +517,18 @@ end
 local function AddCheckbox(item)
     local row = Acquire("checkbox", BuildCheckRow)
     local cb, label = row.checkbox, row._label
-    row:SetBackdropColor(0, 0, 0, 0)
+    row.hover:SetShown(false)
     cb:SetChecked(item.checked or false)
     OneWoW_GUI:SafeSetFont(label, OneWoW_GUI:GetFont(), 12)
     label:SetText(item.text)
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
 
     row:SetScript("OnEnter", function(r)
-        OneWoW_GUI:BindThemeColor(r, "bg", "BG_HOVER")
+        r.hover:SetShown(true)
         OneWoW_GUI:BindThemeColor(label, "text", "TEXT_ACCENT")
     end)
     row:SetScript("OnLeave", function(r)
-        r:SetBackdropColor(0, 0, 0, 0)
+        r.hover:SetShown(false)
         OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
     end)
 
@@ -563,9 +560,11 @@ local function AddItem(item, activeValue, dropdown, onSelect)
     local isActive = activeValue == item.value
 
     if isActive then
-        OneWoW_GUI:BindThemeColor(btn, "bg", "ACCENT_PRIMARY")
+        btn.hover:SetFillKey("ACCENT_PRIMARY")
+        btn.hover:SetShown(true)
     else
-        OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
+        btn.hover:SetFillKey("BG_HOVER")
+        btn.hover:SetShown(false)
     end
 
     local leftPad = 8
@@ -608,7 +607,7 @@ local function AddItem(item, activeValue, dropdown, onSelect)
 
     btn:SetScript("OnEnter", function(b)
         if not isActive then
-            OneWoW_GUI:BindThemeColor(b, "bg", "BG_HOVER")
+            btn.hover:SetShown(true)
             OneWoW_GUI:BindThemeColor(txt, "text", "TEXT_ACCENT")
             if hasRight then
                 OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_ACCENT")
@@ -634,7 +633,7 @@ local function AddItem(item, activeValue, dropdown, onSelect)
     end)
     btn:SetScript("OnLeave", function(b)
         if not isActive then
-            OneWoW_GUI:BindThemeColor(b, "bg", "BG_TERTIARY")
+            btn.hover:SetShown(false)
             OneWoW_GUI:BindThemeColor(txt, "text", "TEXT_PRIMARY")
             if hasRight then
                 OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_SECONDARY")
@@ -728,16 +727,12 @@ function OneWoW_GUI:AttachFilterMenu(dropdown, options)
             menu:SetPoint("TOPLEFT", myself, "BOTTOMLEFT", 0, -2)
         end
 
-        OneWoW_GUI:BindThemeColor(menu, "bg", "BG_SECONDARY")
-        OneWoW_GUI:BindThemeColor(menu, "border", "BORDER_DEFAULT")
         FM.wasDown = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
 
         local contentTopY = -2
         searchBox:SetText("")
         if searchable then
             searchBox:SetSize(width - 15, 28)
-            OneWoW_GUI:BindThemeColor(searchBox, "bg", "BG_TERTIARY")
-            OneWoW_GUI:BindThemeColor(searchBox, "border", "BORDER_SUBTLE")
             OneWoW_GUI:BindThemeColor(searchBox, "text", "TEXT_PRIMARY")
             searchBox:Show()
             FM.separator:SetSize(width - 4, 1)
@@ -840,10 +835,10 @@ function OneWoW_GUI:CreateSlider(parent, options)
     local container = CreateFrame("Frame", nil, parent)
     container:SetSize(width, 36)
 
-    local slider = CreateFrame("Slider", nil, container, "OptionsSliderTemplate")
+    local slider = CreateFrame("Slider", nil, container)
     slider:SetPoint("TOPLEFT",  container, "TOPLEFT",  0,   0)
     slider:SetPoint("TOPRIGHT", container, "TOPRIGHT", -40, 0)
-    slider:SetHeight(16)
+    slider:SetHeight(18)
     slider:SetMinMaxValues(minVal, maxVal)
     slider:SetValueStep(step)
     slider:SetValue(currentVal)
@@ -855,9 +850,6 @@ function OneWoW_GUI:CreateSlider(parent, options)
     valLabel:SetText(formatVal(currentVal))
     OneWoW_GUI:BindThemeColor(valLabel, "text", "TEXT_PRIMARY")
 
-    self:ConfigureOptionsSliderEnds(slider, formatVal(minVal), formatVal(maxVal))
-    if slider.Text then slider.Text:SetText("") end
-
     slider:SetScript("OnValueChanged", function(_, val)
         local rounded = math.floor(val / step + 0.5) * step
         rounded = math.max(minVal, math.min(maxVal, rounded))
@@ -868,6 +860,8 @@ function OneWoW_GUI:CreateSlider(parent, options)
             onChange(rounded)
         end
     end)
+    OneWoW_GUI:SkinRoundSlider(slider)
+    self:ConfigureOptionsSliderEnds(slider, formatVal(minVal), formatVal(maxVal))
 
     container.slider = slider
     container.valLabel = valLabel
@@ -909,7 +903,7 @@ function OneWoW_GUI:CreateColorSwatch(parent, options)
 
     local swatch = CreateFrame("Button", nil, parent, "BackdropTemplate")
     swatch:SetSize(size, size)
-    swatch:SetBackdrop(Constants.BACKDROP_SOFT)
+    OneWoW_GUI:ApplyRoundChrome(swatch, nil, "panel")
     OneWoW_GUI:BindThemeColor(swatch, "border", "BORDER_DEFAULT")
 
     local function refresh()

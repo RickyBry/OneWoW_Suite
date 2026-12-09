@@ -1392,7 +1392,7 @@ local function EnsurePalette()
     PaintFilterButtons()
 
     local box = CreateFrame("EditBox", nil, palette)
-    box:SetHeight(20)
+    box:SetHeight(26)
     box:SetPoint("LEFT", grip, "RIGHT", 0, 0)
     box:SetPoint("RIGHT", filterBtn, "LEFT", -2, 0)
     box:SetAutoFocus(false)

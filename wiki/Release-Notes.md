@@ -31,7 +31,8 @@
 ---
 
 #### Window
-- Windows, panels, buttons, menus, checkboxes, and sliders across OneWoW use rounded corners in your current color theme. The font size control is a round slider.
+- Windows, panels, buttons, menus, checkboxes, and sliders across OneWoW use rounded corners in your current color theme. Titles sit beside the icon, with a quiet close button. Stat tiles on Alt Tracker tabs match that shape. Tooltips use the same rounded frame. Windows fade in as they open. The font size control is a round slider.
+- Checkboxes keep the state you clicked. On Forever, Zones starts with In This Zone off.
 
 ---
 
@@ -51,6 +52,8 @@
 #### Minimap Button Collector
 - The collector asks before it gathers addon buttons, and remembers your answer. Not now asks again later. Don't ask again leaves them on the minimap, and Collector settings can turn it on later. Buttons it already collected stay collected.
 - More square addon buttons on the minimap are gathered, including ones whose name does not say minimap.
+- Opening the collector flies those buttons out into the columns and direction you picked, and flies them back in when it closes.
+- Buttons another minimap addon already hid are gathered too, and they stay in the list instead of disappearing.
 #### Retail
 - **Player Mounts** has a new **Hold Shift for Full Details** option (off by default). Turn it on and mount tooltips show only the mount name until you hold Shift, then show the detail level you picked in Display Mode.
 - OneWoW icons in the Minimap Button Collector open that feature again. Mail, Bags, and the other suite icons were showing and doing nothing when clicked.

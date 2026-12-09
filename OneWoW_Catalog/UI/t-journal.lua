@@ -58,7 +58,7 @@ local filterCollection = "all"
 local hideNonCollectable = false
 local hasUncollectedOnly = false
 local showBountifulOnly = false
-local zoneContentsOnly = true
+local zoneContentsOnly = ns.Flavor ~= "forever"
 
 local function JournalZoneScope()
     if zoneContentsOnly then
@@ -3599,7 +3599,7 @@ function ns.UI.CreateJournalTab(parent)
 
     -- LEFT HEADER: Expansion dropdown, then Has uncollected + In this zone.
     expansionFilter = 0
-    zoneContentsOnly = true
+    zoneContentsOnly = ns.Flavor ~= "forever"
     local expDropdown, expText = OneWoW_GUI:CreateDropdown(leftHeader, { width = LEFT_W - 16, text = ExpansionFilterLabel() })
     expDropdown:SetPoint("TOPLEFT", leftHeader, "TOPLEFT", 8, -38)
 
@@ -3616,7 +3616,7 @@ function ns.UI.CreateJournalTab(parent)
     local ResetOtherJournalFilters
     local zoneContentsChk = OneWoW_GUI:CreateCheckbox(leftHeader, {
         label = L["JOURNAL_ZONE_CONTENTS"],
-        checked = true,
+        checked = zoneContentsOnly,
         onClick = function(self)
             zoneContentsOnly = self:GetChecked()
             if zoneContentsOnly then

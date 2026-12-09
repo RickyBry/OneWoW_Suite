@@ -28,7 +28,7 @@ function OneWoW_GUI:CreateDialog(config)
     local buttonDefs = config.buttons
     local showScrollFrame = config.showScrollFrame
 
-    local frame = self:CreateFrame(UIParent, { name = name, width = width, height = height, backdrop = Constants.BACKDROP_INNER_NO_INSETS })
+    local frame = self:CreateFrame(UIParent, { name = name, width = width, height = height, backdrop = Constants.BACKDROP_SOFT })
     frame:SetPoint("CENTER")
     frame:SetFrameStrata(strata)
     frame:SetToplevel(true)
@@ -59,6 +59,7 @@ function OneWoW_GUI:CreateDialog(config)
         onClose = closeFunc,
         showBrand = showBrand,
         factionTheme = config.factionTheme,
+        noFill = true,
     }
     local titleBar = self:CreateTitleBar(frame, titleBarOpts)
     result.titleBar = titleBar
@@ -145,6 +146,9 @@ function OneWoW_GUI:CreateDialog(config)
     -- outside the main window's rebuild, so register it as a font root. Callers
     -- with a measured stack can pass config.relayout to re-flow after re-fonting.
     self:RegisterFontRoot(frame, config.relayout)
+    frame:HookScript("OnShow", function(self)
+        OneWoW_GUI:FadeIn(self)
+    end)
 
     frame:Hide()
     return result
@@ -1491,14 +1495,11 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
     local extraHeight = math.max(0, fontOffset) * 8
     local totalHeight = height + extraHeight
 
-    local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local panel = CreateFrame("Frame", nil, parent)
     panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, -5)
     panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, -5)
     panel:SetHeight(totalHeight)
     panel._baseHeight = height
-    panel:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(panel, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(panel, "border", "BORDER_DEFAULT")
 
     local titleFS
     if hasTitle then
@@ -1524,19 +1525,26 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
         local stat = stats[i]
 
         local statBox = CreateFrame("Frame", nil, statsContainer, "BackdropTemplate")
-        statBox:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:ApplyRoundChrome(statBox, nil, "panel")
         OneWoW_GUI:BindThemeColor(statBox, "bg", "BG_TERTIARY")
-        OneWoW_GUI:BindThemeColor(statBox, "border", "BORDER_SUBTLE")
 
         local label = statBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        OneWoW_GUI:SetFontBaseSize(label, 10)
         OneWoW_GUI:SafeSetFont(label, OneWoW_GUI:GetFont(), 10)
-        label:SetPoint("BOTTOM", statBox, "CENTER", 0, 2)
+        label:SetPoint("TOPLEFT", statBox, "TOPLEFT", 8, -6)
+        label:SetPoint("TOPRIGHT", statBox, "TOPRIGHT", -8, -6)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
         label:SetText(stat.label or "")
-        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_SECONDARY")
+        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
 
         local value = statBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        OneWoW_GUI:SafeSetFont(value, OneWoW_GUI:GetFont(), 12)
-        value:SetPoint("TOP", statBox, "CENTER", 0, -2)
+        OneWoW_GUI:SetFontBaseSize(value, 16)
+        OneWoW_GUI:SafeSetFont(value, OneWoW_GUI:GetFont(), 16)
+        value:SetPoint("BOTTOMLEFT", statBox, "BOTTOMLEFT", 8, 6)
+        value:SetPoint("BOTTOMRIGHT", statBox, "BOTTOMRIGHT", -8, 6)
+        value:SetJustifyH("LEFT")
+        value:SetWordWrap(false)
         value:SetText(stat.value or "0")
         OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
 
@@ -1581,6 +1589,12 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
             box:SetPoint("TOPLEFT", myself, "TOPLEFT", x, y)
         end
     end)
+
+    local function ApplyOverviewHeight()
+        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+        panel:SetHeight(panel._baseHeight + math.max(0, offset) * 8)
+    end
+    OneWoW_GUI:RegisterFontRoot(panel, ApplyOverviewHeight)
 
     return {
         panel = panel,

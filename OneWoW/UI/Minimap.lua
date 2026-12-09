@@ -15,7 +15,7 @@ local function EnsureContextMenu()
     if contextMenu then return contextMenu end
     contextMenu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     contextMenu:SetFrameStrata("FULLSCREEN_DIALOG")
-    contextMenu:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SOFT)
+    OneWoW_GUI:ApplyRoundChrome(contextMenu, nil, "menu")
     contextMenu.rows = {}
     contextMenu:SetScript("OnUpdate", function(self, elapsed)
         if not self:IsMouseOver() and not self.anchor:IsMouseOver() then
@@ -35,22 +35,22 @@ local function GetMenuRow(index)
     local row = contextMenu.rows[index]
     if row then return row end
 
-    row = CreateFrame("Button", nil, contextMenu, "BackdropTemplate")
+    row = CreateFrame("Button", nil, contextMenu)
     row:SetHeight(ROW_HEIGHT)
     row:SetPoint("TOPLEFT", contextMenu, "TOPLEFT", 4, -4 - (index - 1) * ROW_HEIGHT)
     row:SetPoint("TOPRIGHT", contextMenu, "TOPRIGHT", -4, -4 - (index - 1) * ROW_HEIGHT)
-    row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SIMPLE)
-    row:SetBackdropColor(0, 0, 0, 0)
+    row.hover = OneWoW_GUI:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    row.hover:SetShown(false)
     row.text = OneWoW_GUI:CreateFS(row, 12)
     row.alertIcon = row:CreateTexture(nil, "OVERLAY")
     row.alertIcon:SetSize(16, 16)
     row.alertIcon:SetPoint("LEFT", 4, 0)
     row.alertIcon:SetAtlas("Ping_Chat_Warning")
     row:SetScript("OnEnter", function(self)
-        OneWoW_GUI:BindThemeColor(self, "bg", "BG_HOVER")
+        self.hover:SetShown(true)
     end)
     row:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(0, 0, 0, 0)
+        self.hover:SetShown(false)
     end)
     row:SetScript("OnClick", function(self)
         contextMenu:Hide()
@@ -91,8 +91,6 @@ local function ShowContextMenu(anchorFrame)
 
     local menu = EnsureContextMenu()
     menu:Hide()
-    OneWoW_GUI:BindThemeColor(menu, "bg", "BG_PRIMARY")
-    OneWoW_GUI:BindThemeColor(menu, "border", "BORDER_DEFAULT")
 
     local maxWidth = 140
     for index, item in ipairs(visibleItems) do
@@ -105,7 +103,6 @@ local function ShowContextMenu(anchorFrame)
         row.text:SetPoint("LEFT", hasErrorAlert and 24 or 8, 0)
         row.text:SetText(item.label)
         OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
-        row:SetBackdropColor(0, 0, 0, 0)
         row.action = item.action
         row:Show()
 

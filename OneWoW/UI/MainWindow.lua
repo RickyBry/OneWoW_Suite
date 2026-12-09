@@ -77,7 +77,7 @@ local function GetSectionTabs(moduleName)
     end
     local visible = {}
     for _, tabInfo in ipairs(mod.tabs) do
-        if not TabIsHidden(tabInfo) then
+        if ns:RunsOn(tabInfo.games) and not TabIsHidden(tabInfo) then
             tinsert(visible, tabInfo)
         end
     end
@@ -155,13 +155,12 @@ local function MoveFavoriteEntry(moduleName, fromIndex, toIndex)
 end
 
 local function StyleToolbarDropdown(dropdown)
-    OneWoW_GUI:BindThemeColor(dropdown, "bg", "BG_PRIMARY")
-    OneWoW_GUI:BindThemeColor(dropdown, "border", "BORDER_DEFAULT")
+    dropdown.round:SetFillKey("BTN_NORMAL")
     dropdown:SetScript("OnEnter", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_FOCUS")
+        myself.round:SetFillKey("BTN_HOVER")
     end)
     dropdown:SetScript("OnLeave", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_DEFAULT")
+        myself.round:SetFillKey("BTN_NORMAL")
     end)
 end
 
@@ -1133,12 +1132,14 @@ function UI:InitMainWindow()
     frameW = math.min(frameW, screenW)
     frameH = math.min(frameH, screenH)
 
-    MainWindow = OneWoW_GUI:CreateFrame(UIParent, {
+    MainWindow = OneWoW_GUI:CreateLayoutFrame(UIParent, {
         name = "OneWoWMainWindow",
         width = frameW,
         height = frameH,
-        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
     })
+    -- Disc shadow and 16px surface. The tooltip border is the chamfered edge.
+    OneWoW_GUI:PaintRoundShadow(MainWindow, 26, 12, 0.55)
+    OneWoW_GUI:PaintRoundSurface(MainWindow, 16, "BG_PRIMARY", 0.97)
 
     if not OneWoW_GUI:RestoreWindowPosition(MainWindow, storage) then
         MainWindow:SetPoint("CENTER")
@@ -1175,12 +1176,13 @@ function UI:InitMainWindow()
         title = L["ADDON_TITLE"],
         height = 20,
         showBrand = true,
+        noFill = true,
         onClose = function() UI:Hide() end,
     })
     mainTitleBar = titleBar
     titleBar:ClearAllPoints()
-    titleBar:SetPoint("TOPLEFT", MainWindow, "TOPLEFT", OneWoW_GUI:GetSpacing("XS"), -OneWoW_GUI:GetSpacing("XS"))
-    titleBar:SetPoint("TOPRIGHT", MainWindow, "TOPRIGHT", -OneWoW_GUI:GetSpacing("XS"), -OneWoW_GUI:GetSpacing("XS"))
+    titleBar:SetPoint("TOPLEFT", MainWindow, "TOPLEFT", 10, -10)
+    titleBar:SetPoint("TOPRIGHT", MainWindow, "TOPRIGHT", -10, -10)
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function() MainWindow:StartMoving() end)
@@ -1382,6 +1384,9 @@ function UI:Show(moduleName)
     end
     if MainWindow then
         MainWindow:Show()
+        if wasHidden then
+            OneWoW_GUI:FadeIn(MainWindow)
+        end
         MainWindow:Raise()
         if wasHidden or not UI.NavHistory.IsArmed() then
             UI.NavHistory.SetArmed(true)
