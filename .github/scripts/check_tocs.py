@@ -13,9 +13,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKIP = {"OneWoW_AccountSync"}
+# AllowLoadGameType per branch. ExcludeLoadGameType is not required: the client loads one TOC per
+# folder, its own suffix first (_Forever.toc on Forever), else the base .toc.
 LOAD = {
-    "retail": ({"standard", "mainline"}, {"classic"}),
-    "forever": ({"forever"}, {"classic"}),
+    "retail": {"standard", "mainline"},
+    "forever": {"forever"},
 }
 INTERFACE_RANGE = {
     "retail": range(100000, 1000000),
@@ -89,11 +91,9 @@ def main():
             rel = f"{name}/{toc.name}"
             text = toc.read_text(encoding="utf-8-sig")
             branch = branch_of(name, toc, text)
-            allow, exclude = LOAD[branch]
+            allow = LOAD[branch]
             if as_set(directive(text, "AllowLoadGameType")) != allow:
                 errors.append(f"{rel}: AllowLoadGameType must be '{', '.join(sorted(allow))}' ({branch})")
-            if as_set(directive(text, "ExcludeLoadGameType")) != exclude:
-                errors.append(f"{rel}: ExcludeLoadGameType must be '{', '.join(sorted(exclude))}' ({branch})")
             version = directive(text, "Version")
             if not version:
                 errors.append(f"{rel}: no ## Version line")
