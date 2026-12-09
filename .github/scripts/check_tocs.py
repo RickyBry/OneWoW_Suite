@@ -23,7 +23,6 @@ INTERFACE_RANGE = {
 }
 # No Forever era yet. Pack ids 31-59 are reserved for when one is added.
 RETAIL_ONLY = {
-    "OneWoW_CatDB2_Forever",
     "OneWoW_CatDB_BattleforAzeroth",
     "OneWoW_CatDB_BurningCrusade",
     "OneWoW_CatDB_Cataclysm",
