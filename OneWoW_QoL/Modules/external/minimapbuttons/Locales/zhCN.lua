@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["MMBTNS_1X1_WARNING"] = "存在多个按钮时无法设置 1x1 布局。最大行数已重置为无限制。",
 
+    ["MMBTNS_COLLECT"] = "收纳小地图按钮",
+    ["MMBTNS_COLLECT_DESC"] = "设为收集器的图标会移入 OneWoW 按钮。关掉后它们回到小地图。每个图标自己的设置会保留。",
+    ["MMBTNS_PROMPT_TITLE"] = "小地图按钮",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "还有 %d 个插件按钮在小地图上。把它收进 OneWoW？",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "还有 %d 个插件按钮在小地图上。把它们收进 OneWoW？",
+    ["MMBTNS_PROMPT_COLLECT"] = "收纳",
+    ["MMBTNS_PROMPT_LATER"] = "以后再说",
+    ["MMBTNS_PROMPT_NEVER"] = "不再询问",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "之后仍可在小地图按钮收集器的设置里收纳它们。",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "关闭小地图按钮收集器会使 LibDBIcon 和其他小地图挂钩在界面重载前处于异常状态（在方形地图上图标可能无法拖动，重新启用时可能不显示容器）。\n\n现在重载界面以恢复正常的小地图按钮吗？",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "重载界面",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "稍后用 |cFFFFD100/reload|r 重载以完全恢复小地图按钮。",

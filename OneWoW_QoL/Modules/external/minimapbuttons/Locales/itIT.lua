@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMBTNS_1X1_WARNING"] = "Impossibile impostare la disposizione 1x1 con più pulsanti. Righe max. reimpostate su illimitato.",
 
+    ["MMBTNS_COLLECT"] = "Raccogli i pulsanti della minimappa",
+    ["MMBTNS_COLLECT_DESC"] = "Le icone impostate su Raccoglitore vanno nel pulsante di OneWoW. Disattiva per rimetterle sulla minimappa. L'impostazione di ogni icona resta salvata.",
+    ["MMBTNS_PROMPT_TITLE"] = "Pulsanti della minimappa",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "%d pulsante di un addon è ancora sulla minimappa. Spostarlo in OneWoW?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "%d pulsanti di addon sono ancora sulla minimappa. Spostarli in OneWoW?",
+    ["MMBTNS_PROMPT_COLLECT"] = "Raccogli",
+    ["MMBTNS_PROMPT_LATER"] = "Non ora",
+    ["MMBTNS_PROMPT_NEVER"] = "Non chiedere più",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Puoi ancora raccoglierli nelle impostazioni del Raccoglitore di pulsanti della minimappa.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Disattivare il Raccoglitore di pulsanti della minimappa lascia LibDBIcon e altri hook della minimappa in uno stato errato fino al ricaricamento dell'interfaccia (le icone potrebbero non trascinarsi su una mappa quadrata e la riattivazione potrebbe non mostrare il contenitore).\n\nRicaricare ora l'interfaccia per ripristinare i normali pulsanti della minimappa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Ricarica IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Ricarica più tardi con |cFFFFD100/reload|r per ripristinare completamente i pulsanti della minimappa.",

@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMBTNS_1X1_WARNING"] = "1x1-Anordnung ist mit mehreren Buttons nicht möglich. Max. Zeilen auf unbegrenzt zurückgesetzt.",
 
+    ["MMBTNS_COLLECT"] = "Minikarten-Buttons sammeln",
+    ["MMBTNS_COLLECT_DESC"] = "Symbole mit der Einstellung Sammler wandern in den OneWoW-Button. Schalte es aus, um sie wieder auf die Minikarte zu legen. Die Einstellung jedes Symbols bleibt erhalten.",
+    ["MMBTNS_PROMPT_TITLE"] = "Minikarten-Buttons",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "%d Addon-Button liegt noch auf deiner Minikarte. In OneWoW verschieben?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "%d Addon-Buttons liegen noch auf deiner Minikarte. In OneWoW verschieben?",
+    ["MMBTNS_PROMPT_COLLECT"] = "Sammeln",
+    ["MMBTNS_PROMPT_LATER"] = "Nicht jetzt",
+    ["MMBTNS_PROMPT_NEVER"] = "Nicht mehr fragen",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Du kannst sie weiterhin in den Einstellungen des Minimap-Button-Sammlers sammeln.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Das Ausschalten des Minimap-Button-Sammlers lässt LibDBIcon und andere Minikarten-Hooks bis zum Neuladen der Benutzeroberfläche in einem fehlerhaften Zustand (Symbole lassen sich auf einer quadratischen Karte evtl. nicht ziehen, und das erneute Aktivieren zeigt den Container evtl. nicht).\n\nDie Benutzeroberfläche jetzt neu laden, um normale Minikarten-Buttons wiederherzustellen?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI neu laden",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Lade später mit |cFFFFD100/reload|r neu, um die Minikarten-Buttons vollständig wiederherzustellen.",

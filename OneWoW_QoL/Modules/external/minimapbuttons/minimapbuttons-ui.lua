@@ -235,6 +235,19 @@ local function BuildContent(container, onRelayout)
     stack:AddCard("mmbtns:behavior", L["MMBTNS_BEHAVIOR_HEADER"], function(content, contentWidth)
         local cy = 0
 
+        local collectCB = OneWoW_GUI:CreateCheckbox(content, {
+            label   = L["MMBTNS_COLLECT"],
+            checked = s.collectConsent == true,
+            onClick = function(self)
+                MinimapButtonsModule:SetCollectConsent(self:GetChecked())
+            end,
+        })
+        collectCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        cy = cy - ROW_HEIGHT
+
+        local _, collectCy = AddDescription(content, cy, L["MMBTNS_COLLECT_DESC"], contentWidth)
+        cy = collectCy
+
         local closeMode = s.closeMode or "autoclose"
         local closeLabels = {
             stayopen = L["MMBTNS_STAY_OPEN"],
@@ -641,6 +654,10 @@ function MinimapButtonsModule:CreateCustomDetail(detailScrollChild, yOffset, _)
     end
 
     local cy = BuildContent(container, updateDetailHeight)
+
+    C_Timer.After(0.2, function()
+        MinimapButtonsModule:TryCollectPrompt(true)
+    end)
 
     return yOffset + cy
 end

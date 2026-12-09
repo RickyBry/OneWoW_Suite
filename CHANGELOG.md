@@ -27,6 +27,9 @@
 - The texture atlas and sound lists are updated for the current game patch.
 ---
 # QoL
+## Minimap Button Collector
+- The collector asks before it gathers addon buttons, and remembers your answer. Not now asks again later. Don't ask again leaves them on the minimap, and Collector settings can turn it on later. Buttons it already collected stay collected.
+- More square addon buttons on the minimap are gathered, including ones whose name does not say minimap.
 ## Retail
 - **Player Mounts** has a new **Hold Shift for Full Details** option (off by default). Turn it on and mount tooltips show only the mount name until you hold Shift, then show the detail level you picked in Display Mode.
 - OneWoW icons in the Minimap Button Collector open that feature again. Mail, Bags, and the other suite icons were showing and doing nothing when clicked.

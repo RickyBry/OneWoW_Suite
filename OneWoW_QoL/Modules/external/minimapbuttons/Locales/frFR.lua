@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMBTNS_1X1_WARNING"] = "Impossible de définir une disposition 1x1 avec plusieurs boutons. Lignes max. réinitialisées à illimité.",
 
+    ["MMBTNS_COLLECT"] = "Rassembler les boutons de minicarte",
+    ["MMBTNS_COLLECT_DESC"] = "Les icônes réglées sur Collecteur passent dans le bouton OneWoW. Décochez pour les remettre sur la minicarte. Le réglage de chaque icône est conservé.",
+    ["MMBTNS_PROMPT_TITLE"] = "Boutons de minicarte",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "%d bouton d'addon est encore sur votre minicarte. Le déplacer dans OneWoW ?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "%d boutons d'addon sont encore sur votre minicarte. Les déplacer dans OneWoW ?",
+    ["MMBTNS_PROMPT_COLLECT"] = "Rassembler",
+    ["MMBTNS_PROMPT_LATER"] = "Pas maintenant",
+    ["MMBTNS_PROMPT_NEVER"] = "Ne plus demander",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Vous pouvez toujours les rassembler dans les paramètres du Collecteur de boutons de minicarte.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Désactiver le Collecteur de boutons de minicarte laisse LibDBIcon et d'autres accroches de minicarte dans un mauvais état jusqu'au rechargement de l'interface (les icônes peuvent ne pas se déplacer sur une carte carrée, et la réactivation peut ne pas afficher le conteneur).\n\nRecharger l'interface maintenant pour restaurer les boutons de minicarte normaux ?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recharger l'UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Rechargez plus tard avec |cFFFFD100/reload|r pour restaurer entièrement les boutons de minicarte.",

@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["MMBTNS_1X1_WARNING"] = "Não é possível definir disposição 1x1 com vários botões. Linhas máx. redefinidas para ilimitado.",
 
+    ["MMBTNS_COLLECT"] = "Recolher botões do minimapa",
+    ["MMBTNS_COLLECT_DESC"] = "Ícones definidos como Coletor vão para o botão do OneWoW. Desligue para devolvê-los ao minimapa. A escolha de cada ícone é mantida.",
+    ["MMBTNS_PROMPT_TITLE"] = "Botões do minimapa",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "%d botão de addon ainda está no seu minimapa. Mover para o OneWoW?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "%d botões de addon ainda estão no seu minimapa. Mover para o OneWoW?",
+    ["MMBTNS_PROMPT_COLLECT"] = "Recolher",
+    ["MMBTNS_PROMPT_LATER"] = "Agora não",
+    ["MMBTNS_PROMPT_NEVER"] = "Não perguntar de novo",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Você ainda pode recolhê-los nas configurações do Coletor de botões do minimapa.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desativar o Coletor de botões do minimapa deixa o LibDBIcon e outros ganchos do minimapa em mau estado até a interface recarregar (os ícones podem não arrastar em um mapa quadrado, e reativar pode não mostrar o contêiner).\n\nRecarregar a interface agora para restaurar os botões normais do minimapa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recarregar IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Recarregue mais tarde com |cFFFFD100/reload|r para restaurar totalmente os botões do minimapa.",

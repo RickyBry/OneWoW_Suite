@@ -64,6 +64,16 @@ local BLIZZARD_SKIP = {
     ExpansionLandingPageMinimapButton   = true,
     MinimapCluster                      = true,
     MinimapCompassTexture               = true,
+    MiniMapInstanceDifficulty           = true,
+    GuildInstanceDifficulty             = true,
+    MiniMapChallengeMode                = true,
+    MiniMapMailBorder                   = true,
+    MiniMapTrackingButton               = true,
+    MiniMapWorldMapButton               = true,
+    MiniMapBattlefieldFrame             = true,
+    MiniMapRecordingButton              = true,
+    MinimapBorder                       = true,
+    MinimapBorderTop                    = true,
 }
 
 local OWN_BUTTON_NAME = "OneWoW_QoL_MMBtnCollector"
@@ -84,8 +94,31 @@ local function ScheduleRelayout()
     end)
 end
 
+-- Existing collectors already saved buttonsSchema (or a button list / position).
+-- A brand-new profile has none of that yet. buttonsSchema is written below for
+-- every profile, so the check has to run first, and collectPromptEra stops a
+-- later login from looking like an old install.
+local function NoteCollectConsent(s)
+    if s.collectConsent ~= nil or s.collectPromptEra then
+        return
+    end
+    local prior = s.buttonsSchema ~= nil or s.hubPosition ~= nil or s.closeMode ~= nil
+    if not prior and type(s.buttons) == "table" then
+        for _ in pairs(s.buttons) do
+            prior = true
+            break
+        end
+    end
+    if prior then
+        s.collectConsent = true
+    else
+        s.collectPromptEra = true
+    end
+end
+
 local function GetSettings()
     local s = ns.ModuleRegistry:GetModuleBucket("minimapbuttons")
+    NoteCollectConsent(s)
     if s.closeMode       == nil then s.closeMode       = "autoclose" end
     if s.autoCloseDelay  == nil then s.autoCloseDelay  = 3           end
     if s.enhancedMenu    == nil then s.enhancedMenu    = false       end
@@ -324,6 +357,45 @@ local function isMinimapButton(frame)
     if nameEndsWithNumber(frameName) then return false end
 
     return nameMatchesButtonPattern(frameName)
+end
+
+local function ValueIsSecret(value)
+    return OneWoW.Restriction.IsSecret(value)
+end
+
+local function FrameHasClick(frame)
+    if frame:IsObjectType("Button") then
+        return true
+    end
+    if frame:HasScript("OnClick") and frame:GetScript("OnClick") then
+        return true
+    end
+    if frame:HasScript("OnMouseUp") and frame:GetScript("OnMouseUp") then
+        return true
+    end
+    return false
+end
+
+-- Addon buttons parented to the minimap whose names do not contain "Minimap".
+-- Name-pattern buttons stay on isMinimapButton. Map pins (numbered names) and
+-- secure or protected frames stay put.
+local function isHandMadeMinimapButton(frame)
+    local frameName = frame and frame.GetName and frame:GetName()
+    if not frameName or frameName == "" then return false end
+    if BLIZZARD_SKIP[frameName] or frameName == OWN_BUTTON_NAME then return false end
+    if nameEndsWithNumber(frameName) then return false end
+    if issecurevariable and _G[frameName] and issecurevariable(_G, frameName) then
+        return false
+    end
+    if frame:IsProtected() then return false end
+    if not frame:IsShown() then return false end
+    if not FrameHasClick(frame) then return false end
+    local w, h = frame:GetSize()
+    if ValueIsSecret(w) or ValueIsSecret(h) then return false end
+    if w < 20 or h < 20 or w > 48 or h > 48 or math.abs(w - h) > 8 then
+        return false
+    end
+    return true
 end
 
 local function updateLayoutIfVisibilityChanged(frame)
@@ -888,6 +960,11 @@ MinimapButtonsModule.LayoutMinimapProxies = LayoutMinimapProxies
 -- LayoutContainer / UpdateBadge afterwards if it's batching multiple updates.
 local function ApplyPrefImmediate(frameName, pref)
     if not VALID_PREFS[pref] then return end
+    -- Saved "mini" stays mini. Until the player agrees to collect, leave the
+    -- button on the minimap. Turning collection on applies the saved pref.
+    if pref == "mini" and GetSettings().collectConsent ~= true then
+        pref = "map"
+    end
     local frame = FindButtonFrame(frameName)
     if not frame then return end
 
@@ -942,7 +1019,8 @@ local function ScanMinimapChildren()
         if parent and parent.GetChildren then
             for _, child in ipairs({ parent:GetChildren() }) do
                 if (child:IsObjectType("Button") or child:IsObjectType("Frame"))
-                    and isValidFrame(child) and isMinimapButton(child) then
+                    and isValidFrame(child)
+                    and (isMinimapButton(child) or isHandMadeMinimapButton(child)) then
                     ConsiderButton(child)
                 end
             end
@@ -1028,6 +1106,11 @@ end
 function MinimapButtonsModule:ApplyButtonPref(frameName, pref)
     if not frameName or not VALID_PREFS[pref] then return end
     SetButtonPref(frameName, pref)
+    -- Picking Collector is a yes: start collection and apply every saved pref.
+    if pref == "mini" and GetSettings().collectConsent ~= true then
+        self:SetCollectConsent(true)
+        return
+    end
     ApplyPrefImmediate(frameName, pref)
     self:LayoutContainer()
     self:UpdateBadge()
@@ -1501,9 +1584,8 @@ local function CreateContainer()
     containerFrame:SetFrameStrata(CONTAINER_STRATA)
     containerFrame:SetFrameLevel(CONTAINER_LEVEL)
     containerFrame:SetClampedToScreen(true)
-    containerFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SOFT)
+    OneWoW_GUI:ApplyRoundChrome(containerFrame, nil, "menu")
     containerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    containerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     containerFrame:SetSize(100, 100)
     containerFrame:Hide()
 end
@@ -1539,6 +1621,9 @@ local function ShowContainer()
     PositionContainer()
     containerFrame:Show()
     MinimapButtonsModule:StartAutoCloseTimer()
+    C_Timer.After(0.2, function()
+        MinimapButtonsModule:TryCollectPrompt(true)
+    end)
 end
 
 local function HideContainer()
@@ -1713,6 +1798,325 @@ local function RegisterMinimapFadeHooks()
     Minimap:HookScript("OnLeave", PinAllCollectedLibDBIconFades)
 end
 
+-- ─── Collect prompt ─────────────────────────────────────────────────────────
+-- New profiles are asked before addon buttons leave the minimap. collectConsent
+-- nil = not asked, true = collect, false = leave them on the minimap.
+-- collectNoAsk skips the prompt. People who already had collector data are
+-- marked consent true in NoteCollectConsent and never see this.
+
+local collectPrompt
+local HideCollectPrompt
+local COLLECT_ASK_AGAIN = 30 * 60
+local PROMPT_NAME = "OneWoW_QoL_MMBtnCollectPrompt"
+local BUSY_FRAMES = {
+    "SettingsPanel",
+    "GameMenuFrame",
+    "AddonList",
+    "KeyBindingFrame",
+    "MacroFrame",
+    "HelpFrame",
+}
+
+local function BlizzardWindowOpen()
+    for _, name in ipairs(BUSY_FRAMES) do
+        local frame = _G[name]
+        if frame and not frame:IsForbidden() and frame:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+local function TakeButtonArt(tex)
+    if type(tex) ~= "table" or not tex.GetTexture then return nil end
+    if tex.GetDrawLayer and tex:GetDrawLayer() == "HIGHLIGHT" then return nil end
+    local val = tex:GetTexture()
+    if not val or val == "" or ValueIsSecret(val) then return nil end
+    return val, { tex:GetTexCoord() }
+end
+
+local function ButtonArt(frame)
+    local art, coords = TakeButtonArt(frame.icon)
+    if art then return art, coords end
+    art, coords = TakeButtonArt(frame.Icon)
+    if art then return art, coords end
+    if frame.GetNormalTexture then
+        art, coords = TakeButtonArt(frame:GetNormalTexture())
+        if art then return art, coords end
+    end
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region.IsObjectType and region:IsObjectType("Texture") then
+            art, coords = TakeButtonArt(region)
+            if art then return art, coords end
+        end
+    end
+end
+
+function MinimapButtonsModule:CollectPromptButtons()
+    self:DiscoverButtons()
+    local out = {}
+    local s = GetSettings()
+    for name, info in pairs(s.buttons) do
+        if info.seen and info.pref == "mini" then
+            local frame = FindButtonFrame(name)
+            if frame and frame:IsVisible() and not (frame.db and frame.db.hide) then
+                out[#out + 1] = frame
+            end
+        end
+    end
+    sort(out, function(a, b)
+        return (a:GetName() or "") < (b:GetName() or "")
+    end)
+    return out
+end
+
+local function EnsureCollectPrompt()
+    if collectPrompt then return collectPrompt end
+
+    local prompt = OneWoW_GUI:CreateFrame(UIParent, {
+        name = PROMPT_NAME,
+        width = 320,
+        height = 160,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+    })
+    prompt:SetFrameStrata("DIALOG")
+    prompt:SetToplevel(true)
+    prompt:EnableMouse(true)
+    prompt:SetClampedToScreen(true)
+    prompt:Hide()
+
+    local listed = false
+    for _, name in ipairs(UISpecialFrames) do
+        if name == PROMPT_NAME then
+            listed = true
+            break
+        end
+    end
+    if not listed then
+        tinsert(UISpecialFrames, PROMPT_NAME)
+    end
+
+    local title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    OneWoW_GUI:SetFontBaseSize(title, 13)
+    OneWoW_GUI:SafeSetFont(title, OneWoW_GUI:GetFont(), 13)
+    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
+    title:SetPoint("TOPLEFT", 12, -12)
+    title:SetJustifyH("LEFT")
+    title:SetText(L["MMBTNS_PROMPT_TITLE"])
+    prompt.title = title
+
+    local body = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    OneWoW_GUI:SetFontBaseSize(body, 12)
+    OneWoW_GUI:SafeSetFont(body, OneWoW_GUI:GetFont(), 12)
+    OneWoW_GUI:BindThemeColor(body, "text", "TEXT_SECONDARY")
+    body:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    body:SetJustifyH("LEFT")
+    body:SetWordWrap(true)
+    body:SetSpacing(2)
+    prompt.body = body
+
+    prompt.icons = {}
+
+    local collectBtn = OneWoW_GUI:CreateFitTextButton(prompt, {
+        text = L["MMBTNS_PROMPT_COLLECT"],
+        height = 24,
+        minWidth = 72,
+        paddingX = 16,
+    })
+    collectBtn:SetPoint("BOTTOMRIGHT", -12, 12)
+    collectBtn:SetScript("OnClick", function()
+        MinimapButtonsModule:SetCollectConsent(true)
+    end)
+    prompt.collectBtn = collectBtn
+
+    local laterBtn = OneWoW_GUI:CreateFitTextButton(prompt, {
+        text = L["MMBTNS_PROMPT_LATER"],
+        height = 24,
+        minWidth = 72,
+        paddingX = 16,
+    })
+    laterBtn:SetPoint("RIGHT", collectBtn, "LEFT", -6, 0)
+    laterBtn:SetScript("OnClick", function()
+        HideCollectPrompt("later")
+    end)
+    prompt.laterBtn = laterBtn
+
+    local neverBtn = OneWoW_GUI:CreateFitTextButton(prompt, {
+        text = L["MMBTNS_PROMPT_NEVER"],
+        height = 24,
+        minWidth = 40,
+        paddingX = 12,
+    })
+    neverBtn:SetPoint("BOTTOMLEFT", 12, 12)
+    neverBtn:SetScript("OnClick", function()
+        GetSettings().collectNoAsk = true
+        HideCollectPrompt("choice")
+        print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_PROMPT_SETTINGS_HINT"])
+    end)
+    prompt.neverBtn = neverBtn
+
+    prompt:SetScript("OnHide", function(self)
+        local reason = self._reason or "later"
+        self._reason = nil
+        if reason == "pause" then
+            if not self._inside then
+                MinimapButtonsModule._askedCollectHere = nil
+            end
+            MinimapButtonsModule._promptWaiting = true
+            return
+        end
+        if reason == "later" then
+            GetSettings().collectAskAt = time() + COLLECT_ASK_AGAIN
+            MinimapButtonsModule._askedCollectHere = true
+        end
+    end)
+
+    collectPrompt = prompt
+    return prompt
+end
+
+HideCollectPrompt = function(reason)
+    if not collectPrompt or not collectPrompt:IsShown() then return end
+    collectPrompt._reason = reason or "later"
+    collectPrompt:Hide()
+end
+
+function MinimapButtonsModule:SetCollectConsent(on)
+    local s = GetSettings()
+    s.collectConsent = on and true or false
+    if on then
+        s.collectNoAsk = nil
+    end
+    HideCollectPrompt("choice")
+    self:CollectAll()
+    local refresh = self._refreshCustomDetail
+    if refresh then
+        C_Timer.After(0, refresh)
+    end
+end
+
+local function LayoutCollectPrompt(prompt, buttons)
+    local count = #buttons
+    local width = 320
+    local buttonsW = 38 + prompt.collectBtn:GetWidth() + prompt.laterBtn:GetWidth()
+    prompt.neverBtn:SetShown((GetSettings().collectPromptCount or 0) > 1)
+    if prompt.neverBtn:IsShown() then
+        buttonsW = buttonsW + prompt.neverBtn:GetWidth()
+    end
+    if buttonsW > width then
+        width = buttonsW
+    end
+    prompt:SetWidth(width)
+    prompt.body:SetWidth(width - 24)
+    if count == 1 then
+        prompt.body:SetText(string.format(L["MMBTNS_PROMPT_ASK_ONE"], count))
+    else
+        prompt.body:SetText(string.format(L["MMBTNS_PROMPT_ASK_MANY"], count))
+    end
+
+    local shown = math.min(count, 22)
+    local per, size, gap = 11, 18, 3
+    for i = 1, shown do
+        local icon = prompt.icons[i]
+        if not icon then
+            icon = prompt:CreateTexture(nil, "ARTWORK")
+            icon:SetSize(size, size)
+            prompt.icons[i] = icon
+        end
+        local art, coords = ButtonArt(buttons[i])
+        if art then
+            icon:SetTexture(art)
+            if coords and #coords >= 4 then
+                icon:SetTexCoord(unpack(coords))
+            else
+                icon:SetTexCoord(0, 1, 0, 1)
+            end
+        else
+            icon:SetColorTexture(0.2, 0.2, 0.2, 1)
+            icon:SetTexCoord(0, 1, 0, 1)
+        end
+        local col = (i - 1) % per
+        local row = math.floor((i - 1) / per)
+        icon:ClearAllPoints()
+        icon:SetPoint("TOPLEFT", prompt.body, "BOTTOMLEFT", col * (size + gap), -8 - row * (size + gap))
+        icon:Show()
+    end
+    for i = shown + 1, #prompt.icons do
+        prompt.icons[i]:Hide()
+    end
+
+    local bodyH = prompt.body:GetStringHeight() or 0
+    if bodyH < 28 then bodyH = 28 end
+    local titleH = prompt.title:GetStringHeight() or 14
+    local rows = shown > 0 and math.ceil(shown / per) or 0
+    local iconsH = rows > 0 and (8 + rows * size + (rows - 1) * gap) or 0
+    prompt:SetHeight(12 + titleH + 6 + bodyH + iconsH + 10 + 24 + 12)
+end
+
+function MinimapButtonsModule:ShowCollectPrompt(buttons, inside)
+    if not hubButton then return end
+    local prompt = EnsureCollectPrompt()
+    prompt._inside = inside and true or false
+    prompt._reason = nil
+    local s = GetSettings()
+    s.collectPromptCount = (s.collectPromptCount or 0) + 1
+    LayoutCollectPrompt(prompt, buttons)
+    local anchor = (inside and containerFrame and containerFrame:IsShown()) and containerFrame or hubButton
+    local panelOpen = inside and containerFrame and containerFrame:IsShown()
+    prompt:ClearAllPoints()
+    local cx = anchor:GetCenter()
+    -- Settings has no collector panel to sit beside, so the question is centered.
+    if (inside and not panelOpen) or not cx or ValueIsSecret(cx) then
+        prompt:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+    elseif cx > UIParent:GetWidth() / 2 then
+        prompt:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -8, 0)
+    else
+        prompt:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 8, 0)
+    end
+    prompt:Show()
+    C_Timer.After(0, function()
+        if prompt:IsShown() then
+            LayoutCollectPrompt(prompt, buttons)
+        end
+    end)
+end
+
+function MinimapButtonsModule:TryCollectPrompt(forceInside)
+    local s = GetSettings()
+    if s.collectConsent ~= nil or s.collectNoAsk then
+        self._promptWaiting = false
+        return
+    end
+    if not hubButton or not hubButton:IsShown() then
+        self._promptWaiting = true
+        return
+    end
+    if OneWoW.Restriction.IsInCombat() or BlizzardWindowOpen() then
+        self._promptWaiting = true
+        return
+    end
+    if collectPrompt and collectPrompt:IsShown() then
+        return
+    end
+    local inside = forceInside or (containerFrame and containerFrame:IsShown())
+    if inside then
+        if time() < (s.collectAskAt or 0) then
+            return
+        end
+    elseif self._askedCollectHere then
+        return
+    end
+    local buttons = self:CollectPromptButtons()
+    if #buttons == 0 then
+        return
+    end
+    if not inside then
+        self._askedCollectHere = true
+    end
+    self._promptWaiting = false
+    self:ShowCollectPrompt(buttons, inside)
+end
+
 -- ─── Lifecycle ──────────────────────────────────────────────────────────────
 
 function MinimapButtonsModule:OnEnable()
@@ -1729,6 +2133,12 @@ function MinimapButtonsModule:OnEnable()
     C_Timer.After(0, function() self:CollectAll() end)
     C_Timer.After(1, function() self:CollectAll() end)
     C_Timer.After(3, function() self:CollectAll() end)
+    C_Timer.After(6, function() self:TryCollectPrompt() end)
+    if not self._collectPromptTicker then
+        self._collectPromptTicker = C_Timer.NewTicker(30, function()
+            self:TryCollectPrompt()
+        end)
+    end
 
     local libDBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
     if libDBIcon and libDBIcon.RegisterCallback then
@@ -1761,6 +2171,11 @@ end
 
 function MinimapButtonsModule:OnDisable()
     EventRegistry:UnregisterCallback(OneWoW:GetFeatureIconAlertEvent(), self)
+    if self._collectPromptTicker then
+        self._collectPromptTicker:Cancel()
+        self._collectPromptTicker = nil
+    end
+    HideCollectPrompt("choice")
     if self._eventFrame then
         self._eventFrame:UnregisterAllEvents()
     end
@@ -1824,16 +2239,32 @@ function MinimapButtonsModule:RegisterEvents()
         self._eventFrame = CreateFrame("Frame", "OneWoW_QoL_MMBtnEvents")
     end
     self._eventFrame:UnregisterAllEvents()
+    self._eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self._eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     if IS_RETAIL then
         self._eventFrame:RegisterEvent("PET_BATTLE_OPENING_START")
         self._eventFrame:RegisterEvent("PET_BATTLE_CLOSE")
     end
 
     self._eventFrame:SetScript("OnEvent", function(_, event)
-        if event == "PET_BATTLE_OPENING_START" then
+        if event == "PLAYER_REGEN_DISABLED" then
+            HideCollectPrompt("pause")
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            if MinimapButtonsModule._promptWaiting then
+                C_Timer.After(3, function()
+                    MinimapButtonsModule:TryCollectPrompt()
+                end)
+            end
+        elseif event == "PET_BATTLE_OPENING_START" then
             if hubButton then hubButton:Hide() end
+            HideCollectPrompt("pause")
         elseif event == "PET_BATTLE_CLOSE" then
             if hubButton then hubButton:Show() end
+            if MinimapButtonsModule._promptWaiting then
+                C_Timer.After(1, function()
+                    MinimapButtonsModule:TryCollectPrompt()
+                end)
+            end
         end
     end)
 

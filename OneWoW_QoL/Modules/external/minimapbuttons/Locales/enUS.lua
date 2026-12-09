@@ -60,6 +60,16 @@ OneWoW.Locale:Register(M._scope, "enUS", {
 
     ["MMBTNS_1X1_WARNING"] = "Cannot set 1x1 layout with multiple buttons. Max rows reset to unlimited.",
 
+    ["MMBTNS_COLLECT"] = "Collect minimap buttons",
+    ["MMBTNS_COLLECT_DESC"] = "Moves icons set to Collector into the OneWoW button. Turn this off to put them back on the minimap. Each icon's own setting is kept.",
+    ["MMBTNS_PROMPT_TITLE"] = "Minimap buttons",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "%d addon button is still on your minimap. Move it into OneWoW?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "%d addon buttons are still on your minimap. Move them into OneWoW?",
+    ["MMBTNS_PROMPT_COLLECT"] = "Collect",
+    ["MMBTNS_PROMPT_LATER"] = "Not now",
+    ["MMBTNS_PROMPT_NEVER"] = "Don't ask again",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "You can still collect them in the Minimap Button Collector settings.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Turning off the Minimap Button Collector leaves LibDBIcon and other minimap hooks in a bad state until the UI reloads (icons may not drag on a square map, and re-enabling may not show the container).\n\nReload the interface now to restore normal minimap buttons?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Reload UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Reload later with |cFFFFD100/reload|r to fully restore minimap buttons.",

@@ -61,6 +61,16 @@ OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MMBTNS_1X1_WARNING"] = "버튼이 여러 개일 때는 1x1 배치를 설정할 수 없습니다. 최대 행이 무제한으로 초기화되었습니다.",
 
+    ["MMBTNS_COLLECT"] = "미니맵 버튼 모으기",
+    ["MMBTNS_COLLECT_DESC"] = "수집기로 설정된 아이콘을 OneWoW 버튼 안으로 옮깁니다. 끄면 미니맵으로 돌아갑니다. 아이콘마다 고른 설정은 그대로 남습니다.",
+    ["MMBTNS_PROMPT_TITLE"] = "미니맵 버튼",
+    ["MMBTNS_PROMPT_ASK_ONE"] = "애드온 버튼 %d개가 아직 미니맵에 있습니다. OneWoW로 옮길까요?",
+    ["MMBTNS_PROMPT_ASK_MANY"] = "애드온 버튼 %d개가 아직 미니맵에 있습니다. OneWoW로 옮길까요?",
+    ["MMBTNS_PROMPT_COLLECT"] = "모으기",
+    ["MMBTNS_PROMPT_LATER"] = "나중에",
+    ["MMBTNS_PROMPT_NEVER"] = "다시 묻지 않기",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "미니맵 버튼 수집기 설정에서 언제든 다시 모을 수 있습니다.",
+
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "미니맵 버튼 수집기를 끄면 UI를 다시 불러올 때까지 LibDBIcon과 다른 미니맵 후크가 잘못된 상태로 남습니다(정사각형 지도에서 아이콘이 끌리지 않을 수 있고, 다시 켜도 컨테이너가 표시되지 않을 수 있음).\n\n일반 미니맵 버튼을 복원하기 위해 지금 인터페이스를 다시 불러올까요?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI 다시 불러오기",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "나중에 |cFFFFD100/reload|r로 다시 불러와 미니맵 버튼을 완전히 복원하세요.",
