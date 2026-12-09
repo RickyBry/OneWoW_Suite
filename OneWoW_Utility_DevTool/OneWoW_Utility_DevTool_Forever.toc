@@ -2,7 +2,7 @@
 ## AddonSites: Curse, Wago, WoWInterface
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, mainline, classic
+## ExcludeLoadGameType: standard, classic
 ## Version: R6.2612.0906
 ## Title: |cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r
 ## Notes: OneWoW Utility Addon that: provides frame inspection and addon development utilities.

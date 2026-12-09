@@ -2,7 +2,7 @@
 ## AddonSites: Curse, Wago, WoWInterface
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
-## ExcludeLoadGameType: standard, mainline, classic
+## ExcludeLoadGameType: standard, classic
 ## Version: R6.2612.0906
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00AltTracker|r
 ## Notes: OneWoW Addon that: tracks all your characters' progress, gold, professions, bank, auctions, and more.
