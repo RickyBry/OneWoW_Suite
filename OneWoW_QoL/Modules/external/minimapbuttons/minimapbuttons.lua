@@ -128,6 +128,8 @@ local function GetSettings()
     if s.closeMode       == nil then s.closeMode       = "autoclose" end
     if s.autoCloseDelay  == nil then s.autoCloseDelay  = 3           end
     if s.enhancedMenu    == nil then s.enhancedMenu    = false       end
+    if s.showDisabled   == nil then s.showDisabled   = false       end
+    if s.showPanel      == nil then s.showPanel      = true        end
     if s.enhancedMail     == nil then s.enhancedMail     = true        end
     if s.enhancedSettings == nil then s.enhancedSettings = true        end
     if s.enhancedPortals  == nil then s.enhancedPortals  = true        end
@@ -1256,44 +1258,23 @@ local function GetCompanionAction(comp)
     return nil
 end
 
-local function ApplyCompanionIcon(tex, comp)
-    local brand = OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
-    if comp.name == "Core" or not comp.addon then
-        tex:SetTexture(brand)
-        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        return
-    end
-    local info = OneWoW:GetFeatureIcon(comp.addon)
-    if info and info.atlas then
-        tex:SetAtlas(info.atlas, false)
-    else
-        tex:SetTexture((info and info.texture) or brand)
-    end
-    if info and info.texCoords then
-        tex:SetTexCoord(unpack(info.texCoords))
-    else
-        tex:SetTexCoord(0, 1, 0, 1)
-    end
-end
-
 local function AddEnhancedButton(comp, action)
-    local btn = CreateFrame("Button", nil, containerFrame)
-    btn:SetSize(28, 28)
-
-    local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
-    ApplyCompanionIcon(tex, comp)
-
     local info = OneWoW:GetFeatureIcon(comp.addon)
-    local skin = { preset = "clean", trimIcon = false }
-    if info and info.plate == false then
-        skin.bgAlpha = 0
-        skin.borderSize = 0
+    local texture, atlas
+    if comp.name == "Core" or not comp.addon then
+        texture = OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
+    elseif info and info.atlas then
+        atlas = info.atlas
+    else
+        texture = (info and info.texture) or OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
     end
-    OneWoW_GUI:SkinIconFrame(btn, skin)
+    local btn = OneWoW_GUI:CreateRoundIcon(containerFrame, {
+        size = 28,
+        texture = texture,
+        atlas = atlas,
+    })
     btn._addon = comp.addon
-    local face = btn._skinnedIcon or tex
-    OneWoW:ApplyFeatureIconAlert(face, comp.addon)
+    OneWoW:ApplyFeatureIconAlert(btn._icon, comp.addon)
 
     btn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1457,6 +1438,196 @@ local function FilteredButtons()
     return filtered
 end
 
+local addonIconPool = {}
+
+local function PlainAddonTitle(title, name)
+    local text = tostring(title or name or "")
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+    text = text:gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then text = name end
+    return text
+end
+
+local function IsOneWoWAddon(name)
+    return name == "OneWoW" or name:find("^OneWoW_") ~= nil or name:find("^OneWoW%-") ~= nil
+end
+
+local function IsChildAddon(name, installed)
+    local parent = name:match("^(.-)[_%-]")
+    return parent and parent ~= "" and parent ~= name and installed[parent] or false
+end
+
+local function ClickCollectedButton(frame)
+    if not frame then return end
+    local click = frame.GetScript and frame:GetScript("OnClick")
+    if click then
+        click(frame, "LeftButton", true)
+        return
+    end
+    local up = frame.GetScript and frame:GetScript("OnMouseUp")
+    if up then
+        up(frame, "LeftButton")
+    end
+end
+
+local function LauncherForAddon(addonName)
+    local want = addonName:lower()
+    local function matches(frame)
+        local n = frame and frame.GetName and frame:GetName()
+        if not n then return false end
+        local ldb = n:match("^LibDBIcon10_(.+)$")
+        if ldb and ldb:lower() == want then return true end
+        return n:lower():find(want, 1, true) ~= nil
+    end
+    for _, frame in ipairs(collectedButtons) do
+        if matches(frame) then return frame end
+    end
+    for frame in pairs(rememberedButtons) do
+        if matches(frame) then return frame end
+    end
+end
+
+-- Good Addons draws every installed addon, including ones that are off.
+-- This panel used to draw only grabbed minimap frames plus the OneWoW tile,
+-- so Pawn, Shared Media, and disabled addons never appeared.
+local function BuildAddonGridButtons()
+    local installed = {}
+    local count = C_AddOns.GetNumAddOns()
+    for i = 1, count do
+        local name = C_AddOns.GetAddOnInfo(i)
+        if name then installed[name] = true end
+    end
+
+    local entries = {}
+    local query = searchFilter ~= "" and searchFilter:lower() or nil
+    for i = 1, count do
+        local name, title, _, _, reason = C_AddOns.GetAddOnInfo(i)
+        if name and not IsChildAddon(name, installed) and not IsOneWoWAddon(name) then
+            local loaded = C_AddOns.IsAddOnLoaded(name) and true or false
+            local lod = C_AddOns.IsAddOnLoadOnDemand(name)
+            local disabled = reason == "DISABLED"
+            if (loaded or not lod) and (not disabled or GetSettings().showDisabled) then
+                local label = PlainAddonTitle(title, name)
+                local notes = PlainAddonTitle(C_AddOns.GetAddOnMetadata(name, "Notes"), "")
+                local version = C_AddOns.GetAddOnMetadata(name, "Version") or ""
+                local blob = (label .. " " .. name):lower()
+                if not query or blob:find(query, 1, true) then
+                    entries[#entries + 1] = {
+                        name = name,
+                        label = label,
+                        notes = notes,
+                        version = version,
+                        loaded = loaded,
+                        disabled = disabled,
+                    }
+                end
+            end
+        end
+    end
+    sort(entries, function(a, b)
+        if a.loaded ~= b.loaded then return a.loaded end
+        return a.label:lower() < b.label:lower()
+    end)
+
+    for i = #entries + 1, #addonIconPool do
+        addonIconPool[i]:Hide()
+    end
+
+    local buttons = {}
+    for i, entry in ipairs(entries) do
+        local texture = C_AddOns.GetAddOnMetadata(entry.name, "IconTexture")
+        local atlas = C_AddOns.GetAddOnMetadata(entry.name, "IconAtlas")
+        local off = not entry.loaded
+        local btn = addonIconPool[i]
+        local iconOptions = {
+            size = 34,
+            texture = (texture and texture ~= "") and texture or nil,
+            atlas = (atlas and atlas ~= "") and atlas or nil,
+            desaturate = off,
+            alpha = off and 0.45 or 1,
+        }
+        if not btn then
+            btn = OneWoW_GUI:CreateRoundIcon(containerFrame, iconOptions)
+            addonIconPool[i] = btn
+        else
+            btn:SetRoundIcon(iconOptions)
+        end
+        btn._owFlyRaw = false
+        btn._addonName = entry.name
+        local function BindAddonIcon(entry, off)
+            btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            btn:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(entry.label, 1, 0.82, 0)
+                if entry.version ~= "" then
+                    GameTooltip:AddLine(entry.version, 0.7, 0.7, 0.7)
+                end
+                if entry.notes ~= "" then
+                    local notes = entry.notes
+                    if #notes > 160 then
+                        notes = notes:sub(1, 157) .. "..."
+                    end
+                    GameTooltip:AddLine(notes, 1, 1, 1, true)
+                end
+                if entry.disabled then
+                    GameTooltip:AddLine(L["MMBTNS_ADDON_OFF"], 0.85, 0.65, 0.2)
+                elseif entry.loaded then
+                    GameTooltip:AddLine(L["MMBTNS_ADDON_RUNNING"], 0.4, 0.8, 0.4)
+                    if LauncherForAddon(entry.name) then
+                        GameTooltip:AddLine(L["MMBTNS_ADDON_CLICK"], 0.6, 0.6, 0.6)
+                    end
+                else
+                    GameTooltip:AddLine(L["MMBTNS_ADDON_NOT_RUNNING"], 0.6, 0.6, 0.6)
+                end
+                GameTooltip:AddLine(L["MMBTNS_ADDON_RIGHT"], 0.6, 0.6, 0.6)
+                GameTooltip:Show()
+            end)
+            btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            btn:SetScript("OnClick", function(self, button)
+                if button == "RightButton" then
+                    MenuUtil.CreateContextMenu(self, function(_, root)
+                        root:CreateTitle(entry.label)
+                        if entry.disabled then
+                            root:CreateButton(ENABLE, function()
+                                C_AddOns.EnableAddOn(entry.name)
+                                print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                                MinimapButtonsModule:LayoutContainer()
+                            end)
+                        else
+                            root:CreateButton(DISABLE, function()
+                                C_AddOns.DisableAddOn(entry.name)
+                                print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                                MinimapButtonsModule:LayoutContainer()
+                            end)
+                        end
+                    end)
+                    return
+                end
+                if off then return end
+                ClickCollectedButton(LauncherForAddon(entry.name))
+            end)
+        end
+        BindAddonIcon(entry, off)
+        btn:Show()
+        buttons[#buttons + 1] = btn
+    end
+    return buttons
+end
+
+local function ApplyPanelChrome()
+    if not containerFrame then return end
+    local show = GetSettings().showPanel ~= false
+    local chrome = containerFrame._roundChrome
+    if chrome then
+        if chrome.surface then chrome.surface:SetShown(show) end
+        if chrome.shadow then chrome.shadow:SetShown(show) end
+        if chrome.box then chrome.box:SetShown(show) end
+    end
+    if containerFrame._divider and not show then
+        containerFrame._divider:Hide()
+    end
+end
+
 function MinimapButtonsModule:LayoutContainer()
     if not containerFrame then return end
     _layouting = true
@@ -1536,7 +1707,7 @@ function MinimapButtonsModule:LayoutContainer()
         if containerFrame._divider then containerFrame._divider:Hide() end
     end
 
-    local showSearch = #collectedButtons > 12 or searchFilter ~= ""
+    local showSearch = C_AddOns.GetNumAddOns() > 12 or #collectedButtons > 12 or searchFilter ~= ""
     if showSearch then
         if not searchBox then
             searchBox = CreateFrame("EditBox", nil, containerFrame, "BackdropTemplate")
@@ -1571,7 +1742,7 @@ function MinimapButtonsModule:LayoutContainer()
         searchBox:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", 4, -(4 + yOff))
         searchBox:SetPoint("TOPRIGHT", containerFrame, "TOPRIGHT", -4, -(4 + yOff))
         searchBox:Show()
-        yOff = yOff + 24
+        yOff = yOff + 34
     else
         if searchBox then
             searchBox:Hide()
@@ -1579,37 +1750,46 @@ function MinimapButtonsModule:LayoutContainer()
         end
     end
 
-    local cols = math.min(#visibleButtons, maxCols)
+    local addonButtons = BuildAddonGridButtons()
+    local gridButtons = #addonButtons > 0 and addonButtons or visibleButtons
+    local cols = math.min(#gridButtons, maxCols)
     if cols < 1 then cols = 1 end
-    local rows = math.ceil(#visibleButtons / cols)
+    local rows = math.ceil(#gridButtons / cols)
     if maxRows > 0 and rows > maxRows then rows = maxRows end
     local maxVisible = cols * rows
 
-    for i, btn in ipairs(visibleButtons) do
+    for i, btn in ipairs(gridButtons) do
         if i <= maxVisible then
             local row = math.floor((i - 1) / cols)
             local col = (i - 1) % cols
             local bSize = btnSize
             local x = 4 + col * (bSize + spacing)
             local y = -(4 + yOff + row * (bSize + spacing))
-            btn._owFlyX, btn._owFlyY, btn._owFlyRaw = x, y, true
-
-            RawSetParent(btn, containerFrame)
-            RawClearAllPoints(btn)
+            local raw = btn._owFlyRaw ~= false and not btn._addonName
+            btn._owFlyX, btn._owFlyY, btn._owFlyRaw = x, y, raw
             btn:SetSize(bSize, bSize)
-
-            RawSetPoint(btn, "TOPLEFT", containerFrame, "TOPLEFT", x, y)
-
-            -- Re-assert stacking + alpha every layout as belt-and-suspenders:
-            -- CollectButton already noop'd these mutators, but a button collected
-            -- before that seizure (or via a future path) still gets pinned here.
-            PinCollectedStacking(btn)
-            if openingFly then
-                RawSetAlpha(btn, 0)
+            if raw then
+                RawSetParent(btn, containerFrame)
+                RawClearAllPoints(btn)
+                RawSetPoint(btn, "TOPLEFT", containerFrame, "TOPLEFT", x, y)
+                PinCollectedStacking(btn)
+                if openingFly then
+                    RawSetAlpha(btn, 0)
+                end
+                RawShow(btn)
+            else
+                btn:ClearAllPoints()
+                btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, y)
+                if openingFly then
+                    btn:SetAlpha(0)
+                else
+                    btn:SetAlpha(1)
+                end
+                btn:Show()
             end
-
-            RawShow(btn)
             lastFlyButtons[#lastFlyButtons + 1] = btn
+        elseif btn._addonName then
+            btn:Hide()
         end
     end
 
@@ -1622,6 +1802,7 @@ function MinimapButtonsModule:LayoutContainer()
     if maxW < 40 then maxW = 40 end
 
     containerFrame:SetSize(maxW, totalH)
+    ApplyPanelChrome()
     _layouting = false
 end
 
@@ -1737,8 +1918,8 @@ local function FlyButtons(towardHub, onDone)
             jobs[#jobs + 1] = {
                 btn = btn,
                 x0 = x0, y0 = y0, x1 = x1, y1 = y1,
-                delay = (i - 1) * 0.04,
-                dur = 0.32,
+                delay = 0,
+                dur = 0.28,
             }
         end
     end
@@ -1981,6 +2162,7 @@ function MinimapButtonsModule:ApplyTheme()
     if containerFrame and OneWoW_GUI then
         containerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
         containerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+        ApplyPanelChrome()
     end
     if containerFrame and containerFrame._divider and OneWoW_GUI then
         containerFrame._divider:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))

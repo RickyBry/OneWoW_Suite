@@ -1758,6 +1758,10 @@ OneWoW_GUI:SkinIconFrame(existingFrame, {
 ```
 Finds the first texture on the frame and applies trimming, border, background, and highlight. Works on any frame that has a texture child (item buttons, action buttons, etc.).
 
+### Round icon
+
+`OneWoW_GUI:CreateRoundIcon(parent, options)` is a disc-masked button for addon and minimap icons. `options.texture` or `options.atlas` is the picture. `options.desaturate` and `options.alpha` dim an addon that is off. `options.onClick` is the click. The mask is `Media/ui-round.tga`. Call `icon:SetRoundIcon(options)` to reuse the button. The icon texture is `icon._icon`.
+
 ### Update helpers
 ```lua
 OneWoW_GUI:UpdateIconQuality(frame, 4)           -- change rarity border color

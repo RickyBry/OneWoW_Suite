@@ -529,6 +529,51 @@ function OneWoW_GUI:CreateSkinnedIcon(parent, options)
     return iconFrame
 end
 
+--- Round addon/minimap icon. The disc mask is the core round art, so callers
+--- do not build their own circle.
+---@param parent Frame
+---@param options table|nil
+---@return Button
+function OneWoW_GUI:CreateRoundIcon(parent, options)
+    options = options or {}
+    local size = options.size or 36
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(size, size)
+
+    local tex = btn:CreateTexture(nil, "ARTWORK")
+    tex:SetAllPoints()
+    local mask = btn:CreateMaskTexture()
+    mask:SetAllPoints(tex)
+    mask:SetTexture(Constants.MEDIA_BASE .. "ui-round.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    tex:AddMaskTexture(mask)
+    btn._icon = tex
+
+    function btn:SetRoundIcon(iconOptions)
+        iconOptions = iconOptions or {}
+        local face = self._icon
+        if iconOptions.atlas and iconOptions.atlas ~= "" then
+            face:SetAtlas(iconOptions.atlas)
+            face:SetTexCoord(0, 1, 0, 1)
+        else
+            face:SetTexture(iconOptions.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+            face:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        end
+        face:SetDesaturated(iconOptions.desaturate and true or false)
+        face:SetAlpha(iconOptions.alpha or 1)
+        if iconOptions.onClick then
+            self:SetScript("OnClick", iconOptions.onClick)
+        end
+    end
+
+    btn:SetRoundIcon(options)
+    if options.onClick then
+        btn:SetScript("OnClick", function(myself, button)
+            options.onClick(myself, button)
+        end)
+    end
+    return btn
+end
+
 function OneWoW_GUI:CreateIconRow(parent, options)
     options = options or {}
     local icons = options.icons or {}

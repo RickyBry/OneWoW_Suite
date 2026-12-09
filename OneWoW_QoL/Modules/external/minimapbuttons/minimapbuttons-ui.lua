@@ -248,6 +248,34 @@ local function BuildContent(container, onRelayout)
         local _, collectCy = AddDescription(content, cy, L["MMBTNS_COLLECT_DESC"], contentWidth)
         cy = collectCy
 
+        local disabledCB = OneWoW_GUI:CreateCheckbox(content, {
+            label   = L["MMBTNS_SHOW_DISABLED"],
+            checked = s.showDisabled,
+            onClick = function(self)
+                s.showDisabled = self:GetChecked() and true or false
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        disabledCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        cy = cy - ROW_HEIGHT
+
+        local _, disabledCy = AddDescription(content, cy, L["MMBTNS_SHOW_DISABLED_DESC"], contentWidth)
+        cy = disabledCy
+
+        local panelCB = OneWoW_GUI:CreateCheckbox(content, {
+            label   = L["MMBTNS_SHOW_PANEL"],
+            checked = s.showPanel ~= false,
+            onClick = function(self)
+                s.showPanel = self:GetChecked() and true or false
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        panelCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        cy = cy - ROW_HEIGHT
+
+        local _, panelCy = AddDescription(content, cy, L["MMBTNS_SHOW_PANEL_DESC"], contentWidth)
+        cy = panelCy
+
         local closeMode = s.closeMode or "autoclose"
         local closeLabels = {
             stayopen = L["MMBTNS_STAY_OPEN"],
