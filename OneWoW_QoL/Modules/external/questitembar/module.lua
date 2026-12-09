@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "questitembar",
+    games       = { "retail", "forever" },
     title       = "QUESTITEMBAR_TITLE",
     category    = "INTERFACE",
     description = "QUESTITEMBAR_DESC",

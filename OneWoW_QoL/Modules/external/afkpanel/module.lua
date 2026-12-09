@@ -7,6 +7,7 @@ local ADDON_NAME, ns = ...
 -- ns.ModuleRegistry:Current()). Define() registers it and caches its locale view.
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "afkpanel",
+    games       = { "retail", "forever" },
     title       = "AFKPANEL_TITLE",
     category    = "INTERFACE",
     description = "AFKPANEL_DESC",
@@ -16,9 +17,9 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     link        = "https://www.onewow.net",
     tags        = { "afk", "info", "overlay" },
     toggles     = {
-        { id = "camera_spin",  label = "AFKPANEL_CAMERA_SPIN", default = true },
-        { id = "show_dock_bg", label = "AFKPANEL_SHOW_DOCK", description = "AFKPANEL_SHOW_DOCK_DESC", default = true },
-        { id = "show_model",   label = "AFKPANEL_SHOW_MODEL", description = "AFKPANEL_SHOW_MODEL_DESC", default = true },
+        { id = "camera_spin", games = { "retail", "forever" }, label = "AFKPANEL_CAMERA_SPIN", default = true },
+        { id = "show_dock_bg", games = { "retail", "forever" }, label = "AFKPANEL_SHOW_DOCK", description = "AFKPANEL_SHOW_DOCK_DESC", default = true },
+        { id = "show_model", games = { "retail", "forever" }, label = "AFKPANEL_SHOW_MODEL", description = "AFKPANEL_SHOW_MODEL_DESC", default = true },
     },
     preview        = true,
     defaultEnabled = true,

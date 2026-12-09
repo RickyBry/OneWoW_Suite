@@ -1,5 +1,6 @@
 local _, ns = ...
 local ProfPanelModule, L = ns.ModuleRegistry:Current()
+if not ProfPanelModule then return end
 
 local OneWoW_GUI = OneWoW_GUI
 

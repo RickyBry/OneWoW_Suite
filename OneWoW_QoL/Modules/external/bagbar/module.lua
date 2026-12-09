@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "bagbar",
+    games       = { "retail", "forever" },
     title       = "BAGBAR_TITLE",
     category    = "INTERFACE",
     description = "BAGBAR_DESC",

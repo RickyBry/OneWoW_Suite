@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local MapWorldToolsModule = ns.ModuleRegistry:Current()
+if not MapWorldToolsModule then return end
 local M = MapWorldToolsModule
 
 local centerTime = -1

@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "autorepair",
+    games       = { "retail", "forever" },
     title       = "AUTOREPAIR_TITLE",
     category    = "AUTOMATION",
     description = "AUTOREPAIR_DESC",
@@ -10,7 +11,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
     toggles = {
-        { id = "use_guild_bank", label = "AUTOREPAIR_TOGGLE_GUILD", description = "AUTOREPAIR_TOGGLE_GUILD_DESC", default = true },
+        { id = "use_guild_bank", games = { "retail", "forever" }, label = "AUTOREPAIR_TOGGLE_GUILD", description = "AUTOREPAIR_TOGGLE_GUILD_DESC", default = true },
     },
     preview = true,
     _frame = nil,

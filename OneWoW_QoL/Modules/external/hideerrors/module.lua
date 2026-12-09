@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "hideerrors",
+    games       = { "retail", "forever" },
     title       = "HIDEERRORS_TITLE",
     category    = "INTERFACE",
     description = "HIDEERRORS_DESC",

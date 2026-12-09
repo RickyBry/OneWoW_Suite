@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id             = "minimapbuttons",
+    games       = { "retail", "forever" },
     title          = "MMBTNS_TITLE",
     category       = "INTERFACE",
     description    = "MMBTNS_DESC",

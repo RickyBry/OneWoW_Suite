@@ -1,5 +1,6 @@
 local _, ns = ...
 local MapMiniToolsModule, L = ns.ModuleRegistry:Current()
+if not MapMiniToolsModule then return end
 
 local M = MapMiniToolsModule
 

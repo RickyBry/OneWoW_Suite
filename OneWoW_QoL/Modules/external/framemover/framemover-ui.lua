@@ -1,5 +1,6 @@
 local _, ns = ...
 local _, L = ns.ModuleRegistry:Current()
+if not L then return end
 
 local OneWoW_GUI = OneWoW_GUI
 local format = format

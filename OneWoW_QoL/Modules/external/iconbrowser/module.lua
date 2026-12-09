@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id             = "iconbrowser",
+    games       = { "retail", "forever" },
     title          = "ICONBROWSER_TITLE",
     category       = "INTERFACE",
     description    = "ICONBROWSER_DESC",

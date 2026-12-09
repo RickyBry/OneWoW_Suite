@@ -7,6 +7,7 @@
 -- ============================================================================
 local _, ns = ...
 local PreyBarModule, L = ns.ModuleRegistry:Current()
+if not PreyBarModule then return end
 
 local OneWoW_GUI = OneWoW_GUI
 local C = OneWoW_GUI.Constants

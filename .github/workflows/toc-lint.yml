@@ -1,12 +1,13 @@
 name: TOC check
 
 # Every shipped addon has its Retail and Forever TOCs with the right load lines
-# and one shared Version (see .github/scripts/check_tocs.py).
+# and one shared Version (see .github/scripts/check_tocs.py). Feature rows that the
+# games tag can turn off must declare games (see .github/scripts/check_feature_games.py).
 on:
   push:
-    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/workflows/toc-lint.yml"]
+    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/scripts/check_feature_games.py", ".github/workflows/toc-lint.yml"]
   pull_request:
-    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/workflows/toc-lint.yml"]
+    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/scripts/check_feature_games.py", ".github/workflows/toc-lint.yml"]
 
 permissions:
   contents: read
@@ -17,3 +18,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python .github/scripts/check_tocs.py
+      - run: python .github/scripts/check_feature_games.py

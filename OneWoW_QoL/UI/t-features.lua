@@ -357,7 +357,7 @@ local function ShowModuleDetail(split, module)
     if module.toggles and #module.toggles > 0 then
         local hasGroups = false
         for _, t in ipairs(module.toggles) do
-            if t.group and not t.detailOnly then
+            if t.group and not t.detailOnly and ns.ModuleRegistry:RunsOn(t.games) then
                 hasGroups = true
                 break
             end
@@ -367,7 +367,7 @@ local function ShowModuleDetail(split, module)
         if not hasGroups then
             local list = {}
             for _, t in ipairs(module.toggles) do
-                if not t.detailOnly then
+                if not t.detailOnly and ns.ModuleRegistry:RunsOn(t.games) then
                     tinsert(list, t)
                 end
             end
@@ -382,7 +382,7 @@ local function ShowModuleDetail(split, module)
             local lastGroup = nil
             local current = nil
             for _, t in ipairs(module.toggles) do
-                if not t.detailOnly then
+                if not t.detailOnly and ns.ModuleRegistry:RunsOn(t.games) then
                     if t.group and t.group ~= lastGroup then
                         lastGroup = t.group
                         current = {

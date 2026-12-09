@@ -37,6 +37,7 @@ Defs.MAX_ICON_OVERLAYS = 4
 local PRESETS = {
     {
         id = "junk",
+        games = { "retail", "forever" },
         title = "OVR_JUNK_TITLE", description = "OVR_JUNK_DESC",
         expression = function(entry)
             if entry.includeGreyItems then return "#junk" end
@@ -47,6 +48,7 @@ local PRESETS = {
     },
     {
         id = "protected",
+        games = { "retail", "forever" },
         title = "OVR_PROTECTED_TITLE", description = "OVR_PROTECTED_DESC",
         expression = "#protected",
         extras = { showInTooltip = true },
@@ -54,24 +56,28 @@ local PRESETS = {
     },
     {
         id = "consumables",
+        games = { "retail", "forever" },
         title = "OVR_CONSUMABLES_TITLE", description = "OVR_CONSUMABLES_DESC",
         expression = "#consumable",
         defaults = { icon = "VignetteEvent-SuperTracked", position = "TOPRIGHT" },
     },
     {
         id = "housingdecor",
+        games = { "retail", "forever" },
         title = "OVR_HOUSINGDECOR_TITLE", description = "OVR_HOUSINGDECOR_DESC",
         expression = "#housingdecor",
         defaults = { icon = "shop-icon-housing-beds-selected", position = "TOPLEFT" },
     },
     {
         id = "knownitems",
+        games = { "retail", "forever" },
         title = "OVR_KNOWNITEMS_TITLE", description = "OVR_KNOWNITEMS_DESC",
         expression = "#collectionknown",
         defaults = { icon = "warband-completed-icon", position = "TOPRIGHT" },
     },
     {
         id = "altcollected",
+        games = { "retail", "forever" },
         title = "OVR_ALTCOLLECTED_TITLE", description = "OVR_ALTCOLLECTED_DESC",
         expression = "#altcollected",
         defaults = {
@@ -82,60 +88,70 @@ local PRESETS = {
     },
     {
         id = "unknownitems",
+        games = { "retail", "forever" },
         title = "OVR_UNKNOWNITEMS_TITLE", description = "OVR_UNKNOWNITEMS_DESC",
         expression = "#collectionmissing and !#altcollected",
         defaults = { icon = "Warfronts-BaseMapIcons-Horde-Workshop-Minimap", position = "TOPLEFT" },
     },
     {
         id = "transmog",
+        games = { "retail", "forever" },
         title = "OVR_TRANSMOG_TITLE", description = "OVR_TRANSMOG_DESC",
         expression = "#transmog and #unknowntransmog",
         defaults = { icon = "Warfronts-BaseMapIcons-Horde-Workshop-Minimap", position = "TOPLEFT" },
     },
     {
         id = "mounts",
+        games = { "retail", "forever" },
         title = "OVR_MOUNTS_TITLE", description = "OVR_MOUNTS_DESC",
         expression = "#mount",
         defaults = { icon = "icon-mount", position = "TOPLEFT" },
     },
     {
         id = "pets",
+        games = { "retail", "forever" },
         title = "OVR_PETS_TITLE", description = "OVR_PETS_DESC",
         expression = "#pet",
         defaults = { icon = "icon-pet", position = "TOPLEFT" },
     },
     {
         id = "quest",
+        games = { "retail", "forever" },
         title = "OVR_QUEST_TITLE", description = "OVR_QUEST_DESC",
         expression = "#quest",
         defaults = { icon = "Quest-Campaign-Available", position = "CENTER" },
     },
     {
         id = "reagents",
+        games = { "retail", "forever" },
         title = "OVR_REAGENTS_TITLE", description = "OVR_REAGENTS_DESC",
         expression = "#tradegoods",
         defaults = { icon = "Bonus-Objective-Star", position = "TOPRIGHT" },
     },
     {
         id = "recipe",
+        games = { "retail", "forever" },
         title = "OVR_RECIPE_TITLE", description = "OVR_RECIPE_DESC",
         expression = "#recipe and #teachable",
         defaults = { icon = "icon-recipe", position = "BOTTOMRIGHT" },
     },
     {
         id = "soulbound",
+        games = { "retail", "forever" },
         title = "OVR_SOULBOUND_TITLE", description = "OVR_SOULBOUND_DESC",
         expression = "#soulbound",
         defaults = { icon = "VignetteKill", position = "TOPLEFT" },
     },
     {
         id = "toys",
+        games = { "retail", "forever" },
         title = "OVR_TOYS_TITLE", description = "OVR_TOYS_DESC",
         expression = "#toy",
         defaults = { icon = "icon-toy", position = "BOTTOMRIGHT" },
     },
     {
         id = "warbound",
+        games = { "retail", "forever" },
         title = "OVR_WARBOUND_TITLE", description = "OVR_WARBOUND_DESC",
         expression = function(entry)
             if entry.includeWUE == false then return "#warbound and !#wue" end
@@ -146,18 +162,21 @@ local PRESETS = {
     },
     {
         id = "wue",
+        games = { "retail", "forever" },
         title = "OVR_WUE_TITLE", description = "OVR_WUE_DESC",
         expression = "#wue",
         defaults = { icon = "warband-completed-icon", position = "TOPLEFT" },
     },
     {
         id = "boe",
+        games = { "retail", "forever" },
         title = "OVR_BOE_TITLE", description = "OVR_BOE_DESC",
         expression = "#boe",
         defaults = { icon = "icon-flag", position = "TOPRIGHT" },
     },
     {
         id = "shoppinglist",
+        games = { "retail", "forever" },
         title = "OVR_SHOPPINGLIST_TITLE", description = "OVR_SHOPPINGLIST_DESC",
         expression = function(entry)
             if entry.onlyNeeded then return "#shoppinglistneeded" end
@@ -175,7 +194,13 @@ end
 
 --- Ordered preset catalog (array of preset tables). Read-only.
 function Defs:GetPresets()
-    return PRESETS
+    local list = {}
+    for i = 1, #PRESETS do
+        if ns:RunsOn(PRESETS[i].games) then
+            tinsert(list, PRESETS[i])
+        end
+    end
+    return list
 end
 
 ---@param presetId string
@@ -195,6 +220,9 @@ end
 function Defs:ResolveExpression(entry)
     local preset = entry.preset and PRESETS_BY_ID[entry.preset]
     if preset then
+        if not ns:RunsOn(preset.games) then
+            return nil
+        end
         if type(preset.expression) == "function" then
             return preset.expression(entry)
         end

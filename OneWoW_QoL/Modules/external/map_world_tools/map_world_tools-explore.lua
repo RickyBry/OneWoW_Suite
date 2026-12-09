@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local MapWorldToolsModule = ns.ModuleRegistry:Current()
+if not MapWorldToolsModule then return end
 local M = MapWorldToolsModule
 
 --- Map exploration overlays: show undiscovered art from ns.MapWorldRevealData and optional tint.

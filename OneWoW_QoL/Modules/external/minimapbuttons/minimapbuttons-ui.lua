@@ -1,5 +1,6 @@
 local _, ns = ...
 local MinimapButtonsModule, L = ns.ModuleRegistry:Current()
+if not MinimapButtonsModule then return end
 
 local OneWoW_GUI = OneWoW_GUI
 

@@ -8,7 +8,7 @@ local OneWoW = OneWoW
 -- Overlays tab UI directly from storage, not from this catalog.
 local reg = OneWoW.SettingsFeatureRegistry
 
-reg:Register("overlays", { id = "general",       title = "OVR_GENERAL_TITLE",       description = "OVR_GENERAL_DESC" })
-reg:Register("overlays", { id = "itemlevel",     title = "OVR_ITEMLEVEL_TITLE",     description = "OVR_ITEMLEVEL_DESC" })
-reg:Register("overlays", { id = "qualityborder", title = "OVR_QUALITYBORDER_TITLE", description = "OVR_QUALITYBORDER_DESC" })
-reg:Register("overlays", { id = "upgrade",       title = "OVR_UPGRADE_TITLE",       description = "OVR_UPGRADE_DESC" })
+reg:Register("overlays", { id = "general", games = { "retail", "forever" }, title = "OVR_GENERAL_TITLE",       description = "OVR_GENERAL_DESC" })
+reg:Register("overlays", { id = "itemlevel", games = { "retail", "forever" }, title = "OVR_ITEMLEVEL_TITLE",     description = "OVR_ITEMLEVEL_DESC" })
+reg:Register("overlays", { id = "qualityborder", games = { "retail", "forever" }, title = "OVR_QUALITYBORDER_TITLE", description = "OVR_QUALITYBORDER_DESC" })
+reg:Register("overlays", { id = "upgrade", games = { "retail", "forever" }, title = "OVR_UPGRADE_TITLE",       description = "OVR_UPGRADE_DESC" })

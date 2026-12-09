@@ -351,6 +351,7 @@ end
 
 ns.SearchRegistry:RegisterProvider({
     id = "catalog",
+    games = { "retail", "forever" },
     always = true,
     rows = function(_, content)
         local tokens = CatalogTokens(content)

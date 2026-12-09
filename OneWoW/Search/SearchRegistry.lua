@@ -485,7 +485,7 @@ function reg:RegisterQoLModule(def)
     end
     for i = 1, #toggles do
         local t = toggles[i]
-        if t and t.id then
+        if t and t.id and ns:RunsOn(t.games) then
             self:Register(MakeQoLToggleEntry(def, t, qolL, scope))
         end
     end
@@ -522,7 +522,7 @@ end
 --- One QoL CVar / gameplay toggle row.
 ---@param row table
 function reg:RegisterCVarRow(row)
-    if type(row) ~= "table" or not row.cvar then
+    if type(row) ~= "table" or not row.cvar or not ns:RunsOn(row.games) then
         return
     end
     local cat = row.cat or "GAMEPLAY"
@@ -607,7 +607,7 @@ end
 --- A catalog that stays out of the section scan until a trigger word is typed.
 ---@param provider table
 function reg:RegisterProvider(provider)
-    if type(provider) ~= "table" or type(provider.id) ~= "string" then
+    if type(provider) ~= "table" or type(provider.id) ~= "string" or not ns:RunsOn(provider.games) then
         return
     end
     if type(provider.rows) ~= "function" then

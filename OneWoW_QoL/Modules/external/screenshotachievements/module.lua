@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "screenshotachievements",
+    games       = { "retail", "forever" },
     title       = "SCREENSHOTACH_TITLE",
     category    = "AUTOMATION",
     description = "SCREENSHOTACH_DESC",

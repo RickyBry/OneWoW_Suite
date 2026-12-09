@@ -1,5 +1,6 @@
 local _, ns = ...
 local BagBarModule, L = ns.ModuleRegistry:Current()
+if not BagBarModule then return end
 
 local OneWoW_GUI = OneWoW_GUI
 

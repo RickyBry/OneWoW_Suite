@@ -1,5 +1,6 @@
 local _, ns = ...
 local MapWorldToolsModule, L = ns.ModuleRegistry:Current()
+if not MapWorldToolsModule then return end
 local M = MapWorldToolsModule
 
 local canvasOverlay

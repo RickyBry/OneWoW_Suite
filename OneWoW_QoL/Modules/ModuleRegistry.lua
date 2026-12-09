@@ -27,11 +27,35 @@ local CATEGORY_ORDER = { "AUTOMATION", "INTERFACE", "SOCIAL", "COMBAT", "ECONOMY
 -- Empty module.lua author = team credit and copyright (LICENSE.md).
 local TEAM_AUTHOR = "Ignored Society LLC"
 
+-- games lists the flavors that register this module. Omitted means every shipped
+-- game. A miss clears Current() so the rest of that module's files return before
+-- any of its code runs.
+local function RunsOnThisGame(games)
+    if type(games) ~= "table" then
+        return true
+    end
+    local flavor = ns.Flavor
+    for i = 1, #games do
+        if games[i] == flavor then
+            return true
+        end
+    end
+    return false
+end
+
+function Registry:RunsOn(games)
+    return RunsOnThisGame(games)
+end
+
 -- Module SDK entry point. Called from <module>/module.lua (the FIRST file in the
 -- module's TOC block). Derives the module's locale scope (ADDON_NAME .. "." .. id),
 -- caches its read-only locale view, marks it as the currently-loading module, and
 -- registers it. The module's other files retrieve it via Current().
 function Registry:Define(addonName, def)
+    if not RunsOnThisGame(def.games) then
+        loading = nil
+        return nil
+    end
     def._scope = addonName .. "." .. def.id
     def._view  = OneWoW.Locale:GetTable(def._scope)
     loading    = def
@@ -130,11 +154,18 @@ function Registry:SetEnabled(moduleId, enabled)
 end
 
 function Registry:GetToggleValue(moduleId, toggleId)
+    local mod = modules[moduleId]
+    if mod and mod.toggles then
+        for _, t in ipairs(mod.toggles) do
+            if t.id == toggleId and not RunsOnThisGame(t.games) then
+                return false
+            end
+        end
+    end
     local modData = ns.db.global.modules[moduleId]
     if modData and modData.toggles and modData.toggles[toggleId] ~= nil then
         return modData.toggles[toggleId]
     end
-    local mod = modules[moduleId]
     if mod and mod.toggles then
         for _, t in ipairs(mod.toggles) do
             if t.id == toggleId then

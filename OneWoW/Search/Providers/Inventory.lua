@@ -82,6 +82,7 @@ end
 
 ns.SearchRegistry:RegisterProvider({
     id = "inventory",
+    games = { "retail", "forever" },
     always = true,
     rows = function(_, content)
         if #content == 0 then

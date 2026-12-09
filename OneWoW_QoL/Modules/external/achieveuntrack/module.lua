@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "achieveuntrack",
+    games       = { "retail", "forever" },
     title       = "ACHIEVEUNTRACK_TITLE",
     category    = "AUTOMATION",
     description = "ACHIEVEUNTRACK_DESC",

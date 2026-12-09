@@ -27,10 +27,28 @@ local DB = OneWoW_GUI.DB
 local tinsert = tinsert
 local ipairs, pairs, wipe, type = ipairs, pairs, wipe, type
 
+-- games lists the flavors that show and run a feature. Omitted means every
+-- shipped game. A miss reports the feature off without writing its saved state.
+function ns:RunsOn(games)
+    if type(games) ~= "table" then
+        return true
+    end
+    local flavor = ns.Flavor
+    for i = 1, #games do
+        if games[i] == flavor then
+            return true
+        end
+    end
+    return false
+end
+
+local INACTIVE_SETTINGS = { enabled = false }
+
 ---@class SettingsFeatureEntry
 ---@field id string unique feature id within its tab
 ---@field title string localization key for the feature title
 ---@field description string|nil localization key for the feature description
+---@field games string[]|nil flavors that show and run this feature; omit for every shipped game
 ---@field settingsTab string|nil mirror protocol: storage tab override
 ---@field settingsId string|nil mirror protocol: storage id override
 
@@ -56,14 +74,25 @@ end
 ---@param featureId string
 ---@return string storageTab
 ---@return string storageId
-local function ResolveStorage(tabName, featureId)
+local function FindFeature(tabName, featureId)
     local list = featuresByTab[tabName]
-    if list then
-        for _, f in ipairs(list) do
-            if f.id == featureId then
-                return (f.settingsTab or tabName), (f.settingsId or f.id)
-            end
+    if not list then return nil end
+    for _, f in ipairs(list) do
+        if f.id == featureId then
+            return f
         end
+    end
+end
+
+local function FeatureRuns(tabName, featureId)
+    local feature = FindFeature(tabName, featureId)
+    return not feature or ns:RunsOn(feature.games)
+end
+
+local function ResolveStorage(tabName, featureId)
+    local feature = FindFeature(tabName, featureId)
+    if feature then
+        return (feature.settingsTab or tabName), (feature.settingsId or feature.id)
     end
     return tabName, featureId
 end
@@ -95,7 +124,9 @@ end
 function reg:Register(tabName, featureData)
     featuresByTab[tabName] = featuresByTab[tabName] or {}
     tinsert(featuresByTab[tabName], featureData)
-    ns.SearchRegistry:RegisterFeature(tabName, featureData)
+    if ns:RunsOn(featureData.games) then
+        ns.SearchRegistry:RegisterFeature(tabName, featureData)
+    end
 end
 
 --- Sorted copy of a tab's catalog ("general" first). Allocates a new table;
@@ -106,10 +137,12 @@ function reg:GetByTab(tabName)
     local list = featuresByTab[tabName] or {}
     local sorted = {}
     for _, f in ipairs(list) do
-        if f.id == "general" then
-            tinsert(sorted, 1, f)
-        else
-            tinsert(sorted, f)
+        if ns:RunsOn(f.games) then
+            if f.id == "general" then
+                tinsert(sorted, 1, f)
+            else
+                tinsert(sorted, f)
+            end
         end
     end
     return sorted
@@ -120,6 +153,7 @@ end
 ---@param featureId string
 ---@return boolean
 function reg:IsEnabled(tabName, featureId)
+    if not FeatureRuns(tabName, featureId) then return false end
     local settings = GetSettingsDB()
     if not settings then return false end
     local storageTab, storageId = ResolveStorage(tabName, featureId)
@@ -132,6 +166,7 @@ end
 ---@param featureId string
 ---@param value boolean
 function reg:SetEnabled(tabName, featureId, value)
+    if not FeatureRuns(tabName, featureId) then return end
     local settings = GetSettingsDB()
     if not settings then return end
     if self:IsEnabled(tabName, featureId) == (value == true) then return end
@@ -146,6 +181,7 @@ end
 ---@param key string
 ---@return any
 function reg:GetSetting(tabName, featureId, key)
+    if not FeatureRuns(tabName, featureId) then return nil end
     local settings = GetSettingsDB()
     if not settings then return nil end
     local storageTab, storageId = ResolveStorage(tabName, featureId)
@@ -161,6 +197,7 @@ end
 ---@param key string
 ---@param value any
 function reg:SetSetting(tabName, featureId, key, value)
+    if not FeatureRuns(tabName, featureId) then return end
     local settings = GetSettingsDB()
     if not settings then return end
     local storageTab, storageId = ResolveStorage(tabName, featureId)
@@ -177,6 +214,7 @@ end
 ---@param featureId string
 ---@return table
 function reg:GetFeatureSettings(tabName, featureId)
+    if not FeatureRuns(tabName, featureId) then return INACTIVE_SETTINGS end
     local settings = GetSettingsDB()
     if not settings then return {} end
     local storageTab, storageId = ResolveStorage(tabName, featureId)

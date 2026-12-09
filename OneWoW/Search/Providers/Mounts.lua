@@ -68,6 +68,7 @@ end)
 
 ns.SearchRegistry:RegisterProvider({
     id = "mounts",
+    games = { "retail", "forever" },
     always = true,
     words = { "mount", "mounts" },
     rows = function(_, content)

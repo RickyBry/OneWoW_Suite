@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local QuestItemBarModule, L = ns.ModuleRegistry:Current()
+if not QuestItemBarModule then return end
 local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE

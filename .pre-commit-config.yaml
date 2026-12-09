@@ -297,6 +297,18 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: feature-games
+        name: Feature rows declare which games they run on
+        description: |
+          QoL modules and toggles, tooltip/overlay/toast features, the
+          Toggles page, overlay presets, and search sources must set
+          games = { "retail", "forever" }. Remove a name when that row
+          must not run on that game. See .github/scripts/check_feature_games.py.
+        entry: python .github/scripts/check_feature_games.py
+        language: python
+        pass_filenames: false
+        always_run: true
+
       - id: module-credits
         name: Community QoL module authors are in MODULE_CREDITS.md
         description: |

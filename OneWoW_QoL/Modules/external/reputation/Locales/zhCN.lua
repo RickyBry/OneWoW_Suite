@@ -1,6 +1,7 @@
 -- Machine-drafted — zhCN, pending native review.
 local _, ns = ...
 local M = ns.ModuleRegistry:Current()
+if not M then return end
 
 OneWoW.Locale:Register(M._scope, "zhCN", {
     ["REP_TITLE"] = "声望追踪",

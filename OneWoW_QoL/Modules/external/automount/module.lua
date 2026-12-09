@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "automount",
+    games       = { "retail", "forever" },
     title       = "AUTOMOUNT_TITLE",
     category    = "AUTOMATION",
     description = "AUTOMOUNT_DESC",

@@ -137,6 +137,7 @@ If you are not supporting Korean, skip the `koKR.lua` line.
 | Field | Type | Description |
 |---|---|---|
 | `id` | string | Unique identifier. Lowercase, no spaces. Must be unique across all loaded modules. Should match your folder name. |
+| `games` | table | Clients that register this module. Every module lists `{ "retail", "forever" }`. Remove a name and that module stays in the TOC but does not register, show a toggle, or run `OnEnable` on that game. The module's other files see `Current()` as nil and return. |
 | `title` | string | A locale key (e.g. `"MY_MODULE_TITLE"`). Displayed as the module name. |
 | `category` | string | One of the six valid categories below. |
 | `description` | string | A locale key. Shown in the detail panel. |
@@ -176,6 +177,7 @@ Each entry in the `toggles` array is a table:
 | Field | Type | Description |
 |---|---|---|
 | `id` | string | Unique within this module. Used to read/save the value. |
+| `games` | table | `{ "retail", "forever" }`. Remove a name and that toggle stays in the file but does not show, search, or return true from `GetToggleValue` on that game. |
 | `label` | string | A locale key. Shown as the toggle name. |
 | `description` | string | A locale key. Shown below the toggle row. Optional but recommended. |
 | `default` | boolean | Value used when the player has never changed this toggle. |

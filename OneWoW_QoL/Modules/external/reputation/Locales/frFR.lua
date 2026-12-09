@@ -1,6 +1,7 @@
 -- Machine-drafted — frFR, pending native review.
 local _, ns = ...
 local M = ns.ModuleRegistry:Current()
+if not M then return end
 
 OneWoW.Locale:Register(M._scope, "frFR", {
     ["REP_TITLE"] = "Suivi de réputation",

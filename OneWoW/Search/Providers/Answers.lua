@@ -105,6 +105,7 @@ end
 
 ns.SearchRegistry:RegisterProvider({
     id = "answers",
+    games = { "retail", "forever" },
     always = true,
     rows = function(query, content)
         local hits = {}

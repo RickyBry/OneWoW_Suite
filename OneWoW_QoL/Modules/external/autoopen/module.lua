@@ -2,6 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "autoopen",
+    games       = { "retail", "forever" },
     title       = "AUTOOPEN_TITLE",
     category    = "AUTOMATION",
     description = "AUTOOPEN_DESC",

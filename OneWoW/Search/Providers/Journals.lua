@@ -224,6 +224,7 @@ local HINT = {
 
 ns.SearchRegistry:RegisterProvider({
     id = "journals",
+    games = { "retail", "forever" },
     always = true,
     rows = function(_, content)
         local tokens = {}
