@@ -21,6 +21,27 @@ local loadstring, setfenv, pcall = loadstring, setfenv, pcall
 local Packs = {}
 ns.WayPinPacks = Packs
 
+local SET_LABEL_KEYS = {
+    treasure = "WAYPINS_SET_TREASURE",
+    rare = "WAYPINS_SET_RARE",
+    vendor = "WAYPINS_SET_VENDOR",
+    innkeeper = "WAYPINS_SET_INNKEEPER",
+    auctioneer = "WAYPINS_SET_AUCTIONEER",
+    trainer = "WAYPINS_SET_TRAINER",
+    stable_master = "WAYPINS_SET_STABLE_MASTER",
+    transmogrifier = "WAYPINS_SET_TRANSMOGRIFIER",
+    flight = "WAYPINS_SET_FLIGHT",
+    profession = "WAYPINS_SET_PROFESSION",
+    limited_supply = "WAYPINS_SET_LIMITED_SUPPLY",
+    glyph = "WAYPINS_SET_GLYPH",
+    portal = "WAYPINS_SET_PORTAL",
+    travel = "WAYPINS_SET_TRAVEL",
+    holiday = "WAYPINS_SET_HOLIDAY",
+    housing = "WAYPINS_SET_HOUSING",
+    decor = "WAYPINS_SET_DECOR",
+    other = "WAYPINS_SET_OTHER",
+}
+
 local DEFAULT_ICON = { kind = "list", value = "VignetteEvent-SuperTracked" }
 local PACK_ID_PREFIX = "pk:"
 local idSeq = 0
@@ -296,6 +317,61 @@ function Packs:ParseDisplayId(pinID)
     return packId, pinId
 end
 
+function Packs:SetLabel(set)
+    local key = SET_LABEL_KEYS[set]
+    if key then
+        return L[key]
+    end
+    return set or ""
+end
+
+function Packs:ApplyShippedName(pack)
+    if type(pack) ~= "table" or not pack.shipped or type(pack.set) ~= "string" then
+        return pack
+    end
+    local title = pack.eraTitle or ""
+    local label = self:SetLabel(pack.set)
+    if title ~= "" then
+        pack.name = format("%s - %s", title, label)
+    else
+        pack.name = label
+    end
+    return pack
+end
+
+--- First time a shipped set is seen, keep it on only when that expansion's
+--- data was already loaded and the old single pack was not turned off.
+--- Every other set starts off so the list can show it without covering the map.
+function Packs:MigrateShippedSetPrefs(wasLoaded)
+    wasLoaded = wasLoaded or {}
+    local prefs = ns.db.global.waypinPackPrefs
+    local seen = ns.db.global.waypinShippedSetSeen
+    for _, pack in ipairs(OneWoW.CatalogData:GetMapPinPacks()) do
+        self:ApplyShippedName(pack)
+        if pack.id and not seen[pack.id] then
+            seen[pack.id] = true
+            local legacy = prefs["catdb:" .. (pack.addon or "")]
+            local legacyOff = type(legacy) == "table" and legacy.enabled == false
+            local keepOn = wasLoaded[pack.addon] and not legacyOff
+            if not keepOn then
+                local row = prefs[pack.id]
+                if type(row) ~= "table" then
+                    row = {}
+                    prefs[pack.id] = row
+                end
+                if row.enabled == nil then
+                    row.enabled = false
+                end
+            end
+        end
+    end
+end
+
+function Packs:PrepareShippedPacks()
+    local wasLoaded = OneWoW.CatalogData:EnsureMapPinPacks()
+    self:MigrateShippedSetPrefs(wasLoaded)
+end
+
 function Packs:GetPack(packId)
     if not packId then
         return nil
@@ -311,7 +387,7 @@ function Packs:GetPack(packId)
     end
     for _, shipped in ipairs(OneWoW.CatalogData:GetMapPinPacks()) do
         if shipped.id == packId then
-            return shipped
+            return self:ApplyShippedName(shipped)
         end
     end
     return nil
@@ -330,10 +406,22 @@ function Packs:GetAllPacks()
     end
     for _, shipped in ipairs(OneWoW.CatalogData:GetMapPinPacks()) do
         if type(shipped) == "table" and type(shipped.pins) == "table" and not seen[shipped.id] then
-            tinsert(out, shipped)
+            tinsert(out, self:ApplyShippedName(shipped))
         end
     end
     sort(out, function(a, b)
+        if a.shipped and b.shipped then
+            local ea = tonumber(a.expansion) or 1000
+            local eb = tonumber(b.expansion) or 1000
+            if ea ~= eb then
+                return ea < eb
+            end
+            local sa = a.setOrder or 100
+            local sb = b.setOrder or 100
+            if sa ~= sb then
+                return sa < sb
+            end
+        end
         local na = a.name or ""
         local nb = b.name or ""
         if na == nb then

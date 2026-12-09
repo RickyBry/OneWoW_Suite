@@ -86,7 +86,7 @@ end
 
 local function LayoutPinRows(pack)
     local y = 0
-    local filterID = mapFilterRef == "current" and tonumber(Location().GetPlayerMapID())
+    local filterID = (not pack.shipped and mapFilterRef == "current") and tonumber(Location().GetPlayerMapID())
     local shown = 0
     local total = ns.WayPinPacks:PackPinCount(pack)
     local drag = EnsureReorder()
@@ -278,6 +278,7 @@ local function EnsurePane(parent)
     widgets.enableRefresh = enableRefresh
 
     local lookBtn = OneWoW_GUI:CreateFitTextButton(options, { text = L["WAYPINS_PACK_LOOK"], height = 24 })
+    widgets.lookBtn = lookBtn
     lookBtn:SetPoint("TOPLEFT", 12, -44)
     lookBtn:SetScript("OnClick", function()
         if currentPackId then
@@ -294,6 +295,7 @@ local function EnsurePane(parent)
     end)
 
     local addHereBtn = OneWoW_GUI:CreateFitTextButton(options, { text = L["WAYPINS_ADD_HERE"], height = 24 })
+    widgets.addHereBtn = addHereBtn
     addHereBtn:SetPoint("TOPLEFT", 12, -76)
     addHereBtn:SetScript("OnClick", function()
         if currentPackId then
@@ -302,6 +304,7 @@ local function EnsurePane(parent)
     end)
 
     local findBtn = OneWoW_GUI:CreateFitTextButton(options, { text = L["WAYPINS_FIND_LOCATION"], height = 24 })
+    widgets.findBtn = findBtn
     findBtn:SetPoint("LEFT", addHereBtn, "RIGHT", 8, 0)
     findBtn:SetScript("OnClick", function()
         if currentPackId then
@@ -310,6 +313,7 @@ local function EnsurePane(parent)
     end)
 
     local removeBtn = OneWoW_GUI:CreateFitTextButton(options, { text = DELETE, height = 24 })
+    widgets.removeBtn = removeBtn
     removeBtn:SetPoint("LEFT", findBtn, "RIGHT", 8, 0)
     removeBtn:SetScript("OnClick", function()
         if currentPackId then
@@ -413,6 +417,19 @@ function ns.UI.PaintWayPinPackPane()
         return
     end
     painting = true
+    local shipped = pack.shipped == true
+    if shipped then
+        widgets.nameBox:Disable()
+        widgets.expDD:EnableMouse(false)
+    else
+        widgets.nameBox:Enable()
+        widgets.expDD:EnableMouse(true)
+    end
+    widgets.lookBtn:SetShown(not shipped)
+    widgets.addHereBtn:SetShown(not shipped)
+    widgets.findBtn:SetShown(not shipped)
+    widgets.removeBtn:SetShown(not shipped)
+    widgets.lockCb:SetShown(not shipped)
     Visual.Apply(widgets.preview, ns.WayPinPacks:LookForPaint(pack), { size = 40, animate = false })
     local name = pack.name or ""
     if widgets.nameBox:GetSearchText() ~= name then
@@ -423,13 +440,18 @@ function ns.UI.PaintWayPinPackPane()
         expVal = ""
     end
     widgets.expDD:SetSelected(expVal)
-    local zones = ns.WayPinPacks:ZoneNames(pack, mapFilterRef)
+    local zones = ns.WayPinPacks:ZoneNames(pack, pack.shipped and "all" or mapFilterRef)
     if zones == "" then
         widgets.zones:SetText(string.format("%s: %s", L["TAB_ZONES"], NONE))
     else
         widgets.zones:SetText(string.format("%s: %s", L["TAB_ZONES"], zones))
     end
-    local sourceKey = pack.source == "import" and "WAYPINS_PACK_SOURCE_IMPORT" or "WAYPINS_PACK_SOURCE_USER"
+    local sourceKey = "WAYPINS_PACK_SOURCE_USER"
+    if pack.shipped then
+        sourceKey = "WAYPINS_PACK_SOURCE_SHIPPED"
+    elseif pack.source == "import" then
+        sourceKey = "WAYPINS_PACK_SOURCE_IMPORT"
+    end
     widgets.source:SetText(string.format("%s: %s", L["WAYPINS_PACK_SOURCE"], L[sourceKey]))
     widgets.enableRefresh(true, ns.WayPinPacks:IsEnabled(pack))
     widgets.lockCb:SetChecked(pack.orderLocked == true)

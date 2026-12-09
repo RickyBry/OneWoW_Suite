@@ -77,14 +77,10 @@ local function FilteredList()
             end
         end
     end
-    local mapID = mapFilter == "current" and Location.GetPlayerMapID() or nil
     for _, pack in ipairs(ns.WayPinPacks:GetAllPacks()) do
         total = total + 1
-        local enabled = pack.enabled ~= false
-        if (enabled or ShowDisabledPacks())
-            and PackMatchesSearch(pack)
-            and (not mapID or ns.WayPinPacks:PackHasMap(pack, mapID))
-        then
+        local enabled = ns.WayPinPacks:IsEnabled(pack)
+        if (enabled or ShowDisabledPacks()) and PackMatchesSearch(pack) then
             tinsert(out, { kind = "pack", pack = pack })
         end
     end
@@ -93,6 +89,18 @@ local function FilteredList()
             return a.kind == "pin"
         end
         if a.kind == "pack" then
+            if a.pack.shipped and b.pack.shipped then
+                local ea = tonumber(a.pack.expansion) or 1000
+                local eb = tonumber(b.pack.expansion) or 1000
+                if ea ~= eb then
+                    return ea < eb
+                end
+                local sa = a.pack.setOrder or 100
+                local sb = b.pack.setOrder or 100
+                if sa ~= sb then
+                    return sa < sb
+                end
+            end
             return (a.pack.name or "") < (b.pack.name or "")
         end
         local za = ns.WayPins:MapDisplayName(a.pin.mapID)
@@ -218,7 +226,7 @@ local function PaintPackRow(row, pack)
     row.title:SetText(pack.name or "")
     local count = ns.WayPinPacks:PackPinCount(pack)
     local sub = string.format("%s (%d)", L["WAYPINS_PACK_BADGE"], count)
-    local enabled = pack.enabled ~= false
+    local enabled = ns.WayPinPacks:IsEnabled(pack)
     if not enabled then
         sub = sub .. " - " .. L["SETTINGS_DISABLED"]
         row.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -244,6 +252,7 @@ end
 
 function ns.UI.RefreshWayPinsTab()
     if not scrollChild then return end
+    ns.WayPinPacks:PrepareShippedPacks()
     local list, total = FilteredList()
     for _, row in ipairs(listRows) do
         row:Hide()

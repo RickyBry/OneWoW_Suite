@@ -34,6 +34,7 @@ local defaults = {
         waypinHideInPetBattles = true,
         waypinHideInBattlegrounds = true,
         waypinPackPrefs        = {},
+        waypinShippedSetSeen   = {},
         waypinCompanionPos     = nil,
         waypinMapClickEnabled  = true,
         waypinMapClick         = "ctrlRight",

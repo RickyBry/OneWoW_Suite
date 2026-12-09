@@ -24,7 +24,7 @@
 
 OneWay Pins are custom map landmarks: banks, craft tables, vendors, and anything you come back to. They stay on the world map and minimap with your own icons until you delete them. Click a pin for a **live waypoint** that clears when you arrive; the icon stays. That live waypoint follows **Waypoint arrow** under QoL → Waypoints.
 
-Each expansion also has a pack of treasures, rares, vendors, glyphs, holidays, portals, ferry stops, shrines, and decor dig spots. Those packs show with that expansion's Catalog data. Turn a pack off on the Pins tab to hide it. Pins you saved yourself stay yours.
+Each expansion's treasures, rares, vendors, glyphs, holidays, portals, and the other pin kinds are their own pack on the Pins tab. Turn a pack on or off there. Packs for expansions you were not already using start off. Pins you saved yourself stay yours.
 
 Turn **OneWay Pins** off in **Manage Features** (Settings) under Notes to hide the tab, map icons, map click, lists, and add menus. Saved pins stay. Journal notes, zone notes, NPC notes, and the rest of Notes keep working. Open **OneWay Pins settings** from Notes settings, the Pins tab, or the world-map pin button for map, click, size, and animation options.
 

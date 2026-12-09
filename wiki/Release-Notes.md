@@ -57,7 +57,7 @@
 
 ### Notes
 #### Retail
-- OneWay Pins now includes an expansion pack of treasures, rares, vendors, glyphs, holidays, portals, ferry stops, shrines, and decor dig spots. They show on the world map and minimap. Turn a pack off on the Pins tab to hide it. Pins you saved yourself are unchanged.
+- OneWay Pins lists each expansion's treasures, rares, vendors, glyphs, holidays, portals, and the other pin kinds as their own pack. Turn a pack on or off on the Pins tab. Packs for expansions you were not already using start off. Pins you saved yourself are unchanged.
 
 ---
 

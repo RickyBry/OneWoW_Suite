@@ -230,7 +230,7 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_H_CATALOG_ERA_TITLE"] = "Catalog - 目前資料片",
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只載入你所在的資料片，因此分頁開啟更快、佔用記憶體更少。在篩選中選擇資料片或全部，或在物品搜尋中輸入兩個以上字母，即可載入其餘資料片。本區域仍會列出地圖上的所有地城、團隊副本和探究。",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地圖標記",
-    ["WHATS_NEW_H_MAPPINS_BODY"] = "每個資料片都有一個 OneWay Pin 包，包含寶藏、稀有、商人、雕紋、節日、傳送門、渡口、聖壇和裝飾挖掘點。它們會顯示在世界地圖和小地圖上。在 Pins 標籤頁關閉某個包即可隱藏。你自己儲存的標記保持不變。",
+    ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins 把每個資料片的寶藏、稀有、商人、雕紋、節慶、傳送門和其他種類的地圖釘各自做成一個包。在 Pins 標籤裡打開或關閉一個包。你還沒用過的資料片包預設是關的。你自己儲存的釘不會變。",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "搜尋",
     ["WHATS_NEW_H_SEARCH_BODY"] = "在 OneWoW 按鍵設定裡綁定搜尋, 即可隨時打開搜尋. 點擊可開關一個選項. Alt-點擊仍會開啟該頁面. 輸入 mount 會列出你擁有的坐騎, 輸入坐騎名稱即可找到它. 每行顯示圖示和來源. 點擊可召喚你擁有的坐騎. 名稱也會找到物品, NPC 和任務, 並在行裡顯示商人, 區域或任務區域. 拖曳搜尋列即可移動. 鬆開會停在那裡. 也會找到地點, 首領, 住宅, 法術, 玩具, 寵物, 成就, 背包, 銀行, 筆記, 標記, 追蹤和購物清單. 列表可以捲動, 並與搜尋框同寬. 提示寫明點擊會做什麼. 上下鍵移動, Enter 執行.",
     ["CMD_TOGGLE_ONEWOW"] = "切換 OneWoW",
