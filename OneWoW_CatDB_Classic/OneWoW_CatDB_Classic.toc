@@ -1,8 +1,8 @@
 ## 1WData: Supported
 ## AddonSites: Curse, Wago, WoWInterface
-## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
+## Interface: 16001, 120105, 120107, 120200
 ## AllowLoadGameType: standard, mainline
-## ExcludeLoadGameType: forever, classic
+## ExcludeLoadGameType: classic
 ## Version: R6.2612.0906
 ## Title: OneWoW - Data: |cFFFFFFFFClassic|r
 ## Notes: OneWoW Catalog data for Classic.
