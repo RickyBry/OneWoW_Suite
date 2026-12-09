@@ -1,9 +1,9 @@
 ## 1WData: Supported
 ## AddonSites: Curse, Wago, WoWInterface
-## Interface: 16001, 120105, 120107, 120200
+## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0906
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFMistsofPandaria|r
 ## Notes: OneWoW Catalog data for MistsofPandaria.
 ## Author: Ignored Society LLC

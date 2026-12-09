@@ -1,9 +1,9 @@
 ## 1WData: Supported
 ## AddonSites: Curse, Wago, WoWInterface
-## Interface: 16001, 120105, 120107, 120200
+## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0906
+## Version: R6.2612.0923
 ## Title: |cFF00FF00OneWoW|r
 ## Notes: OneWoW - Central Hub for all OneWoW addons
 ## Author: Ignored Society LLC

@@ -1,9 +1,9 @@
 ## 1WData: Supported
 ## AddonSites: Curse, Wago, WoWInterface
-## Interface: 16001, 120105, 120107, 120200
+## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0906
+## Version: R6.2612.0923
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Catalog|r
 ## Notes: OneWoW Addon that: provides a catalog of game data including journal, vendors, tradeskills, quests, collectibles, and housing.
 ## Author: Ignored Society LLC
