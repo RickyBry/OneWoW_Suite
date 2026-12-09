@@ -11,7 +11,7 @@
 - Notes, trackers, shopping lists, and characters join search without an error at login.
 - Alt-click a toggle opens that option, not only its tab. The result list is wide enough to read the option, and a cut line shows the rest when you hover it.
 - Hover a result to see its tooltip: items include where they come from, who sells them, and what they cost. Mounts, spells, quests, achievements, toys, and pets do the same.
-- The search bar has the faction icon on the left. Drag that icon to move the bar. The arrow on the right filters result types, and can limit the list to what you have or what you do not have.
+- The search bar is a rounded field. Drag the faction icon to move it. Right-click that icon to keep the bar shown, dim it while you are not using it, or hide it until you press the key. The arrow on the right filters result types, and what you have or do not have. It lights up when a filter is on.
 
 ---
 

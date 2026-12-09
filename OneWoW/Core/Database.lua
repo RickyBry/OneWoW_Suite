@@ -52,8 +52,11 @@ local DEFAULTS = {
         schemaVersion = 0,
         entries = {}, -- [id] = { id, kind, name, formerNames, body, created }
     },
-    -- Floating search bar: { point, relativePoint, x, y }. Empty until the first drag.
-    searchBar = {},
+    -- Floating search bar position, plus idle: "hide" | "dim" | "show".
+    -- Position keys are written on drag. idle "hide" keeps the bar off until the keybind.
+    searchBar = {
+        idle = "hide",
+    },
     portalHub = {
         escEnabled = true,
         randomHearthstone = true,
