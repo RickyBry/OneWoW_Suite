@@ -1,9 +1,10 @@
 """Check every shipped addon TOC: flavor files, load lines and one shared Version.
 
-Code addons ship three TOCs: `<Folder>.toc` (Retail), `<Folder>_Forever.toc` and
-`<Folder>_Classic.toc` (Classic Era). CatDB data packs ship one `<Folder>.toc` whose
-AllowLoadGameType line sets its game. Interface numbers are stamped at release by the
-release bot, so a value outside the file's game is reported as a warning only.
+Code addons ship two TOCs: `<Folder>.toc` (Retail) and `<Folder>_Forever.toc`. CatDB data
+packs ship one `<Folder>.toc` whose AllowLoadGameType line sets its game. Classic is not
+supported: a leftover `<Folder>_Classic.toc` (or a pack folder that only has a Classic TOC) is
+ignored, never an error. Interface numbers are stamped at release by the release bot, so a
+value outside the file's game is reported as a warning only.
 """
 import pathlib
 import re
@@ -15,12 +16,10 @@ LOAD = {
     "retail": ({"standard", "mainline"}, {"forever", "classic"}),
     # mainline is the family that contains forever. Excluding it blocks the Forever client.
     "forever": ({"forever"}, {"standard", "classic"}),
-    "classic": ({"vanilla"}, {"standard", "mainline", "forever", "tbc", "wrath", "cata", "mists"}),
 }
 INTERFACE_RANGE = {
     "retail": range(100000, 1000000),
     "forever": range(16000, 17000),
-    "classic": range(11000, 11600),
 }
 
 
@@ -33,16 +32,18 @@ def as_set(value):
     return {p.strip().lower() for p in (value or "").split(",") if p.strip()}
 
 
+def is_leftover_classic(folder, toc, text):
+    """A Classic TOC nobody deleted yet: ignored by this check."""
+    if toc.stem == f"{folder}_Classic":
+        return True
+    return bool(as_set(directive(text, "AllowLoadGameType")) & {"vanilla", "classic"})
+
+
 def branch_of(folder, toc, text):
     if toc.stem == f"{folder}_Forever":
         return "forever"
-    if toc.stem == f"{folder}_Classic":
-        return "classic"
-    allow = as_set(directive(text, "AllowLoadGameType"))
-    if "forever" in allow:
+    if "forever" in as_set(directive(text, "AllowLoadGameType")):
         return "forever"
-    if allow & {"vanilla", "classic"}:
-        return "classic"
     return "retail"
 
 
@@ -54,11 +55,12 @@ def main():
     )
     for folder in folders:
         name = folder.name
-        tocs = sorted(folder.glob("*.toc"))
+        tocs = [t for t in sorted(folder.glob("*.toc"))
+                if not is_leftover_classic(name, t, t.read_text(encoding="utf-8-sig"))]
         if not tocs:
             continue
         is_pack = name.startswith("OneWoW_CatDB")
-        want = {f"{name}.toc"} if is_pack else {f"{name}.toc", f"{name}_Forever.toc", f"{name}_Classic.toc"}
+        want = {f"{name}.toc"} if is_pack else {f"{name}.toc", f"{name}_Forever.toc"}
         have = {t.name for t in tocs}
         for missing in sorted(want - have):
             errors.append(f"{name}: missing {missing}")

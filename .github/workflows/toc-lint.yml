@@ -1,6 +1,6 @@
 name: TOC check
 
-# Every shipped addon has its Retail, Forever and Classic TOCs with the right load lines
+# Every shipped addon has its Retail and Forever TOCs with the right load lines
 # and one shared Version (see .github/scripts/check_tocs.py).
 on:
   push:
