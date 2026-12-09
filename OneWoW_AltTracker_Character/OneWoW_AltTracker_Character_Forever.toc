@@ -3,7 +3,7 @@
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: standard, mainline, classic
-## Version: R6.2612.0118
+## Version: R6.2612.0906
 ## Title: OneWoW - Data: |cFFFFFFFFCharacter|r
 ## Notes: OneWoW Data Addon that: tracks core character data including stats, XP, location, guild, economy, equipment, action bars, weeklies, and account housing.
 ## Author: Ignored Society LLC

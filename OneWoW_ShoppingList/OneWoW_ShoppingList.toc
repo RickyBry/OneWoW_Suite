@@ -3,7 +3,7 @@
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: forever, classic
-## Version: R6.2612.0118
+## Version: R6.2612.0906
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Shopping List|r
 ## Notes: OneWoW Addon that: manages your shopping lists and crafting materials.
 ## Author: Ignored Society LLC

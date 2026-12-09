@@ -3,7 +3,7 @@
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: standard, mainline, classic
-## Version: R6.2612.0118
+## Version: R6.2612.0906
 ## Title: OneWoW - Data: |cFFFFFFFFProfessions|r
 ## Notes: OneWoW Data Addon that: tracks profession levels, recipes, equipment, cooldowns, and trainers for all your characters.
 ## Author: Ignored Society LLC

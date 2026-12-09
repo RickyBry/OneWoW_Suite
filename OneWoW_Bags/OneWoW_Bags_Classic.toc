@@ -3,7 +3,7 @@
 ## Interface: 11509, 20506, 30405, 38002, 40402, 50504, 16001, 120105, 120107, 120200
 ## AllowLoadGameType: classic
 ## ExcludeLoadGameType: standard, mainline, forever
-## Version: R6.2612.0118
+## Version: R6.2612.0906
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Bags|r
 ## Notes: Not supported on this game. See https://onewow.net/
 ## Author: Ignored Society LLC
