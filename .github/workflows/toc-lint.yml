@@ -1,0 +1,19 @@
+name: TOC check
+
+# Every shipped addon has its Retail, Forever and Classic TOCs with the right load lines
+# and one shared Version (see .github/scripts/check_tocs.py).
+on:
+  push:
+    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/workflows/toc-lint.yml"]
+  pull_request:
+    paths: ["OneWoW/**", "OneWoW_*/**", ".github/scripts/check_tocs.py", ".github/workflows/toc-lint.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  tocs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python .github/scripts/check_tocs.py
