@@ -198,52 +198,24 @@ function EventMonitor:UpdateUI()
     local tab = ns.EventMonitorTab
 
     if tab.startStopBtn then
-        if self.monitoring then
-            tab.startStopBtn.text:SetText(L["STOP"])
-            tab.startStopBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            tab.startStopBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            tab.startStopBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            tab.startStopBtn.text:SetText(START)
-            tab.startStopBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            tab.startStopBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            tab.startStopBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        tab.startStopBtn:SetFitText(self.monitoring and L["STOP"] or START)
+        tab.startStopBtn:SetActive(self.monitoring)
     end
 
     if tab.pauseBtn then
         if self.monitoring then
+            tab.pauseBtn:SetFitText(self.paused and L["BTN_UNPAUSE"] or L["PAUSE"])
             tab.pauseBtn:Enable()
-            if self.paused then
-                tab.pauseBtn.text:SetText(L["BTN_UNPAUSE"])
-                tab.pauseBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                tab.pauseBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-                tab.pauseBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            else
-                tab.pauseBtn.text:SetText(L["PAUSE"])
-                tab.pauseBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                tab.pauseBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                tab.pauseBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
+            tab.pauseBtn:SetActive(self.paused)
         else
-            tab.pauseBtn.text:SetText(L["PAUSE"])
+            tab.pauseBtn:SetFitText(L["PAUSE"])
+            tab.pauseBtn:SetActive(false)
             tab.pauseBtn:Disable()
-            tab.pauseBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            tab.pauseBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            tab.pauseBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     end
 
     if tab.firehoseBtn then
-        if self.firehose then
-            tab.firehoseBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            tab.firehoseBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            tab.firehoseBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            tab.firehoseBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            tab.firehoseBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            tab.firehoseBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        tab.firehoseBtn:SetActive(self.firehose and true or false)
     end
 
     local rowPool = tab.rowPool
@@ -312,7 +284,7 @@ function EventMonitor:UpdateUI()
                     row:SetHeight(ROW_HEIGHT)
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", content, "TOPLEFT", 2, -(displayCount - 1) * ROW_HEIGHT)
-                    row:SetPoint("RIGHT", content, "RIGHT", -2, 0)
+                    row:SetPoint("RIGHT", content, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
                     row:Show()
                 end
 
@@ -326,7 +298,7 @@ function EventMonitor:UpdateUI()
                         overflowRow:SetHeight(ROW_HEIGHT)
                         overflowRow:ClearAllPoints()
                         overflowRow:SetPoint("TOPLEFT", content, "TOPLEFT", 2, -(displayCount - 1) * ROW_HEIGHT)
-                        overflowRow:SetPoint("RIGHT", content, "RIGHT", -2, 0)
+                        overflowRow:SetPoint("RIGHT", content, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
                         overflowRow:Show()
                     end
                     break

@@ -360,16 +360,17 @@ end
 
 local function setCopyButtonEnabled(btn, enabled)
     if not btn then return end
-    btn:EnableMouse(enabled)
     if enabled then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        if btn.text then btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
+        btn:Enable()
     else
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        if btn.text then btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED")) end
+        btn:Disable()
     end
+end
+
+local function setBarActive(btn, active)
+    if not btn then return end
+    btn:Enable()
+    btn:SetActive(active and true or false)
 end
 
 function ns.UI.FontTab_UpdateCopyButtons(tab)
@@ -380,24 +381,19 @@ function ns.UI.FontTab_UpdateCopyButtons(tab)
     setCopyButtonEnabled(tab.copyCreateFontBtn, hasSel)
 end
 
-local FONT_BAR_ACTIVE_KEY = "_barActive"
-
 local function refreshToolbarState(tab)
     if tab.favsBtn then
-        tab.favsBtn._barActive = FB.favoritesOnly
-        ns.UI:PaintToolbarBarButton(tab.favsBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.favsBtn, FB.favoritesOnly)
     end
     if tab.bookmarkBtn then
         local bookmarked = tab.selectedFontName and FB:IsBookmarked(tab.selectedFontName)
-        tab.bookmarkBtn._barActive = bookmarked and true or false
         if tab.bookmarkBtn.SetFitText then
             tab.bookmarkBtn:SetFitText(bookmarked and (L["BTN_REMOVE_BOOKMARK"]) or (L["BTN_BOOKMARK"]))
         end
-        ns.UI:PaintToolbarBarButton(tab.bookmarkBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.bookmarkBtn, bookmarked and true or false)
     end
     if tab.compareBtn then
-        tab.compareBtn._barActive = tab.compareMode or false
-        ns.UI:PaintToolbarBarButton(tab.compareBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.compareBtn, tab.compareMode or false)
     end
 end
 
@@ -410,16 +406,13 @@ function ns.UI.FontTab_UpdateWorkspaceFromFont(tab)
 
     local flags = parseFlagsString(info.flags)
     if tab.outlineBtn then
-        tab.outlineBtn._barActive = flags.outline
-        ns.UI:PaintToolbarBarButton(tab.outlineBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.outlineBtn, flags.outline)
     end
     if tab.thickBtn then
-        tab.thickBtn._barActive = flags.thickOutline
-        ns.UI:PaintToolbarBarButton(tab.thickBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.thickBtn, flags.thickOutline)
     end
     if tab.monoBtn then
-        tab.monoBtn._barActive = flags.monochrome
-        ns.UI:PaintToolbarBarButton(tab.monoBtn, FONT_BAR_ACTIVE_KEY)
+        setBarActive(tab.monoBtn, flags.monochrome)
     end
 
     if info.textColor and tab.textREdit then
@@ -458,9 +451,9 @@ local function collectOverridesFromUI(tab)
         ov.height = sizeVal
     end
 
-    local outline = tab.outlineBtn and tab.outlineBtn._barActive
-    local thick = tab.thickBtn and tab.thickBtn._barActive
-    local mono = tab.monoBtn and tab.monoBtn._barActive
+    local outline = tab.outlineBtn and tab.outlineBtn.isActive
+    local thick = tab.thickBtn and tab.thickBtn.isActive
+    local mono = tab.monoBtn and tab.monoBtn.isActive
     local flagsStr = buildFlagsString(outline, thick, mono)
     if flagsStr ~= (info.flags or "") then
         ov.flags = flagsStr
@@ -515,34 +508,36 @@ local function applyWorkspaceOverrides(tab)
     ns.UI.FontTab_UpdateDetails(tab)
 end
 
-local function createMiniEdit(parent, width)
-    local edit = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    edit:SetSize(width or 42, 18)
-    edit:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    edit:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    edit:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    edit:SetFontObject(GameFontNormalSmall)
-    edit:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+local function createMiniEdit(parent, width, onEnter)
+    local edit = OneWoW_GUI:CreateEditBox(parent, {
+        width = width or 42,
+        height = 18,
+        showClear = false,
+        onEnterPressed = onEnter or function(myself)
+            myself:ClearFocus()
+        end,
+    })
     edit:SetJustifyH("CENTER")
-    edit:SetAutoFocus(false)
-    edit:SetTextInsets(3, 3, 0, 0)
-    edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    edit:HookScript("OnTextChanged", function(myself)
+        if myself:GetText() ~= "" then
+            OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
+        end
+    end)
     return edit
 end
 
 local function createMiniLabel(parent, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = OneWoW_GUI:CreateFS(parent, 12)
     fs:SetText(text)
-    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
     return fs
 end
 
 -- Right-aligned label in fixed-width band for workspace column alignment.
 local function createWorkspaceLabel(parent, text, y, bandWidth)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = OneWoW_GUI:CreateFS(parent, 12)
     fs:SetText(text)
-    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
     fs:SetJustifyH("RIGHT")
     fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
     fs:SetPoint("RIGHT", parent, "TOPLEFT", bandWidth, 0)
@@ -551,7 +546,7 @@ end
 
 function ns.UI:CreateFontBrowserTab(parent)
     FB = ns.FontBrowser
-    if not FB then return CreateFrame("Frame", nil, parent) end
+    if not FB then return OneWoW_GUI:CreateLayoutFrame(parent) end
 
     FB:BuildCatalog()
 
@@ -567,7 +562,13 @@ function ns.UI:CreateFontBrowserTab(parent)
     local WS_LABEL_COL = DU.FONT_BROWSER_LABEL_COLUMN_WIDTH or 100
     local WS_LABEL_GAP = 4
 
-    local tab = CreateFrame("Frame", nil, parent)
+    local tab
+    local function commitEdit(myself)
+        myself:ClearFocus()
+        applyWorkspaceOverrides(tab)
+    end
+
+    tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
     tab.compareMode = false
@@ -590,11 +591,8 @@ function ns.UI:CreateFontBrowserTab(parent)
     local favsBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = FAVORITES,
         height = 22,
-        minWidth = 64,
-    })
-    favsBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-    ns.UI:BindToolbarBarButtonMouse(favsBtn, FONT_BAR_ACTIVE_KEY)
-    favsBtn:SetScript("OnClick", function()
+        toggleable = true,
+        onClick = function()
         FB:SetFavoritesOnly(not FB.favoritesOnly)
         tab.selectedFontName = nil
         tab.selectedListIndex = nil
@@ -607,17 +605,16 @@ function ns.UI:CreateFontBrowserTab(parent)
             ns.UI.FontTab_UpdateCopyButtons(tab)
         end
         refreshToolbarState(tab)
-    end)
+    end,
+    })
+    favsBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
     tab.favsBtn = favsBtn
 
     local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_BOOKMARK"],
         height = 22,
-        minWidth = 64,
-    })
-    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", 4, 0)
-    ns.UI:BindToolbarBarButtonMouse(bookmarkBtn, FONT_BAR_ACTIVE_KEY)
-    bookmarkBtn:SetScript("OnClick", function()
+        toggleable = true,
+        onClick = function()
         if not tab.selectedFontName then return end
         local added = FB:ToggleBookmark(tab.selectedFontName)
         local name = tab.selectedFontName
@@ -641,22 +638,23 @@ function ns.UI:CreateFontBrowserTab(parent)
             ns.UI.FontTab_UpdateDetails(tab)
         end
         refreshToolbarState(tab)
-    end)
+    end,
+    })
+    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", 4, 0)
     tab.bookmarkBtn = bookmarkBtn
 
     local compareBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["FONT_BTN_COMPARE"],
         height = 22,
-        minWidth = 64,
+        toggleable = true,
+        onClick = function()
+            tab.compareMode = not tab.compareMode
+            ns.UI.FontTab_LayoutPreview(tab)
+            ns.UI.FontTab_UpdatePreview(tab)
+            refreshToolbarState(tab)
+        end,
     })
     compareBtn:SetPoint("LEFT", bookmarkBtn, "RIGHT", 4, 0)
-    ns.UI:BindToolbarBarButtonMouse(compareBtn, FONT_BAR_ACTIVE_KEY)
-    compareBtn:SetScript("OnClick", function()
-        tab.compareMode = not tab.compareMode
-        ns.UI.FontTab_LayoutPreview(tab)
-        ns.UI.FontTab_UpdatePreview(tab)
-        refreshToolbarState(tab)
-    end)
     tab.compareBtn = compareBtn
 
     -- Left panel: virtualized font list
@@ -666,12 +664,17 @@ function ns.UI:CreateFontBrowserTab(parent)
         initW = savedW
     end
 
-    local leftPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 280, height = 100 })
+    local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 280,
+        height = 100,
+    })
     leftPanel:ClearAllPoints()
     leftPanel:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -5)
     leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, 5)
     leftPanel:SetWidth(initW)
-    self:StyleContentPanel(leftPanel)
 
     local listAPI = OneWoW_GUI:CreateVirtualizer(leftPanel, {
         name = "FontBrowserListScroll",
@@ -683,11 +686,15 @@ function ns.UI:CreateFontBrowserTab(parent)
             applyFontSelection(tab, idx)
             refreshToolbarState(tab)
         end,
+        rowInset = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH,
         createRow = function(content)
             local btn = CreateFrame("Button", nil, content)
             btn:SetHeight(ROW_H)
-            btn:SetNormalFontObject(GameFontNormalSmall)
-            btn:SetHighlightFontObject(GameFontHighlightSmall)
+            local fs = OneWoW_GUI:CreateFS(btn, 12)
+            btn:SetFontString(fs)
+            fs:SetJustifyH("LEFT")
+            fs:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
             ensureListRowBookmarkIcon(btn, ROW_H)
             return btn
         end,
@@ -699,7 +706,11 @@ function ns.UI:CreateFontBrowserTab(parent)
                 btn._fontBookmarkIcon:Hide()
             end
             btn:SetText(name)
-            btn:SetNormalFontObject(state.selected and GameFontHighlightSmall or GameFontNormalSmall)
+            local fs = btn:GetFontString()
+            if fs then
+                OneWoW_GUI:ApplyFont(fs, 12)
+                OneWoW_GUI:BindThemeColor(fs, "text", state.selected and "TEXT_ACCENT" or "TEXT_PRIMARY")
+            end
             btn._tooltipFullText = name
             styleListButtonText(btn)
         end,
@@ -710,8 +721,13 @@ function ns.UI:CreateFontBrowserTab(parent)
     tab.listScroll = listAPI.listScroll
 
     -- Right panel
-    local rightPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
-    self:StyleContentPanel(rightPanel)
+    local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
 
     OneWoW_GUI:CreateVerticalPaneResizer({
         parent = tab,
@@ -735,22 +751,18 @@ function ns.UI:CreateFontBrowserTab(parent)
     local previewBgSwatch = CreateFrame("Button", nil, rightPanel, "BackdropTemplate")
     previewBgSwatch:SetSize(swatchSize, swatchSize)
     previewBgSwatch:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -8, -6)
-    previewBgSwatch:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-    })
-    previewBgSwatch:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
+    previewBgSwatch:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:BindThemeColor(previewBgSwatch, "border", "BORDER_SUBTLE")
     previewBgSwatch.tab = tab
 
-    tab.nameText = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
     tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", 8, -6)
     tab.nameText:SetPoint("RIGHT", previewBgSwatch, "LEFT", -4, 0)
     tab.nameText:SetJustifyH("LEFT")
     tab.nameText:SetWordWrap(true)
     if tab.nameText.SetMaxLines then tab.nameText:SetMaxLines(2) end
     tab.nameText:SetText("")
-    tab.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tab.nameText, "text", "TEXT_PRIMARY")
 
     -- Preview frame (clips children for clean layout)
     local previewClip = CreateFrame("Frame", nil, rightPanel)
@@ -814,19 +826,19 @@ function ns.UI:CreateFontBrowserTab(parent)
     previewBgSwatch:UpdateColor()
 
     -- Template preview (compare mode left half)
-    tab.templateLabel = previewClip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.templateLabel = OneWoW_GUI:CreateFS(previewClip, 12)
     tab.templateLabel:SetPoint("TOPLEFT", previewClip, "TOPLEFT", 4, -2)
     tab.templateLabel:SetText(L["FONT_COMPARE_TEMPLATE"])
-    tab.templateLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(tab.templateLabel, "text", "TEXT_MUTED")
     tab.templateLabel:Hide()
 
     tab.templateFS = previewClip:CreateFontString(nil, "ARTWORK")
     tab.templateFS:Hide()
 
     -- Preview label (compare mode right half)
-    tab.previewLabel = previewClip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.previewLabel = OneWoW_GUI:CreateFS(previewClip, 12)
     tab.previewLabel:SetText(PREVIEW)
-    tab.previewLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(tab.previewLabel, "text", "TEXT_MUTED")
     tab.previewLabel:Hide()
 
     -- Main preview font string
@@ -867,7 +879,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     border:SetFrameLevel((rightPanel:GetFrameLevel() or 0) + 2)
     border:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     border:SetBackdropColor(0, 0, 0, 0)
-    border:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    OneWoW_GUI:BindThemeColor(border, "border", "BORDER_SUBTLE")
 
     -- Workspace controls area (between preview and info panel)
     local wsFrame = CreateFrame("Frame", nil, rightPanel)
@@ -895,135 +907,127 @@ function ns.UI:CreateFontBrowserTab(parent)
     local presetNum = OneWoW_GUI:CreateFitTextButton(wsFrame, {
         text = L["FONT_SAMPLE_NUMBERS"],
         height = 20,
-        minWidth = 36,
+        onClick = function()
+            tab.sampleText = "0123456789\n1,234,567.89\n$99.99  100%"
+            sampleEdit:SetText(tab.sampleText)
+            OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
+            ns.UI.FontTab_UpdatePreview(tab)
+        end,
     })
     presetNum:SetPoint("TOPRIGHT", wsFrame, "TOPRIGHT", 0, 0)
-    presetNum:SetScript("OnClick", function()
-        tab.sampleText = "0123456789\n1,234,567.89\n$99.99  100%"
-        sampleEdit:SetText(tab.sampleText)
-        ns.UI.FontTab_UpdatePreview(tab)
-    end)
 
     local presetLong = OneWoW_GUI:CreateFitTextButton(wsFrame, {
         text = L["FONT_SAMPLE_LONG"],
         height = 20,
-        minWidth = 48,
+        onClick = function()
+            tab.sampleText = SAMPLE_TEXT_DEFAULT
+            sampleEdit:SetText(tab.sampleText)
+            OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
+            ns.UI.FontTab_UpdatePreview(tab)
+        end,
     })
     presetLong:SetPoint("RIGHT", presetNum, "LEFT", -3, 0)
     presetLong:SetPoint("TOP", presetNum, "TOP", 0, 0)
-    presetLong:SetScript("OnClick", function()
-        tab.sampleText = SAMPLE_TEXT_DEFAULT
-        sampleEdit:SetText(tab.sampleText)
-        ns.UI.FontTab_UpdatePreview(tab)
-    end)
 
     local presetLatin = OneWoW_GUI:CreateFitTextButton(wsFrame, {
         text = L["FONT_SAMPLE_LATIN"],
         height = 20,
-        minWidth = 48,
+        onClick = function()
+            tab.sampleText = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789"
+            sampleEdit:SetText(tab.sampleText)
+            OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
+            ns.UI.FontTab_UpdatePreview(tab)
+        end,
     })
     presetLatin:SetPoint("RIGHT", presetLong, "LEFT", -3, 0)
     presetLatin:SetPoint("TOP", presetNum, "TOP", 0, 0)
-    presetLatin:SetScript("OnClick", function()
-        tab.sampleText = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789"
-        sampleEdit:SetText(tab.sampleText)
-        ns.UI.FontTab_UpdatePreview(tab)
-    end)
 
-    sampleEdit = CreateFrame("EditBox", nil, wsFrame, "BackdropTemplate")
-    sampleEdit:SetHeight(22)
+    sampleEdit = OneWoW_GUI:CreateEditBox(wsFrame, {
+        height = 22,
+        showClear = false,
+        onEnterPressed = function(myself)
+            myself:ClearFocus()
+            local text = strtrim(myself:GetText())
+            if text ~= "" then
+                tab.sampleText = text
+            else
+                tab.sampleText = SAMPLE_TEXT_DEFAULT
+            end
+            ns.UI.FontTab_UpdatePreview(tab)
+        end,
+    })
     sampleEdit:SetPoint("TOPLEFT", wsFrame, "TOPLEFT", WS_LABEL_COL + WS_LABEL_GAP, 2)
     sampleEdit:SetPoint("RIGHT", presetLatin, "LEFT", -4, 0)
-    sampleEdit:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    sampleEdit:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    sampleEdit:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    sampleEdit:SetFontObject(GameFontNormalSmall)
-    sampleEdit:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    sampleEdit:SetAutoFocus(false)
-    sampleEdit:SetTextInsets(3, 3, 0, 0)
     sampleEdit:SetText("")
-    sampleEdit:SetScript("OnEscapePressed", function(myself) myself:ClearFocus() end)
-    sampleEdit:SetScript("OnEnterPressed", function(myself)
-        myself:ClearFocus()
-        local text = strtrim(myself:GetText())
-        if text ~= "" then
-            tab.sampleText = text
-        else
-            tab.sampleText = SAMPLE_TEXT_DEFAULT
-        end
-        ns.UI.FontTab_UpdatePreview(tab)
-    end)
+    OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
 
     -- Spacing + Alpha row
     local spacingAlphaLabel = createWorkspaceLabel(wsFrame, L["FONT_LABEL_SPACING"], ySpacingAlpha, WS_LABEL_COL)
-    local spacingEdit = createMiniEdit(wsFrame, 32)
+    local spacingEdit = createMiniEdit(wsFrame, 32, commitEdit)
     spacingEdit:SetPoint("LEFT", spacingAlphaLabel, "RIGHT", WS_LABEL_GAP, 0)
     spacingEdit:SetText("0")
-    spacingEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.spacingEdit = spacingEdit
 
     local alphaLabel = createMiniLabel(wsFrame, L["FONT_LABEL_ALPHA"])
     alphaLabel:SetPoint("LEFT", spacingEdit, "RIGHT", 12, 0)
-    local alphaEdit = createMiniEdit(wsFrame, 36)
+    local alphaEdit = createMiniEdit(wsFrame, 36, commitEdit)
     alphaEdit:SetPoint("LEFT", alphaLabel, "RIGHT", 4, 0)
     alphaEdit:SetText("1.00")
-    alphaEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.alphaEdit = alphaEdit
 
     -- Size + Flags row
     local sizeLabel = createWorkspaceLabel(wsFrame, L["FONT_LABEL_SIZE"], ySize, WS_LABEL_COL)
 
-    local sizeEdit = createMiniEdit(wsFrame, 40)
+    local sizeEdit = createMiniEdit(wsFrame, 40, commitEdit)
     sizeEdit:SetPoint("LEFT", sizeLabel, "RIGHT", WS_LABEL_GAP, 0)
     sizeEdit:SetText("12")
-    sizeEdit:SetScript("OnEnterPressed", function(myself)
-        myself:ClearFocus()
-        applyWorkspaceOverrides(tab)
-    end)
     tab.sizeEdit = sizeEdit
 
     local flagsLabel = createMiniLabel(wsFrame, L["FONT_LABEL_FLAGS"])
     flagsLabel:SetPoint("LEFT", sizeEdit, "RIGHT", 12, 0)
 
-    local outlineBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, { text = L["FONT_FLAG_OUTLINE"], height = 18, minWidth = 54 })
+    local outlineBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, {
+        text = L["FONT_FLAG_OUTLINE"],
+        height = 18,
+        toggleable = true,
+        onClick = function(myself)
+            local on = not myself.isActive
+            myself:SetActive(on)
+            if on and tab.thickBtn then
+                tab.thickBtn:SetActive(false)
+            end
+            applyWorkspaceOverrides(tab)
+        end,
+    })
     outlineBtn:SetPoint("LEFT", flagsLabel, "RIGHT", 4, 0)
-    outlineBtn._barActive = false
-    ns.UI:BindToolbarBarButtonMouse(outlineBtn, FONT_BAR_ACTIVE_KEY)
-    outlineBtn:SetScript("OnClick", function(myself)
-        myself._barActive = not myself._barActive
-        if myself._barActive and tab.thickBtn then
-            tab.thickBtn._barActive = false
-            ns.UI:PaintToolbarBarButton(tab.thickBtn, FONT_BAR_ACTIVE_KEY)
-        end
-        ns.UI:PaintToolbarBarButton(myself, FONT_BAR_ACTIVE_KEY)
-        applyWorkspaceOverrides(tab)
-    end)
     tab.outlineBtn = outlineBtn
 
-    local thickBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, { text = L["FONT_FLAG_THICK"], height = 18, minWidth = 42 })
+    local thickBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, {
+        text = L["FONT_FLAG_THICK"],
+        height = 18,
+        toggleable = true,
+        onClick = function(myself)
+            local on = not myself.isActive
+            myself:SetActive(on)
+            if on and tab.outlineBtn then
+                tab.outlineBtn:SetActive(false)
+            end
+            applyWorkspaceOverrides(tab)
+        end,
+    })
     thickBtn:SetPoint("LEFT", outlineBtn, "RIGHT", 3, 0)
-    thickBtn._barActive = false
-    ns.UI:BindToolbarBarButtonMouse(thickBtn, FONT_BAR_ACTIVE_KEY)
-    thickBtn:SetScript("OnClick", function(myself)
-        myself._barActive = not myself._barActive
-        if myself._barActive and tab.outlineBtn then
-            tab.outlineBtn._barActive = false
-            ns.UI:PaintToolbarBarButton(tab.outlineBtn, FONT_BAR_ACTIVE_KEY)
-        end
-        ns.UI:PaintToolbarBarButton(myself, FONT_BAR_ACTIVE_KEY)
-        applyWorkspaceOverrides(tab)
-    end)
     tab.thickBtn = thickBtn
 
-    local monoBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, { text = L["FONT_FLAG_MONO"], height = 18, minWidth = 40 })
+    local monoBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, {
+        text = L["FONT_FLAG_MONO"],
+        height = 18,
+        toggleable = true,
+        onClick = function(myself)
+            myself:SetActive(not myself.isActive)
+            applyWorkspaceOverrides(tab)
+        end,
+    })
     monoBtn:SetPoint("LEFT", thickBtn, "RIGHT", 3, 0)
-    monoBtn._barActive = false
-    ns.UI:BindToolbarBarButtonMouse(monoBtn, FONT_BAR_ACTIVE_KEY)
-    monoBtn:SetScript("OnClick", function(myself)
-        myself._barActive = not myself._barActive
-        ns.UI:PaintToolbarBarButton(myself, FONT_BAR_ACTIVE_KEY)
-        applyWorkspaceOverrides(tab)
-    end)
     tab.monoBtn = monoBtn
 
     -- Text Color row: R G B A
@@ -1031,34 +1035,30 @@ function ns.UI:CreateFontBrowserTab(parent)
 
     local textRLabel = createMiniLabel(wsFrame, "R")
     textRLabel:SetPoint("LEFT", textColorLabel, "RIGHT", WS_LABEL_GAP, 0)
-    local textREdit = createMiniEdit(wsFrame, 36)
+    local textREdit = createMiniEdit(wsFrame, 36, commitEdit)
     textREdit:SetPoint("LEFT", textRLabel, "RIGHT", 2, 0)
     textREdit:SetText("1.00")
-    textREdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.textREdit = textREdit
 
     local textGLabel = createMiniLabel(wsFrame, "G")
     textGLabel:SetPoint("LEFT", textREdit, "RIGHT", 4, 0)
-    local textGEdit = createMiniEdit(wsFrame, 36)
+    local textGEdit = createMiniEdit(wsFrame, 36, commitEdit)
     textGEdit:SetPoint("LEFT", textGLabel, "RIGHT", 2, 0)
     textGEdit:SetText("1.00")
-    textGEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.textGEdit = textGEdit
 
     local textBLabel = createMiniLabel(wsFrame, "B")
     textBLabel:SetPoint("LEFT", textGEdit, "RIGHT", 4, 0)
-    local textBEdit = createMiniEdit(wsFrame, 36)
+    local textBEdit = createMiniEdit(wsFrame, 36, commitEdit)
     textBEdit:SetPoint("LEFT", textBLabel, "RIGHT", 2, 0)
     textBEdit:SetText("1.00")
-    textBEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.textBEdit = textBEdit
 
     local textALabel = createMiniLabel(wsFrame, "A")
     textALabel:SetPoint("LEFT", textBEdit, "RIGHT", 4, 0)
-    local textAEdit = createMiniEdit(wsFrame, 36)
+    local textAEdit = createMiniEdit(wsFrame, 36, commitEdit)
     textAEdit:SetPoint("LEFT", textALabel, "RIGHT", 2, 0)
     textAEdit:SetText("1.00")
-    textAEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.textAEdit = textAEdit
 
     -- Shadow Color row: R G B A
@@ -1066,34 +1066,30 @@ function ns.UI:CreateFontBrowserTab(parent)
 
     local shadRLabel = createMiniLabel(wsFrame, "R")
     shadRLabel:SetPoint("LEFT", shadColorLabel, "RIGHT", WS_LABEL_GAP, 0)
-    local shadREdit = createMiniEdit(wsFrame, 36)
+    local shadREdit = createMiniEdit(wsFrame, 36, commitEdit)
     shadREdit:SetPoint("LEFT", shadRLabel, "RIGHT", 2, 0)
     shadREdit:SetText("0.00")
-    shadREdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadREdit = shadREdit
 
     local shadGLabel = createMiniLabel(wsFrame, "G")
     shadGLabel:SetPoint("LEFT", shadREdit, "RIGHT", 4, 0)
-    local shadGEdit = createMiniEdit(wsFrame, 36)
+    local shadGEdit = createMiniEdit(wsFrame, 36, commitEdit)
     shadGEdit:SetPoint("LEFT", shadGLabel, "RIGHT", 2, 0)
     shadGEdit:SetText("0.00")
-    shadGEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadGEdit = shadGEdit
 
     local shadBLabel = createMiniLabel(wsFrame, "B")
     shadBLabel:SetPoint("LEFT", shadGEdit, "RIGHT", 4, 0)
-    local shadBEdit = createMiniEdit(wsFrame, 36)
+    local shadBEdit = createMiniEdit(wsFrame, 36, commitEdit)
     shadBEdit:SetPoint("LEFT", shadBLabel, "RIGHT", 2, 0)
     shadBEdit:SetText("0.00")
-    shadBEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadBEdit = shadBEdit
 
     local shadALabel = createMiniLabel(wsFrame, "A")
     shadALabel:SetPoint("LEFT", shadBEdit, "RIGHT", 4, 0)
-    local shadAEdit = createMiniEdit(wsFrame, 36)
+    local shadAEdit = createMiniEdit(wsFrame, 36, commitEdit)
     shadAEdit:SetPoint("LEFT", shadALabel, "RIGHT", 2, 0)
     shadAEdit:SetText("1.00")
-    shadAEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadAEdit = shadAEdit
 
     -- Shadow Offset row (X, Y)
@@ -1101,18 +1097,16 @@ function ns.UI:CreateFontBrowserTab(parent)
 
     local xLabel = createMiniLabel(wsFrame, "X")
     xLabel:SetPoint("LEFT", shadOffLabel, "RIGHT", WS_LABEL_GAP, 0)
-    local shadXEdit = createMiniEdit(wsFrame, 32)
+    local shadXEdit = createMiniEdit(wsFrame, 32, commitEdit)
     shadXEdit:SetPoint("LEFT", xLabel, "RIGHT", 2, 0)
     shadXEdit:SetText("0")
-    shadXEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadXEdit = shadXEdit
 
     local yLabel = createMiniLabel(wsFrame, "Y")
     yLabel:SetPoint("LEFT", shadXEdit, "RIGHT", 4, 0)
-    local shadYEdit = createMiniEdit(wsFrame, 32)
+    local shadYEdit = createMiniEdit(wsFrame, 32, commitEdit)
     shadYEdit:SetPoint("LEFT", yLabel, "RIGHT", 2, 0)
     shadYEdit:SetText("0")
-    shadYEdit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); applyWorkspaceOverrides(tab) end)
     tab.shadYEdit = shadYEdit
 
     -- Size preset (bottom row) + Reset right-aligned. Label in fixed column, BOTTOM-anchored to match dropdown.
@@ -1127,7 +1121,16 @@ function ns.UI:CreateFontBrowserTab(parent)
     local resetBtn = OneWoW_GUI:CreateFitTextButton(wsFrame, {
         text = L["FONT_BTN_RESET"],
         height = resetBtnH,
-        minWidth = 48,
+        onClick = function()
+            tab.overrides = {}
+            tab.widgetPresetActiveValue = "none"
+            refreshWidgetSizeDropdownLabel(tab)
+            if tab.selectedFontName then
+                ns.UI.FontTab_UpdateWorkspaceFromFont(tab)
+            end
+            ns.UI.FontTab_UpdatePreview(tab)
+            ns.UI.FontTab_UpdateDetails(tab)
+        end,
     })
     resetBtn:SetPoint("RIGHT", wsFrame, "BOTTOMRIGHT", 0, 0)
     resetBtn:SetPoint("BOTTOM", wsFrame, "BOTTOM", 0, rowMidAboveBottom - resetBtnH / 2)
@@ -1138,7 +1141,8 @@ function ns.UI:CreateFontBrowserTab(parent)
     widgetSizeDrop:SetPoint("RIGHT", resetBtn, "LEFT", -8, 0)
     widgetSizeDrop:SetScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["FONT_WIDGET_SIZE_DISCLAIMER"], 1, 1, 1, nil, true)
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(L["FONT_WIDGET_SIZE_DISCLAIMER"], tr, tg, tb, nil, true)
         GameTooltip:Show()
     end)
     widgetSizeDrop:SetScript("OnLeave", GameTooltip_Hide)
@@ -1177,99 +1181,89 @@ function ns.UI:CreateFontBrowserTab(parent)
     tab.widgetSizeDropdown = widgetSizeDrop
     refreshWidgetSizeDropdownLabel(tab)
 
-    resetBtn:SetScript("OnClick", function()
-        tab.overrides = {}
-        tab.widgetPresetActiveValue = "none"
-        refreshWidgetSizeDropdownLabel(tab)
-        if tab.selectedFontName then
-            ns.UI.FontTab_UpdateWorkspaceFromFont(tab)
-        end
-        ns.UI.FontTab_UpdatePreview(tab)
-        ns.UI.FontTab_UpdateDetails(tab)
-    end)
-
     wsFrame:SetHeight(wsHeight)
 
     -- Info/details panel (scrollable, below workspace)
-    local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
+    local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
     infoPanel:ClearAllPoints()
     infoPanel:SetPoint("TOPLEFT", wsFrame, "BOTTOMLEFT", 0, -4)
     infoPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -6, 36)
-    self:StyleContentPanel(infoPanel)
 
     local infoScroll, infoContent = OneWoW_GUI:CreateScrollFrame(infoPanel, {})
     infoScroll:ClearAllPoints()
-    infoScroll:SetPoint("TOPLEFT", 4, -4)
-    infoScroll:SetPoint("BOTTOMRIGHT", -14, 4)
+    infoScroll:SetPoint("TOPLEFT", infoPanel, "TOPLEFT", OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, -OneWoW_GUI:GetSpacing("SM"))
+    infoScroll:SetPoint("BOTTOMRIGHT", infoPanel, "BOTTOMRIGHT", 0, OneWoW_GUI:GetSpacing("SM"))
     infoScroll:HookScript("OnSizeChanged", function(_, w)
         infoContent:SetWidth(w)
     end)
     tab.infoScroll = infoScroll
 
-    tab.infoText = infoContent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.infoText = OneWoW_GUI:CreateFS(infoContent, 12)
     tab.infoText:SetPoint("TOPLEFT", 2, -2)
-    tab.infoText:SetPoint("RIGHT", infoContent, "RIGHT", -2, 0)
+    tab.infoText:SetPoint("TOPLEFT", infoContent, "TOPLEFT", 0, 0)
     tab.infoText:SetJustifyH("LEFT")
     tab.infoText:SetText("")
-    tab.infoText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tab.infoText, "text", "TEXT_PRIMARY")
+    tab.infoText:SetPoint("RIGHT", infoContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
 
     -- Copy row: shared label + action buttons (match CopyPaste dialog title: GameFontNormalLarge + gold)
-    local copyRowLabel = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local copyRowLabel = OneWoW_GUI:CreateFS(rightPanel, 14)
     copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
-    copyRowLabel:SetTextColor(unpack(OneWoW_GUI.Constants.WOW_QUEST_GOLD))
+    OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
     copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", 6, 8)
 
     local copyNameBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = NAME,
         height = 22,
-        minWidth = 44,
+        onClick = function()
+            if tab.selectedFontName then
+                ns:CopyToClipboard(FB:GenerateCopyName(tab.selectedFontName))
+            end
+        end,
     })
     copyNameBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", 6, -5)
     copyNameBtn:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, 6)
-    copyNameBtn:SetScript("OnClick", function()
-        if tab.selectedFontName then
-            ns:CopyToClipboard(FB:GenerateCopyName(tab.selectedFontName))
-        end
-    end)
     tab.copyNameBtn = copyNameBtn
 
     local copySetFontBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["FONT_BTN_COPY_SET_FONT"],
         height = 22,
-        minWidth = 52,
+        onClick = function()
+            if tab.selectedFontName then
+                ns:CopyToClipboard(FB:GenerateSetFont(tab.selectedFontName, getEffectiveOverrides(tab)))
+            end
+        end,
     })
     copySetFontBtn:SetPoint("LEFT", copyNameBtn, "RIGHT", 4, 0)
-    copySetFontBtn:SetScript("OnClick", function()
-        if tab.selectedFontName then
-            ns:CopyToClipboard(FB:GenerateSetFont(tab.selectedFontName, getEffectiveOverrides(tab)))
-        end
-    end)
     tab.copySetFontBtn = copySetFontBtn
 
     local copySnippetBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["FONT_BTN_COPY_SNIPPET"],
         height = 22,
-        minWidth = 52,
+        onClick = function()
+            if tab.selectedFontName then
+                ns:CopyToClipboard(FB:GenerateSnippet(tab.selectedFontName, getEffectiveOverrides(tab)))
+            end
+        end,
     })
     copySnippetBtn:SetPoint("LEFT", copySetFontBtn, "RIGHT", 4, 0)
-    copySnippetBtn:SetScript("OnClick", function()
-        if tab.selectedFontName then
-            ns:CopyToClipboard(FB:GenerateSnippet(tab.selectedFontName, getEffectiveOverrides(tab)))
-        end
-    end)
     tab.copySnippetBtn = copySnippetBtn
 
     local copyCreateFontBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["FONT_BTN_COPY_CREATE_FONT"],
         height = 22,
-        minWidth = 64,
+        onClick = function()
+            if tab.selectedFontName then
+                ns:CopyToClipboard(FB:GenerateCreateFont(tab.selectedFontName, getEffectiveOverrides(tab)))
+            end
+        end,
     })
-    copyCreateFontBtn:SetPoint("LEFT", copySnippetBtn, "RIGHT", 4, 0)
-    copyCreateFontBtn:SetScript("OnClick", function()
-        if tab.selectedFontName then
-            ns:CopyToClipboard(FB:GenerateCreateFont(tab.selectedFontName, getEffectiveOverrides(tab)))
-        end
-    end)
     tab.copyCreateFontBtn = copyCreateFontBtn
 
     -- OnShow handler: refresh name header with selection
@@ -1296,6 +1290,14 @@ function ns.UI:CreateFontBrowserTab(parent)
     end
     ns.UI.FontTab_UpdateCopyButtons(tab)
     refreshToolbarState(tab)
+
+    function tab:Reflow()
+        ns.UI.FontTab_LayoutPreview(self)
+        ns.UI.FontTab_UpdatePreview(self)
+        if self.virtualizedList then
+            self.virtualizedList.Refresh()
+        end
+    end
 
     return tab
 end

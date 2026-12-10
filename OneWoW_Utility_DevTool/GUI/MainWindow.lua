@@ -4,7 +4,6 @@ local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local DEFAULT_THEME_ICON = OneWoW_GUI.Constants.DEFAULT_THEME_ICON
 local floor = math.floor
 local max = math.max
 local ipairs = ipairs
@@ -19,6 +18,8 @@ local UI = {
 }
 ns.UI = UI
 
+-- Texture, Sound, Font, and the other tabs still call this. Each of those
+-- screens drops the call when it moves onto CreateFrame's own fill.
 function UI:StyleContentPanel(panel)
     panel:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     panel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
@@ -68,11 +69,19 @@ function UI:BindToolbarBarButtonMouse(btn, activeKey)
     end)
 end
 
-local function destroyFrame(frame)
+-- Retired frames stay on a hidden sink. SetParent(nil) lets them keep painting.
+local retireSink
+local function RetireFrame(frame)
     if not frame then return end
     frame:Hide()
+    frame:EnableMouse(false)
     frame:ClearAllPoints()
-    frame:SetParent(nil)
+    OneWoW_GUI:UnbindThemeSubtree(frame)
+    if not retireSink then
+        retireSink = OneWoW_GUI:CreateLayoutFrame(UIParent)
+        retireSink:Hide()
+    end
+    frame:SetParent(retireSink)
 end
 
 function UI:GetTabDefinitions()
@@ -375,58 +384,18 @@ function UI:GetDefaultTabKey()
     return nil
 end
 
-function UI:StyleTabButton(button, isSelected)
-    button.isSelected = isSelected and true or false
-    if isSelected then
-        button:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        button:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        button.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    else
-        button:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        button:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        button.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
-end
-
 function UI:CreateTabButton(tabKey)
-    local button = OneWoW_GUI:CreateButton(self.mainFrame, {
+    local button = OneWoW_GUI:CreateFitTextButton(self.tabRow, {
         text = self:GetTabLabel(tabKey),
-        width = 90,
-        height = self.tabHeight,
+        height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
+        toggleable = true,
+        onClick = function()
+            UI:SelectTab(tabKey)
+        end,
     })
-
-    button.isSelected = false
+    button.text:SetWordWrap(false)
     button.tabKey = tabKey
-    button:SetScript("OnClick", function()
-        UI:SelectTab(tabKey)
-    end)
-    button:SetScript("OnEnter", function(myself)
-        if not myself.isSelected then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-            myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        end
-    end)
-    button:SetScript("OnLeave", function(myself)
-        if not myself.isSelected then
-            UI:StyleTabButton(myself, false)
-        end
-    end)
-    button:SetScript("OnMouseDown", function(myself)
-        if not myself.isSelected then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
-        end
-    end)
-    button:SetScript("OnMouseUp", function(myself)
-        if not myself.isSelected then
-            if myself:IsMouseOver() then
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            else
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            end
-        end
-    end)
-
+    button:SetActive(false)
     return button
 end
 
@@ -446,7 +415,8 @@ function UI:EnsureTabBuilt(tabKey)
 
     local button = self:CreateTabButton(tabKey)
     local content = definition.create(self.contentFrame)
-    if content then
+    -- A tab must not hand back the shared page. Hiding that frame hides every tab.
+    if content and content ~= self.contentFrame then
         content:Hide()
     end
 
@@ -471,16 +441,11 @@ function UI:DestroyTab(tabKey)
     end
 
     if tab.button then
-        tab.button:SetScript("OnClick", nil)
-        tab.button:SetScript("OnEnter", nil)
-        tab.button:SetScript("OnLeave", nil)
-        tab.button:SetScript("OnMouseDown", nil)
-        tab.button:SetScript("OnMouseUp", nil)
-        destroyFrame(tab.button)
+        RetireFrame(tab.button)
     end
 
     if tab.content then
-        destroyFrame(tab.content)
+        RetireFrame(tab.content)
     end
 
     self.tabs[tabKey] = nil
@@ -507,27 +472,22 @@ function UI:LayoutTabButtons()
         return
     end
 
-    local availWidth = self.mainFrame:GetWidth() - OneWoW_GUI:GetSpacing("SM") * 2 - (count - 1) * self.tabGap
-    local tabWidth = max(1, floor(availWidth / count))
-
-    for index, tabKey in ipairs(visibleTabKeys) do
+    -- Same pack as the hub favorite row. The row width is the window, because
+    -- the tab row reports 0 until it has been shown.
+    local inset = OneWoW_GUI:GetSpacing("SM")
+    local rowWidth = self.mainFrame:GetWidth() - 2 - inset * 2
+    local buttons = {}
+    for _, tabKey in ipairs(visibleTabKeys) do
         local tab = self.tabs[tabKey]
         if tab and tab.button then
-            tab.button:ClearAllPoints()
-            tab.button:SetWidth(tabWidth)
-            tab.button:SetHeight(self.tabHeight)
             tab.button.text:SetText(self:GetTabLabel(tabKey))
-            if index == 1 then
-                tab.button:SetPoint("TOPLEFT", self.mainFrame, "TOPLEFT", OneWoW_GUI:GetSpacing("SM"), self.tabY)
-            else
-                local previousTab = self.tabs[visibleTabKeys[index - 1]]
-                if previousTab and previousTab.button then
-                    tab.button:SetPoint("LEFT", previousTab.button, "RIGHT", self.tabGap, 0)
-                end
-            end
-            tab.button:Show()
+            buttons[#buttons + 1] = tab.button
         end
     end
+    OneWoW_GUI:LayoutPackedButtons(self.tabRow, buttons, {
+        width = rowWidth,
+        mustFit = true,
+    })
 end
 
 function UI:RefreshTabs(preferredTabKey)
@@ -562,19 +522,17 @@ end
 function UI:Initialize()
     if self.mainFrame then return end
 
-    local DU = ns.Constants and ns.Constants.DEVTOOL_UI or {}
-    local defaultW = DU.MAIN_FRAME_DEFAULT_WIDTH or 750
-    local defaultH = DU.MAIN_FRAME_DEFAULT_HEIGHT or 450
-    local resizeCap = DU.MAIN_FRAME_RESIZE_CAP or 0.95
-    self.tabGap = DU.TAB_GAP or 4
-    self.tabHeight = DU.TAB_HEIGHT or 28
+    local DU = ns.Constants.DEVTOOL_UI
+    local defaultW = DU.MAIN_FRAME_DEFAULT_WIDTH
+    local defaultH = DU.MAIN_FRAME_DEFAULT_HEIGHT
+    local resizeCap = DU.MAIN_FRAME_RESIZE_CAP
+    self.tabHeight = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
 
-    local factionTheme = OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
-    local frame = OneWoW_GUI:CreateFrame(UIParent, {
+    -- Same window as the hub: round surface, title bar with no fill, pages under the bar.
+    local frame = OneWoW_GUI:CreateLayoutFrame(UIParent, {
         name = "OneWoW_Utility_DevToolFrame",
         width = defaultW,
         height = defaultH,
-        backdrop = BACKDROP_INNER_NO_INSETS,
     })
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("MEDIUM")
@@ -583,62 +541,72 @@ function UI:Initialize()
     frame:SetToplevel(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        frame:SetClampedToScreen(true)
-    end)
     frame:SetClampedToScreen(true)
     frame:SetResizable(true)
     local maxW = math.floor(GetScreenWidth() * resizeCap)
     local maxH = math.floor(GetScreenHeight() * resizeCap)
     frame:SetResizeBounds(defaultW, defaultH, maxW, maxH)
-
-    local resizeHandle = CreateFrame("Button", nil, frame)
-    resizeHandle:SetSize(16, 16)
-    resizeHandle:SetPoint("BOTTOMRIGHT", -2, 2)
-    resizeHandle:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeHandle:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeHandle:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    resizeHandle:SetScript("OnMouseDown", function()
-        frame:SetClampedToScreen(false)
-        frame:StartSizing("BOTTOMRIGHT")
-    end)
-    resizeHandle:SetScript("OnMouseUp", function()
-        frame:StopMovingOrSizing()
-        frame:SetClampedToScreen(true)
-    end)
-
+    OneWoW_GUI:PaintRoundShadow(frame, 26, 12, 0.55)
+    OneWoW_GUI:PaintRoundSurface(frame, 16, "BG_PRIMARY", 0.97)
     frame:Hide()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
         title = L["ADDON_TITLE"],
         showBrand = true,
-        factionTheme = factionTheme,
+        noFill = true,
         onClose = function() UI:Hide() end,
     })
-    titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", OneWoW_GUI:GetSpacing("XS"), -OneWoW_GUI:GetSpacing("XS"))
-    titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -OneWoW_GUI:GetSpacing("XS"), -OneWoW_GUI:GetSpacing("XS"))
+    titleBar:EnableMouse(true)
+    titleBar:RegisterForDrag("LeftButton")
+    titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
+    titleBar:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        frame:SetClampedToScreen(true)
+    end)
+    titleBar:Relayout()
+    self.titleBar = titleBar
+
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local side = OneWoW_GUI:GetSpacing("SM")
+    local pageLevel = frame:GetFrameLevel() + 5
+    local tabRow = OneWoW_GUI:CreateLayoutFrame(frame)
+    tabRow:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", side, -gap)
+    tabRow:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -side, -gap)
+    tabRow:SetHeight(self.tabHeight)
+    tabRow:SetFrameLevel(pageLevel)
+    tabRow:HookScript("OnSizeChanged", function()
+        UI:LayoutTabButtons()
+    end)
+    self.tabRow = tabRow
+
+    local contentFrame = OneWoW_GUI:CreateLayoutFrame(frame)
+    contentFrame:SetPoint("TOPLEFT", tabRow, "BOTTOMLEFT", 0, -gap)
+    contentFrame:SetPoint("TOPRIGHT", tabRow, "BOTTOMRIGHT", 0, -gap)
+    contentFrame:SetPoint("BOTTOM", frame, "BOTTOM", 0, OneWoW_GUI:GetSpacing("SM"))
+    contentFrame:SetFrameLevel(pageLevel)
+
+    OneWoW_GUI:CreateResizeGrip(frame, {
+        onMouseDown = function()
+            frame:SetClampedToScreen(false)
+            frame:StartSizing("BOTTOMRIGHT")
+        end,
+        onMouseUp = function()
+            frame:StopMovingOrSizing()
+            frame:SetClampedToScreen(true)
+        end,
+    })
 
     tinsert(UISpecialFrames, "OneWoW_Utility_DevToolFrame")
-
-    local titleH = titleBar:GetHeight()
-    self.tabY = -(OneWoW_GUI:GetSpacing("XS") + titleH + OneWoW_GUI:GetSpacing("XS"))
 
     frame:HookScript("OnSizeChanged", function()
         UI:LayoutTabButtons()
     end)
 
-    local contentFrame = CreateFrame("Frame", nil, frame)
-    contentFrame:SetPoint("TOPLEFT",     frame, "TOPLEFT",     OneWoW_GUI:GetSpacing("SM"), -(OneWoW_GUI:GetSpacing("XS") + titleH + OneWoW_GUI:GetSpacing("XS") + self.tabHeight + OneWoW_GUI:GetSpacing("XS")))
-    contentFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("SM"), OneWoW_GUI:GetSpacing("SM"))
-
     self.mainFrame = frame
     self.contentFrame = contentFrame
     self.tabs = {}
 
-    local combatHide = CreateFrame("Frame", nil, frame)
+    local combatHide = OneWoW_GUI:CreateLayoutFrame(frame)
     combatHide:SetScript("OnEvent", function()
         if frame:IsShown() then
             UI:Hide()
@@ -659,6 +627,18 @@ function UI:Initialize()
     end)
 
     self:RefreshTabs(self:GetDefaultTabKey())
+
+    local function Relayout()
+        if not UI.mainFrame then return end
+        UI:LayoutTabButtons()
+        local current = UI.currentTabKey and UI.tabs[UI.currentTabKey]
+        if current and current.content and current.content.Reflow then
+            current.content:Reflow()
+        end
+    end
+    OneWoW_GUI:ApplyFontToFrame(frame)
+    OneWoW_GUI:RegisterFontRoot(frame, Relayout)
+    Relayout()
 end
 
 function UI:SelectTab(tabKey)
@@ -679,10 +659,10 @@ function UI:SelectTab(tabKey)
             elseif key == "sounds" and ns.UI.SoundTab_RefreshSoundCvarCheckboxes then
                 ns.UI.SoundTab_RefreshSoundCvarCheckboxes()
             end
-            self:StyleTabButton(tab.button, true)
+            tab.button:SetActive(true)
         else
             tab.content:Hide()
-            self:StyleTabButton(tab.button, false)
+            tab.button:SetActive(false)
         end
     end
 end
@@ -690,6 +670,10 @@ end
 function UI:Show()
     self:Initialize()
     self.mainFrame:Show()
+    self:LayoutTabButtons()
+    if self.titleBar then
+        self.titleBar:Relayout()
+    end
     if self.currentTabKey and self:IsTabEnabled(self.currentTabKey) then
         self:SelectTab(self.currentTabKey)
     else
@@ -715,10 +699,12 @@ function UI:FullReset()
         if self.combatHideFrame then
             self.combatHideFrame:UnregisterAllEvents()
             self.combatHideFrame:SetScript("OnEvent", nil)
+            RetireFrame(self.combatHideFrame)
             self.combatHideFrame = nil
         end
+        OneWoW_GUI:UnregisterFontRoot(self.mainFrame)
         self.mainFrame:Hide()
-        self.mainFrame:SetParent(nil)
+        RetireFrame(self.mainFrame)
         self.mainFrame = nil
         self.contentFrame = nil
         self.tabs = {}

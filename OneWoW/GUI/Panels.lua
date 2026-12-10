@@ -658,14 +658,13 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     local name = options.name
     local width = options.width
     local scrollFrame = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", 8, -8)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -8, 8)
+    local edge = OneWoW_GUI:GetSpacing("SM")
+    scrollFrame:SetPoint("TOPLEFT", edge, -edge)
+    scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
 
-    -- The gutter is the lane. Sit the bar against the content edge so the
-    -- panels' own padding is the gap, instead of pinning the bar to the frame.
-    local gutter = Constants.GUI.SCROLLBAR_CONTENT_GUTTER
-    local barW = Constants.GUI.SCROLLBAR_WIDTH
-    self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, -(gutter - barW))
+    -- Bar sits on the right edge of the scroll. Content width does not change
+    -- when the bar shows, so the page stays where a page with no bar sits.
+    self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, 0)
 
     local contentName = name and (name .. "Content") or nil
     local content = CreateFrame("Frame", contentName, scrollFrame)
@@ -673,7 +672,7 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     scrollFrame:SetScrollChild(content)
 
     if width then
-        content:SetWidth(width - 32)
+        content:SetWidth(width)
         return scrollFrame, content
     end
 
@@ -686,31 +685,21 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
         local layoutName = name and (name .. "Layout") or nil
         local layout = CreateFrame("Frame", layoutName, content)
         layout:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-        local function syncLayoutInset(shown)
-            local inset = shown and layoutRightInset or 0
+        local function syncLayoutInset()
             layout:ClearAllPoints()
             layout:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-            layout:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -inset, 0)
+            layout:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -layoutRightInset, 0)
         end
-        scrollFrame._oneWoWOnScrollBarShown = syncLayoutInset
         scrollFrame:HookScript("OnSizeChanged", syncOuterFullWidth)
         scrollFrame:HookScript("OnShow", syncOuterFullWidth)
         syncOuterFullWidth()
-        local sb = scrollFrame.ScrollBar
-        syncLayoutInset(sb and sb:IsShown() and not sb._oneWoWAlwaysHidden)
+        syncLayoutInset()
         return scrollFrame, layout
     end
 
-    local function scrollChildGutter()
-        local sb = scrollFrame.ScrollBar
-        if sb and sb:IsShown() and not sb._oneWoWAlwaysHidden then
-            return Constants.GUI.SCROLLBAR_CONTENT_GUTTER
-        end
-        return 0
-    end
     local function syncScrollChildWidth()
         local w = scrollFrame:GetWidth()
-        content:SetWidth(math.max(1, w - scrollChildGutter()))
+        content:SetWidth(math.max(1, w))
     end
     scrollFrame._oneWoWOnScrollBarShown = function()
         syncScrollChildWidth()
@@ -931,25 +920,19 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     listContainer:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, containerTopY)
     listContainer:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -8, 8)
 
-    local SPLIT_SCROLL_BAR_INSET = 14
-
     -- Returns a setter for a right-edge reserve (px kept free of the scroll
     -- area and its bar, e.g. a docked side panel). The gutter callback re-anchors
     -- on every bar show/hide, so callers must not anchor the scroll frame.
     local function bindSplitScrollGutter(scrollFrame, host)
         local reserve = 0
         local sb = scrollFrame.ScrollBar
-        local function applyInset(shown)
-            local right = -(reserve + (shown and SPLIT_SCROLL_BAR_INSET or 0))
+        local function applyInset()
             scrollFrame:ClearAllPoints()
             scrollFrame:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-            scrollFrame:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", right, 0)
-        end
-        local function barShown()
-            return sb and sb:IsShown() and not sb._oneWoWAlwaysHidden
+            scrollFrame:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -reserve, 0)
         end
         scrollFrame._oneWoWOnScrollBarShown = applyInset
-        applyInset(barShown())
+        applyInset()
         return function(px)
             reserve = px
             if sb then
@@ -957,13 +940,13 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
                 sb:SetPoint("TOPRIGHT", host, "TOPRIGHT", -2 - px, 0)
                 sb:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -2 - px, 0)
             end
-            applyInset(barShown())
+            applyInset()
         end
     end
 
     local listScrollFrame = CreateFrame("ScrollFrame", "OneWoWGUI_Split_List" .. uid, listContainer, "UIPanelScrollFrameTemplate")
     listScrollFrame:SetPoint("TOPLEFT", listContainer, "TOPLEFT", 0, 0)
-    listScrollFrame:SetPoint("BOTTOMRIGHT", listContainer, "BOTTOMRIGHT", -SPLIT_SCROLL_BAR_INSET, 0)
+    listScrollFrame:SetPoint("BOTTOMRIGHT", listContainer, "BOTTOMRIGHT", 0, 0)
     listScrollFrame:EnableMouseWheel(true)
 
     self:ApplyScrollBarStyle(listScrollFrame.ScrollBar, listContainer, -2)
@@ -1025,7 +1008,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
 
     local detailScrollFrame = CreateFrame("ScrollFrame", "OneWoWGUI_Split_Detail" .. uid, detailContainer, "UIPanelScrollFrameTemplate")
     detailScrollFrame:SetPoint("TOPLEFT", detailContainer, "TOPLEFT", 0, 0)
-    detailScrollFrame:SetPoint("BOTTOMRIGHT", detailContainer, "BOTTOMRIGHT", -SPLIT_SCROLL_BAR_INSET, 0)
+    detailScrollFrame:SetPoint("BOTTOMRIGHT", detailContainer, "BOTTOMRIGHT", 0, 0)
     detailScrollFrame:EnableMouseWheel(true)
 
     self:ApplyScrollBarStyle(detailScrollFrame.ScrollBar, detailContainer, -2)

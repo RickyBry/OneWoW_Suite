@@ -123,23 +123,17 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     local content = options.content
     local ownedScroll = false
 
-    local VIRT_INSET = 4
-    local VIRT_BAR_INSET = 14
+    -- Same contract as CreateScrollFrame: the list does not move when the bar
+    -- shows. Left inset matches the bar width. The bar sits on the right edge.
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+    local edge = OneWoW_GUI:GetSpacing("SM")
 
     if not scrollFrame then
         ownedScroll = true
         scrollFrame = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-        scrollFrame:SetPoint("TOPLEFT", VIRT_INSET, -VIRT_INSET)
-        scrollFrame:SetPoint("BOTTOMRIGHT", -VIRT_BAR_INSET, VIRT_INSET)
-        self:ApplyScrollBarStyle(scrollFrame.ScrollBar, parent, -2)
-        scrollFrame._oneWoWOnScrollBarShown = function(shown)
-            local right = shown and -VIRT_BAR_INSET or -VIRT_INSET
-            scrollFrame:ClearAllPoints()
-            scrollFrame:SetPoint("TOPLEFT", VIRT_INSET, -VIRT_INSET)
-            scrollFrame:SetPoint("BOTTOMRIGHT", right, VIRT_INSET)
-        end
-        local sb = scrollFrame.ScrollBar
-        scrollFrame._oneWoWOnScrollBarShown(sb and sb:IsShown() and not sb._oneWoWAlwaysHidden)
+        scrollFrame:SetPoint("TOPLEFT", barW, -edge)
+        scrollFrame:SetPoint("BOTTOMRIGHT", 0, edge)
+        self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, 0)
     end
 
     if not content then

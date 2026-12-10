@@ -731,7 +731,7 @@ local titleBar = OneWoW_GUI:CreateTitleBar(parent, {
 })
 titleBar:SetTitle("Other page")
 ```
-Left is the faction icon and the OneWoW name. Center is the page name (`title`). Right is Close when `onClose` is set. Buttons parented to the bar sit on the right, and the center name stays between the name and those buttons. When the page name does not fit, the left name shortens to 1W. Dialogs use 1W when the font size is +4 or higher. Call `titleBar:Relayout()` after adding those buttons while the bar is already shown. The hub search box is parented to the main window title bar, to the left of Back and Forward.
+The bar sits 1px inside the top and side edges of its window. Do not clear those anchors or set a larger inset. Left is the faction icon and the OneWoW name. Center is the page name (`title`). Right is Close when `onClose` is set. Buttons parented to the bar sit on the right, and the center name stays between the name and those buttons. When the page name does not fit, the left name shortens to 1W. Dialogs use 1W when the font size is +4 or higher. Call `titleBar:Relayout()` after adding those buttons while the bar is already shown. The hub search box is parented to the main window title bar, to the left of Back and Forward.
 
 The center text is `titleBar._titleText`. Close is `titleBar._closeBtn` (nil when there is no `onClose`). Height is at least 36 (`TITLEBAR_HEIGHT`). When `factionTheme` is omitted, the icon follows `OneWoW_GUI:GetSetting("minimap.theme")`.
 
@@ -748,7 +748,8 @@ local btn = OneWoW_GUI:CreateButton(parent, {
     height = 20,
 })
 ```
-Fixed-size button. Use only for icon buttons (e.g. "X" close). For text buttons, use FitText or FitFrame.
+Fixed-size button. Use only for icon buttons (e.g. "X" close) and for strips that share one width, such as a tab row. For text buttons, use FitText or FitFrame.
+`btn:SetText` updates the label. `btn:SetActive(true)` paints the selected fill (`BG_ACTIVE`, accent border, accent text). Hover and press leave that fill alone. `onClick` is the click handler. Do not `SetScript` `OnClick` after the button is built.
 
 ### Fit Text Button (auto-sizes to text)
 ```lua
@@ -763,6 +764,7 @@ local btn = OneWoW_GUI:CreateFitTextButton(parent, {
 ```
 Auto-sizes width to fit text content. Handles localization where translated text may be longer.
 Call `btn:SetFitText("New Text")` to update text and auto-resize.
+`LayoutPackedButtons(parent, buttons, { width, mustFit })` places these from the left with `XS` gaps, the same row as hub favorite pins. Buttons that do not fit are hidden. `mustFit` tightens padding so every button stays on the row.
 Access label via `btn.text`.
 `danger = true` uses `BTN_DANGER_NORMAL` / `BTN_DANGER_HOVER` / `BTN_DANGER_BORDER*`. If both `danger` and `toggleable` are set, `danger` wins and `toggleable` is ignored.
 
@@ -959,6 +961,7 @@ local box = OneWoW_GUI:CreateEditBox(parent, {
     onTextChanged = function(text)  -- optional, text has placeholder filtered out
         FilterMyList(text)
     end,
+    onEnterPressed = function(box) end, -- optional
 })
 ```
 Themed with focus border highlight and placeholder text behavior.
@@ -1436,7 +1439,7 @@ Hub pages use `CreateSettingsPage`, which is this scroll. The first bubble sits 
 
 Uses UIPanelScrollFrameTemplate (Lesson 3 compliant).
 ScrollBar anchored to parent container.
-- Without width: content width auto-syncs on resize, minus `SCROLLBAR_CONTENT_GUTTER` only while the bar is shown.
+- Without width: content width matches the scroll on resize and does not change when the bar shows. The bar sits on the right edge of the scroll.
 - With width: content width set to (width - 32).
 - The bar hides when the child fits (range floors to 0). Mouse wheel still works if content grows. Do not set Blizzard `scrollBarHideable` on these frames — it re-shows the up/down buttons the skin strips. Always-hide surfaces (Bags, Notes pin list, Crafting Orders) call `OneWoW_GUI:SetScrollBarAlwaysHidden(scrollFrame, true)` so the bar stays hidden even when the list overflows.
 
@@ -1514,6 +1517,7 @@ list.Refresh()
 list.SetSelectedIndex(1)
 ```
 
+- An owned scroll keeps its width when the bar shows. The left inset matches the bar, and the bar sits on the right edge.
 - **Fixed vs variable height:** omit `getRowHeight` for uniform `rowHeight` stride;
   supply `getRowHeight(index)` to rebuild prefix sums on each `Refresh` (Catalog
   Vendors is the reference consumer).
@@ -1590,7 +1594,7 @@ Lower-level (same styling as above): `OneWoW_GUI:ApplyScrollBarStyle(scrollFrame
 
 `SetScrollBarAlwaysHidden(scrollFrame, hidden)` — force-hide for a caller-owned “hide scrollbar” toggle. Wheel still scrolls. Pass `false` to return to hide-when-unscrollable.
 
-`CreateScrollFrame` (default and `layoutRightInset`), `CreateSplitPanel`, and owned `CreateVirtualizer` scrolls reclaim the gutter when the bar hides. `CreateScrollEditBox` does not.
+Owned `CreateVirtualizer` scrolls use the same rule as `CreateScrollFrame`: the list keeps its width when the bar shows, and the bar sits on the right edge. `CreateScrollEditBox` still reserves a gutter so glyphs do not sit under the thumb.
 
 ---
 

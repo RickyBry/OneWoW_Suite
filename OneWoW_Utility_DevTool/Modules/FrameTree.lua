@@ -1,13 +1,12 @@
 local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
+local L = ns.L
 
 local FrameTree = {}
 ns.FrameTree = FrameTree
 
 local safeGet
-local NODE_HEIGHT = 20
-local INDENT_PX = 15
 local MAX_DEPTH = 20
 
 local function ensureHelpers()
@@ -41,20 +40,32 @@ local function getNodeName(frame)
             name = ok and resolveNameValue(result)
         end
     end
-    return name or "Anonymous"
+    return name or L["LABEL_ANONYMOUS"]
 end
 
 local function getNodeType(frame)
     ensureHelpers()
     if safeGet then
-        return safeGet(frame, "GetObjectType") or "Unknown"
+        return safeGet(frame, "GetObjectType") or UNKNOWN
     end
     local ok, result = pcall(frame.GetObjectType, frame)
-    return (ok and result) or "Unknown"
+    return (ok and result) or UNKNOWN
 end
 
 local function makeNodeId(frame)
     return tostring(frame)
+end
+
+local function makeNode(frame, depth, isRegion)
+    return {
+        id = makeNodeId(frame),
+        name = getNodeName(frame),
+        objType = getNodeType(frame),
+        data = frame,
+        children = isRegion and {} or nil,
+        isRegion = isRegion and true or false,
+        depth = depth,
+    }
 end
 
 function FrameTree:Create(parentContent, scrollFrame)
@@ -67,6 +78,7 @@ function FrameTree:Create(parentContent, scrollFrame)
     tree.selectedNodeId = nil
     tree.pendingScroll = false
     tree.visibleCount = 0
+    tree.rowHeight = 16
 
     function tree:Clear()
         for _, nf in ipairs(self.nodeFramePool) do
@@ -87,15 +99,7 @@ function FrameTree:Create(parentContent, scrollFrame)
             local ok, childList = pcall(function() return { frame:GetChildren() } end)
             if ok and childList then
                 for _, child in ipairs(childList) do
-                    local node = {
-                        id = makeNodeId(child),
-                        text = getNodeName(child) .. " |cFF808080(" .. getNodeType(child) .. ")|r",
-                        data = child,
-                        children = nil,
-                        isRegion = false,
-                        depth = depth,
-                    }
-                    tinsert(children, node)
+                    tinsert(children, makeNode(child, depth, false))
                 end
             end
         end
@@ -104,15 +108,7 @@ function FrameTree:Create(parentContent, scrollFrame)
             local ok, regionList = pcall(function() return { frame:GetRegions() } end)
             if ok and regionList then
                 for _, region in ipairs(regionList) do
-                    local node = {
-                        id = makeNodeId(region),
-                        text = getNodeName(region) .. " |cFF808080(" .. getNodeType(region) .. ")|r",
-                        data = region,
-                        children = {},
-                        isRegion = true,
-                        depth = depth,
-                    }
-                    tinsert(children, node)
+                    tinsert(children, makeNode(region, depth, true))
                 end
             end
         end
@@ -160,14 +156,7 @@ function FrameTree:Create(parentContent, scrollFrame)
         local prevNode
 
         for i, pf in ipairs(parentChain) do
-            local node = {
-                id = makeNodeId(pf),
-                text = getNodeName(pf) .. " |cFF808080(" .. getNodeType(pf) .. ")|r",
-                data = pf,
-                children = nil,
-                isRegion = false,
-                depth = i - 1,
-            }
+            local node = makeNode(pf, i - 1, false)
 
             if pf == frame then
                 self.selectedNodeId = node.id
@@ -198,40 +187,60 @@ function FrameTree:Create(parentContent, scrollFrame)
         self:Render()
     end
 
+    local function paintRow(nf)
+        local selected = nf.isSelectedStyle
+        if selected then
+            nf.bg:Show()
+            OneWoW_GUI:BindThemeColor(nf.bg, "texture", "BG_ACTIVE")
+            OneWoW_GUI:BindThemeColor(nf.nameText, "text", "TEXT_ACCENT")
+            OneWoW_GUI:BindThemeColor(nf.typeText, "text", "TEXT_ACCENT")
+        else
+            OneWoW_GUI:BindThemeColor(nf.nameText, "text", "TEXT_PRIMARY")
+            OneWoW_GUI:BindThemeColor(nf.typeText, "text", "TEXT_MUTED")
+            if nf:IsMouseOver() then
+                nf.bg:Show()
+                OneWoW_GUI:BindThemeColor(nf.bg, "texture", "BG_HOVER")
+            else
+                nf.bg:Hide()
+            end
+        end
+    end
+
     local function getOrCreateNodeFrame(pool, index, parent)
         local nf = pool[index]
         if nf then return nf end
 
         nf = CreateFrame("Button", nil, parent)
-        nf:SetHeight(NODE_HEIGHT)
         nf:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        nf:SetClipsChildren(true)
 
         nf.bg = nf:CreateTexture(nil, "BACKGROUND")
         nf.bg:SetAllPoints()
-        nf.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_HOVER"))
         nf.bg:Hide()
 
-        nf.toggle = nf:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        nf.toggle:SetPoint("LEFT", 0, 0)
-        nf.toggle:SetWidth(14)
+        nf.toggle = OneWoW_GUI:CreateFS(nf, 12)
         nf.toggle:SetJustifyH("CENTER")
+        OneWoW_GUI:BindThemeColor(nf.toggle, "text", "TEXT_SECONDARY")
 
-        nf.label = nf:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        nf.label:SetPoint("LEFT", nf.toggle, "RIGHT", 2, 0)
-        nf.label:SetPoint("RIGHT", nf, "RIGHT", -2, 0)
-        nf.label:SetJustifyH("LEFT")
+        nf.nameText = OneWoW_GUI:CreateFS(nf, 12)
+        nf.nameText:SetJustifyH("LEFT")
+        nf.nameText:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(nf.nameText, "text", "TEXT_PRIMARY")
+
+        nf.typeText = OneWoW_GUI:CreateFS(nf, 12)
+        nf.typeText:SetJustifyH("LEFT")
+        nf.typeText:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(nf.typeText, "text", "TEXT_MUTED")
 
         nf:SetScript("OnEnter", function(myself)
-            myself.bg:Show()
+            paintRow(myself)
             if myself.nodeData and myself.nodeData.data then
                 ns.FrameInspector:HighlightFrame(myself.nodeData.data)
             end
         end)
 
         nf:SetScript("OnLeave", function(myself)
-            if not myself.isSelectedStyle then
-                myself.bg:Hide()
-            end
+            paintRow(myself)
             ns.FrameInspector:ClearHighlight()
         end)
 
@@ -243,21 +252,18 @@ function FrameTree:Create(parentContent, scrollFrame)
             end
             if myself.isToggleHit then
                 tree:ToggleNode(myself.nodeData)
-            else
-                if myself.nodeData.data then
-                    ns.FrameInspector:InspectFrame(myself.nodeData.data)
-                end
+            elseif myself.nodeData.data then
+                ns.FrameInspector:InspectFrame(myself.nodeData.data)
             end
         end)
 
         nf:SetScript("OnMouseDown", function(myself, button)
-            if button == "LeftButton" then
-                local cursorX = GetCursorPosition()
-                local scale = myself:GetEffectiveScale()
-                local frameLeft = myself:GetLeft() * scale
-                local toggleEnd = frameLeft + (myself.nodeData and myself.nodeData.depth or 0) * INDENT_PX * scale + 14 * scale
-                myself.isToggleHit = cursorX < toggleEnd
-            end
+            if button ~= "LeftButton" or not myself.nodeData then return end
+            local cursorX = GetCursorPosition()
+            local scale = myself:GetEffectiveScale()
+            local frameLeft = myself:GetLeft() * scale
+            local toggleEnd = frameLeft + (myself.nodeData.depth * myself._indent + myself._toggleW) * scale
+            myself.isToggleHit = cursorX < toggleEnd
         end)
 
         pool[index] = nf
@@ -286,12 +292,24 @@ function FrameTree:Create(parentContent, scrollFrame)
             end
         end
 
+        local indent = OneWoW_GUI:GetSpacing("MD")
+        local toggleW = OneWoW_GUI:GetSpacing("LG")
+        local xs = OneWoW_GUI:GetSpacing("XS")
+        local rowH = self.rowHeight
+        if #visibleNodes > 0 then
+            local probe = getOrCreateNodeFrame(self.nodeFramePool, 1, self.parentContent)
+            probe.nameText:SetText("Ag")
+            local measured = probe.nameText:GetStringHeight()
+            if measured and measured > 1 then
+                rowH = math.ceil(measured + xs)
+            end
+        end
+
         for i, node in ipairs(visibleNodes) do
             local nf = getOrCreateNodeFrame(self.nodeFramePool, i, self.parentContent)
             nf.nodeData = node
-            nf:ClearAllPoints()
-            nf:SetPoint("TOPLEFT", self.parentContent, "TOPLEFT", node.depth * INDENT_PX, -(i - 1) * NODE_HEIGHT)
-            nf:SetPoint("RIGHT", self.parentContent, "RIGHT", 0, 0)
+            nf._indent = indent
+            nf._toggleW = toggleW
 
             local hasChildren = not node.isRegion and (node.children == nil or (node.children and #node.children > 0))
             if hasChildren then
@@ -299,31 +317,51 @@ function FrameTree:Create(parentContent, scrollFrame)
             else
                 nf.toggle:SetText(node.isRegion and "-" or " ")
             end
+            nf.nameText:SetText(node.name)
+            nf.typeText:SetText(" (" .. node.objType .. ")")
 
-            local isSelected = node.id == self.selectedNodeId
-            nf.isSelectedStyle = isSelected
-            if isSelected then
-                nf.bg:Show()
-                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
-                nf.label:SetText(string.format("|cFF%02x%02x%02x%s|r", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255), node.text))
-            else
-                nf.bg:Hide()
-                nf.label:SetText(node.text)
+            nf:ClearAllPoints()
+            nf:SetPoint("TOPLEFT", self.parentContent, "TOPLEFT", node.depth * indent, -(i - 1) * rowH)
+            nf:SetPoint("RIGHT", self.parentContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
+            nf:SetHeight(rowH)
+
+            nf.toggle:ClearAllPoints()
+            nf.toggle:SetPoint("LEFT", nf, "LEFT", 0, 0)
+            nf.toggle:SetWidth(toggleW)
+
+            nf.nameText:ClearAllPoints()
+            nf.nameText:SetPoint("LEFT", nf.toggle, "RIGHT", xs, 0)
+            local nameW = nf.nameText:GetUnboundedStringWidth()
+            if not nameW or nameW < 1 then
+                nameW = nf.nameText:GetStringWidth() or 1
             end
+            local rowW = nf:GetWidth() or 0
+            local avail = rowW - toggleW - xs * 3
+            if avail > 40 and nameW > avail * 0.65 then
+                nameW = avail * 0.65
+            end
+            nf.nameText:SetWidth(math.max(1, nameW))
 
+            nf.typeText:ClearAllPoints()
+            nf.typeText:SetPoint("LEFT", nf.nameText, "RIGHT", xs, 0)
+            nf.typeText:SetPoint("RIGHT", nf, "RIGHT", -xs, 0)
+
+            nf.isSelectedStyle = node.id == self.selectedNodeId
+            paintRow(nf)
             nf:Show()
         end
 
-        local totalHeight = math.max(#visibleNodes * NODE_HEIGHT, 1)
+        self.rowHeight = rowH
+        local totalHeight = math.max(#visibleNodes * rowH, 1)
         self.parentContent:SetHeight(totalHeight)
 
         if self.scrollFrame and self.selectedNodeId and self.pendingScroll then
             self.pendingScroll = false
             for i, node in ipairs(visibleNodes) do
                 if node.id == self.selectedNodeId then
-                    local selectedY = (i - 1) * NODE_HEIGHT
+                    local selectedY = (i - 1) * rowH
                     local scrollHeight = self.scrollFrame:GetHeight()
-                    local targetScroll = selectedY - (scrollHeight / 2) + (NODE_HEIGHT / 2)
+                    local targetScroll = selectedY - (scrollHeight / 2) + (rowH / 2)
                     targetScroll = math.max(0, math.min(targetScroll, totalHeight - scrollHeight))
                     self.scrollFrame:SetVerticalScroll(targetScroll)
                     break
@@ -335,23 +373,23 @@ function FrameTree:Create(parentContent, scrollFrame)
     function tree:SerializeToText()
         local lines = {}
 
-        local function walkForText(nodes, prefix)
+        local function walkForText(nodes)
             if not nodes then return end
             for _, node in ipairs(nodes) do
                 local indent = string.rep("  ", node.depth)
                 local marker = node.isRegion and "- " or ""
-                local name = node.data and getNodeName(node.data) or "?"
-                local objType = node.data and getNodeType(node.data) or "?"
+                local name = node.name or "-"
+                local objType = node.objType or "-"
                 local sel = (node.id == self.selectedNodeId) and "[" or ""
                 local selEnd = (node.id == self.selectedNodeId) and "]" or ""
                 tinsert(lines, indent .. marker .. sel .. name .. " (" .. objType .. ")" .. selEnd)
                 if self.expandedNodes[node.id] and node.children then
-                    walkForText(node.children, prefix)
+                    walkForText(node.children)
                 end
             end
         end
 
-        walkForText(self.rootNodes, "")
+        walkForText(self.rootNodes)
         return table.concat(lines, "\n")
     end
 

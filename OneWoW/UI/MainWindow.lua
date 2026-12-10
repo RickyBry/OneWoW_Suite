@@ -162,24 +162,6 @@ local function StyleToolbarDropdown(dropdown)
     end)
 end
 
-local function CreateFavoritePinButton(parent, text, subTabName)
-    local btn = OneWoW_GUI:CreateFitTextButton(parent, {
-        text = text,
-        height = 22,
-        toggleable = true,
-    })
-    btn.subTabName = subTabName
-    btn:SetScript("OnClick", function(self)
-        UI:SelectSubTab(currentModuleTab, self.subTabName)
-    end)
-    btn.Remeasure = function(self)
-        if self.SetFitText and self.text then
-            self:SetFitText(self.text:GetText() or "")
-        end
-    end
-    return btn
-end
-
 local function UpdateRow2Styling()
     for _, btn in ipairs(row2Buttons) do
         if btn.SetActive then
@@ -198,8 +180,9 @@ local function UpdateContentAreaAnchors()
     end
     -- Keep content full-bleed with the toolbar; pin row may be inset to nav/search.
     contentArea:SetPoint("TOPLEFT", row1Container, "BOTTOMLEFT", 0, topOffset)
-    local resizeInset = 32  -- 16px grip, set in from the round corner, plus a gap
-    contentArea:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -resizeInset, resizeInset)
+    contentArea:SetPoint("TOPRIGHT", row1Container, "BOTTOMRIGHT", 0, topOffset)
+    -- Same side edges as the title bar. The grip draws over the corner.
+    contentArea:SetPoint("BOTTOM", MainWindow, "BOTTOM", 0, OneWoW_GUI:GetSpacing("SM"))
 end
 
 local function RetirePin(btn)
@@ -330,39 +313,25 @@ local function LayoutFavoritePins(allPins)
         return
     end
 
-    local spacing = OneWoW_GUI:GetSpacing("XS")
-    local x = 0
-    local visibleCount = 0
     local reorder = EnsurePinReorder()
-
-    for i, btn in ipairs(allPins) do
-        if btn.Remeasure then btn:Remeasure() end
-        local w = btn:GetWidth() or 40
-        local gap = (visibleCount > 0) and spacing or 0
-        if x + gap + w <= containerWidth + 0.5 then
-            btn:SetParent(row2Container)
-            btn:EnableMouse(true)
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", row2Container, "TOPLEFT", x + gap, 0)
-            x = x + gap + w
-            btn:Show()
-            visibleCount = visibleCount + 1
-            row2Buttons[visibleCount] = btn
-            if not btn._oneWoWPinReorderAttached then
-                reorder:Attach(btn, visibleCount)
-                btn._oneWoWPinReorderAttached = true
-            end
-        else
-            for j = i, #allPins do
-                local spilled = allPins[j]
-                RetirePin(spilled)
-                spilledFavoriteNames[#spilledFavoriteNames + 1] = spilled.subTabName
-            end
-            break
+    local placed, spilled = OneWoW_GUI:LayoutPackedButtons(row2Container, allPins, {
+        width = containerWidth,
+    })
+    for i, btn in ipairs(placed) do
+        btn:SetParent(row2Container)
+        btn:EnableMouse(true)
+        row2Buttons[i] = btn
+        if not btn._oneWoWPinReorderAttached then
+            reorder:Attach(btn, i)
+            btn._oneWoWPinReorderAttached = true
         end
     end
+    for _, spilledBtn in ipairs(spilled) do
+        RetirePin(spilledBtn)
+        spilledFavoriteNames[#spilledFavoriteNames + 1] = spilledBtn.subTabName
+    end
 
-    if visibleCount > 0 then
+    if #placed > 0 then
         row2Container:Show()
     else
         row2Container:Hide()
@@ -468,7 +437,15 @@ function UI:RefreshSubNav()
     for _, name in ipairs(GetFavoritesList(moduleName)) do
         local info = FindSectionTab(moduleName, name)
         if info and not info.disabled then
-            local pin = CreateFavoritePinButton(row2Container, GetTabDisplayName(info), name)
+            local pin = OneWoW_GUI:CreateFitTextButton(row2Container, {
+                text = GetTabDisplayName(info),
+                height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
+                toggleable = true,
+                onClick = function()
+                    UI:SelectSubTab(currentModuleTab, name)
+                end,
+            })
+            pin.subTabName = name
             allPins[#allPins + 1] = pin
             allPinFrames[#allPinFrames + 1] = pin
         end
@@ -478,7 +455,6 @@ function UI:RefreshSubNav()
     if #allPins > 0 then
         for _, pin in ipairs(allPins) do
             OneWoW_GUI:ApplyFontToFrame(pin)
-            if pin.Remeasure then pin:Remeasure() end
         end
     end
     LayoutFavoritePins(allPins)
@@ -1163,9 +1139,6 @@ function UI:InitMainWindow()
         onClose = function() UI:Hide() end,
     })
     mainTitleBar = titleBar
-    titleBar:ClearAllPoints()
-    titleBar:SetPoint("TOPLEFT", MainWindow, "TOPLEFT", 10, -10)
-    titleBar:SetPoint("TOPRIGHT", MainWindow, "TOPRIGHT", -10, -10)
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function() MainWindow:StartMoving() end)

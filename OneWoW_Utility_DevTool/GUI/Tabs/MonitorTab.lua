@@ -9,27 +9,29 @@ local L = ns.L
 local function BindHeaderTooltip(btn, titleKey, bodyKey)
     btn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L[titleKey], 1, 1, 1)
-        GameTooltip:AddLine(L[bodyKey], 1, 1, 1, true)
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(L[titleKey], r, g, b)
+        GameTooltip:AddLine(L[bodyKey], r, g, b, true)
         GameTooltip:Show()
     end)
     btn:SetScript("OnLeave", GameTooltip_Hide)
 end
 
-local function CreateTotalsBarSegment(parent, tooltipTitleKey, tooltipBodyKey, textColorR, textColorG, textColorB)
-    local seg = CreateFrame("Frame", nil, parent)
+local function CreateTotalsBarSegment(parent, tooltipTitleKey, tooltipBodyKey)
+    local seg = OneWoW_GUI:CreateLayoutFrame(parent)
     seg:SetHeight(22)
     seg:EnableMouse(true)
-    local fs = seg:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fs = OneWoW_GUI:CreateFS(seg, 12)
     fs:SetPoint("LEFT", seg, "LEFT", 0, 0)
     fs:SetJustifyH("LEFT")
-    fs:SetTextColor(textColorR, textColorG, textColorB, 1)
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
     seg.fs = fs
     if tooltipTitleKey and tooltipBodyKey then
         seg:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
-            GameTooltip:SetText(L[tooltipTitleKey], 1, 1, 1)
-            GameTooltip:AddLine(L[tooltipBodyKey], 1, 1, 1, true)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(L[tooltipTitleKey], r, g, b)
+            GameTooltip:AddLine(L[tooltipBodyKey], r, g, b, true)
             GameTooltip:Show()
         end)
         seg:SetScript("OnLeave", GameTooltip_Hide)
@@ -57,7 +59,13 @@ local function LayoutTotalsSegments(parent, segments, gap, topInset)
 end
 
 function ns.UI:CreateMonitorTab(parent)
-    local tab = CreateFrame("Frame", nil, parent)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+    local btnH = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
+    local DoUpdate
+
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
 
@@ -110,33 +118,149 @@ function ns.UI:CreateMonitorTab(parent)
     local W_AP_N = DUm.MONITOR_COL_AP_NARROW or 40
     local W_AP_M = DUm.MONITOR_COL_AP_MED or 48
     local W_AP_S = 52
-    local LIST_RIGHT_GUTTER = DUm.MONITOR_LIST_RIGHT_GUTTER or 14
 
-    local playBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["MON_BTN_PLAY"], height = 22, minWidth = 64 })
-    playBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    local playBtn
+    local stopBtn
+    local function SyncTransport()
+        local on = Monitor and Monitor:IsMonitoring()
+        if playBtn then
+            playBtn:SetActive(on and true or false)
+        end
+        if stopBtn then
+            if on then
+                stopBtn:Enable()
+            else
+                stopBtn:SetActive(false)
+                stopBtn:Disable()
+            end
+        end
+    end
 
-    local updateBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = UPDATE, height = 22, minWidth = 64 })
-    updateBtn:SetPoint("LEFT", playBtn, "RIGHT", 5, 0)
+    playBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["MON_BTN_PLAY"],
+        height = btnH,
+        toggleable = true,
+        onClick = function()
+            if not Monitor then return end
+            if not Monitor:IsMonitoring() then
+                Monitor:StartMonitoring()
+                DoUpdate()
+            end
+            SyncTransport()
+        end,
+    })
+    playBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
 
-    local resetBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = RESET, height = 22, minWidth = 64 })
-    resetBtn:SetPoint("LEFT", updateBtn, "RIGHT", 5, 0)
+    stopBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["STOP"],
+        height = btnH,
+        onClick = function()
+            if not Monitor then return end
+            if Monitor:IsMonitoring() then
+                Monitor:StopMonitoring()
+            end
+            SyncTransport()
+        end,
+    })
+    stopBtn:SetPoint("LEFT", playBtn, "RIGHT", xs, 0)
+    stopBtn:SetActive(false)
+    stopBtn:Disable()
 
-    local cpuCheck = OneWoW_GUI:CreateCheckbox(tab, { label = L["MON_LABEL_CPU_PROFILING"] })
-    cpuCheck:SetPoint("LEFT", resetBtn, "RIGHT", 10, 0)
+    local updateBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = UPDATE,
+        height = btnH,
+        onClick = function()
+            DoUpdate()
+        end,
+    })
+    updateBtn:SetPoint("LEFT", stopBtn, "RIGHT", xs, 0)
+
+    local resetBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = RESET,
+        height = btnH,
+        onClick = function()
+            if Monitor then
+                Monitor:Reset()
+                DoUpdate()
+                ns:Print(L["MON_MSG_RESET"])
+            end
+        end,
+    })
+    resetBtn:SetPoint("LEFT", updateBtn, "RIGHT", xs, 0)
+
+    local cpuCheck
+    local function RevertCpuCheck()
+        if cpuCheck and Monitor then
+            cpuCheck:SetChecked(Monitor:IsCPUProfilingEnabled())
+        end
+    end
+    cpuCheck = OneWoW_GUI:CreateCheckbox(tab, {
+        label = L["MON_LABEL_CPU_PROFILING"],
+        onClick = function()
+            if not Monitor then return end
+            if not tab._cpuConfirm then
+                tab._cpuConfirm = OneWoW_GUI:CreateConfirmDialog({
+                    name = "OneWoW_DevTool_CPUReload",
+                    title = L["ADDON_TITLE"],
+                    message = L["MON_CPU_RELOAD_CONFIRM"],
+                    onClose = RevertCpuCheck,
+                    buttons = {
+                        {
+                            text = YES,
+                            onClick = function(dialog)
+                                Monitor:ToggleCPUProfiling()
+                                dialog:Hide()
+                            end,
+                        },
+                        {
+                            text = NO,
+                            onClick = function(dialog)
+                                RevertCpuCheck()
+                                dialog:Hide()
+                            end,
+                        },
+                    },
+                })
+            end
+            tab._cpuConfirm.frame:Show()
+        end,
+    })
+    cpuCheck:SetPoint("LEFT", resetBtn, "RIGHT", pad, 0)
     cpuCheck:SetChecked(Monitor and Monitor:IsCPUProfilingEnabled() or false)
 
-    local showOnLoadCheck = OneWoW_GUI:CreateCheckbox(tab, { label = L["MON_LABEL_SHOW_ON_LOAD"] })
-    showOnLoadCheck:SetPoint("LEFT", cpuCheck.label, "RIGHT", 15, 0)
-    showOnLoadCheck:SetChecked(ns.db.global.monitor.showOnLoad)
+    local showOnLoadCheck = OneWoW_GUI:CreateCheckbox(tab, {
+        label = L["MON_LABEL_SHOW_ON_LOAD"],
+        checked = ns.db.global.monitor.showOnLoad,
+        onClick = function(myself)
+            ns.db.global.monitor.showOnLoad = myself:GetChecked() and true or false
+        end,
+    })
+    showOnLoadCheck:SetPoint("LEFT", cpuCheck.label, "RIGHT", pad, 0)
 
-    local filterLabel = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    filterLabel:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -14)
+    local enabledOnly = ns.db.global.monitor.showEnabledOnly
+    if enabledOnly == nil then
+        enabledOnly = true
+    end
+    local showEnabledCheck = OneWoW_GUI:CreateCheckbox(tab, {
+        label = L["MON_LABEL_SHOW_ENABLED"],
+        checked = enabledOnly,
+        onClick = function(myself)
+            ns.db.global.monitor.showEnabledOnly = myself:GetChecked() and true or false
+            if Monitor then
+                Monitor:RefreshDisplayedList()
+            end
+        end,
+    })
+    showEnabledCheck:SetPoint("LEFT", showOnLoadCheck.label, "RIGHT", pad, 0)
+
+    local filterLabel = OneWoW_GUI:CreateFS(tab, 12)
+    filterLabel:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -pad)
     filterLabel:SetText(L["FILTER"])
-    filterLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(filterLabel, "text", "TEXT_PRIMARY")
 
     local filterBox = OneWoW_GUI:CreateEditBox(tab, {
         width = 150,
-        height = 22,
+        height = btnH,
         placeholderText = L["FILTER"],
         onTextChanged = function(text)
             if Monitor then
@@ -145,7 +269,7 @@ function ns.UI:CreateMonitorTab(parent)
             end
         end,
     })
-    filterBox:SetPoint("LEFT", filterLabel, "RIGHT", 5, 0)
+    filterBox:SetPoint("LEFT", filterLabel, "RIGHT", xs, 0)
 
     local function PresetDisplayName(id)
         if id == MP.BALANCED then return L["MON_PRESET_BALANCED"] end
@@ -156,14 +280,50 @@ function ns.UI:CreateMonitorTab(parent)
         return L["MON_PRESET_BALANCED"]
     end
 
+    local UpdateViewButtonLabel
     local viewBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = "",
-        height = 22,
-        minWidth = 100,
+        height = btnH,
+        onClick = function()
+            if not Monitor then return end
+            MenuUtil.CreateContextMenu(viewBtn, function(_, rootDescription)
+                rootDescription:CreateTitle(L["MON_VIEW_MENU_TITLE"])
+                rootDescription:CreateButton(L["MON_PRESET_BALANCED"], function()
+                    Monitor:SetViewPreset(MP.BALANCED or "balanced")
+                    UpdateViewButtonLabel()
+                    tab:ApplyMonitorColumnLayout()
+                    Monitor:RefreshDisplayedList()
+                end)
+                rootDescription:CreateButton(L["MON_PRESET_MEMORY_DIG"], function()
+                    Monitor:SetViewPreset(MP.MEMORY_DIG or "memory_dig")
+                    UpdateViewButtonLabel()
+                    tab:ApplyMonitorColumnLayout()
+                    Monitor:RefreshDisplayedList()
+                end)
+                rootDescription:CreateButton(L["MON_PRESET_CPU_SPIKES"], function()
+                    Monitor:SetViewPreset(MP.CPU_SPIKES or "cpu_spikes")
+                    UpdateViewButtonLabel()
+                    tab:ApplyMonitorColumnLayout()
+                    Monitor:RefreshDisplayedList()
+                end)
+                rootDescription:CreateButton(L["MON_PRESET_MINIMAL"], function()
+                    Monitor:SetViewPreset(MP.MINIMAL or "minimal")
+                    UpdateViewButtonLabel()
+                    tab:ApplyMonitorColumnLayout()
+                    Monitor:RefreshDisplayedList()
+                end)
+                rootDescription:CreateButton(L["MON_PRESET_ENGINE_PROFILER"], function()
+                    Monitor:SetViewPreset(MP.ENGINE_PROFILER or "engine_profiler")
+                    UpdateViewButtonLabel()
+                    tab:ApplyMonitorColumnLayout()
+                    Monitor:RefreshDisplayedList()
+                end)
+            end)
+        end,
     })
-    viewBtn:SetPoint("LEFT", filterBox, "RIGHT", 8, 0)
+    viewBtn:SetPoint("LEFT", filterBox, "RIGHT", pad, 0)
 
-    local function UpdateViewButtonLabel()
+    UpdateViewButtonLabel = function()
         if not Monitor then return end
         local id = Monitor:GetViewPreset()
         local fmt = L["MON_VIEW_BUTTON"]
@@ -171,59 +331,49 @@ function ns.UI:CreateMonitorTab(parent)
     end
     UpdateViewButtonLabel()
 
-    viewBtn:SetScript("OnClick", function()
-        if not Monitor then return end
-        MenuUtil.CreateContextMenu(viewBtn, function(_, rootDescription)
-            rootDescription:CreateTitle(L["MON_VIEW_MENU_TITLE"])
-            rootDescription:CreateButton(L["MON_PRESET_BALANCED"], function()
-                Monitor:SetViewPreset(MP.BALANCED or "balanced")
-                UpdateViewButtonLabel()
-                tab:ApplyMonitorColumnLayout()
-                Monitor:RefreshDisplayedList()
-            end)
-            rootDescription:CreateButton(L["MON_PRESET_MEMORY_DIG"], function()
-                Monitor:SetViewPreset(MP.MEMORY_DIG or "memory_dig")
-                UpdateViewButtonLabel()
-                tab:ApplyMonitorColumnLayout()
-                Monitor:RefreshDisplayedList()
-            end)
-            rootDescription:CreateButton(L["MON_PRESET_CPU_SPIKES"], function()
-                Monitor:SetViewPreset(MP.CPU_SPIKES or "cpu_spikes")
-                UpdateViewButtonLabel()
-                tab:ApplyMonitorColumnLayout()
-                Monitor:RefreshDisplayedList()
-            end)
-            rootDescription:CreateButton(L["MON_PRESET_MINIMAL"], function()
-                Monitor:SetViewPreset(MP.MINIMAL or "minimal")
-                UpdateViewButtonLabel()
-                tab:ApplyMonitorColumnLayout()
-                Monitor:RefreshDisplayedList()
-            end)
-            rootDescription:CreateButton(L["MON_PRESET_ENGINE_PROFILER"], function()
-                Monitor:SetViewPreset(MP.ENGINE_PROFILER or "engine_profiler")
-                UpdateViewButtonLabel()
-                tab:ApplyMonitorColumnLayout()
-                Monitor:RefreshDisplayedList()
-            end)
-        end)
-    end)
+    local graphH = 52
+    local graphHost = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = graphH,
+    })
+    graphHost:ClearAllPoints()
+    graphHost:SetPoint("TOPLEFT", filterLabel, "BOTTOMLEFT", 0, -pad)
+    graphHost:SetPoint("RIGHT", tab, "RIGHT", -pad, 0)
+    graphHost:SetHeight(graphH)
+    local graphLabel = OneWoW_GUI:CreateFS(graphHost, 12)
+    graphLabel:SetPoint("TOPLEFT", graphHost, "TOPLEFT", pad, -xs)
+    graphLabel:SetText(L["MON_GRAPH_MEMORY"])
+    OneWoW_GUI:BindThemeColor(graphLabel, "text", "TEXT_MUTED")
+    local sessionSpark = Monitor:CreateSparkline(graphHost)
+    sessionSpark:SetPoint("TOPLEFT", graphLabel, "BOTTOMLEFT", 0, -2)
+    sessionSpark:SetPoint("BOTTOMRIGHT", graphHost, "BOTTOMRIGHT", -pad, xs)
+    tab.sessionSpark = sessionSpark
 
-    local headerFrame = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_SIMPLE, width = 100, height = 22 })
+    local headerFrame = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        width = 100,
+        height = btnH,
+    })
     headerFrame:ClearAllPoints()
-    headerFrame:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -41)
-    headerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
+    headerFrame:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", barW, -(pad + btnH + pad))
+    headerFrame:SetHeight(btnH)
 
     local function MakeHeader(headerParent, text, sortCol, titleKey, bodyKey, justifyH)
         justifyH = justifyH or "CENTER"
         local h = CreateFrame("Button", nil, headerParent)
-        h:SetHeight(22)
-        h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        h:SetHeight(btnH)
+        h.text = OneWoW_GUI:CreateFS(h, 12)
         h.text:SetPoint("TOPLEFT", h, "TOPLEFT", 2, 0)
         h.text:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", -2, 0)
         h.text:SetJustifyH(justifyH)
         h.text:SetJustifyV("MIDDLE")
+        h.text:SetWordWrap(false)
         h.text:SetText(text)
-        h.text:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(h.text, "text", "ACCENT_PRIMARY")
         h.sortCol = sortCol
         h:SetScript("OnClick", function()
             if Monitor then Monitor:ToggleSort(sortCol); Monitor:RefreshDisplayedList() end
@@ -345,18 +495,16 @@ function ns.UI:CreateMonitorTab(parent)
             showCpuPct = hasCPU
         end
 
-        local chain = headerFrame
-        local ox = -LIST_RIGHT_GUTTER
+        local used = 0
+        local colGap = 5
 
         local function attach(h, w)
-            h:SetWidth(w)
             h:ClearAllPoints()
-            if chain == headerFrame then
-                h:SetPoint("RIGHT", headerFrame, "RIGHT", ox, 0)
-            else
-                h:SetPoint("RIGHT", chain, "LEFT", -5, 0)
-            end
-            chain = h
+            h:SetWidth(w)
+            h:SetPoint("RIGHT", headerFrame, "RIGHT", -used, 0)
+            h:SetPoint("TOP", headerFrame, "TOP", 0, 0)
+            h:SetPoint("BOTTOM", headerFrame, "BOTTOM", 0, 0)
+            used = used + w + colGap
             h:Show()
         end
 
@@ -381,9 +529,8 @@ function ns.UI:CreateMonitorTab(parent)
         if showMem then attach(memHeader, W_MEM) end
 
         nameHeader:ClearAllPoints()
-        nameHeader:SetPoint("LEFT", headerFrame, "LEFT", 5, 0)
-        nameHeader:SetPoint("RIGHT", chain, "LEFT", -5, 0)
-        nameHeader:SetHeight(22)
+        nameHeader:SetPoint("LEFT", headerFrame, "LEFT", 24, 0)
+        nameHeader:SetWidth(math.max(40, (headerFrame:GetWidth() or 0) - 24 - used))
         nameHeader:Show()
 
         for i = 1, MAX_ROWS do
@@ -408,16 +555,12 @@ function ns.UI:CreateMonitorTab(parent)
             row.apOver500Text:Hide()
             row.apOver1000Text:Hide()
             row.apSpikeText:Hide()
-            local rchain = row
+            local usedRight = 0
             local function rattach(fs, w)
-                fs:SetWidth(w)
                 fs:ClearAllPoints()
-                if rchain == row then
-                    fs:SetPoint("RIGHT", row, "RIGHT", -LIST_RIGHT_GUTTER, 0)
-                else
-                    fs:SetPoint("RIGHT", rchain, "LEFT", -5, 0)
-                end
-                rchain = fs
+                fs:SetWidth(w)
+                fs:SetPoint("RIGHT", row, "RIGHT", -usedRight, 0)
+                usedRight = usedRight + w + colGap
                 fs:Show()
             end
             if showApSpike then rattach(row.apSpikeText, W_AP_S) end
@@ -439,29 +582,43 @@ function ns.UI:CreateMonitorTab(parent)
             if showMemP then rattach(row.memPeakText, W_PEAK) end
             if showMemD then rattach(row.memDeltaText, W_MEMD) end
             if showMem then rattach(row.memText, W_MEM) end
+            local rowW = row:GetWidth() or 0
+            if rowW < 40 and tab.listContent then
+                rowW = tab.listContent:GetWidth() or 0
+            end
             row.nameText:ClearAllPoints()
-            row.nameText:SetPoint("LEFT", row, "LEFT", 5, 0)
-            row.nameText:SetPoint("RIGHT", rchain, "LEFT", -5, 0)
+            row.nameText:SetPoint("LEFT", row, "LEFT", 24, 0)
+            row.nameText:SetWidth(math.max(40, rowW - 24 - usedRight))
+            row.nameText:SetWordWrap(false)
         end
     end
 
-    local listPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
+    local listPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
     listPanel:ClearAllPoints()
-    listPanel:SetPoint("TOPLEFT", headerFrame, "BOTTOMLEFT", 0, 0)
-    listPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 35)
-    self:StyleContentPanel(listPanel)
+    listPanel:SetPoint("TOPLEFT", graphHost, "BOTTOMLEFT", 0, -pad)
+    listPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad + btnH + pad)
 
     local listScroll, listContent = OneWoW_GUI:CreateScrollFrame(listPanel, {})
+    tab.listContent = listContent
     listScroll:ClearAllPoints()
-    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 0, 0)
-    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -LIST_RIGHT_GUTTER, 0)
-
-    local TAB_PANEL_RIGHT_INSET = 5
+    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", barW, 0)
+    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", 0, 0)
 
     local function SyncMonitorHeaderToList()
+        local h = tab.rowHeight or btnH
         headerFrame:ClearAllPoints()
-        headerFrame:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -41)
-        headerFrame:SetPoint("RIGHT", tab, "RIGHT", -TAB_PANEL_RIGHT_INSET - LIST_RIGHT_GUTTER, 0)
+        headerFrame:SetPoint("TOPLEFT", graphHost, "BOTTOMLEFT", barW, -pad)
+        headerFrame:SetPoint("RIGHT", graphHost, "RIGHT", -barW, 0)
+        headerFrame:SetHeight(h)
+        listPanel:ClearAllPoints()
+        listPanel:SetPoint("TOPLEFT", headerFrame, "BOTTOMLEFT", -barW, 0)
+        listPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad + btnH + pad)
     end
 
     listScroll:HookScript("OnSizeChanged", function(_, w)
@@ -476,11 +633,40 @@ function ns.UI:CreateMonitorTab(parent)
         local row = CreateFrame("Button", nil, listContent)
         row:SetHeight(ROW_HEIGHT)
         row:SetPoint("TOPLEFT", listContent, "TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
-        row:SetPoint("RIGHT", listContent, "RIGHT", 0, 0)
+        row:SetPoint("RIGHT", listContent, "RIGHT", -barW, 0)
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(16, 16)
+        row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row:SetScript("OnEnter", function(myself)
+            local info = myself.addonInfo
+            if not info then return end
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+            GameTooltip:SetText(info.title or info.name or "", r, g, b)
+            if info.version and info.version ~= "" then
+                GameTooltip:AddLine(info.version, mr, mg, mb)
+            end
+            if info.notes and info.notes ~= "" then
+                GameTooltip:AddLine(info.notes, r, g, b, true)
+            end
+            if info.loaded then
+                GameTooltip:AddLine(L["MON_TIP_RUNNING"], r, g, b)
+                if Monitor then
+                    GameTooltip:AddLine((L["MON_HEADER_MEMORY"]) .. " " .. Monitor:FormatMemory(info.memory) .. " " .. (L["MON_UNIT_K"]), mr, mg, mb)
+                    GameTooltip:AddLine((L["MON_HEADER_CPU_SESSION"]) .. " " .. Monitor:FormatCPU(info.cpuPerSec), mr, mg, mb)
+                end
+                GameTooltip:AddLine(L["MON_TIP_RIGHT_CLICK"], mr, mg, mb)
+            else
+                GameTooltip:AddLine(OFF, mr, mg, mb)
+            end
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", GameTooltip_Hide)
 
         row:SetScript("OnClick", function(myself, button)
-            if button == "RightButton" and myself.addonInfo and Monitor then
+            if button == "RightButton" and myself.addonInfo and myself.addonInfo.loaded and Monitor then
                 local info = myself.addonInfo
                 MenuUtil.CreateContextMenu(myself, function(_, rootDescription)
                     local pinTitle = (L["MON_CTX_PIN_TITLE"]):gsub("{title}", tostring(info.title or ""))
@@ -488,8 +674,8 @@ function ns.UI:CreateMonitorTab(parent)
                     rootDescription:CreateButton(L["MON_CTX_MONITOR_THIS"], function()
                         Monitor:CreatePinnedPopup(info.name, info.title)
                         if Monitor:IsMonitoring() then
-                            Monitor:ToggleMonitoring()
-                            playBtn.text:SetText(L["MON_BTN_PLAY"])
+                            Monitor:StopMonitoring()
+                            SyncTransport()
                         end
                     end)
                 end)
@@ -506,78 +692,40 @@ function ns.UI:CreateMonitorTab(parent)
 
         row.highlight = row:CreateTexture(nil, "HIGHLIGHT")
         row.highlight:SetAllPoints()
-        row.highlight:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        row.highlight:SetAlpha(0.15)
+        OneWoW_GUI:BindThemePainter(row.highlight, function()
+            local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+            row.highlight:SetColorTexture(r, g, b, 0.15)
+        end)
 
-        row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.nameText:SetJustifyH("LEFT")
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        local function colText(justify, colorKey)
+            local fs = OneWoW_GUI:CreateFS(row, 12)
+            fs:SetJustifyH(justify)
+            fs:SetJustifyV("MIDDLE")
+            fs:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(fs, "text", colorKey)
+            return fs
+        end
 
-        row.memText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.memText:SetJustifyH("RIGHT")
-        row.memText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.memDeltaText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.memDeltaText:SetJustifyH("RIGHT")
-        row.memDeltaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.memPeakText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.memPeakText:SetJustifyH("RIGHT")
-        row.memPeakText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.memPctText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.memPctText:SetJustifyH("RIGHT")
-        row.memPctText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-        row.cpuSessionText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.cpuSessionText:SetJustifyH("RIGHT")
-        row.cpuSessionText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.cpuRecentText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.cpuRecentText:SetJustifyH("RIGHT")
-        row.cpuRecentText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.cpuMsText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.cpuMsText:SetJustifyH("RIGHT")
-        row.cpuMsText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        row.cpuPctText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.cpuPctText:SetJustifyH("RIGHT")
-        row.cpuPctText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-        row.apSessionText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apSessionText:SetJustifyH("RIGHT")
-        row.apSessionText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apRecentText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apRecentText:SetJustifyH("RIGHT")
-        row.apRecentText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apPeakText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apPeakText:SetJustifyH("RIGHT")
-        row.apPeakText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver1Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver1Text:SetJustifyH("RIGHT")
-        row.apOver1Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver5Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver5Text:SetJustifyH("RIGHT")
-        row.apOver5Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver10Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver10Text:SetJustifyH("RIGHT")
-        row.apOver10Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver50Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver50Text:SetJustifyH("RIGHT")
-        row.apOver50Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver100Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver100Text:SetJustifyH("RIGHT")
-        row.apOver100Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver500Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver500Text:SetJustifyH("RIGHT")
-        row.apOver500Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apOver1000Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apOver1000Text:SetJustifyH("RIGHT")
-        row.apOver1000Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.apSpikeText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.apSpikeText:SetJustifyH("RIGHT")
-        row.apSpikeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        row.nameText = colText("LEFT", "TEXT_PRIMARY")
+        row.memText = colText("RIGHT", "TEXT_SECONDARY")
+        row.memDeltaText = colText("RIGHT", "TEXT_SECONDARY")
+        row.memPeakText = colText("RIGHT", "TEXT_SECONDARY")
+        row.memPctText = colText("RIGHT", "TEXT_MUTED")
+        row.cpuSessionText = colText("RIGHT", "TEXT_SECONDARY")
+        row.cpuRecentText = colText("RIGHT", "TEXT_SECONDARY")
+        row.cpuMsText = colText("RIGHT", "TEXT_SECONDARY")
+        row.cpuPctText = colText("RIGHT", "TEXT_MUTED")
+        row.apSessionText = colText("RIGHT", "TEXT_SECONDARY")
+        row.apRecentText = colText("RIGHT", "TEXT_SECONDARY")
+        row.apPeakText = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver1Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver5Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver10Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver50Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver100Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver500Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apOver1000Text = colText("RIGHT", "TEXT_SECONDARY")
+        row.apSpikeText = colText("RIGHT", "TEXT_MUTED")
 
         row.memText:Hide()
         row.memDeltaText:Hide()
@@ -605,25 +753,29 @@ function ns.UI:CreateMonitorTab(parent)
 
     tab:ApplyMonitorColumnLayout()
 
-    local totalsBar = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_SIMPLE, width = 100, height = 25 })
+    local totalsBar = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        width = 100,
+        height = btnH,
+    })
     totalsBar:ClearAllPoints()
-    totalsBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 5, 5)
-    totalsBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 5)
-    totalsBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
+    totalsBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
+    totalsBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad)
+    totalsBar:SetHeight(btnH)
 
-    local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
-    tab.totalsSegAddons = CreateTotalsBarSegment(totalsBar, nil, nil, tr, tg, tb)
-    tab.totalsSegMem = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_MEM_TITLE", "MON_TT_TOTALS_MEM_BODY", tr, tg, tb)
-    tab.totalsSegFps = CreateTotalsBarSegment(totalsBar, nil, nil, tr, tg, tb)
-    tab.totalsSegLua = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_LUA_TITLE", "MON_TT_TOTALS_LUA_BODY", tr, tg, tb)
-    tab.totalsSegCpu = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_CPU_TITLE", "MON_TT_TOTALS_CPU_BODY", tr, tg, tb)
-    tab.totalsSegDmem = CreateTotalsBarSegment(totalsBar, nil, nil, tr, tg, tb)
-    tab._totalsSegGap = 12
+    tab.totalsSegAddons = CreateTotalsBarSegment(totalsBar, nil, nil)
+    tab.totalsSegMem = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_MEM_TITLE", "MON_TT_TOTALS_MEM_BODY")
+    tab.totalsSegFps = CreateTotalsBarSegment(totalsBar, nil, nil)
+    tab.totalsSegLua = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_LUA_TITLE", "MON_TT_TOTALS_LUA_BODY")
+    tab.totalsSegCpu = CreateTotalsBarSegment(totalsBar, "MON_TT_TOTALS_CPU_TITLE", "MON_TT_TOTALS_CPU_BODY")
+    tab.totalsSegDmem = CreateTotalsBarSegment(totalsBar, nil, nil)
+    tab._totalsSegGap = pad
 
-    tab.noDataText = listPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    tab.noDataText = OneWoW_GUI:CreateFS(listPanel, 12)
     tab.noDataText:SetPoint("CENTER", listPanel, "CENTER", 0, 0)
     tab.noDataText:SetText(L["MON_MSG_NO_DATA"])
-    tab.noDataText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(tab.noDataText, "text", "TEXT_MUTED")
 
     function tab:RefreshList()
         if not Monitor then return end
@@ -634,10 +786,13 @@ function ns.UI:CreateMonitorTab(parent)
         local hasCPU = Monitor:IsCPUProfilingEnabled()
         local profOk = Monitor:ProfilerEnabled()
 
-        if t.count == 0 then
+        if #list == 0 then
             tab.noDataText:Show()
         else
             tab.noDataText:Hide()
+        end
+        if tab.sessionSpark then
+            tab.sessionSpark:SetSamples(Monitor:GetSessionMemory())
         end
 
         for i = 1, MAX_ROWS do
@@ -646,14 +801,34 @@ function ns.UI:CreateMonitorTab(parent)
             if info then
                 row.addonInfo = info
                 row.nameText:SetText(info.title)
-                row.memText:SetText(Monitor:FormatMemory(info.memory))
-                row.memDeltaText:SetText(Monitor:FormatMemoryDelta(info.memoryDelta))
-                row.memPeakText:SetText(Monitor:FormatMemory(info.memoryPeak))
-                row.memPctText:SetText(Monitor:FormatPercent(info.memPercent))
-                row.cpuSessionText:SetText(Monitor:FormatCPU(info.cpuPerSec))
-                row.cpuRecentText:SetText(Monitor:FormatCPU(info.cpuPerSecRecent))
-                row.cpuMsText:SetText(Monitor:FormatCPUMs(info.cpu))
-                row.cpuPctText:SetText(Monitor:FormatPercent(info.cpuPercent))
+                OneWoW_GUI:BindThemeColor(row.nameText, "text", info.loaded and "TEXT_PRIMARY" or "TEXT_MUTED")
+                if row.icon then
+                    if info.iconAtlas then
+                        row.icon:SetAtlas(info.iconAtlas)
+                    else
+                        row.icon:SetTexture(info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+                    end
+                    row.icon:SetDesaturated(not info.loaded)
+                end
+                if not info.loaded then
+                    row.memText:SetText(OFF)
+                    row.memDeltaText:SetText("-")
+                    row.memPeakText:SetText("-")
+                    row.memPctText:SetText("-")
+                    row.cpuSessionText:SetText("-")
+                    row.cpuRecentText:SetText("-")
+                    row.cpuMsText:SetText("-")
+                    row.cpuPctText:SetText("-")
+                else
+                    row.memText:SetText(Monitor:FormatMemory(info.memory))
+                    row.memDeltaText:SetText(Monitor:FormatMemoryDelta(info.memoryDelta))
+                    row.memPeakText:SetText(Monitor:FormatMemory(info.memoryPeak))
+                    row.memPctText:SetText(Monitor:FormatPercent(info.memPercent))
+                    row.cpuSessionText:SetText(Monitor:FormatCPU(info.cpuPerSec))
+                    row.cpuRecentText:SetText(Monitor:FormatCPU(info.cpuPerSecRecent))
+                    row.cpuMsText:SetText(Monitor:FormatCPUMs(info.cpu))
+                    row.cpuPctText:SetText(Monitor:FormatPercent(info.cpuPercent))
+                end
                 if profOk then
                     row.apSessionText:SetText(Monitor:FormatAPMs(info.apSessionAvgMs))
                     row.apRecentText:SetText(Monitor:FormatAPMs(info.apRecentAvgMs))
@@ -686,7 +861,8 @@ function ns.UI:CreateMonitorTab(parent)
             end
         end
 
-        local contentHeight = math.max(#list * ROW_HEIGHT + 5, listScroll:GetHeight())
+        local rowH = tab.rowHeight or ROW_HEIGHT
+        local contentHeight = math.max(#list * rowH + xs, listScroll:GetHeight())
         listContent:SetHeight(contentHeight)
 
         local cpuTotalPerSec = 0
@@ -722,60 +898,40 @@ function ns.UI:CreateMonitorTab(parent)
         LayoutTotalsSegments(totalsBar, vis, tab._totalsSegGap or 12)
     end
 
-    local function DoUpdate()
+    DoUpdate = function()
         if Monitor then
             Monitor:GatherUsage()
             Monitor:RefreshDisplayedList()
         end
     end
 
-    playBtn:SetScript("OnClick", function()
-        if not Monitor then return end
-        Monitor:ToggleMonitoring()
-        if Monitor:IsMonitoring() then
-            playBtn.text:SetText(L["PAUSE"])
-            DoUpdate()
-        else
-            playBtn.text:SetText(L["MON_BTN_PLAY"])
+    local function measureMonitorRow()
+        local probe = tab.rows[1].nameText
+        local prev = probe:GetText()
+        probe:SetText("Ag")
+        local h = probe:GetStringHeight()
+        probe:SetText(prev or "")
+        if not h or h < 1 then h = ROW_HEIGHT end
+        return math.ceil(h + xs)
+    end
+
+    function tab:Reflow()
+        local rowH = measureMonitorRow()
+        self.rowHeight = rowH
+        SyncMonitorHeaderToList()
+        for i, row in ipairs(self.rows) do
+            row:SetHeight(rowH)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", listContent, "TOPLEFT", 0, -(i - 1) * rowH)
+            row:SetPoint("RIGHT", listContent, "RIGHT", -barW, 0)
         end
-    end)
-
-    updateBtn:SetScript("OnClick", function()
-        DoUpdate()
-    end)
-
-    resetBtn:SetScript("OnClick", function()
         if Monitor then
-            Monitor:Reset()
-            DoUpdate()
-            ns:Print(L["MON_MSG_RESET"])
+            self:RefreshList()
         end
-    end)
-
-    cpuCheck:SetScript("OnClick", function()
-        if Monitor then
-            StaticPopupDialogs["ONEWOW_DEVTOOL_CPU_RELOAD"] = {
-                text = L["MON_CPU_RELOAD_CONFIRM"],
-                button1 = YES,
-                button2 = NO,
-                OnAccept = function()
-                    Monitor:ToggleCPUProfiling()
-                end,
-                OnCancel = function()
-                    cpuCheck:SetChecked(Monitor:IsCPUProfilingEnabled())
-                end,
-                timeout = 0,
-                whileDead = true,
-                hideOnEscape = true,
-                preferredIndex = 3,
-            }
-            StaticPopup_Show("ONEWOW_DEVTOOL_CPU_RELOAD")
-        end
-    end)
-
-    showOnLoadCheck:SetScript("OnClick", function(myself)
-        ns.db.global.monitor.showOnLoad = myself:GetChecked() and true or false
-    end)
+    end
+    tab.rowHeight = measureMonitorRow()
+    tab:Reflow()
+    SyncTransport()
 
     tab:SetScript("OnUpdate", function(_, elapsed)
         if Monitor then

@@ -21,6 +21,59 @@ local prevAddonMemory = {}
 local prevAddonCpu = {}
 local memoryPeakByIndex = {}
 local lastGatherTime = 0
+local sessionMemory = {}
+local SESSION_SAMPLES = 60
+
+function MonitorTab:GetSessionMemory()
+    return sessionMemory
+end
+
+function MonitorTab:CreateSparkline(parent)
+    local line = OneWoW_GUI:CreateLayoutFrame(parent)
+    line.bars = {}
+    for i = 1, SESSION_SAMPLES do
+        local bar = line:CreateTexture(nil, "ARTWORK")
+        OneWoW_GUI:BindThemeColor(bar, "texture", "ACCENT_PRIMARY")
+        bar:Hide()
+        line.bars[i] = bar
+    end
+    function line:SetSamples(samples)
+        local width = self:GetWidth() or 0
+        local height = self:GetHeight() or 0
+        if width < 2 or height < 2 then
+            return
+        end
+        local count = samples and #samples or 0
+        if count < 1 then
+            for i = 1, SESSION_SAMPLES do
+                self.bars[i]:Hide()
+            end
+            return
+        end
+        local maxV = 0
+        for i = 1, count do
+            local v = math.abs(samples[i] or 0)
+            if v > maxV then maxV = v end
+        end
+        if maxV < 0.001 then maxV = 1 end
+        local slotW = width / count
+        for i = 1, SESSION_SAMPLES do
+            local bar = self.bars[i]
+            if i > count then
+                bar:Hide()
+            else
+                local v = math.abs(samples[i] or 0)
+                local bh = (v / maxV) * height
+                if bh < 1 then bh = 1 end
+                bar:ClearAllPoints()
+                bar:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", (i - 1) * slotW, 0)
+                bar:SetSize(math.max(1, slotW - 1), bh)
+                bar:Show()
+            end
+        end
+    end
+    return line
+end
 
 local function ProfilerNamespaceAvailable()
     return true
@@ -127,40 +180,41 @@ function MonitorTab:GatherUsage()
     local profEnabled = self:ProfilerEnabled()
 
     for i = 1, numAddons do
-        local loaded = C_AddOns.IsAddOnLoaded(i)
-        if loaded then
-            local name, title = C_AddOns.GetAddOnInfo(i)
+        local name, title = C_AddOns.GetAddOnInfo(i)
+        if name then
+            local loaded = C_AddOns.IsAddOnLoaded(i) and true or false
             local displayTitle = StripColorCodes(title or name)
+            local notes = C_AddOns.GetAddOnMetadata(name, "Notes") or ""
+            local version = C_AddOns.GetAddOnMetadata(name, "Version") or ""
+            local icon = C_AddOns.GetAddOnMetadata(name, "IconTexture")
+            local iconAtlas = C_AddOns.GetAddOnMetadata(name, "IconAtlas")
 
-            local mem = 0
-            local ok, result = pcall(GetAddOnMemoryUsage, i)
-            if ok then mem = result or 0 end
+            local mem, memDelta, peak = 0, 0, 0
+            local cpu, cpuPerSec, cpuPerSecRecent = 0, 0, 0
+            if loaded then
+                local ok, result = pcall(GetAddOnMemoryUsage, i)
+                if ok then mem = result or 0 end
 
-            local prevMem = prevAddonMemory[i]
-            local memDelta = (prevMem ~= nil) and (mem - prevMem) or 0
-            totals.sumMemDelta = totals.sumMemDelta + memDelta
+                local prevMem = prevAddonMemory[i]
+                memDelta = (prevMem ~= nil) and (mem - prevMem) or 0
+                totals.sumMemDelta = totals.sumMemDelta + memDelta
 
-            local peak = memoryPeakByIndex[i]
-            if not peak or mem > peak then
-                peak = mem
-                memoryPeakByIndex[i] = mem
-            end
-
-            local cpu = 0
-            if profilingCPU then
-                local cpuOk, cpuResult = pcall(GetAddOnCPUUsage, i)
-                if cpuOk then cpu = cpuResult or 0 end
-            end
-
-            local prevCpu = prevAddonCpu[i]
-            local cpuPerSec = 0
-            local cpuPerSecRecent = 0
-            if profilingCPU then
-                if totals.duration > 0 then
-                    cpuPerSec = cpu / totals.duration
+                peak = memoryPeakByIndex[i]
+                if not peak or mem > peak then
+                    peak = mem
+                    memoryPeakByIndex[i] = mem
                 end
-                if wallDelta > 0 and prevCpu ~= nil then
-                    cpuPerSecRecent = (cpu - prevCpu) / wallDelta
+
+                if profilingCPU then
+                    local cpuOk, cpuResult = pcall(GetAddOnCPUUsage, i)
+                    if cpuOk then cpu = cpuResult or 0 end
+                    local prevCpu = prevAddonCpu[i]
+                    if totals.duration > 0 then
+                        cpuPerSec = cpu / totals.duration
+                    end
+                    if wallDelta > 0 and prevCpu ~= nil then
+                        cpuPerSecRecent = (cpu - prevCpu) / wallDelta
+                    end
                 end
             end
 
@@ -168,6 +222,11 @@ function MonitorTab:GatherUsage()
                 index = i,
                 name = name,
                 title = displayTitle,
+                loaded = loaded,
+                notes = StripColorCodes(notes),
+                version = version,
+                icon = (icon ~= "" and icon) or nil,
+                iconAtlas = (iconAtlas ~= "" and iconAtlas) or nil,
                 memory = mem,
                 memoryDelta = memDelta,
                 memoryPeak = peak,
@@ -203,15 +262,24 @@ function MonitorTab:GatherUsage()
             end
             tinsert(addonInfo, row)
 
-            totals.memory = totals.memory + mem
-            totals.cpu = totals.cpu + cpu
-            totals.count = totals.count + 1
-
-            prevAddonMemory[i] = mem
-            if profilingCPU then
-                prevAddonCpu[i] = cpu
+            if loaded then
+                totals.memory = totals.memory + mem
+                totals.cpu = totals.cpu + cpu
+                totals.count = totals.count + 1
+                prevAddonMemory[i] = mem
+                if profilingCPU then
+                    prevAddonCpu[i] = cpu
+                end
             end
         end
+    end
+
+    local previous = sessionMemory._lastTotal
+    local delta = previous and (totals.memory - previous) or 0
+    sessionMemory._lastTotal = totals.memory
+    tinsert(sessionMemory, delta)
+    if #sessionMemory > SESSION_SAMPLES then
+        tremove(sessionMemory, 1)
     end
 
     for _, info in ipairs(addonInfo) do
@@ -229,7 +297,14 @@ function MonitorTab:GetSortedList()
     local lowerFilter = filterText:lower()
 
     for _, info in ipairs(addonInfo) do
+        local enabledOnly = ns.db.global.monitor.showEnabledOnly
+        if enabledOnly == nil then
+            enabledOnly = true
+        end
         local matchesFilter = lowerFilter == "" or info.title:lower():find(lowerFilter, 1, true) or info.name:lower():find(lowerFilter, 1, true)
+        if enabledOnly and not info.loaded then
+            matchesFilter = false
+        end
         if matchesFilter then
             tinsert(displayedList, info)
         end
@@ -531,145 +606,247 @@ local function ensurePinnedMasterTicker()
     end)
 end
 
-local function CreateRow(parent, labelText, yOffset, guiLib)
-    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 10, yOffset)
+local pinSerial = 0
+
+local function AddPinStat(parent, labelText, y, pad)
+    local label = OneWoW_GUI:CreateFS(parent, 12)
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, y)
     label:SetText(labelText)
-    label:SetTextColor(guiLib:GetThemeColor("TEXT_MUTED"))
-    label:SetWidth(118)
-    label:SetJustifyH("LEFT")
-
-    local value = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    value:SetPoint("LEFT", label, "RIGHT", 4, 0)
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+    local value = OneWoW_GUI:CreateFS(parent, 12)
+    value:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -pad, y)
+    value:SetJustifyH("RIGHT")
     value:SetText("--")
-    value:SetTextColor(guiLib:GetThemeColor("TEXT_PRIMARY"))
-    value:SetWidth(150)
-    value:SetJustifyH("LEFT")
+    OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
+    return value, y - 16
+end
 
-    return label, value, yOffset - 18
+local function AddGlance(parent, labelText)
+    local col = OneWoW_GUI:CreateLayoutFrame(parent)
+    local label = OneWoW_GUI:CreateFS(col, 11)
+    label:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
+    label:SetPoint("TOPRIGHT", col, "TOPRIGHT", 0, 0)
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(false)
+    label:SetText(labelText)
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+    local value = OneWoW_GUI:CreateFS(col, 16)
+    value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -OneWoW_GUI:GetSpacing("XS"))
+    value:SetPoint("TOPRIGHT", label, "BOTTOMRIGHT", 0, -OneWoW_GUI:GetSpacing("XS"))
+    value:SetJustifyH("LEFT")
+    value:SetWordWrap(false)
+    value:SetText("--")
+    OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
+    local labelH = label:GetStringHeight() or 12
+    local valueH = value:GetStringHeight() or 16
+    return value, col, labelH + OneWoW_GUI:GetSpacing("XS") + valueH
+end
+
+local function MakePinBubble(parent)
+    return OneWoW_GUI:CreateFrame(parent, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+        width = 100,
+        height = 40,
+    })
 end
 
 function MonitorTab:CreatePinnedPopupFrame(slot, addonTitle)
     local addonName = slot.addonName
-    local addonIndex = slot.addonIndex
     local dbEntry = slot.dbEntry
     local useCPU = GetCVar("scriptProfile") == "1"
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    pinSerial = pinSerial + 1
+    local safeName = (addonName or "pin"):gsub("[^%w]", "")
+    if safeName == "" then
+        safeName = "pin"
+    end
 
-    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    popup:SetSize(280, 280)
-    popup:SetFrameStrata("HIGH")
-    popup:SetToplevel(true)
-    popup:SetMovable(true)
-    popup:EnableMouse(true)
-    popup:RegisterForDrag("LeftButton")
-    popup:SetScript("OnDragStart", popup.StartMoving)
-    popup:SetScript("OnDragStop", function(myself)
-        myself:StopMovingOrSizing()
-        myself:SetClampedToScreen(true)
-        if dbEntry then
-            local point, _, relPoint, x, y = myself:GetPoint(1)
+    local result = OneWoW_GUI:CreateDialog({
+        name = "OneWoW_DevTool_Pin" .. safeName .. pinSerial,
+        title = addonTitle or addonName,
+        width = 320,
+        height = 460,
+        strata = "HIGH",
+        showBrand = true,
+        onClose = function()
+            if slot._closing then
+                return
+            end
+            slot._closing = true
+            MonitorTab:ClosePinnedPopupByAddon(addonName)
+        end,
+    })
+    local popup = result.frame
+    local host = result.contentFrame
+    slot.live = true
+    slot.memHistory = slot.memHistory or {}
+
+    local function savePos()
+        local point, _, relPoint, x, y = popup:GetPoint(1)
+        if point and dbEntry then
             dbEntry.position = { point = point, relPoint = relPoint, x = x, y = y }
         end
+    end
+    popup:HookScript("OnDragStop", function(myself)
+        myself:SetClampedToScreen(true)
+        savePos()
     end)
-    popup:SetClampedToScreen(true)
-
-    popup:SetBackdrop(BACKDROP_SIMPLE)
-    popup:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    popup:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local titleBar = CreateFrame("Frame", nil, popup, "BackdropTemplate")
-    titleBar:SetHeight(22)
-    titleBar:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -1)
-    titleBar:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -1)
-    titleBar:SetBackdrop(BACKDROP_SIMPLE)
-    titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    titleBar:SetBackdropBorderColor(0, 0, 0, 0)
-
-    local titleText = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    titleText:SetPoint("LEFT", titleBar, "LEFT", 6, 0)
-    titleText:SetText(addonTitle or addonName)
-    titleText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local closeBtn = CreateFrame("Button", nil, titleBar)
-    closeBtn:SetSize(16, 16)
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -4, 0)
-    closeBtn:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-    closeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-    closeBtn:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-    closeBtn:SetScript("OnClick", function()
-        MonitorTab:ClosePinnedPopupByAddon(addonName)
+    result.titleBar:HookScript("OnDragStop", function()
+        popup:SetClampedToScreen(true)
+        savePos()
     end)
 
-    local yPos = -30
-    local memValue
-    _, memValue, yPos = CreateRow(popup, L["MON_PIN_MEMORY"], yPos, OneWoW_GUI)
+    local btnH = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
+    local nowBubble = MakePinBubble(host)
+    nowBubble:SetPoint("TOPLEFT", host, "TOPLEFT", pad, -pad)
+    nowBubble:SetPoint("TOPRIGHT", host, "TOPRIGHT", -pad, -pad)
+
+    local memValue, memCol, glanceH = AddGlance(nowBubble, L["MON_PIN_MEMORY"])
+    local pctValue, pctCol = AddGlance(nowBubble, L["MON_PIN_PCT_MEM"])
+    local deltaValue, deltaCol = AddGlance(nowBubble, L["MON_PIN_DELTA_OPEN"])
+    local glanceCols = { memCol, pctCol, deltaCol }
+    local function LayoutGlance()
+        local width = nowBubble:GetWidth() or 0
+        if width < 40 then return end
+        local inner = width - pad * 2
+        local colW = math.max(40, (inner - xs * 2) / 3)
+        for i, col in ipairs(glanceCols) do
+            col:ClearAllPoints()
+            col:SetSize(colW, glanceH)
+            col:SetPoint("TOPLEFT", nowBubble, "TOPLEFT", pad + (i - 1) * (colW + xs), -pad)
+        end
+    end
+    nowBubble:HookScript("OnSizeChanged", LayoutGlance)
+    nowBubble:SetHeight(pad + glanceH + pad)
+    LayoutGlance()
+
+    local liveBubble = MakePinBubble(host)
+    liveBubble:SetPoint("TOPLEFT", nowBubble, "BOTTOMLEFT", 0, -pad)
+    liveBubble:SetPoint("TOPRIGHT", nowBubble, "BOTTOMRIGHT", 0, -pad)
+    local liveBtn = OneWoW_GUI:CreateFitTextButton(liveBubble, {
+        text = L["MON_PIN_LIVE"],
+        height = btnH,
+        toggleable = true,
+        onClick = function(myself)
+            slot.live = not myself.isActive
+            myself:SetActive(slot.live)
+        end,
+    })
+    liveBtn:SetPoint("TOPLEFT", liveBubble, "TOPLEFT", pad, -pad)
+    liveBtn:SetActive(true)
+    local spark = self:CreateSparkline(liveBubble)
+    spark:SetPoint("TOPLEFT", liveBtn, "BOTTOMLEFT", 0, -xs)
+    spark:SetPoint("RIGHT", liveBubble, "RIGHT", -pad, 0)
+    spark:SetHeight(44)
+    liveBubble:SetHeight(pad + btnH + xs + 44 + pad)
+
+    local cpuBubble = MakePinBubble(host)
+    cpuBubble:SetPoint("TOPLEFT", liveBubble, "BOTTOMLEFT", 0, -pad)
+    cpuBubble:SetPoint("TOPRIGHT", liveBubble, "BOTTOMRIGHT", 0, -pad)
+    local cpuNowValue, cpuNowCol, cpuGlanceH = AddGlance(cpuBubble, L["MON_PIN_CPU_NOW"])
+    local cpuAvgValue, cpuAvgCol = AddGlance(cpuBubble, L["MON_PIN_CPU_AVG"])
+    local cpuPeakGlance, cpuPeakCol = AddGlance(cpuBubble, L["MON_PIN_CPU_PEAK"])
+    local cpuCols = { cpuNowCol, cpuAvgCol, cpuPeakCol }
+    local function LayoutCpuGlance()
+        local width = cpuBubble:GetWidth() or 0
+        if width < 40 then return end
+        local inner = width - pad * 2
+        local colW = math.max(40, (inner - xs * 2) / 3)
+        for i, col in ipairs(cpuCols) do
+            col:ClearAllPoints()
+            col:SetSize(colW, cpuGlanceH)
+            col:SetPoint("TOPLEFT", cpuBubble, "TOPLEFT", pad + (i - 1) * (colW + xs), -pad)
+        end
+    end
+    cpuBubble:HookScript("OnSizeChanged", LayoutCpuGlance)
+    cpuBubble:SetHeight(pad + cpuGlanceH + pad)
+    LayoutCpuGlance()
+
+    local cpuGraph = MakePinBubble(host)
+    cpuGraph:SetPoint("TOPLEFT", cpuBubble, "BOTTOMLEFT", 0, -pad)
+    cpuGraph:SetPoint("TOPRIGHT", cpuBubble, "BOTTOMRIGHT", 0, -pad)
+    local cpuGraphLabel = OneWoW_GUI:CreateFS(cpuGraph, 12)
+    cpuGraphLabel:SetPoint("TOPLEFT", cpuGraph, "TOPLEFT", pad, -pad)
+    cpuGraphLabel:SetText(L["MON_PIN_CPU_NOW"])
+    OneWoW_GUI:BindThemeColor(cpuGraphLabel, "text", "TEXT_MUTED")
+    local cpuSpark = self:CreateSparkline(cpuGraph)
+    cpuSpark:SetPoint("TOPLEFT", cpuGraphLabel, "BOTTOMLEFT", 0, -xs)
+    cpuSpark:SetPoint("RIGHT", cpuGraph, "RIGHT", -pad, 0)
+    cpuSpark:SetHeight(44)
+    cpuGraph:SetHeight(pad + (cpuGraphLabel:GetStringHeight() or 14) + xs + 44 + pad)
+    slot.cpuHistory = slot.cpuHistory or {}
+
+    local detail = MakePinBubble(host)
+    detail:SetPoint("TOPLEFT", cpuGraph, "BOTTOMLEFT", 0, -pad)
+    detail:SetPoint("TOPRIGHT", cpuGraph, "BOTTOMRIGHT", 0, -pad)
+    local y = -pad
     local memTickValue
-    _, memTickValue, yPos = CreateRow(popup, L["MON_PIN_MEM_TICK"], yPos, OneWoW_GUI)
-    local deltaValue
-    _, deltaValue, yPos = CreateRow(popup, L["MON_PIN_DELTA_OPEN"], yPos, OneWoW_GUI)
+    memTickValue, y = AddPinStat(detail, L["MON_PIN_MEM_TICK"], y, pad)
     local rateValue
-    _, rateValue, yPos = CreateRow(popup, L["MON_PIN_RATE"], yPos, OneWoW_GUI)
+    rateValue, y = AddPinStat(detail, L["MON_PIN_RATE"], y, pad)
     local peakValue
-    _, peakValue, yPos = CreateRow(popup, L["MON_PIN_PEAK"], yPos, OneWoW_GUI)
+    peakValue, y = AddPinStat(detail, L["MON_PIN_PEAK"], y, pad)
     local minValue
-    _, minValue, yPos = CreateRow(popup, L["MON_PIN_MIN"], yPos, OneWoW_GUI)
-    local pctValue
-    _, pctValue, yPos = CreateRow(popup, L["MON_PIN_PCT_MEM"], yPos, OneWoW_GUI)
+    minValue, y = AddPinStat(detail, L["MON_PIN_MIN"], y, pad)
 
     local cpuMsValue, cpuSessionValue, cpuRecentValue, cpuPctValue
     if useCPU then
-        yPos = yPos - 4
-        local memCpuDiv = popup:CreateTexture(nil, "ARTWORK")
-        memCpuDiv:SetHeight(1)
-        memCpuDiv:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, yPos)
-        memCpuDiv:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -12, yPos)
-        local dr, dg, db, da = OneWoW_GUI:GetThemeColor("BORDER_DEFAULT")
-        memCpuDiv:SetColorTexture(dr, dg, db, (da or 1) * 0.4)
-        yPos = yPos - 6
-        _, cpuMsValue, yPos = CreateRow(popup, L["MON_PIN_CPU_MS"], yPos, OneWoW_GUI)
-        _, cpuSessionValue, yPos = CreateRow(popup, L["MON_PIN_CPU_SESSION"], yPos, OneWoW_GUI)
-        _, cpuRecentValue, yPos = CreateRow(popup, L["MON_PIN_CPU_RECENT"], yPos, OneWoW_GUI)
-        _, cpuPctValue, yPos = CreateRow(popup, L["MON_PIN_PCT_CPU"], yPos, OneWoW_GUI)
+        cpuMsValue, y = AddPinStat(detail, L["MON_PIN_CPU_MS"], y, pad)
+        cpuSessionValue, y = AddPinStat(detail, L["MON_PIN_CPU_SESSION"], y, pad)
+        cpuRecentValue, y = AddPinStat(detail, L["MON_PIN_CPU_RECENT"], y, pad)
+        cpuPctValue, y = AddPinStat(detail, L["MON_PIN_PCT_CPU"], y, pad)
     end
 
-    yPos = yPos - 4
-    local apDiv = popup:CreateTexture(nil, "ARTWORK")
-    apDiv:SetHeight(1)
-    apDiv:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, yPos)
-    apDiv:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -12, yPos)
-    local adr, adg, adb, ada = OneWoW_GUI:GetThemeColor("BORDER_DEFAULT")
-    apDiv:SetColorTexture(adr, adg, adb, (ada or 1) * 0.4)
-    yPos = yPos - 6
     local apPeakValue
-    _, apPeakValue, yPos = CreateRow(popup, L["MON_PIN_AP_PEAK"], yPos, OneWoW_GUI)
+    apPeakValue, y = AddPinStat(detail, L["MON_PIN_AP_PEAK"], y, pad)
     local apSessionValue
-    _, apSessionValue, yPos = CreateRow(popup, L["MON_PIN_AP_SESSION"], yPos, OneWoW_GUI)
+    apSessionValue, y = AddPinStat(detail, L["MON_PIN_AP_SESSION"], y, pad)
     local apOver50Value
-    _, apOver50Value, yPos = CreateRow(popup, L["MON_PIN_AP_OVER50"], yPos, OneWoW_GUI)
+    apOver50Value, y = AddPinStat(detail, L["MON_PIN_AP_OVER50"], y, pad)
     local apSpikeValue
-    _, apSpikeValue, yPos = CreateRow(popup, L["MON_PIN_AP_SPIKE"], yPos, OneWoW_GUI)
-
+    apSpikeValue, y = AddPinStat(detail, L["MON_PIN_AP_SPIKE"], y, pad)
     local elapsedValue
-    _, elapsedValue, yPos = CreateRow(popup, L["MON_PIN_ELAPSED"], yPos, OneWoW_GUI)
+    elapsedValue, y = AddPinStat(detail, L["MON_PIN_ELAPSED"], y, pad)
     local samplesValue
-    _, samplesValue, yPos = CreateRow(popup, L["MON_PIN_SAMPLES"], yPos, OneWoW_GUI)
+    samplesValue, y = AddPinStat(detail, L["MON_PIN_SAMPLES"], y, pad)
+    detail:SetHeight(math.abs(y) + pad)
 
-    yPos = yPos - 10
-    local reopenCheck = CreateFrame("CheckButton", nil, popup, "UICheckButtonTemplate")
-    reopenCheck:SetSize(20, 20)
-    reopenCheck:SetPoint("TOPLEFT", popup, "TOPLEFT", 6, yPos)
-    local reopenLabel = popup:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    reopenLabel:SetPoint("LEFT", reopenCheck, "RIGHT", 2, 0)
-    reopenLabel:SetText(L["MON_PIN_REOPEN"])
-    reopenLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    local apGraph = MakePinBubble(host)
+    apGraph:SetPoint("TOPLEFT", detail, "BOTTOMLEFT", 0, -pad)
+    apGraph:SetPoint("TOPRIGHT", detail, "BOTTOMRIGHT", 0, -pad)
+    local apGraphLabel = OneWoW_GUI:CreateFS(apGraph, 12)
+    apGraphLabel:SetPoint("TOPLEFT", apGraph, "TOPLEFT", pad, -pad)
+    apGraphLabel:SetText(L["MON_PIN_AP_SPIKE"])
+    OneWoW_GUI:BindThemeColor(apGraphLabel, "text", "TEXT_MUTED")
+    local apSpark = self:CreateSparkline(apGraph)
+    apSpark:SetPoint("TOPLEFT", apGraphLabel, "BOTTOMLEFT", 0, -xs)
+    apSpark:SetPoint("RIGHT", apGraph, "RIGHT", -pad, 0)
+    apSpark:SetHeight(44)
+    apGraph:SetHeight(pad + (apGraphLabel:GetStringHeight() or 14) + xs + 44 + pad)
+    slot.apHistory = slot.apHistory or {}
 
-    local totalHeight = math.abs(yPos) + 32
-    popup:SetHeight(totalHeight)
+    local reopenCheck = OneWoW_GUI:CreateCheckbox(host, {
+        label = L["MON_PIN_REOPEN"],
+        checked = dbEntry.reopenOnReload and true or false,
+        onClick = function(myself)
+            dbEntry.reopenOnReload = myself:GetChecked() and true or false
+        end,
+    })
+    reopenCheck:SetPoint("TOPLEFT", apGraph, "BOTTOMLEFT", pad, -pad)
 
-    reopenCheck:SetChecked(dbEntry.reopenOnReload and true or false)
-    reopenCheck:SetScript("OnClick", function(myself)
-        dbEntry.reopenOnReload = myself:GetChecked() and true or false
-    end)
+    local titleH = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT or 36
+    local nowH = nowBubble:GetHeight()
+    local liveH = liveBubble:GetHeight()
+    local cpuH = cpuBubble:GetHeight()
+    local cpuGraphH = cpuGraph:GetHeight()
+    local detailH = detail:GetHeight()
+    local apGraphH = apGraph:GetHeight()
+    popup:SetHeight(titleH + pad + nowH + pad + liveH + pad + cpuH + pad + cpuGraphH + pad + detailH + pad + apGraphH + pad + 24 + pad)
+    popup:SetWidth(360)
 
     popup.memValue = memValue
     popup.memTickValue = memTickValue
@@ -680,25 +857,27 @@ function MonitorTab:CreatePinnedPopupFrame(slot, addonTitle)
     popup.pctValue = pctValue
     popup.elapsedValue = elapsedValue
     popup.samplesValue = samplesValue
-    popup.addonIndex = addonIndex
+    popup.addonIndex = slot.addonIndex
     popup.cpuMsValue = cpuMsValue
     popup.cpuSessionValue = cpuSessionValue
     popup.cpuRecentValue = cpuRecentValue
     popup.cpuPctValue = cpuPctValue
-    popup.apDiv = apDiv
     popup.apPeakValue = apPeakValue
     popup.apSessionValue = apSessionValue
     popup.apOver50Value = apOver50Value
     popup.apSpikeValue = apSpikeValue
-
-    popup:SetSize(230, totalHeight)
+    popup.cpuNowValue = cpuNowValue
+    popup.cpuAvgValue = cpuAvgValue
+    popup.cpuPeakGlance = cpuPeakGlance
+    popup.spark = spark
+    popup.cpuSpark = cpuSpark
+    popup.apSpark = apSpark
+    popup.liveBtn = liveBtn
 
     local savedPos = dbEntry.position
     if type(savedPos) == "table" and savedPos.point then
         popup:ClearAllPoints()
         popup:SetPoint(savedPos.point, UIParent, savedPos.relPoint, savedPos.x, savedPos.y)
-    else
-        popup:SetPoint("CENTER")
     end
 
     popup:Show()
@@ -761,6 +940,8 @@ function MonitorTab:CreatePinnedPopup(addonName, addonTitle, existingDbEntry)
         sampleCount = 0,
         lastMemory = mem,
         growthSamples = {},
+        memHistory = {},
+        live = true,
         prevCpu = nil,
         lastCpuWallTime = 0,
         popup = nil,
@@ -778,6 +959,7 @@ function MonitorTab:UpdatePinnedSlot(slot)
 
     local addonIndex = slot.addonIndex
     if not addonIndex then return end
+    if slot.live == false then return end
 
     local profilingNow = GetCVar("scriptProfile") == "1"
 
@@ -808,6 +990,14 @@ function MonitorTab:UpdatePinnedSlot(slot)
     end
 
     popup.memValue:SetText(FormatKB(mem))
+    slot.memHistory = slot.memHistory or {}
+    tinsert(slot.memHistory, tickMemDelta)
+    if #slot.memHistory > 60 then
+        tremove(slot.memHistory, 1)
+    end
+    if popup.spark then
+        popup.spark:SetSamples(slot.memHistory)
+    end
 
     popup.memTickValue:SetText(self:FormatMemoryDelta(tickMemDelta))
     do
@@ -895,16 +1085,44 @@ function MonitorTab:UpdatePinnedSlot(slot)
 
     do
         local apm = self:GetProfilerMetricsForAddon(slot.addonName)
+        local recentMs = 0
+        local spikeNow = 0
         if apm then
+            recentMs = apm.apRecentAvgMs or 0
+            spikeNow = apm.apSpikeScore or 0
+            popup.cpuNowValue:SetText(self:FormatAPMs(recentMs))
+            popup.cpuAvgValue:SetText(self:FormatAPMs(apm.apSessionAvgMs))
+            popup.cpuPeakGlance:SetText(self:FormatAPMs(apm.apPeakMs))
             popup.apPeakValue:SetText(self:FormatAPMs(apm.apPeakMs))
             popup.apSessionValue:SetText(self:FormatAPMs(apm.apSessionAvgMs))
             popup.apOver50Value:SetText(self:FormatAPCount(apm.apOver50))
-            popup.apSpikeValue:SetText(self:FormatAPCount(apm.apSpikeScore))
+            popup.apSpikeValue:SetText(self:FormatAPCount(spikeNow))
         else
+            popup.cpuNowValue:SetText("--")
+            popup.cpuAvgValue:SetText("--")
+            popup.cpuPeakGlance:SetText("--")
             popup.apPeakValue:SetText("--")
             popup.apSessionValue:SetText("--")
             popup.apOver50Value:SetText("--")
             popup.apSpikeValue:SetText("--")
+        end
+        slot.cpuHistory = slot.cpuHistory or {}
+        tinsert(slot.cpuHistory, recentMs)
+        if #slot.cpuHistory > 60 then
+            tremove(slot.cpuHistory, 1)
+        end
+        if popup.cpuSpark then
+            popup.cpuSpark:SetSamples(slot.cpuHistory)
+        end
+        local spikeDelta = spikeNow - (slot.lastSpike or spikeNow)
+        slot.lastSpike = spikeNow
+        slot.apHistory = slot.apHistory or {}
+        tinsert(slot.apHistory, spikeDelta > 0 and spikeDelta or 0)
+        if #slot.apHistory > 60 then
+            tremove(slot.apHistory, 1)
+        end
+        if popup.apSpark then
+            popup.apSpark:SetSamples(slot.apHistory)
         end
     end
 
@@ -929,8 +1147,8 @@ function MonitorTab:ClosePinnedPopupByAddon(addonName)
     end
 
     if slot.popup then
+        OneWoW_GUI:UnbindThemeSubtree(slot.popup)
         slot.popup:Hide()
-        slot.popup:SetParent(nil)
         slot.popup = nil
     end
 

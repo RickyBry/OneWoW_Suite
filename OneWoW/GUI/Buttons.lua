@@ -35,6 +35,7 @@ function OneWoW_GUI:CreateButton(parent, options)
     OneWoW_GUI:SafeSetFont(btn.text, OneWoW_GUI:GetFont(), 12)
     btn.text:SetPoint("CENTER")
     btn.text:SetText(text)
+    btn:SetFontString(btn.text)
     OneWoW_GUI:BindThemeColor(btn.text, "text", "TEXT_PRIMARY")
 
     local function applyEnabledChrome(myself)
@@ -43,31 +44,58 @@ function OneWoW_GUI:CreateButton(parent, options)
         OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_PRIMARY")
     end
 
+    local function applyHoverChrome(myself)
+        OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_HOVER")
+        OneWoW_GUI:BindThemeColor(myself, "border", "BTN_BORDER_HOVER")
+        OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_ACCENT")
+    end
+
     local function applyDisabledChrome(myself)
         OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_NORMAL")
         OneWoW_GUI:BindThemeColor(myself, "border", "BTN_BORDER")
         OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_MUTED")
     end
 
-    btn:SetScript("OnEnter", function(myself)
-        if not myself:IsEnabled() then return end
-        OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_HOVER")
-        OneWoW_GUI:BindThemeColor(myself, "border", "BTN_BORDER_HOVER")
+    -- Selected tabs keep this fill. Hover and press do not replace it.
+    local function applySelectedChrome(myself)
+        OneWoW_GUI:BindThemeColor(myself, "bg", "BG_ACTIVE")
+        OneWoW_GUI:BindThemeColor(myself, "border", "ACCENT_PRIMARY")
         OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_ACCENT")
+    end
+
+    local function applyChrome(myself)
+        if not myself:IsEnabled() then
+            applyDisabledChrome(myself)
+        elseif myself._active then
+            applySelectedChrome(myself)
+        elseif myself:IsMouseOver() then
+            applyHoverChrome(myself)
+        else
+            applyEnabledChrome(myself)
+        end
+    end
+
+    btn:SetScript("OnEnter", function(myself)
+        if not myself:IsEnabled() or myself._active then return end
+        applyHoverChrome(myself)
     end)
     btn:SetScript("OnLeave", function(myself)
-        if myself:IsEnabled() then
-            applyEnabledChrome(myself)
-        else
+        if not myself:IsEnabled() then
             applyDisabledChrome(myself)
+            return
         end
+        if myself._active then
+            applySelectedChrome(myself)
+            return
+        end
+        applyEnabledChrome(myself)
     end)
     btn:SetScript("OnMouseDown", function(myself)
-        if not myself:IsEnabled() then return end
+        if not myself:IsEnabled() or myself._active then return end
         OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_PRESSED")
     end)
     btn:SetScript("OnMouseUp", function(myself)
-        if not myself:IsEnabled() then return end
+        if not myself:IsEnabled() or myself._active then return end
         if myself:IsMouseOver() then
             OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_HOVER")
         else
@@ -78,11 +106,12 @@ function OneWoW_GUI:CreateButton(parent, options)
     local widgetSetEnabled = btn.SetEnabled
     function btn:SetEnabled(enabled)
         widgetSetEnabled(self, enabled and true or false)
-        if enabled then
-            applyEnabledChrome(self)
-        else
-            applyDisabledChrome(self)
-        end
+        applyChrome(self)
+    end
+
+    function btn:SetActive(active)
+        self._active = active and true or false
+        applyChrome(self)
     end
 
     if options.onClick then
@@ -456,6 +485,81 @@ function OneWoW_GUI:CreateFitTextButton(parent, options)
     end
 
     return btn
+end
+
+--- Pack fit-text buttons from the left. Same row as the hub favorite pins:
+--- remeasure, `XS` gaps, top-left. Buttons that do not fit are hidden.
+--- `mustFit` tightens padding so every button stays on the row.
+---@param parent Frame
+---@param buttons table
+---@param options table|nil width, mustFit
+---@return table placed
+---@return table spilled
+function OneWoW_GUI:LayoutPackedButtons(parent, buttons, options)
+    options = options or {}
+    local spacing = self:GetSpacing("XS")
+    local limit = options.width
+    if not limit or limit <= 1 then
+        limit = parent and parent:GetWidth() or 0
+    end
+
+    local function measure(btn)
+        if btn.Remeasure then
+            btn:Remeasure()
+        elseif btn.SetFitText and btn.text then
+            btn:SetFitText(btn.text:GetText() or "")
+        end
+        return btn:GetWidth() or 40
+    end
+
+    local widths = {}
+    local sum = 0
+    for i, btn in ipairs(buttons) do
+        local w = measure(btn)
+        widths[i] = w
+        sum = sum + w
+    end
+
+    local count = #buttons
+    local gaps = spacing * math.max(0, count - 1)
+    if options.mustFit and limit > 1 and count > 0 and sum + gaps > limit then
+        local spare = limit - gaps
+        for i, btn in ipairs(buttons) do
+            local textW = (btn.text and btn.text:GetStringWidth()) or widths[i]
+            spare = spare - textW
+            widths[i] = textW
+        end
+        local padEach = math.floor(spare / count)
+        if padEach < 0 then padEach = 0 end
+        sum = 0
+        for i = 1, count do
+            widths[i] = widths[i] + padEach
+            sum = sum + widths[i]
+        end
+    end
+
+    local placed, spilled = {}, {}
+    local x = 0
+    local spill = false
+    for i, btn in ipairs(buttons) do
+        local w = widths[i]
+        local gap = (#placed > 0) and spacing or 0
+        if not spill and limit > 1 and not options.mustFit and x + gap + w > limit + 0.5 then
+            spill = true
+        end
+        if spill then
+            btn:Hide()
+            spilled[#spilled + 1] = btn
+        else
+            btn:SetWidth(w)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", parent, "TOPLEFT", x + gap, 0)
+            x = x + gap + w
+            btn:Show()
+            placed[#placed + 1] = btn
+        end
+    end
+    return placed, spilled
 end
 
 --- Backdrop-less text that acts as a clickable link. Width fits the label.

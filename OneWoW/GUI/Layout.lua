@@ -187,6 +187,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     local GAP = 8
 
     local titleBg = CreateFrame("Frame", nil, parent)
+    -- 1px from the window edge. Callers leave these anchors in place.
     titleBg:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -1)
     titleBg:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -1, -1)
     titleBg:SetHeight(height)
@@ -801,6 +802,7 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
         height = minHeight,
         backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = options.bgColor or "BG_SECONDARY",
+        shadow = options.shadow ~= false,
     })
     if options.anchor ~= false then
         panel:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, yOffset)
@@ -1109,7 +1111,7 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     local minHeight = options.height or Constants.GUI.SELECTABLE_CARD_HEIGHT
     local card = CreateFrame("Button", options.name, parent)
     card:SetHeight(minHeight)
-    card._roundShadow = options.shadow and true or false
+    card._roundShadow = options.shadow ~= false
     card._compact = options.compact and true or false
     OneWoW_GUI:ApplyRoundChrome(card, Constants.BACKDROP_INNER_NO_INSETS, "panel")
     card:RegisterForClicks("LeftButtonUp")
@@ -1727,7 +1729,7 @@ function OneWoW_GUI:CreateNoticeRow(parent)
         height = 36,
         bgColor = "BG_SECONDARY",
         borderColor = "TEXT_WARNING",
-        shadow = false,
+        shadow = true,
     })
     local icon = row:CreateTexture(nil, "ARTWORK")
     icon:SetSize(16, 16)
@@ -2162,7 +2164,7 @@ function OneWoW_GUI:CreateFeatureStatusCard(parent, options)
     options = options or {}
     local card = CreateFrame("Button", nil, parent)
     card:SetHeight(118)
-    card._roundShadow = false
+    card._roundShadow = options.shadow ~= false
     card._minHeight = 118
     self:ApplyRoundChrome(card, Constants.BACKDROP_INNER_NO_INSETS, "panel")
     self:BindThemeColor(card, "bg", "BG_SECONDARY")
@@ -2378,7 +2380,7 @@ function OneWoW_GUI:CreateStatusLine(parent)
         height = 32,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
-        shadow = false,
+        shadow = true,
     })
     local mark = self:CreateStatusMark(bar, { size = 14 })
     mark:SetPoint("LEFT", bar, "LEFT", 12, 0)

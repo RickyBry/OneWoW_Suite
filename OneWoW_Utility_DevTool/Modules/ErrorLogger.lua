@@ -710,7 +710,8 @@ function ErrorLogger:UpdateUI()
     end
 
     local displayCount = math.min(#errors, #tab.errorButtons)
-    local contentHeight = math.max(displayCount * ROW_HEIGHT + 5, tab.listScroll:GetHeight())
+    local rowH = tab.errorRowHeight or ROW_HEIGHT
+    local contentHeight = math.max(displayCount * rowH + 5, tab.listScroll:GetHeight())
     tab.listScroll:GetScrollChild():SetHeight(contentHeight)
 end
 

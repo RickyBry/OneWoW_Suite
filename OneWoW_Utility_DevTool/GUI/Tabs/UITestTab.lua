@@ -6,14 +6,16 @@ local UI = ns.UI
 
 function UI:CreateUITestTab(parent)
     local L = OneWoW.Locale:GetTable("OneWoW")
-    local btn = OneWoW_GUI:CreateFitTextButton(parent, {
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
+    tab:SetAllPoints(parent)
+    local btn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["UITEST_TITLE"],
         height = 28,
         onClick = function()
             OneWoW_GUI:ShowUITestPanel()
         end,
     })
-    btn:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -16)
-    OneWoW_GUI:ShowUITestPanel()
-    return parent
+    local pad = OneWoW_GUI:GetSpacing("LG")
+    btn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+    return tab
 end

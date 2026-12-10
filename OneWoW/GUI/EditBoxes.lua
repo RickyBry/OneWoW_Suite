@@ -199,6 +199,10 @@ function OneWoW_GUI:CreateEditBox(parent, options)
         end)
     end
 
+    if options.onEnterPressed then
+        box:SetScript("OnEnterPressed", options.onEnterPressed)
+    end
+
     return box
 end
 

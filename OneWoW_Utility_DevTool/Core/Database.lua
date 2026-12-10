@@ -166,6 +166,7 @@ function ns:InitializeDatabase()
             fontBrowserPreviewBg = nil,
             monitor = {
                 showOnLoad = false,
+                showEnabledOnly = true,
                 sortOrder = 2,
                 viewPreset = "balanced",
                 continuousUpdate = false,

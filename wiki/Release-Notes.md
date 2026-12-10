@@ -30,6 +30,8 @@
 
 #### Window title
 - Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
+- Title bars sit at the top of the window, on the main window and on dialogs.
+- Pages keep the same width when a scrollbar is showing. The bar sits on the right edge, and the page runs closer to the bottom of the window. Long lists do the same.
 - Hub search sits in the main window title bar, to the left of Back and Forward.
 
 #### Popups
@@ -45,10 +47,20 @@
 
 ### DevTool
 - UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
+- The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.
+- DevTool tabs use the same text-width buttons as the hub favorite row.
+- The Events tab, event picker, and import window use the shared panels, buttons, and scrollbar.
+- Errors, Monitor, Globals, Textures, and Fonts use the shared panels, buttons, and scrollbar. Their lists and labels follow the font size.
+- The Errors tab keeps an even gap between the options, the error list, the details, and the analysis.
+- Monitor Play stays lit while it is running, and Stop ends it. The list shows addon icons, includes addons that are off, and the tooltip lists what the addon does.
+- Addon names stop before the numbers. The memory graphs scale from the low value to the high value. On Show Enabled, on by default, hides addons that are off. CPU profiling asks with the shared confirm.
+- Monitor this addon opens in a shared window, with a live memory graph. The Monitor tab shows the same kind of graph for the whole session.
+- That window puts memory, its share, and the change since you opened it in one bubble. Live and the memory graph sit in the next. CPU now, average, and peak have their own bubble and graph. Spike score has a graph under the other numbers.
+- Frame Inspector uses the shared panels and buttons. The hierarchy and the frame details follow the font size and the language.
 
 ---
 
-*No user-facing changes this release for Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, or Bags.*
+*No user-facing changes this release for Direct Deposit, Mail, Shopping List, or Bags.*
 
 ---
 

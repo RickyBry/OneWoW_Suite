@@ -35,19 +35,10 @@ local function setActionButtonEnabled(btn, enabled)
     if not btn then
         return
     end
-    btn:EnableMouse(enabled)
     if enabled then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        if btn.text then
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        btn:Enable()
     else
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        if btn.text then
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
+        btn:Disable()
     end
 end
 
@@ -55,28 +46,13 @@ local function refreshToolbarButton(btn, enabled, active)
     if not btn then
         return
     end
-    btn:EnableMouse(enabled)
     if not enabled then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        if btn.text then
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
+        btn:SetActive(false)
+        btn:Disable()
         return
     end
-    if active then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        if btn.text then
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        end
-        return
-    end
-    btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    if btn.text then
-        btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
+    btn:Enable()
+    btn:SetActive(active and true or false)
 end
 
 local function ensureListRowBookmarkIcon(btn, rowHeight)
@@ -120,7 +96,8 @@ local function attachTooltip(widget, text)
     end
     widget:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(text, 1, 1, 1)
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(text, r, g, b)
         GameTooltip:Show()
     end)
     widget:SetScript("OnLeave", GameTooltip_Hide)
@@ -401,18 +378,21 @@ local function createGlobalsTree(parentContent, scrollFrame, tab)
 
         nodeFrame.bg = nodeFrame:CreateTexture(nil, "BACKGROUND")
         nodeFrame.bg:SetAllPoints()
-        nodeFrame.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+        OneWoW_GUI:BindThemeColor(nodeFrame.bg, "texture", "BG_HOVER")
         nodeFrame.bg:Hide()
 
-        nodeFrame.toggle = nodeFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        nodeFrame.toggle = OneWoW_GUI:CreateFS(nodeFrame, 12)
         nodeFrame.toggle:SetPoint("LEFT", 0, 0)
         nodeFrame.toggle:SetWidth(14)
         nodeFrame.toggle:SetJustifyH("CENTER")
+        OneWoW_GUI:BindThemeColor(nodeFrame.toggle, "text", "TEXT_SECONDARY")
 
-        nodeFrame.label = nodeFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        nodeFrame.label = OneWoW_GUI:CreateFS(nodeFrame, 12)
         nodeFrame.label:SetPoint("LEFT", nodeFrame.toggle, "RIGHT", 2, 0)
-        nodeFrame.label:SetPoint("RIGHT", nodeFrame, "RIGHT", -2, 0)
+        nodeFrame.label:SetPoint("RIGHT", nodeFrame, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
         nodeFrame.label:SetJustifyH("LEFT")
+        nodeFrame.label:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
 
         nodeFrame:SetScript("OnEnter", function(self)
             self.bg:Show()
@@ -497,7 +477,7 @@ local function createGlobalsTree(parentContent, scrollFrame, tab)
             nodeFrame.nodeData = node
             nodeFrame:ClearAllPoints()
             nodeFrame:SetPoint("TOPLEFT", parentContent, "TOPLEFT", node.depth * INDENT_PX, -(index - 1) * NODE_HEIGHT)
-            nodeFrame:SetPoint("RIGHT", parentContent, "RIGHT", 0, 0)
+            nodeFrame:SetPoint("RIGHT", parentContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
 
             if node.isTruncated then
                 nodeFrame.toggle:SetText("+")
@@ -509,13 +489,13 @@ local function createGlobalsTree(parentContent, scrollFrame, tab)
 
             local isSelected = node.id == self.selectedNodeId
             nodeFrame.isSelectedStyle = isSelected
+            nodeFrame.label:SetText(node.text or "")
             if isSelected then
                 nodeFrame.bg:Show()
-                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
-                nodeFrame.label:SetText(format("|cFF%02x%02x%02x%s|r", floor(r * 255), floor(g * 255), floor(b * 255), node.text or ""))
+                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_ACCENT")
             else
                 nodeFrame.bg:Hide()
-                nodeFrame.label:SetText(node.text or "")
+                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
             end
 
             nodeFrame:Show()
@@ -616,7 +596,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     local dividerWidth = DU.FRAME_INSPECTOR_DIVIDER_WIDTH or 6
     local splitPadding = dividerWidth + 10
 
-    local tab = CreateFrame("Frame", nil, parent)
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
 
@@ -660,12 +640,12 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
                 if noisyRelevant then
                     tab.noisyRootsCheck:Enable()
                     if tab.noisyRootsCheck.label then
-                        tab.noisyRootsCheck.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+                        OneWoW_GUI:BindThemeColor(tab.noisyRootsCheck.label, "text", "TEXT_PRIMARY")
                     end
                 else
                     tab.noisyRootsCheck:Disable()
                     if tab.noisyRootsCheck.label then
-                        tab.noisyRootsCheck.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                        OneWoW_GUI:BindThemeColor(tab.noisyRootsCheck.label, "text", "TEXT_MUTED")
                     end
                 end
             end
@@ -682,46 +662,45 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     local refreshBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = REFRESH,
         height = 22,
-        minWidth = 60,
+        onClick = function()
+            local currentIdentity = saveCurrentRootIdentity(tab)
+            GB:RefreshIndex()
+            ns.UI.GlobalsTab_RefreshList(tab)
+            restoreCurrentRootIdentity(tab, currentIdentity)
+            ns.UI.GlobalsTab_RestoreSelection(tab, true)
+        end,
     })
     refreshBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", 6, 0)
-    refreshBtn:SetScript("OnClick", function()
-        local currentIdentity = saveCurrentRootIdentity(tab)
-        GB:RefreshIndex()
-        ns.UI.GlobalsTab_RefreshList(tab)
-        restoreCurrentRootIdentity(tab, currentIdentity)
-        ns.UI.GlobalsTab_RestoreSelection(tab, true)
-    end)
 
     local favoritesBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = FAVORITES,
         height = 22,
-        minWidth = 70,
+        toggleable = true,
+        onClick = function()
+            GB:SetFavoritesOnly(not GB.favoritesOnly)
+            ns.UI.GlobalsTab_RefreshList(tab)
+            ns.UI.GlobalsTab_RestoreSelection(tab, true)
+            updateActionButtons(tab)
+        end,
     })
     favoritesBtn:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -5)
-    favoritesBtn:SetScript("OnClick", function()
-        GB:SetFavoritesOnly(not GB.favoritesOnly)
-        ns.UI.GlobalsTab_RefreshList(tab)
-        ns.UI.GlobalsTab_RestoreSelection(tab, true)
-        updateActionButtons(tab)
-    end)
     tab.favoritesBtn = favoritesBtn
 
     local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_BOOKMARK"],
         height = 22,
-        minWidth = 82,
+        toggleable = true,
+        onClick = function()
+            if not tab.selectedRootEntry then
+                return
+            end
+            GB:ToggleBookmark(tab.selectedRootEntry)
+            ns.UI.GlobalsTab_RefreshList(tab)
+            ns.UI.GlobalsTab_RestoreSelection(tab, true)
+            updateActionButtons(tab)
+        end,
     })
     bookmarkBtn:SetPoint("LEFT", favoritesBtn, "RIGHT", 6, 0)
-    bookmarkBtn:SetScript("OnClick", function()
-        if not tab.selectedRootEntry then
-            return
-        end
-        GB:ToggleBookmark(tab.selectedRootEntry)
-        ns.UI.GlobalsTab_RefreshList(tab)
-        ns.UI.GlobalsTab_RestoreSelection(tab, true)
-        updateActionButtons(tab)
-    end)
     tab.bookmarkBtn = bookmarkBtn
 
     local noisyRootsCheck = OneWoW_GUI:CreateCheckbox(tab, {
@@ -740,10 +719,10 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     attachTooltip(noisyRootsCheck, L["GLOBALS_TOGGLE_NOISY_ROOTS_TIP"])
     attachTooltip(noisyRootsCheck.label, L["GLOBALS_TOGGLE_NOISY_ROOTS_TIP"])
 
-    local rootCountText = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rootCountText = OneWoW_GUI:CreateFS(tab, 12)
     rootCountText:SetPoint("LEFT", noisyRootsCheck.label, "RIGHT", 8, 0)
     rootCountText:SetJustifyH("LEFT")
-    rootCountText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(rootCountText, "text", "TEXT_SECONDARY")
     rootCountText:SetText("")
     tab.rootCountText = rootCountText
 
@@ -753,12 +732,17 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         initialListWidth = savedListWidth
     end
 
-    local leftPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = initialListWidth, height = 100 })
+    local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = initialListWidth,
+        height = 100,
+    })
     leftPanel:ClearAllPoints()
     leftPanel:SetPoint("TOPLEFT", favoritesBtn, "BOTTOMLEFT", 0, -5)
     leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, 5)
     leftPanel:SetWidth(initialListWidth)
-    self:StyleContentPanel(leftPanel)
     rootCountText:ClearAllPoints()
     rootCountText:SetPoint("LEFT", noisyRootsCheck.label, "RIGHT", 8, 0)
 
@@ -775,18 +759,26 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         onSelect = function(index)
             applyListSelection(tab, index)
         end,
+        rowInset = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH,
         createRow = function(content)
             local btn = CreateFrame("Button", nil, content)
             btn:SetHeight(rowHeight)
-            btn:SetNormalFontObject(GameFontNormalSmall)
-            btn:SetHighlightFontObject(GameFontHighlightSmall)
+            local fs = OneWoW_GUI:CreateFS(btn, 12)
+            btn:SetFontString(fs)
+            fs:SetJustifyH("LEFT")
+            fs:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
             ensureListRowBookmarkIcon(btn, rowHeight)
             return btn
         end,
         bindRow = function(btn, _, entry, state)
             local label = GB:GetRootLabel(entry)
             btn:SetText(label)
-            btn:SetNormalFontObject(state.selected and GameFontHighlightSmall or GameFontNormalSmall)
+            local fs = btn:GetFontString()
+            if fs then
+                OneWoW_GUI:ApplyFont(fs, 12)
+                OneWoW_GUI:BindThemeColor(fs, "text", state.selected and "TEXT_ACCENT" or "TEXT_PRIMARY")
+            end
             btn._tooltipFullText = GB:GetRootTooltip(entry)
             if GB:IsBookmarked(entry) then
                 btn._globalsBookmarkIcon:SetTexture(BOOKMARK_ICON_PATH)
@@ -802,8 +794,13 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     })
     tab.virtualizedList = listAPI
 
-    local rightPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
-    self:StyleContentPanel(rightPanel)
+    local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
 
     OneWoW_GUI:CreateVerticalPaneResizer({
         parent = tab,
@@ -822,7 +819,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         end,
     })
 
-    local rightToolbar = CreateFrame("Frame", nil, tab)
+    local rightToolbar = OneWoW_GUI:CreateLayoutFrame(tab)
     rightToolbar:SetHeight(48)
     rightToolbar:SetPoint("TOP", searchBox, "TOP", 0, 0)
     rightToolbar:SetPoint("LEFT", rightPanel, "LEFT", 0, 0)
@@ -832,62 +829,58 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     local homeBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = HOME,
         height = 22,
-        minWidth = 44,
+        onClick = function()
+            tab.selectedTreeNode = nil
+            tab.tree:SetSelectedNode(nil)
+            updateHeader(tab)
+            updateActionButtons(tab)
+        end,
     })
     homeBtn:SetPoint("TOPRIGHT", rightToolbar, "TOPRIGHT", -6, 0)
-    homeBtn:SetScript("OnClick", function()
-        tab.selectedTreeNode = nil
-        tab.tree:SetSelectedNode(nil)
-        updateHeader(tab)
-        updateActionButtons(tab)
-    end)
     tab.homeBtn = homeBtn
 
     local upBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["UP"],
         height = 22,
-        minWidth = 36,
+        onClick = function()
+            local parentNode = tab.selectedTreeNode and tab.selectedTreeNode.parentNode
+            if not parentNode then
+                tab.selectedTreeNode = nil
+                tab.tree:SetSelectedNode(nil)
+            else
+                tab.tree:SetSelectedNode(parentNode)
+                applyTreeSelection(tab, parentNode)
+            end
+            updateHeader(tab)
+            updateActionButtons(tab)
+        end,
     })
     upBtn:SetPoint("RIGHT", homeBtn, "LEFT", -4, 0)
-    upBtn:SetScript("OnClick", function()
-        local parentNode = tab.selectedTreeNode and tab.selectedTreeNode.parentNode
-        if not parentNode then
-            tab.selectedTreeNode = nil
-            tab.tree:SetSelectedNode(nil)
-        else
-            tab.tree:SetSelectedNode(parentNode)
-            applyTreeSelection(tab, parentNode)
-        end
-        updateHeader(tab)
-        updateActionButtons(tab)
-    end)
     tab.upBtn = upBtn
 
     local collapseAllBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["GLOBALS_BTN_COLLAPSE_ALL"],
         height = 22,
-        minWidth = 82,
+        onClick = function()
+            tab.tree:CollapseAll()
+            tab.tree:SetSelectedNode(nil)
+            tab.selectedTreeNode = nil
+            updateHeader(tab)
+            updateActionButtons(tab)
+        end,
     })
     collapseAllBtn:SetPoint("RIGHT", upBtn, "LEFT", -4, 0)
-    collapseAllBtn:SetScript("OnClick", function()
-        tab.tree:CollapseAll()
-        tab.tree:SetSelectedNode(nil)
-        tab.selectedTreeNode = nil
-        updateHeader(tab)
-        updateActionButtons(tab)
-    end)
     tab.collapseAllBtn = collapseAllBtn
 
     local expandAllBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["GLOBALS_BTN_EXPAND_ALL"],
         height = 22,
-        minWidth = 78,
+        onClick = function()
+            tab.tree:ExpandAll()
+            updateActionButtons(tab)
+        end,
     })
     expandAllBtn:SetPoint("RIGHT", collapseAllBtn, "LEFT", -4, 0)
-    expandAllBtn:SetScript("OnClick", function()
-        tab.tree:ExpandAll()
-        updateActionButtons(tab)
-    end)
     tab.expandAllBtn = expandAllBtn
 
     local treeSearchBox = OneWoW_GUI:CreateEditBox(rightToolbar, {
@@ -903,42 +896,50 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     treeSearchBox:SetPoint("RIGHT", homeBtn, "RIGHT", 0, 0)
     tab.treeSearchBox = treeSearchBox
 
-    tab.nameText = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", 8, -6)
-    tab.nameText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -8, 0)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+
+    tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
+    tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -pad)
+    tab.nameText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, 0)
     tab.nameText:SetJustifyH("LEFT")
     tab.nameText:SetWordWrap(true)
     if tab.nameText.SetMaxLines then
         tab.nameText:SetMaxLines(2)
     end
-    tab.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tab.nameText, "text", "TEXT_PRIMARY")
     tab.nameText:SetText("")
 
-    tab.metaText = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tab.metaText:SetPoint("TOPLEFT", tab.nameText, "BOTTOMLEFT", 0, -8)
-    tab.metaText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -8, 0)
+    tab.metaText = OneWoW_GUI:CreateFS(rightPanel, 12)
+    tab.metaText:SetPoint("TOPLEFT", tab.nameText, "BOTTOMLEFT", 0, -pad)
+    tab.metaText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, 0)
     tab.metaText:SetJustifyH("LEFT")
-    tab.metaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(tab.metaText, "text", "TEXT_SECONDARY")
     tab.metaText:SetText("")
 
-    tab.pathText = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.pathText = OneWoW_GUI:CreateFS(rightPanel, 12)
     tab.pathText:SetPoint("TOPLEFT", tab.metaText, "BOTTOMLEFT", 0, -4)
-    tab.pathText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -8, 0)
+    tab.pathText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, 0)
     tab.pathText:SetJustifyH("LEFT")
     tab.pathText:SetWordWrap(true)
-    tab.pathText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(tab.pathText, "text", "TEXT_MUTED")
     tab.pathText:SetText("")
 
-    local treePanel = OneWoW_GUI:CreateFrame(rightPanel, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
+    local treePanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
     treePanel:ClearAllPoints()
-    treePanel:SetPoint("TOPLEFT", tab.pathText, "BOTTOMLEFT", 0, -8)
-    treePanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -6, 42)
-    self:StyleContentPanel(treePanel)
+    treePanel:SetPoint("TOPLEFT", tab.pathText, "BOTTOMLEFT", 0, -pad)
+    treePanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, 42)
 
     local treeScroll, treeContent = OneWoW_GUI:CreateScrollFrame(treePanel, {})
     treeScroll:ClearAllPoints()
-    treeScroll:SetPoint("TOPLEFT", 4, -4)
-    treeScroll:SetPoint("BOTTOMRIGHT", -14, 4)
+    treeScroll:SetPoint("TOPLEFT", treePanel, "TOPLEFT", barW, -pad)
+    treeScroll:SetPoint("BOTTOMRIGHT", treePanel, "BOTTOMRIGHT", 0, pad)
     treeScroll:HookScript("OnSizeChanged", function(_, width)
         treeContent:SetWidth(width)
     end)
@@ -946,39 +947,36 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     tab.treeScroll = treeScroll
     tab.tree = createGlobalsTree(treeContent, treeScroll, tab)
 
-    local copyRowLabel = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local copyRowLabel = OneWoW_GUI:CreateFS(rightPanel, 14)
     copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
-    copyRowLabel:SetTextColor(unpack(OneWoW_GUI.Constants.WOW_QUEST_GOLD))
-    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", 6, 8)
+    OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
+    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
 
     local copyReferenceBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["GLOBALS_BTN_COPY_REFERENCE"],
         height = 22,
-        minWidth = 68,
+        onClick = function()
+            local target = getCurrentTarget(tab)
+            local reference = target and GB:GetCopyReference(target)
+            if reference then
+                ns:CopyToClipboard(reference)
+            end
+        end,
     })
     copyReferenceBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", 6, -5)
     copyReferenceBtn:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, 6)
-    copyReferenceBtn:SetScript("OnClick", function()
-        local target = getCurrentTarget(tab)
-        local reference = target and GB:GetCopyReference(target)
-        if reference then
-            ns:CopyToClipboard(reference)
-        end
-    end)
     tab.copyReferenceBtn = copyReferenceBtn
 
     local copyValueBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["GLOBALS_BTN_COPY_VALUE"],
         height = 22,
-        minWidth = 52,
+        onClick = function()
+            local target = getCurrentTarget(tab)
+            if target then
+                ns:CopyToClipboard(GB:GetCopyValue(target))
+            end
+        end,
     })
-    copyValueBtn:SetPoint("LEFT", copyReferenceBtn, "RIGHT", 4, 0)
-    copyValueBtn:SetScript("OnClick", function()
-        local target = getCurrentTarget(tab)
-        if target then
-            ns:CopyToClipboard(GB:GetCopyValue(target))
-        end
-    end)
     tab.copyValueBtn = copyValueBtn
 
     tab:SetScript("OnShow", function()
@@ -1001,6 +999,15 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             tab._treeFilterTicker = nil
         end
     end)
+
+    function tab:Reflow()
+        if self.tree then
+            self.tree:Render()
+        end
+        if self.virtualizedList then
+            self.virtualizedList.Refresh()
+        end
+    end
 
     function tab:Teardown()
         if self._filterTicker then

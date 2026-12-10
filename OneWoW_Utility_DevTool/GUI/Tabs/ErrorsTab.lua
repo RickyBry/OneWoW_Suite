@@ -74,53 +74,59 @@ local function refreshDropdownLabels(tab)
 end
 
 function ns.UI:CreateErrorsTab(parent)
-    local tab = CreateFrame("Frame", nil, parent)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+    local btnH = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
+    local footer = pad + btnH + pad
+
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
 
-
-    local bugGrabberNotice = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local bugGrabberNotice = OneWoW_GUI:CreateFS(tab, 12)
     bugGrabberNotice:SetWordWrap(true)
     bugGrabberNotice:SetJustifyH("LEFT")
-    bugGrabberNotice:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+    bugGrabberNotice:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+    bugGrabberNotice:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -pad, -pad)
+    OneWoW_GUI:BindThemeColor(bugGrabberNotice, "text", "TEXT_WARNING")
     bugGrabberNotice:Hide()
 
     tab.bugGrabberNotice = bugGrabberNotice
 
     local clearBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_CLEAR"],
-        height = 22,
-        minWidth = 72,
+        height = btnH,
+        onClick = function()
+            if ns.ErrorLogger then
+                ns.ErrorLogger:ClearErrors()
+            end
+        end,
     })
-    clearBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    clearBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
     tab.luaClearBtn = clearBtn
-    clearBtn:SetScript("OnClick", function()
-        if ns.ErrorLogger then
-            ns.ErrorLogger:ClearErrors()
-        end
-    end)
 
-    local countLabel = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    countLabel:SetPoint("LEFT", clearBtn, "RIGHT", 12, 0)
+    local countLabel = OneWoW_GUI:CreateFS(tab, 12)
+    countLabel:SetPoint("LEFT", clearBtn, "RIGHT", pad, 0)
     countLabel:SetText((L["LABEL_ERRORS"]) .. " 0")
-    countLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(countLabel, "text", "TEXT_PRIMARY")
 
     -- Checkbox hit box is only CHECKBOX_SIZE wide; label is cb.label — do not anchor siblings to cb:RIGHT or they overlap the label text.
     local clearReloadCheck = OneWoW_GUI:CreateCheckbox(tab, {
         label = L["ERR_CLEAR_ON_RELOAD"],
+        onClick = function(myself)
+            local db = getErrorDB()
+            if db then
+                db.clearOnReload = myself:GetChecked() and true or false
+            end
+        end,
     })
     clearReloadCheck:SetChecked(getErrorDB() and getErrorDB().clearOnReload or false)
-    clearReloadCheck:SetScript("OnClick", function(myself)
-        local db = getErrorDB()
-        if db then
-            db.clearOnReload = myself:GetChecked() and true or false
-        end
-    end)
 
-    local soundDrop = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = 24, text = "" })
-    soundDrop:SetPoint("TOPLEFT", clearBtn, "BOTTOMLEFT", 0, -8)
+    local soundDrop = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = btnH, text = "" })
+    soundDrop:SetPoint("TOPLEFT", clearBtn, "BOTTOMLEFT", 0, -pad)
 
-    local copyDrop = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = 24, text = "" })
+    local copyDrop = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = btnH, text = "" })
 
     OneWoW_GUI:AttachFilterMenu(soundDrop, {
         searchable = false,
@@ -174,11 +180,11 @@ function ns.UI:CreateErrorsTab(parent)
     tab.soundDropdown = soundDrop
     tab.copyFormatDropdown = copyDrop
 
-    local keepLabel = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local keepLabel = OneWoW_GUI:CreateFS(tab, 12)
     keepLabel:SetText(L["ERR_KEEP_SESSIONS_LABEL"])
-    keepLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(keepLabel, "text", "TEXT_MUTED")
 
-    local keepSessionsDrop = OneWoW_GUI:CreateDropdown(tab, { width = 56, height = 24, text = "" })
+    local keepSessionsDrop = OneWoW_GUI:CreateDropdown(tab, { width = 56, height = btnH, text = "" })
 
     OneWoW_GUI:AttachFilterMenu(keepSessionsDrop, {
         searchable = false,
@@ -205,84 +211,77 @@ function ns.UI:CreateErrorsTab(parent)
 
     tab.keepSessionsDropdown = keepSessionsDrop
 
-    keepLabel:SetPoint("LEFT", soundDrop, "RIGHT", 16, 3)
-    keepSessionsDrop:SetPoint("LEFT", keepLabel, "RIGHT", 10, 0)
-    keepSessionsDrop:SetPoint("TOP", soundDrop, "TOP", 0, 0)
+    keepLabel:SetPoint("LEFT", soundDrop, "RIGHT", pad, 0)
+    keepSessionsDrop:SetPoint("LEFT", keepLabel, "RIGHT", xs, 0)
+    copyDrop:SetPoint("LEFT", keepSessionsDrop, "RIGHT", pad, 0)
 
     local function setDevModeFlashEnabled(on)
         local flash = tab.devModeFlashCheck
         if on then
             flash:Enable()
-            flash.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(flash.label, "text", "TEXT_PRIMARY")
         else
             flash:Disable()
-            flash.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(flash.label, "text", "TEXT_MUTED")
         end
     end
     tab.SetDevModeFlashEnabled = setDevModeFlashEnabled
 
     local devModeCheck = OneWoW_GUI:CreateCheckbox(tab, {
         label = L["ERR_DEVMODE"],
+        onClick = function(myself)
+            local db = getErrorDB()
+            db.devMode = myself:GetChecked() and true or false
+            setDevModeFlashEnabled(db.devMode)
+            if db.devMode then
+                ns.ErrorFloat:ShowNow()
+            else
+                ns.ErrorFloat:Hide()
+            end
+        end,
     })
-    devModeCheck:SetPoint("TOPLEFT", soundDrop, "BOTTOMLEFT", 0, -8)
+    devModeCheck:SetPoint("TOPLEFT", soundDrop, "BOTTOMLEFT", 0, -pad)
     devModeCheck:SetChecked(getErrorDB().devMode)
     tab.devModeCheck = devModeCheck
 
     local flashCheck = OneWoW_GUI:CreateCheckbox(tab, {
         label = L["ERR_DEVMODE_FLASH"],
+        onClick = function(myself)
+            local db = getErrorDB()
+            db.devModeFlash = myself:GetChecked() and true or false
+        end,
     })
-    flashCheck:SetPoint("LEFT", devModeCheck.label, "RIGHT", 16, 0)
+    flashCheck:SetPoint("LEFT", devModeCheck.label, "RIGHT", pad, 0)
     flashCheck:SetChecked(getErrorDB().devModeFlash)
     tab.devModeFlashCheck = flashCheck
     setDevModeFlashEnabled(getErrorDB().devMode)
 
-    devModeCheck:SetScript("OnClick", function(myself)
-        local db = getErrorDB()
-        db.devMode = myself:GetChecked() and true or false
-        setDevModeFlashEnabled(db.devMode)
-        if db.devMode then
-            ns.ErrorFloat:ShowNow()
-        else
-            ns.ErrorFloat:Hide()
-        end
-    end)
-    flashCheck:SetScript("OnClick", function(myself)
-        local db = getErrorDB()
-        db.devModeFlash = myself:GetChecked() and true or false
-    end)
-
     local function layoutLuaErrorRowAnchors()
-        local cb = clearReloadCheck
-        local cl = countLabel
-        local btn = clearBtn
-        if not cb or not cl or not btn then
+        if not clearReloadCheck or not countLabel then
             return
         end
-        local offsetX = (cl:GetRight() + 16 + cb:GetWidth() / 2) - (btn:GetLeft() + btn:GetWidth() / 2)
-        cb:ClearAllPoints()
-        cb:SetPoint("CENTER", btn, "CENTER", offsetX, 0)
+        clearReloadCheck:ClearAllPoints()
+        clearReloadCheck:SetPoint("LEFT", countLabel, "RIGHT", pad, 0)
     end
 
     tab.LayoutErrorRowAnchors = layoutLuaErrorRowAnchors
 
-    -- Full-width invisible line under the DEVMODE row so list top (TOPLEFT + TOPRIGHT) shares one Y (avoids shearing vs tab TOP).
-    local belowRetention = CreateFrame("Frame", nil, tab)
-    belowRetention:SetPoint("LEFT", tab, "LEFT", 5, 0)
-    belowRetention:SetPoint("RIGHT", tab, "RIGHT", -5, 0)
-    belowRetention:SetPoint("TOP", devModeCheck, "BOTTOM", 0, 0)
-    belowRetention:SetHeight(1)
-
-    local listPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 150 })
+    local listPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 150,
+    })
     listPanel:ClearAllPoints()
-    listPanel:SetPoint("TOPLEFT", belowRetention, "BOTTOMLEFT", 0, -12)
-    listPanel:SetPoint("TOPRIGHT", belowRetention, "BOTTOMRIGHT", 0, -12)
-    listPanel:SetHeight(130)
-    self:StyleContentPanel(listPanel)
+    listPanel:SetPoint("TOPLEFT", devModeCheck, "BOTTOMLEFT", 0, -pad)
+    listPanel:SetPoint("RIGHT", tab, "RIGHT", -pad, 0)
+    listPanel:SetHeight(120)
 
     local listScroll, listContent = OneWoW_GUI:CreateScrollFrame(listPanel, {})
     listScroll:ClearAllPoints()
-    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 4, -4)
-    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -14, 4)
+    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", barW, -pad)
+    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", 0, pad)
 
     listScroll:HookScript("OnSizeChanged", function(_, w)
         listContent:SetWidth(w)
@@ -299,80 +298,71 @@ function ns.UI:CreateErrorsTab(parent)
                 end
             end,
         })
+        OneWoW_GUI:ApplyFont(btn.label, 12)
         btn:ClearAllPoints()
-        btn:SetPoint("TOPLEFT", listContent, "TOPLEFT", 2, -(i - 1) * 20 - 2)
-        btn:SetPoint("RIGHT", listContent, "RIGHT", 0, 0)
-        btn.label:SetFontObject(GameFontNormalSmall)
+        btn:SetPoint("TOPLEFT", listContent, "TOPLEFT", 0, -(i - 1) * 20)
+        btn:SetPoint("RIGHT", listContent, "RIGHT", -barW, 0)
 
         tab.errorButtons[i] = btn
     end
 
-    local analysisPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 150 })
+    local analysisPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 150,
+    })
     analysisPanel:ClearAllPoints()
-    analysisPanel:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 5, 35)
-    analysisPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 35)
-    analysisPanel:SetHeight(150)
-    self:StyleContentPanel(analysisPanel)
+    analysisPanel:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, footer)
+    analysisPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, footer)
+    analysisPanel:SetHeight(120)
 
     local analysisScroll, analysisContent = OneWoW_GUI:CreateScrollFrame(analysisPanel, {})
     analysisScroll:ClearAllPoints()
-    analysisScroll:SetPoint("TOPLEFT", analysisPanel, "TOPLEFT", 4, -4)
-    analysisScroll:SetPoint("BOTTOMRIGHT", analysisPanel, "BOTTOMRIGHT", -14, 4)
+    analysisScroll:SetPoint("TOPLEFT", analysisPanel, "TOPLEFT", barW, -pad)
+    analysisScroll:SetPoint("BOTTOMRIGHT", analysisPanel, "BOTTOMRIGHT", 0, pad)
 
     analysisScroll:HookScript("OnSizeChanged", function(_, w)
         analysisContent:SetWidth(w)
     end)
 
-    tab.analysisText = analysisContent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tab.analysisText:SetPoint("TOPLEFT", 2, -2)
-    tab.analysisText:SetPoint("RIGHT", analysisContent, "RIGHT", -2, 0)
+    tab.analysisText = OneWoW_GUI:CreateFS(analysisContent, 12)
+    tab.analysisText:SetPoint("TOPLEFT", analysisContent, "TOPLEFT", 0, 0)
+    tab.analysisText:SetPoint("RIGHT", analysisContent, "RIGHT", -barW, 0)
     tab.analysisText:SetJustifyH("LEFT")
     tab.analysisText:SetWordWrap(true)
     tab.analysisText:SetText(L["ERR_ANALYSIS_NONE"])
-    tab.analysisText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tab.analysisText, "text", "TEXT_PRIMARY")
 
     tab.analysisPanel = analysisPanel
     tab.analysisScroll = analysisScroll
 
-    local detailsPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
+    local detailsPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
     detailsPanel:ClearAllPoints()
-    detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -5)
-    detailsPanel:SetPoint("TOPRIGHT", listPanel, "BOTTOMRIGHT", 0, -5)
-    detailsPanel:SetPoint("BOTTOMLEFT", analysisPanel, "TOPLEFT", 0, -5)
-    detailsPanel:SetPoint("BOTTOMRIGHT", analysisPanel, "TOPRIGHT", 0, -5)
-    self:StyleContentPanel(detailsPanel)
+    detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -pad)
+    detailsPanel:SetPoint("TOPRIGHT", listPanel, "BOTTOMRIGHT", 0, -pad)
+    detailsPanel:SetPoint("BOTTOMLEFT", analysisPanel, "TOPLEFT", 0, pad)
+    detailsPanel:SetPoint("BOTTOMRIGHT", analysisPanel, "TOPRIGHT", 0, pad)
 
-    local detailsScroll = CreateFrame("ScrollFrame", nil, detailsPanel, "UIPanelScrollFrameTemplate")
+    local detailsScroll, detailsEditBox = OneWoW_GUI:CreateScrollEditBox(detailsPanel, {
+        fontSize = 12,
+        onTextChanged = function(myself, userInput)
+            if userInput and not myself._swappingForCopy then
+                myself:SetText(myself._lastSetText or "")
+            end
+        end,
+    })
     detailsScroll:ClearAllPoints()
-    detailsScroll:SetPoint("TOPLEFT", detailsPanel, "TOPLEFT", 4, -4)
-    detailsScroll:SetPoint("BOTTOMRIGHT", detailsPanel, "BOTTOMRIGHT", -14, 4)
-    detailsScroll:EnableMouse(true)
-    detailsScroll:EnableMouseWheel(true)
-    OneWoW_GUI:ApplyScrollBarStyle(detailsScroll.ScrollBar, detailsPanel, -2)
-
-    local detailsEditBox = CreateFrame("EditBox", nil, detailsScroll)
-    detailsEditBox:SetMultiLine(true)
-    detailsEditBox:SetAutoFocus(false)
-    detailsEditBox:SetFontObject(GameFontNormalSmall)
-    detailsEditBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    detailsEditBox:SetHeight(1)
-    detailsEditBox:SetTextInsets(2, 2, 2, 2)
+    detailsScroll:SetPoint("TOPLEFT", detailsPanel, "TOPLEFT", barW, -pad)
+    detailsScroll:SetPoint("BOTTOMRIGHT", detailsPanel, "BOTTOMRIGHT", 0, pad)
     detailsEditBox:SetText(L["LABEL_NO_ERROR"])
-    detailsScroll:SetScrollChild(detailsEditBox)
-
-    detailsScroll:HookScript("OnSizeChanged", function(_, w)
-        detailsEditBox:SetWidth(math.max(1, w))
-    end)
-    detailsScroll:HookScript("OnMouseDown", function()
-        detailsEditBox:SetFocus()
-    end)
-
-    detailsEditBox:SetScript("OnEscapePressed", function(myself) myself:ClearFocus() end)
-    detailsEditBox:SetScript("OnTextChanged", function(myself, userInput)
-        if userInput and not myself._swappingForCopy then
-            myself:SetText(myself._lastSetText or "")
-        end
-    end)
     detailsEditBox:SetScript("OnKeyDown", function(myself, key)
         if IsControlKeyDown() and key == "C" then
             local err = ns.ErrorLogger and ns.ErrorLogger.currentError
@@ -411,59 +401,57 @@ function ns.UI:CreateErrorsTab(parent)
         if visible then
             analysisPanel:Show()
             detailsPanel:ClearAllPoints()
-            detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -5)
-            detailsPanel:SetPoint("TOPRIGHT", listPanel, "BOTTOMRIGHT", 0, -5)
-            detailsPanel:SetPoint("BOTTOMLEFT", analysisPanel, "TOPLEFT", 0, -5)
-            detailsPanel:SetPoint("BOTTOMRIGHT", analysisPanel, "TOPRIGHT", 0, -5)
+            detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -pad)
+            detailsPanel:SetPoint("TOPRIGHT", listPanel, "BOTTOMRIGHT", 0, -pad)
+            detailsPanel:SetPoint("BOTTOMLEFT", analysisPanel, "TOPLEFT", 0, pad)
+            detailsPanel:SetPoint("BOTTOMRIGHT", analysisPanel, "TOPRIGHT", 0, pad)
         else
             analysisPanel:Hide()
             detailsPanel:ClearAllPoints()
-            detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -5)
-            detailsPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 35)
+            detailsPanel:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -pad)
+            detailsPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, footer)
+        end
+        if tab.LayoutErrorPanels then
+            tab.LayoutErrorPanels()
         end
     end
 
     local copyBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_COPY_ERROR"],
-        height = 25,
-        minWidth = 96,
+        height = btnH,
+        onClick = function()
+            if ns.ErrorLogger then
+                ns.ErrorLogger:CopyCurrentError()
+            end
+        end,
     })
-    copyBtn:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 5, 5)
-    copyBtn:SetScript("OnClick", function()
-        if ns.ErrorLogger then
-            ns.ErrorLogger:CopyCurrentError()
-        end
-    end)
+    copyBtn:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
 
     local copyAllBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_COPY_DETAILS"],
-        height = 25,
-        minWidth = 80,
+        height = btnH,
+        onClick = function()
+            if ns.ErrorLogger then
+                ns.ErrorLogger:CopyAllErrors()
+            end
+        end,
     })
-    copyAllBtn:SetPoint("BOTTOMLEFT", copyBtn, "BOTTOMRIGHT", 8, 0)
-    copyAllBtn:SetScript("OnClick", function()
-        if ns.ErrorLogger then
-            ns.ErrorLogger:CopyAllErrors()
-        end
-    end)
+    copyAllBtn:SetPoint("BOTTOMLEFT", copyBtn, "BOTTOMRIGHT", xs, 0)
     tab.copyAllBtn = copyAllBtn
-
-    copyDrop:SetPoint("BOTTOMLEFT", copyAllBtn, "BOTTOMRIGHT", 10, 0)
 
     local analysisToggleBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_TOGGLE_ANALYSIS"],
-        height = 25,
-        minWidth = 80,
+        height = btnH,
+        onClick = function()
+            local db = getErrorDB()
+            local newState = not analysisPanel:IsShown()
+            if db then
+                db.showAnalysis = newState
+            end
+            setAnalysisVisible(newState)
+        end,
     })
-    analysisToggleBtn:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 5)
-    analysisToggleBtn:SetScript("OnClick", function()
-        local db = getErrorDB()
-        local newState = not analysisPanel:IsShown()
-        if db then
-            db.showAnalysis = newState
-        end
-        setAnalysisVisible(newState)
-    end)
+    analysisToggleBtn:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad)
 
     tab.analysisToggleBtn = analysisToggleBtn
 
@@ -475,6 +463,38 @@ function ns.UI:CreateErrorsTab(parent)
     tab.detailsScroll = detailsScroll
     tab.countLabel = countLabel
     tab.clearReloadCheck = clearReloadCheck
+
+    local function layoutErrorPanels()
+        local top = devModeCheck:GetBottom()
+        local bottom = copyBtn:GetTop()
+        if not top or not bottom or top <= bottom then
+            return
+        end
+        local gaps = analysisPanel:IsShown() and (pad * 4) or (pad * 3)
+        local room = top - bottom - gaps
+        if room < 120 then
+            room = 120
+        end
+        if analysisPanel:IsShown() then
+            local listH = math.floor(room * 0.38)
+            local analysisH = math.floor(room * 0.32)
+            local detailsH = room - listH - analysisH
+            if detailsH < 48 then
+                local over = 48 - detailsH
+                listH = listH - math.floor(over / 2)
+                analysisH = analysisH - (over - math.floor(over / 2))
+            end
+            listPanel:SetHeight(math.max(64, listH))
+            analysisPanel:SetHeight(math.max(64, analysisH))
+        else
+            listPanel:SetHeight(math.max(64, math.floor(room * 0.42)))
+        end
+    end
+    tab.LayoutErrorPanels = layoutErrorPanels
+    tab:HookScript("OnSizeChanged", layoutErrorPanels)
+    tab:HookScript("OnShow", function()
+        C_Timer.After(0, layoutErrorPanels)
+    end)
 
     tab:SetScript("OnShow", function()
         local showDB = getErrorDB()
@@ -503,6 +523,31 @@ function ns.UI:CreateErrorsTab(parent)
             ns.ErrorFloat:ShowSessionErrors()
         end
     end)
+
+    local function measureErrorRow()
+        local probe = tab.errorButtons[1].label
+        local prev = probe:GetText()
+        probe:SetText("Ag")
+        local h = probe:GetStringHeight()
+        probe:SetText(prev or "")
+        if not h or h < 1 then h = 14 end
+        return math.ceil(h + xs)
+    end
+
+    function tab:Reflow()
+        local rowH = measureErrorRow()
+        self.errorRowHeight = rowH
+        for i, btn in ipairs(self.errorButtons) do
+            btn:SetHeight(rowH)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", listContent, "TOPLEFT", 0, -(i - 1) * rowH)
+            btn:SetPoint("RIGHT", listContent, "RIGHT", -barW, 0)
+        end
+        if ns.ErrorLogger then
+            ns.ErrorLogger:UpdateUI()
+        end
+    end
+    tab:Reflow()
 
     ns.LuaConsoleTab = tab
     refreshDropdownLabels(tab)
