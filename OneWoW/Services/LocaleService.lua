@@ -39,17 +39,20 @@ Locale._activeLang = DEFAULT_LOCALE
 
 -- Supported locales (ordered) — the single source for the language picker and for
 -- normalization. `native` is each language in its own script (the picker shows the
--- native name regardless of the active UI language).
+-- native name regardless of the active UI language). `font` is set when the UI
+-- font has no glyphs for that script. WenQuanYi Zen Hei covers Hangul, both
+-- Chinese sets, and Cyrillic, and it already ships with the suite.
+local SCRIPT_FONT = OneWoW_GUI.Constants.FONT_BASE .. "wqy-zenhei.ttf"
 Locale.SUPPORTED = {
     { code = "enUS", native = "English"      },
-    { code = "koKR", native = "한국어"        },
+    { code = "koKR", native = "한국어",     font = SCRIPT_FONT },
     { code = "frFR", native = "Français"     },
     { code = "deDE", native = "Deutsch"      },
-    { code = "zhCN", native = "简体中文"      },
+    { code = "zhCN", native = "简体中文",   font = SCRIPT_FONT },
     { code = "esES", native = "Español (EU)" },
-    { code = "zhTW", native = "繁體中文"      },
+    { code = "zhTW", native = "繁體中文",   font = SCRIPT_FONT },
     { code = "esMX", native = "Español (AL)" },
-    { code = "ruRU", native = "Русский"      },
+    { code = "ruRU", native = "Русский",    font = SCRIPT_FONT },
     { code = "ptBR", native = "Português"    },
     { code = "itIT", native = "Italiano"     },
 }

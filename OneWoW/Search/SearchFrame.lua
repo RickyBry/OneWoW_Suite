@@ -15,9 +15,6 @@ local Search = ns.Search
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
-local BACKDROP_INNER = OneWoW_GUI.Constants.BACKDROP_INNER
-
 local CreateFrame = CreateFrame
 local ipairs = ipairs
 local format = format
@@ -94,7 +91,9 @@ local function ReleaseRows()
         row:SetScript("OnMouseDown", nil)
         row:SetScript("OnEnter", nil)
         row:SetScript("OnLeave", nil)
-        row:SetBackdropColor(0, 0, 0, 0)
+        if row.highlight then
+            row.highlight:SetShown(false)
+        end
         if row.mark then
             row.mark:Hide()
         end
@@ -130,9 +129,14 @@ local function AcquireRow(parent)
         return row
     end
 
-    row = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    row:SetBackdrop(BACKDROP_SIMPLE)
-    row:SetBackdropColor(0, 0, 0, 0)
+    row = CreateFrame("Frame", nil, parent)
+    row.highlight = OneWoW_GUI:PaintRoundBox(row, 6, "BG_ACTIVE", 1, "BACKGROUND", -2)
+    row.highlight:SetShown(false)
+    row:HookScript("OnSizeChanged", function(myself)
+        if myself.highlight then
+            myself.highlight:Layout(6, 0, 0)
+        end
+    end)
 
     row.pathText = OneWoW_GUI:CreateFS(row, 10)
     row.pathText:SetJustifyH("LEFT")
@@ -311,15 +315,15 @@ end
 
 local function PaintRow(row, selected, hovered)
     if selected then
-        local r, g, b, a = OneWoW_GUI:GetThemeColor("BG_ACTIVE")
-        row:SetBackdropColor(r, g, b, a or 1)
+        row.highlight:SetFillKey("BG_ACTIVE")
+        row.highlight:SetShown(true)
         row.mark:Show()
     elseif hovered then
-        local r, g, b, a = OneWoW_GUI:GetThemeColor("BG_HOVER")
-        row:SetBackdropColor(r, g, b, a or 1)
+        row.highlight:SetFillKey("BG_HOVER")
+        row.highlight:SetShown(true)
         row.mark:Hide()
     else
-        row:SetBackdropColor(0, 0, 0, 0)
+        row.highlight:SetShown(false)
         row.mark:Hide()
     end
 end
@@ -355,11 +359,10 @@ local function PrepareCard(rowCount)
     end
     local onPalette = palette and box == paletteBox and palette:IsShown()
     local anchor = onPalette and palette or box
-    local host = onPalette and palette or UIParent
-    resultsFrame:SetParent(host)
+    resultsFrame:SetParent(UIParent)
     -- SetParent clears strata. The hub window would cover the list again.
     resultsFrame:SetFrameStrata("FULLSCREEN_DIALOG")
-    if host == palette then
+    if onPalette then
         resultsFrame:SetFrameLevel(palette:GetFrameLevel() + 30)
     else
         resultsFrame:SetFrameLevel(400)
@@ -681,11 +684,11 @@ local function EnsureResults()
         return
     end
 
-    local drop = CreateFrame("Frame", "OneWoWSearchResults", UIParent, "BackdropTemplate")
+    local drop = CreateFrame("Frame", "OneWoWSearchResults", UIParent)
     drop:SetFrameStrata("FULLSCREEN_DIALOG")
     drop:SetFrameLevel(400)
-    drop:SetBackdrop(BACKDROP_INNER)
-    drop:SetClipsChildren(true)
+    drop._roundShadow = true
+    OneWoW_GUI:ApplyRoundChrome(drop, nil, "menu")
     drop:EnableMouseWheel(true)
     drop:SetScript("OnMouseWheel", OnWheel)
     drop:Hide()
@@ -701,6 +704,7 @@ local function EnsureResults()
     content:SetHeight(1)
     content:SetWidth(40)
     scroll:SetScrollChild(content)
+    scroll:SetFrameLevel(drop:GetFrameLevel() + 4)
 
     resultsScroll = scroll
     resultsContent = content
@@ -991,6 +995,12 @@ local function PaletteEngaged()
     if SearchMenuOpen() then
         return true
     end
+    for i = 1, #filterButtons do
+        local menu = filterButtons[i]._menu
+        if menu and menu:IsShown() then
+            return true
+        end
+    end
     return false
 end
 
@@ -1070,33 +1080,73 @@ local function SetOwnedMode(mode)
     end
 end
 
-local function OpenFilterMenu(owner)
-    local menu = MenuUtil.CreateContextMenu(owner, function(_, root)
-        root:CreateTitle(ns.L["SEARCH_FILTER_SHOW"])
-        for i = 1, #FILTER_GROUPS do
-            local group = FILTER_GROUPS[i]
-            root:CreateCheckbox(ns.L[group.key], function()
-                return GroupOn(group.id)
-            end, function()
-                local groups = SearchBarDB().groups
-                groups[group.id] = not GroupOn(group.id)
+local function BuildFilterItems()
+    local items = {}
+    items[#items + 1] = { type = "header", text = ns.L["SEARCH_FILTER_SHOW"] }
+    for i = 1, #FILTER_GROUPS do
+        local group = FILTER_GROUPS[i]
+        local id = group.id
+        items[#items + 1] = {
+            type = "checkbox",
+            text = ns.L[group.key],
+            checked = GroupOn(id),
+            onToggle = function(on)
+                SearchBarDB().groups[id] = on and true or false
                 PaintFilterButtons()
-                Search:RefreshQuery()
-            end)
-        end
-        root:CreateTitle(ns.L["SEARCH_FILTER_ONLY"])
-        local function modeBox(mode, key)
-            root:CreateCheckbox(ns.L[key], function()
-                return (SearchBarDB().owned or "all") == mode
-            end, function()
+                if Search.RefreshQuery then
+                    Search:RefreshQuery()
+                end
+            end,
+        }
+    end
+    items[#items + 1] = { type = "divider" }
+    items[#items + 1] = { type = "header", text = ns.L["SEARCH_FILTER_ONLY"] }
+    local modeBoxes = {}
+    local function addMode(mode, key)
+        items[#items + 1] = {
+            type = "checkbox",
+            text = ns.L[key],
+            checked = (SearchBarDB().owned or "all") == mode,
+            onBind = function(cb)
+                modeBoxes[mode] = cb
+            end,
+            onToggle = function(on)
+                local box = modeBoxes[mode]
+                if not on then
+                    if box then box:SetChecked(true) end
+                    return
+                end
                 SetOwnedMode(mode)
+                for other, otherBox in pairs(modeBoxes) do
+                    if other ~= mode then
+                        otherBox:SetChecked(false)
+                    end
+                end
+            end,
+        }
+    end
+    addMode("all", "SEARCH_FILTER_ALL")
+    addMode("owned", "SEARCH_FILTER_OWNED")
+    addMode("missing", "SEARCH_FILTER_MISSING")
+    return items
+end
+
+local function AttachSearchFilter(btn)
+    OneWoW_GUI:AttachFilterMenu(btn, {
+        searchable = false,
+        menuWidth = 240,
+        menuHeight = 420,
+        buildItems = BuildFilterItems,
+    })
+    btn:HookScript("OnClick", function(myself)
+        local menu = myself._menu
+        if menu and not menu._oneWoWSearchIdle then
+            menu._oneWoWSearchIdle = true
+            menu:HookScript("OnHide", function()
+                C_Timer.After(0, ApplyPaletteIdle)
             end)
         end
-        modeBox("all", "SEARCH_FILTER_ALL")
-        modeBox("owned", "SEARCH_FILTER_OWNED")
-        modeBox("missing", "SEARCH_FILTER_MISSING")
     end)
-    WatchMenu(menu)
 end
 
 local function AttachFilterButton(box)
@@ -1105,16 +1155,16 @@ local function AttachFilterButton(box)
     btn:SetPoint("RIGHT", box, "RIGHT", -22, 0)
     btn:SetFrameLevel((box:GetFrameLevel() or 0) + 6)
     local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetSize(12, 6)
-    tex:SetPoint("CENTER", 0, -1)
-    tex:SetAtlas("UI-HUD-ActionBar-Flyout-Down")
+    tex:SetSize(10, 10)
+    tex:SetPoint("CENTER")
+    tex:SetAtlas("common-icon-forwardarrow")
+    tex:SetDesaturated(true)
+    tex:SetRotation(-math.pi / 2)
     btn.icon = tex
     tinsert(filterButtons, btn)
     local left, _, top, bottom = box:GetTextInsets()
     box:SetTextInsets(left, 40, top, bottom)
-    btn:SetScript("OnClick", function(myself)
-        OpenFilterMenu(myself)
-    end)
+    AttachSearchFilter(btn)
     btn:SetScript("OnEnter", function(myself)
         local key = FiltersNarrowed() and "ACCENT_HIGHLIGHT" or "TEXT_PRIMARY"
         OneWoW_GUI:BindThemeColor(tex, "vertex", key)
@@ -1130,9 +1180,10 @@ local function AttachFilterButton(box)
 end
 
 local function Build(parent)
-    local box = CreateFrame("EditBox", "OneWoWSearchBox", parent, "BackdropTemplate")
+    local box = CreateFrame("EditBox", "OneWoWSearchBox", parent)
     box:SetSize(200, 22)
-    box:SetBackdrop(BACKDROP_INNER)
+    box._roundShadow = false
+    OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
     box:SetTextInsets(6, 6, 0, 0)
     box:SetAutoFocus(false)
     box:EnableMouse(true)
@@ -1222,44 +1273,13 @@ function Search:Init(parent, rightAnchor)
     return searchBox
 end
 
-local pillSlices = {}
-
-local function ClampUnit(value)
-    if value < 0 then
-        return 0
-    end
-    if value > 1 then
-        return 1
-    end
-    return value
-end
-
---- The client search-field art is a gray capsule. Multiply it toward the
---- theme so the bar stays a field, and shift it to the accent while typing.
+--- The search field uses the same round panel as the rest of the suite.
 local function PaintPill(focused)
-    local br, bg, bb
-    local lift, mix
-    if focused then
-        br, bg, bb = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-        lift, mix = 0.28, 0.9
-    else
-        br, bg, bb = OneWoW_GUI:GetThemeColor("BORDER_DEFAULT")
-        lift, mix = 0.58, 0.55
+    if not palette or not palette._roundChrome then
+        return
     end
-    local r = ClampUnit(lift + br * mix)
-    local g = ClampUnit(lift + bg * mix)
-    local b = ClampUnit(lift + bb * mix)
-    for i = 1, #pillSlices do
-        pillSlices[i]:SetVertexColor(r, g, b, 1)
-    end
-end
-
-local function AddPillSlice(parent, atlas, point, relPoint)
-    local slice = parent:CreateTexture(nil, "BACKGROUND")
-    slice:SetAtlas(atlas)
-    slice:SetPoint(point, parent, relPoint or point)
-    tinsert(pillSlices, slice)
-    return slice
+    OneWoW_GUI:BindThemeColor(palette, "bg", "BG_SECONDARY")
+    OneWoW_GUI:BindThemeColor(palette, "border", focused and "BORDER_FOCUS" or "BORDER_SUBTLE")
 end
 
 local function EnsurePalette()
@@ -1274,6 +1294,9 @@ local function EnsurePalette()
     palette:SetMovable(true)
     palette:SetClampedToScreen(true)
     palette:EnableMouse(true)
+    palette._roundShadow = true
+    OneWoW_GUI:ApplyRoundChrome(palette, nil, "panel")
+    OneWoW_GUI:SetRoundSideAccent(palette, "ACCENT_PRIMARY")
     palette:RegisterForDrag("LeftButton")
     palette:SetScript("OnDragStart", function(myself)
         myself:StartMoving()
@@ -1300,25 +1323,12 @@ local function EnsurePalette()
     if not OneWoW_GUI:RestoreWindowPosition(palette, ns.db.global.searchBar) then
         palette:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
     end
-    -- Drag saves size. Keep the capsule, including after an older square save.
     palette:SetSize(PALETTE_W, PALETTE_H)
-
-    local capW = PALETTE_H * 0.4
-    local leftCap = AddPillSlice(palette, "common-search-border-left", "LEFT")
-    leftCap:SetSize(capW, PALETTE_H)
-    local rightCap = AddPillSlice(palette, "common-search-border-right", "RIGHT")
-    rightCap:SetSize(capW, PALETTE_H)
-    local mid = AddPillSlice(palette, "_common-search-border-center", "LEFT", "LEFT")
-    mid:ClearAllPoints()
-    mid:SetPoint("TOPLEFT", leftCap, "TOPRIGHT")
-    mid:SetPoint("BOTTOMRIGHT", rightCap, "BOTTOMLEFT")
-    mid:SetHorizTile(true)
-    PaintPill(false)
     palette:Hide()
 
     local grip = CreateFrame("Button", nil, palette)
-    grip:SetPoint("TOPLEFT", palette, "TOPLEFT", 0, 0)
-    grip:SetPoint("BOTTOMLEFT", palette, "BOTTOMLEFT", 0, 0)
+    grip:SetPoint("TOPLEFT", palette, "TOPLEFT", 8, 0)
+    grip:SetPoint("BOTTOMLEFT", palette, "BOTTOMLEFT", 8, 0)
     grip:SetWidth(PALETTE_H)
     grip:SetFrameLevel(palette:GetFrameLevel() + 6)
     grip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -1375,9 +1385,7 @@ local function EnsurePalette()
         palette:StopMovingOrSizing()
         OneWoW_GUI:SaveWindowPosition(palette, ns.db.global.searchBar)
     end)
-    filterBtn:SetScript("OnClick", function(myself)
-        OpenFilterMenu(myself)
-    end)
+    AttachSearchFilter(filterBtn)
     filterBtn:SetScript("OnEnter", function(myself)
         local key = FiltersNarrowed() and "ACCENT_HIGHLIGHT" or "TEXT_PRIMARY"
         OneWoW_GUI:BindThemeColor(filterTex, "vertex", key)
@@ -1395,6 +1403,7 @@ local function EnsurePalette()
     box:SetHeight(26)
     box:SetPoint("LEFT", grip, "RIGHT", 0, 0)
     box:SetPoint("RIGHT", filterBtn, "LEFT", -2, 0)
+    box:SetFrameLevel(palette:GetFrameLevel() + 8)
     box:SetAutoFocus(false)
     box:EnableMouse(true)
     box:SetMaxLetters(80)

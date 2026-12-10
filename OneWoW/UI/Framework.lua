@@ -40,26 +40,3 @@ function ns.UI.SerializeVal(val, depth)
     end
     return nil
 end
-
-function ns.UI.CreateScrollableEditBox(parent, onEscape)
-    local sf = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
-    sf:SetPoint("TOPLEFT",     parent, "TOPLEFT",     4,  -4)
-    sf:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -20, 4)
-    sf:EnableMouseWheel(true)
-    OneWoW_GUI:StyleScrollBar(sf, { container = parent, offset = -4 })
-
-    local eb = CreateFrame("EditBox", nil, sf)
-    eb:SetMultiLine(true)
-    eb:SetAutoFocus(false)
-    eb:SetMaxLetters(0)
-    local fontPath = OneWoW_GUI:GetFont() or "Fonts\\FRIZQT__.TTF"
-    OneWoW_GUI:SafeSetFont(eb, fontPath, 12)
-    eb:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    eb:SetScript("OnEscapePressed", onEscape or function() end)
-    eb:SetScript("OnTextChanged", function() sf:UpdateScrollChildRect() end)
-
-    sf:SetScrollChild(eb)
-    sf:HookScript("OnSizeChanged", function(_, w) eb:SetWidth(w) end)
-
-    return eb, sf
-end

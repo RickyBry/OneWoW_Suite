@@ -55,6 +55,7 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 - `minimap.hide` - minimap button visibility (default: false)
 - `minimap.theme` - faction icon: "horde", "alliance", or "neutral" (default: "horde")
 - `featureIcons.style` - suite feature faces: `"ring"` or `"ringless"` (default: `"ring"`). Ringless files are gold on transparent; `GetFeatureIcon` returns `plate = false` so Home, Manage Features, and collector skip the icon well. DevTools session errors tint that face red (`OneWoW:ApplyFeatureIconAlert`); click opens the Errors tab (`OneWoW:ResolveFeatureIconClick`). The logger fires `OneWoW_DevTool.ErrorAlert` when that state changes.
+- `dropShadow` - drop shadows on windows, menus, panels, and sliders (default: on). Off hides every one and wins over a frame that asked for a shadow. Fires `OnDropShadowChanged`.
 - `moneyDisplay.useLetters` / `useGrouping` / `useRegionalNumbers` / `useWhiteValues` - gold/money formatting (defaults: letters off; grouping and regional numbers on; white values off). Changing any of these fires `OnMoneyDisplayChanged`.
 
 ### Get a setting
@@ -66,6 +67,7 @@ local offset = OneWoW_GUI:GetSetting("fontSizeOffset")  -- -3 to +5 (default 0)
 local hide   = OneWoW_GUI:GetSetting("minimap.hide")    -- true/false
 local icon   = OneWoW_GUI:GetSetting("minimap.theme")   -- "horde"/"alliance"/"neutral"
 local faces  = OneWoW_GUI:GetSetting("featureIcons.style") -- "ring" / "ringless"
+local shadows = OneWoW_GUI:GetSetting("dropShadow")     -- true/false, default on
 local letters = OneWoW_GUI:GetSetting("moneyDisplay.useLetters") -- gold letter abbreviations
 ```
 
@@ -78,6 +80,7 @@ OneWoW_GUI:SetSetting("fontSizeOffset", 2)       -- range: -3 to +5
 OneWoW_GUI:SetSetting("minimap.hide", true)
 OneWoW_GUI:SetSetting("minimap.theme", "alliance")
 OneWoW_GUI:SetSetting("featureIcons.style", "ringless")
+OneWoW_GUI:SetSetting("dropShadow", false)           -- hide every drop shadow
 OneWoW_GUI:SetSetting("moneyDisplay.useLetters", true)
 ```
 
@@ -594,6 +597,7 @@ local frame = OneWoW_GUI:CreateFrame(parent, {
 ```
 Returns a BackdropTemplate frame with theme BG_PRIMARY + BORDER_DEFAULT.
 `backdrop` is required; use `OneWoW_GUI.Constants.BACKDROP_SOFT`, `BACKDROP_INNER_NO_INSETS`, etc.
+`shadow = true` adds the window drop shadow. `shadow = false` removes it. Omit `shadow` and the backdrop decides: windows and menus have one, panels do not. Theme - Color, Drop shadows turns every drop shadow off, including a frame that asked for one. Turning it back on restores them.
 
 ### Layout frame
 ```lua
@@ -709,18 +713,17 @@ Returns a handle: `dropdown`, `dirBtn`, `GetSort()`, `SetSort(field, ascending)`
 ### Title bar
 ```lua
 local titleBar = OneWoW_GUI:CreateTitleBar(parent, {
-    title = "My Title",
-    height = 20,           -- optional, default 20
-    onClose = function() parent:Hide() end,  -- optional close button
-    showBrand = true,      -- optional OneWoW brand icon + text
-    factionTheme = "horde" -- optional, auto-reads from GUI settings if omitted
+    title = "Page name",
+    onClose = function() parent:Hide() end,
+    showBrand = true,       -- default. false hides the icon and the OneWoW name
+    noFill = true,          -- optional. The parent surface shows through
+    factionTheme = "horde", -- optional. Reads the minimap icon setting when omitted
 })
+titleBar:SetTitle("Other page")
 ```
-Access title text via `titleBar._titleText`.
-Access close button via `titleBar._closeBtn` (nil if no `onClose` provided).
-When `showBrand = true` and `factionTheme` is omitted, the icon is auto-read from
-`OneWoW_GUI:GetSetting("minimap.theme")` (horde/alliance/neutral). This means all
-title bars automatically update when the user changes their faction icon setting.
+Left is the faction icon and the OneWoW name. Center is the page name (`title`). Right is Close when `onClose` is set. Buttons parented to the bar sit on the right, and the center name stays between the name and those buttons. When the page name does not fit, the left name shortens to 1W. Dialogs use 1W when the font size is +4 or higher. Call `titleBar:Relayout()` after adding those buttons while the bar is already shown. The hub search box is parented to the main window title bar, to the left of Back and Forward.
+
+The center text is `titleBar._titleText`. Close is `titleBar._closeBtn` (nil when there is no `onClose`). Height is at least 36 (`TITLEBAR_HEIGHT`). When `factionTheme` is omitted, the icon follows `OneWoW_GUI:GetSetting("minimap.theme")`.
 
 ---
 
@@ -1415,6 +1418,10 @@ local scrollFrame, content = OneWoW_GUI:CreateScrollFrame(parent, {
     width = 400,        -- optional; omit for auto-sync on resize
 })
 ```
+Hub pages use `CreateSettingsPage`, which is this scroll. The first bubble sits `SettingsPageGap()` inside the content. Full-width stacks use `LayoutSettingsCards`. Do not pin a bubble to the raw tab. Dialogs stay `CreateDialog`. A split tool stays `CreateSplitPanel`.
+
+`RegisterUITest` adds a row to the UI Test window (`ShowUITestPanel`, opened from DevTool). `group` is `screens`, `popups`, or `confirms`. `ShowPreviewConfirm` opens a confirm whose buttons only close.
+
 Uses UIPanelScrollFrameTemplate (Lesson 3 compliant).
 ScrollBar anchored to parent container.
 - Without width: content width auto-syncs on resize, minus `SCROLLBAR_CONTENT_GUTTER` only while the bar is shown.

@@ -4,6 +4,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["CTX_OPEN_DEVTOOLS"] = "Ouvrir DevTools",
     ["ADDON_TITLE"] = "DevTool",
+    ["TAB_UITEST"] = "Test de l'interface",
     ["ADDON_SUBTITLE"] = "Inspecteur de cadres et utilitaires de développement",
     ["LOADED"] = "Chargé v{version} - Utilisez /1wdt pour ouvrir",
 

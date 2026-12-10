@@ -81,7 +81,6 @@ function FramePicker:Initialize()
         strata = "TOOLTIP",
         movable = true,
         escClose = false,
-        showBrand = false,
     })
     local infoWindow = dialogResult.frame
     infoWindow:ClearAllPoints()

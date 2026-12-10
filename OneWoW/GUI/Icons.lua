@@ -635,3 +635,68 @@ function OneWoW_GUI:SkinCooldown(cooldown, options)
 
     return cooldown
 end
+
+--- Suite feature face. Ring art stays ring art: no second plate, no status
+--- mark drawn on top of the face. `plate == false` is the ring itself.
+---@param parent Frame
+---@param options table|nil addonName, or texture / atlas / texCoords / plate, size
+---@return Frame
+function OneWoW_GUI:CreateFeatureIcon(parent, options)
+    options = options or {}
+    local size = options.size or 36
+    local face = nil
+    if options.addonName then
+        face = OneWoW:GetFeatureIcon(options.addonName)
+    end
+    local plate = options.plate
+    if plate == nil then
+        plate = face and face.plate ~= false
+    end
+    local host
+    if plate then
+        host = self:CreateFrame(parent, {
+            width = size + 6,
+            height = size + 6,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = false,
+        })
+    else
+        host = self:CreateLayoutFrame(parent, { width = size, height = size })
+    end
+    local icon = host:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(size, size)
+    icon:SetPoint("CENTER", host, "CENTER", 0, 0)
+    host.icon = icon
+
+    function host:SetFeatureFace(info)
+        info = info or {}
+        if info.atlas and info.atlas ~= "" then
+            icon:SetAtlas(info.atlas, false)
+            icon:SetTexCoord(0, 1, 0, 1)
+        else
+            icon:SetTexture(info.texture or options.texture or OneWoW_GUI:GetBrandIcon())
+            if info.texCoords then
+                icon:SetTexCoord(unpack(info.texCoords))
+            else
+                icon:SetTexCoord(0, 1, 0, 1)
+            end
+        end
+    end
+
+    function host:SetMuted(muted)
+        icon:SetDesaturated(muted and true or false)
+        if muted then
+            icon:SetVertexColor(0.55, 0.55, 0.55, 1)
+        else
+            icon:SetVertexColor(1, 1, 1, 1)
+        end
+    end
+
+    host:SetFeatureFace(face or {
+        atlas = options.atlas,
+        texture = options.texture,
+        texCoords = options.texCoords,
+    })
+    return host
+end

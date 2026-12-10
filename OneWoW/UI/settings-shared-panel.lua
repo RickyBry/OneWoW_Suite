@@ -12,7 +12,6 @@ local UI = ns.UI
 local OneWoW_GUI = OneWoW_GUI
 local Constants = OneWoW_GUI.Constants
 
-local CreateFrame = CreateFrame
 local tinsert = tinsert
 
 local DEFAULT_THEME_ICON = Constants.DEFAULT_THEME_ICON
@@ -44,110 +43,46 @@ local THEME_SPECIAL_OPTIONS = Constants.THEME_SPECIAL_OPTIONS
 local THEME_MENU_GROUPS = Constants.THEME_MENU_GROUPS
 
 local ICON_TEXTURES = Constants.ICON_TEXTURES
-local panelBackdrop = Constants.BACKDROP_INNER_NO_INSETS
+local RANDOM_SWATCH = { 0.55, 0.45, 0.95 }
 
--- Disc button (7px at 26px and taller) and the list popup (shadow 14, surface 9, row hover 5).
-local function RoundButton(frame, height, fillKey)
-    frame:SetBackdrop(nil)
-    frame.round = OneWoW_GUI:PaintRoundBox(frame, height >= 26 and 7 or 6, fillKey, 1, "BACKGROUND", -5)
-    return frame.round
+local function SectionTitle(parent, text)
+    local fs = OneWoW_GUI:CreateFS(parent, 16)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, -12)
+    fs:SetText(text)
+    OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
+    return fs
 end
 
-local function RoundMenu(frame)
-    frame:SetBackdrop(nil)
-    OneWoW_GUI:PaintRoundShadow(frame, 14, 6, 0.5)
-    OneWoW_GUI:PaintRoundSurface(frame, 9, "BG_PRIMARY", 0.98)
+local function SectionBody(parent, text)
+    local fs = OneWoW_GUI:CreateFS(parent, 12)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, -38)
+    fs:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -15, -38)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(true)
+    fs:SetText(text)
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+    return fs
 end
 
-local function RoundHover(frame)
-    local hover = OneWoW_GUI:PaintRoundBox(frame, 5, "BG_HOVER", 1, "BACKGROUND", -3)
-    hover:SetShown(false)
-    return hover
+local function CurrentLine(parent, y)
+    local fs = OneWoW_GUI:CreateFS(parent, 12)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, y)
+    OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
+    return fs
 end
 
-local function CreateDropdownMenu(parent, items, onSelect)
-    local overlay = CreateFrame("Button", nil, UIParent)
-    overlay:SetAllPoints(UIParent)
-    overlay:SetFrameStrata("FULLSCREEN_DIALOG")
-    overlay:SetFrameLevel(0)
-    overlay:EnableMouse(true)
-    overlay:RegisterForClicks("AnyDown", "AnyUp")
-
-    local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    menu:SetFrameStrata("FULLSCREEN_DIALOG")
-    menu:SetFrameLevel(10)
-    menu:SetClampedToScreen(true)
-    RoundMenu(menu)
-    menu:EnableMouse(true)
-
-    overlay:SetScript("OnClick", function()
-        menu:Hide()
-    end)
-    menu:SetScript("OnHide", function()
-        overlay:Hide()
-    end)
-
-    local yOff = -4
-    local maxWidth = 180
-    for _, item in ipairs(items) do
-        local btn = CreateFrame("Button", nil, menu)
-        btn:SetHeight(24)
-        btn:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, yOff)
-        btn:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -4, yOff)
-        local hover = RoundHover(btn)
-
-        if item.icon then
-            local icon = btn:CreateTexture(nil, "OVERLAY")
-            icon:SetSize(18, 18)
-            icon:SetPoint("LEFT", btn, "LEFT", 8, 0)
-            icon:SetTexture(item.icon)
-
-            btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            btn.text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
-        else
-            btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            btn.text:SetPoint("LEFT", 8, 0)
-        end
-        btn.text:SetText(item.label)
-        btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-        local textW = btn.text:GetStringWidth() + (item.icon and 40 or 20)
-        if textW > maxWidth then maxWidth = textW end
-
-        btn:SetScript("OnEnter", function()
-            hover:SetShown(true)
-        end)
-        btn:SetScript("OnLeave", function()
-            hover:SetShown(false)
-        end)
-        btn:SetScript("OnClick", function()
-            menu:Hide()
-            onSelect(item.value, item.label)
-        end)
-
-        yOff = yOff - 24
-    end
-
-    menu:SetSize(maxWidth + 16, math.abs(yOff) + 8)
-
-    local screenH = UIParent:GetHeight()
-    local parentBottom = parent:GetBottom() or 0
-    local menuH = math.abs(yOff) + 8
-    local openUpward = parentBottom < menuH and (screenH - (parent:GetTop() or screenH)) < parentBottom
-
-    if openUpward then
-        menu:SetPoint("BOTTOMLEFT", parent, "TOPLEFT", 0, 2)
-    else
-        menu:SetPoint("TOPLEFT", parent, "BOTTOMLEFT", 0, -2)
-    end
-
-    return menu
+local function ShiftDropdownText(dropdown, text, left)
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", dropdown, "TOPLEFT", left, -2)
+    text:SetPoint("BOTTOMRIGHT", dropdown, "BOTTOMRIGHT", -20, 2)
+    text:SetJustifyH("LEFT")
+    text:SetJustifyV("MIDDLE")
+    text:SetWordWrap(false)
 end
 
 function UI:BuildSharedSettingsPanel(parent, yOffset)
     yOffset = yOffset or -10
 
-    -- Resolve the locale view at call time (post-login, after locale files load).
     local L = ns.L
     local function Current(value)
         return string.format(L["CURRENT_VALUE"], value)
@@ -162,321 +97,359 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local currentOffset = OneWoW_GUI:GetSetting("fontSizeOffset") or 0
 
     local isMinimapHidden = OneWoW_GUI:GetSetting("minimap.hide")
+    local cards = {}
+    local layingOut = false
 
-    local function CreateSplitRow(height)
-        height = height or 165
-        local container = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        container:SetPoint("TOPLEFT", parent, "TOPLEFT", 10, yOffset)
-        container:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -10, yOffset)
-        container:SetHeight(height)
-        container:SetBackdrop(panelBackdrop)
-        container:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        container:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        local lp = CreateFrame("Frame", nil, container)
-        lp:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
-        lp:SetPoint("BOTTOMRIGHT", container, "BOTTOM", 0, 0)
-
-        local div = container:CreateTexture(nil, "ARTWORK")
-        div:SetWidth(1)
-        div:SetPoint("TOP", container, "TOP", 0, -8)
-        div:SetPoint("BOTTOM", container, "BOTTOM", 0, 8)
-        div:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        local rp = CreateFrame("Frame", nil, container)
-        rp:SetPoint("TOPLEFT", container, "TOP", 0, 0)
-        rp:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
-
-        return container, lp, rp
+    local function LineHeight(fs)
+        local h = fs:GetStringHeight() or 0
+        if h < 1 then
+            local _, size = fs:GetFont()
+            h = (size or 12) + 2
+        end
+        return h
     end
 
-    ----------------------------------------------------------------
-    -- ROW 1: Language | Color Theme
-    ----------------------------------------------------------------
-    local _, langPanel, themePanel = CreateSplitRow(165)
+    local function MakeCard(span)
+        local card = OneWoW_GUI:CreateFrame(parent, {
+            backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_SECONDARY",
+            shadow = true,
+        })
+        card._span = span or "half"
+        tinsert(cards, card)
+        return card
+    end
 
-    local langTitle = langPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    langTitle:SetPoint("TOPLEFT", langPanel, "TOPLEFT", 15, -12)
-    langTitle:SetText(L["LANGUAGE_SELECTION"])
-    langTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    local function Flow(card, rows)
+        local y = -14
+        for _, row in ipairs(rows) do
+            if row.fs then
+                row.fs:ClearAllPoints()
+                if row.wrap then
+                    local width = (card:GetWidth() or 0) - 30
+                    if width < 40 then width = 180 end
+                    row.fs:SetWidth(width)
+                    local text = row.fs:GetText()
+                    if text then row.fs:SetText(text) end
+                end
+                row.fs:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+                local h = LineHeight(row.fs)
+                if row.rightFs then
+                    row.rightFs:ClearAllPoints()
+                    row.rightFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -15, y)
+                    local rightH = LineHeight(row.rightFs)
+                    if rightH > h then h = rightH end
+                end
+                y = y - h - (row.gap or 8)
+            else
+                row.widget:ClearAllPoints()
+                row.widget:SetPoint("TOPLEFT", card, "TOPLEFT", row.x or 15, y)
+                local h = row.height
+                if not h then
+                    h = row.widget:GetHeight() or 28
+                end
+                if row.extra then
+                    h = h + row.extra()
+                end
+                y = y - h - (row.gap or 10)
+            end
+        end
+        return math.abs(y) + 8
+    end
 
-    local langDesc = langPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    langDesc:SetPoint("TOPLEFT", langPanel, "TOPLEFT", 15, -38)
-    langDesc:SetPoint("TOPRIGHT", langPanel, "TOPRIGHT", -15, -38)
-    langDesc:SetText(L["LANGUAGE_DESC"])
-    langDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    langDesc:SetJustifyH("LEFT")
-    langDesc:SetWordWrap(true)
+    local function Relayout()
+        if layingOut then return end
+        layingOut = true
+        local gap = OneWoW_GUI:SettingsPageGap()
+        local y = -gap
+        local i = 1
+        while i <= #cards do
+            local card = cards[i]
+            local nxt = cards[i + 1]
+            local pair = card._span ~= "full" and nxt and nxt._span ~= "full"
+            card:ClearAllPoints()
+            if pair then
+                nxt:ClearAllPoints()
+                card:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
+                card:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
+                nxt:SetPoint("TOPLEFT", parent, "TOP", gap / 2, y)
+                nxt:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, y)
+                local h1 = card.Measure and card:Measure() or 48
+                local h2 = nxt.Measure and nxt:Measure() or 48
+                local h = math.max(h1, h2, 48)
+                card:SetHeight(h)
+                nxt:SetHeight(h)
+                y = y - h - gap
+                i = i + 2
+            else
+                card:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
+                card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, y)
+                local h = card.Measure and card:Measure() or 48
+                if h < 48 then h = 48 end
+                card:SetHeight(h)
+                y = y - h - gap
+                i = i + 1
+            end
+        end
+        parent:SetHeight(math.abs(y) + 16)
+        layingOut = false
+    end
 
-    local currentLangLabel = langPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    currentLangLabel:SetPoint("TOPLEFT", langPanel, "TOPLEFT", 15, -90)
+    local langCard = MakeCard()
+    local langTitle = SectionTitle(langCard, LANGUAGE)
+    local langDesc = SectionBody(langCard, L["LANGUAGE_DESC"])
+    local currentLangLabel = CurrentLine(langCard, -90)
     currentLangLabel:SetText(Current(LangNative(currentLang)))
-    currentLangLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
-    local langDropdown = CreateFrame("Button", nil, langPanel, "BackdropTemplate")
-    langDropdown:SetSize(190, 30)
-    langDropdown:SetPoint("TOPLEFT", langPanel, "TOPLEFT", 15, -115)
-    RoundButton(langDropdown, 30, "BG_TERTIARY")
-
-    local langDropText = langDropdown:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    langDropText:SetPoint("LEFT", 10, 0)
-    langDropText:SetText(LangNative(currentLang))
-    langDropText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local langArrow = langDropdown:CreateTexture(nil, "OVERLAY")
-    langArrow:SetSize(16, 16)
-    langArrow:SetPoint("RIGHT", langDropdown, "RIGHT", -5, 0)
-    langArrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-
-    local langMenu = nil
-    langDropdown:SetScript("OnClick", function(btn)
-        if langMenu and langMenu:IsShown() then
-            langMenu:Hide()
-            return
-        end
-        local items = {}
-        for _, lang in ipairs(ns.Locale.SUPPORTED) do
-            tinsert(items, { label = lang.native, value = lang.code })
-        end
-        langMenu = CreateDropdownMenu(btn, items, function(value)
+    local langDropdown, langDropText = OneWoW_GUI:CreateDropdown(langCard, {
+        width = 190,
+        height = 30,
+        text = LangNative(currentLang),
+    })
+    langDropdown:SetPoint("TOPLEFT", langCard, "TOPLEFT", 15, -115)
+    OneWoW_GUI:AttachFilterMenu(langDropdown, {
+        searchable = false,
+        menuWidth = 220,
+        buildItems = function()
+            local items = {}
+            for _, lang in ipairs(ns.Locale.SUPPORTED) do
+                tinsert(items, { text = lang.native, value = lang.code, fontPath = lang.font })
+            end
+            return items
+        end,
+        onSelect = function(value, text)
+            langDropText:SetText(text)
+            currentLangLabel:SetText(Current(LangNative(value)))
             OneWoW_GUI:SetSetting("language", value)
-        end)
-        langMenu:Show()
-    end)
+        end,
+        getActiveValue = function()
+            return OneWoW_GUI:GetSetting("language") or "enUS"
+        end,
+    })
+    function langCard:Measure()
+        local code = OneWoW_GUI:GetSetting("language") or "enUS"
+        local face
+        for _, lang in ipairs(ns.Locale.SUPPORTED) do
+            if lang.code == code then
+                face = lang.font
+                break
+            end
+        end
+        if face then
+            OneWoW_GUI:SafeSetFont(langDropText, face, 10)
+            OneWoW_GUI:SafeSetFont(currentLangLabel, face, 12)
+        end
+        local controlW = (self:GetWidth() or 0) - 30
+        if controlW >= 80 then
+            langDropdown:SetWidth(controlW)
+        end
+        return Flow(self, {
+            { fs = langTitle },
+            { fs = langDesc, wrap = true },
+            { fs = currentLangLabel },
+            { widget = langDropdown, height = 30, gap = 14 },
+        })
+    end
 
-    local themeTitle = themePanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    themeTitle:SetPoint("TOPLEFT", themePanel, "TOPLEFT", 15, -12)
-    themeTitle:SetText(L["THEME_SECTION"])
-    themeTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local themeDesc = themePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    themeDesc:SetPoint("TOPLEFT", themePanel, "TOPLEFT", 15, -38)
-    themeDesc:SetPoint("TOPRIGHT", themePanel, "TOPRIGHT", -15, -38)
-    themeDesc:SetText(L["THEME_DESC"])
-    themeDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    themeDesc:SetJustifyH("LEFT")
-    themeDesc:SetWordWrap(true)
-
+    local themeCard = MakeCard()
+    local themeTitle = SectionTitle(themeCard, L["THEME_SECTION"])
+    local themeDesc = SectionBody(themeCard, L["THEME_DESC"])
     OneWoW_GUI:ApplyTheme()
     local currentThemeName = OneWoW_GUI:GetThemeDisplayName()
-    local currentThemeLabel = themePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    currentThemeLabel:SetPoint("TOPLEFT", themePanel, "TOPLEFT", 15, -90)
+    local currentThemeLabel = CurrentLine(themeCard, -90)
     currentThemeLabel:SetText(Current(currentThemeName))
-    currentThemeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
-    local themeDropdown = CreateFrame("Button", nil, themePanel, "BackdropTemplate")
-    themeDropdown:SetSize(210, 30)
-    themeDropdown:SetPoint("TOPLEFT", themePanel, "TOPLEFT", 15, -115)
-    RoundButton(themeDropdown, 30, "BG_TERTIARY")
-
+    local themeDropdown, themeDropText = OneWoW_GUI:CreateDropdown(themeCard, {
+        width = 210,
+        height = 30,
+        text = currentThemeName,
+    })
+    themeDropdown:SetPoint("TOPLEFT", themeCard, "TOPLEFT", 15, -115)
     local themeColorPreview = themeDropdown:CreateTexture(nil, "OVERLAY")
     themeColorPreview:SetSize(14, 14)
-    themeColorPreview:SetPoint("LEFT", themeDropdown, "LEFT", 6, 0)
+    themeColorPreview:SetPoint("LEFT", themeDropdown, "LEFT", 8, 0)
     themeColorPreview:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    ShiftDropdownText(themeDropdown, themeDropText, 28)
 
-    local themeDropText = themeDropdown:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    themeDropText:SetPoint("LEFT", themeDropdown, "LEFT", 25, 0)
-    themeDropText:SetText(currentThemeName)
-    themeDropText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local themeArrow = themeDropdown:CreateTexture(nil, "OVERLAY")
-    themeArrow:SetSize(16, 16)
-    themeArrow:SetPoint("RIGHT", themeDropdown, "RIGHT", -5, 0)
-    themeArrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-
-    local themeMenuRef = nil
-    themeDropdown:SetScript("OnClick", function(btn)
-        if themeMenuRef and themeMenuRef:IsShown() then
-            themeMenuRef:Hide()
-            return
-        end
-
-        local maxMenuHeight = 400
-        local rowH = 26
-        local headerH = 20
-
-        local overlay = CreateFrame("Button", nil, UIParent)
-        overlay:SetAllPoints(UIParent)
-        overlay:SetFrameStrata("FULLSCREEN_DIALOG")
-        overlay:SetFrameLevel(0)
-        overlay:EnableMouse(true)
-        overlay:RegisterForClicks("AnyDown", "AnyUp")
-
-        local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        themeMenuRef = menu
-        menu:SetFrameStrata("FULLSCREEN_DIALOG")
-        menu:SetFrameLevel(10)
-        menu:SetClampedToScreen(true)
-        menu:SetWidth(268)
-        RoundMenu(menu)
-        menu:EnableMouse(true)
-
-        overlay:SetScript("OnClick", function() menu:Hide() end)
-        menu:SetScript("OnHide", function() overlay:Hide() end)
-
-        local scrollContainer = CreateFrame("Frame", nil, menu)
-        scrollContainer:SetPoint("TOPLEFT", menu, "TOPLEFT", 2, -2)
-        scrollContainer:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -2, 2)
-
-        local scrollFrame = CreateFrame("ScrollFrame", nil, scrollContainer, "UIPanelScrollFrameTemplate")
-        scrollFrame:SetPoint("TOPLEFT", scrollContainer, "TOPLEFT", 0, 0)
-        scrollFrame:SetPoint("BOTTOMRIGHT", scrollContainer, "BOTTOMRIGHT", 0, 0)
-        scrollFrame:EnableMouseWheel(true)
-        OneWoW_GUI:StyleScrollBar(scrollFrame, { container = scrollContainer, offset = -2 })
-
-        local scrollChild = CreateFrame("Frame", nil, scrollFrame)
-        scrollChild:SetHeight(1)
-        scrollFrame:SetScrollChild(scrollChild)
-        scrollFrame:HookScript("OnSizeChanged", function(sf, w)
-            scrollChild:SetWidth(math.max(1, (w or sf:GetWidth()) - 6))
-        end)
-        scrollChild:SetWidth(math.max(1, scrollFrame:GetWidth() - 6))
-
-        local y = -4
-        local function addSectionHeader(text)
-            local h = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            OneWoW_GUI:SafeSetFont(h, OneWoW_GUI:GetFont(), 11)
-            h:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 6, y)
-            h:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -6, y)
-            h:SetJustifyH("LEFT")
-            h:SetText(text)
-            h:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            y = y - headerH
-        end
-
-        local function addThemePickRow(capturedKey, label, previewThemeKey)
-            local dotR, dotG, dotB
-            if previewThemeKey == "random" then
-                dotR, dotG, dotB = 0.55, 0.45, 0.95
-            else
-                dotR, dotG, dotB = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY", previewThemeKey)
-            end
-            local tbtn = CreateFrame("Button", nil, scrollChild)
-            tbtn:SetHeight(rowH)
-            tbtn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, y)
-            tbtn:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, y)
-            local hover = RoundHover(tbtn)
-            local dot = tbtn:CreateTexture(nil, "OVERLAY")
-            dot:SetSize(14, 14)
-            dot:SetPoint("LEFT", tbtn, "LEFT", 8, 0)
-            dot:SetColorTexture(dotR, dotG, dotB)
-            local txt = tbtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            txt:SetPoint("LEFT", tbtn, "LEFT", 28, 0)
-            txt:SetPoint("RIGHT", tbtn, "RIGHT", -6, 0)
-            txt:SetJustifyH("LEFT")
-            txt:SetText(label)
-            txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            tbtn:SetScript("OnEnter", function()
-                hover:SetShown(true)
-                txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            end)
-            tbtn:SetScript("OnLeave", function()
-                hover:SetShown(false)
-                txt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end)
-            tbtn:SetScript("OnClick", function()
-                menu:Hide()
-                if capturedKey == "random" then
-                    Constants.SESSION_RANDOM_THEME_KEY = nil
-                end
-                OneWoW_GUI:SetSetting("theme", capturedKey)
-                currentThemeLabel:SetText(Current(OneWoW_GUI:GetThemeDisplayName()))
-                themeDropText:SetText(OneWoW_GUI:GetThemeDisplayName())
-                themeColorPreview:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            end)
-            y = y - rowH - 2
-        end
-
-        addSectionHeader(SPECIAL)
+    local function BuildThemeItems()
+        local items = {}
+        tinsert(items, { type = "header", text = SPECIAL })
         for _, opt in ipairs(THEME_SPECIAL_OPTIONS or {}) do
-            addThemePickRow(opt.key, (opt.labelKey and L[opt.labelKey]) or opt.label, "random")
+            tinsert(items, {
+                text = (opt.labelKey and L[opt.labelKey]) or opt.label,
+                value = opt.key,
+                swatchRGB = RANDOM_SWATCH,
+            })
         end
         for _, group in ipairs(THEME_MENU_GROUPS or {}) do
-            addSectionHeader((group.titleKey and L[group.titleKey]) or group.title)
+            tinsert(items, {
+                type = "header",
+                text = (group.titleKey and L[group.titleKey]) or group.title,
+            })
             for _, themeKey in ipairs(group.keys) do
                 if THEMES[themeKey] then
-                    addThemePickRow(themeKey, OneWoW_GUI:GetThemeName(themeKey), themeKey)
+                    tinsert(items, {
+                        text = OneWoW_GUI:GetThemeName(themeKey),
+                        value = themeKey,
+                        swatchTheme = themeKey,
+                    })
                 end
             end
         end
+        return items
+    end
 
-        scrollChild:SetHeight(math.max(1, math.abs(y) + 8))
+    local function RefreshThemeSwatch()
+        themeColorPreview:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    end
 
-        local contentH = scrollChild:GetHeight() + 12
-        local menuH = math.min(maxMenuHeight, math.max(120, contentH))
-        menu:SetHeight(menuH)
+    OneWoW_GUI:AttachFilterMenu(themeDropdown, {
+        searchable = true,
+        menuWidth = 268,
+        menuHeight = 400,
+        buildItems = BuildThemeItems,
+        onSelect = function(value)
+            if value == "random" then
+                Constants.SESSION_RANDOM_THEME_KEY = nil
+            end
+            OneWoW_GUI:SetSetting("theme", value)
+            local name = OneWoW_GUI:GetThemeDisplayName()
+            currentThemeLabel:SetText(Current(name))
+            themeDropText:SetText(name)
+            RefreshThemeSwatch()
+        end,
+        getActiveValue = function()
+            return OneWoW_GUI:GetSetting("theme")
+        end,
+    })
 
-        local screenH = UIParent:GetHeight()
-        local btnBottom = btn:GetBottom() or 0
-        local mh = menu:GetHeight()
-        if btnBottom < mh and (screenH - (btn:GetTop() or screenH)) < btnBottom then
-            menu:SetPoint("BOTTOMLEFT", btn, "TOPLEFT", 0, 2)
-        else
-            menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+    local trimBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+        label = L["POPUP_TRIM"],
+        checked = OneWoW_GUI:GetSetting("popupTrim") ~= false,
+        onClick = function(self)
+            OneWoW_GUI:SetSetting("popupTrim", self:GetChecked() and true or false)
+        end,
+    })
+    trimBox:SetPoint("TOPLEFT", themeCard, "TOPLEFT", 12, -156)
+
+    local shadowBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+        label = L["DROP_SHADOW"],
+        checked = OneWoW_GUI:GetSetting("dropShadow") ~= false,
+        onClick = function(self)
+            OneWoW_GUI:SetSetting("dropShadow", self:GetChecked() and true or false)
+        end,
+    })
+
+    local function CheckHeight(cb)
+        local box = cb:GetHeight() or 24
+        local text = cb.label and (cb.label:GetStringHeight() or 0) or 0
+        if text < 1 then text = 16 end
+        if text > box then return text end
+        return box
+    end
+
+    local function FitCheck(card, cb)
+        local width = (card:GetWidth() or 0) - 62
+        if width < 40 then width = 140 end
+        cb.label:SetWidth(width)
+        cb.label:SetWordWrap(true)
+        local text = cb.label:GetText()
+        if text then cb.label:SetText(text) end
+    end
+
+    local iconTitle = SectionTitle(themeCard, L["MINIMAP_ICON_SECTION"])
+    local iconDesc = SectionBody(themeCard, L["MINIMAP_ICON_DESC"])
+    local mmCurrentLabel = CurrentLine(themeCard, -90)
+    mmCurrentLabel:SetText(Current(ICON_LOOKUP[currentIconTheme] or FACTION_HORDE))
+
+    local iconDropdown, iconDropText = OneWoW_GUI:CreateDropdown(themeCard, {
+        width = 190,
+        height = 30,
+        text = ICON_LOOKUP[currentIconTheme] or FACTION_HORDE,
+    })
+    local iconDropIcon = iconDropdown:CreateTexture(nil, "OVERLAY")
+    iconDropIcon:SetSize(18, 18)
+    iconDropIcon:SetPoint("LEFT", iconDropdown, "LEFT", 8, 0)
+    iconDropIcon:SetTexture(ICON_TEXTURES[currentIconTheme] or ICON_TEXTURES.horde)
+    ShiftDropdownText(iconDropdown, iconDropText, 30)
+
+    OneWoW_GUI:AttachFilterMenu(iconDropdown, {
+        searchable = false,
+        menuWidth = 220,
+        buildItems = function()
+            local items = {}
+            for _, ic in ipairs(ICON_THEMES) do
+                tinsert(items, {
+                    text = ic.label,
+                    value = ic.key,
+                    icon = ICON_TEXTURES[ic.key],
+                    iconSize = 18,
+                })
+            end
+            return items
+        end,
+        onSelect = function(value, text)
+            iconDropIcon:SetTexture(ICON_TEXTURES[value] or ICON_TEXTURES.horde)
+            iconDropText:SetText(text or ICON_LOOKUP[value] or FACTION_HORDE)
+            mmCurrentLabel:SetText(Current(text or ICON_LOOKUP[value] or FACTION_HORDE))
+            OneWoW_GUI:SetSetting("minimap.theme", value)
+        end,
+        getActiveValue = function()
+            return OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
+        end,
+    })
+
+    function themeCard:Measure()
+        FitCheck(self, trimBox)
+        FitCheck(self, shadowBox)
+        local sliderW = (self:GetWidth() or 0) - 30
+        if sliderW >= 80 then
+            themeDropdown:SetWidth(sliderW)
+            iconDropdown:SetWidth(sliderW)
         end
+        return Flow(self, {
+            { fs = themeTitle },
+            { fs = themeDesc, wrap = true },
+            { fs = currentThemeLabel },
+            { widget = themeDropdown, height = 30 },
+            { widget = trimBox, height = CheckHeight(trimBox) },
+            { widget = shadowBox, height = CheckHeight(shadowBox), gap = 16 },
+            { fs = iconTitle },
+            { fs = iconDesc, wrap = true },
+            { fs = mmCurrentLabel },
+            { widget = iconDropdown, height = 30, gap = 14 },
+        })
+    end
 
-        scrollFrame:SetVerticalScroll(0)
-        menu:Show()
-    end)
-
-    yOffset = yOffset - 185
-
-    ----------------------------------------------------------------
-    -- ROW 2: Font | Font Size
-    ----------------------------------------------------------------
-    local _, fontPanel, fontSizePanel = CreateSplitRow(165)
-
-    local fontTitle = fontPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    fontTitle:SetPoint("TOPLEFT", fontPanel, "TOPLEFT", 15, -12)
-    fontTitle:SetText(L["FONT_SECTION"])
-    fontTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local fontDesc = fontPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fontDesc:SetPoint("TOPLEFT", fontPanel, "TOPLEFT", 15, -38)
-    fontDesc:SetPoint("TOPRIGHT", fontPanel, "TOPRIGHT", -15, -38)
-    fontDesc:SetText(L["FONT_DESC"])
-    fontDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    fontDesc:SetJustifyH("LEFT")
-    fontDesc:SetWordWrap(true)
-
-    local fontCurrentLabel = fontPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fontCurrentLabel:SetPoint("TOPLEFT", fontPanel, "TOPLEFT", 15, -90)
+    local fontCard = MakeCard()
+    local fontTitle = SectionTitle(fontCard, L["FONT_SECTION"])
+    local fontDesc = SectionBody(fontCard, L["FONT_DESC"])
+    local fontCurrentLabel = CurrentLine(fontCard, -90)
     fontCurrentLabel:SetText(Current(currentFontLabel))
-    fontCurrentLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
-    local fontDropdown = OneWoW_GUI:CreateDropdown(fontPanel, {
+    local fontDropdown = OneWoW_GUI:CreateDropdown(fontCard, {
         width = 210,
         height = 30,
         text = currentFontLabel,
     })
-    fontDropdown:SetPoint("TOPLEFT", fontPanel, "TOPLEFT", 15, -115)
+    local fsTitle = SectionTitle(fontCard, L["FONT_SIZE_SECTION"])
 
-    local fsTitle = fontSizePanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    fsTitle:SetPoint("TOPLEFT", fontSizePanel, "TOPLEFT", 15, -12)
-    fsTitle:SetText(FONT_SIZE)
-    fsTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local fontPreview = fontSizePanel:CreateFontString(nil, "OVERLAY")
-    fontPreview:SetPoint("TOPRIGHT", fontSizePanel, "TOPRIGHT", -15, -12)
+    local fontPreview = fontCard:CreateFontString(nil, "OVERLAY")
     OneWoW_GUI:SafeSetFont(fontPreview, currentFontData and currentFontData.file, 14)
     fontPreview:SetText("AaBbCc 123")
-    fontPreview:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
 
-    local fsDesc = fontSizePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fsDesc:SetPoint("TOPLEFT", fontSizePanel, "TOPLEFT", 15, -38)
-    fsDesc:SetPoint("TOPRIGHT", fontSizePanel, "TOPRIGHT", -15, -38)
-    fsDesc:SetText(L["FONT_SIZE_DESC"])
-    fsDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    local fsDesc = OneWoW_GUI:CreateFS(fontCard, 12)
     fsDesc:SetJustifyH("LEFT")
     fsDesc:SetWordWrap(true)
+    fsDesc:SetText(L["FONT_SIZE_DESC"])
+    OneWoW_GUI:BindThemeColor(fsDesc, "text", "TEXT_SECONDARY")
 
-    local fsWarning = fontSizePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fsWarning:SetPoint("TOPLEFT", fsDesc, "BOTTOMLEFT", 0, -6)
-    fsWarning:SetPoint("TOPRIGHT", fsDesc, "BOTTOMRIGHT", 0, -6)
-    fsWarning:SetText(L["FONT_SIZE_WARNING"])
-    fsWarning:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+    local fsWarning = OneWoW_GUI:CreateFS(fontCard, 12)
     fsWarning:SetJustifyH("LEFT")
     fsWarning:SetWordWrap(true)
+    fsWarning:SetText(L["FONT_SIZE_WARNING"])
+    OneWoW_GUI:BindThemeColor(fsWarning, "text", "TEXT_WARNING")
 
     local function FormatOffset(v)
         if v > 0 then return "+" .. v
@@ -484,24 +457,39 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         else return tostring(v) end
     end
 
-    local fsCurrentLabel = fontSizePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fsCurrentLabel:SetPoint("TOPLEFT", fsWarning, "BOTTOMLEFT", 0, -10)
-    fsCurrentLabel:SetText(Current(FormatOffset(currentOffset)))
-    fsCurrentLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontSizePanel, 210, -3, 5, 0)
-    fontSizeSlider:SetPoint("TOPLEFT", fsCurrentLabel, "BOTTOMLEFT", 0, -8)
+    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontCard, 210, -3, 5, 0)
+    fontSizeSlider.formatValue = FormatOffset
     fontSizeSlider.onChange = function(value)
         local val = math.floor(value + 0.5)
         if val ~= OneWoW_GUI:GetSetting("fontSizeOffset") then
             OneWoW_GUI:SetSetting("fontSizeOffset", val)
         end
-        fsCurrentLabel:SetText(Current(FormatOffset(val)))
         local curFontData = OneWoW_GUI:GetFontInfoByKey(OneWoW_GUI:GetSetting("font") or "default")
         OneWoW_GUI:SafeSetFont(fontPreview, curFontData and curFontData.file, 14)
-        fontPreview:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
     end
     fontSizeSlider:SetValue(currentOffset)
+    function fontCard:Measure()
+        local function labelExtra()
+            local h = fontSizeSlider.Low and fontSizeSlider.Low:GetStringHeight() or 0
+            if h < 1 then h = 14 end
+            return h + 6
+        end
+        local sliderW = (self:GetWidth() or 0) - 30
+        if sliderW < 80 then sliderW = 160 end
+        fontDropdown:SetWidth(sliderW)
+        fontSizeSlider:SetWidth(sliderW)
+        return Flow(self, {
+            { fs = fontTitle },
+            { fs = fontDesc, wrap = true },
+            { fs = fontCurrentLabel },
+            { widget = fontDropdown, height = 30, gap = 16 },
+            { fs = fsTitle, rightFs = fontPreview },
+            { widget = fontSizeSlider, height = 18, extra = labelExtra, gap = 8 },
+            { fs = fsDesc, wrap = true },
+            { fs = fsWarning, wrap = true, gap = 14 },
+        })
+    end
 
     OneWoW_GUI:AttachFilterMenu(fontDropdown, {
         searchable = true,
@@ -522,124 +510,36 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
             fontCurrentLabel:SetText(Current(text))
             local info = OneWoW_GUI:GetFontInfoByKey(value)
             OneWoW_GUI:SafeSetFont(fontPreview, info and info.file, 14)
-            fontPreview:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
             OneWoW_GUI:SetSetting("font", value)
         end,
         getActiveValue = function() return OneWoW_GUI:GetSetting("font") or "default" end,
     })
 
-    yOffset = yOffset - 185
+    local mmCard = MakeCard()
+    local mmTitle = SectionTitle(mmCard, L["MINIMAP_SECTION"])
+    local mmDesc = SectionBody(mmCard, L["MINIMAP_SECTION_DESC"])
 
-    ----------------------------------------------------------------
-    -- ROW 3: Minimap Button | Icon Theme
-    ----------------------------------------------------------------
-    local _, mmLeftPanel, mmRightPanel = CreateSplitRow(165)
+    local mmCheckbox = OneWoW_GUI:CreateCheckbox(mmCard, {
+        label = L["MINIMAP_SHOW_BTN"],
+        checked = not isMinimapHidden,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("minimap.hide", not cb:GetChecked())
+        end,
+    })
+    function mmCard:Measure()
+        FitCheck(self, mmCheckbox)
+        return Flow(self, {
+            { fs = mmTitle },
+            { fs = mmDesc, wrap = true },
+            { widget = mmCheckbox, height = CheckHeight(mmCheckbox), gap = 14 },
+        })
+    end
 
-    local mmTitle = mmLeftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    mmTitle:SetPoint("TOPLEFT", mmLeftPanel, "TOPLEFT", 15, -12)
-    mmTitle:SetText(L["MINIMAP_SECTION"])
-    mmTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    local valueCard = MakeCard()
+    local valueTitle = SectionTitle(valueCard, L["VALUE_DISPLAY_SECTION"])
+    local valueDesc = SectionBody(valueCard, L["VALUE_DISPLAY_DESC"])
 
-    local mmDesc = mmLeftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    mmDesc:SetPoint("TOPLEFT", mmLeftPanel, "TOPLEFT", 15, -38)
-    mmDesc:SetPoint("TOPRIGHT", mmLeftPanel, "TOPRIGHT", -15, -38)
-    mmDesc:SetText(L["MINIMAP_SECTION_DESC"])
-    mmDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    mmDesc:SetJustifyH("LEFT")
-    mmDesc:SetWordWrap(true)
-
-    local mmCheckbox = OneWoW_GUI:CreateCheckbox(mmLeftPanel, { label = L["MINIMAP_SHOW_BTN"] })
-    mmCheckbox:SetPoint("TOPLEFT", mmLeftPanel, "TOPLEFT", 12, -80)
-    mmCheckbox:SetChecked(not isMinimapHidden)
-    mmCheckbox:SetScript("OnClick", function(cb)
-        local show = cb:GetChecked()
-        OneWoW_GUI:SetSetting("minimap.hide", not show)
-    end)
-
-    local mmIconTitle = mmRightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    mmIconTitle:SetPoint("TOPLEFT", mmRightPanel, "TOPLEFT", 15, -12)
-    mmIconTitle:SetText(L["MINIMAP_ICON_SECTION"])
-    mmIconTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local mmIconDesc = mmRightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    mmIconDesc:SetPoint("TOPLEFT", mmRightPanel, "TOPLEFT", 15, -38)
-    mmIconDesc:SetPoint("TOPRIGHT", mmRightPanel, "TOPRIGHT", -15, -38)
-    mmIconDesc:SetText(L["MINIMAP_ICON_DESC"])
-    mmIconDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    mmIconDesc:SetJustifyH("LEFT")
-    mmIconDesc:SetWordWrap(true)
-
-    local mmCurrentLabel = mmRightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    mmCurrentLabel:SetPoint("TOPLEFT", mmRightPanel, "TOPLEFT", 15, -90)
-    mmCurrentLabel:SetText(Current(ICON_LOOKUP[currentIconTheme] or FACTION_HORDE))
-    mmCurrentLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local iconDropdown = CreateFrame("Button", nil, mmRightPanel, "BackdropTemplate")
-    iconDropdown:SetSize(190, 30)
-    iconDropdown:SetPoint("TOPLEFT", mmRightPanel, "TOPLEFT", 15, -115)
-    RoundButton(iconDropdown, 30, "BG_TERTIARY")
-
-    local iconDropIcon = iconDropdown:CreateTexture(nil, "OVERLAY")
-    iconDropIcon:SetSize(18, 18)
-    iconDropIcon:SetPoint("LEFT", iconDropdown, "LEFT", 6, 0)
-    iconDropIcon:SetTexture(ICON_TEXTURES[currentIconTheme] or ICON_TEXTURES.horde)
-
-    local iconDropText = iconDropdown:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    iconDropText:SetPoint("LEFT", iconDropIcon, "RIGHT", 4, 0)
-    iconDropText:SetText(ICON_LOOKUP[currentIconTheme] or FACTION_HORDE)
-    iconDropText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local iconArrow = iconDropdown:CreateTexture(nil, "OVERLAY")
-    iconArrow:SetSize(16, 16)
-    iconArrow:SetPoint("RIGHT", iconDropdown, "RIGHT", -5, 0)
-    iconArrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-
-    local iconMenu = nil
-    iconDropdown:SetScript("OnClick", function(btn)
-        if iconMenu and iconMenu:IsShown() then
-            iconMenu:Hide()
-            return
-        end
-        local items = {}
-        for _, ic in ipairs(ICON_THEMES) do
-            tinsert(items, { label = ic.label, value = ic.key, icon = ICON_TEXTURES[ic.key] })
-        end
-        iconMenu = CreateDropdownMenu(btn, items, function(value, label)
-            iconDropIcon:SetTexture(ICON_TEXTURES[value] or ICON_TEXTURES.horde)
-            iconDropText:SetText(label or ICON_LOOKUP[value] or FACTION_HORDE)
-            mmCurrentLabel:SetText(Current(label or ICON_LOOKUP[value] or FACTION_HORDE))
-            OneWoW_GUI:SetSetting("minimap.theme", value)
-        end)
-        iconMenu:Show()
-    end)
-
-    yOffset = yOffset - 185
-
-    ----------------------------------------------------------------
-    -- ROW 4: Value display (money)
-    ----------------------------------------------------------------
-    local valuePanel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    valuePanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 10, yOffset)
-    valuePanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -10, yOffset)
-    valuePanel:SetHeight(236)
-    valuePanel:SetBackdrop(panelBackdrop)
-    valuePanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    valuePanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-    local valueTitle = valuePanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    valueTitle:SetPoint("TOPLEFT", valuePanel, "TOPLEFT", 15, -12)
-    valueTitle:SetText(L["VALUE_DISPLAY_SECTION"])
-    valueTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local valueDesc = valuePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    valueDesc:SetPoint("TOPLEFT", valuePanel, "TOPLEFT", 15, -38)
-    valueDesc:SetPoint("TOPRIGHT", valuePanel, "TOPRIGHT", -15, -38)
-    valueDesc:SetText(L["VALUE_DISPLAY_DESC"])
-    valueDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    valueDesc:SetJustifyH("LEFT")
-    valueDesc:SetWordWrap(true)
-
-    -- 123,456g 78s 90c in copper. FormatGold applies the live Value display settings.
     local VALUE_PREVIEW_COPPER = 123456 * 10000 + 78 * 100 + 90
 
     local lettersChecked = OneWoW_GUI:GetSetting("moneyDisplay.useLetters") and true or false
@@ -647,84 +547,110 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local regionalChecked = OneWoW_GUI:GetSetting("moneyDisplay.useRegionalNumbers") ~= false
     local whiteValuesChecked = OneWoW_GUI:GetSetting("moneyDisplay.useWhiteValues") and true or false
 
-    local lettersCb = OneWoW_GUI:CreateCheckbox(valuePanel, {
+    local RefreshValuePreview
+
+    local lettersCb = OneWoW_GUI:CreateCheckbox(valueCard, {
         label = L["VALUE_DISPLAY_LETTERS"],
+        checked = lettersChecked,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("moneyDisplay.useLetters", cb:GetChecked())
+            RefreshValuePreview()
+        end,
     })
-    lettersCb:SetPoint("TOPLEFT", valuePanel, "TOPLEFT", 12, -72)
-    lettersCb:SetChecked(lettersChecked)
 
-    local groupingCb = OneWoW_GUI:CreateCheckbox(valuePanel, {
+    local groupingCb = OneWoW_GUI:CreateCheckbox(valueCard, {
         label = L["VALUE_DISPLAY_GROUPING"],
+        checked = groupingChecked,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("moneyDisplay.useGrouping", cb:GetChecked())
+            RefreshValuePreview()
+        end,
     })
-    groupingCb:SetPoint("TOPLEFT", lettersCb, "BOTTOMLEFT", 0, -6)
-    groupingCb:SetChecked(groupingChecked)
 
-    local regionalCb = OneWoW_GUI:CreateCheckbox(valuePanel, {
+    local regionalCb = OneWoW_GUI:CreateCheckbox(valueCard, {
         label = L["VALUE_DISPLAY_REGIONAL"],
+        checked = regionalChecked,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("moneyDisplay.useRegionalNumbers", cb:GetChecked())
+            RefreshValuePreview()
+        end,
     })
-    regionalCb:SetPoint("TOPLEFT", groupingCb, "BOTTOMLEFT", 0, -6)
-    regionalCb:SetChecked(regionalChecked)
 
-    local whiteValuesCb = OneWoW_GUI:CreateCheckbox(valuePanel, {
+    local whiteValuesCb = OneWoW_GUI:CreateCheckbox(valueCard, {
         label = L["VALUE_DISPLAY_WHITE"],
+        checked = whiteValuesChecked,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("moneyDisplay.useWhiteValues", cb:GetChecked())
+            RefreshValuePreview()
+        end,
     })
-    whiteValuesCb:SetPoint("TOPLEFT", regionalCb, "BOTTOMLEFT", 0, -6)
-    whiteValuesCb:SetChecked(whiteValuesChecked)
 
-    local previewLabel = valuePanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    previewLabel:SetPoint("TOPLEFT", whiteValuesCb, "BOTTOMLEFT", 4, -10)
+    local previewLabel = OneWoW_GUI:CreateFS(valueCard, 12)
     previewLabel:SetText(PREVIEW)
-    previewLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(previewLabel, "text", "TEXT_SECONDARY")
 
-    local previewGold = valuePanel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    previewGold:SetPoint("LEFT", previewLabel, "RIGHT", 8, 0)
+    local previewGold = valueCard:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     previewGold:SetTextColor(1, 1, 1)
 
-    local function RefreshValuePreview()
+    function RefreshValuePreview()
         previewGold:SetTextColor(1, 1, 1)
         previewGold:SetText(OneWoW.Format.FormatGold(VALUE_PREVIEW_COPPER))
         local groupingOn = OneWoW_GUI:GetSetting("moneyDisplay.useGrouping")
         if groupingOn then
             regionalCb:Enable()
-            regionalCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(regionalCb.label, "text", "TEXT_PRIMARY")
         else
             regionalCb:Disable()
-            regionalCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(regionalCb.label, "text", "TEXT_MUTED")
         end
     end
-
-    lettersCb:SetScript("OnClick", function(cb)
-        OneWoW_GUI:SetSetting("moneyDisplay.useLetters", cb:GetChecked())
-        RefreshValuePreview()
-    end)
-    groupingCb:SetScript("OnClick", function(cb)
-        OneWoW_GUI:SetSetting("moneyDisplay.useGrouping", cb:GetChecked())
-        RefreshValuePreview()
-    end)
-    regionalCb:SetScript("OnClick", function(cb)
-        OneWoW_GUI:SetSetting("moneyDisplay.useRegionalNumbers", cb:GetChecked())
-        RefreshValuePreview()
-    end)
-    whiteValuesCb:SetScript("OnClick", function(cb)
-        OneWoW_GUI:SetSetting("moneyDisplay.useWhiteValues", cb:GetChecked())
-        RefreshValuePreview()
-    end)
     RefreshValuePreview()
 
-    yOffset = yOffset - 256
+    function valueCard:Measure()
+        FitCheck(self, lettersCb)
+        FitCheck(self, groupingCb)
+        FitCheck(self, regionalCb)
+        FitCheck(self, whiteValuesCb)
+        local h = Flow(self, {
+            { fs = valueTitle, wrap = true },
+            { fs = valueDesc, wrap = true },
+            { widget = lettersCb, height = CheckHeight(lettersCb), gap = 6 },
+            { widget = groupingCb, height = CheckHeight(groupingCb), gap = 6 },
+            { widget = regionalCb, height = CheckHeight(regionalCb), gap = 6 },
+            { widget = whiteValuesCb, height = CheckHeight(whiteValuesCb), gap = 8 },
+            { fs = previewLabel, gap = 14 },
+        })
+        previewGold:ClearAllPoints()
+        previewGold:SetPoint("LEFT", previewLabel, "RIGHT", 8, 0)
+        return h
+    end
+
+    parent._displayCards = cards
+    parent._displayRelayout = Relayout
 
     local function refreshThemePickerLabels()
         OneWoW_GUI:ApplyTheme()
         local name = OneWoW_GUI:GetThemeDisplayName()
         currentThemeLabel:SetText(Current(name))
         themeDropText:SetText(name)
-        if themeColorPreview then
-            themeColorPreview:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        end
+        RefreshThemeSwatch()
+        C_Timer.After(0, Relayout)
     end
     if parent then
         OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", parent, refreshThemePickerLabels)
+        OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", parent, function()
+            C_Timer.After(0, Relayout)
+        end)
+        parent:HookScript("OnSizeChanged", function(_, w)
+            if layingOut then return end
+            if w and parent._displayWidth and math.abs(w - parent._displayWidth) < 1 then
+                return
+            end
+            parent._displayWidth = w
+            C_Timer.After(0, Relayout)
+        end)
     end
 
+    C_Timer.After(0, Relayout)
     return yOffset
 end

@@ -563,6 +563,11 @@ SlashCmdList["ONEWOW_DEVTOOL"] = function(msg)
         return
     end
 
+    if msg == "test" or msg == "ui" then
+        OneWoW_GUI:ShowUITestPanel()
+        return
+    end
+
     if not ns.UI then
         ns:Print(L["MSG_UI_NOT_LOADED"])
         return

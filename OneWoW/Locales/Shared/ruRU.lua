@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("ruRU", {
     ["LANGUAGE_DESC"] = "Выберите язык интерфейса аддона. Изменения применяются сразу.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Цветовая тема",
+    ["THEME_SECTION"] = "Тема - Цвет",
     ["THEME_DESC"] = "Темы сгруппированы ниже. «Случайно» выбирает палитру при каждой перезагрузке; откройте меню снова и выберите «Случайно», чтобы перевыбрать в этой сессии.",
     ["THEME_RANDOM"] = "Случайно (новая при каждой перезагрузке)",
     ["THEME_RANDOM_CURRENT"] = "Случайно (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("ruRU", {
     ["THEME_HIGHCONTRAST"] = "Высокий контраст",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Шрифт",
+    ["FONT_SECTION"] = "Шрифт - Стиль",
+    ["FONT_SIZE_SECTION"] = "Шрифт - Размер",
     ["FONT_DESC"] = "Выберите шрифт для всех аддонов OneWoW. Шрифты SharedMedia из других аддонов также поддерживаются и появятся в списке.",
     ["FONT_SIZE_DESC"] = "Настройка размера шрифта во всех аддонах.",
     ["FONT_SIZE_WARNING"] = "ЭКСПЕРИМЕНТАЛЬНО: пока не все аддоны OneWoW совместимы с настройкой размера шрифта или адаптированы к ней.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Отображение ценности",
+    ["VALUE_DISPLAY_SECTION"] = "Отображение - Валюта",
     ["VALUE_DISPLAY_DESC"] = "Как золото и цены показываются в OneWoW (сумки, AltTracker, Catalog, подсказки, трекер ценности фарма и т. д.).",
     ["VALUE_DISPLAY_LETTERS"] = "Показывать буквы з, с, м (вместо значков монет)",
     ["VALUE_DISPLAY_GROUPING"] = "Показывать разделители тысяч",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("ruRU", {
     ["MINIMAP_SECTION"] = "Кнопка миникарты",
     ["MINIMAP_SECTION_DESC"] = "Показать или скрыть кнопку миникарты.",
     ["MINIMAP_SHOW_BTN"] = "Показывать кнопку миникарты",
-    ["MINIMAP_ICON_SECTION"] = "Тема значка",
+    ["MINIMAP_ICON_SECTION"] = "Тема - Значок",
     ["MINIMAP_ICON_DESC"] = "Выберите значок вашей фракции для кнопки миникарты и строки заголовка.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("ruRU", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Скрыть якорь",
     ["TOAST_ANCHOR_TOOLTIP"] = "Перетащите, чтобы переместить оповещения",
     ["TOAST_ANCHOR_INFO"] = "Якорь теперь виден на экране. Перетащите его, чтобы изменить, где появляются оповещения.",
+    ["TOAST_ANCHOR_TITLE"] = "Якорь оповещений",
+    ["TOAST_ANCHOR_LOCKED"] = "Якорь оповещений [Заблокирован]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+перетаскивание: двигать  |  Shift+щелчок: блокировка  |  Ctrl+Alt+щелчок: скрыть",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+перетаскивание: двигать",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Shift+щелчок: блокировать или разблокировать",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+щелчок: скрыть",
     ["TOAST_SOUND_HEADER"] = "Звук оповещения",
     ["TOAST_SOUND_PLAY_BTN"] = "Воспроизвести",
     ["TOAST_SOUND_NONE"] = "Без звука",

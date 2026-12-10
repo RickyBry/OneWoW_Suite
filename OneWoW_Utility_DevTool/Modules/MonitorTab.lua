@@ -368,7 +368,7 @@ function MonitorTab:ToggleCPUProfiling()
         SetCVar("scriptProfile", "1")
         ns:Print(L["MON_MSG_CPU_ENABLED"])
     end
-    ReloadUI()
+    C_UI.Reload()
 end
 
 function MonitorTab:GetTotals()

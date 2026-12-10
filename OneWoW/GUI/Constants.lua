@@ -34,6 +34,9 @@ OneWoW_GUI.Constants = {
         neutral  = MEDIA_BASE .. "neutral-mini.png",
     },
 
+    BRAND_NAME = "OneWoW",
+    BRAND_NAME_SHORT = "1W",
+
     -- Standard favorite glyph for OneWoW addons (Blizzard atlas).
     FAVORITE_ATLAS = "auctionhouse-icon-favorite",
 
@@ -118,7 +121,7 @@ OneWoW_GUI.Constants = {
         ENTRY_LIST_SORT_BAR = 24,
         ENTRY_LIST_SORT_WIDTH = 100,
         ENTRY_LIST_SORT_HEIGHT = 22,
-        TITLEBAR_HEIGHT = 20,
+        TITLEBAR_HEIGHT = 36,
         HERO_PANEL_HEIGHT = 118,
         SUMMARY_STRIP_HEIGHT = 66,
         SELECTABLE_CARD_HEIGHT = 68,

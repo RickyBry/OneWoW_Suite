@@ -4,6 +4,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
 
     ["CTX_OPEN_DEVTOOLS"] = "DevTools 열기",
     ["ADDON_TITLE"] = "DevTool",
+    ["TAB_UITEST"] = "UI 테스트",
     ["ADDON_SUBTITLE"] = "프레임 검사기 및 개발 유틸리티",
     ["LOADED"] = "v{version} 로드됨 - /1wdt로 열기",
 

@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("koKR", {
     ["LANGUAGE_DESC"] = "애드온 인터페이스에 사용할 언어를 선택하세요. 변경 사항은 즉시 적용됩니다.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "색상 테마",
+    ["THEME_SECTION"] = "테마 - 색상",
     ["THEME_DESC"] = "테마는 아래에 그룹으로 정리되어 있습니다. 무작위는 다시 불러올 때마다 팔레트를 하나 고릅니다. 메뉴를 다시 열고 무작위를 선택하면 이번 세션에서 다시 추첨합니다.",
     ["THEME_RANDOM"] = "무작위 (다시 불러올 때마다 새로 선택)",
     ["THEME_RANDOM_CURRENT"] = "무작위 (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("koKR", {
     ["THEME_HIGHCONTRAST"] = "고대비",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "글꼴",
+    ["FONT_SECTION"] = "글꼴 - 스타일",
+    ["FONT_SIZE_SECTION"] = "글꼴 - 크기",
     ["FONT_DESC"] = "모든 OneWoW 애드온에서 사용할 글꼴을 선택하세요. 다른 애드온의 SharedMedia 글꼴도 지원되며 목록에 표시됩니다.",
     ["FONT_SIZE_DESC"] = "모든 애드온의 글꼴 크기를 조정합니다.",
     ["FONT_SIZE_WARNING"] = "실험적: 아직 모든 OneWoW 애드온이 글꼴 크기 조정을 지원하거나 적용한 것은 아닙니다.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "재화 표시",
+    ["VALUE_DISPLAY_SECTION"] = "표시 - 화폐",
     ["VALUE_DISPLAY_DESC"] = "OneWoW 전반에서 골드와 가격이 표시되는 방식입니다 (가방, AltTracker, Catalog, 툴팁, 농사 가치 추적기 등).",
     ["VALUE_DISPLAY_LETTERS"] = "동전 아이콘 대신 g, s, c 문자 표시",
     ["VALUE_DISPLAY_GROUPING"] = "천 단위 구분 기호 표시",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("koKR", {
     ["MINIMAP_SECTION"] = "미니맵 버튼",
     ["MINIMAP_SECTION_DESC"] = "미니맵 버튼을 표시하거나 숨깁니다.",
     ["MINIMAP_SHOW_BTN"] = "미니맵 버튼 표시",
-    ["MINIMAP_ICON_SECTION"] = "아이콘 테마",
+    ["MINIMAP_ICON_SECTION"] = "테마 - 아이콘",
     ["MINIMAP_ICON_DESC"] = "미니맵 버튼과 제목 표시줄에 사용할 진영 아이콘을 선택하세요.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("koKR", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "고정점 숨기기",
     ["TOAST_ANCHOR_TOOLTIP"] = "드래그하여 토스트 위치 변경",
     ["TOAST_ANCHOR_INFO"] = "고정점이 화면에 표시됩니다. 드래그하여 토스트가 나타날 위치를 변경하세요.",
+    ["TOAST_ANCHOR_TITLE"] = "알림 고정점",
+    ["TOAST_ANCHOR_LOCKED"] = "알림 고정점 [잠김]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+드래그: 이동  |  Shift+클릭: 잠금  |  Ctrl+Alt+클릭: 숨기기",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+드래그: 이동",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Shift+클릭: 잠금 또는 잠금 해제",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+클릭: 숨기기",
     ["TOAST_SOUND_HEADER"] = "알림 소리",
     ["TOAST_SOUND_PLAY_BTN"] = "재생",
     ["TOAST_SOUND_NONE"] = "소리 없음",

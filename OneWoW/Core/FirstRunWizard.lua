@@ -219,6 +219,22 @@ local function StoreTitle(store)
     return labelKey and L[labelKey] or store
 end
 
+local function AddonNotes(addonName)
+    if not addonName or not C_AddOns.DoesAddOnExist(addonName) then return nil end
+    local _, _, notes = C_AddOns.GetAddOnInfo(addonName)
+    if type(notes) ~= "string" or notes == "" then return nil end
+    notes = notes:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    if notes == "" then return nil end
+    return notes
+end
+
+local function Describe(localeKey, addonName)
+    if localeKey then
+        return L[localeKey]
+    end
+    return AddonNotes(addonName)
+end
+
 local function StoreDescKey(store)
     if STORE_DESC_KEYS[store] then
         return STORE_DESC_KEYS[store]
@@ -439,16 +455,6 @@ function FirstRun:Apply(selections, perCharacter, hard, storeSelections, feature
             ns:SetFeatureOptOut(name, false, perCharacter)
         end
 
-        StaticPopupDialogs["ONEWOW_MANAGE_FEATURES_RELOAD"] = {
-            text = L["WIZARD_RELOAD_TEXT"],
-            button1 = L["WIZARD_RELOAD_NOW"],
-            button2 = LATER,
-            OnAccept = function() ReloadUI() end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            preferredIndex = 3,
-        }
         -- In-unit setters need the parent loaded so they can write SavedVariables
         -- before the reload (hard Apply does not otherwise BringUp opted-in units).
         for _, entry in ipairs(FirstRun.CATALOG) do
@@ -458,7 +464,18 @@ function FirstRun:Apply(selections, perCharacter, hard, storeSelections, feature
             end
         end
         FirstRun:ApplyInUnitFeatures(featureSelections)
-        StaticPopup_Show("ONEWOW_MANAGE_FEATURES_RELOAD")
+        local reloadDialog = OneWoW_GUI:CreateConfirmDialog({
+            title = L["WIZARD_APPLY_RELOAD"],
+            message = L["WIZARD_RELOAD_TEXT"],
+            buttons = {
+                { text = L["WIZARD_RELOAD_NOW"], onClick = function(d)
+                    d:Hide()
+                    C_UI.Reload()
+                end },
+                { text = LATER, onClick = function(d) d:Hide() end },
+            },
+        })
+        reloadDialog.frame:Show()
         return true
     end
 
@@ -542,7 +559,7 @@ function FirstRun:ShowStoreAffectedDialog(storeAddon)
     end)
 
     result.titleBar._titleText:SetText(L[keys.title])
-    result.body:SetText(L[keys.body] or "")
+    result.body:SetText(L[keys.body])
     result.scrollContent:SetHeight(math.max(40, result.body:GetStringHeight() + 24))
 
     result.frame:Show()
@@ -555,7 +572,8 @@ end
 -- All themed widgets go through OneWoW_GUI helpers so the panel matches the
 -- rest of the addon's UI standards: no raw SetBackdrop, no UICheckButtonTemplate.
 function FirstRun:BuildPanel(parent, opts)
-    local _, content = OneWoW_GUI:CreateScrollFrame(parent, { name = "OneWoW_ManageFeaturesScroll" })
+    local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_ManageFeaturesScroll")
+    local pageGap = OneWoW_GUI:SettingsPageGap()
     content:SetHeight(1)
 
     -- Scope of every read/write in this panel. First-run defaults to account-wide
@@ -706,8 +724,12 @@ function FirstRun:BuildPanel(parent, opts)
         subtitle = L["WIZARD_HERO_SUBTITLE"],
         description = L["WIZARD_HERO_DESC"],
         calloutText = L["WIZARD_HERO_CALLOUT"],
+        onCalloutClick = function()
+            FirstRun:ShowWizard()
+        end,
         iconTexture = OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme")),
-        yOffset = -10,
+        yOffset = 0,
+        insetX = 0,
     })
 
     local summary = OneWoW_GUI:CreateSummaryStrip(content, {
@@ -726,6 +748,7 @@ function FirstRun:BuildPanel(parent, opts)
         rowHeight = C.ACTION_BAR_HEIGHT,
     })
 
+    local ApplyPreset
     local presetItems = {
         { text = RECOMMENDED, value = "recommended" },
         { text = L["WIZARD_PRESET_MINIMAL"],     value = "minimal" },
@@ -735,35 +758,23 @@ function FirstRun:BuildPanel(parent, opts)
     local presetHeight = 26
     local presetButtons = {}
 
-    local function ApplyPresetVisual(btn)
-        if btn.isActive then
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-    end
-
     local maxBtnWidth = 0
     for i, item in ipairs(presetItems) do
+        local itemValue = item.value
         local btn = OneWoW_GUI:CreateFitTextButton(actionBar.left, {
-            text     = item.text,
-            height   = presetHeight,
+            text = item.text,
+            height = presetHeight,
             minWidth = 80,
+            toggleable = true,
+            onClick = function()
+                presetButtons.SetActiveByValue(itemValue)
+                if itemValue ~= "manual" then
+                    ApplyPreset(itemValue)
+                end
+            end,
         })
-        btn.itemValue = item.value
-        btn.isActive  = item.isActive or false
-        ApplyPresetVisual(btn)
-        btn:HookScript("OnEnter", function(myself)
-            if not myself.isActive then
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-                myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-            end
-        end)
-        btn:HookScript("OnLeave", function(myself) ApplyPresetVisual(myself) end)
+        btn.itemValue = itemValue
+        btn:SetActive(item.isActive or false)
         local w = btn:GetWidth() or 0
         if w > maxBtnWidth then maxBtnWidth = w end
         presetButtons[i] = btn
@@ -783,8 +794,7 @@ function FirstRun:BuildPanel(parent, opts)
 
     function presetButtons.SetActiveByValue(value)
         for _, btn in ipairs(presetButtons) do
-            btn.isActive = (btn.itemValue == value)
-            ApplyPresetVisual(btn)
+            btn:SetActive(btn.itemValue == value)
         end
     end
 
@@ -796,11 +806,13 @@ function FirstRun:BuildPanel(parent, opts)
     -- out when the only way to satisfy the edit is a reload (re-enabling a
     -- Blizzard-disabled unit), which the soft path cannot do.
     local btnGap = OneWoW_GUI:GetSpacing("XS")
+    local CommitSoftApply, CommitHardApply
 
     local hardApplyBtn = OneWoW_GUI:CreateFitTextButton(actionBar.right, {
         text = L["WIZARD_APPLY_RELOAD"],
         height = 26,
         minWidth = 130,
+        onClick = function() CommitHardApply() end,
     })
     hardApplyBtn:SetPoint("TOPRIGHT", actionBar.right, "TOPRIGHT", 0, 0)
     hardApplyBtn._enabled = false
@@ -824,6 +836,7 @@ function FirstRun:BuildPanel(parent, opts)
         text = APPLY,
         height = 26,
         minWidth = 80,
+        onClick = function() CommitSoftApply() end,
     })
     softApplyBtn:SetPoint("TOPRIGHT", hardApplyBtn, "TOPLEFT", -btnGap, 0)
     softApplyBtn._enabled = false
@@ -863,7 +876,7 @@ function FirstRun:BuildPanel(parent, opts)
     -- refresh helpers it drives are defined).
     local initialDontShow = ns.db.global.wizardShown ~= false
     ns.db.global.wizardShown = initialDontShow
-    local dontShowRow = OneWoW_GUI:CreateLayoutFrame(content, { height = 28 })
+    local dontShowRow = CreateFrame("Frame", nil, content)
     local dontShowCB = OneWoW_GUI:CreateCheckbox(dontShowRow, {
         label   = L["WIZARD_DONT_SHOW_AGAIN"],
         checked = initialDontShow,
@@ -875,16 +888,25 @@ function FirstRun:BuildPanel(parent, opts)
 
     local scopeDD, scopeDDText = OneWoW_GUI:CreateDropdown(dontShowRow, {
         width = 180,
-        height = 24,
+        height = 28,
         text = ScopeText(perCharacter),
     })
     scopeDD:SetPoint("RIGHT", dontShowRow, "RIGHT", 0, 0)
 
-    local scopeLabel = dontShowRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    OneWoW_GUI:SafeSetFont(scopeLabel, OneWoW_GUI:GetFont(), 12)
+    local scopeLabel = OneWoW_GUI:CreateFS(dontShowRow, 12)
     scopeLabel:SetText(L["MANAGE_SCOPE_LABEL"])
-    scopeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(scopeLabel, "text", "TEXT_SECONDARY")
     scopeLabel:SetPoint("RIGHT", scopeDD, "LEFT", -8, 0)
+    function dontShowRow:_relayout()
+        local h = dontShowCB:GetMeasuredHeight() or 28
+        local dropH = scopeDD:GetHeight() or 28
+        if dropH > h then h = dropH end
+        self:SetHeight(h)
+    end
+    function dontShowRow:GetMeasuredHeight()
+        self:_relayout()
+        return self:GetHeight() or 28
+    end
 
     local listContainer = OneWoW_GUI:CreateLayoutFrame(content, {})
     listContainer:SetHeight(1)
@@ -898,6 +920,7 @@ function FirstRun:BuildPanel(parent, opts)
 
     -- Forward-declared; closures below capture these.
     local RefreshRow, RefreshAllRows, RefreshStoreRow, RefreshStoreRowsForParent, RefreshAllStoreRows, RefreshTopicRow, RefreshAllTopicRows, RefreshFeatureRow, RefreshFeatureRowsForParent, RefreshAllFeatureRows, RefreshActions
+    local listStack
 
     local function GetCatalogLabel(addonName)
         for _, entry in ipairs(FirstRun.CATALOG) do
@@ -925,7 +948,7 @@ function FirstRun:BuildPanel(parent, opts)
                     end
                 end
                 if total > 0 then
-                    local parentLabel = L[PARENT_MODULE_LABEL_KEYS[manifest.addon]] or manifest.addon
+                    local parentLabel = L[PARENT_MODULE_LABEL_KEYS[manifest.addon]]
                     lines[#lines + 1] = format("%s: %s", parentLabel, format(L[tooltipKey], enabled, total))
                 end
             end
@@ -935,7 +958,7 @@ function FirstRun:BuildPanel(parent, opts)
             if effective[ds] and not pool[ds] then
                 local consumer = GetStoreConsumerForced(ds, selections)
                 if consumer then
-                    local storeLabel = L[ns:GetStoreLabelKey(ds)] or ds
+                    local storeLabel = L[ns:GetStoreLabelKey(ds)]
                     alsoRequired[#alsoRequired + 1] = format("%s (%s)", storeLabel, GetCatalogLabel(consumer))
                 end
             end
@@ -962,7 +985,7 @@ function FirstRun:BuildPanel(parent, opts)
     end)
     dataSummaryBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local function ApplyPreset(preset)
+    ApplyPreset = function(preset)
         for _, entry in ipairs(FirstRun.CATALOG) do
             local want = false
             if preset == "recommended" then
@@ -1014,25 +1037,152 @@ function FirstRun:BuildPanel(parent, opts)
 
     local listItems = {}
     local subRowTightAfter = {}
+    local parentToSubs = {}
     local extraGapForHeader = OneWoW_GUI:GetSpacing("MD")
     local headerIndices = {}
+
+    local function MakeGroupTitle(text)
+        local holder = CreateFrame("Frame", nil, listContainer)
+        local fs = OneWoW_GUI:CreateFS(holder, 16)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(true)
+        fs:SetText(text)
+        OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
+        fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+        fs:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+        function holder:_relayout()
+            local w = holder:GetWidth() or 0
+            if w < 40 then w = 200 end
+            fs:SetWidth(w)
+            local shown = fs:GetText()
+            if shown then fs:SetText(shown) end
+            local h = fs:GetStringHeight() or 16
+            if h < 16 then h = 16 end
+            holder:SetHeight(h)
+        end
+        function holder:GetMeasuredHeight()
+            self:_relayout()
+            return self:GetHeight() or 16
+        end
+        return holder
+    end
+
+    local function MakeChildGrid(colsWanted)
+        local grid = CreateFrame("Frame", nil, listContainer)
+        grid._chips = {}
+        grid._cols = colsWanted or 3
+        function grid:_relayout(forcedWidth)
+            if self._laying then return end
+            local gap = pageGap
+            local width = forcedWidth or self:GetWidth() or 0
+            if width < 80 then
+                width = listContainer:GetWidth() or 0
+            end
+            if width < 80 then
+                local contentW = (content:GetWidth() or 0) - pageGap * 2
+                if contentW > width then width = contentW end
+            end
+            if width < 80 then
+                return
+            end
+            self._laying = true
+            local cols = self._cols
+            local function ColumnWidth(count)
+                if count <= 1 then return width end
+                return math.floor((width - gap * (count - 1)) / count)
+            end
+            local colW = ColumnWidth(cols)
+            local minW = cols >= 3 and 150 or 200
+            while cols > 1 and colW < minW do
+                cols = cols - 1
+                colW = ColumnWidth(cols)
+            end
+            local n = #self._chips
+            local heights = {}
+            for i = 1, n do
+                local chip = self._chips[i]
+                chip:SetWidth(colW)
+                heights[i] = (chip.GetMeasuredHeight and chip:GetMeasuredHeight()) or chip:GetHeight() or 36
+            end
+            local y = 0
+            local i = 1
+            while i <= n do
+                local rowH = 0
+                for c = 0, cols - 1 do
+                    local h = heights[i + c]
+                    if h and h > rowH then rowH = h end
+                end
+                for c = 0, cols - 1 do
+                    local idx = i + c
+                    if idx <= n then
+                        local chip = self._chips[idx]
+                        chip:ClearAllPoints()
+                        chip:SetPoint("TOPLEFT", self, "TOPLEFT", c * (colW + gap), -y)
+                        chip:SetWidth(colW)
+                    end
+                end
+                y = y + rowH
+                i = i + cols
+                if i <= n then
+                    y = y + gap
+                end
+            end
+            self:SetHeight(math.max(1, y))
+            self._laying = false
+        end
+        function grid:GetMeasuredHeight()
+            self:_relayout()
+            return self:GetHeight() or 1
+        end
+        grid:HookScript("OnSizeChanged", function(self, w)
+            if self._laying then return end
+            if w and w >= 80 then
+                self:_relayout(w)
+            end
+        end)
+        return grid
+    end
+
     for _, group in ipairs(groupOrder) do
-        local groupHeader = OneWoW_GUI:CreateSectionHeader(listContainer, {
-            title   = groupLabels[group],
-            yOffset = 0,
-        })
-        groupHeader:ClearAllPoints()
+        local groupHeader = MakeGroupTitle(groupLabels[group])
         tinsert(listItems, groupHeader)
         headerIndices[#listItems] = true
+        local pairGrid = nil
+        local featurePlaced = false
+        local function FlushPair()
+            if pairGrid and #pairGrid._chips > 0 then
+                tinsert(listItems, pairGrid)
+                pairGrid = nil
+            end
+        end
 
         for _, entry in ipairs(FirstRun.CATALOG) do
             if entry.group == group then
                 local addon = entry.addonName
                 local iconInfo = ns:GetFeatureIcon(addon) or {}
                 local affectedKeys = STORE_AFFECTED_KEYS[addon]
+                local childGrid = nil
+                local pendingTopics = {}
+                local function AddChip(chip)
+                    if not childGrid then
+                        childGrid = MakeChildGrid()
+                    end
+                    chip:SetParent(childGrid)
+                    childGrid._chips[#childGrid._chips + 1] = chip
+                    if chip.OnHeightChanged then
+                        chip:OnHeightChanged(function()
+                            if not childGrid._laying then
+                                childGrid:_relayout()
+                            end
+                        end)
+                    end
+                end
+
                 local card = OneWoW_GUI:CreateSelectableCard(listContainer, {
                     title = L[entry.labelKey],
                     summary = L[entry.summaryKey],
+                    tooltipTitle = L[entry.labelKey],
+                    tooltipText = Describe(entry.summaryKey, addon),
                     iconTexture = iconInfo.texture,
                     iconAtlas = iconInfo.atlas,
                     iconTexCoords = iconInfo.texCoords,
@@ -1089,21 +1239,7 @@ function FirstRun:BuildPanel(parent, opts)
                     height = 20,
                     minWidth = 60,
                     paddingX = 14,
-                })
-                loadBtn:SetPoint("RIGHT", card.checkbox, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-                if card.affectedBtn then
-                    card.affectedBtn:ClearAllPoints()
-                    card.affectedBtn:SetPoint("RIGHT", loadBtn, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-                end
-                loadBtn:Hide()
-                loadBtn.tooltipText = L["WIZARD_LOAD_ADDON_TOOLTIP"]
-                loadBtn:HookScript("OnEnter", function(myself)
-                    GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-                    GameTooltip:SetText(myself.tooltipText, nil, nil, nil, nil, true)
-                    GameTooltip:Show()
-                end)
-                loadBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
-                loadBtn:SetScript("OnClick", function()
+                    onClick = function()
                     ns:SetFeatureOptOut(addon, false, perCharacter)
                     -- Clear soft opt-out on owned stores and CATALOG consumer pulls
                     -- so BringUp's EnsureLoaded can load them.
@@ -1136,11 +1272,24 @@ function FirstRun:BuildPanel(parent, opts)
                     RefreshFeatureRowsForParent(addon)
                     RefreshActions()
                     RefreshSummary()
+                    end,
+                })
+                loadBtn:SetPoint("RIGHT", card.checkbox, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+                if card.affectedBtn then
+                    card.affectedBtn:ClearAllPoints()
+                    card.affectedBtn:SetPoint("RIGHT", loadBtn, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+                end
+                loadBtn:Hide()
+                loadBtn.tooltipText = L["WIZARD_LOAD_ADDON_TOOLTIP"]
+                loadBtn:HookScript("OnEnter", function(myself)
+                    GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+                    GameTooltip:SetText(myself.tooltipText, nil, nil, nil, nil, true)
+                    GameTooltip:Show()
                 end)
+                loadBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
                 card.loadBtn = loadBtn
 
                 cards[addon] = card
-                tinsert(listItems, card)
 
                 local manifest = ns:GetManifestByAddon(addon)
                 if manifest and manifest.stores then
@@ -1152,21 +1301,17 @@ function FirstRun:BuildPanel(parent, opts)
                     end
                     for si, store in ipairs(visibleStores) do
                         local title = StoreTitle(store)
-                        local descKey = StoreDescKey(store)
-                        local rowSummary = descKey and L[descKey] or ""
                         local isOptional = manifest.storePolicy == "optional"
-                        local storeAffectedKeys = STORE_AFFECTED_KEYS[store]
 
                         local sub = OneWoW_GUI:CreateSelectableSubCard(listContainer, {
                             title = title,
-                            summary = rowSummary,
+                            compact = true,
+                            indent = 0,
+                            tooltipTitle = title,
+                            tooltipText = Describe(StoreDescKey(store), store),
                             iconTexture = STORE_ICONS[store] or 5341597,
                             checked = storeSelections[store] and true or false,
                             interactive = isOptional,
-                            affectedText = (isOptional and storeAffectedKeys) and L["WIZARD_WHATS_AFFECTED"] or nil,
-                            onAffectedClick = (isOptional and storeAffectedKeys) and function()
-                                FirstRun:ShowStoreAffectedDialog(store)
-                            end or nil,
                             onToggle = isOptional and function(_, checked)
                                 storeSelections[store] = checked and true or false
                                 if checked and not selections[addon] and ns:StoreRequiresParent(store) then
@@ -1187,13 +1332,21 @@ function FirstRun:BuildPanel(parent, opts)
                         sub:ClearAllPoints()
                         storeCards[store] = sub
                         storeMeta[store] = { parent = addon, optional = isOptional }
-                        tinsert(listItems, sub)
+                        AddChip(sub)
 
                         if ns.CatalogData:IsEraAddon(store) then
                             subRowTightAfter[#listItems] = true
                             local topicRow = CreateFrame("Frame", nil, listContainer)
                             topicRow._cbs = {}
                             topicRow._byTopic = {}
+                            local topicName = OneWoW_GUI:CreateFS(topicRow, 12)
+                            topicName:SetJustifyH("LEFT")
+                            topicName:SetText(title)
+                            OneWoW_GUI:BindThemeColor(topicName, "text", "TEXT_SECONDARY")
+                            topicRow._name = topicName
+                            if not storeSelections[store] then
+                                topicRow:Hide()
+                            end
                             local topics = ns.CatalogData:GetTopics()
                             for ti = 1, #topics do
                                 local topic = topics[ti]
@@ -1220,37 +1373,56 @@ function FirstRun:BuildPanel(parent, opts)
                                 topicRow._cbs[#topicRow._cbs + 1] = cb
                                 topicRow._byTopic[topic] = cb
                             end
-                            topicRow:SetScript("OnSizeChanged", function(row)
-                                if row._layingOut then
+                            local function LayoutTopics(row)
+                                if row._layingOut or not row:IsShown() then
                                     return
                                 end
                                 row._layingOut = true
-                                local cbs = row._cbs
-                                local x = 12
-                                local y = -2
-                                local rowH = 26
-                                local maxW = row:GetWidth() or 520
+                                local nameFS = row._name
+                                local maxW = row:GetWidth() or 0
                                 if maxW < 80 then
-                                    maxW = 520
+                                    maxW = listContainer:GetWidth() or 0
                                 end
-                                local lines = 1
+                                if maxW < 80 then
+                                    row._layingOut = nil
+                                    return
+                                end
+                                nameFS:ClearAllPoints()
+                                nameFS:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+                                nameFS:SetWidth(maxW)
+                                local nameText = nameFS:GetText()
+                                if nameText then nameFS:SetText(nameText) end
+                                local nameH = nameFS:GetStringHeight() or 14
+                                if nameH < 14 then nameH = 14 end
+                                local cbs = row._cbs
+                                local x = 0
+                                local y = nameH + 4
+                                local lineH = 0
                                 for i = 1, #cbs do
                                     local box = cbs[i]
-                                    local w = box:GetMeasuredWidth() + 16
-                                    if x + w > maxW - 4 and x > 12 then
-                                        x = 12
-                                        y = y - rowH
-                                        lines = lines + 1
+                                    local w = box:GetMeasuredWidth() + pageGap
+                                    local h = box:GetMeasuredHeight() or 28
+                                    if x > 0 and x + w > maxW then
+                                        x = 0
+                                        y = y + lineH + 6
+                                        lineH = 0
                                     end
                                     box:ClearAllPoints()
-                                    box:SetPoint("TOPLEFT", row, "TOPLEFT", x, y)
+                                    box:SetPoint("TOPLEFT", row, "TOPLEFT", x, -y)
                                     x = x + w
+                                    if h > lineH then lineH = h end
                                 end
-                                row:SetHeight(lines * rowH + 6)
+                                row:SetHeight(math.max(1, y + lineH))
                                 row._layingOut = nil
-                            end)
+                            end
+                            topicRow:SetScript("OnSizeChanged", LayoutTopics)
+                            topicRow._relayout = LayoutTopics
+                            function topicRow:GetMeasuredHeight()
+                                LayoutTopics(self)
+                                return self:GetHeight() or 1
+                            end
                             topicRows[store] = topicRow
-                            tinsert(listItems, topicRow)
+                            pendingTopics[#pendingTopics + 1] = topicRow
                             if si < #visibleStores then
                                 subRowTightAfter[#listItems] = true
                             end
@@ -1265,7 +1437,10 @@ function FirstRun:BuildPanel(parent, opts)
                         local featIconInfo = ns:GetFeatureIcon(feat.iconKey) or {}
                         local sub = OneWoW_GUI:CreateSelectableSubCard(listContainer, {
                             title = L[feat.labelKey],
-                            summary = L[feat.summaryKey],
+                            compact = true,
+                            indent = 0,
+                            tooltipTitle = L[feat.labelKey],
+                            tooltipText = Describe(feat.summaryKey, nil),
                             iconTexture = featIconInfo.texture,
                             iconAtlas = featIconInfo.atlas,
                             iconTexCoords = featIconInfo.texCoords,
@@ -1283,14 +1458,44 @@ function FirstRun:BuildPanel(parent, opts)
                         sub:ClearAllPoints()
                         featureCards[feat.id] = sub
                         featureMeta[feat.id] = { parent = addon, feat = feat }
-                        tinsert(listItems, sub)
-                        if fi < #entry.inUnitFeatures then
-                            subRowTightAfter[#listItems] = true
-                        end
+                        AddChip(sub)
+                    end
+                end
+                local hasChildren = childGrid ~= nil or #pendingTopics > 0
+                if group == "standalone" and not hasChildren then
+                    if not pairGrid then
+                        pairGrid = MakeChildGrid(2)
+                    end
+                    local grid = pairGrid
+                    card:SetParent(grid)
+                    grid._chips[#grid._chips + 1] = card
+                    if card.OnHeightChanged then
+                        card:OnHeightChanged(function()
+                            if not grid._laying then
+                                grid:_relayout()
+                            end
+                        end)
+                    end
+                else
+                    FlushPair()
+                    if group == "feature" and featurePlaced then
+                        tinsert(listItems, OneWoW_GUI:CreateStackDivider(listContainer))
+                    end
+                    if group == "feature" then
+                        featurePlaced = true
+                    end
+                    tinsert(listItems, card)
+                    if childGrid then
+                        parentToSubs[#listItems] = true
+                        tinsert(listItems, childGrid)
+                    end
+                    for ti = 1, #pendingTopics do
+                        tinsert(listItems, pendingTopics[ti])
                     end
                 end
             end
         end
+        FlushPair()
     end
 
     -- True when a unit is checked + Blizzard-enabled but not actually loaded in this
@@ -1416,7 +1621,13 @@ function FirstRun:BuildPanel(parent, opts)
             local on = topics and topics[topic]
             cb:SetChecked(on and true or false)
             cb:Enable()
-            cb:SetAlpha(eraOn and 1 or 0.7)
+        end
+        row:SetShown(eraOn)
+        if row._relayout and eraOn then
+            row:_relayout()
+        end
+        if listStack then
+            listStack:Layout()
         end
     end
 
@@ -1498,14 +1709,32 @@ function FirstRun:BuildPanel(parent, opts)
     for i = 1, #listItems do
         if headerIndices[i + 1] then
             stackGaps[i] = extraGapForHeader
+        elseif parentToSubs[i] then
+            stackGaps[i] = pageGap
         elseif subRowTightAfter[i] then
-            stackGaps[i] = 4
+            stackGaps[i] = pageGap
         else
-            stackGaps[i] = OneWoW_GUI:GetSpacing("XS")
+            stackGaps[i] = pageGap
         end
     end
 
-    OneWoW_GUI:StackVertically(listContainer, listItems, {
+    local function RelayoutGrids()
+        local width = listContainer:GetWidth() or 0
+        if width < 80 then
+            width = (content:GetWidth() or 0) - pageGap * 2
+        end
+        for i = 1, #listItems do
+            local item = listItems[i]
+            if item._chips and item._relayout then
+                item:_relayout(width)
+            end
+        end
+        if listStack then
+            listStack:Layout()
+        end
+    end
+
+    listStack = OneWoW_GUI:StackVertically(listContainer, listItems, {
         gap = OneWoW_GUI:GetSpacing("XS"),
         gaps = stackGaps,
         topPadding = 0,
@@ -1529,22 +1758,10 @@ function FirstRun:BuildPanel(parent, opts)
     }, {
         gap = mainStackGap,
         gaps = mainStackGaps,
-        topPadding = 10,
-        sidePadding = OneWoW_GUI:GetSpacing("MD"),
+        topPadding = pageGap,
+        sidePadding = pageGap,
         autoHeight = true,
     })
-
-    presetButtons[1]:SetScript("OnClick", function()
-        presetButtons.SetActiveByValue("recommended")
-        ApplyPreset("recommended")
-    end)
-    presetButtons[2]:SetScript("OnClick", function()
-        presetButtons.SetActiveByValue("minimal")
-        ApplyPreset("minimal")
-    end)
-    presetButtons[3]:SetScript("OnClick", function()
-        presetButtons.SetActiveByValue("manual")
-    end)
 
     local function RebaseOriginal()
         for _, entry in ipairs(FirstRun.CATALOG) do
@@ -1614,23 +1831,25 @@ function FirstRun:BuildPanel(parent, opts)
     end
 
     local pendingScopePC
-    StaticPopupDialogs["ONEWOW_MANAGE_SCOPE_SWITCH"] = {
-        text = L["MANAGE_SCOPE_SWITCH_TEXT"],
-        button1 = L["KEEP"],
-        button2 = L["DISCARD"],
-        OnAccept = function()
-            if pendingScopePC ~= nil then SwitchScope(pendingScopePC, true) end
-            pendingScopePC = nil
-        end,
-        OnCancel = function()
-            if pendingScopePC ~= nil then SwitchScope(pendingScopePC, false) end
-            pendingScopePC = nil
-        end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = false,
-        preferredIndex = 3,
-    }
+    local function ConfirmScopeSwitch()
+        local confirm = OneWoW_GUI:CreateConfirmDialog({
+            title = L["MANAGE_SCOPE_LABEL"],
+            message = L["MANAGE_SCOPE_SWITCH_TEXT"],
+            buttons = {
+                { text = L["KEEP"], onClick = function(d)
+                    d:Hide()
+                    if pendingScopePC ~= nil then SwitchScope(pendingScopePC, true) end
+                    pendingScopePC = nil
+                end },
+                { text = L["DISCARD"], onClick = function(d)
+                    d:Hide()
+                    if pendingScopePC ~= nil then SwitchScope(pendingScopePC, false) end
+                    pendingScopePC = nil
+                end },
+            },
+        })
+        confirm.frame:Show()
+    end
 
     OneWoW_GUI:AttachFilterMenu(scopeDD, {
         searchable = false,
@@ -1646,14 +1865,14 @@ function FirstRun:BuildPanel(parent, opts)
             if newPC == perCharacter then return end
             if HasChanges() then
                 pendingScopePC = newPC
-                StaticPopup_Show("ONEWOW_MANAGE_SCOPE_SWITCH")
+                ConfirmScopeSwitch()
             else
                 SwitchScope(newPC, false)
             end
         end,
     })
 
-    softApplyBtn:SetScript("OnClick", function()
+    CommitSoftApply = function()
         if not softApplyBtn._enabled then return end
         CommitTopics()
         FirstRun:Apply(selections, perCharacter, false, storeSelections, featureSelections)
@@ -1664,13 +1883,13 @@ function FirstRun:BuildPanel(parent, opts)
         RefreshAllFeatureRows()
         RefreshActions()
         RefreshSummary()
-    end)
+    end
 
-    hardApplyBtn:SetScript("OnClick", function()
+    CommitHardApply = function()
         if not hardApplyBtn._enabled then return end
         CommitTopics()
         FirstRun:Apply(selections, perCharacter, true, storeSelections, featureSelections)
-    end)
+    end
 
     RefreshAllRows()
     RefreshAllStoreRows()

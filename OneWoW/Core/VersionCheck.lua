@@ -180,7 +180,7 @@ local function ShowPopup(remote)
 
     result = OneWoW_GUI:CreateConfirmDialog({
         name = "OneWoW_VersionCheck",
-        addonTitle = "OneWoW",
+        addonTitle = L["ADDON_TITLE"],
         title = L["VERSION_CHECK_POPUP_TITLE"],
         message = format(L["VERSION_CHECK_POPUP_BODY"], localVer, remote),
         width = 480,
@@ -192,7 +192,6 @@ local function ShowPopup(remote)
         buttons = {
             {
                 text = CLOSE,
-                color = { 0.2, 0.6, 0.2 },
                 onClick = function(dialog)
                     FinishDialog()
                     dialog:Hide()

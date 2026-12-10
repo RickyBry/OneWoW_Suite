@@ -160,11 +160,8 @@ local function BuildPanel()
     panelFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     panelFrame:Hide()
 
-    -- No brand icon/label: the title itself already reads "OneWoW AH Prices", and
-    -- in this narrow (320px) panel the centered brand text overlaps the title.
     OneWoW_GUI:CreateTitleBar(panelFrame, {
         title = L["AH_PANEL_TITLE"],
-        showBrand = false,
         onClose = function()
             panelTab:SetChecked(false)
             TogglePanel(false)

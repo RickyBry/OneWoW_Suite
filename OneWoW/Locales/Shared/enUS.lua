@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("enUS", {
     ["LANGUAGE_DESC"] = "Choose your preferred language for the addon interface. Changes apply instantly.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Color Theme",
+    ["THEME_SECTION"] = "Theme - Color",
     ["THEME_DESC"] = "Themes are grouped below. Random picks one palette each reload; reopen the menu and choose Random again to reroll this session.",
     ["THEME_RANDOM"] = "Random (new each reload)",
     ["THEME_RANDOM_CURRENT"] = "Random (%s)",
@@ -48,14 +48,15 @@ ns.Locale:RegisterShared("enUS", {
     ["THEME_NIGHTFAE"] = "Covenant Twilight",
     ["THEME_HIGHCONTRAST"] = "High Contrast",
 
-    -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Font",
+    -- Font section (font family names are proper nouns)
+    ["FONT_SECTION"] = "Font - Style",
+    ["FONT_SIZE_SECTION"] = "Font - Size",
     ["FONT_DESC"] = "Choose the font used across all OneWoW addons. SharedMedia fonts from other addons are also supported and will appear in the list.",
     ["FONT_SIZE_DESC"] = "Adjust font size across all addons.",
     ["FONT_SIZE_WARNING"] = "EXPERIMENTAL: Not all OneWoW addons are compatible or adapted for font size adjustments yet.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Value display",
+    ["VALUE_DISPLAY_SECTION"] = "Display - Currency",
     ["VALUE_DISPLAY_DESC"] = "How gold and prices are shown across OneWoW (bags, AltTracker, Catalog, tooltips, farm value tracker, etc.).",
     ["VALUE_DISPLAY_LETTERS"] = "Show letters g, s, c (instead of coin icons)",
     ["VALUE_DISPLAY_GROUPING"] = "Show thousand separators",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("enUS", {
     ["MINIMAP_SECTION"] = "Minimap Button",
     ["MINIMAP_SECTION_DESC"] = "Show or hide the minimap button.",
     ["MINIMAP_SHOW_BTN"] = "Show Minimap Button",
-    ["MINIMAP_ICON_SECTION"] = "Icon Theme",
+    ["MINIMAP_ICON_SECTION"] = "Theme - Icon",
     ["MINIMAP_ICON_DESC"] = "Choose your faction icon for the minimap button and title bar.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("enUS", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Hide Anchor",
     ["TOAST_ANCHOR_TOOLTIP"] = "Drag to reposition toasts",
     ["TOAST_ANCHOR_INFO"] = "The anchor is now visible on screen. Drag it to reposition where toasts appear.",
+    ["TOAST_ANCHOR_TITLE"] = "Toast Anchor",
+    ["TOAST_ANCHOR_LOCKED"] = "Toast Anchor [Locked]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+Drag: Move  |  Shift+Click: Lock  |  Ctrl+Alt+Click: Hide",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+Drag: Move",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Shift+Click: Lock or Unlock",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+Click: Hide",
     ["TOAST_SOUND_HEADER"] = "Alert Sound",
     ["TOAST_SOUND_PLAY_BTN"] = "Play",
     ["TOAST_SOUND_NONE"] = "No Sound",

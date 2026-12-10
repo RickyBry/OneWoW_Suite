@@ -4,6 +4,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["CTX_OPEN_DEVTOOLS"] = "Открыть DevTools",
     ["ADDON_TITLE"] = "DevTool",
+    ["TAB_UITEST"] = "Проверка интерфейса",
     ["ADDON_SUBTITLE"] = "Инспектор фреймов и утилиты разработчика",
     ["LOADED"] = "Загружено v{version} - Используйте /1wdt для открытия",
 

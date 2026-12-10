@@ -143,7 +143,6 @@ function ErrorFloat:_ensure()
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
         title = L["ERR_DEVMODE"],
         height = titleH,
-        showBrand = false,
         onClose = function()
             ErrorFloat:Hide()
             OneWoW_GUI:SaveWindowPosition(frame, getErrorDB().devModePosition)

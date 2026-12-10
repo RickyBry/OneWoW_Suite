@@ -85,7 +85,43 @@ function OneWoW_GUI:CreateButton(parent, options)
         end
     end
 
+    if options.onClick then
+        btn:SetScript("OnClick", options.onClick)
+    end
+
     return btn
+end
+
+--- One row in a round menu. Hover fill, label, optional alert icon.
+---@param parent Frame
+---@param options table|nil height
+---@return Button
+function OneWoW_GUI:CreateMenuRow(parent, options)
+    options = options or {}
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(options.height or 22)
+    row:RegisterForClicks("LeftButtonUp")
+    row:EnableMouse(true)
+    row.hover = self:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    row.hover:SetShown(false)
+    row.text = self:CreateFS(row, 12)
+    row.text:SetJustifyH("LEFT")
+    self:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
+    row.alertIcon = row:CreateTexture(nil, "OVERLAY")
+    row.alertIcon:SetSize(16, 16)
+    row.alertIcon:SetPoint("LEFT", row, "LEFT", 4, 0)
+    row.alertIcon:SetAtlas("Ping_Chat_Warning")
+    row.alertIcon:Hide()
+    row:SetScript("OnEnter", function(myself)
+        myself.hover:SetShown(true)
+    end)
+    row:SetScript("OnLeave", function(myself)
+        myself.hover:SetShown(false)
+    end)
+    row:SetScript("OnClick", function(myself)
+        if myself.action then myself.action() end
+    end)
+    return row
 end
 
 -- Plated icon button (CreateButton chrome). Prefer CreateIconButton for
@@ -294,7 +330,12 @@ function OneWoW_GUI:CreateFitTextButton(parent, options)
     -- danger and toggleable are mutually exclusive; danger wins.
     local toggleable = (not danger) and options.toggleable == true
 
-    local btn = self:CreateButton(parent, { text = text, width = minWidth, height = height })
+    local btn = self:CreateButton(parent, {
+        text = text,
+        width = minWidth,
+        height = height,
+        onClick = options.onClick,
+    })
     local textWidth = btn.text:GetStringWidth()
     local finalWidth = math.max(minWidth, textWidth + paddingX)
     btn:SetWidth(finalWidth)

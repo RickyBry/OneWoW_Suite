@@ -689,7 +689,6 @@ function AutoRun:RequestClose(proceed)
             width = 420,
             height = 160,
             escClose = false,
-            showBrand = false,
             buttons = {
                 {
                     text = L["CLOSE_PENDING_BACK"],

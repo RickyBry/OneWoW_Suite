@@ -130,7 +130,7 @@ local function EnsureDialog(opts)
     for i, def in ipairs(opts.buttons or {}) do
         buttonDefs[i] = {
             text = def.text,
-            color = def.danger and { OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL") } or nil,
+            danger = def.danger == true,
             onClick = function(frame)
                 if def.keepOpen ~= true then frame:Hide() end
                 local fn = state.handlers[i]
@@ -141,7 +141,7 @@ local function EnsureDialog(opts)
 
     state.dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoW_GUI_ReportDialog_" .. opts.key,
-        title = opts.title or "OneWoW",
+        title = opts.title or OneWoW.Locale:GetTable("OneWoW")["ADDON_TITLE"],
         width = opts.width or DEFAULT_WIDTH,
         height = opts.minHeight or DEFAULT_MIN_HEIGHT,
         movable = true,

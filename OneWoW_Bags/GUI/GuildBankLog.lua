@@ -21,7 +21,7 @@ local currentMode = "items"
 
 local PANEL_WIDTH = 420
 local PANEL_HEIGHT = 420
-local TITLEBAR_HEIGHT = 28
+local TITLEBAR_HEIGHT = 36
 
 function GuildBankLog:Init()
     if isInitialized then return end
@@ -48,7 +48,6 @@ function GuildBankLog:Init()
     local titleBar = OneWoW_GUI:CreateTitleBar(logFrame, {
         title = GUILD_BANK_LOG,
         height = TITLEBAR_HEIGHT,
-        showBrand = false,
         onClose = function() logFrame:Hide() end,
     })
     logFrame.titleBar = titleBar

@@ -227,6 +227,13 @@ function UI:GetTabDefinitions()
             create = function(parent) return self:CreateSettingsTab(parent) end,
             alwaysEnabled = true,
         },
+        uitest = {
+            key = "uitest",
+            order = 13,
+            labelKey = "TAB_UITEST",
+            create = function(parent) return self:CreateUITestTab(parent) end,
+            alwaysEnabled = true,
+        },
     }
 
     self.orderedTabKeys = {}
@@ -607,7 +614,6 @@ function UI:Initialize()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
         title = L["ADDON_TITLE"],
-        height = 20,
         showBrand = true,
         factionTheme = factionTheme,
         onClose = function() UI:Hide() end,
@@ -617,14 +623,15 @@ function UI:Initialize()
 
     tinsert(UISpecialFrames, "OneWoW_Utility_DevToolFrame")
 
-    self.tabY = -(OneWoW_GUI:GetSpacing("XS") + 20 + OneWoW_GUI:GetSpacing("XS"))
+    local titleH = titleBar:GetHeight()
+    self.tabY = -(OneWoW_GUI:GetSpacing("XS") + titleH + OneWoW_GUI:GetSpacing("XS"))
 
     frame:HookScript("OnSizeChanged", function()
         UI:LayoutTabButtons()
     end)
 
     local contentFrame = CreateFrame("Frame", nil, frame)
-    contentFrame:SetPoint("TOPLEFT",     frame, "TOPLEFT",     OneWoW_GUI:GetSpacing("SM"), -(OneWoW_GUI:GetSpacing("XS") + 20 + OneWoW_GUI:GetSpacing("XS") + self.tabHeight + OneWoW_GUI:GetSpacing("XS")))
+    contentFrame:SetPoint("TOPLEFT",     frame, "TOPLEFT",     OneWoW_GUI:GetSpacing("SM"), -(OneWoW_GUI:GetSpacing("XS") + titleH + OneWoW_GUI:GetSpacing("XS") + self.tabHeight + OneWoW_GUI:GetSpacing("XS")))
     contentFrame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("SM"), OneWoW_GUI:GetSpacing("SM"))
 
     self.mainFrame = frame

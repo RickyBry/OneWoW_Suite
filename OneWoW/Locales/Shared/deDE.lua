@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("deDE", {
     ["LANGUAGE_DESC"] = "Wähle die Sprache der Addon-Oberfläche. Änderungen werden sofort übernommen.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Farbthema",
+    ["THEME_SECTION"] = "Thema - Farbe",
     ["THEME_DESC"] = "Die Themen sind unten gruppiert. „Zufällig“ wählt bei jedem Neuladen eine Palette; öffne das Menü erneut und wähle Zufällig, um in dieser Sitzung neu zu würfeln.",
     ["THEME_RANDOM"] = "Zufällig (bei jedem Neuladen neu)",
     ["THEME_RANDOM_CURRENT"] = "Zufällig (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("deDE", {
     ["THEME_HIGHCONTRAST"] = "Hoher Kontrast",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Schriftart",
+    ["FONT_SECTION"] = "Schrift - Stil",
+    ["FONT_SIZE_SECTION"] = "Schrift - Größe",
     ["FONT_DESC"] = "Wähle die Schriftart für alle OneWoW-Addons. SharedMedia-Schriftarten anderer Addons werden ebenfalls unterstützt und erscheinen in der Liste.",
     ["FONT_SIZE_DESC"] = "Schriftgröße über alle Addons hinweg anpassen.",
     ["FONT_SIZE_WARNING"] = "EXPERIMENTELL: Noch nicht alle OneWoW-Addons sind mit der Schriftgrößenanpassung kompatibel oder dafür angepasst.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Wertanzeige",
+    ["VALUE_DISPLAY_SECTION"] = "Anzeige - Währung",
     ["VALUE_DISPLAY_DESC"] = "Wie Gold und Preise in OneWoW angezeigt werden (Taschen, AltTracker, Catalog, Tooltips, Farmwert-Tracker usw.).",
     ["VALUE_DISPLAY_LETTERS"] = "Buchstaben g, s, k anzeigen (statt Münzsymbolen)",
     ["VALUE_DISPLAY_GROUPING"] = "Tausendertrennzeichen anzeigen",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("deDE", {
     ["MINIMAP_SECTION"] = "Minikarten-Schaltfläche",
     ["MINIMAP_SECTION_DESC"] = "Minikarten-Schaltfläche anzeigen oder ausblenden.",
     ["MINIMAP_SHOW_BTN"] = "Minikarten-Schaltfläche anzeigen",
-    ["MINIMAP_ICON_SECTION"] = "Symbolthema",
+    ["MINIMAP_ICON_SECTION"] = "Thema - Symbol",
     ["MINIMAP_ICON_DESC"] = "Wähle dein Fraktionssymbol für die Minikarten-Schaltfläche und die Titelleiste.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("deDE", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Anker verbergen",
     ["TOAST_ANCHOR_TOOLTIP"] = "Ziehen, um Hinweise neu zu positionieren",
     ["TOAST_ANCHOR_INFO"] = "Der Anker ist jetzt auf dem Bildschirm sichtbar. Zieht ihn, um zu verschieben, wo Hinweise erscheinen.",
+    ["TOAST_ANCHOR_TITLE"] = "Hinweis-Anker",
+    ["TOAST_ANCHOR_LOCKED"] = "Hinweis-Anker [Gesperrt]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+Ziehen: Verschieben  |  Umschalt+Klick: Sperren  |  Strg+Alt+Klick: Ausblenden",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+Ziehen: Verschieben",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Umschalt+Klick: Sperren oder entsperren",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Strg+Alt+Klick: Ausblenden",
     ["TOAST_SOUND_HEADER"] = "Hinweiston",
     ["TOAST_SOUND_PLAY_BTN"] = "Abspielen",
     ["TOAST_SOUND_NONE"] = "Kein Ton",

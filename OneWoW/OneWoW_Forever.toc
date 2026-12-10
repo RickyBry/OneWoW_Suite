@@ -67,6 +67,7 @@ GUI\DatabaseManager.lua
 # Fonts.lua); CatalogConfirm renders through it.
 GUI\ReportDialog.lua
 GUI\CatalogConfirm.lua
+GUI\UITest.lua
 
 # Locale service â€” must load before any Locales file and before any reader of
 # OneWoW.L. Lives in Services/ but loads here (ahead of the Services block) for
@@ -213,6 +214,7 @@ UI\t-searchshortcuts.lua
 UI\t-profiles.lua
 UI\t-charprofiles.lua
 UI\t-managefeatures.lua
+UI\ui-test-core.lua
 
 # Facade (curated orchestrator global â€” must load after all ns.* attachments)
 Core\Facade.lua

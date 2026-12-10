@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("itIT", {
     ["LANGUAGE_DESC"] = "Scegli la lingua dell'interfaccia dell'addon. Le modifiche si applicano subito.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Tema colore",
+    ["THEME_SECTION"] = "Tema - Colore",
     ["THEME_DESC"] = "I temi sono raggruppati qui sotto. «Casuale» sceglie una palette a ogni ricaricamento; riapri il menu e scegli Casuale per estrarne un'altra in questa sessione.",
     ["THEME_RANDOM"] = "Casuale (nuovo a ogni ricaricamento)",
     ["THEME_RANDOM_CURRENT"] = "Casuale (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("itIT", {
     ["THEME_HIGHCONTRAST"] = "Contrasto elevato",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Carattere",
+    ["FONT_SECTION"] = "Carattere - Stile",
+    ["FONT_SIZE_SECTION"] = "Carattere - Dimensione",
     ["FONT_DESC"] = "Scegli il carattere usato da tutti gli addon OneWoW. Sono supportati anche i caratteri SharedMedia di altri addon, che appariranno nell'elenco.",
     ["FONT_SIZE_DESC"] = "Regola la dimensione del carattere su tutti gli addon.",
     ["FONT_SIZE_WARNING"] = "SPERIMENTALE: non tutti gli addon OneWoW sono ancora compatibili o adattati alle regolazioni della dimensione del carattere.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Visualizzazione valori",
+    ["VALUE_DISPLAY_SECTION"] = "Visualizzazione - Valuta",
     ["VALUE_DISPLAY_DESC"] = "Come oro e prezzi vengono mostrati in OneWoW (borse, AltTracker, Catalog, descrizioni, tracciatore del valore di farm, ecc.).",
     ["VALUE_DISPLAY_LETTERS"] = "Mostra le lettere o, a, r (invece delle icone delle monete)",
     ["VALUE_DISPLAY_GROUPING"] = "Mostra i separatori delle migliaia",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("itIT", {
     ["MINIMAP_SECTION"] = "Pulsante minimappa",
     ["MINIMAP_SECTION_DESC"] = "Mostra o nascondi il pulsante della minimappa.",
     ["MINIMAP_SHOW_BTN"] = "Mostra pulsante minimappa",
-    ["MINIMAP_ICON_SECTION"] = "Tema icona",
+    ["MINIMAP_ICON_SECTION"] = "Tema - Icona",
     ["MINIMAP_ICON_DESC"] = "Scegli l'icona della tua fazione per il pulsante della minimappa e la barra del titolo.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("itIT", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Nascondi ancora",
     ["TOAST_ANCHOR_TOOLTIP"] = "Trascina per riposizionare gli avvisi",
     ["TOAST_ANCHOR_INFO"] = "L'ancora è ora visibile sullo schermo. Trascinala per riposizionare dove appaiono gli avvisi.",
+    ["TOAST_ANCHOR_TITLE"] = "Ancora degli avvisi",
+    ["TOAST_ANCHOR_LOCKED"] = "Ancora degli avvisi [Bloccata]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+trascina: sposta  |  Maiusc+clic: blocca  |  Ctrl+Alt+clic: nascondi",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+trascina: sposta",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Maiusc+clic: blocca o sblocca",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+clic: nascondi",
     ["TOAST_SOUND_HEADER"] = "Suono di avviso",
     ["TOAST_SOUND_PLAY_BTN"] = "Riproduci",
     ["TOAST_SOUND_NONE"] = "Nessun suono",

@@ -104,6 +104,12 @@ function OneWoW_GUI:PaintRoundBox(frame, radius, fillKey, alpha, layer, sublevel
         TintSlices(slices, r, g, b, a)
     end
 
+    function box:SetSliceRGBA(indices, r, g, b, a)
+        for i = 1, #indices do
+            slices[indices[i]]:SetVertexColor(r, g, b, a)
+        end
+    end
+
     function box:SetFillKey(key)
         self.fillKey = key
         local r, g, b, themeAlpha = OneWoW_GUI:GetThemeColor(key)
@@ -151,17 +157,60 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
         alpha = alpha,
     }
 
+    local LEFT_EDGE = { 1, 4, 7 }
+
+    local function paintSide()
+        if not surface.sideKey then
+            return
+        end
+        local r, g, b, a = OneWoW_GUI:GetThemeColor(surface.sideKey)
+        local alpha = a or 1
+        edge:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
+        fill:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
+    end
+
+    local function paintEdge()
+        local r = surface.fillR or 0
+        local g = surface.fillG or 0
+        local b = surface.fillB or 0
+        local a = surface.alpha
+        if surface.edgeKey then
+            local er, eg, eb = OneWoW_GUI:GetThemeColor(surface.edgeKey)
+            local mix = 0.55
+            edge:SetRGBA(r + (er - r) * mix, g + (eg - g) * mix, b + (eb - b) * mix, a)
+        else
+            local lift = 0.13
+            edge:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, a)
+        end
+        paintSide()
+    end
+
     local function apply()
         local r, g, b = OneWoW_GUI:GetThemeColor(surface.fillKey)
+        surface.fillR, surface.fillG, surface.fillB = r, g, b
         fill:SetRGBA(r, g, b, surface.alpha)
-        local lift = 0.13
-        edge:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, surface.alpha)
+        paintEdge()
+        surface.useKey = true
     end
 
     function surface:SetFillKey(key)
         self.useKey = true
         self.fillKey = key
         apply()
+    end
+
+    function surface:SetEdgeKey(key)
+        self.edgeKey = key
+        paintEdge()
+    end
+
+    function surface:SetSideAccent(key)
+        self.sideKey = key
+        if not key then
+            paintEdge()
+            return
+        end
+        paintSide()
     end
 
     function surface:SetShown(shown)
@@ -178,11 +227,15 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
 
     function surface:SetFillRGBA(r, g, b, a)
         surface.useKey = false
-        fill:SetRGBA(r, g, b, a)
+        surface.fillR, surface.fillG, surface.fillB = r, g, b
+        surface.fillA = a or 1
+        fill:SetRGBA(r, g, b, surface.fillA)
+        paintEdge()
     end
 
     function surface:SetEdgeRGBA(r, g, b, a)
         edge:SetRGBA(r, g, b, a)
+        paintSide()
     end
 
     OneWoW_GUI:BindThemePainter(frame, function()
@@ -205,6 +258,59 @@ local function RoundRoleFor(backdrop)
     return "panel"
 end
 
+local dropShadowBoxes = setmetatable({}, { __mode = "k" })
+local thumbShadows = setmetatable({}, { __mode = "k" })
+local roundFrames = setmetatable({}, { __mode = "k" })
+
+function OneWoW_GUI:DropShadowsEnabled()
+    local db = self._settingsDB
+    if not db then return true end
+    return db.dropShadow ~= false
+end
+
+local function TrackThumbShadow(texture)
+    thumbShadows[texture] = true
+    texture:SetShown(OneWoW_GUI:DropShadowsEnabled())
+end
+
+--- nil keeps the role's shadow. true forces the window shadow. false removes it.
+--- The Display drop-shadow switch removes every shadow, including a forced one.
+local function ShadowFor(frame, spec)
+    if not OneWoW_GUI:DropShadowsEnabled() then
+        return nil
+    end
+    if frame._roundShadow == false then
+        return nil
+    end
+    if spec.shadow then
+        return spec.shadow, spec.dy, spec.shadowAlpha
+    end
+    if frame._roundShadow == true then
+        local win = ROUND_ROLES.window
+        return win.shadow, win.dy, win.shadowAlpha
+    end
+    return nil
+end
+
+local function LayoutShadow(frame, chrome, spec)
+    local spread, dy, alpha = ShadowFor(frame, spec)
+    if not spread then
+        if chrome.shadow then chrome.shadow:SetShown(false) end
+        return
+    end
+    if not chrome.shadow then
+        chrome.shadow = OneWoW_GUI:PaintRoundShadow(frame, spread, dy, alpha)
+    end
+    chrome.shadow:SetShown(true)
+    local w, h = frame:GetWidth(), frame:GetHeight()
+    if w and h and w > 4 and h > 4 then
+        local maxSpread = math.floor((math.min(w, h) - 2) / 4)
+        if maxSpread < 1 then maxSpread = 1 end
+        if spread > maxSpread then spread = maxSpread end
+    end
+    chrome.shadow:Layout(spread * 2, -spread, dy)
+end
+
 local function FitRadius(frame, want)
     local w, h = frame:GetWidth(), frame:GetHeight()
     if not w or not h or w < 4 or h < 4 then return want end
@@ -220,9 +326,17 @@ end
 ---@param frame Frame
 ---@param backdrop table|nil
 ---@param role "window"|"menu"|"panel"|"fill"|nil
+function OneWoW_GUI:SetRoundSideAccent(frame, colorKey)
+    local surface = frame._roundChrome and frame._roundChrome.surface
+    if surface and surface.SetSideAccent then
+        surface:SetSideAccent(colorKey)
+    end
+end
+
 function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
     role = role or RoundRoleFor(backdrop)
     local spec = ROUND_ROLES[role] or ROUND_ROLES.panel
+    roundFrames[frame] = true
     local chrome = frame._roundChrome
     if not chrome then
         chrome = { role = role, spec = spec }
@@ -230,10 +344,8 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
         if spec.noEdge then
             chrome.box = OneWoW_GUI:PaintRoundBox(frame, spec.radius, nil, spec.alpha, "BACKGROUND", -6)
         else
-            if spec.shadow then
-                chrome.shadow = OneWoW_GUI:PaintRoundShadow(frame, spec.shadow, spec.dy, spec.shadowAlpha)
-            end
             chrome.surface = OneWoW_GUI:PaintRoundSurface(frame, spec.radius, "BG_PRIMARY", spec.alpha)
+            LayoutShadow(frame, chrome, spec)
         end
         local fillR, fillG, fillB, fillA = 0, 0, 0, spec.alpha
         local edgeR, edgeG, edgeB, edgeA = 0, 0, 0, spec.alpha
@@ -243,12 +355,7 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
                 chrome.box:SetRGBA(fillR, fillG, fillB, fillA)
             elseif chrome.surface then
                 chrome.surface:SetFillRGBA(fillR, fillG, fillB, fillA)
-                if not chrome.borderSet then
-                    local lift = 0.13
-                    edgeR = fillR + (1 - fillR) * lift
-                    edgeG = fillG + (1 - fillG) * lift
-                    edgeB = fillB + (1 - fillB) * lift
-                    edgeA = fillA
+                if chrome.borderSet then
                     chrome.surface:SetEdgeRGBA(edgeR, edgeG, edgeB, edgeA)
                 end
             end
@@ -288,19 +395,7 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
         elseif chrome.box then
             chrome.box:Layout(radius, 0, 0)
         end
-        if spec.shadow and not chrome.shadow then
-            chrome.shadow = OneWoW_GUI:PaintRoundShadow(frame, spec.shadow, spec.dy, spec.shadowAlpha)
-        end
-        if chrome.shadow and spec.shadow then
-            local spread = spec.shadow
-            local w, h = frame:GetWidth(), frame:GetHeight()
-            if w and h and w > 4 and h > 4 then
-                local maxSpread = math.floor((math.min(w, h) - 2) / 4)
-                if maxSpread < 1 then maxSpread = 1 end
-                if spread > maxSpread then spread = maxSpread end
-            end
-            chrome.shadow:Layout(spread * 2, -spread, spec.dy)
-        end
+        LayoutShadow(frame, chrome, spec)
     end
     chrome:Fit()
 end
@@ -348,11 +443,26 @@ function OneWoW_GUI:PaintRoundSwitch(cb)
         setChecked(self, on)
         paint()
     end
-    -- The widget flips its checked state before OnClick, and that path does
-    -- not call SetChecked, so the pill has to repaint from the click itself.
-    cb:HookScript("OnClick", function()
+    -- CheckButton flips its flag before OnClick and does not call SetChecked.
+    -- SetScript replaces OnClick and drops a HookScript, so the paint stays
+    -- inside the OnClick this widget owns.
+    local userClick = cb:GetScript("OnClick")
+    local function dispatchClick(self, button, down)
+        if userClick then
+            userClick(self, button, down)
+        end
         paint()
-    end)
+    end
+    local setScript = cb.SetScript
+    setScript(cb, "OnClick", dispatchClick)
+    function cb:SetScript(script, handler)
+        if script == "OnClick" then
+            userClick = handler
+            setScript(self, "OnClick", dispatchClick)
+            return
+        end
+        setScript(self, script, handler)
+    end
     OneWoW_GUI:BindThemePainter(cb, paint)
     paint()
 end
@@ -387,6 +497,7 @@ function OneWoW_GUI:SkinRoundSlider(slider)
     shadow:SetSize(26, 26)
     shadow:SetPoint("CENTER", thumb, "CENTER", 0, -1)
     shadow:SetVertexColor(0, 0, 0, 0.6)
+    TrackThumbShadow(shadow)
 
     local function paintFill()
         local lo, hi = slider:GetMinMaxValues()
@@ -447,7 +558,30 @@ function OneWoW_GUI:PaintRoundShadow(frame, spread, dy, alpha)
     local box = OneWoW_GUI:PaintRoundBox(frame, spread * 2, nil, alpha, "BACKGROUND", -8, "soft")
     box:SetRGBA(0, 0, 0, alpha)
     box:Layout(spread * 2, -spread, dy)
+    dropShadowBoxes[box] = frame
+    if not OneWoW_GUI:DropShadowsEnabled() then
+        box:SetShown(false)
+    end
     return box
+end
+
+function OneWoW_GUI:ApplyDropShadows()
+    local on = self:DropShadowsEnabled()
+    for frame in pairs(roundFrames) do
+        local chrome = frame._roundChrome
+        if chrome then
+            LayoutShadow(frame, chrome, chrome.spec)
+        end
+    end
+    for box, frame in pairs(dropShadowBoxes) do
+        local chrome = frame and frame._roundChrome
+        if not (chrome and chrome.shadow == box) then
+            box:SetShown(on)
+        end
+    end
+    for texture in pairs(thumbShadows) do
+        texture:SetShown(on)
+    end
 end
 
 --- Slider: 4px track, accent fill, 15px round thumb. Wheel scrolls the parent.
@@ -513,11 +647,19 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
     shadow:SetSize(26, 26)
     shadow:SetPoint("CENTER", thumb, "CENTER", 0, -1)
     shadow:SetVertexColor(0, 0, 0, 0.6)
+    TrackThumbShadow(shadow)
+
+    local function liveWidth()
+        local w = slider:GetWidth()
+        if not w or w < 20 then return width end
+        return w
+    end
 
     local function paintFill(value)
         local span = hi - lo
         local t = span == 0 and 0 or (value - lo) / span
-        fill:SetWidth(math.max(2, t * (width - 15) + 7.5))
+        local trackW = liveWidth()
+        fill:SetWidth(math.max(2, t * (trackW - 15) + 7.5))
     end
 
     local function paintTheme()
@@ -539,26 +681,45 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
             myself.onChange(value)
         end
     end)
-    paintFill(lo)
+    paintFill(defaultValue or lo)
 
-    local function tick(value, key)
+    local function endpoint(value, point, rel, x)
         local label = OneWoW_GUI:CreateFS(slider, 10)
-        OneWoW_GUI:BindThemeColor(label, "text", key)
-        local x = (hi == lo) and 0 or (value - lo) / (hi - lo) * (width - 15) + 7.5
-        if value == lo then
-            label:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 0, -1)
-        elseif value == hi then
-            label:SetPoint("TOPRIGHT", slider, "BOTTOMRIGHT", 0, -1)
-        else
-            label:SetPoint("TOP", slider, "BOTTOMLEFT", x, -1)
-        end
+        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+        label:SetPoint(point, slider, rel, x, -1)
         label:SetText(value)
+        return label
     end
-    tick(lo, "TEXT_MUTED")
-    tick(hi, "TEXT_MUTED")
-    if defaultValue and defaultValue ~= lo and defaultValue ~= hi then
-        tick(defaultValue, "TEXT_ACCENT")
+    slider.Low = endpoint(lo, "TOPLEFT", "BOTTOMLEFT", 0)
+    slider.High = endpoint(hi, "TOPRIGHT", "BOTTOMRIGHT", 0)
+
+    local valueLabel = OneWoW_GUI:CreateFS(slider, 10)
+    OneWoW_GUI:BindThemeColor(valueLabel, "text", "TEXT_ACCENT")
+    slider.valueLabel = valueLabel
+
+    local function placeValue(value)
+        local atEnd = value == lo or value == hi
+        valueLabel:SetShown(not atEnd)
+        if atEnd then return end
+        local text = slider.formatValue and slider.formatValue(value) or tostring(value)
+        valueLabel:SetText(text)
+        local span = hi - lo
+        local trackW = liveWidth()
+        local x = span == 0 and 0 or (value - lo) / span * (trackW - 15) + 7.5
+        valueLabel:ClearAllPoints()
+        valueLabel:SetPoint("TOP", slider, "BOTTOMLEFT", x, -1)
     end
+    slider.PlaceValue = placeValue
+
+    slider:HookScript("OnValueChanged", function(_, value)
+        placeValue(value)
+    end)
+    slider:HookScript("OnSizeChanged", function(myself)
+        local value = myself:GetValue() or lo
+        paintFill(value)
+        placeValue(value)
+    end)
+    placeValue(defaultValue or lo)
 
     return slider
 end

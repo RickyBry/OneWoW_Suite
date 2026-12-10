@@ -13,7 +13,7 @@ local ROW_HEIGHT = 22
 
 local function EnsureContextMenu()
     if contextMenu then return contextMenu end
-    contextMenu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    contextMenu = CreateFrame("Frame", nil, UIParent)
     contextMenu:SetFrameStrata("FULLSCREEN_DIALOG")
     OneWoW_GUI:ApplyRoundChrome(contextMenu, nil, "menu")
     contextMenu.rows = {}
@@ -35,26 +35,12 @@ local function GetMenuRow(index)
     local row = contextMenu.rows[index]
     if row then return row end
 
-    row = CreateFrame("Button", nil, contextMenu)
-    row:SetHeight(ROW_HEIGHT)
+    row = OneWoW_GUI:CreateMenuRow(contextMenu, { height = ROW_HEIGHT })
     row:SetPoint("TOPLEFT", contextMenu, "TOPLEFT", 4, -4 - (index - 1) * ROW_HEIGHT)
     row:SetPoint("TOPRIGHT", contextMenu, "TOPRIGHT", -4, -4 - (index - 1) * ROW_HEIGHT)
-    row.hover = OneWoW_GUI:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
-    row.hover:SetShown(false)
-    row.text = OneWoW_GUI:CreateFS(row, 12)
-    row.alertIcon = row:CreateTexture(nil, "OVERLAY")
-    row.alertIcon:SetSize(16, 16)
-    row.alertIcon:SetPoint("LEFT", 4, 0)
-    row.alertIcon:SetAtlas("Ping_Chat_Warning")
-    row:SetScript("OnEnter", function(self)
-        self.hover:SetShown(true)
-    end)
-    row:SetScript("OnLeave", function(self)
-        self.hover:SetShown(false)
-    end)
     row:SetScript("OnClick", function(self)
         contextMenu:Hide()
-        self.action()
+        if self.action then self.action() end
     end)
     contextMenu.rows[index] = row
     return row
@@ -198,10 +184,13 @@ local function CreateMinimapButton()
 
     minimapBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("|cFFFFD1001WoW|r", 1, 0.82, 0, 1)
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
         local L = ns.L
-        GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], 0.7, 0.7, 0.8, 1)
-        GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], 0.5, 0.5, 0.6, 1)
+        GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
+        GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
+        GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
         GameTooltip:Show()
     end)
     minimapBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -259,10 +248,13 @@ function MinimapMod:Initialize()
             end,
             OnEnter = function(myself)
                 GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-                GameTooltip:AddLine("|cFFFFD1001WoW|r", 1, 0.82, 0, 1)
+                local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
                 local L = ns.L
-                GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], 0.7, 0.7, 0.8, 1)
-                GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], 0.5, 0.5, 0.6, 1)
+                GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
+                GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
+                GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
                 GameTooltip:Show()
             end,
             OnLeave = function()

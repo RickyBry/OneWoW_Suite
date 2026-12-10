@@ -99,6 +99,7 @@ GUI\Tabs\SettingsTab.lua
 GUI\Tabs\EditorTab.lua
 GUI\Tabs\FontBrowserTab.lua
 GUI\Tabs\SoundBrowserTab.lua
+GUI\Tabs\UITestTab.lua
 
 # Lifecycle root (colon hooks only)
 OneWoW_Utility_DevTool.lua

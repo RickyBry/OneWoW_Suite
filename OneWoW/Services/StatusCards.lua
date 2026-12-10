@@ -78,32 +78,19 @@ local COLLECT_DEFS = {
 }
 
 local function PaintCard(panel, hover)
-    if hover then
-        panel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-        panel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-    else
-        panel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        panel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    end
-    if panel.accent then
-        panel.accent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    end
+    OneWoW_GUI:BindThemeColor(panel, "bg", hover and "BG_HOVER" or "BG_PRIMARY")
+    OneWoW_GUI:BindThemeColor(panel, "border", hover and "BORDER_ACCENT" or "BORDER_DEFAULT")
 end
 
 local function CreateThemedCard(parent, opts)
     opts = opts or {}
     local asButton = opts.interactive == true
-    local panel = CreateFrame(asButton and "Button" or "Frame", opts.name, parent, "BackdropTemplate")
+    local panel = CreateFrame(asButton and "Button" or "Frame", opts.name, parent)
     panel:SetSize(opts.width or 350, opts.height or 140)
+    panel._roundShadow = false
     OneWoW_GUI:ApplyRoundChrome(panel, nil, "panel")
+    OneWoW_GUI:SetRoundSideAccent(panel, "ACCENT_PRIMARY")
     PaintCard(panel, false)
-
-    local accent = panel:CreateTexture(nil, "ARTWORK")
-    accent:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -4)
-    accent:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 4, 4)
-    accent:SetWidth(3)
-    accent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    panel.accent = accent
     panel._width = opts.width or 350
     panel.interactive = asButton
 

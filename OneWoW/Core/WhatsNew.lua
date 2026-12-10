@@ -102,10 +102,11 @@ function WhatsNew:Show(force)
 
     result = OneWoW_GUI:CreateConfirmDialog({
         name       = "OneWoW_WhatsNew",
-        addonTitle = "OneWoW",
+        addonTitle = format(L["WHATS_NEW_TITLE"], ver),
         title      = format(L["WHATS_NEW_TITLE"], ver),
         message    = BuildMessage(),
         width      = 520,
+        movable    = true,
         showBrand  = true,
         checkbox   = {
             label = L["WHATS_NEW_DONT_SHOW"],
@@ -114,7 +115,6 @@ function WhatsNew:Show(force)
         buttons    = {
             {
                 text    = CLOSE,
-                color   = { 0.2, 0.6, 0.2 },
                 onClick = function(dialog)
                     FinishDialog()
                     dialog:Hide()

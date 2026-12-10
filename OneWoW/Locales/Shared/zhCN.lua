@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("zhCN", {
     ["LANGUAGE_DESC"] = "选择插件界面使用的语言。更改会立即生效。",
 
     -- Theme picker
-    ["THEME_SECTION"] = "配色主题",
+    ["THEME_SECTION"] = "主题 - 颜色",
     ["THEME_DESC"] = "主题已在下方分组。“随机”会在每次重载时选择一种配色；重新打开菜单并再次选择“随机”即可在本次会话中重抽。",
     ["THEME_RANDOM"] = "随机（每次重载更换）",
     ["THEME_RANDOM_CURRENT"] = "随机（%s）",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("zhCN", {
     ["THEME_HIGHCONTRAST"] = "高对比度",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "字体",
+    ["FONT_SECTION"] = "字体 - 样式",
+    ["FONT_SIZE_SECTION"] = "字体 - 大小",
     ["FONT_DESC"] = "选择所有 OneWoW 插件使用的字体。也支持来自其他插件的 SharedMedia 字体，它们会出现在列表中。",
     ["FONT_SIZE_DESC"] = "调整所有插件的字体大小。",
     ["FONT_SIZE_WARNING"] = "实验性：并非所有 OneWoW 插件都已兼容或适配字体大小调整。",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "价值显示",
+    ["VALUE_DISPLAY_SECTION"] = "显示 - 货币",
     ["VALUE_DISPLAY_DESC"] = "金币和价格在 OneWoW 中的显示方式（背包、AltTracker、Catalog、提示框、农场价值追踪器等）。",
     ["VALUE_DISPLAY_LETTERS"] = "显示字母 g、s、c（代替硬币图标）",
     ["VALUE_DISPLAY_GROUPING"] = "显示千位分隔符",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("zhCN", {
     ["MINIMAP_SECTION"] = "小地图按钮",
     ["MINIMAP_SECTION_DESC"] = "显示或隐藏小地图按钮。",
     ["MINIMAP_SHOW_BTN"] = "显示小地图按钮",
-    ["MINIMAP_ICON_SECTION"] = "图标主题",
+    ["MINIMAP_ICON_SECTION"] = "主题 - 图标",
     ["MINIMAP_ICON_DESC"] = "为小地图按钮和标题栏选择你的阵营图标。",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("zhCN", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "隐藏锚点",
     ["TOAST_ANCHOR_TOOLTIP"] = "拖动以重新定位提示",
     ["TOAST_ANCHOR_INFO"] = "锚点现在显示在屏幕上。拖动它以重新定位提示出现的位置。",
+    ["TOAST_ANCHOR_TITLE"] = "提示锚点",
+    ["TOAST_ANCHOR_LOCKED"] = "提示锚点 [已锁定]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+拖动: 移动  |  Shift+点击: 锁定  |  Ctrl+Alt+点击: 隐藏",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+拖动: 移动",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Shift+点击: 锁定或解锁",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+点击: 隐藏",
     ["TOAST_SOUND_HEADER"] = "提示音",
     ["TOAST_SOUND_PLAY_BTN"] = "播放",
     ["TOAST_SOUND_NONE"] = "无声音",

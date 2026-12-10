@@ -54,6 +54,8 @@ function OneWoW_GUI:GetSetting(key)
     local db = self._settingsDB
 
     if key == "theme" then return db.theme
+    elseif key == "popupTrim" then return db.popupTrim ~= false
+    elseif key == "dropShadow" then return db.dropShadow ~= false
     elseif key == "language" then return db.language
     elseif key == "font" then return db.font
     elseif key == "fontSizeOffset" then return db.fontSizeOffset
@@ -78,6 +80,13 @@ function OneWoW_GUI:SetSetting(key, value)
         db.theme = value
         self:ApplyTheme()
         FireCallbacks("OnThemeChanged", value)
+    elseif key == "popupTrim" then
+        db.popupTrim = value and true or false
+        FireCallbacks("OnPopupTrimChanged", db.popupTrim)
+    elseif key == "dropShadow" then
+        db.dropShadow = value and true or false
+        self:ApplyDropShadows()
+        FireCallbacks("OnDropShadowChanged", db.dropShadow)
     elseif key == "language" then
         db.language = value
         FireCallbacks("OnLanguageChanged", value)

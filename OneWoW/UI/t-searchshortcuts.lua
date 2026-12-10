@@ -19,8 +19,6 @@ local format = string.format
 local max = math.max
 local min = math.min
 
-local StaticPopupDialogs = StaticPopupDialogs
-local StaticPopup_Show = StaticPopup_Show
 local CreateFrame = CreateFrame
 local GameTooltip = GameTooltip
 
@@ -81,37 +79,6 @@ local ROW_HEIGHT = 36
 local ROW_GAP = 2
 local DETAIL_HEIGHT = 236
 local USED_BY_INLINE_MAX = 2
-
-local function RegisterPopups()
-    if StaticPopupDialogs["ONEWOW_SEARCH_SHORTCUT_DELETE"] then return end
-
-    StaticPopupDialogs["ONEWOW_SEARCH_SHORTCUT_DELETE"] = {
-        text = "%s",
-        button1 = DELETE,
-        button2 = CANCEL,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        OnAccept = function(_, data)
-            if data and data.onAccept then data.onAccept() end
-        end,
-    }
-
-    -- Non-blocking: the write already happened. Accepting replaces the body with
-    -- a reference to the entry that already held it, which is the whole point —
-    -- one definition, many callers.
-    StaticPopupDialogs["ONEWOW_SEARCH_SHORTCUT_DUPLICATE"] = {
-        text = "%s",
-        button1 = L["SEARCH_SHORTCUTS_DUPLICATE_ACCEPT"],
-        button2 = L["SEARCH_SHORTCUTS_DUPLICATE_KEEP"],
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        OnAccept = function(_, data)
-            if data and data.onAccept then data.onAccept() end
-        end,
-    }
-end
 
 local function StripHash(text)
     return strlower(strtrim((text or ""):gsub("^#", "")))
@@ -197,12 +164,19 @@ local function OfferDuplicateReference(kind, entry)
     local text = format(L["SEARCH_SHORTCUTS_DUPLICATE_TITLE"], ref)
         .. "\n\n" .. format(L["SEARCH_SHORTCUTS_DUPLICATE_BODY"], ref)
 
-    StaticPopup_Show("ONEWOW_SEARCH_SHORTCUT_DUPLICATE", text, nil, {
-        onAccept = function()
-            local updated, err = SC:Set(kind, entry.name, ref)
-            if not updated then ReportError(kind, err) end
-        end,
+    local confirm = OneWoW_GUI:CreateConfirmDialog({
+        title = format(L["SEARCH_SHORTCUTS_DUPLICATE_TITLE"], ref),
+        message = format(L["SEARCH_SHORTCUTS_DUPLICATE_BODY"], ref),
+        buttons = {
+            { text = L["SEARCH_SHORTCUTS_DUPLICATE_ACCEPT"], onClick = function(f)
+                local updated, err = SC:Set(kind, entry.name, ref)
+                if not updated then ReportError(kind, err) end
+                f:Hide()
+            end },
+            { text = L["SEARCH_SHORTCUTS_DUPLICATE_KEEP"], onClick = function(f) f:Hide() end },
+        },
     })
+    confirm.frame:Show()
 end
 
 --- Write a body and surface anything worth saying about the result.
@@ -258,8 +232,8 @@ local function BuildLintRows()
             Row(rows, "note", LINT_STATUS_NOTE[status] or status)
             for _, f in ipairs(byStatus[status]) do
                 Row(rows, "source", format("%s (%s)", KIND_REF[f.kind](f.name),
-                    f.sourceLabel or "?"))
-                Row(rows, "usage", f.label or "?")
+                    f.sourceLabel or UNKNOWN))
+                Row(rows, "usage", f.label or UNKNOWN)
             end
         end
     end
@@ -269,9 +243,9 @@ local function BuildLintRows()
         if #rows > 0 then Row(rows, "divider") end
         Row(rows, "header", L["CATALOG_LINT_EXTRAS_HEADER"])
         for _, group in ipairs(extras) do
-            Row(rows, "source", group.sourceLabel or "?")
+            Row(rows, "source", group.sourceLabel or UNKNOWN)
             for _, finding in ipairs(group.findings) do
-                Row(rows, "usage", format("%s — %s", finding.label or "?", finding.note or ""))
+                Row(rows, "usage", format("%s - %s", finding.label or UNKNOWN, finding.note or ""))
             end
         end
     end
@@ -302,7 +276,7 @@ local function ShowPrunePreview()
         Row(rows, "header", format(L["CATALOG_PRUNE_HEADER"], count))
         for _, d in ipairs(dropped) do
             Row(rows, "usage", format(L["CATALOG_PRUNE_ITEM"],
-                KIND_REF[d.kind](d.name), KIND_REF[d.kind](d.owner or "?")))
+                KIND_REF[d.kind](d.name), KIND_REF[d.kind](d.owner or UNKNOWN)))
         end
         Row(rows, "divider")
         Row(rows, "note", L["CATALOG_PRUNE_TAIL"])
@@ -418,9 +392,9 @@ local function BuildRefsReportRows(report)
     if total > 0 then
         Row(rows, "header", format(L["SEARCH_SHORTCUTS_REFS_HEADER"], total))
         for _, group in ipairs(report.groups or {}) do
-            Row(rows, "source", group.sourceLabel or "?")
+            Row(rows, "source", group.sourceLabel or UNKNOWN)
             for _, usage in ipairs(group.usages or {}) do
-                Row(rows, "usage", usage.label or "?")
+                Row(rows, "usage", usage.label or UNKNOWN)
             end
         end
     else
@@ -431,9 +405,9 @@ local function BuildRefsReportRows(report)
         Row(rows, "divider")
         Row(rows, "note", L["CATALOG_WRITE_RESTORABLE_HEADER"])
         for _, group in ipairs(report.restorableGroups or {}) do
-            Row(rows, "source", group.sourceLabel or "?")
+            Row(rows, "source", group.sourceLabel or UNKNOWN)
             for _, usage in ipairs(group.usages or {}) do
-                Row(rows, "usage", usage.label or "?")
+                Row(rows, "usage", usage.label or UNKNOWN)
             end
         end
     end
@@ -460,8 +434,6 @@ local function OpenInBags(catId)
 end
 
 function UI:CreateSearchShortcutsTab(parent)
-    RegisterPopups()
-
     -- Everything holding a frame lives in this scope, not at file scope. The
     -- builder runs again whenever the hub retires tab content (theme, language,
     -- font and icon changes), and a cache that outlives the rebuild keeps rows
@@ -477,38 +449,61 @@ function UI:CreateSearchShortcutsTab(parent)
     local suppressDirty = false
     local RefreshRows, SelectItem, SyncDetail, SyncDirtyButtons
 
-    local root = CreateFrame("Frame", nil, parent)
-    root:SetAllPoints(parent)
+    local scroll, root = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_SearchShortcutsScroll")
+    local pageGap = OneWoW_GUI:SettingsPageGap()
 
     local C = OneWoW_GUI.Constants
 
-    -- ---- Header ----
+    -- ---- Intro bubble: title, description, then the buttons under that text ----
 
-    local title = OneWoW_GUI:CreateFS(root, 16)
-    title:SetPoint("TOPLEFT", root, "TOPLEFT", 12, -10)
+    local header = OneWoW_GUI:CreateFrame(root, {
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        shadow = true,
+    })
+    header:SetPoint("TOPLEFT", root, "TOPLEFT", pageGap, -pageGap)
+    header:SetPoint("TOPRIGHT", root, "TOPRIGHT", -pageGap, -pageGap)
+
+    local function LineHeight(fs)
+        local h = fs:GetStringHeight() or 0
+        if h < 1 then
+            local _, size = fs:GetFont()
+            h = (size or 12) + 2
+        end
+        return h
+    end
+
+    local function TextWidth(card)
+        local w = card and card:GetWidth() or 0
+        if w < 80 then
+            w = (root:GetWidth() or 0) - 20
+        end
+        w = w - 30
+        if w < 40 then w = 180 end
+        return w
+    end
+
+    local function WrapHeight(fs, width)
+        if width < 40 then width = TextWidth() end
+        fs:SetWidth(width)
+        local text = fs:GetText()
+        if text then fs:SetText(text) end
+        return LineHeight(fs)
+    end
+
+    local title = OneWoW_GUI:CreateFS(header, 16)
     title:SetText(L["SEARCH_SHORTCUTS_TITLE"])
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
 
-    local desc = OneWoW_GUI:CreateFS(root, 11)
-    desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    desc:SetPoint("TOPRIGHT", root, "TOPRIGHT", -12, -28)
+    local desc = OneWoW_GUI:CreateFS(header, 12)
     desc:SetJustifyH("LEFT")
     desc:SetWordWrap(true)
     desc:SetText(L["SEARCH_SHORTCUTS_DESC"])
-    desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_PRIMARY")
 
-    -- ---- Toolbar ----
-    -- Row 1: search + type filter. Row 2: New (left) + lint link (right), flush
-    -- with the list panel edges and spaced below row 1.
-
-    local toolbar = CreateFrame("Frame", nil, root)
-    toolbar:SetPoint("TOPLEFT", root, "TOPLEFT", 12, -52)
-    toolbar:SetPoint("TOPRIGHT", root, "TOPRIGHT", -12, -52)
-    toolbar:SetHeight(60)
-
-    local searchBox = OneWoW_GUI:CreateEditBox(toolbar, {
+    local searchBox = OneWoW_GUI:CreateEditBox(header, {
         placeholderText = L["SEARCH_SHORTCUTS_FILTER_PLACEHOLDER"],
-        height = 26,
+        height = 28,
         showClear = true,
         onTextChanged = function(text)
             searchNeedle = strlower(strtrim(text or ""))
@@ -519,15 +514,12 @@ function UI:CreateSearchShortcutsTab(parent)
             RefreshRows()
         end,
     })
-    searchBox:SetPoint("TOPLEFT", toolbar, "TOPLEFT", 0, 0)
-    searchBox:SetPoint("TOPRIGHT", toolbar, "TOPRIGHT", -148, 0)
 
-    local typeDropdown, typeText = OneWoW_GUI:CreateDropdown(toolbar, {
+    local typeDropdown, typeText = OneWoW_GUI:CreateDropdown(header, {
         width = 140,
-        height = 26,
+        height = 28,
         text = L["SEARCH_SHORTCUTS_FILTER_ALL_TYPES"],
     })
-    typeDropdown:SetPoint("TOPRIGHT", toolbar, "TOPRIGHT", 0, 0)
     OneWoW_GUI:AttachFilterMenu(typeDropdown, {
         searchable = false,
         buildItems = function()
@@ -547,12 +539,11 @@ function UI:CreateSearchShortcutsTab(parent)
         getActiveValue = function() return activeKind end,
     })
 
-    local newBtn = OneWoW_GUI:CreateFitTextButton(toolbar, {
+    local newBtn = OneWoW_GUI:CreateFitTextButton(header, {
         text = NEW,
-        height = 26,
+        height = 28,
         minWidth = 56,
     })
-    newBtn:SetPoint("BOTTOMLEFT", toolbar, "BOTTOMLEFT", 0, 0)
     OneWoW_GUI:AttachFilterMenu(newBtn, {
         searchable = false,
         menuWidth = 180,
@@ -574,27 +565,76 @@ function UI:CreateSearchShortcutsTab(parent)
         end,
     })
 
-    local lintLink = OneWoW_GUI:CreateTextLink(toolbar, {
+    local lintBtn = OneWoW_GUI:CreateFitTextButton(header, {
         text = L["SEARCH_SHORTCUTS_LINT_LINK"],
-        fontSize = 11,
-        onClick = ShowLint,
+        height = 28,
     })
-    lintLink:SetPoint("BOTTOMRIGHT", toolbar, "BOTTOMRIGHT", 0, 4)
+    lintBtn:SetScript("OnClick", ShowLint)
+
+    local function MeasureHeader()
+        local width = TextWidth(header)
+        local y = -14
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", header, "TOPLEFT", 15, y)
+        y = y - LineHeight(title) - 8
+        desc:ClearAllPoints()
+        desc:SetPoint("TOPLEFT", header, "TOPLEFT", 15, y)
+        y = y - WrapHeight(desc, width) - 10
+        newBtn:ClearAllPoints()
+        newBtn:SetPoint("TOPLEFT", header, "TOPLEFT", 15, y)
+        local newW = newBtn:GetWidth() or 56
+        local lintW = lintBtn:GetWidth() or 80
+        local rowW = (header:GetWidth() or 0) - 30
+        if rowW < 40 then rowW = width end
+        lintBtn:ClearAllPoints()
+        local btnH = newBtn:GetHeight() or 28
+        if newW + 8 + lintW > rowW then
+            y = y - btnH - 8
+            lintBtn:SetPoint("TOPLEFT", header, "TOPLEFT", 15, y)
+            y = y - (lintBtn:GetHeight() or 28) - 10
+        else
+            lintBtn:SetPoint("TOPLEFT", newBtn, "TOPRIGHT", 8, 0)
+            local lintH = lintBtn:GetHeight() or 28
+            if lintH > btnH then btnH = lintH end
+            y = y - btnH - 10
+        end
+        typeDropdown:ClearAllPoints()
+        typeDropdown:SetPoint("TOPRIGHT", header, "TOPRIGHT", -15, y)
+        local dropW = typeDropdown:GetWidth() or 140
+        if dropW > width - 40 then dropW = math.max(80, width - 40) end
+        typeDropdown:SetWidth(dropW)
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("TOPLEFT", header, "TOPLEFT", 15, y)
+        searchBox:SetPoint("RIGHT", typeDropdown, "LEFT", -8, 0)
+        local fieldH = searchBox:GetHeight() or 28
+        local dropH = typeDropdown:GetHeight() or 28
+        if dropH > fieldH then fieldH = dropH end
+        y = y - fieldH - 14
+        header:SetHeight(math.abs(y))
+    end
 
     -- ---- Detail (bottom, fixed height) ----
 
-    local detail = CreateFrame("Frame", nil, root, "BackdropTemplate")
-    detail:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 12, 10)
-    detail:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -12, 10)
-    detail:SetHeight(DETAIL_HEIGHT)
-    detail:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
-    detail:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    detail:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local function EditorHeight()
+        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+        if offset < 0 then offset = 0 end
+        return DETAIL_HEIGHT + offset * 10
+    end
+
+    local detail = OneWoW_GUI:CreateFrame(root, {
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+        height = EditorHeight(),
+    })
+    detail:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", pageGap, pageGap)
+    detail:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -pageGap, pageGap)
 
     local placeholder = OneWoW_GUI:CreateFS(detail, 12)
     placeholder:SetPoint("CENTER", detail, "CENTER", 0, 0)
     placeholder:SetText(L["SEARCH_SHORTCUTS_SELECT_PLACEHOLDER"])
-    placeholder:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(placeholder, "text", "TEXT_MUTED")
 
     local editor = CreateFrame("Frame", nil, detail)
     editor:SetAllPoints(detail)
@@ -602,7 +642,7 @@ function UI:CreateSearchShortcutsTab(parent)
 
     local typePill = OneWoW_GUI:CreateFS(editor, 10)
     typePill:SetPoint("TOPLEFT", editor, "TOPLEFT", 12, -10)
-    typePill:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(typePill, "text", "ACCENT_PRIMARY")
 
     -- Forward-declared: Copy Name's OnClick closes over nameBox before it is created.
     local nameBox
@@ -626,12 +666,12 @@ function UI:CreateSearchShortcutsTab(parent)
     local nameLabel = OneWoW_GUI:CreateFS(editor, 11)
     nameLabel:SetPoint("TOPLEFT", editor, "TOPLEFT", 12, -34)
     nameLabel:SetText(NAME)
-    nameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(nameLabel, "text", "TEXT_SECONDARY")
 
     local exprLabel = OneWoW_GUI:CreateFS(editor, 11)
     exprLabel:SetPoint("TOPLEFT", editor, "TOPLEFT", 210, -34)
     exprLabel:SetText(L["SEARCH_SHORTCUTS_EXPRESSION_LABEL"])
-    exprLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(exprLabel, "text", "TEXT_SECONDARY")
 
     nameBox = OneWoW_GUI:CreateEditBox(editor, {
         height = 26,
@@ -650,14 +690,14 @@ function UI:CreateSearchShortcutsTab(parent)
     nameHint:SetJustifyH("LEFT")
     nameHint:SetWordWrap(true)
     nameHint:SetText(L["SEARCH_SHORTCUTS_TOKEN_HINT"])
-    nameHint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(nameHint, "text", "TEXT_MUTED")
 
     local nameError = OneWoW_GUI:CreateFS(editor, 10)
     nameError:SetPoint("TOPLEFT", nameBox, "BOTTOMLEFT", 0, -3)
     nameError:SetPoint("RIGHT", nameBox, "RIGHT", 0, 0)
     nameError:SetJustifyH("LEFT")
     nameError:SetWordWrap(true)
-    nameError:SetTextColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
+    OneWoW_GUI:BindThemeColor(nameError, "text", "BTN_DANGER_BORDER")
     nameError:Hide()
 
     local exprContainer = OneWoW_GUI:CreateFrame(editor, {
@@ -681,7 +721,7 @@ function UI:CreateSearchShortcutsTab(parent)
     local exprError = OneWoW_GUI:CreateFS(editor, 10)
     exprError:SetJustifyH("LEFT")
     exprError:SetWordWrap(true)
-    exprError:SetTextColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
+    OneWoW_GUI:BindThemeColor(exprError, "text", "BTN_DANGER_BORDER")
     exprError:Hide()
 
     local keywordDropdown, keywordDropText = OneWoW_GUI:CreateDropdown(editor, {
@@ -747,22 +787,22 @@ function UI:CreateSearchShortcutsTab(parent)
     formerText:SetPoint("RIGHT", nameBox, "RIGHT", 0, 0)
     formerText:SetJustifyH("LEFT")
     formerText:SetWordWrap(true)
-    formerText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(formerText, "text", "TEXT_MUTED")
 
     --- Toggle name/expression fields between editable and category read-only.
     local function SetEditorFieldsReadOnly(readOnly)
         if readOnly then
             nameBox:Disable()
             nameBox:ClearFocus()
-            nameBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(nameBox, "text", "TEXT_SECONDARY")
             exprBox:Disable()
             exprBox:ClearFocus()
-            exprBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(exprBox, "text", "TEXT_SECONDARY")
         else
             nameBox:Enable()
-            nameBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameBox, "text", "TEXT_PRIMARY")
             exprBox:Enable()
-            exprBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(exprBox, "text", "TEXT_PRIMARY")
         end
     end
 
@@ -782,19 +822,19 @@ function UI:CreateSearchShortcutsTab(parent)
 
     local function ApplyNameBorder()
         if nameHasError then
-            nameBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
+            OneWoW_GUI:BindThemeColor(nameBox, "border", "BTN_DANGER_BORDER")
         elseif nameBox:HasFocus() then
-            nameBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
+            OneWoW_GUI:BindThemeColor(nameBox, "border", "BORDER_ACCENT")
         else
-            nameBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            OneWoW_GUI:BindThemeColor(nameBox, "border", "BORDER_SUBTLE")
         end
     end
 
     local function ApplyBodyBorder()
         if bodyHasError then
-            exprContainer:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
+            OneWoW_GUI:BindThemeColor(exprContainer, "border", "BTN_DANGER_BORDER")
         else
-            exprContainer:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            OneWoW_GUI:BindThemeColor(exprContainer, "border", "BORDER_SUBTLE")
         end
     end
 
@@ -820,7 +860,7 @@ function UI:CreateSearchShortcutsTab(parent)
     ShowFieldError = function(kind, errKey, field)
         if not errKey then return end
         local mapped = SE:MapCatalogError(kind, errKey)
-        local msg = L[mapped] or mapped
+        local msg = L[mapped]
         local target = field
         if not target then
             target = BODY_ERROR_KEYS[errKey] and "body" or "name"
@@ -852,13 +892,13 @@ function UI:CreateSearchShortcutsTab(parent)
     shadowedNote:SetPoint("RIGHT", editor, "RIGHT", -12, 0)
     shadowedNote:SetJustifyH("LEFT")
     shadowedNote:SetWordWrap(true)
-    shadowedNote:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+    OneWoW_GUI:BindThemeColor(shadowedNote, "text", "TEXT_WARNING")
     shadowedNote:Hide()
 
     local usedByLabel = OneWoW_GUI:CreateFS(editor, 11)
     usedByLabel:SetPoint("BOTTOMLEFT", editor, "BOTTOMLEFT", 12, 42)
     usedByLabel:SetText(L["SEARCH_SHORTCUTS_USED_BY"])
-    usedByLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(usedByLabel, "text", "TEXT_SECONDARY")
 
     local usedByRow = CreateFrame("Frame", nil, editor)
     usedByRow:SetPoint("LEFT", usedByLabel, "RIGHT", 8, 0)
@@ -872,7 +912,7 @@ function UI:CreateSearchShortcutsTab(parent)
         if sep then return sep end
         sep = OneWoW_GUI:CreateFS(usedByRow, 11)
         sep:SetText(" / ")
-        sep:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(sep, "text", "TEXT_MUTED")
         usedBySeps[index] = sep
         return sep
     end
@@ -918,12 +958,14 @@ function UI:CreateSearchShortcutsTab(parent)
 
     -- ---- List ----
 
-    local listFrame = CreateFrame("Frame", nil, root, "BackdropTemplate")
-    listFrame:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT", 0, -8)
-    listFrame:SetPoint("BOTTOMRIGHT", detail, "TOPRIGHT", 0, 8)
-    listFrame:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
-    listFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    listFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local listFrame = OneWoW_GUI:CreateFrame(root, {
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
+    listFrame:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10)
+    listFrame:SetPoint("BOTTOMRIGHT", detail, "TOPRIGHT", 0, 10)
 
     local listScroll, scrollContent = OneWoW_GUI:CreateScrollFrame(listFrame, {})
     listScroll:ClearAllPoints()
@@ -933,7 +975,7 @@ function UI:CreateSearchShortcutsTab(parent)
 
     emptyText = OneWoW_GUI:CreateFS(listContent, 11)
     emptyText:SetPoint("TOPLEFT", listContent, "TOPLEFT", 8, -8)
-    emptyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(emptyText, "text", "TEXT_SECONDARY")
 
     -- ---- State helpers ----
 
@@ -966,9 +1008,9 @@ function UI:CreateSearchShortcutsTab(parent)
                 draft.body = exprBox:GetText() or ""
                 for _, row in ipairs(rows) do
                     if row._key == selectedKey and row:IsShown() then
-                        local display = KIND_REF[draft.kind](draft.name ~= "" and draft.name or "…")
+                        local display = KIND_REF[draft.kind](draft.name ~= "" and draft.name or "...")
                         row.nameText:SetText(display)
-                        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor(KIND_RAIL_COLOR[draft.kind] or "KIND_TOKEN"))
+                        OneWoW_GUI:BindThemeColor(row.nameText, "text", KIND_RAIL_COLOR[draft.kind] or "KIND_TOKEN")
                         row.bodyText:SetText(draft.body or "")
                         break
                     end
@@ -1098,8 +1140,8 @@ function UI:CreateSearchShortcutsTab(parent)
         editor._isDraft = isDraft and true or false
         ClearFieldErrors()
 
-        typePill:SetText(L[KIND_TYPE_LABEL_KEY[kind]] or kind)
-        typePill:SetTextColor(OneWoW_GUI:GetThemeColor(KIND_RAIL_COLOR[kind] or "KIND_TOKEN"))
+        typePill:SetText(L[KIND_TYPE_LABEL_KEY[kind]])
+        OneWoW_GUI:BindThemeColor(typePill, "text", KIND_RAIL_COLOR[kind] or "KIND_TOKEN")
 
         placeholder:Hide()
         editor:Show()
@@ -1334,14 +1376,22 @@ function UI:CreateSearchShortcutsTab(parent)
         local prompt = kind == "token"
             and L["SEARCH_SHORTCUT_ALIAS_DELETE"]:format(entry.name)
             or L["SEARCH_SHORTCUT_SAVED_DELETE"]:format(entry.name)
-        StaticPopup_Show("ONEWOW_SEARCH_SHORTCUT_DELETE", prompt, nil, {
-            onAccept = function()
-                SC:Delete(kind, entry.id)
-                selectedKey = nil
-                editor:Hide()
-                placeholder:Show()
-            end,
+        local confirm = OneWoW_GUI:CreateConfirmDialog({
+            title = DELETE,
+            message = prompt,
+            buttons = {
+                { text = DELETE, onClick = function(f)
+                    SC:Delete(kind, entry.id)
+                    selectedKey = nil
+                    editor:Hide()
+                    placeholder:Show()
+                    RefreshRows()
+                    f:Hide()
+                end },
+                { text = CANCEL, onClick = function(f) f:Hide() end },
+            },
         })
+        confirm.frame:Show()
     end
 
     saveBtn:SetScript("OnClick", DoSave)
@@ -1354,14 +1404,9 @@ function UI:CreateSearchShortcutsTab(parent)
         local row = rows[index]
         if row then return row end
 
-        row = CreateFrame("Button", nil, listContent, "BackdropTemplate")
+        row = CreateFrame("Button", nil, listContent)
+        OneWoW_GUI:ApplyRoundChrome(row, C.BACKDROP_INNER_NO_INSETS)
         row:SetHeight(ROW_HEIGHT)
-        row:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
-
-        row.rail = row:CreateTexture(nil, "ARTWORK")
-        row.rail:SetWidth(3)
-        row.rail:SetPoint("TOPLEFT", row, "TOPLEFT", 1, -1)
-        row.rail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 1, 1)
 
         row.nameText = OneWoW_GUI:CreateFS(row, 12)
         row.nameText:SetPoint("LEFT", row, "LEFT", 10, 0)
@@ -1378,11 +1423,11 @@ function UI:CreateSearchShortcutsTab(parent)
         row.bodyText:SetPoint("RIGHT", row.usageText, "LEFT", -8, 0)
         row.bodyText:SetJustifyH("LEFT")
         row.bodyText:SetWordWrap(false)
-        row.bodyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(row.bodyText, "text", "TEXT_SECONDARY")
 
         row:SetScript("OnEnter", function(myself)
             if myself._key ~= selectedKey then
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+                OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
             end
         end)
         row:SetScript("OnLeave", function(myself)
@@ -1397,15 +1442,17 @@ function UI:CreateSearchShortcutsTab(parent)
         function row:ApplyChrome()
             local selected = self._key and self._key == selectedKey
             if selected then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
+                OneWoW_GUI:BindThemeColor(self, "bg", "BG_ACTIVE")
+                OneWoW_GUI:BindThemeColor(self, "border", "BORDER_ACCENT")
             elseif self._stripe then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+                OneWoW_GUI:BindThemeColor(self, "bg", "BG_TERTIARY")
+                OneWoW_GUI:BindThemeColor(self, "border", "BORDER_SUBTLE")
             else
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+                OneWoW_GUI:BindThemeColor(self, "bg", "BG_SECONDARY")
+                OneWoW_GUI:BindThemeColor(self, "border", "BORDER_SUBTLE")
             end
+            local kindKey = KIND_RAIL_COLOR[self._kind] or "KIND_TOKEN"
+            OneWoW_GUI:SetRoundSideAccent(self, kindKey)
         end
 
         -- Category list "Open in Bags" link overlay (right column).
@@ -1501,15 +1548,13 @@ function UI:CreateSearchShortcutsTab(parent)
             row._kind, row._entry, row._key = kind, entry, item.key
             row._stripe = (i % 2 == 0)
 
-            local displayName = item.isDraft and (KIND_REF[kind](entry.name ~= "" and entry.name or "…"))
+            local displayName = item.isDraft and (KIND_REF[kind](entry.name ~= "" and entry.name or "..."))
                 or KIND_REF[kind](entry.name)
             local displayBody = entry.body or ""
             row.nameText:SetText(displayName)
-            row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor(
-                item.shadowed and "TEXT_WARNING" or (KIND_RAIL_COLOR[kind] or "KIND_TOKEN")))
+            OneWoW_GUI:BindThemeColor(row.nameText, "text",
+                item.shadowed and "TEXT_WARNING" or (KIND_RAIL_COLOR[kind] or "KIND_TOKEN"))
             row.bodyText:SetText(displayBody)
-
-            row.rail:SetColorTexture(OneWoW_GUI:GetThemeColor(KIND_RAIL_COLOR[kind] or "KIND_TOKEN"))
 
             if kind == "category" and not item.isDraft then
                 row.usageText:SetText("")
@@ -1517,7 +1562,7 @@ function UI:CreateSearchShortcutsTab(parent)
             else
                 row.openLink:Hide()
                 row.usageText:SetText(format(L["SEARCH_SHORTCUTS_USAGE"], item.uses))
-                row.usageText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                OneWoW_GUI:BindThemeColor(row.usageText, "text", "TEXT_MUTED")
             end
 
             row:ClearAllPoints()
@@ -1525,7 +1570,11 @@ function UI:CreateSearchShortcutsTab(parent)
             row:SetPoint("TOPRIGHT", listContent, "TOPRIGHT", 0, -yPos)
             row:ApplyChrome()
             row:Show()
-            yPos = yPos + ROW_HEIGHT + ROW_GAP
+            local nameH = row.nameText:GetStringHeight() or 14
+            if nameH < 14 then nameH = 14 end
+            local rowH = math.max(ROW_HEIGHT, nameH + 16)
+            row:SetHeight(rowH)
+            yPos = yPos + rowH + ROW_GAP
         end
 
         for i = #items + 1, #rows do
@@ -1566,5 +1615,14 @@ function UI:CreateSearchShortcutsTab(parent)
 
     editor:Hide()
     placeholder:Show()
+    local function SyncPage()
+        local h = scroll:GetHeight() or 0
+        if h > 1 and math.abs((root:GetHeight() or 0) - h) > 1 then
+            root:SetHeight(h)
+        end
+        MeasureHeader()
+    end
+    scroll:HookScript("OnSizeChanged", SyncPage)
+    C_Timer.After(0, SyncPage)
     RefreshRows()
 end

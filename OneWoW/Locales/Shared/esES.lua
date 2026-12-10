@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("esES", {
     ["LANGUAGE_DESC"] = "Elige el idioma de la interfaz del addon. Los cambios se aplican al instante.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Tema de color",
+    ["THEME_SECTION"] = "Tema - Color",
     ["THEME_DESC"] = "Los temas están agrupados abajo. «Aleatorio» elige una paleta en cada recarga; vuelve a abrir el menú y elige Aleatorio para sortear otra en esta sesión.",
     ["THEME_RANDOM"] = "Aleatorio (nuevo en cada recarga)",
     ["THEME_RANDOM_CURRENT"] = "Aleatorio (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("esES", {
     ["THEME_HIGHCONTRAST"] = "Alto contraste",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Fuente",
+    ["FONT_SECTION"] = "Fuente - Estilo",
+    ["FONT_SIZE_SECTION"] = "Fuente - Tamaño",
     ["FONT_DESC"] = "Elige la fuente usada en todos los addons de OneWoW. También se admiten las fuentes SharedMedia de otros addons y aparecerán en la lista.",
     ["FONT_SIZE_DESC"] = "Ajustar el tamaño de fuente en todos los addons.",
     ["FONT_SIZE_WARNING"] = "EXPERIMENTAL: aún no todos los addons de OneWoW son compatibles o están adaptados a los ajustes de tamaño de fuente.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Visualización de valores",
+    ["VALUE_DISPLAY_SECTION"] = "Visualización - Moneda",
     ["VALUE_DISPLAY_DESC"] = "Cómo se muestran el oro y los precios en OneWoW (bolsas, AltTracker, Catalog, descripciones, rastreador de valor de farmeo, etc.).",
     ["VALUE_DISPLAY_LETTERS"] = "Mostrar las letras o, p, c (en vez de iconos de moneda)",
     ["VALUE_DISPLAY_GROUPING"] = "Mostrar separadores de miles",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("esES", {
     ["MINIMAP_SECTION"] = "Botón del minimapa",
     ["MINIMAP_SECTION_DESC"] = "Mostrar u ocultar el botón del minimapa.",
     ["MINIMAP_SHOW_BTN"] = "Mostrar botón del minimapa",
-    ["MINIMAP_ICON_SECTION"] = "Tema de icono",
+    ["MINIMAP_ICON_SECTION"] = "Tema - Icono",
     ["MINIMAP_ICON_DESC"] = "Elige el icono de tu facción para el botón del minimapa y la barra de título.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("esES", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Ocultar ancla",
     ["TOAST_ANCHOR_TOOLTIP"] = "Arrastra para reposicionar las alertas",
     ["TOAST_ANCHOR_INFO"] = "El ancla ahora es visible en pantalla. Arrástrala para reposicionar dónde aparecen las alertas.",
+    ["TOAST_ANCHOR_TITLE"] = "Ancla de alertas",
+    ["TOAST_ANCHOR_LOCKED"] = "Ancla de alertas [Bloqueada]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+arrastrar: mover  |  Mayús+clic: bloquear  |  Ctrl+Alt+clic: ocultar",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+arrastrar: mover",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Mayús+clic: bloquear o desbloquear",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+clic: ocultar",
     ["TOAST_SOUND_HEADER"] = "Sonido de alerta",
     ["TOAST_SOUND_PLAY_BTN"] = "Reproducir",
     ["TOAST_SOUND_NONE"] = "Sin sonido",

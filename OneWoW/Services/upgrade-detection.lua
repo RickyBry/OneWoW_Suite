@@ -483,28 +483,25 @@ function UpgradeDetection:Initialize()
 end
 
 function UpgradeDetection:ShowPawnModePrompt()
-    local L = ns.L or {}
-    StaticPopupDialogs["ONEWOW_ENABLE_PAWN_MODE"] = {
-        text = "|cFF00FF00OneWoW - Upgrade Detection|r\n\n" .. (L["OVR_UPGRADE_PAWN_DETECTED_TEXT"]),
-        button1 = L["OVR_UPGRADE_PAWN_ENABLE"],
-        button2 = L["OVR_UPGRADE_PAWN_NO_THANKS"],
-        OnAccept = function()
-            local reg = ns.SettingsFeatureRegistry
-            reg:SetOverlaySetting("upgrade", "mode", "PAWN")
-            reg:SetOverlaySetting("upgrade", "showPawnPrompt", false)
-            print("|cFF00FF00OneWoW|r: Upgrade detection set to Pawn mode.")
-        end,
-        OnCancel = function()
-            ns.SettingsFeatureRegistry:SetOverlaySetting("upgrade", "showPawnPrompt", false)
-        end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        preferredIndex = 3,
-    }
-
+    local L = ns.L
     C_Timer.After(2, function()
-        StaticPopup_Show("ONEWOW_ENABLE_PAWN_MODE")
+        local confirm = OneWoW_GUI:CreateConfirmDialog({
+            title = L["OVR_UPGRADE_PAWN_ENABLE"],
+            message = L["OVR_UPGRADE_PAWN_DETECTED_TEXT"],
+            buttons = {
+                { text = L["OVR_UPGRADE_PAWN_ENABLE"], onClick = function(d)
+                    local reg = ns.SettingsFeatureRegistry
+                    reg:SetOverlaySetting("upgrade", "mode", "PAWN")
+                    reg:SetOverlaySetting("upgrade", "showPawnPrompt", false)
+                    d:Hide()
+                end },
+                { text = L["OVR_UPGRADE_PAWN_NO_THANKS"], onClick = function(d)
+                    ns.SettingsFeatureRegistry:SetOverlaySetting("upgrade", "showPawnPrompt", false)
+                    d:Hide()
+                end },
+            },
+        })
+        confirm.frame:Show()
     end)
 end
 

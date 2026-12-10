@@ -6,8 +6,6 @@ local MAX_CHARACTER_MACROS = Constants.MacroConsts.MAX_CHARACTER_MACROS
 
 local UI = ns.UI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 local function GetCharProfiles()
     return ns.db.global.charProfiles
 end
@@ -302,7 +300,7 @@ function Module:RestoreMacros(macroData, doAccount, doCharacter)
             local newId = CreateMacro(macroInfo.name, icon, macroInfo.body or "", isChar)
             if newId then count = count + 1 end
         else
-            print(string.format("|cFFFFD100OneWoW:|r Macro limit reached, skipped: %s", macroInfo.name))
+            print(string.format(ns.L["PROFILES_CHAR_MACRO_SKIP"], macroInfo.name))
         end
     end
 
@@ -381,7 +379,7 @@ end
 
 function Module:SaveProfile(name, options)
     if not name or name == "" then
-        print("|cFFFFD100OneWoW:|r Profile name cannot be empty.")
+        print(ns.L["PROFILES_NAME_EMPTY"])
         return false
     end
 
@@ -410,7 +408,7 @@ function Module:SaveProfile(name, options)
     end
 
     GetCharProfiles()[name] = profile
-    print("|cFFFFD100OneWoW:|r Character profile saved: " .. name)
+    print(string.format(ns.L["PROFILES_CHAR_SAVED_OK"], name))
     return true
 end
 
@@ -418,7 +416,7 @@ function Module:DeleteProfile(name)
     local profiles = GetCharProfiles()
     if not profiles[name] then return false end
     profiles[name] = nil
-    print("|cFFFFD100OneWoW:|r Character profile deleted: " .. name)
+    print(string.format(ns.L["PROFILES_CHAR_DELETED"], name))
     return true
 end
 
@@ -458,14 +456,14 @@ function Module:SerializeProfile(profile)
 end
 
 function Module:DeserializeProfile(str)
-    if not str or str == "" then return nil, "Empty input" end
+    if not str or str == "" then return nil, "PROFILES_ERR_EMPTY" end
     local cleaned = str:gsub("%-%-[^\n]*\n?", "")
     local func = loadstring("return " .. cleaned)
-    if not func then return nil, "Parse error" end
+    if not func then return nil, "PROFILES_ERR_PARSE" end
     local ok, data = pcall(func)
-    if not ok then return nil, "Execution error" end
-    if type(data) ~= "table" then return nil, "Invalid format" end
-    if type(data.name) ~= "string" or data.name == "" then return nil, "Missing profile name" end
+    if not ok then return nil, "PROFILES_ERR_EXEC" end
+    if type(data) ~= "table" then return nil, "PROFILES_ERR_FORMAT" end
+    if type(data.name) ~= "string" or data.name == "" then return nil, "PROFILES_CHAR_ERR_NAME" end
     return data, nil
 end
 
@@ -493,12 +491,12 @@ end
 -- ============================================================
 
 local RESTORE_ROWS = {
-    { key = "keybinds",        label = "Keybinds" },
-    { key = "accountMacros",   label = "Account Macros" },
-    { key = "characterMacros", label = "Character Macros" },
-    { key = "gameSettings",    label = "WoW Game Settings" },
-    { key = "addonSet",        label = "Addon Set" },
-    { key = "addonSettings",   label = "Addon Settings" },
+    { key = "keybinds",        label = "PROFILES_CHAR_KEYBINDS",        result = "PROFILES_CHAR_N_KEYBINDS" },
+    { key = "accountMacros",   label = "PROFILES_CHAR_ACC_MACROS",       result = "PROFILES_CHAR_N_ACC_MACROS" },
+    { key = "characterMacros", label = "PROFILES_CHAR_CHAR_MACROS",      result = "PROFILES_CHAR_N_CHAR_MACROS" },
+    { key = "gameSettings",    label = "PROFILES_CHAR_GAME",             result = "PROFILES_CHAR_N_GAME" },
+    { key = "addonSet",        label = "PROFILES_CHAR_ADDON_SET",        result = "PROFILES_CHAR_N_ADDON_SET" },
+    { key = "addonSettings",   label = "PROFILES_CHAR_ADDON_SETTINGS",   result = "PROFILES_CHAR_N_SETTINGS" },
 }
 
 local function IsRestoreChecked(dialog, key)
@@ -507,6 +505,7 @@ local function IsRestoreChecked(dialog, key)
 end
 
 local function RestoreSelected(dialog)
+    local L = ns.L
     local M = ns.CharProfiles
     local profile = dialog._profile
     local results = {}
@@ -514,59 +513,52 @@ local function RestoreSelected(dialog)
 
     if IsRestoreChecked(dialog, "keybinds") then
         local n = M:RestoreKeybinds(profile.keybinds)
-        tinsert(results, string.format("%d Keybinds", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_KEYBINDS"], n))
     end
-
     if IsRestoreChecked(dialog, "accountMacros") then
         local n = M:RestoreMacros(
             { account = type(profile.accountMacros) == "table" and profile.accountMacros.data or {} },
             true, false)
-        tinsert(results, string.format("%d Account Macros", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_ACC_MACROS"], n))
     end
-
     if IsRestoreChecked(dialog, "characterMacros") then
         local n = M:RestoreMacros(
             { character = type(profile.characterMacros) == "table" and profile.characterMacros.data or {} },
             false, true)
-        tinsert(results, string.format("%d Character Macros", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_CHAR_MACROS"], n))
     end
-
     if IsRestoreChecked(dialog, "gameSettings") then
         local n = M:RestoreGameSettings(profile.gameSettings)
-        tinsert(results, string.format("%d Game Settings", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_GAME"], n))
         reloadNeeded = true
     end
-
     if IsRestoreChecked(dialog, "addonSet") then
         local n = M:RestoreAddonSet(profile.addonSet)
-        tinsert(results, string.format("%d changes to Addon Set", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_ADDON_SET"], n))
         reloadNeeded = true
     end
-
     if IsRestoreChecked(dialog, "addonSettings") then
         local n = M:RestoreAddonSettings(profile.addonSettings)
-        tinsert(results, string.format("%d Addon Settings", n))
+        tinsert(results, string.format(L["PROFILES_CHAR_N_SETTINGS"], n))
         reloadNeeded = true
     end
 
     dialog:Hide()
-
-    print(string.format("|cFFFFD100OneWoW:|r Character profile restored: %s", dialog._profileName))
+    print(string.format(L["PROFILES_CHAR_RESTORED"], dialog._profileName))
     for _, line in ipairs(results) do
-        print("  |cFFFFD100-|r " .. line)
+        print(string.format(L["PROFILES_CHAR_RESULT"], line))
     end
 
     if reloadNeeded then
-        print("|cFFFFD100OneWoW:|r A UI reload is required to apply changes.")
+        print(L["PROFILES_CHAR_RELOAD"])
         C_Timer.After(1.5, function()
             local reloadDialog = OneWoW_GUI:CreateConfirmDialog({
-                name    = "OneWoW_CharProfileReloadConfirm",
-                title   = "Reload Required",
-                message = "A UI reload is required to apply restored settings. Reload now?",
-                width   = 420,
+                title = L["PROFILES_CHAR_RELOAD_TITLE"],
+                message = L["PROFILES_CHAR_RELOAD_MSG"],
+                width = 420,
                 buttons = {
-                    { text = "Reload Now", onClick = function(d) d:Hide(); ReloadUI() end },
-                    { text = "Later",      onClick = function(d) d:Hide() end },
+                    { text = L["PROFILES_CHAR_RELOAD_NOW"], onClick = function(d) d:Hide(); C_UI.Reload() end },
+                    { text = LATER, onClick = function(d) d:Hide() end },
                 },
             })
             reloadDialog.frame:Show()
@@ -577,6 +569,7 @@ local function RestoreSelected(dialog)
 end
 
 function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
+    local L = ns.L
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileRestoreDialog",
         width = 480,
@@ -584,28 +577,25 @@ function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
         buttons = {
-            { text = "Restore Profile", onClick = RestoreSelected },
-            { text = "Cancel", onClick = function(dialog) dialog:Hide() end },
+            { text = L["PROFILES_CHAR_RESTORE"], onClick = RestoreSelected },
+            { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
         },
     }, function(dialog)
         local cf = dialog.contentFrame
         local frame = dialog.frame
-
-        frame._savedDate = OneWoW_GUI:CreateFS(cf, 10)
-        frame._savedDate:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, -10)
-        frame._savedDate:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        frame._savedBy = OneWoW_GUI:CreateFS(cf, 10)
-        frame._savedBy:SetPoint("TOPLEFT", frame._savedDate, "BOTTOMLEFT", 0, -4)
-        frame._savedBy:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
+        frame._savedDate = OneWoW_GUI:CreateFS(cf, 12)
+        frame._savedDate:SetJustifyH("LEFT")
+        OneWoW_GUI:BindThemeColor(frame._savedDate, "text", "TEXT_SECONDARY")
+        frame._savedBy = OneWoW_GUI:CreateFS(cf, 12)
+        frame._savedBy:SetJustifyH("LEFT")
+        OneWoW_GUI:BindThemeColor(frame._savedBy, "text", "TEXT_SECONDARY")
         frame._selectLabel = OneWoW_GUI:CreateFS(cf, 12)
-        frame._selectLabel:SetText("Select what to restore:")
-        frame._selectLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+        frame._selectLabel:SetJustifyH("LEFT")
+        frame._selectLabel:SetText(L["PROFILES_CHAR_SELECT"])
+        OneWoW_GUI:BindThemeColor(frame._selectLabel, "text", "TEXT_PRIMARY")
         frame._restoreChecks = {}
         for _, def in ipairs(RESTORE_ROWS) do
-            frame._restoreChecks[def.key] = OneWoW_GUI:CreateCheckbox(cf, { label = "" })
+            frame._restoreChecks[def.key] = OneWoW_GUI:CreateCheckbox(cf, { label = L[def.label] })
         end
     end)
 
@@ -614,45 +604,51 @@ function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
     frame._profileName = profileName
     frame._profile = profile
     frame._onRestored = onRestored
-    result.titleBar._titleText:SetText("Restore Profile: |cFFFFD100" .. profileName .. "|r")
+    result.titleBar._titleText:SetText(string.format(L["PROFILES_CHAR_RESTORE_TITLE"], profileName))
 
     local yOff = -10
-    frame._savedDate:SetText("Saved: " .. date("%Y-%m-%d %H:%M", profile.timestamp or 0))
+    frame._savedDate:ClearAllPoints()
+    frame._savedDate:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
+    frame._savedDate:SetText(string.format(L["PROFILES_SAVED_AT"], date("%Y-%m-%d %H:%M", profile.timestamp or 0)))
     yOff = yOff - 18
-
     if profile.savedBy then
-        frame._savedBy:SetText("Saved by: |cFFFFD100" .. profile.savedBy .. "|r")
+        frame._savedBy:ClearAllPoints()
+        frame._savedBy:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
+        frame._savedBy:SetText(string.format(L["PROFILES_CHAR_SAVED_BY"], profile.savedBy))
         frame._savedBy:Show()
         yOff = yOff - 18
     else
         frame._savedBy:Hide()
     end
-
+    yOff = yOff - 8
     frame._selectLabel:ClearAllPoints()
-    frame._selectLabel:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, yOff - 10)
-    yOff = yOff - 28
-
+    frame._selectLabel:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
+    yOff = yOff - 24
     for _, def in ipairs(RESTORE_ROWS) do
         local cb = frame._restoreChecks[def.key]
         local section = profile[def.key]
         if type(section) == "table" then
             local count = section.count or 0
+            local label = L[def.label]
+            if count > 0 then
+                label = string.format(L["PROFILES_CHAR_WITH_COUNT"], label, count)
+            end
             cb:ClearAllPoints()
-            cb:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, yOff)
+            cb:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
             cb:SetChecked(true)
-            cb.label:SetText(count > 0 and (def.label .. " |cFF888888(" .. count .. ")|r") or def.label)
+            cb.label:SetText(label)
             cb:Show()
-            yOff = yOff - 30
+            yOff = yOff - 28
         else
             cb:Hide()
         end
     end
-
-    frame:SetHeight(math.abs(yOff) + 28 + 10 + 10 + 28 + 10)
+    frame:SetHeight(math.abs(yOff) + 80)
     frame:Show()
 end
 
 function UI:ShowCharProfileExportDialog(profileName, serializedStr)
+    local L = ns.L
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileExportDialog",
         width = 620,
@@ -660,31 +656,34 @@ function UI:ShowCharProfileExportDialog(profileName, serializedStr)
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
         buttons = {
-            { text = "Select All", onClick = function(dialog)
+            { text = L["PROFILES_SELECT_ALL"], onClick = function(dialog)
                 dialog._editBox:SetFocus()
                 dialog._editBox:HighlightText()
             end },
-            { text = "Close", onClick = function(dialog) dialog:Hide() end },
+            { text = CLOSE, onClick = function(dialog) dialog:Hide() end },
         },
     }, function(dialog)
         local cf = dialog.contentFrame
-
-        local hint = OneWoW_GUI:CreateFS(cf, 10)
+        local hint = OneWoW_GUI:CreateFS(cf, 12)
         hint:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, -8)
-        hint:SetText("Select all text and copy (Ctrl+A, Ctrl+C) to share this profile:")
-        hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        local textBG = OneWoW_GUI:CreateFrame(cf, { width = 600, height = 420, backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT })
-        textBG:ClearAllPoints()
-        textBG:SetPoint("TOPLEFT",     cf, "TOPLEFT",     10, -28)
+        hint:SetPoint("RIGHT", cf, "RIGHT", -10, 0)
+        hint:SetJustifyH("LEFT")
+        hint:SetWordWrap(true)
+        hint:SetText(L["PROFILES_CHAR_EXPORT_HINT"])
+        OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
+        local textBG = OneWoW_GUI:CreateFrame(cf, {
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_PRIMARY",
+            borderColor = "BORDER_SUBTLE",
+        })
+        textBG:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
         textBG:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -10, 4)
-
-        local eb = UI.CreateScrollableEditBox(textBG, function() dialog.frame:Hide() end)
-        eb:SetAutoFocus(true)
+        local _, eb = OneWoW_GUI:CreateScrollEditBox(textBG, {
+            onEscapePressed = function() dialog.frame:Hide() end,
+        })
         dialog.frame._editBox = eb
     end)
-
-    result.titleBar._titleText:SetText("Export Profile: |cFFFFD100" .. profileName .. "|r")
+    result.titleBar._titleText:SetText(string.format(L["PROFILES_EXPORT_TITLE"], profileName))
     local eb = result.frame._editBox
     result.frame:Show()
     C_Timer.After(0, function()
@@ -694,304 +693,380 @@ function UI:ShowCharProfileExportDialog(profileName, serializedStr)
 end
 
 function UI:ShowCharProfileImportDialog(onImported)
+    local L = ns.L
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileImportDialog",
-        title = "Import Character Profile",
+        title = L["PROFILES_CHAR_IMPORT_TITLE"],
         width = 620,
         height = 460,
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
         buttons = {
-            { text = "Import", onClick = function(dialog)
+            { text = L["PROFILES_IMPORT"], onClick = function(dialog)
                 local ok, res = ns.CharProfiles:ImportProfile(dialog._editBox:GetText())
                 if ok then
-                    print(string.format("|cFFFFD100OneWoW:|r Character profile imported: %s", res))
+                    print(string.format(L["PROFILES_CHAR_IMPORTED"], res))
                     dialog:Hide()
                     if dialog._onImported then dialog._onImported() end
                 else
-                    print(string.format("|cFFFFD100OneWoW:|r Import failed: %s", res or "unknown error"))
+                    local err = res or "PROFILES_ERR_UNKNOWN"
+                    print(string.format(L["PROFILES_IMPORT_FAIL"], L[err]))
                 end
             end },
-            { text = "Cancel", onClick = function(dialog) dialog:Hide() end },
+            { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
         },
     }, function(dialog)
         local cf = dialog.contentFrame
-
-        local hint = OneWoW_GUI:CreateFS(cf, 10)
+        local hint = OneWoW_GUI:CreateFS(cf, 12)
         hint:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, -8)
-        hint:SetText("Paste exported profile data below, then click Import:")
-        hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-        local textBG = OneWoW_GUI:CreateFrame(cf, { width = 600, height = 380, backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT })
-        textBG:ClearAllPoints()
-        textBG:SetPoint("TOPLEFT",     cf, "TOPLEFT",     10, -28)
+        hint:SetPoint("RIGHT", cf, "RIGHT", -10, 0)
+        hint:SetJustifyH("LEFT")
+        hint:SetWordWrap(true)
+        hint:SetText(L["PROFILES_IMPORT_HINT"])
+        OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
+        local textBG = OneWoW_GUI:CreateFrame(cf, {
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_PRIMARY",
+            borderColor = "BORDER_SUBTLE",
+        })
+        textBG:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
         textBG:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -10, 4)
-
-        local eb = UI.CreateScrollableEditBox(textBG, function() dialog.frame:Hide() end)
-        eb:SetAutoFocus(true)
+        local _, eb = OneWoW_GUI:CreateScrollEditBox(textBG, {
+            onEscapePressed = function() dialog.frame:Hide() end,
+        })
         dialog.frame._editBox = eb
     end)
-
     result.frame._onImported = onImported
     result.frame._editBox:SetText("")
     result.frame:Show()
 end
 
--- ============================================================
--- Section UI Builder
--- ============================================================
-
-function UI:CreateCharProfilesPanel(parent, opts)
-    opts = opts or {}
+function UI:FillCharProfilesCard(card, relayout)
+    local L = ns.L
     local M = ns.CharProfiles
+    local C = OneWoW_GUI.Constants
 
-    local content = opts.content
-    local yOffset = opts.yOffset
-    if not content then
-        _, content = OneWoW_GUI:CreateScrollFrame(parent, { name = "OneWoW_CharProfilesScroll" })
-        yOffset = -10
+    local function LineHeight(fs)
+        local h = fs:GetStringHeight() or 0
+        if h < 1 then
+            local _, size = fs:GetFont()
+            h = (size or 12) + 2
+        end
+        return h
     end
 
-    local descText = OneWoW_GUI:CreateFS(content, 12)
-    descText:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOffset)
-    descText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOffset)
-    descText:SetJustifyH("LEFT")
-    descText:SetWordWrap(true)
-    descText:SetSpacing(2)
-    descText:SetText("Backs up your character's complete setup: keybinds, macros, game settings, enabled addons, and all OneWoW addon data. Export to restore on alts or share with others.")
-    descText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    local function TextWidth()
+        local w = card:GetWidth() or 0
+        if w < 80 then w = 200 end
+        w = w - 30
+        if w < 40 then w = 180 end
+        return w
+    end
 
-    yOffset = yOffset - 40
+    local function WrapHeight(fs, width)
+        if width < 40 then width = TextWidth() end
+        fs:SetWidth(width)
+        local text = fs:GetText()
+        if text then fs:SetText(text) end
+        return LineHeight(fs)
+    end
 
-    local newProfileContainer = CreateFrame("Frame", nil, content, "BackdropTemplate")
-    newProfileContainer:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOffset)
-    newProfileContainer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOffset)
-    newProfileContainer:SetHeight(165)
-    newProfileContainer:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    newProfileContainer:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    newProfileContainer:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local title = OneWoW_GUI:CreateFS(card, 16)
+    title:SetText(L["PROFILES_CHAR_TITLE"])
+    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+    local desc = OneWoW_GUI:CreateFS(card, 12)
+    desc:SetJustifyH("LEFT")
+    desc:SetWordWrap(true)
+    desc:SetText(L["PROFILES_CHAR_DESC"])
+    OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_PRIMARY")
 
-    local newTitle = OneWoW_GUI:CreateFS(newProfileContainer, 12)
-    newTitle:SetPoint("TOPLEFT", newProfileContainer, "TOPLEFT", 15, -12)
-    newTitle:SetText("New Character Profile")
-    newTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local nameLabel = OneWoW_GUI:CreateFS(newProfileContainer, 10)
-    nameLabel:SetPoint("TOPLEFT", newProfileContainer, "TOPLEFT", 15, -40)
-    nameLabel:SetText("Profile Name:")
-    nameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-    local nameEdit = OneWoW_GUI:CreateEditBox(newProfileContainer, { width = 300, height = 26 })
-    nameEdit:SetPoint("TOPLEFT", newProfileContainer, "TOPLEFT", 15, -58)
+    local nameEdit = OneWoW_GUI:CreateEditBox(card, {
+        height = 28,
+        placeholderText = L["PROFILES_NAME"],
+    })
     nameEdit:SetMaxLetters(64)
     nameEdit:SetAutoFocus(false)
 
-    local counts = M:GetCurrentCounts()
-
-    local COL1_X = 15
-    local COL2_X = 230
-    local COL3_X = 445
-
-    local function MakeCheckbox(labelText, count, xPos, yPos)
-        local cb = OneWoW_GUI:CreateCheckbox(newProfileContainer, { label = "" })
-        cb:SetPoint("TOPLEFT", newProfileContainer, "TOPLEFT", xPos, yPos)
-        cb:SetChecked(false)
-        local display = (count and count > 0) and (labelText .. " (" .. count .. ")") or labelText
-        if cb.label then cb.label:SetText(display) end
-        return cb
+    local checkDefs = {
+        { labelKey = "PROFILES_CHAR_KEYBINDS", countKey = "keybinds", opt = "keybinds" },
+        { labelKey = "PROFILES_CHAR_ACC_MACROS", countKey = "accountMacros", opt = "accountMacros" },
+        { labelKey = "PROFILES_CHAR_ADDON_SET", countKey = "addonSet", opt = "addonSet" },
+        { labelKey = "PROFILES_CHAR_GAME", opt = "gameSettings" },
+        { labelKey = "PROFILES_CHAR_CHAR_MACROS", countKey = "characterMacros", opt = "characterMacros" },
+        { labelKey = "PROFILES_CHAR_ADDON_SETTINGS", opt = "addonSettings" },
+    }
+    local checks = {}
+    for i = 1, #checkDefs do
+        local def = checkDefs[i]
+        local cb = OneWoW_GUI:CreateCheckbox(card, { label = L[def.labelKey], checked = false })
+        checks[i] = { cb = cb, def = def }
     end
 
-    local cbKeybinds   = MakeCheckbox("Keybinds",         counts.keybinds,        COL1_X, -98)
-    local cbAccMacros  = MakeCheckbox("Account Macros",   counts.accountMacros,   COL2_X, -98)
-    local cbAddonSet   = MakeCheckbox("Addon Set",         counts.addonSet,        COL3_X, -98)
-    local cbGameSet    = MakeCheckbox("Game Settings",     nil,                    COL1_X, -124)
-    local cbCharMacro  = MakeCheckbox("Character Macros", counts.characterMacros, COL2_X, -124)
-    local cbAddonSett  = MakeCheckbox("Addon Settings",   nil,                    COL3_X, -124)
+    local saveBtn = OneWoW_GUI:CreateFitTextButton(card, {
+        text = L["PROFILES_SAVE"],
+        height = 28,
+        onClick = function()
+            local name = nameEdit:GetSearchText():trim()
+            local saveOpts = {}
+            for i = 1, #checks do
+                saveOpts[checks[i].def.opt] = checks[i].cb:GetChecked() and true or false
+            end
+            if M:SaveProfile(name, saveOpts) then
+                nameEdit:SetText("")
+                for i = 1, #checks do
+                    checks[i].cb:SetChecked(false)
+                end
+                card:Refresh()
+            end
+        end,
+    })
+    local importBtn = OneWoW_GUI:CreateFitTextButton(card, {
+        text = L["PROFILES_IMPORT_PROFILE"],
+        height = 28,
+        onClick = function()
+            UI:ShowCharProfileImportDialog(function() card:Refresh() end)
+        end,
+    })
 
-    local saveBtn = OneWoW_GUI:CreateFitTextButton(newProfileContainer, { text = "Save Profile", height = 28 })
-    saveBtn:SetPoint("TOPRIGHT", newProfileContainer, "TOPRIGHT", -15, -55)
+    local listHost = CreateFrame("Frame", nil, card)
+    local emptyFS = OneWoW_GUI:CreateFS(card, 12)
+    emptyFS:SetJustifyH("LEFT")
+    emptyFS:SetWordWrap(true)
+    emptyFS:SetText(L["PROFILES_CHAR_EMPTY"])
+    OneWoW_GUI:BindThemeColor(emptyFS, "text", "TEXT_MUTED")
+    emptyFS:Hide()
+    local rows = {}
 
-    local listContainer = CreateFrame("Frame", nil, content)
-    listContainer:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOffset - 185)
-    listContainer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOffset - 185)
-    listContainer:SetHeight(20)
-
-    local function UpdateScrollHeight()
-        local listH = listContainer:GetHeight() or 0
-        local height = math.abs(yOffset) + listH + 40
-        if opts.onHeightChanged then
-            opts.onHeightChanged(height)
-        else
-            content:SetHeight(height)
+    local function Tag(list, key, count)
+        if count and count > 0 then
+            tinsert(list, string.format(L[key], count))
         end
     end
 
-    local function RefreshListing()
-        for _, child in ipairs({ listContainer:GetChildren() }) do
-            child:Hide()
-            child:SetParent(nil)
+    function card:Refresh()
+        local counts = M:GetCurrentCounts()
+        for i = 1, #checks do
+            local entry = checks[i]
+            local label = L[entry.def.labelKey]
+            local n = entry.def.countKey and counts[entry.def.countKey]
+            if n and n > 0 then
+                label = string.format(L["PROFILES_CHAR_WITH_COUNT"], label, n)
+            end
+            entry.cb.label:SetText(label)
         end
-        for _, r in ipairs({ listContainer:GetRegions() }) do r:Hide() end
 
+        OneWoW_GUI:ClearFrame(listHost)
+        rows = {}
         local profilesList = M:GetProfilesList()
-
-        if #profilesList == 0 then
-            local empty = OneWoW_GUI:CreateFS(listContainer, 12)
-            empty:SetPoint("TOPLEFT", 15, -14)
-            empty:SetText("No character profiles saved yet")
-            empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            listContainer:SetHeight(40)
-            UpdateScrollHeight()
-            return
-        end
-
-        local CARD_H = 68
-        local CARD_GAP = 6
-        local yOff = 0
-
+        emptyFS:SetShown(#profilesList == 0)
         for _, entry in ipairs(profilesList) do
             local name = entry.name
             local data = entry.data
-
-            local card = CreateFrame("Frame", nil, listContainer, "BackdropTemplate")
-            card:SetPoint("TOPLEFT", listContainer, "TOPLEFT", 0, yOff)
-            card:SetPoint("TOPRIGHT", listContainer, "TOPRIGHT", 0, yOff)
-            card:SetHeight(CARD_H)
-            card:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-            card:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            card:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-            local nameText = OneWoW_GUI:CreateFS(card, 12)
-            nameText:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -8)
-            nameText:SetText(name)
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-            local dateText = OneWoW_GUI:CreateFS(card, 10)
-            dateText:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -26)
-            local dateStr = "Saved: " .. date("%Y-%m-%d %H:%M", data.timestamp or 0)
+            local row = OneWoW_GUI:CreateFrame(listHost, {
+                backdrop = C.BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_TERTIARY",
+            })
+            local nameFS = OneWoW_GUI:CreateFS(row, 13)
+            nameFS:SetJustifyH("LEFT")
+            nameFS:SetWordWrap(true)
+            nameFS:SetText(name)
+            OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
+            local dateFS = OneWoW_GUI:CreateFS(row, 11)
+            dateFS:SetJustifyH("LEFT")
+            dateFS:SetWordWrap(true)
+            local dateStr = string.format(L["PROFILES_SAVED_AT"], date("%Y-%m-%d %H:%M", data.timestamp or 0))
             if data.savedBy then
-                dateStr = dateStr .. "  |cFF888888by " .. data.savedBy .. "|r"
+                dateStr = dateStr .. "  " .. string.format(L["PROFILES_CHAR_SAVED_BY"], data.savedBy)
             end
-            dateText:SetText(dateStr)
-            dateText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
+            dateFS:SetText(dateStr)
+            OneWoW_GUI:BindThemeColor(dateFS, "text", "TEXT_SECONDARY")
             local tags = {}
-            if type(data.keybinds) == "table" then
-                tinsert(tags, string.format("Keybinds (%d)", data.keybinds.count or 0))
+            if type(data.keybinds) == "table" then Tag(tags, "PROFILES_CHAR_KEYBINDS_N", data.keybinds.count) end
+            if type(data.accountMacros) == "table" then Tag(tags, "PROFILES_CHAR_ACC_MACROS_N", data.accountMacros.count) end
+            if type(data.characterMacros) == "table" then Tag(tags, "PROFILES_CHAR_CHAR_MACROS_N", data.characterMacros.count) end
+            if type(data.gameSettings) == "table" then Tag(tags, "PROFILES_CHAR_CVARS_N", data.gameSettings.count) end
+            if type(data.addonSet) == "table" then Tag(tags, "PROFILES_CHAR_ADDONS_N", data.addonSet.count) end
+            if type(data.addonSettings) == "table" then Tag(tags, "PROFILES_CHAR_SETTINGS_N", data.addonSettings.count) end
+            local tagsFS = OneWoW_GUI:CreateFS(row, 11)
+            tagsFS:SetJustifyH("LEFT")
+            tagsFS:SetWordWrap(true)
+            if #tags > 0 then
+                tagsFS:SetText(table.concat(tags, " | "))
+            else
+                tagsFS:Hide()
             end
-            if type(data.accountMacros) == "table" then
-                tinsert(tags, string.format("Acct Macros (%d)", data.accountMacros.count or 0))
-            end
-            if type(data.characterMacros) == "table" then
-                tinsert(tags, string.format("Char Macros (%d)", data.characterMacros.count or 0))
-            end
-            if type(data.gameSettings) == "table" then
-                tinsert(tags, string.format("CVars (%d)", data.gameSettings.count or 0))
-            end
-            if type(data.addonSet) == "table" then
-                tinsert(tags, string.format("Addons (%d)", data.addonSet.count or 0))
-            end
-            if type(data.addonSettings) == "table" then
-                tinsert(tags, string.format("Addon Settings (%d)", data.addonSettings.count or 0))
-            end
-
-            local tagsText = OneWoW_GUI:CreateFS(card, 10)
-            tagsText:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -44)
-            tagsText:SetPoint("TOPRIGHT", card, "TOPRIGHT", -278, -44)
-            tagsText:SetText(#tags > 0 and table.concat(tags, "  |cFF444444/|r  ") or "")
-            tagsText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            tagsText:SetJustifyH("LEFT")
-
-            local exportBtn = OneWoW_GUI:CreateFitTextButton(card, { text = "Export", height = 26 })
-            exportBtn:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -192, 6)
-            exportBtn:SetScript("OnClick", function()
-                local exportData = {}
-                for k, v in pairs(data) do
-                    if k ~= "gameSettings" and k ~= "addonSettings" then
-                        exportData[k] = v
-                    end
-                end
-                local serialized = ns.CharProfiles:SerializeProfile(exportData)
-                if serialized then
-                    UI:ShowCharProfileExportDialog(name, serialized)
-                end
-            end)
-
-            local restoreBtn = OneWoW_GUI:CreateFitTextButton(card, { text = "Restore", height = 26 })
-            restoreBtn:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -96, 6)
-            restoreBtn:SetScript("OnClick", function()
-                UI:ShowCharProfileRestoreDialog(name, data, RefreshListing)
-            end)
+            OneWoW_GUI:BindThemeColor(tagsFS, "text", "TEXT_SECONDARY")
 
             local capturedName = name
-            local deleteBtn = OneWoW_GUI:CreateFitTextButton(card, { text = "Delete", height = 26, danger = true })
-            deleteBtn:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
-            deleteBtn:SetScript("OnClick", function()
-                local dlg = OneWoW_GUI:CreateConfirmDialog({
-                    name    = "OneWoW_CharProfileDeleteConfirm",
-                    title   = "Delete Character Profile",
-                    message = "Delete character profile: |cFFFFD100" .. capturedName .. "|r?\nThis cannot be undone.",
-                    width   = 420,
-                    buttons = {
-                        { text = "Delete", color = { 0.7, 0.15, 0.15 }, onClick = function(d)
-                            d:Hide()
-                            M:DeleteProfile(capturedName)
-                            RefreshListing()
-                        end },
-                        { text = "Cancel", onClick = function(d) d:Hide() end },
-                    },
-                })
-                dlg.frame:Show()
-            end)
-
-            yOff = yOff - (CARD_H + CARD_GAP)
+            local buttons = {
+                OneWoW_GUI:CreateFitTextButton(row, {
+                    text = DELETE,
+                    height = 22,
+                    danger = true,
+                    onClick = function()
+                        local confirm = OneWoW_GUI:CreateConfirmDialog({
+                            title = L["PROFILES_CHAR_DELETE_TITLE"],
+                            message = string.format(L["PROFILES_CHAR_DELETE_MSG"], capturedName),
+                            width = 420,
+                            buttons = {
+                                { text = DELETE, onClick = function(d)
+                                    d:Hide()
+                                    M:DeleteProfile(capturedName)
+                                    card:Refresh()
+                                end },
+                                { text = CANCEL, onClick = function(d) d:Hide() end },
+                            },
+                        })
+                        confirm.frame:Show()
+                    end,
+                }),
+                OneWoW_GUI:CreateFitTextButton(row, {
+                    text = L["PROFILES_EXPORT"],
+                    height = 22,
+                    onClick = function()
+                        local exportData = {}
+                        for k, v in pairs(data) do
+                            if k ~= "gameSettings" and k ~= "addonSettings" then
+                                exportData[k] = v
+                            end
+                        end
+                        local serialized = ns.CharProfiles:SerializeProfile(exportData)
+                        if serialized then UI:ShowCharProfileExportDialog(name, serialized) end
+                    end,
+                }),
+                OneWoW_GUI:CreateFitTextButton(row, {
+                    text = L["PROFILES_CHAR_RESTORE"],
+                    height = 22,
+                    onClick = function()
+                        UI:ShowCharProfileRestoreDialog(name, data, function() card:Refresh() end)
+                    end,
+                }),
+            }
+            rows[#rows + 1] = {
+                row = row,
+                nameFS = nameFS,
+                dateFS = dateFS,
+                tagsFS = tagsFS,
+                buttons = buttons,
+            }
         end
-
-        listContainer:SetHeight(math.abs(yOff) + CARD_GAP)
-        UpdateScrollHeight()
+        if relayout then relayout() end
     end
 
-    saveBtn:SetScript("OnClick", function()
-        local name = nameEdit:GetText():trim()
-        local saveOpts = {
-            keybinds        = cbKeybinds:GetChecked()  and true or false,
-            accountMacros   = cbAccMacros:GetChecked() and true or false,
-            characterMacros = cbCharMacro:GetChecked() and true or false,
-            gameSettings    = cbGameSet:GetChecked()   and true or false,
-            addonSet        = cbAddonSet:GetChecked()  and true or false,
-            addonSettings   = cbAddonSett:GetChecked() and true or false,
-        }
-        if M:SaveProfile(name, saveOpts) then
-            nameEdit:SetText("")
-            cbKeybinds:SetChecked(false)
-            cbAccMacros:SetChecked(false)
-            cbCharMacro:SetChecked(false)
-            cbGameSet:SetChecked(false)
-            cbAddonSet:SetChecked(false)
-            cbAddonSett:SetChecked(false)
-            RefreshListing()
+    function card:Measure()
+        local width = TextWidth()
+        local y = -14
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+        y = y - LineHeight(title) - 8
+        desc:ClearAllPoints()
+        desc:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+        y = y - WrapHeight(desc, width) - 10
+        nameEdit:ClearAllPoints()
+        nameEdit:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+        nameEdit:SetWidth(width)
+        y = y - (nameEdit:GetHeight() or 28) - 10
+
+        local colGap = 8
+        local colW = math.floor((width - colGap) / 2)
+        local columns = 2
+        if colW < 180 then
+            colW = width
+            columns = 1
         end
-    end)
-
-    local savedProfilesHeader = OneWoW_GUI:CreateFS(content, 12)
-    savedProfilesHeader:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOffset - 190)
-    savedProfilesHeader:SetText("Saved Character Profiles")
-    savedProfilesHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local importBtn = OneWoW_GUI:CreateFitTextButton(content, { text = "Import Profile", height = 24 })
-    importBtn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOffset - 187)
-    importBtn:SetScript("OnClick", function()
-        UI:ShowCharProfileImportDialog(RefreshListing)
-    end)
-
-    yOffset = yOffset - 230
-
-    listContainer:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOffset)
-    listContainer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOffset)
-
-    C_Timer.After(0.05, function()
-        RefreshListing()
-        OneWoW_GUI:ApplyFontToFrame(parent)
-        UpdateScrollHeight()
-    end)
+        local i = 1
+        while i <= #checks do
+            local rowH = 0
+            for col = 0, columns - 1 do
+                local entry = checks[i + col]
+                if entry then
+                    local cb = entry.cb
+                    cb:ClearAllPoints()
+                    cb:SetPoint("TOPLEFT", card, "TOPLEFT", 15 + col * (colW + colGap), y)
+                    local labelW = colW - 46
+                    if labelW < 40 then labelW = 40 end
+                    cb.label:SetWidth(labelW)
+                    cb.label:SetWordWrap(true)
+                    local text = cb.label:GetText()
+                    if text then cb.label:SetText(text) end
+                    local h = LineHeight(cb.label)
+                    if h < 19 then h = 19 end
+                    if h > rowH then rowH = h end
+                end
+            end
+            y = y - rowH - 8
+            i = i + columns
+        end
+        y = y - 2
+        saveBtn:ClearAllPoints()
+        saveBtn:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+        local saveW = saveBtn:GetWidth() or 80
+        local importW = importBtn:GetWidth() or 80
+        importBtn:ClearAllPoints()
+        local btnH = saveBtn:GetHeight() or 28
+        if saveW + 8 + importW > width then
+            y = y - btnH - 8
+            importBtn:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+            y = y - (importBtn:GetHeight() or 28) - 10
+        else
+            importBtn:SetPoint("TOPLEFT", saveBtn, "TOPRIGHT", 8, 0)
+            local importH = importBtn:GetHeight() or 28
+            if importH > btnH then btnH = importH end
+            y = y - btnH - 10
+        end
+        if emptyFS:IsShown() then
+            emptyFS:ClearAllPoints()
+            emptyFS:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+            y = y - WrapHeight(emptyFS, width) - 14
+            listHost:Hide()
+            return math.abs(y)
+        end
+        listHost:Show()
+        listHost:ClearAllPoints()
+        listHost:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
+        listHost:SetPoint("TOPRIGHT", card, "TOPRIGHT", -15, y)
+        local yPos = 0
+        for r = 1, #rows do
+            local entry = rows[r]
+            local row = entry.row
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", listHost, "TOPLEFT", 0, -yPos)
+            row:SetWidth(width)
+            local rowW = width - 24
+            if rowW < 40 then rowW = 40 end
+            entry.nameFS:ClearAllPoints()
+            entry.nameFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -10)
+            local block = 10 + WrapHeight(entry.nameFS, rowW) + 4
+            entry.dateFS:ClearAllPoints()
+            entry.dateFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -block)
+            block = block + WrapHeight(entry.dateFS, rowW) + 4
+            if entry.tagsFS:IsShown() then
+                entry.tagsFS:ClearAllPoints()
+                entry.tagsFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -block)
+                block = block + WrapHeight(entry.tagsFS, rowW) + 8
+            else
+                block = block + 4
+            end
+            local prev
+            local bH = 22
+            for b = 1, #entry.buttons do
+                local button = entry.buttons[b]
+                button:ClearAllPoints()
+                if not prev then
+                    button:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -block)
+                else
+                    button:SetPoint("TOPRIGHT", prev, "TOPLEFT", -6, 0)
+                end
+                local h = button:GetHeight() or 22
+                if h > bH then bH = h end
+                prev = button
+            end
+            local rowH = block + bH + 10
+            row:SetHeight(rowH)
+            yPos = yPos + rowH + 8
+        end
+        listHost:SetHeight(math.max(1, yPos))
+        y = y - yPos - 6
+        return math.abs(y)
+    end
 end

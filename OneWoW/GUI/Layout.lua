@@ -135,6 +135,25 @@ function OneWoW_GUI:CreateDivider(parent, options)
     return divider
 end
 
+--- A 1px line in its own row, so a vertical stack can separate one block from the next.
+---@param parent Frame
+---@return Frame
+function OneWoW_GUI:CreateStackDivider(parent)
+    local gap = self:SettingsPageGap()
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetHeight(gap)
+    local line = holder:CreateTexture(nil, "ARTWORK")
+    line:SetHeight(1)
+    line:SetPoint("LEFT", holder, "LEFT", 0, 0)
+    line:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+    line:SetPoint("CENTER", holder, "CENTER", 0, 0)
+    self:BindThemeColor(line, "texture", "BORDER_SUBTLE")
+    function holder:GetMeasuredHeight()
+        return gap
+    end
+    return holder
+end
+
 function OneWoW_GUI:CreateSection(parent, options)
     options = options or {}
     local title = options.title or ""
@@ -163,34 +182,70 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     local height = options.height or Constants.GUI.TITLEBAR_HEIGHT
     if height < 36 then height = 36 end
     local onClose = options.onClose
-    local showBrand = options.showBrand
+    local showBrand = options.showBrand ~= false
+    local shortBrand = options.shortBrand == true
+    local GAP = 8
 
-    local template
-    if not options.noFill then
-        template = "BackdropTemplate"
-    end
-    local titleBg = CreateFrame("Frame", nil, parent, template)
+    local titleBg = CreateFrame("Frame", nil, parent)
     titleBg:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -1)
     titleBg:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -1, -1)
     titleBg:SetHeight(height)
-    if not options.noFill then
-        titleBg:SetBackdrop(Constants.BACKDROP_SIMPLE)
-        OneWoW_GUI:BindThemeColor(titleBg, "bg", "TITLEBAR_BG")
-    end
     titleBg:SetFrameLevel(parent:GetFrameLevel() + 1)
 
-    titleBg._titleText = titleBg:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    OneWoW_GUI:SetFontBaseSize(titleBg._titleText, 13)
-    OneWoW_GUI:SafeSetFont(titleBg._titleText, OneWoW_GUI:GetFont(), 13)
+    local box
+    local useTheme = not options.noFill
+    local fillR, fillG, fillB, fillA = OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
+
+    local function EnsureBox()
+        if box then return box end
+        box = OneWoW_GUI:PaintRoundBox(titleBg, 8, nil, 1, "BACKGROUND", -6)
+        return box
+    end
+
+    if not options.noFill then
+        EnsureBox()
+        box:SetFillKey("TITLEBAR_BG")
+        OneWoW_GUI:BindThemePainter(titleBg, function()
+            if useTheme and box then
+                box:SetFillKey("TITLEBAR_BG")
+            end
+        end)
+    end
+
+    function titleBg:SetBackdropColor(r, g, b, a)
+        useTheme = false
+        fillR, fillG, fillB, fillA = r, g, b, a or 1
+        EnsureBox():SetRGBA(fillR, fillG, fillB, fillA)
+    end
+
+    function titleBg:GetBackdropColor()
+        if useTheme then
+            return OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
+        end
+        return fillR, fillG, fillB, fillA
+    end
+
+    function titleBg:SetBackdropBorderColor() end
+
+    function titleBg:GetBackdropBorderColor()
+        return 0, 0, 0, 0
+    end
+
+    function titleBg:SetBackdrop() end
 
     if showBrand then
+        local brand = CreateFrame("Frame", nil, titleBg)
+        brand:SetPoint("TOPLEFT", titleBg, "TOPLEFT", 0, 0)
+        brand:SetPoint("BOTTOMLEFT", titleBg, "BOTTOMLEFT", 0, 0)
+        titleBg._brand = brand
+
         local factionTheme = options.factionTheme
         if not factionTheme then
             factionTheme = self:GetSetting("minimap.theme") or "horde"
         end
-        local brandIcon = titleBg:CreateTexture(nil, "OVERLAY")
-        brandIcon:SetSize(26, 26)
-        brandIcon:SetPoint("LEFT", titleBg, "LEFT", 0, 0)
+        local brandIcon = brand:CreateTexture(nil, "OVERLAY")
+        brandIcon:SetSize(22, 22)
+        brandIcon:SetPoint("LEFT", brand, "LEFT", GAP, 0)
         brandIcon:SetTexture(self:GetBrandIcon(factionTheme))
         titleBg.brandIcon = brandIcon
 
@@ -201,31 +256,32 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
             end)
         end
 
-        local brandText = titleBg:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        OneWoW_GUI:SetFontBaseSize(brandText, 11)
-        OneWoW_GUI:SafeSetFont(brandText, OneWoW_GUI:GetFont(), 11)
-        brandText:SetText("OneWoW")
-        OneWoW_GUI:BindThemeColor(brandText, "text", "TEXT_MUTED")
+        local brandText = OneWoW_GUI:CreateFS(brand, 12)
+        brandText:SetPoint("LEFT", brandIcon, "RIGHT", 6, 0)
+        brandText:SetJustifyH("LEFT")
+        brandText:SetWordWrap(false)
+        brandText:SetText(Constants.BRAND_NAME)
+        OneWoW_GUI:BindThemeColor(brandText, "text", "TEXT_PRIMARY")
+        titleBg._brandText = brandText
 
-        titleBg._titleText:SetPoint("TOPLEFT", brandIcon, "TOPRIGHT", 8, 1)
-        titleBg._titleText:SetPoint("RIGHT", titleBg, "RIGHT", -34, 0)
-        titleBg._titleText:SetJustifyH("LEFT")
-        titleBg._titleText:SetWordWrap(false)
-        titleBg._titleText:SetText(title)
-        OneWoW_GUI:BindThemeColor(titleBg._titleText, "text", "TEXT_PRIMARY")
-        brandText:SetPoint("TOPLEFT", titleBg._titleText, "BOTTOMLEFT", 0, -2)
-    else
-        titleBg._titleText:SetPoint("LEFT", titleBg, "LEFT", 0, 0)
-        titleBg._titleText:SetPoint("RIGHT", titleBg, "RIGHT", -34, 0)
-        titleBg._titleText:SetJustifyH("LEFT")
-        titleBg._titleText:SetWordWrap(false)
-        titleBg._titleText:SetText(title)
-        OneWoW_GUI:BindThemeColor(titleBg._titleText, "text", "ACCENT_PRIMARY")
+        local textW = brandText:GetStringWidth() or 0
+        if textW < 8 then textW = 52 end
+        brand:SetWidth(GAP + 22 + 6 + textW + GAP)
     end
 
+    local titleText = OneWoW_GUI:CreateFS(titleBg, 13)
+    titleText:SetJustifyH("CENTER")
+    titleText:SetWordWrap(false)
+    titleText:SetText(title)
+    OneWoW_GUI:BindThemeColor(titleText, "text", "TEXT_PRIMARY")
+    titleBg._titleText = titleText
+
+    local closeBtn
     if onClose then
-        local closeBtn = CreateFrame("Button", nil, titleBg)
+        closeBtn = CreateFrame("Button", nil, titleBg)
         closeBtn:SetSize(26, 26)
+        closeBtn:SetPoint("RIGHT", titleBg, "RIGHT", -6, 0)
+        closeBtn:SetFrameLevel(titleBg:GetFrameLevel() + 5)
         local bg = OneWoW_GUI:PaintRoundBox(closeBtn, 7, "BTN_NORMAL", 1, "BACKGROUND", -5)
         bg:SetShown(false)
         local label = OneWoW_GUI:CreateFS(closeBtn, 12)
@@ -240,11 +296,138 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
             bg:SetShown(false)
             OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
         end)
-        closeBtn:SetPoint("TOPRIGHT", titleBg, "TOPRIGHT", 0, 0)
         closeBtn:SetScript("OnClick", onClose)
         titleBg._closeBtn = closeBtn
     end
 
+    local layingOut = false
+    local function BrandWidth(bar, label)
+        local textW = 0
+        if bar._brandText then
+            bar._brandText:SetText(label)
+            textW = bar._brandText:GetStringWidth() or 0
+        end
+        if textW < 8 then
+            textW = (label == Constants.BRAND_NAME_SHORT) and 16 or 52
+        end
+        local width = GAP + 22 + 6 + textW + GAP
+        if bar._brand then
+            bar._brand:SetWidth(width)
+        end
+        return width
+    end
+
+    local function RightWidget(bar, minLeft)
+        local bestLeft = nil
+        local best = nil
+        local function consider(widget)
+            if not widget or widget == bar._brand or widget == bar._titleText or widget == bar._brandText then
+                return
+            end
+            if widget.IsShown and not widget:IsShown() then
+                return
+            end
+            if widget.GetObjectType and widget:GetObjectType() == "Texture" then
+                return
+            end
+            if not widget.GetLeft then
+                return
+            end
+            local left = widget:GetLeft()
+            if left and left > minLeft and (not bestLeft or left < bestLeft) then
+                bestLeft = left
+                best = widget
+            end
+        end
+        for _, child in ipairs({ bar:GetChildren() }) do
+            consider(child)
+        end
+        for _, region in ipairs({ bar:GetRegions() }) do
+            consider(region)
+        end
+        return best
+    end
+
+    local function RightWidth(bar, rightWidget)
+        local barLeft = bar:GetLeft()
+        local barRight = bar:GetRight()
+        if barRight and barLeft and rightWidget and rightWidget:GetLeft() then
+            return (barRight - rightWidget:GetLeft()) + GAP
+        end
+        if closeBtn then
+            return closeBtn:GetWidth() + 6 + GAP
+        end
+        return GAP
+    end
+
+    local function BrandFits(bar, brandWidth, rightWidget)
+        local barLeft = bar:GetLeft()
+        local barRight = bar:GetRight()
+        if not barLeft or not barRight or barRight <= barLeft then
+            return true
+        end
+        local titleW = bar._titleText:GetStringWidth() or 0
+        if titleW < 8 then
+            return true
+        end
+        local inset = max(brandWidth, RightWidth(bar, rightWidget))
+        return (barRight - barLeft) - inset * 2 >= titleW
+    end
+
+    local function Relayout(bar)
+        if layingOut then return end
+        layingOut = true
+        local leftW = GAP
+        local rightWidget = closeBtn
+        if bar._brand then
+            local preferShort = shortBrand and (OneWoW_GUI:GetFontSizeOffset() or 0) >= 4
+            if preferShort then
+                leftW = BrandWidth(bar, Constants.BRAND_NAME_SHORT)
+                if bar:GetLeft() then
+                    rightWidget = RightWidget(bar, bar:GetLeft() + leftW) or closeBtn
+                end
+            else
+                leftW = BrandWidth(bar, Constants.BRAND_NAME)
+                local barLeft = bar:GetLeft() or 0
+                rightWidget = RightWidget(bar, barLeft + leftW) or closeBtn
+                if not BrandFits(bar, leftW, rightWidget) then
+                    leftW = BrandWidth(bar, Constants.BRAND_NAME_SHORT)
+                    if bar:GetLeft() then
+                        rightWidget = RightWidget(bar, bar:GetLeft() + leftW) or closeBtn
+                    end
+                end
+            end
+        elseif bar:GetLeft() then
+            rightWidget = RightWidget(bar, bar:GetLeft() + GAP) or closeBtn
+        end
+        local inset = max(leftW, RightWidth(bar, rightWidget))
+        bar._titleText:ClearAllPoints()
+        bar._titleText:SetPoint("LEFT", bar, "LEFT", inset, 0)
+        bar._titleText:SetPoint("RIGHT", bar, "RIGHT", -inset, 0)
+        bar._titleText:SetJustifyH("CENTER")
+        layingOut = false
+    end
+
+    function titleBg:SetTitle(text)
+        self._titleText:SetText(text or "")
+        Relayout(self)
+    end
+
+    function titleBg:Relayout()
+        Relayout(self)
+    end
+
+    titleBg:HookScript("OnSizeChanged", function(self)
+        if box then box:Layout(8, 0, 0) end
+        Relayout(self)
+    end)
+    titleBg:HookScript("OnShow", function(self)
+        C_Timer.After(0, function()
+            if self.Relayout then self:Relayout() end
+        end)
+    end)
+
+    Relayout(titleBg)
     return titleBg
 end
 
@@ -335,14 +518,22 @@ function OneWoW_GUI:StackVertically(parent, items, options)
         return child:GetHeight() or 0
     end
 
+    local function IsLaidOut(child)
+        return child and child.SetPoint and child:IsShown()
+    end
+
     local function AnchorAll(yByIndex)
-        for i, child in ipairs(stack.items) do
-            if child and child.SetPoint then
+        local shownIndex = 0
+        for _, child in ipairs(stack.items) do
+            if IsLaidOut(child) then
+                shownIndex = shownIndex + 1
                 child:ClearAllPoints()
-                local y = yByIndex and yByIndex[i] or 0
+                local y = yByIndex and yByIndex[shownIndex] or 0
                 local leftInset = sidePad + (child._stackLeftInset or 0)
                 child:SetPoint("TOPLEFT", parent, "TOPLEFT", leftInset, -y)
                 child:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -sidePad, -y)
+            elseif child and child.ClearAllPoints then
+                child:ClearAllPoints()
             end
         end
     end
@@ -362,15 +553,21 @@ function OneWoW_GUI:StackVertically(parent, items, options)
         RemeasureAll()
         local cursor = topPad
         local yByIndex = {}
+        local shown = {}
+        local shownGap = {}
         for i, child in ipairs(self.items) do
-            if child and child.SetPoint then
-                yByIndex[i] = cursor
-                local h = ChildHeight(child)
-                if h <= 0 then h = 1 end
-                cursor = cursor + h
-                if i < #self.items then
-                    cursor = cursor + (gaps[i] or defaultGap)
-                end
+            if IsLaidOut(child) then
+                shown[#shown + 1] = child
+                shownGap[#shown] = gaps[i]
+            end
+        end
+        for i, child in ipairs(shown) do
+            yByIndex[i] = cursor
+            local h = ChildHeight(child)
+            if h <= 0 then h = 1 end
+            cursor = cursor + h
+            if i < #shown then
+                cursor = cursor + (shownGap[i] or defaultGap)
             end
         end
         AnchorAll(yByIndex)
@@ -604,20 +801,15 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
         height = minHeight,
         backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = options.bgColor or "BG_SECONDARY",
-        borderColor = options.borderColor or "BORDER_ACCENT",
     })
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, yOffset)
-    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -insetX, yOffset)
+    if options.anchor ~= false then
+        panel:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, yOffset)
+        panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -insetX, yOffset)
+    end
     panel._minHeight = minHeight
     panel._yOffset = yOffset
     panel._heightListeners = {}
-
-    local accent = panel:CreateTexture(nil, "ARTWORK")
-    accent:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
-    accent:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 0)
-    accent:SetWidth(4)
-    OneWoW_GUI:BindThemeColor(accent, "texture", options.accentColor or "ACCENT_PRIMARY")
-    panel.accent = accent
+    self:SetRoundSideAccent(panel, options.accentColor or "ACCENT_PRIMARY")
 
     local iconSize = options.iconSize or 48
     local iconFrame = self:CreateFrame(panel, {
@@ -652,7 +844,7 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
     subtitle:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -4)
     subtitle:SetJustifyH("LEFT")
     subtitle:SetText(options.subtitle or "")
-    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_PRIMARY")
+    OneWoW_GUI:BindThemeColor(subtitle, "text", options.subtitleColor or "TEXT_PRIMARY")
     panel.subtitle = subtitle
 
     local description = self:CreateFS(panel, options.descriptionSize or 11)
@@ -664,19 +856,43 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
     OneWoW_GUI:BindThemeColor(description, "text", "TEXT_SECONDARY")
     panel.description = description
 
+    if options.links and #options.links > 0 then
+        panel._linkButtons = {}
+        local previous
+        for i, link in ipairs(options.links) do
+            local btn = self:CreateTextLink(panel, {
+                text = link.text,
+                fontSize = link.fontSize or 14,
+                onClick = link.onClick,
+                nav = link.nav,
+            })
+            if previous then
+                btn:SetPoint("LEFT", previous, "RIGHT", 16, 0)
+            else
+                btn:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -8)
+            end
+            previous = btn
+            panel._linkButtons[i] = btn
+        end
+    end
+
     if options.calloutText and options.calloutText ~= "" then
-        local callout = self:CreateFrame(panel, {
-            width = options.calloutWidth or 185,
-            height = Constants.GUI.BADGE_HEIGHT,
-            backdrop = Constants.BACKDROP_INNER_NO_INSETS,
-            bgColor = "BG_ACTIVE",
-            borderColor = "BORDER_ACCENT",
-        })
+        local callout = CreateFrame("Button", nil, panel)
+        callout:RegisterForClicks("LeftButtonUp")
+        callout._roundShadow = false
+        self:ApplyRoundChrome(callout, Constants.BACKDROP_INNER_NO_INSETS, "panel")
+        self:BindThemeColor(callout, "bg", "BG_ACTIVE")
+        self:BindThemeColor(callout, "border", "BORDER_ACCENT")
         callout:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("MD"), OneWoW_GUI:GetSpacing("MD"))
         callout.text = self:CreateFS(callout, 10)
         callout.text:SetPoint("CENTER", callout, "CENTER", 0, 0)
         callout.text:SetText(options.calloutText)
-        OneWoW_GUI:BindThemeColor(callout.text, "text", "TEXT_ACCENT")
+        self:BindThemeColor(callout.text, "text", "TEXT_ACCENT")
+        local textW = callout.text:GetStringWidth() or 80
+        callout:SetSize(math.max(options.calloutWidth or 0, textW + 16), Constants.GUI.BADGE_HEIGHT)
+        if options.onCalloutClick then
+            callout:SetScript("OnClick", options.onCalloutClick)
+        end
         panel.callout = callout
     end
 
@@ -722,6 +938,12 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
         local subtitleH = MeasureFSHeight(panel.subtitle, textW)
         local descH = MeasureFSHeight(panel.description, textW)
         local textTotal = pad + titleH + 4 + subtitleH + 6 + descH + pad
+        if panel._linkButtons then
+            textTotal = textTotal + 8 + 20
+            if panel.callout then
+                textTotal = textTotal + (Constants.GUI.BADGE_HEIGHT or 18)
+            end
+        end
         local iconH = (options.iconSize or 48) + 10 + (pad * 2)
         local desired = max(panel._minHeight, textTotal, iconH)
         if panel.callout then
@@ -749,6 +971,10 @@ function OneWoW_GUI:CreateHeroPanel(parent, options)
     panel._relayout = Relayout
 
     function panel:GetMeasuredHeight()
+        return MeasureHeight()
+    end
+
+    function panel:Measure()
         return MeasureHeight()
     end
 
@@ -881,9 +1107,11 @@ end
 function OneWoW_GUI:CreateSelectableCard(parent, options)
     options = options or {}
     local minHeight = options.height or Constants.GUI.SELECTABLE_CARD_HEIGHT
-    local card = CreateFrame("Button", options.name, parent, "BackdropTemplate")
+    local card = CreateFrame("Button", options.name, parent)
     card:SetHeight(minHeight)
-    card:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    card._roundShadow = options.shadow and true or false
+    card._compact = options.compact and true or false
+    OneWoW_GUI:ApplyRoundChrome(card, Constants.BACKDROP_INNER_NO_INSETS, "panel")
     card:RegisterForClicks("LeftButtonUp")
     card._checked = options.checked and true or false
     card._onToggle = options.onToggle
@@ -893,16 +1121,12 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     -- left inset honored by StackVertically so children sit under their parent.
     card._interactive = options.interactive ~= false
     card._muted = options.muted and true or false
+    card._showCheck = options.showCheck ~= false
+    card._onOpen = options.onOpen
+    card._alert = false
     if options.indent then
         card._stackLeftInset = options.indent
     end
-
-    local selectedAccent = card:CreateTexture(nil, "ARTWORK")
-    selectedAccent:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
-    selectedAccent:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 0, 0)
-    selectedAccent:SetWidth(4)
-    OneWoW_GUI:BindThemeColor(selectedAccent, "texture", "ACCENT_PRIMARY")
-    card.selectedAccent = selectedAccent
 
     local iconSize = options.iconSize or Constants.GUI.SELECTABLE_CARD_ICON_SIZE
     local iconPlate = options.iconPlate ~= false
@@ -951,7 +1175,10 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     })
     check:SetPoint("RIGHT", card, "RIGHT", -OneWoW_GUI:GetSpacing("MD"), 0)
     card.checkbox = check
-    if not card._interactive then
+    if not card._showCheck then
+        check:Hide()
+        check:EnableMouse(false)
+    elseif not card._interactive then
         check:Disable()
     end
 
@@ -967,22 +1194,48 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     summary:SetWordWrap(true)
     summary:SetText(options.summary or "")
     card.summary = summary
+    if card._compact then
+        summary:Hide()
+    end
 
     -- Right cluster, laid out right-to-left: checkbox, optional "What's affected?"
     -- link, optional badge. Re-run whenever the badge appears/disappears so the
     -- title/summary always stop at the leftmost visible element.
     local function LayoutRightCluster()
-        local anchor = check
-        if card.affectedBtn then
-            card.affectedBtn:SetPoint("RIGHT", anchor, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-            anchor = card.affectedBtn
+        local anchor = card
+        local fromCard = true
+        if card._showCheck then
+            check:ClearAllPoints()
+            check:SetPoint("RIGHT", card, "RIGHT", -OneWoW_GUI:GetSpacing("MD"), 0)
+            anchor = check
+            fromCard = false
         end
-        if card.badge and card.badge:IsShown() then
-            card.badge:SetPoint("RIGHT", anchor, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-            anchor = card.badge
+        local function Place(widget)
+            if not widget or not widget:IsShown() then return end
+            widget:ClearAllPoints()
+            if fromCard then
+                widget:SetPoint("RIGHT", card, "RIGHT", -OneWoW_GUI:GetSpacing("MD"), 0)
+            else
+                widget:SetPoint("RIGHT", anchor, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+            end
+            anchor = widget
+            fromCard = false
         end
-        card.title:SetPoint("RIGHT", anchor, "LEFT", -OneWoW_GUI:GetSpacing("MD"), 0)
-        card.summary:SetPoint("RIGHT", anchor, "LEFT", -OneWoW_GUI:GetSpacing("MD"), 0)
+        Place(card.affectedBtn)
+        Place(card.badge)
+        Place(card.marker)
+        if card._compact then
+            card.title:ClearAllPoints()
+            card.title:SetPoint("LEFT", card.iconFrame, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
+            card.title:SetPoint("RIGHT", anchor, fromCard and "RIGHT" or "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+        else
+            card.title:ClearAllPoints()
+            card.title:SetPoint("TOPLEFT", card.iconFrame, "TOPRIGHT", OneWoW_GUI:GetSpacing("MD"), -5)
+            card.title:SetPoint("RIGHT", anchor, fromCard and "RIGHT" or "LEFT", -OneWoW_GUI:GetSpacing("MD"), 0)
+            card.summary:ClearAllPoints()
+            card.summary:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -5)
+            card.summary:SetPoint("RIGHT", anchor, fromCard and "RIGHT" or "LEFT", -OneWoW_GUI:GetSpacing("MD"), 0)
+        end
     end
 
     local function EnsureBadge()
@@ -1007,16 +1260,17 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
             height = 18,
             minWidth = 40,
             paddingX = 8,
+            onClick = options.onAffectedClick,
         })
-        affectedBtn:SetScript("OnClick", options.onAffectedClick)
         card.affectedBtn = affectedBtn
     end
 
     local function ApplyVisual(myself, hover)
+        local showAccent = myself._checked and not myself._muted
+        OneWoW_GUI:SetRoundSideAccent(myself, showAccent and "ACCENT_PRIMARY" or nil)
         if myself._muted then
             OneWoW_GUI:BindThemeColor(myself, "bg", "BG_SECONDARY")
-            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
-            myself.selectedAccent:Hide()
+            OneWoW_GUI:BindThemeColor(myself, "border", myself._alert and "TEXT_WARNING" or "BORDER_SUBTLE")
             OneWoW_GUI:BindThemeColor(myself.title, "text", "TEXT_MUTED")
             OneWoW_GUI:BindThemeColor(myself.summary, "text", "TEXT_MUTED")
             myself.icon:SetDesaturated(true)
@@ -1032,8 +1286,7 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         end
         if myself._checked then
             OneWoW_GUI:BindThemeColor(myself, "bg", hover and "BG_HOVER" or "BG_ACTIVE")
-            OneWoW_GUI:BindThemeColor(myself, "border", hover and "BORDER_FOCUS" or "BORDER_ACCENT")
-            myself.selectedAccent:Show()
+            OneWoW_GUI:BindThemeColor(myself, "border", myself._alert and "TEXT_WARNING" or (hover and "BORDER_FOCUS" or "BORDER_ACCENT"))
             OneWoW_GUI:BindThemeColor(myself.title, "text", "TEXT_ACCENT")
             OneWoW_GUI:BindThemeColor(myself.summary, "text", "TEXT_SECONDARY")
             myself.icon:SetDesaturated(false)
@@ -1047,8 +1300,7 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
             end
         else
             OneWoW_GUI:BindThemeColor(myself, "bg", hover and "BG_HOVER" or "BG_SECONDARY")
-            OneWoW_GUI:BindThemeColor(myself, "border", hover and "BORDER_FOCUS" or "BORDER_SUBTLE")
-            myself.selectedAccent:Hide()
+            OneWoW_GUI:BindThemeColor(myself, "border", myself._alert and "TEXT_WARNING" or (hover and "BORDER_FOCUS" or "BORDER_SUBTLE"))
             OneWoW_GUI:BindThemeColor(myself.title, "text", hover and "TEXT_ACCENT" or "TEXT_PRIMARY")
             OneWoW_GUI:BindThemeColor(myself.summary, "text", "TEXT_MUTED")
             myself.icon:SetDesaturated(true)
@@ -1059,6 +1311,13 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
             if myself.badge then
                 OneWoW_GUI:BindThemeColor(myself.badge, "border", "BORDER_SUBTLE")
                 OneWoW_GUI:BindThemeColor(myself.badge.text, "text", "TEXT_SECONDARY")
+            end
+        end
+        if myself.marker and myself.marker:IsShown() then
+            if myself._muted then
+                OneWoW_GUI:BindThemeColor(myself.marker, "vertex", "TEXT_MUTED")
+            else
+                myself.marker:SetVertexColor(1, 1, 1, 1)
             end
         end
     end
@@ -1114,9 +1373,47 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         card:SetBadgeText(options.badgeText)
     end
 
-    card:SetScript("OnEnter", function(myself) ApplyVisual(myself, true) end)
-    card:SetScript("OnLeave", function(myself) ApplyVisual(myself, false) end)
+    local tipTitle = options.tooltipTitle
+    local tipBody = options.tooltipText
+    local function ShowCardTip(owner)
+        if (not tipTitle or tipTitle == "") and (not tipBody or tipBody == "") then return end
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        if tipTitle and tipTitle ~= "" then
+            GameTooltip:SetText(tipTitle, r, g, b, 1, true)
+        end
+        if tipBody and tipBody ~= "" and tipBody ~= tipTitle then
+            local br, bg, bb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(tipBody, br, bg, bb, true)
+        end
+        GameTooltip:Show()
+    end
+    card:SetScript("OnEnter", function(myself)
+        ApplyVisual(myself, true)
+        ShowCardTip(myself)
+    end)
+    card:SetScript("OnLeave", function(myself)
+        ApplyVisual(myself, false)
+        local statusOver = myself.statusHit and myself.statusHit:IsMouseOver()
+        if not myself.checkbox:IsMouseOver() and not statusOver then
+            GameTooltip:Hide()
+        end
+    end)
+    card.checkbox:HookScript("OnEnter", function()
+        ShowCardTip(card)
+    end)
+    card.checkbox:HookScript("OnLeave", function()
+        if not card:IsMouseOver() then
+            GameTooltip:Hide()
+        end
+    end)
     card:SetScript("OnClick", function(myself)
+        if not myself._showCheck then
+            if myself._onOpen and not myself._muted then
+                myself._onOpen(myself)
+            end
+            return
+        end
         if not myself._interactive then return end
         myself:SetChecked(not myself._checked)
     end)
@@ -1157,18 +1454,35 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         local cardW = card:GetWidth() or 0
         if cardW <= 0 then return 0 end
         local iconFrameW = card.iconFrame and (card.iconFrame:GetWidth() or 0) or 0
-        local checkW = card.checkbox and (card.checkbox:GetWidth() or 0) or 0
+        local checkW = 0
+        if card._showCheck and card.checkbox then
+            checkW = card.checkbox:GetWidth() or 0
+        end
+        if card.affectedBtn and card.affectedBtn:IsShown() then
+            checkW = checkW + (card.affectedBtn:GetWidth() or 0)
+        end
+        if card.marker and card.marker:IsShown() then
+            checkW = checkW + 16
+        end
+        if card.badge and card.badge:IsShown() then
+            checkW = checkW + (card.badge:GetWidth() or 0)
+        end
         return cardW - iconFrameW - checkW - (OneWoW_GUI:GetSpacing("MD") * 4)
     end
 
     local function MeasureHeight()
         local textW = ComputeTextWidth()
         local titleH = MeasureFSHeight(card.title, textW)
-        local summaryH = MeasureFSHeight(card.summary, textW)
+        local summaryH = card._compact and 0 or MeasureFSHeight(card.summary, textW)
         local iconH = card.iconFrame and (card.iconFrame:GetHeight() or 0) or 0
-        local textTotal = titleTopOffset + titleH + summaryGap + summaryH + bottomPad
+        local textGap = card._compact and 0 or summaryGap
+        local textTotal = titleTopOffset + titleH + textGap + summaryH + bottomPad
+        local footerH = 0
+        if (card.footerLeft and card.footerLeft:IsShown()) or (card.footerRight and card.footerRight:IsShown()) then
+            footerH = 16
+        end
         local iconTotal = iconH + (pad * 2)
-        return max(card._minHeight, textTotal, iconTotal)
+        return max(card._minHeight, textTotal + footerH, iconTotal)
     end
 
     card._isResizing = false
@@ -1198,6 +1512,119 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         end
     end
 
+    if options.showStatus then
+        local status = card:CreateTexture(nil, "OVERLAY")
+        status:SetSize(14, 14)
+        status:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", 4, -4)
+        card.status = status
+        local hit = CreateFrame("Frame", nil, card)
+        hit:SetSize(18, 18)
+        hit:SetPoint("CENTER", status, "CENTER")
+        hit:EnableMouse(true)
+        hit:SetScript("OnEnter", function(myself)
+            if not card._statusTip or card._statusTip == "" then return end
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            local r, g, b = OneWoW_GUI:GetThemeColor(card._statusColor or "TEXT_PRIMARY")
+            GameTooltip:SetText(card._statusTip, r, g, b, 1, true)
+            GameTooltip:Show()
+        end)
+        hit:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        card.statusHit = hit
+    end
+
+    if options.showFooter then
+        local footerLeft = self:CreateFS(card, 11)
+        footerLeft:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", OneWoW_GUI:GetSpacing("MD"), 6)
+        footerLeft:Hide()
+        card.footerLeft = footerLeft
+        local footerRight = self:CreateFS(card, 11)
+        footerRight:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("MD"), 6)
+        footerRight:SetJustifyH("RIGHT")
+        footerRight:Hide()
+        card.footerRight = footerRight
+    end
+
+    function card:SetStatus(texture, colorKey, tip)
+        if not self.status then return end
+        self._statusTip = tip
+        self._statusColor = colorKey
+        self.status:SetTexture(texture)
+        if colorKey then
+            self.status:SetVertexColor(OneWoW_GUI:GetThemeColor(colorKey))
+        else
+            self.status:SetVertexColor(1, 1, 1, 1)
+        end
+    end
+
+    function card:SetFooter(left, leftColor, right, rightColor)
+        if self.footerLeft then
+            if left and left ~= "" then
+                self.footerLeft:SetText(left)
+                self.footerLeft:Show()
+                OneWoW_GUI:BindThemeColor(self.footerLeft, "text", leftColor or "TEXT_MUTED")
+            else
+                self.footerLeft:Hide()
+            end
+        end
+        if self.footerRight then
+            if right and right ~= "" then
+                self.footerRight:SetText(right)
+                self.footerRight:Show()
+                OneWoW_GUI:BindThemeColor(self.footerRight, "text", rightColor or "TEXT_WARNING")
+            else
+                self.footerRight:Hide()
+            end
+        end
+        if self._relayout then self._relayout() end
+    end
+
+    function card:SetAction(text, handler)
+        self._onAction = handler
+        if not text or text == "" then
+            if self.affectedBtn then self.affectedBtn:Hide() end
+            LayoutRightCluster()
+            return
+        end
+        if not self.affectedBtn then
+            self.affectedBtn = OneWoW_GUI:CreateFitTextButton(self, {
+                text = text,
+                height = 18,
+                minWidth = 48,
+                paddingX = 12,
+                onClick = function()
+                    if self._onAction then self._onAction() end
+                end,
+            })
+        else
+            self.affectedBtn:SetFitText(text)
+            self.affectedBtn:Show()
+        end
+        LayoutRightCluster()
+    end
+
+    function card:SetMarker(atlas)
+        if not atlas or atlas == "" then
+            if self.marker then self.marker:Hide() end
+            LayoutRightCluster()
+            return
+        end
+        if not self.marker then
+            self.marker = self:CreateTexture(nil, "ARTWORK")
+            self.marker:SetSize(12, 12)
+        end
+        self.marker:SetAtlas(atlas, false)
+        self.marker:Show()
+        LayoutRightCluster()
+        ApplyVisual(self, self:IsMouseOver())
+    end
+
+    function card:SetAlert(alert)
+        self._alert = alert and true or false
+        ApplyVisual(self, self:IsMouseOver())
+    end
+
     card:HookScript("OnSizeChanged", function()
         Relayout()
         C_Timer.After(0, Relayout)
@@ -1206,6 +1633,775 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     C_Timer.After(0.05, Relayout)
 
     return card
+end
+
+--- One warning row: icon, text, optional dismiss link.
+---@param parent Frame
+---@return Frame
+function OneWoW_GUI:CreateNoticeRow(parent)
+    local row = self:CreateFrame(parent, {
+        height = 36,
+        bgColor = "BG_SECONDARY",
+        borderColor = "TEXT_WARNING",
+        shadow = false,
+    })
+    local icon = row:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(16, 16)
+    icon:SetPoint("LEFT", row, "LEFT", 10, 0)
+    icon:SetAtlas("transmog-icon-warning", false)
+    self:BindThemeColor(icon, "vertex", "TEXT_WARNING")
+
+    local dismiss = self:CreateTextLink(row, {
+        text = "",
+        fontSize = 11,
+        onClick = function()
+            if row._onDismiss then row._onDismiss() end
+        end,
+    })
+    dismiss:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+    dismiss:Hide()
+    row.dismiss = dismiss
+
+    local text = self:CreateFS(row, 12)
+    text:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+    text:SetPoint("RIGHT", row, "RIGHT", -10, 0)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(true)
+    self:BindThemeColor(text, "text", "TEXT_WARNING")
+    row.text = text
+
+    function row:SetNotice(body, dismissText, onDismiss)
+        self.text:SetText(body or "")
+        self._onDismiss = onDismiss
+        if dismissText and dismissText ~= "" and onDismiss then
+            self.dismiss:SetText(dismissText)
+            self.dismiss:Show()
+            self.text:SetPoint("RIGHT", self.dismiss, "LEFT", -8, 0)
+        else
+            self.dismiss:Hide()
+            self.text:SetPoint("RIGHT", self, "RIGHT", -10, 0)
+        end
+    end
+
+    function row:GetMeasuredHeight()
+        return 36
+    end
+
+    return row
+end
+
+--- Stack the shown rows in `host` and set its height. Hidden rows take no space.
+---@param host Frame
+---@param rows Frame[]
+function OneWoW_GUI:LayoutNoticeRows(host, rows)
+    local gap = self:SettingsPageGap()
+    local y = 0
+    local shown = 0
+    for _, row in ipairs(rows) do
+        if row:IsShown() then
+            if shown > 0 then y = y + gap end
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -y)
+            row:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, -y)
+            local h = (row.GetMeasuredHeight and row:GetMeasuredHeight()) or row:GetHeight() or 36
+            y = y + h
+            shown = shown + 1
+        end
+    end
+    host:SetHeight(math.max(y, 1))
+    host:SetShown(shown > 0)
+end
+
+--- Title plus one or two columns of command / description lines.
+---@param parent Frame
+---@param options table { title, columns = { { title, lines = { { left, right } } } }, shadow }
+---@return Frame
+function OneWoW_GUI:CreateSplitTextCard(parent, options)
+    options = options or {}
+    local card = self:CreateFrame(parent, {
+        height = 48,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = options.shadow ~= false,
+    })
+    local title = self:CreateFS(card, 16)
+    title:SetPoint("TOPLEFT", card, "TOPLEFT", 15, -12)
+    title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -15, -12)
+    title:SetJustifyH("LEFT")
+    title:SetText(options.title or "")
+    self:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+
+    local rule = card:CreateTexture(nil, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -36)
+    rule:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -36)
+    self:BindThemeColor(rule, "texture", "BORDER_SUBTLE")
+
+    card._columns = options.columns or {}
+    card._heads = {}
+    card._lines = {}
+    local LINE_H = 20
+
+    local function Build()
+        for _, head in ipairs(card._heads) do head:Hide() end
+        for _, line in ipairs(card._lines) do
+            line.left:Hide()
+            line.right:Hide()
+        end
+        local headN, lineN = 0, 0
+        local function Head(parentFrame)
+            headN = headN + 1
+            local fs = card._heads[headN]
+            if not fs then
+                fs = OneWoW_GUI:CreateFS(card, 10)
+                self:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
+                card._heads[headN] = fs
+            end
+            fs:SetParent(parentFrame)
+            fs:Show()
+            return fs
+        end
+        local function Line()
+            lineN = lineN + 1
+            local row = card._lines[lineN]
+            if not row then
+                row = {
+                    left = OneWoW_GUI:CreateFS(card, 12),
+                    right = OneWoW_GUI:CreateFS(card, 12),
+                }
+                self:BindThemeColor(row.left, "text", "TEXT_PRIMARY")
+                self:BindThemeColor(row.right, "text", "TEXT_SECONDARY")
+                row.right:SetJustifyH("LEFT")
+                card._lines[lineN] = row
+            end
+            row.left:Show()
+            row.right:Show()
+            return row
+        end
+        card._builtHeads = {}
+        card._builtLines = {}
+        for index, col in ipairs(card._columns) do
+            local head = Head(card)
+            head:SetText(col.title or "")
+            card._builtHeads[index] = head
+            card._builtLines[index] = {}
+            for _, item in ipairs(col.lines or {}) do
+                local row = Line()
+                row.left:SetText(item[1] or item.left or "")
+                row.right:SetText(item[2] or item.right or "")
+                card._builtLines[index][#card._builtLines[index] + 1] = row
+            end
+        end
+    end
+
+    local function Place()
+        local width = card:GetWidth() or 0
+        if width < 80 then
+            if (card._placeTries or 0) < 8 then
+                card._placeTries = (card._placeTries or 0) + 1
+                C_Timer.After(0, Place)
+            end
+            return
+        end
+        card._placeTries = 0
+        local count = #card._columns
+        if count < 1 then return end
+        local gap = OneWoW_GUI:GetSpacing("MD")
+        local colW = (width - 24 - gap * (count - 1)) / count
+        for index, col in ipairs(card._columns) do
+            local x = 12 + (index - 1) * (colW + gap)
+            local head = card._builtHeads[index]
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", card, "TOPLEFT", x + 4, -44)
+            head:SetWidth(math.max(20, colW - 8))
+            local y = -44 - 18
+            for _, row in ipairs(card._builtLines[index]) do
+                row.left:ClearAllPoints()
+                row.left:SetPoint("TOPLEFT", card, "TOPLEFT", x + 8, y)
+                row.left:SetWidth(math.max(20, colW * 0.42))
+                row.right:ClearAllPoints()
+                row.right:SetPoint("TOPLEFT", row.left, "TOPRIGHT", 8, 0)
+                row.right:SetWidth(math.max(20, colW * 0.5))
+                y = y - LINE_H
+            end
+        end
+    end
+
+    function card:Measure()
+        local most = 0
+        for _, col in ipairs(self._columns) do
+            local n = 1 + #(col.lines or {})
+            if n > most then most = n end
+        end
+        if most < 1 then return 48 end
+        return 44 + 18 + (most - 1) * LINE_H + 16
+    end
+
+    function card:GetMeasuredHeight()
+        return self:Measure()
+    end
+
+    Build()
+    card:HookScript("OnSizeChanged", Place)
+    C_Timer.After(0, Place)
+    return card
+end
+
+local commandGroups = {}
+
+--- Player slash commands for one loaded addon. `lines` are { cmd, localeKey }.
+---@param group table addon, order, titleKey, lines
+function OneWoW_GUI:RegisterCommandGroup(group)
+    commandGroups[#commandGroups + 1] = group
+end
+
+--- Command blocks for OneWoW plus every suite addon that is loaded right now.
+---@return table[] { title, addon, lines = { { cmd, desc } } }
+function OneWoW_GUI:GetLoadedCommandGroups()
+    local L = OneWoW.Locale:GetTable("OneWoW")
+    local list = {}
+    for _, group in ipairs(commandGroups) do
+        if group.addon == "OneWoW" or C_AddOns.IsAddOnLoaded(group.addon) then
+            local lines = {}
+            for _, line in ipairs(group.lines) do
+                lines[#lines + 1] = { line[1], L[line[2]] }
+            end
+            list[#list + 1] = {
+                title = L[group.titleKey],
+                addon = group.addon,
+                lines = lines,
+                order = group.order or 100,
+            }
+        end
+    end
+    sort(list, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return a.title < b.title
+    end)
+    return list
+end
+
+--- Command Options panel. One block per loaded addon, two columns when more
+--- than one addon is loaded. Core is always the first block.
+---@param parent Frame
+---@param options table|nil title
+---@return Frame
+function OneWoW_GUI:CreateCommandList(parent, options)
+    options = options or {}
+    local card = self:CreateFrame(parent, {
+        height = 48,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
+    local title = self:CreateFS(card, 16)
+    title:SetPoint("TOPLEFT", card, "TOPLEFT", 15, -12)
+    title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -15, -12)
+    title:SetJustifyH("LEFT")
+    title:SetText(options.title or "")
+    self:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+
+    local rule = card:CreateTexture(nil, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -36)
+    rule:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -36)
+    self:BindThemeColor(rule, "texture", "BORDER_SUBTLE")
+
+    card._groups = {}
+    card._rows = {}
+    card._height = 48
+    local LINE_H = 20
+    local HEAD_H = 22
+    local GROUP_GAP = 10
+
+    local function Acquire(kind)
+        for _, row in ipairs(card._rows) do
+            if not row._used and row.kind == kind then
+                row._used = true
+                if row.head then row.head:Show() end
+                if row.icon then row.icon:Show() end
+                if row.left then row.left:Show() end
+                if row.right then row.right:Show() end
+                return row
+            end
+        end
+        local row = { kind = kind, _used = true }
+        if kind == "head" then
+            row.icon = self:CreateFeatureIcon(card, { size = 16, plate = false })
+            row.head = self:CreateFS(card, 12)
+            self:BindThemeColor(row.head, "text", "ACCENT_PRIMARY")
+        else
+            row.left = self:CreateFS(card, 12)
+            row.right = self:CreateFS(card, 12)
+            row.left:SetJustifyH("LEFT")
+            row.right:SetJustifyH("LEFT")
+            self:BindThemeColor(row.left, "text", "TEXT_PRIMARY")
+            self:BindThemeColor(row.right, "text", "TEXT_SECONDARY")
+        end
+        card._rows[#card._rows + 1] = row
+        return row
+    end
+
+    local function HideUnused()
+        for _, row in ipairs(card._rows) do
+            if not row._used then
+                if row.head then row.head:Hide() end
+                if row.icon then row.icon:Hide() end
+                if row.left then row.left:Hide() end
+                if row.right then row.right:Hide() end
+            end
+        end
+    end
+
+    local function ColumnHeight(groups)
+        local h = 0
+        for i, group in ipairs(groups) do
+            h = h + HEAD_H + (#group.lines * LINE_H)
+            if i < #groups then h = h + GROUP_GAP end
+        end
+        return h
+    end
+
+    local function PlaceColumn(groups, x, width, heads, lines)
+        local y = -44
+        for index, group in ipairs(groups) do
+            local head = heads[index]
+            head.icon:ClearAllPoints()
+            head.icon:SetPoint("TOPLEFT", card, "TOPLEFT", x, y)
+            if group.addon == "OneWoW" then
+                head.icon:SetFeatureFace({ texture = OneWoW_GUI:GetBrandIcon(), texCoords = { 0, 1, 0, 1 } })
+            else
+                local face = OneWoW:GetFeatureIcon(group.addon)
+                head.icon:SetFeatureFace(face or { texture = OneWoW_GUI:GetBrandIcon() })
+            end
+            head.head:ClearAllPoints()
+            head.head:SetPoint("LEFT", head.icon, "RIGHT", 6, 0)
+            head.head:SetText(group.title)
+            y = y - HEAD_H
+            for _, line in ipairs(lines[index]) do
+                line.left:ClearAllPoints()
+                line.left:SetPoint("TOPLEFT", card, "TOPLEFT", x + 22, y)
+                line.left:SetWidth(math.max(40, width * 0.38))
+                line.left:SetText(line.cmd)
+                line.right:ClearAllPoints()
+                line.right:SetPoint("TOPLEFT", line.left, "TOPRIGHT", 8, 0)
+                line.right:SetWidth(math.max(40, width * 0.55))
+                line.right:SetText(line.desc)
+                y = y - LINE_H
+            end
+            if index < #groups then y = y - GROUP_GAP end
+        end
+    end
+
+    function card:SetGroups(groups)
+        if self._applying then return end
+        self._applying = true
+        self._groups = groups or {}
+        for _, row in ipairs(self._rows) do
+            row._used = false
+        end
+        local count = #self._groups
+        local columns = 1
+        if count > 1 then columns = 2 end
+        local split = {}
+        for c = 1, columns do split[c] = {} end
+        for i, group in ipairs(self._groups) do
+            local col = columns == 1 and 1 or ((i % 2 == 1) and 1 or 2)
+            split[col][#split[col] + 1] = group
+        end
+        self._split = split
+        local tallest = 0
+        for c = 1, columns do
+            local h = ColumnHeight(split[c])
+            if h > tallest then tallest = h end
+        end
+        self._height = math.max(48, 44 + tallest + 16)
+        self:SetHeight(self._height)
+        HideUnused()
+        local width = self:GetWidth() or 0
+        if width < 80 then
+            self._applying = false
+            if (self._tries or 0) < 8 then
+                self._tries = (self._tries or 0) + 1
+                C_Timer.After(0, function()
+                    self:SetGroups(self._groups)
+                end)
+            end
+            return
+        end
+        self._tries = 0
+        local gap = OneWoW_GUI:GetSpacing("MD")
+        local colW = columns == 1 and (width - 24) or ((width - 24 - gap) / 2)
+        for c = 1, columns do
+            local heads, lines = {}, {}
+            for _, group in ipairs(split[c]) do
+                local head = Acquire("head")
+                heads[#heads + 1] = head
+                local built = {}
+                for _, line in ipairs(group.lines) do
+                    local row = Acquire("line")
+                    row.cmd = line[1]
+                    row.desc = line[2]
+                    built[#built + 1] = row
+                end
+                lines[#lines + 1] = built
+            end
+            local x = 12 + (c - 1) * (colW + gap)
+            PlaceColumn(split[c], x, colW, heads, lines)
+        end
+        self._applying = false
+    end
+
+    function card:Measure()
+        return self._height or 48
+    end
+
+    function card:GetMeasuredHeight()
+        return self:Measure()
+    end
+
+    card:HookScript("OnSizeChanged", function(self, width)
+        if self._applying then return end
+        if self._groups and width and width >= 80 then
+            self:SetGroups(self._groups)
+        end
+    end)
+    return card
+end
+
+--- Home feature card. Status mark sits above the feature icon, never on it.
+--- Slash text stays inside the card.
+---@param parent Frame
+---@param options table|nil title, summary, addonName, onClick
+---@return Button
+function OneWoW_GUI:CreateFeatureStatusCard(parent, options)
+    options = options or {}
+    local card = CreateFrame("Button", nil, parent)
+    card:SetHeight(118)
+    card._roundShadow = false
+    card._minHeight = 118
+    self:ApplyRoundChrome(card, Constants.BACKDROP_INNER_NO_INSETS, "panel")
+    self:BindThemeColor(card, "bg", "BG_SECONDARY")
+    self:BindThemeColor(card, "border", "BORDER_SUBTLE")
+    card:RegisterForClicks("LeftButtonUp")
+
+    local status = self:CreateStatusMark(card, { size = 14 })
+    status:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
+    card.status = status
+
+    local featureIcon = self:CreateFeatureIcon(card, {
+        addonName = options.addonName,
+        size = 36,
+        texture = options.iconTexture,
+        atlas = options.iconAtlas,
+        texCoords = options.iconTexCoords,
+        plate = options.iconPlate,
+    })
+    featureIcon:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -6)
+    card.featureIcon = featureIcon
+    card.icon = featureIcon.icon
+
+    local marker = card:CreateTexture(nil, "ARTWORK")
+    marker:SetSize(12, 12)
+    marker:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
+    marker:Hide()
+    card.marker = marker
+
+    local title = self:CreateFS(card, 13)
+    title:SetPoint("TOPLEFT", featureIcon, "TOPRIGHT", 8, -2)
+    title:SetPoint("RIGHT", marker, "LEFT", -4, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    title:SetText(options.title or "")
+    self:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+    card.title = title
+
+    local summary = self:CreateFS(card, 11)
+    summary:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    summary:SetJustifyH("LEFT")
+    summary:SetJustifyV("TOP")
+    summary:SetWordWrap(true)
+    summary:SetText(options.summary or "")
+    self:BindThemeColor(summary, "text", "TEXT_SECONDARY")
+    card.summary = summary
+
+    local footerLeft = self:CreateFS(card, 11)
+    footerLeft:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 10, 8)
+    footerLeft:SetJustifyH("LEFT")
+    footerLeft:SetWordWrap(false)
+    footerLeft:Hide()
+    self:BindThemeColor(footerLeft, "text", "TEXT_MUTED")
+    card.footerLeft = footerLeft
+
+    local footerRight = self:CreateFS(card, 11)
+    footerRight:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -10, 8)
+    footerRight:SetJustifyH("RIGHT")
+    footerRight:SetWordWrap(false)
+    footerRight:Hide()
+    self:BindThemeColor(footerRight, "text", "TEXT_WARNING")
+    card.footerRight = footerRight
+
+    local function Paint(hover)
+        local borderKey = "BORDER_SUBTLE"
+        if card._alert then
+            borderKey = "TEXT_WARNING"
+        elseif hover and card._hoverable then
+            borderKey = "BORDER_FOCUS"
+        end
+        self:BindThemeColor(card, "bg", (hover and card._hoverable) and "BG_HOVER" or "BG_SECONDARY")
+        self:BindThemeColor(card, "border", borderKey)
+        if card._muted then
+            self:BindThemeColor(title, "text", "TEXT_MUTED")
+            self:BindThemeColor(summary, "text", "TEXT_MUTED")
+            featureIcon:SetMuted(true)
+            if marker:IsShown() then
+                self:BindThemeColor(marker, "vertex", "TEXT_MUTED")
+            end
+        else
+            self:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+            self:BindThemeColor(summary, "text", "TEXT_SECONDARY")
+            featureIcon:SetMuted(false)
+            if marker:IsShown() then
+                marker:SetVertexColor(1, 1, 1, 1)
+            end
+        end
+    end
+
+    function card:SetStatus(texture, colorKey, tip)
+        status:SetMark(texture, colorKey, tip)
+    end
+
+    function card:SetMuted(muted)
+        self._muted = muted and true or false
+        Paint(self:IsMouseOver())
+    end
+
+    function card:SetHoverable(hoverable)
+        self._hoverable = hoverable and true or false
+        Paint(self:IsMouseOver())
+    end
+
+    function card:SetAlert(alert)
+        self._alert = alert and true or false
+        Paint(self:IsMouseOver())
+    end
+
+    function card:SetFooter(left, right)
+        local w = self:GetWidth() or 0
+        if w < 80 then w = 220 end
+        local reserve = 10
+        if self.action and self.action:IsShown() then
+            reserve = (self.action:GetWidth() or 48) + 18
+        end
+        if right and right ~= "" then
+            footerRight:SetText(right)
+            footerRight:Show()
+            reserve = reserve + 48
+        else
+            footerRight:Hide()
+        end
+        footerLeft:ClearAllPoints()
+        footerLeft:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 10, 8)
+        footerLeft:SetWidth(math.max(20, w - reserve - 10))
+        if left and left ~= "" then
+            footerLeft:SetText(left)
+            footerLeft:Show()
+        else
+            footerLeft:Hide()
+        end
+    end
+
+    function card:SetAction(text, handler)
+        self._onAction = handler
+        if not text or text == "" then
+            if self.action then self.action:Hide() end
+            return
+        end
+        if not self.action then
+            self.action = OneWoW_GUI:CreateFitTextButton(self, {
+                text = text,
+                height = 18,
+                minWidth = 48,
+                paddingX = 12,
+                onClick = function()
+                    if self._onAction then self._onAction() end
+                end,
+            })
+            self.action:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -8, 6)
+        else
+            self.action:SetFitText(text)
+            self.action:Show()
+        end
+    end
+
+    function card:SetMarker(atlas)
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", featureIcon, "TOPRIGHT", 8, -2)
+        if not atlas or atlas == "" then
+            marker:Hide()
+            title:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+        else
+            marker:SetAtlas(atlas, false)
+            marker:Show()
+            title:SetPoint("RIGHT", marker, "LEFT", -4, 0)
+        end
+        Paint(self:IsMouseOver())
+    end
+
+    function card:Measure()
+        return self._minHeight
+    end
+
+    function card:GetMeasuredHeight()
+        return self._minHeight
+    end
+
+    card:SetScript("OnEnter", function(myself)
+        Paint(true)
+        if myself._hoverable then
+            SetCursor("Interface\\CURSOR\\Point")
+        end
+    end)
+    card:SetScript("OnLeave", function(myself)
+        Paint(false)
+        ResetCursor()
+    end)
+    card:SetScript("OnClick", function(myself)
+        if myself._onClick then myself._onClick(myself) end
+    end)
+    card._onClick = options.onClick
+
+    local function Reflow()
+        local w = card:GetWidth() or 0
+        if w < 80 then return end
+        local textLeft = 8 + 36 + 8
+        if featureIcon:GetWidth() and featureIcon:GetWidth() > 20 then
+            textLeft = 8 + featureIcon:GetWidth() + 8
+        end
+        summary:SetWidth(math.max(20, w - textLeft - 10))
+        card:SetFooter(footerLeft:IsShown() and footerLeft:GetText() or "", footerRight:IsShown() and footerRight:GetText() or "")
+    end
+    card:HookScript("OnSizeChanged", Reflow)
+    Paint(false)
+    return card
+end
+
+--- One-line status bar: mark, label, centered value, room on the right for a link.
+---@param parent Frame
+---@return Frame
+function OneWoW_GUI:CreateStatusLine(parent)
+    local bar = self:CreateFrame(parent, {
+        height = 32,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = false,
+    })
+    local mark = self:CreateStatusMark(bar, { size = 14 })
+    mark:SetPoint("LEFT", bar, "LEFT", 12, 0)
+    bar.mark = mark
+
+    local label = self:CreateFS(bar, 12)
+    label:SetPoint("LEFT", mark, "RIGHT", 8, 0)
+    label:SetJustifyH("LEFT")
+    self:BindThemeColor(label, "text", "TEXT_PRIMARY")
+    bar.label = label
+
+    local center = self:CreateFS(bar, 12)
+    center:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    self:BindThemeColor(center, "text", "TEXT_MUTED")
+    bar.center = center
+
+    function bar:SetStatus(texture, colorKey)
+        mark:SetMark(texture, colorKey)
+    end
+
+    function bar:SetText(text)
+        label:SetText(text or "")
+    end
+
+    function bar:SetCenter(text)
+        center:SetText(text or "")
+    end
+
+    function bar:Measure()
+        return 32
+    end
+
+    function bar:GetMeasuredHeight()
+        return 32
+    end
+
+    return bar
+end
+
+--- Centered suite logo, link row, and thanks line. The logo is a feature icon
+--- with no extra plate, at logo size.
+---@param parent Frame
+---@param options table logo, logoSize, links, thanksTitle, thanksNames
+---@return Frame
+function OneWoW_GUI:CreateBrandHeader(parent, options)
+    options = options or {}
+    local logoSize = options.logoSize or 128
+    local host = self:CreateLayoutFrame(parent)
+    local logo = self:CreateFeatureIcon(host, {
+        size = logoSize,
+        texture = options.logo,
+        plate = false,
+    })
+    logo:SetPoint("TOP", host, "TOP", 0, 0)
+
+    local linkY = -(logoSize + 8)
+    local previousRight
+    local leftLink
+    for _, link in ipairs(options.links or {}) do
+        local btn = self:CreateTextLink(host, {
+            text = link.text,
+            fontSize = 14,
+            onClick = link.onClick,
+        })
+        if link.side == "right" then
+            if previousRight then
+                btn:SetPoint("RIGHT", previousRight, "LEFT", -16, 0)
+            else
+                btn:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, linkY)
+            end
+            previousRight = btn
+        else
+            if not leftLink then
+                btn:SetPoint("TOPLEFT", host, "TOPLEFT", 0, linkY)
+                leftLink = btn
+            else
+                btn:SetPoint("LEFT", leftLink, "RIGHT", 16, 0)
+                leftLink = btn
+            end
+        end
+    end
+
+    local thanksTitle = self:CreateFS(host, 11)
+    thanksTitle:SetPoint("TOPLEFT", host, "TOPLEFT", 0, linkY - 28)
+    thanksTitle:SetText(options.thanksTitle or "")
+    self:BindThemeColor(thanksTitle, "text", "ACCENT_PRIMARY")
+
+    local thanksNames = self:CreateFS(host, 11)
+    thanksNames:SetPoint("LEFT", thanksTitle, "RIGHT", 10, 0)
+    thanksNames:SetPoint("RIGHT", host, "RIGHT", 0, 0)
+    thanksNames:SetJustifyH("LEFT")
+    thanksNames:SetWordWrap(false)
+    thanksNames:SetText(options.thanksNames or "")
+    self:BindThemeColor(thanksNames, "text", "TEXT_SECONDARY")
+
+    local height = logoSize + 8 + 24 + 8 + 20
+    host:SetHeight(height)
+
+    function host:Measure()
+        return height
+    end
+
+    function host:GetMeasuredHeight()
+        return height
+    end
+
+    return host
 end
 
 --- Indented selectable row for Manage Features data-store sub-rows.
@@ -1458,3 +2654,97 @@ function OneWoW_GUI:CreateHorizontalPaneResizer(options)
 
     return divider
 end
+
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW",
+    order = 0,
+    titleKey = "MODULE_ONEWOW",
+    lines = {
+        { "/1w", "CMD_TOGGLE_ONEWOW" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_AltTracker",
+    order = 10,
+    titleKey = "MODULE_ALTTRACKER",
+    lines = {
+        { "/1wat", "CMD_OPEN_ALTTRACKER" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Catalog",
+    order = 20,
+    titleKey = "MODULE_CATALOG",
+    lines = {
+        { "/1wcat", "CMD_OPEN_CATALOG" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Notes",
+    order = 30,
+    titleKey = "MODULE_NOTES",
+    lines = {
+        { "/1wn", "CMD_OPEN_NOTES" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Trackers",
+    order = 40,
+    titleKey = "MODULE_TRACKERS",
+    lines = {
+        { "/1wt", "CMD_OPEN_TRACKERS" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_QoL",
+    order = 50,
+    titleKey = "MODULE_QOL",
+    lines = {
+        { "/1wqol", "CMD_OPEN_QOL" },
+        { "/1wbb", "CMD_BAG_BAR" },
+        { "/1wcopytext, /1wct", "CMD_COPY_TEXT" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Bags",
+    order = 60,
+    titleKey = "MODULE_BAGS",
+    lines = {
+        { "/1wbags", "CMD_OPEN_BAGS" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_DirectDeposit",
+    order = 70,
+    titleKey = "MODULE_DIRECTDEPOSIT",
+    lines = {
+        { "/1wdd", "CMD_OPEN_DD" },
+        { "/1wdd deposit", "CMD_MANUAL_DEPOSIT" },
+        { "/1wdd pause|stop", "CMD_DEPOSIT_PAUSE" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_ShoppingList",
+    order = 80,
+    titleKey = "MODULE_SHOPPINGLIST",
+    lines = {
+        { "/1wsl", "CMD_OPEN_SL" },
+        { "/1wsl add <id>", "CMD_SL_ADD" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Mail",
+    order = 90,
+    titleKey = "WIZARD_FEATURE_MAIL",
+    lines = {
+        { "/1wmail", "CMD_OPEN_MAIL" },
+    },
+})
+OneWoW_GUI:RegisterCommandGroup({
+    addon = "OneWoW_Utility_DevTool",
+    order = 100,
+    titleKey = "MODULE_DEVTOOLS",
+    lines = {
+        { "/1wdt", "CMD_OPEN_DEVTOOLS" },
+    },
+})

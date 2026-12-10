@@ -30,6 +30,7 @@ local subNavText = nil
 local subNavChevron = nil
 local favoriteStar = nil
 local mainTitleBar = nil
+local UpdateWindowTitle
 local pinReorder = nil
 local pinSink = nil             -- hidden host so retired pins never orphan onto UIParent
 local allPinFrames = {}        -- every pin created this refresh (visible + spilled)
@@ -39,9 +40,6 @@ local refreshingSubNav = false
 local sectionModuleNames = {}  -- hub module names between home and settings (refresh detection)
 local sectionLabels = {}       -- moduleName -> display text
 local FRAME_NAME = "OneWoWMainWindow"
-local PIN_HEIGHT = 20
-local PIN_FONT_SIZE = 11
-local PIN_PAD_X = 14
 
 local function EnsureInUISpecialFrames(name)
     for _, v in ipairs(UISpecialFrames) do
@@ -165,53 +163,27 @@ local function StyleToolbarDropdown(dropdown)
 end
 
 local function CreateFavoritePinButton(parent, text, subTabName)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetHeight(PIN_HEIGHT)
-    btn:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+    local btn = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = text,
+        height = 22,
+        toggleable = true,
+    })
     btn.subTabName = subTabName
-
-    btn.text = OneWoW_GUI:CreateFS(btn, PIN_FONT_SIZE)
-    btn.text:SetPoint("CENTER")
-    btn.text:SetText(text)
-    btn:SetWidth((btn.text:GetStringWidth() or 40) + PIN_PAD_X)
-
-    OneWoW_GUI:BindThemeColor(btn, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
-    OneWoW_GUI:BindThemeColor(btn.text, "text", "TEXT_PRIMARY")
-
-    btn:SetScript("OnEnter", function(self)
-        if self.subTabName ~= currentSubTab then
-            OneWoW_GUI:BindThemeColor(self, "bg", "BG_HOVER")
-        end
-    end)
-    btn:SetScript("OnLeave", function(self)
-        if self.subTabName ~= currentSubTab then
-            OneWoW_GUI:BindThemeColor(self, "bg", "BG_SECONDARY")
-        end
-    end)
     btn:SetScript("OnClick", function(self)
         UI:SelectSubTab(currentModuleTab, self.subTabName)
     end)
-
     btn.Remeasure = function(self)
-        if self.text then
-            self:SetWidth((self.text:GetStringWidth() or 40) + PIN_PAD_X)
+        if self.SetFitText and self.text then
+            self:SetFitText(self.text:GetText() or "")
         end
     end
-
     return btn
 end
 
 local function UpdateRow2Styling()
     for _, btn in ipairs(row2Buttons) do
-        if btn.subTabName == currentSubTab then
-            OneWoW_GUI:BindThemeColor(btn, "bg", "BG_ACTIVE")
-            OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_ACCENT")
-            OneWoW_GUI:BindThemeColor(btn.text, "text", "TEXT_ACCENT")
-        else
-            OneWoW_GUI:BindThemeColor(btn, "bg", "BG_SECONDARY")
-            OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
-            OneWoW_GUI:BindThemeColor(btn.text, "text", "TEXT_PRIMARY")
+        if btn.SetActive then
+            btn:SetActive(btn.subTabName == currentSubTab)
         end
     end
 end
@@ -226,7 +198,7 @@ local function UpdateContentAreaAnchors()
     end
     -- Keep content full-bleed with the toolbar; pin row may be inset to nav/search.
     contentArea:SetPoint("TOPLEFT", row1Container, "BOTTOMLEFT", 0, topOffset)
-    local resizeInset = 18  -- Clear 16px resize handle + 2px margin
+    local resizeInset = 32  -- 16px grip, set in from the round corner, plus a gap
     contentArea:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -resizeInset, resizeInset)
 end
 
@@ -305,18 +277,14 @@ local function ResolvePinRowWidth()
     if not row2Container then return 0 end
     local w = row2Container:GetWidth() or 0
     if w > 1 then return w end
-    -- Hidden / pre-layout: derive from the same anchors (section dropdown → search).
-    if sectionNavDropdown then
+    if sectionNavDropdown and row1Container then
         local left = sectionNavDropdown:GetLeft()
-        local right
-        local searchBox = OneWoWSearchBox
-        if searchBox then
-            right = searchBox:GetRight()
-        elseif row1Container then
-            right = row1Container:GetRight()
-        end
-        if left and right and right > left then
-            return right - left
+        local right = row1Container:GetRight()
+        if left and right then
+            right = right - OneWoW_GUI:GetSpacing("SM")
+            if right > left then
+                return right - left
+            end
         end
     end
     if MainWindow then
@@ -461,6 +429,7 @@ function UI:RefreshSubNav()
 
     local function finish()
         refreshingSubNav = false
+        UpdateWindowTitle()
     end
 
     local moduleName = currentModuleTab
@@ -584,8 +553,9 @@ local function QueueReselect()
     end)
 end
 
--- Hub sections for the toolbar dropdown: Home, always-show / registered modules,
--- Settings. Rebuilt when the registry gains a module after MainWindow init.
+-- Hub sections for the toolbar dropdown: Home, loaded modules, Settings.
+-- An addon that is not loaded does not get a row. Rebuilt when the registry
+-- gains a module after MainWindow init.
 local function BuildDisplayModules()
     wipe(placeholderData)
 
@@ -600,7 +570,7 @@ local function BuildDisplayModules()
         tinsert(displayModules, mod)
     end
     for _, info in ipairs(ns:GetAlwaysShowModules()) do
-        if not registeredNames[info.name] then
+        if not registeredNames[info.name] and info.addonName and C_AddOns.IsAddOnLoaded(info.addonName) then
             placeholderData[info.name] = info
             tinsert(displayModules, {
                 name = info.name,
@@ -638,6 +608,21 @@ end
 
 local function SectionLabelFor(moduleName)
     return sectionLabels[moduleName] or moduleName
+end
+
+UpdateWindowTitle = function()
+    if not mainTitleBar then
+        return
+    end
+    local name
+    if currentSubTab then
+        local tabInfo = FindSectionTab(currentModuleTab, currentSubTab)
+        name = tabInfo and GetTabDisplayName(tabInfo) or currentSubTab
+    end
+    if not name or name == "" then
+        name = SectionLabelFor(currentModuleTab)
+    end
+    mainTitleBar:SetTitle(name)
 end
 
 local function UpdateSectionNavLabel()
@@ -1173,8 +1158,6 @@ function UI:InitMainWindow()
     MainWindow:Hide()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(MainWindow, {
-        title = L["ADDON_TITLE"],
-        height = 20,
         showBrand = true,
         noFill = true,
         onClose = function() UI:Hide() end,
@@ -1234,6 +1217,12 @@ function UI:InitMainWindow()
     AttachNavTooltip(navBackBtn, BACK, BROWSER_BACK_TOOLTIP, UI.NavHistory.PeekBack)
 
     UI:RefreshNavButtons()
+
+    local searchBoxFrame = ns.Search:Init(titleBar, navBackBtn)
+    searchBoxFrame:ClearAllPoints()
+    searchBoxFrame:SetPoint("RIGHT", navBackBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
+    searchBoxFrame:SetFrameLevel(titleBar:GetFrameLevel() + 6)
+    titleBar:Relayout()
 
     row1Container = CreateFrame("Frame", nil, MainWindow)
     row1Container:SetHeight(C.ROW1_HEIGHT)
@@ -1323,14 +1312,11 @@ function UI:InitMainWindow()
     favoriteStar:SetPoint("LEFT", subNavDropdown, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
     favoriteStar:Hide()
 
-    local searchBoxFrame = ns.Search:Init(row1Container)
-
-    -- Pin row matches section dropdown left / search right (not full window bleed).
     local row2Gap = OneWoW_GUI:GetSpacing("XS")
     row2Container:ClearAllPoints()
     row2Container:SetPoint("TOP", row1Container, "BOTTOM", 0, -row2Gap)
     row2Container:SetPoint("LEFT", sectionNavDropdown, "LEFT", 0, 0)
-    row2Container:SetPoint("RIGHT", searchBoxFrame, "RIGHT", 0, 0)
+    row2Container:SetPoint("RIGHT", row1Container, "RIGHT", -OneWoW_GUI:GetSpacing("SM"), 0)
 
     local refreshingPinRow = false
     row2Container:SetScript("OnSizeChanged", function()
@@ -1344,10 +1330,19 @@ function UI:InitMainWindow()
 
     local resizeBtn = CreateFrame("Button", nil, MainWindow)
     resizeBtn:SetSize(16, 16)
-    resizeBtn:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -2, 2)
+    -- The window corner is round. A grip on the bounding-box corner sits in
+    -- the empty curve. Set it in so it rests on the window.
+    resizeBtn:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -12, 12)
     resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    local function PaintResizeGrip(tex, key)
+        tex:SetDesaturated(true)
+        OneWoW_GUI:BindThemeColor(tex, "vertex", key)
+    end
+    PaintResizeGrip(resizeBtn:GetNormalTexture(), "TEXT_MUTED")
+    PaintResizeGrip(resizeBtn:GetHighlightTexture(), "TEXT_ACCENT")
+    PaintResizeGrip(resizeBtn:GetPushedTexture(), "ACCENT_PRIMARY")
     resizeBtn:SetFrameLevel(MainWindow:GetFrameLevel() + 10)
     resizeBtn:SetScript("OnMouseDown", function()
         MainWindow:StartSizing("BOTTOMRIGHT")

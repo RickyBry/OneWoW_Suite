@@ -285,6 +285,8 @@ function OneWoW_GUI:CreateFrame(parent, options)
     local height = options.height
     local backdrop = options.backdrop or Constants.BACKDROP_INNER_NO_INSETS
     local bgColor = options.bgColor or "BG_PRIMARY"
+    -- shadow: true forces the window drop shadow, false removes the role's
+    -- shadow. Omit it and the backdrop decides (windows and menus have one).
     parent = parent or UIParent
     local frame = CreateFrame("Frame", name, parent, "BackdropTemplate")
     if width and height then
@@ -293,6 +295,9 @@ function OneWoW_GUI:CreateFrame(parent, options)
         frame:SetWidth(width)
     elseif height then
         frame:SetHeight(height)
+    end
+    if options.shadow ~= nil then
+        frame._roundShadow = options.shadow and true or false
     end
     OneWoW_GUI:ApplyRoundChrome(frame, backdrop)
     OneWoW_GUI:BindThemeColor(frame, "bg", bgColor)

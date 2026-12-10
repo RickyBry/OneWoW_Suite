@@ -2,13 +2,57 @@
 
 - **Status**: Draft
 
+#### Hub menu
+- The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
+
+#### Settings
+- Display uses two columns. Language sits beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
+- Value display switches move when you click them.
+- Korean, Chinese, and Russian show their own names in the language list.
+- Display setting panels have a soft shadow.
+- Display has a Drop shadows switch under Theme - Color. Turning it off removes the shadow from windows, menus, panels, and sliders.
+- Dropdowns use the hub navigation arrow, smaller and pointing down.
+- The hub search filter uses that same arrow, and its filter list opens in the shared menu.
+- Roles and Alts panels grow with the text, and that text uses the full width of each panel.
+- Roles and Alts asks you to install or enable AltTracker. Enable also turns on AltTracker's data addons. Roles and Characters stay off until it is running.
+- Characters and roles are each listed in two columns. A role shows the characters assigned to it.
+- The window resize grip sits on the window, inside the round corner.
+- Favorite tabs use the same buttons as the rest of the hub.
+- Search Shortcuts explains what to type, and its list and editor use the shared panels.
+- Settings pages start in the same place. Profiles uses those same panels for settings profiles and character backup.
+- Manage Features uses those same panels. Each feature keeps its icon, name, description, and switch. Its sub-addons sit in small bubbles, three across, in even columns. Stand-alone addons sit two across. An expansion's topic switches show only while that expansion is on. Hovering a feature or a sub-addon shows what it does.
+- Apply and Reload uses the current reload. Reload Now reloads the UI.
+- The hub search box, minimap menu, status cards, and toasts use the shared panels. The UI Test panel can show a toast and an instance toast.
+- Popups show 1W instead of OneWoW when the font size is +4 or higher.
+- Confirm dialogs put the title in the title bar, and Delete uses the danger button.
+- Popups can be dragged by the title bar.
+- The scrollbar sits beside the panels instead of on the window edge.
+
+#### Window title
+- Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
+- Hub search sits in the main window title bar, to the left of Back and Forward.
+
+#### Popups
+- Popups use an accent-colored edge. Turn it off under Settings, Color Theme.
+- What's New can be dragged by its title bar.
+- The Pawn prompt, and the Auctionator and TSM notices, use the same confirm dialog as the rest of OneWoW.
+- What's New and the version notice close with the normal Close button.
+- Copy dialogs tell you how to copy in your language.
+- Search results open in the shared panel.
+- Toast alerts use the shared panel. The toast anchor is translated.
+
 ---
 
-*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+### DevTool
+- UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
 
 ---
 
-- **Last Updated**: Dec 09, 2026
+*No user-facing changes this release for Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, or Bags.*
+
+---
+
+- **Last Updated**: Dec 10, 2026
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

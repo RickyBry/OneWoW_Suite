@@ -88,6 +88,12 @@ local displayRows = {
         tags = { "theme", "color", "appearance" },
     },
     {
+        id = "settings:icon",
+        title = Shared("MINIMAP_ICON_SECTION"),
+        description = Shared("MINIMAP_ICON_DESC"),
+        tags = { "icon", "faction", "minimap", "theme" },
+    },
+    {
         id = "settings:font",
         title = Shared("FONT_SECTION"),
         description = Shared("FONT_DESC"),

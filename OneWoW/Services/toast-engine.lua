@@ -164,25 +164,23 @@ local function BuildAnimations(toast, delay)
 end
 
 local function CreateSmallToast()
-    local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", nil, UIParent)
     f:SetSize(TOAST_WIDTH, TOAST_H_SM)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
-    OneWoW_GUI:ApplyRoundChrome(f, nil, "menu")
-    f:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
+    f._roundShadow = true
+    OneWoW_GUI:ApplyRoundChrome(f, nil, "panel")
+    OneWoW_GUI:BindThemeColor(f, "bg", "BG_SECONDARY")
+    OneWoW_GUI:BindThemeColor(f, "border", "BORDER_SUBTLE")
+    OneWoW_GUI:SetRoundSideAccent(f, "ACCENT_PRIMARY")
 
-    local stripe = f:CreateTexture(nil, "ARTWORK")
-    stripe:SetSize(4, TOAST_H_SM)
-    stripe:SetPoint("LEFT", f, "LEFT", 0, 0)
-    stripe:SetTexture("Interface\\Buttons\\WHITE8x8")
-    f._stripe = stripe
-
-    local iconBg = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    local iconBg = CreateFrame("Frame", nil, f)
     iconBg:SetSize(44, 44)
     iconBg:SetPoint("RIGHT", f, "RIGHT", -10, 0)
-    iconBg:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
-    iconBg:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    iconBg:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    iconBg._roundShadow = false
+    OneWoW_GUI:ApplyRoundChrome(iconBg, nil, "panel")
+    OneWoW_GUI:BindThemeColor(iconBg, "bg", "BG_SECONDARY")
+    OneWoW_GUI:BindThemeColor(iconBg, "border", "BORDER_DEFAULT")
     f._iconBg = iconBg
 
     local icon = iconBg:CreateTexture(nil, "ARTWORK")
@@ -223,7 +221,7 @@ local function CreateLargeToast()
     title:SetPoint("TOP", f, "TOP", 0, -10)
     title:SetWidth(INST_WIDTH - 16)
     title:SetJustifyH("CENTER")
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
     title:SetShadowColor(0, 0, 0, 1)
     title:SetShadowOffset(2, -2)
     f._title = title
@@ -232,7 +230,7 @@ local function CreateLargeToast()
     subtitle:SetPoint("TOP", title, "BOTTOM", 0, -4)
     subtitle:SetWidth(INST_WIDTH - 16)
     subtitle:SetJustifyH("CENTER")
-    subtitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_SECONDARY")
     subtitle:SetShadowColor(0, 0, 0, 1)
     subtitle:SetShadowOffset(1, -1)
     f._subtitle = subtitle
@@ -270,30 +268,27 @@ local function ShowSmallToast(data)
     local delay = DELAY_LOOT
     if data.toastType == "notes" then delay = DELAY_NOTES end
 
-    toast._stripe:SetVertexColor(unpack(data.color or {0.5, 0.5, 0.5, 1.0}))
     toast._icon:SetTexture(data.icon)
 
     toast._title:SetText(data.title or "")
-    toast._title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(toast._title, "text", "TEXT_PRIMARY")
 
     if data.subtitle and data.subtitle ~= "" then
         toast:SetHeight(TOAST_H_LG)
-        toast._stripe:SetHeight(TOAST_H_LG)
         toast._title:ClearAllPoints()
-        toast._title:SetPoint("TOPLEFT", toast, "TOPLEFT", 14, -10)
+        toast._title:SetPoint("TOPLEFT", toast, "TOPLEFT", 16, -10)
         toast._title:SetPoint("RIGHT",   toast._iconBg, "LEFT", -8, 0)
         toast._title:SetJustifyV("TOP")
         toast._subtitle:ClearAllPoints()
         toast._subtitle:SetPoint("TOPLEFT", toast._title, "BOTTOMLEFT", 0, -4)
         toast._subtitle:SetPoint("RIGHT",   toast._iconBg, "LEFT", -8, 0)
         toast._subtitle:SetText(data.subtitle)
-        toast._subtitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(toast._subtitle, "text", "TEXT_MUTED")
         toast._subtitle:Show()
     else
         toast:SetHeight(TOAST_H_SM)
-        toast._stripe:SetHeight(TOAST_H_SM)
         toast._title:ClearAllPoints()
-        toast._title:SetPoint("LEFT",  toast, "LEFT", 14, 0)
+        toast._title:SetPoint("LEFT",  toast, "LEFT", 16, 0)
         toast._title:SetPoint("RIGHT", toast._iconBg, "LEFT", -8, 0)
         toast._title:SetJustifyV("MIDDLE")
         toast._subtitle:Hide()
@@ -445,16 +440,26 @@ local function ShowLargeToast(data)
 end
 
 function Toasts.ProcessQueue()
-    if not IsEnabled() then return end
+    local enabled = IsEnabled()
     while #Toasts.activeToasts < MAX_ACTIVE and #Toasts.pendingQueue > 0 do
+        if not enabled and not Toasts.pendingQueue[1]._preview then return end
         local data = tremove(Toasts.pendingQueue, 1)
         if data._isLarge then
             ShowLargeToast(data)
         else
             ShowSmallToast(data)
         end
-        Toasts.PlayToastSound(data.toastType or "loot")
+        if not data._preview then
+            Toasts.PlayToastSound(data.toastType or "loot")
+        end
     end
+end
+
+function Toasts.Preview(data)
+    data._preview = true
+    data._isLarge = (data.toastType == "instance")
+    tinsert(Toasts.pendingQueue, data)
+    Toasts.ProcessQueue()
 end
 
 function Toasts.FireToast(data)
@@ -477,52 +482,53 @@ function Toasts.PlayToastSound(category)
 end
 
 local function UpdateAnchorDisplay(anchor)
+    local L = ns.L
     local locked = GetAnchorCfg().locked
     if locked then
-        anchor._titleText:SetText("Toast Anchor  [LOCKED]")
-        anchor._titleText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-        anchor:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+        anchor._titleText:SetText(L["TOAST_ANCHOR_LOCKED"])
+        OneWoW_GUI:BindThemeColor(anchor._titleText, "text", "TEXT_WARNING")
+        OneWoW_GUI:BindThemeColor(anchor, "border", "TEXT_WARNING")
     else
-        anchor._titleText:SetText("Toast Anchor")
-        anchor._titleText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        anchor:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        anchor._titleText:SetText(L["TOAST_ANCHOR_TITLE"])
+        OneWoW_GUI:BindThemeColor(anchor._titleText, "text", "ACCENT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(anchor, "border", "ACCENT_PRIMARY")
     end
 end
 
 local function BuildAnchor()
     if Toasts.anchorFrame then return end
 
-    local anchor = CreateFrame("Frame", "OneWoW_ToastAnchor", UIParent, "BackdropTemplate")
+    local anchor = CreateFrame("Frame", "OneWoW_ToastAnchor", UIParent)
     anchor:SetSize(TOAST_WIDTH, ANCHOR_HEIGHT)
     anchor:SetFrameStrata("HIGH")
     anchor:EnableMouse(true)
     anchor:SetMovable(true)
+    anchor._roundShadow = true
     OneWoW_GUI:ApplyRoundChrome(anchor, nil, "menu")
-    anchor:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    anchor:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(anchor, "bg", "BG_PRIMARY")
+    OneWoW_GUI:BindThemeColor(anchor, "border", "ACCENT_PRIMARY")
 
     local titleText = OneWoW_GUI:CreateFS(anchor, 12)
     titleText:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  10, -10)
     titleText:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -10, -10)
     titleText:SetJustifyH("CENTER")
-    titleText:SetText("Toast Anchor")
-    titleText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    titleText:SetText(ns.L["TOAST_ANCHOR_TITLE"])
+    OneWoW_GUI:BindThemeColor(titleText, "text", "ACCENT_PRIMARY")
     anchor._titleText = titleText
 
     local divider = anchor:CreateTexture(nil, "ARTWORK")
     divider:SetHeight(1)
     divider:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  6, -30)
     divider:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -6, -30)
-    divider:SetTexture("Interface\\Buttons\\WHITE8x8")
-    divider:SetVertexColor(OneWoW_GUI:GetThemeColor("ACCENT_MUTED"))
+    OneWoW_GUI:BindThemeColor(divider, "texture", "ACCENT_MUTED")
 
     local controlsText = OneWoW_GUI:CreateFS(anchor, 10)
     controlsText:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  10, -38)
     controlsText:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -10, -38)
     controlsText:SetJustifyH("CENTER")
     controlsText:SetWordWrap(true)
-    controlsText:SetText("Alt+Drag: Move  |  Shift+Click: Lock  |  Ctrl+Alt+Click: Hide")
-    controlsText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    controlsText:SetText(ns.L["TOAST_ANCHOR_CONTROLS"])
+    OneWoW_GUI:BindThemeColor(controlsText, "text", "TEXT_MUTED")
 
     anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
 
@@ -556,10 +562,11 @@ local function BuildAnchor()
     anchor:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         local L = ns.L
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
         GameTooltip:SetText(L["TOAST_ANCHOR_TOOLTIP"])
-        GameTooltip:AddLine("Alt+Drag: Move", 0.80, 0.80, 0.80)
-        GameTooltip:AddLine("Shift+Click: Lock / Unlock", 0.80, 0.80, 0.80)
-        GameTooltip:AddLine("Ctrl+Alt+Click: Hide", 0.80, 0.80, 0.80)
+        GameTooltip:AddLine(L["TOAST_ANCHOR_TIP_MOVE"], r, g, b)
+        GameTooltip:AddLine(L["TOAST_ANCHOR_TIP_LOCK"], r, g, b)
+        GameTooltip:AddLine(L["TOAST_ANCHOR_TIP_HIDE"], r, g, b)
         GameTooltip:Show()
     end)
     anchor:SetScript("OnLeave", function()

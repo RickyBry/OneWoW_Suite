@@ -10,7 +10,7 @@ ns.Locale:RegisterShared("frFR", {
     ["LANGUAGE_DESC"] = "Choisissez la langue de l'interface de l'addon. Les changements s'appliquent immédiatement.",
 
     -- Theme picker
-    ["THEME_SECTION"] = "Thème de couleur",
+    ["THEME_SECTION"] = "Thème - Couleur",
     ["THEME_DESC"] = "Les thèmes sont regroupés ci-dessous. « Aléatoire » choisit une palette à chaque rechargement ; rouvrez le menu et choisissez Aléatoire pour en tirer une nouvelle cette session.",
     ["THEME_RANDOM"] = "Aléatoire (nouveau à chaque rechargement)",
     ["THEME_RANDOM_CURRENT"] = "Aléatoire (%s)",
@@ -49,13 +49,14 @@ ns.Locale:RegisterShared("frFR", {
     ["THEME_HIGHCONTRAST"] = "Contraste élevé",
 
     -- Font section (font family names are proper nouns; "Font Size" uses FONT_SIZE global)
-    ["FONT_SECTION"] = "Police",
+    ["FONT_SECTION"] = "Police - Style",
+    ["FONT_SIZE_SECTION"] = "Police - Taille",
     ["FONT_DESC"] = "Choisissez la police utilisée par tous les addons OneWoW. Les polices SharedMedia d'autres addons sont aussi prises en charge et apparaîtront dans la liste.",
     ["FONT_SIZE_DESC"] = "Ajuster la taille de police sur tous les addons.",
     ["FONT_SIZE_WARNING"] = "EXPÉRIMENTAL : tous les addons OneWoW ne sont pas encore compatibles ou adaptés aux ajustements de taille de police.",
 
     -- Value display section
-    ["VALUE_DISPLAY_SECTION"] = "Affichage des valeurs",
+    ["VALUE_DISPLAY_SECTION"] = "Affichage - Monnaie",
     ["VALUE_DISPLAY_DESC"] = "Comment l'or et les prix sont affichés dans OneWoW (sacs, AltTracker, Catalog, infobulles, suivi de valeur de farm, etc.).",
     ["VALUE_DISPLAY_LETTERS"] = "Afficher les lettres p, a, c (au lieu des icônes de pièces)",
     ["VALUE_DISPLAY_GROUPING"] = "Afficher les séparateurs de milliers",
@@ -69,7 +70,7 @@ ns.Locale:RegisterShared("frFR", {
     ["MINIMAP_SECTION"] = "Bouton de la minicarte",
     ["MINIMAP_SECTION_DESC"] = "Afficher ou masquer le bouton de la minicarte.",
     ["MINIMAP_SHOW_BTN"] = "Afficher le bouton de la minicarte",
-    ["MINIMAP_ICON_SECTION"] = "Thème d'icône",
+    ["MINIMAP_ICON_SECTION"] = "Thème - Icône",
     ["MINIMAP_ICON_DESC"] = "Choisissez l'icône de votre faction pour le bouton de la minicarte et la barre de titre.",
 
     -- Common
@@ -377,6 +378,12 @@ ns.Locale:RegisterShared("frFR", {
     ["TOAST_ANCHOR_HIDE_BTN"] = "Masquer l'ancre",
     ["TOAST_ANCHOR_TOOLTIP"] = "Glissez pour repositionner les alertes",
     ["TOAST_ANCHOR_INFO"] = "L'ancre est maintenant visible à l'écran. Glissez-la pour repositionner l'apparition des alertes.",
+    ["TOAST_ANCHOR_TITLE"] = "Ancre des alertes",
+    ["TOAST_ANCHOR_LOCKED"] = "Ancre des alertes [Verrouillée]",
+    ["TOAST_ANCHOR_CONTROLS"] = "Alt+glisser : déplacer  |  Maj+clic : verrouiller  |  Ctrl+Alt+clic : masquer",
+    ["TOAST_ANCHOR_TIP_MOVE"] = "Alt+glisser : déplacer",
+    ["TOAST_ANCHOR_TIP_LOCK"] = "Maj+clic : verrouiller ou déverrouiller",
+    ["TOAST_ANCHOR_TIP_HIDE"] = "Ctrl+Alt+clic : masquer",
     ["TOAST_SOUND_HEADER"] = "Son d'alerte",
     ["TOAST_SOUND_PLAY_BTN"] = "Jouer",
     ["TOAST_SOUND_NONE"] = "Aucun son",

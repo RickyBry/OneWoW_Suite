@@ -48,8 +48,8 @@ function ProfPanelUI:CreatePanel()
 
     PositionPanel(panel)
 
-    local titleBar = OneWoW_GUI:CreateTitleBar(panel, L["PROFPANEL_STATS_TITLE"], {
-        height = 28,
+    local titleBar = OneWoW_GUI:CreateTitleBar(panel, {
+        title = L["PROFPANEL_STATS_TITLE"],
         showBrand = true,
         factionTheme = "neutral",
         onClose = function()

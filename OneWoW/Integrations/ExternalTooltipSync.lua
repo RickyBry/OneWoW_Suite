@@ -34,26 +34,6 @@ local function ValueCfg()
     return ns.SettingsFeatureRegistry:GetFeatureSettings("tooltips", "value")
 end
 
-function Sync:EnsurePopups()
-    if self._popups then return end
-    self._popups = true
-    local L = ns.L
-    StaticPopupDialogs["ONEWOW_AUCTIONATOR_AH_SOURCE"] = {
-        text = L["VALUE_AUCTIONATOR_POPUP_TEXT"],
-        button1 = OKAY,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
-    StaticPopupDialogs["ONEWOW_TSM_TOOLTIP_NOTICE"] = {
-        text = L["VALUE_TSM_POPUP_TEXT"],
-        button1 = OKAY,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
-end
-
 function Sync:BackupAuctionatorIfNeeded()
     if not (Auctionator and Auctionator.Config and Auctionator.Config.Get and Auctionator.Config.Options) then return end
     local Opt = Auctionator.Config.Options
@@ -107,8 +87,15 @@ function Sync:MaybeShowAuctionatorNotice()
     local state = State()
     if state.auctionatorPopupShown then return end
     state.auctionatorPopupShown = true
-    self:EnsurePopups()
-    StaticPopup_Show("ONEWOW_AUCTIONATOR_AH_SOURCE")
+    local L = ns.L
+    local confirm = OneWoW_GUI:CreateConfirmDialog({
+        title = L["ADDON_TITLE"],
+        message = L["VALUE_AUCTIONATOR_POPUP_TEXT"],
+        buttons = {
+            { text = OKAY, onClick = function(d) d:Hide() end },
+        },
+    })
+    confirm.frame:Show()
 end
 
 function Sync:MaybeShowTSMNotice(cfg)
@@ -116,8 +103,15 @@ function Sync:MaybeShowTSMNotice(cfg)
     local state = State()
     if state.tsmNoticeShown then return end
     state.tsmNoticeShown = true
-    self:EnsurePopups()
-    StaticPopup_Show("ONEWOW_TSM_TOOLTIP_NOTICE")
+    local L = ns.L
+    local confirm = OneWoW_GUI:CreateConfirmDialog({
+        title = L["ADDON_TITLE"],
+        message = L["VALUE_TSM_POPUP_TEXT"],
+        buttons = {
+            { text = OKAY, onClick = function(d) d:Hide() end },
+        },
+    })
+    confirm.frame:Show()
 end
 
 function Sync:SyncAll()
@@ -126,7 +120,6 @@ function Sync:SyncAll()
     -- login handler below re-syncs once the DB exists.
     if not ns.db then return end
     local cfg = ValueCfg()
-    self:EnsurePopups()
 
     if C_AddOns.IsAddOnLoaded("Auctionator") and Auctionator and Auctionator.Config and Auctionator.Config.Options then
         if cfg.ahPriceSource == "auctionator" then

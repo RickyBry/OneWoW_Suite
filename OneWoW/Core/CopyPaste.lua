@@ -102,7 +102,7 @@ local function BuildDialog(mode)
         local hint = OneWoW_GUI:CreateFS(dlg.frame, 11)
         hint:SetPoint("LEFT", dlg.frame, "BOTTOMLEFT", 12, 24)
         hint:SetText(IsMacClient() and ns.L["COPYPASTE_HINT_COPY_MAC"] or ns.L["COPYPASTE_HINT_COPY"])
-        hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
     end
 
     -- Read-only: revert user edits to the canonical text supplied by the

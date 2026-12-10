@@ -282,7 +282,6 @@ local function ConfirmSwitchToBlizzard()
             width = 420,
             height = 160,
             escClose = true,
-            showBrand = false,
             buttons = {
                 {
                     text = L["CLOSE_PENDING_BACK"],

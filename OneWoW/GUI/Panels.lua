@@ -12,6 +12,30 @@ local _splitPanelCount = 0
 local _dataTableCount = 0
 local _dataRowCount = 0
 
+local popupFrames = setmetatable({}, { __mode = "k" })
+local trimCallbackReady = false
+
+local function ApplyPopupTrim(frame)
+    local surface = frame._roundChrome and frame._roundChrome.surface
+    if not surface or not surface.SetEdgeKey then
+        return
+    end
+    local on = OneWoW_GUI:GetSetting("popupTrim") ~= false
+    surface:SetEdgeKey(on and "ACCENT_PRIMARY" or nil)
+end
+
+local function EnsureTrimCallback()
+    if trimCallbackReady then
+        return
+    end
+    trimCallbackReady = true
+    OneWoW_GUI:RegisterSettingsCallback("OnPopupTrimChanged", popupFrames, function()
+        for frame in pairs(popupFrames) do
+            ApplyPopupTrim(frame)
+        end
+    end)
+end
+
 function OneWoW_GUI:CreateDialog(config)
     config = config or {}
     local name = config.name
@@ -22,13 +46,15 @@ function OneWoW_GUI:CreateDialog(config)
     local movable = config.movable ~= false
     local escClose = config.escClose ~= false
     local showBrand = config.showBrand
-    local titleIcon = config.titleIcon
     local titleHeight = config.titleHeight or Constants.GUI.TITLEBAR_HEIGHT
     local onClose = config.onClose
     local buttonDefs = config.buttons
     local showScrollFrame = config.showScrollFrame
 
     local frame = self:CreateFrame(UIParent, { name = name, width = width, height = height, backdrop = Constants.BACKDROP_SOFT })
+    EnsureTrimCallback()
+    popupFrames[frame] = true
+    ApplyPopupTrim(frame)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata(strata)
     frame:SetToplevel(true)
@@ -58,6 +84,7 @@ function OneWoW_GUI:CreateDialog(config)
         height = titleHeight,
         onClose = closeFunc,
         showBrand = showBrand,
+        shortBrand = true,
         factionTheme = config.factionTheme,
         noFill = true,
     }
@@ -69,15 +96,6 @@ function OneWoW_GUI:CreateDialog(config)
         titleBar:RegisterForDrag("LeftButton")
         titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
         titleBar:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
-    end
-
-    if titleIcon then
-        local icon = titleBar:CreateTexture(nil, "OVERLAY")
-        icon:SetSize(16, 16)
-        icon:SetPoint("LEFT", titleBar, "LEFT", OneWoW_GUI:GetSpacing("SM"), 0)
-        icon:SetTexture(titleIcon)
-        titleBar._titleText:ClearAllPoints()
-        titleBar._titleText:SetPoint("LEFT", icon, "RIGHT", 4, 0)
     end
 
     local buttonRowHeight = 0
@@ -93,7 +111,12 @@ function OneWoW_GUI:CreateDialog(config)
         local prevBtn
         for i = #buttonDefs, 1, -1 do
             local def = buttonDefs[i]
-            local btn = self:CreateFitTextButton(frame, { text = def.text, height = 28, minWidth = 80 })
+            local btn = self:CreateFitTextButton(frame, {
+                text = def.text,
+                height = 28,
+                minWidth = 80,
+                danger = def.danger == true,
+            })
             if not prevBtn then
                 btn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 10)
             else
@@ -145,7 +168,10 @@ function OneWoW_GUI:CreateDialog(config)
     -- Auto-handle live font / font-size changes: this dialog lives on UIParent,
     -- outside the main window's rebuild, so register it as a font root. Callers
     -- with a measured stack can pass config.relayout to re-flow after re-fonting.
-    self:RegisterFontRoot(frame, config.relayout)
+    self:RegisterFontRoot(frame, function()
+        if titleBar.Relayout then titleBar:Relayout() end
+        if config.relayout then config.relayout() end
+    end)
     frame:HookScript("OnShow", function(self)
         OneWoW_GUI:FadeIn(self)
     end)
@@ -176,10 +202,27 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     config = config or {}
     local headingText = config.title or ""
     local messageText = config.message or ""
+    local addonTitle = config.addonTitle or ""
+    local barTitle = addonTitle ~= "" and addonTitle or headingText
+    local repeatHeading = addonTitle ~= "" and headingText ~= "" and headingText ~= addonTitle
+    local buttons = config.buttons
+    if buttons then
+        local styled = {}
+        for i, def in ipairs(buttons) do
+            local copy = {}
+            for key, value in pairs(def) do
+                copy[key] = value
+            end
+            if copy.danger == nil and not copy.color and copy.text == DELETE then
+                copy.danger = true
+            end
+            styled[i] = copy
+        end
+        buttons = styled
+    end
     local dialogWidth = config.width or 420
     local checkboxConfig = config.checkbox
     local showBrand = config.showBrand ~= false
-    local addonTitle = config.addonTitle or ""
     local titleBarHeight = Constants.GUI.TITLEBAR_HEIGHT
 
     local headingPad = 15
@@ -219,15 +262,15 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     local layout
     local result = self:CreateDialog({
         name = config.name,
-        title = addonTitle,
+        title = barTitle,
         width = dialogWidth,
         height = 140,
-        movable = false,
+        movable = config.movable ~= false,
         escClose = true,
         showBrand = showBrand,
         factionTheme = config.factionTheme,
         onClose = config.onClose,
-        buttons = config.buttons,
+        buttons = buttons,
         relayout = function()
             layout()
         end,
@@ -241,6 +284,7 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     headingLabel:SetWordWrap(true)
     headingLabel:SetNonSpaceWrap(false)
     headingLabel:SetText(headingText)
+    headingLabel:SetShown(repeatHeading)
     OneWoW_GUI:BindThemeColor(headingLabel, "text", "ACCENT_PRIMARY")
     result.titleLabel = headingLabel
 
@@ -255,8 +299,8 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     local msgLabel = scrollContent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     OneWoW_GUI:SetFontBaseSize(msgLabel, bodyBaseSize)
     OneWoW_GUI:SafeSetFont(msgLabel, OneWoW_GUI:GetFont(), bodyBaseSize)
-    msgLabel:SetPoint("TOP", scrollContent, "TOP", 0, 0)
-    msgLabel:SetJustifyH("CENTER")
+    msgLabel:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, 0)
+    msgLabel:SetJustifyH("LEFT")
     msgLabel:SetWordWrap(true)
     msgLabel:SetNonSpaceWrap(false)
     msgLabel:SetText(messageText)
@@ -340,10 +384,13 @@ function OneWoW_GUI:CreateConfirmDialog(config)
             return measured
         end
 
-        headingLabel:SetWidth(textW)
-        local headingH = preferLive(measureTextHeight(headingNow, headingBaseSize, textW, true), headingLabel)
-        if headingH < 1 then
-            headingH = headingBaseSize
+        local headingH = 0
+        if headingLabel:IsShown() then
+            headingLabel:SetWidth(textW)
+            headingH = preferLive(measureTextHeight(headingNow, headingBaseSize, textW, true), headingLabel)
+            if headingH < 1 then
+                headingH = headingBaseSize
+            end
         end
 
         local checkboxRow = 0
@@ -372,7 +419,8 @@ function OneWoW_GUI:CreateConfirmDialog(config)
 
         msgLabel:SetWidth(textW)
         local msgH = preferLive(measureTextHeight(messageNow, bodyBaseSize, textW, true), msgLabel)
-        local fitContent = headingPad + headingH + msgPad + msgH + contentPadBottom + checkboxRow
+        local aboveMessage = headingLabel:IsShown() and (headingPad + headingH + msgPad) or headingPad
+        local fitContent = aboveMessage + msgH + contentPadBottom + checkboxRow
         local fitH = math.max(titleBarHeight + fitContent + btnRowHeight + 2, 140)
         local frameH = math.min(fitH, maxFrameH)
         local overflowing = frameH + 0.5 < fitH
@@ -387,7 +435,7 @@ function OneWoW_GUI:CreateConfirmDialog(config)
 
         local lift = checkboxConfig and math.max(0, (cbRowContent - boxSize) / 2) or 0
         messageHost:ClearAllPoints()
-        messageHost:SetPoint("TOPLEFT", result.contentFrame, "TOPLEFT", 20, -(headingPad + headingH + msgPad))
+        messageHost:SetPoint("TOPLEFT", result.contentFrame, "TOPLEFT", 20, -aboveMessage)
         if cbDivider then
             cbDivider:ClearAllPoints()
         end
@@ -398,7 +446,6 @@ function OneWoW_GUI:CreateConfirmDialog(config)
         -- One anchor plus an explicit size. Mixing a set height with both a
         -- top and a bottom anchor errors when a font change crosses the cap.
         local contentH = frameH - titleBarHeight - btnRowHeight - 2
-        local aboveMessage = headingPad + headingH + msgPad
         if overflowing and cbDivider then
             local hostH = contentH - aboveMessage - contentPadBottom - checkboxRow
             messageHost:SetSize(textW, math.max(1, hostH))
@@ -460,7 +507,6 @@ function OneWoW_GUI:ShowCopyURLDialog(title, url)
             height = 140,
             movable = false,
             escClose = true,
-            showBrand = false,
             buttons = {
                 { text = CLOSE, onClick = function(frame) frame:Hide() end },
             },
@@ -470,7 +516,6 @@ function OneWoW_GUI:ShowCopyURLDialog(title, url)
         _urlInstructions:SetPoint("TOPLEFT", _urlDialog.contentFrame, "TOPLEFT", 15, -12)
         _urlInstructions:SetPoint("TOPRIGHT", _urlDialog.contentFrame, "TOPRIGHT", -15, -12)
         _urlInstructions:SetJustifyH("LEFT")
-        _urlInstructions:SetText("Press Ctrl+C to copy:")
         OneWoW_GUI:BindThemeColor(_urlInstructions, "text", "TEXT_SECONDARY")
 
         _urlBox = self:CreateEditBox(_urlDialog.contentFrame, { height = 24 })
@@ -498,6 +543,8 @@ function OneWoW_GUI:ShowCopyURLDialog(title, url)
     if _urlDialog.titleBar and _urlDialog.titleBar._titleText then
         _urlDialog.titleBar._titleText:SetText(title)
     end
+    local hubL = OneWoW.Locale:GetTable("OneWoW")
+    _urlInstructions:SetText(IsMacClient() and hubL["COPYPASTE_HINT_COPY_MAC"] or hubL["COPYPASTE_HINT_COPY"])
     _urlBox:SetText(url)
     _urlBox:SetCursorPosition(0)
 
@@ -530,7 +577,6 @@ function OneWoW_GUI:ShowCopyLinksDialog(title, instructions, links)
             height = 200,
             movable = true,
             escClose = true,
-            showBrand = false,
             buttons = {
                 { text = CLOSE, onClick = function(frame) frame:Hide() end },
             },
@@ -545,7 +591,8 @@ function OneWoW_GUI:ShowCopyLinksDialog(title, instructions, links)
     if _linksDialog.titleBar and _linksDialog.titleBar._titleText then
         _linksDialog.titleBar._titleText:SetText(title)
     end
-    _linksDialog._instr:SetText(instructions or "Click a link to highlight it, then press Ctrl+C to copy:")
+    local hubL = OneWoW.Locale:GetTable("OneWoW")
+    _linksDialog._instr:SetText(instructions or (IsMacClient() and hubL["COPYPASTE_HINT_COPY_MAC"] or hubL["COPYPASTE_HINT_COPY"]))
 
     for _, row in ipairs(_linkRows) do row.frame:Hide() end
 
@@ -614,7 +661,11 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     scrollFrame:SetPoint("TOPLEFT", 8, -8)
     scrollFrame:SetPoint("BOTTOMRIGHT", -8, 8)
 
-    self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, -2)
+    -- The gutter is the lane. Sit the bar against the content edge so the
+    -- panels' own padding is the gap, instead of pinning the bar to the frame.
+    local gutter = Constants.GUI.SCROLLBAR_CONTENT_GUTTER
+    local barW = Constants.GUI.SCROLLBAR_WIDTH
+    self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, -(gutter - barW))
 
     local contentName = name and (name .. "Content") or nil
     local content = CreateFrame("Frame", contentName, scrollFrame)
@@ -669,6 +720,161 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     syncScrollChildWidth()
 
     return scrollFrame, content
+end
+
+-- Hub pages share one origin. The scroll inset lives in CreateScrollFrame.
+-- The first bubble is SettingsPageGap() from the scroll content, on every hub page.
+local SETTINGS_PAGE_GAP = 10
+
+function OneWoW_GUI:SettingsPageGap()
+    return SETTINGS_PAGE_GAP
+end
+
+--- Scroll body for a hub page. Bubbles anchor inside the returned content.
+---@param parent Frame
+---@param name string|nil
+---@return ScrollFrame scroll
+---@return Frame content
+function OneWoW_GUI:CreateSettingsPage(parent, name)
+    return self:CreateScrollFrame(parent, { name = name })
+end
+
+--- Stack full-width settings bubbles. Each card supplies Measure() -> height.
+---@param content Frame
+---@param cards Frame[]
+function OneWoW_GUI:LayoutSettingsCards(content, cards)
+    local gap = SETTINGS_PAGE_GAP
+    local y = -gap
+    for i = 1, #cards do
+        local card = cards[i]
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", content, "TOPLEFT", gap, y)
+        card:SetPoint("TOPRIGHT", content, "TOPRIGHT", -gap, y)
+        local h = card.Measure and card:Measure() or 48
+        if not h or h < 48 then h = 48 end
+        card:SetHeight(h)
+        y = y - h - gap
+    end
+    content:SetHeight(math.abs(y) + 16)
+end
+
+--- Even columns of cards. Every row uses the same column width. Lays out again
+--- when the frame receives a width, so a page does not measure columns itself.
+---@param parent Frame
+---@param columns number|nil
+---@return Frame grid
+function OneWoW_GUI:CreateCardGrid(parent, columns)
+    local grid = CreateFrame("Frame", nil, parent)
+    grid._cards = {}
+    grid._chips = grid._cards
+    grid._cols = columns or 3
+
+    local function ResolveWidth(forced)
+        local width = forced or grid:GetWidth() or 0
+        if width >= 80 then return width end
+        local host = grid:GetParent()
+        while host and width < 80 do
+            local hostW = host:GetWidth() or 0
+            if hostW > width then width = hostW end
+            host = host:GetParent()
+        end
+        return width
+    end
+
+    local function Schedule()
+        if grid._pending then return end
+        grid._pending = true
+        C_Timer.After(0, function()
+            grid._pending = false
+            grid:Layout()
+        end)
+    end
+
+    function grid:Add(card)
+        card:SetParent(self)
+        self._cards[#self._cards + 1] = card
+        if card.OnHeightChanged then
+            card:OnHeightChanged(function()
+                if not self._laying then
+                    self:Layout()
+                end
+            end)
+        end
+    end
+
+    function grid:Layout(forcedWidth)
+        if self._laying then return end
+        local gap = OneWoW_GUI:SettingsPageGap()
+        local width = ResolveWidth(forcedWidth)
+        if width < 80 then
+            if (self._tries or 0) < 8 then
+                self._tries = (self._tries or 0) + 1
+                Schedule()
+            end
+            return
+        end
+        self._tries = 0
+        self._laying = true
+        local cols = self._cols
+        local function ColumnWidth(count)
+            if count <= 1 then return width end
+            return math.floor((width - gap * (count - 1)) / count)
+        end
+        local colW = ColumnWidth(cols)
+        local minW = (self._cols >= 3) and 150 or 200
+        while cols > 1 and colW < minW do
+            cols = cols - 1
+            colW = ColumnWidth(cols)
+        end
+        local n = #self._cards
+        local heights = {}
+        for i = 1, n do
+            local card = self._cards[i]
+            card:SetWidth(colW)
+            heights[i] = (card.GetMeasuredHeight and card:GetMeasuredHeight()) or card:GetHeight() or 36
+        end
+        local y = 0
+        local i = 1
+        while i <= n do
+            local rowH = 0
+            for c = 0, cols - 1 do
+                local h = heights[i + c]
+                if h and h > rowH then rowH = h end
+            end
+            for c = 0, cols - 1 do
+                local idx = i + c
+                if idx <= n then
+                    local card = self._cards[idx]
+                    card:ClearAllPoints()
+                    card:SetPoint("TOPLEFT", self, "TOPLEFT", c * (colW + gap), -y)
+                    card:SetWidth(colW)
+                end
+            end
+            y = y + rowH
+            i = i + cols
+            if i <= n then y = y + gap end
+        end
+        self:SetHeight(math.max(1, y))
+        self._laying = false
+    end
+
+    function grid:_relayout(forcedWidth)
+        self:Layout(forcedWidth)
+    end
+
+    function grid:GetMeasuredHeight()
+        self:Layout()
+        return self:GetHeight() or 1
+    end
+
+    grid:HookScript("OnSizeChanged", function(self, w)
+        if self._laying then return end
+        if w and w >= 80 then
+            self:Layout(w)
+        end
+    end)
+    Schedule()
+    return grid
 end
 
 -- CreateVirtualizedList / CreateVirtualizer live in GUI/Virtualizer.lua

@@ -263,23 +263,31 @@ function OneWoW_GUI:CreateDropdown(parent, options)
     OneWoW_GUI:SetFontBaseSize(text, 10)
     OneWoW_GUI:SafeSetFont(text, OneWoW_GUI:GetFont(), 10)
     text:SetPoint("TOPLEFT", dropdown, "TOPLEFT", 8, -2)
-    text:SetPoint("BOTTOMRIGHT", dropdown, "BOTTOMRIGHT", -20, 2)
+    text:SetPoint("BOTTOMRIGHT", dropdown, "BOTTOMRIGHT", -24, 2)
     text:SetJustifyH("LEFT")
     text:SetJustifyV("MIDDLE")
     text:SetWordWrap(false)
     text:SetText(defaultText)
     OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
 
+    -- Same atlas as the hub back/forward buttons, smaller, turned to point down.
+    -- The atlas is baked gold; desaturate and tint so it follows the theme.
     local arrow = dropdown:CreateTexture(nil, "OVERLAY")
-    arrow:SetSize(12, 12)
-    arrow:SetPoint("CENTER", dropdown, "RIGHT", -10, 0)
-    arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("CENTER", dropdown, "RIGHT", -12, 0)
+    arrow:SetAtlas("common-icon-forwardarrow")
+    arrow:SetDesaturated(true)
+    arrow:SetRotation(-math.pi / 2)
+    OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
+    dropdown._arrow = arrow
 
     dropdown:SetScript("OnEnter", function(myself)
         myself.round:SetFillKey("BTN_HOVER")
+        OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
     end)
     dropdown:SetScript("OnLeave", function(myself)
         myself.round:SetFillKey("BTN_NORMAL")
+        OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
     end)
 
     dropdown._text = text
@@ -347,6 +355,9 @@ local function BuildItemButton()
     btn.hover:SetShown(false)
     btn._icon = btn:CreateTexture(nil, "ARTWORK")
     btn._icon:SetPoint("LEFT", btn, "LEFT", 8, 0)
+    btn._swatch = btn:CreateTexture(nil, "ARTWORK")
+    btn._swatch:SetPoint("LEFT", btn, "LEFT", 8, 0)
+    btn._swatch:Hide()
     btn._right = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     btn._right:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
     btn._right:SetJustifyH("RIGHT")
@@ -568,7 +579,22 @@ local function AddItem(item, activeValue, dropdown, onSelect)
     end
 
     local leftPad = 8
-    if item.iconAtlas or item.icon then
+    local swatch = btn._swatch
+    if item.swatchTheme or item.swatchRGB then
+        iconTex:Hide()
+        local sr, sg, sb
+        if item.swatchRGB then
+            sr, sg, sb = item.swatchRGB[1], item.swatchRGB[2], item.swatchRGB[3]
+        else
+            sr, sg, sb = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY", item.swatchTheme)
+        end
+        local swatchSize = item.swatchSize or 14
+        swatch:SetSize(swatchSize, swatchSize)
+        swatch:SetColorTexture(sr, sg, sb)
+        swatch:Show()
+        leftPad = 8 + swatchSize + 6
+    elseif item.iconAtlas or item.icon then
+        swatch:Hide()
         local iconSize = item.iconSize or 14
         iconTex:SetSize(iconSize, iconSize)
         if item.iconAtlas then
@@ -580,6 +606,7 @@ local function AddItem(item, activeValue, dropdown, onSelect)
         leftPad = 8 + iconSize + 6
     else
         iconTex:Hide()
+        swatch:Hide()
     end
 
     local hasRight = item.rightText and item.rightText ~= ""

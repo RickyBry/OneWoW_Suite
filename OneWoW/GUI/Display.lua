@@ -29,6 +29,42 @@ function OneWoW_GUI:CreateStatusDot(parent, options)
     return dot
 end
 
+--- Ready / not-ready mark. The check and the X live here, including the hover tip.
+---@param parent Frame
+---@param options table|nil size
+---@return Frame
+function OneWoW_GUI:CreateStatusMark(parent, options)
+    options = options or {}
+    local size = options.size or 14
+    local host = self:CreateLayoutFrame(parent, { width = size, height = size })
+    host:EnableMouse(true)
+    local mark = host:CreateTexture(nil, "OVERLAY")
+    mark:SetAllPoints(host)
+
+    function host:SetMark(texture, colorKey, tip)
+        mark:SetTexture(texture)
+        self._tip = tip
+        self._color = colorKey
+        if colorKey then
+            mark:SetVertexColor(OneWoW_GUI:GetThemeColor(colorKey))
+        else
+            mark:SetVertexColor(1, 1, 1, 1)
+        end
+    end
+
+    host:SetScript("OnEnter", function(myself)
+        if not myself._tip or myself._tip == "" then return end
+        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor(myself._color or "TEXT_PRIMARY")
+        GameTooltip:SetText(myself._tip, r, g, b, 1, true)
+        GameTooltip:Show()
+    end)
+    host:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return host
+end
+
 --- Odd rows use BG_PRIMARY, even rows BG_SECONDARY.
 ---@param index number|nil
 ---@return string

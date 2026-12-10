@@ -5,6 +5,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["CTX_OPEN_DEVTOOLS"] = "打开 DevTools",
     ["ADDON_TITLE"] = "DevTool",
+    ["TAB_UITEST"] = "界面测试",
     ["ADDON_SUBTITLE"] = "框架检查器与开发工具",
     ["LOADED"] = "已加载 v{version} - 使用 /1wdt 打开",
 

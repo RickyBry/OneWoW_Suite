@@ -157,7 +157,7 @@ end
 local function ShowReport(report, onProceed, opts)
     OneWoW_GUI:ShowReportDialog({
         key = "catalog_confirm",
-        title = "OneWoW",
+        title = T("ADDON_TITLE"),
         rows = BuildRows(report, opts),
         buttons = {
             { text = CANCEL },

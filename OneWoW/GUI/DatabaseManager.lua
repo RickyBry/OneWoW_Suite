@@ -49,6 +49,25 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
         text = RESET,
         height = 28,
         danger = true,
+        onClick = resetEnabled and function()
+            local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                title = string.format(L["DATABASE_MANAGER_RESET_TITLE"], name),
+                message = string.format(L["DATABASE_MANAGER_RESET_TEXT"], name),
+                showBrand = true,
+                buttons = {
+                    { text = RESET, onClick = function(f)
+                        if addonKey then
+                            _G[addonKey .. "_DB"] = nil
+                        end
+                        f:Hide()
+                        C_UI.Reload()
+                    end },
+                    { text = CANCEL, onClick = function(f) f:Hide() end },
+                },
+            })
+            OneWoW_GUI:ApplyFontToFrame(confirmResult.frame)
+            confirmResult.frame:Show()
+        end or nil,
     })
     resetBtn:SetPoint("RIGHT", container, "RIGHT", -12, 0)
 
@@ -85,27 +104,7 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
     end
     UpdateSize()
 
-    if resetEnabled then
-        resetBtn:SetScript("OnClick", function()
-            local confirmResult = OneWoW_GUI:CreateConfirmDialog({
-                title = string.format(L["DATABASE_MANAGER_RESET_TITLE"], name),
-                message = string.format(L["DATABASE_MANAGER_RESET_TEXT"], name),
-                showBrand = true,
-                buttons = {
-                    { text = RESET, onClick = function(f)
-                        if addonKey then
-                            _G[addonKey .. "_DB"] = nil
-                        end
-                        f:Hide()
-                        C_UI.Reload()
-                    end },
-                    { text = CANCEL, onClick = function(f) f:Hide() end },
-                },
-            })
-            OneWoW_GUI:ApplyFontToFrame(confirmResult.frame)
-            confirmResult.frame:Show()
-        end)
-    else
+    if not resetEnabled then
         if resetBtn.text then
             OneWoW_GUI:BindThemeColor(resetBtn.text, "text", "TEXT_MUTED")
         end
@@ -117,7 +116,6 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
         resetBtn:SetScript("OnLeave", function()
             GameTooltip:Hide()
         end)
-        resetBtn:SetScript("OnClick", nil)
     end
 
     return ROW_HEIGHT + ROW_GAP
