@@ -49,3 +49,4 @@ GUI\MainWindow.lua
 
 # Main
 OneWoW_DirectDeposit.lua
+SelfTest.lua

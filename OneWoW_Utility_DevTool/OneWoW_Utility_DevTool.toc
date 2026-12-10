@@ -25,6 +25,7 @@
 
 # Locales
 Flavor/Retail/Load.lua
+Flavor/Retail/SelfTestMount.lua
 Locales\enUS.lua
 Locales\koKR.lua
 Locales\frFR.lua
@@ -80,6 +81,7 @@ Modules\MonitorTab.lua
 Modules\EditorSyntax.lua
 Modules\EditorEngine.lua
 Modules\InstallNotice.lua
+Modules\SelfTestRunner.lua
 
 # Main UI shell (defines ns.UI, StyleContentPanel, Initialize)
 GUI\MainWindow.lua
@@ -100,3 +102,4 @@ GUI\Tabs\SoundBrowserTab.lua
 
 # Lifecycle root (colon hooks only)
 OneWoW_Utility_DevTool.lua
+SelfTest.lua

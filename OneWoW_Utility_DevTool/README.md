@@ -31,6 +31,7 @@ lifecycle root `OneWoW_Utility_DevTool` exposes colon hooks only (`OnAddonLoaded
 |---------|--------------------------|
 | `/1wdt` | Toggle DevTool window    |
 | `/1wdt notice` | Reset and show the install notice |
+| `/1wdt selftest [area ...\|all\|list]` | Run the in-game self-test and write results to SavedVariables |
 | `/1wdev` | Toggle DEVMODE (floating error list) |
 
 The addon also registers in the **Addon Compartment** (game menu) for quick access.

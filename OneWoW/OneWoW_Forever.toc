@@ -107,6 +107,7 @@ Core\Constants.lua
 Core\Format.lua
 Core\Restriction.lua
 Core\Util.lua
+Core\SelfTestRegistry.lua
 Core\BoundedCache.lua
 Core\CopyPaste.lua
 Core\Database.lua
@@ -218,3 +219,4 @@ Core\Facade.lua
 
 # Main
 OneWoW.lua
+SelfTest.lua

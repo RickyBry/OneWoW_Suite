@@ -266,7 +266,7 @@ Registered only while the CopyText module is **enabled**; cleared on disable.
 
 | Command | Kind | Description |
 |---|---|---|
-| `/1wdt` | Dev | Toggle DevTools main window |
+| `/1wdt` | Dev | Toggle DevTools main window; `selftest` runs the in-game self-test |
 | `/1wdev` | Dev | Toggle DEVMODE (floating error list) |
 
 ### `/1wdt` subcommands
@@ -274,6 +274,7 @@ Registered only while the CopyText module is **enabled**; cleared on disable.
 | Args | Effect |
 |---|---|
 | `notice` | Reset + show install notice |
+| `selftest [area ...\|all\|list]` | Run the self-test (`OneWoW/Docs/SELFTEST.md`) |
 | _(none)_ | Toggle main window |
 
 ---

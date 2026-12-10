@@ -203,6 +203,15 @@ function ns:InitializeDatabase()
             deferTextureBrowserData = false,
             deferSoundBrowserData = false,
             installNoticeAcknowledged = false,
+            selftest = {
+                mountName = "",
+                maxSeconds = 240,
+                settleSeconds = 0.5,
+                screenshots = true,
+                reloadWhenDone = true,
+                keepRuns = 5,
+                runs = {},
+            },
             tabs = tabDefaults,
         },
     }

@@ -58,3 +58,4 @@ Modules\DataManager.lua
 
 # Main Addon File
 OneWoW_AltTracker_Character.lua
+SelfTest.lua

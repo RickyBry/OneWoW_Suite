@@ -340,6 +340,11 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["MINIMAP_CTX_FALLBACK"] = "打开 DevTools",
     ["MSG_PRESS_CTRL_C"] = "按 Ctrl+C 复制，然后关闭窗口。",
     ["MSG_UI_NOT_LOADED"] = "界面尚未加载",
+    ["SELFTEST_STARTED"] = "自检开始: %s",
+    ["SELFTEST_DONE"] = "自检完成: 通过 %d 项, 失败 %d 项, 跳过 %d 项.",
+    ["SELFTEST_UNKNOWN"] = "未知的自检区域: %s",
+    ["SELFTEST_BUSY"] = "自检正在运行.",
+    ["SELFTEST_LIST"] = "自检区域: %s",
     -- Install Notice (shown on first load to remind users this is a developer addon)
     ["INSTALL_NOTICE_ADDON_TITLE"] = "|cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r",
     ["INSTALL_NOTICE_TITLE"] = "提示 - 这是一个开发者插件",

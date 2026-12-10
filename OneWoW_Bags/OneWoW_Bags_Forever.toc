@@ -127,3 +127,4 @@ GUI\MainWindow.lua
 
 # Main
 OneWoW_Bags.lua
+SelfTest.lua

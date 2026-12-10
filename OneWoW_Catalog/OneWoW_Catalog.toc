@@ -98,3 +98,4 @@ UI\t-settings.lua
 
 # Modules
 Modules\m-itemsearch.lua
+SelfTest.lua

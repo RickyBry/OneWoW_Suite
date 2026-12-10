@@ -65,3 +65,4 @@ UI\Activity.lua
 
 # Main
 OneWoW_Mail.lua
+SelfTest.lua

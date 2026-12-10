@@ -59,3 +59,4 @@ Modules\DataManager.lua
 
 # Main Addon File
 OneWoW_AltTracker_Storage.lua
+SelfTest.lua

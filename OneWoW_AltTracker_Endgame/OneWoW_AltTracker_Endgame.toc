@@ -54,3 +54,4 @@ Modules\DataManager.lua
 
 # Main Addon File
 OneWoW_AltTracker_Endgame.lua
+SelfTest.lua

@@ -25,6 +25,7 @@ Contributor and integrator documentation for the suite.
 | [MERCHANT.md](MERCHANT.md) | Merchant scan funnel (`OneWoW.Merchant`) |
 | [PROFESSION_RECIPE.md](PROFESSION_RECIPE.md) | Trade-skill recipe scan funnel (`OneWoW.ProfessionRecipe`) |
 | [TOOLTIP_SCANNER.md](TOOLTIP_SCANNER.md) | Structured tooltip line scanning (`OneWoW.TooltipScanner`) |
+| [SELFTEST.md](SELFTEST.md) | In-game self-test registry (`OneWoW.SelfTest`) and the DevTool `/1wdt selftest` runner |
 | [GEAR_PROFICIENCY.md](GEAR_PROFICIENCY.md) | Class weapon/armor proficiency masks |
 | [GUILD_BANK_TRANSFER.md](GUILD_BANK_TRANSFER.md) | Bag-to-guild deposit plan and paced queue |
 | [CATDB_CONTRIBUTE.md](CATDB_CONTRIBUTE.md) | Player-found Catalog facts: addon `sync` flag, CompSync payload, merge into existing shards |

@@ -549,6 +549,12 @@ SLASH_ONEWOW_DEVTOOL1 = "/1wdt"
 SlashCmdList["ONEWOW_DEVTOOL"] = function(msg)
     msg = (type(msg) == "string") and msg:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
 
+    local selfTestArg = msg:match("^selftest%s*(.*)$")
+    if selfTestArg then
+        ns.SelfTestRunner:Run(selfTestArg)
+        return
+    end
+
     if msg == "notice" then
         if ns.InstallNotice then
             ns.InstallNotice:ResetAck()

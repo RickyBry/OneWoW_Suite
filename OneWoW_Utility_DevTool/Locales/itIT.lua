@@ -340,6 +340,11 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["MINIMAP_CTX_FALLBACK"] = "Apri DevTools",
     ["MSG_PRESS_CTRL_C"] = "Premi Ctrl+C per copiare, poi chiudi la finestra.",
     ["MSG_UI_NOT_LOADED"] = "Interfaccia non ancora caricata",
+    ["SELFTEST_STARTED"] = "Autotest avviato: %s",
+    ["SELFTEST_DONE"] = "Autotest terminato: %d superati, %d falliti, %d saltati.",
+    ["SELFTEST_UNKNOWN"] = "Area di autotest sconosciuta: %s",
+    ["SELFTEST_BUSY"] = "Un autotest è già in esecuzione.",
+    ["SELFTEST_LIST"] = "Aree di autotest: %s",
     -- Install Notice (shown on first load to remind users this is a developer addon)
     ["INSTALL_NOTICE_ADDON_TITLE"] = "|cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r",
     ["INSTALL_NOTICE_TITLE"] = "Attenzione - questo è un addon per sviluppatori",

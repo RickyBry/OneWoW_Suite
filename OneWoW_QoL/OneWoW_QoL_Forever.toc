@@ -691,3 +691,4 @@ Modules\external\reputation\Locales\ruRU.lua
 Modules\external\reputation\Locales\ptBR.lua
 Modules\external\reputation\Locales\itIT.lua
 Modules\external\reputation\reputation.lua
+SelfTest.lua

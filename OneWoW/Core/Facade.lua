@@ -54,6 +54,7 @@ local SERVICE_KEYS = {
     "ItemLevel",
     "ChunkedJob",
     "UIParent",
+    "SelfTest",
 }
 
 for _, key in ipairs(SERVICE_KEYS) do

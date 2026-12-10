@@ -92,3 +92,4 @@ UI\ui-waypin-pack-dialogs.lua
 UI\ui-waypin-pack-detail.lua
 UI\ui-waypin-find.lua
 UI\ui-category-manager.lua
+SelfTest.lua

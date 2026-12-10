@@ -339,6 +339,11 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["MINIMAP_CTX_FALLBACK"] = "DevTools 열기",
     ["MSG_PRESS_CTRL_C"] = "Ctrl+C를 눌러 복사한 다음 창을 닫으세요.",
     ["MSG_UI_NOT_LOADED"] = "UI가 아직 로드되지 않았습니다",
+    ["SELFTEST_STARTED"] = "자체 테스트 시작: %s",
+    ["SELFTEST_DONE"] = "자체 테스트 완료: 통과 %d, 실패 %d, 건너뜀 %d.",
+    ["SELFTEST_UNKNOWN"] = "알 수 없는 자체 테스트 영역: %s",
+    ["SELFTEST_BUSY"] = "자체 테스트가 이미 실행 중입니다.",
+    ["SELFTEST_LIST"] = "자체 테스트 영역: %s",
     -- Install Notice (shown on first load to remind users this is a developer addon)
     ["INSTALL_NOTICE_ADDON_TITLE"] = "|cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r",
     ["INSTALL_NOTICE_TITLE"] = "알림 - 이것은 개발자용 애드온입니다",
