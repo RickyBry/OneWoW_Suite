@@ -1162,7 +1162,6 @@ function FirstRun:BuildPanel(parent, opts)
                 local iconInfo = ns:GetFeatureIcon(addon) or {}
                 local affectedKeys = STORE_AFFECTED_KEYS[addon]
                 local childGrid = nil
-                local pendingTopics = {}
                 local function AddChip(chip)
                     if not childGrid then
                         childGrid = MakeChildGrid()
@@ -1335,34 +1334,31 @@ function FirstRun:BuildPanel(parent, opts)
                         AddChip(sub)
 
                         if ns.CatalogData:IsEraAddon(store) then
-                            subRowTightAfter[#listItems] = true
-                            local topicRow = CreateFrame("Frame", nil, listContainer)
-                            topicRow._cbs = {}
-                            topicRow._byTopic = {}
-                            local topicName = OneWoW_GUI:CreateFS(topicRow, 12)
-                            topicName:SetJustifyH("LEFT")
-                            topicName:SetText(title)
-                            OneWoW_GUI:BindThemeColor(topicName, "text", "TEXT_SECONDARY")
-                            topicRow._name = topicName
-                            if not storeSelections[store] then
-                                topicRow:Hide()
-                            end
+                            local era = store
+                            local topicBody = CreateFrame("Frame", nil, sub)
+                            topicBody:Hide()
+                            local topicEntry = {
+                                card = sub,
+                                body = topicBody,
+                                byTopic = {},
+                                open = false,
+                            }
                             local topics = ns.CatalogData:GetTopics()
                             for ti = 1, #topics do
                                 local topic = topics[ti]
-                                local cb = OneWoW_GUI:CreateCheckbox(topicRow, {
+                                local cb = OneWoW_GUI:CreateCheckbox(topicBody, {
                                     label = TopicLabel(topic),
-                                    checked = topicSelections[store] and topicSelections[store][topic],
+                                    checked = topicSelections[era] and topicSelections[era][topic],
                                     onClick = function(myself)
                                         local on = myself:GetChecked() and true or false
-                                        topicSelections[store] = topicSelections[store] or {}
-                                        topicSelections[store][topic] = on
-                                        if on and not storeSelections[store] then
-                                            storeSelections[store] = true
-                                            if storeCards[store] then
-                                                storeCards[store]:SetChecked(true, true)
+                                        topicSelections[era] = topicSelections[era] or {}
+                                        topicSelections[era][topic] = on
+                                        if on and not storeSelections[era] then
+                                            storeSelections[era] = true
+                                            if storeCards[era] then
+                                                storeCards[era]:SetChecked(true, true)
                                             end
-                                            RefreshStoreRow(store)
+                                            RefreshStoreRow(era)
                                             RefreshRow(addon)
                                         end
                                         presetButtons.SetActiveByValue("manual")
@@ -1370,62 +1366,62 @@ function FirstRun:BuildPanel(parent, opts)
                                         RefreshSummary()
                                     end,
                                 })
-                                topicRow._cbs[#topicRow._cbs + 1] = cb
-                                topicRow._byTopic[topic] = cb
+                                topicEntry.byTopic[topic] = cb
                             end
-                            local function LayoutTopics(row)
-                                if row._layingOut or not row:IsShown() then
-                                    return
-                                end
-                                row._layingOut = true
-                                local nameFS = row._name
-                                local maxW = row:GetWidth() or 0
-                                if maxW < 80 then
-                                    maxW = listContainer:GetWidth() or 0
-                                end
-                                if maxW < 80 then
-                                    row._layingOut = nil
-                                    return
-                                end
-                                nameFS:ClearAllPoints()
-                                nameFS:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-                                nameFS:SetWidth(maxW)
-                                local nameText = nameFS:GetText()
-                                if nameText then nameFS:SetText(nameText) end
-                                local nameH = nameFS:GetStringHeight() or 14
-                                if nameH < 14 then nameH = 14 end
-                                local cbs = row._cbs
-                                local x = 0
-                                local y = nameH + 4
-                                local lineH = 0
-                                for i = 1, #cbs do
-                                    local box = cbs[i]
-                                    local w = box:GetMeasuredWidth() + pageGap
-                                    local h = box:GetMeasuredHeight() or 28
-                                    if x > 0 and x + w > maxW then
-                                        x = 0
-                                        y = y + lineH + 6
-                                        lineH = 0
-                                    end
+                            local function LayoutTopicBody(width)
+                                local gap = OneWoW_GUI:GetSpacing("XS")
+                                local y = 0
+                                local order = ns.CatalogData:GetTopics()
+                                for i = 1, #order do
+                                    local box = topicEntry.byTopic[order[i]]
+                                    local textW = math.max(20, width - (box:GetWidth() or 24) - (box._labelGap or 4))
+                                    box.label:SetWidth(textW)
+                                    box.label:SetWordWrap(true)
+                                    box:SetHitRectInsets(0, -(box._labelGap + textW), 0, 0)
+                                    local h = box:GetMeasuredHeight() or 24
                                     box:ClearAllPoints()
-                                    box:SetPoint("TOPLEFT", row, "TOPLEFT", x, -y)
-                                    x = x + w
-                                    if h > lineH then lineH = h end
+                                    box:SetPoint("TOPLEFT", topicBody, "TOPLEFT", 0, -y)
+                                    y = y + h
+                                    if i < #order then
+                                        y = y + gap
+                                    end
                                 end
-                                row:SetHeight(math.max(1, y + lineH))
-                                row._layingOut = nil
+                                topicBody:SetHeight(math.max(1, y))
                             end
-                            topicRow:SetScript("OnSizeChanged", LayoutTopics)
-                            topicRow._relayout = LayoutTopics
-                            function topicRow:GetMeasuredHeight()
-                                LayoutTopics(self)
-                                return self:GetHeight() or 1
-                            end
-                            topicRows[store] = topicRow
-                            pendingTopics[#pendingTopics + 1] = topicRow
-                            if si < #visibleStores then
-                                subRowTightAfter[#listItems] = true
-                            end
+                            sub:SetDetail(topicBody, LayoutTopicBody)
+
+                            local toggle = CreateFrame("Button", nil, sub)
+                            toggle:SetSize(16, 16)
+                            toggle:SetFrameLevel(sub:GetFrameLevel() + 5)
+                            local arrow = toggle:CreateTexture(nil, "OVERLAY")
+                            arrow:SetSize(10, 10)
+                            arrow:SetPoint("CENTER")
+                            arrow:SetAtlas("common-icon-forwardarrow")
+                            arrow:SetDesaturated(true)
+                            arrow:SetRotation(-math.pi / 2)
+                            OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
+                            toggle.icon = arrow
+                            toggle:SetScript("OnClick", function()
+                                topicEntry.open = not topicEntry.open
+                                RefreshTopicRow(era)
+                            end)
+                            toggle:SetScript("OnEnter", function(myself)
+                                local tip = Describe(StoreDescKey(era), era)
+                                if not tip or tip == "" then return end
+                                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+                                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                                GameTooltip:SetText(tip, r, g, b, 1, true)
+                                GameTooltip:Show()
+                                OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
+                            end)
+                            toggle:SetScript("OnLeave", function()
+                                GameTooltip:Hide()
+                                OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
+                            end)
+                            toggle:Hide()
+                            topicEntry.toggle = toggle
+                            sub:SetDetailToggle(toggle)
+                            topicRows[era] = topicEntry
                         elseif si < #visibleStores then
                             subRowTightAfter[#listItems] = true
                         end
@@ -1461,7 +1457,7 @@ function FirstRun:BuildPanel(parent, opts)
                         AddChip(sub)
                     end
                 end
-                local hasChildren = childGrid ~= nil or #pendingTopics > 0
+                local hasChildren = childGrid ~= nil
                 if group == "standalone" and not hasChildren then
                     if not pairGrid then
                         pairGrid = MakeChildGrid(2)
@@ -1488,9 +1484,6 @@ function FirstRun:BuildPanel(parent, opts)
                     if childGrid then
                         parentToSubs[#listItems] = true
                         tinsert(listItems, childGrid)
-                    end
-                    for ti = 1, #pendingTopics do
-                        tinsert(listItems, pendingTopics[ti])
                     end
                 end
             end
@@ -1615,17 +1608,23 @@ function FirstRun:BuildPanel(parent, opts)
         if not row then
             return
         end
-        local eraOn = storeSelections[storeAddon] and true or false
+        local eraOn = row.card:GetChecked() and true or false
+        if not eraOn then
+            row.open = false
+        end
         local topics = topicSelections[storeAddon]
-        for topic, cb in pairs(row._byTopic) do
+        for topic, cb in pairs(row.byTopic) do
             local on = topics and topics[topic]
             cb:SetChecked(on and true or false)
             cb:Enable()
         end
-        row:SetShown(eraOn)
-        if row._relayout and eraOn then
-            row:_relayout()
+        row.toggle:SetShown(eraOn)
+        if row.open then
+            row.toggle.icon:SetRotation(math.pi / 2)
+        else
+            row.toggle.icon:SetRotation(-math.pi / 2)
         end
+        row.card:SetDetailShown(eraOn and row.open)
         if listStack then
             listStack:Layout()
         end

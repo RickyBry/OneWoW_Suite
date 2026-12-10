@@ -1328,32 +1328,15 @@ function UI:InitMainWindow()
 
     UI:BuildSettingsTabs()
 
-    local resizeBtn = CreateFrame("Button", nil, MainWindow)
-    resizeBtn:SetSize(16, 16)
-    -- The window corner is round. A grip on the bounding-box corner sits in
-    -- the empty curve. Set it in so it rests on the window.
-    resizeBtn:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -12, 12)
-    resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    local function PaintResizeGrip(tex, key)
-        tex:SetDesaturated(true)
-        OneWoW_GUI:BindThemeColor(tex, "vertex", key)
-    end
-    PaintResizeGrip(resizeBtn:GetNormalTexture(), "TEXT_MUTED")
-    PaintResizeGrip(resizeBtn:GetHighlightTexture(), "TEXT_ACCENT")
-    PaintResizeGrip(resizeBtn:GetPushedTexture(), "ACCENT_PRIMARY")
-    resizeBtn:SetFrameLevel(MainWindow:GetFrameLevel() + 10)
-    resizeBtn:SetScript("OnMouseDown", function()
-        MainWindow:StartSizing("BOTTOMRIGHT")
-    end)
-    resizeBtn:SetScript("OnMouseUp", function()
-        MainWindow:StopMovingOrSizing()
-        local sw, sh = GetScreenWidth(), GetScreenHeight()
-        local w, h = MainWindow:GetWidth(), MainWindow:GetHeight()
-        if w > sw then MainWindow:SetWidth(sw) end
-        if h > sh then MainWindow:SetHeight(sh) end
-    end)
+    OneWoW_GUI:CreateResizeGrip(MainWindow, {
+        onMouseUp = function()
+            MainWindow:StopMovingOrSizing()
+            local sw, sh = GetScreenWidth(), GetScreenHeight()
+            local w, h = MainWindow:GetWidth(), MainWindow:GetHeight()
+            if w > sw then MainWindow:SetWidth(sw) end
+            if h > sh then MainWindow:SetHeight(sh) end
+        end,
+    })
 
     EnsureInUISpecialFrames(FRAME_NAME)
     isInitialized = true

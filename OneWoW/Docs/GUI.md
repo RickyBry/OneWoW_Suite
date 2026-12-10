@@ -607,6 +607,16 @@ local container = OneWoW_GUI:CreateLayoutFrame(parent, {
 ```
 Plain invisible `Frame` for positioning child components. Use this instead of raw `CreateFrame` when addon code only needs a layout container.
 
+### Resize grip
+```lua
+local grip = OneWoW_GUI:CreateResizeGrip(window, {
+    inset = 0, -- optional, default 0; top-left of the grip is the radius-16 curve center
+    onMouseDown = function() window:StartSizing("BOTTOMRIGHT") end, -- optional
+    onMouseUp = function() window:StopMovingOrSizing() end,         -- optional
+})
+```
+16px grip. Two arcs (`Media/ui-grabber.tga`) follow a radius-16 window corner. Theme-tinted. Default handlers size `window` from the bottom-right.
+
 ### Dialog
 ```lua
 local result = OneWoW_GUI:CreateDialog({
@@ -1290,6 +1300,8 @@ local card = OneWoW_GUI:CreateSelectableCard(parent, {
 card:SetChecked(false)
 ```
 Creates a checkbox-backed feature card with icon, badge, hover state, and selected styling. The card **self-measures** its real height from the wrapped summary text (and icon), so it never clips at large fonts. Use `card:GetMeasuredHeight()` or `card:OnHeightChanged(...)` if a parent layout needs to re-flow when text wraps.
+
+`card:SetDetail(frame, layout)` adds a body under the header. `layout(width)` sets that body's height. `card:SetDetailShown(true)` includes the body and pins the header to the top. `card:SetDetailToggle(button)` places a button to the left of the checkbox. A hidden toggle is skipped.
 
 ---
 

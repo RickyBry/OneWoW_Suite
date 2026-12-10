@@ -1201,12 +1201,30 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
     -- Right cluster, laid out right-to-left: checkbox, optional "What's affected?"
     -- link, optional badge. Re-run whenever the badge appears/disappears so the
     -- title/summary always stop at the leftmost visible element.
+    local function DetailOpen()
+        return card._detail and card._detail:IsShown()
+    end
+
+    local function AnchorIcon()
+        iconFrame:ClearAllPoints()
+        if DetailOpen() then
+            iconFrame:SetPoint("TOPLEFT", card, "TOPLEFT", OneWoW_GUI:GetSpacing("MD"), -OneWoW_GUI:GetSpacing("SM"))
+        else
+            iconFrame:SetPoint("LEFT", card, "LEFT", OneWoW_GUI:GetSpacing("MD"), 0)
+        end
+    end
+
     local function LayoutRightCluster()
         local anchor = card
         local fromCard = true
         if card._showCheck then
             check:ClearAllPoints()
-            check:SetPoint("RIGHT", card, "RIGHT", -OneWoW_GUI:GetSpacing("MD"), 0)
+            if DetailOpen() then
+                local iconH = iconFrame:GetHeight() or 0
+                check:SetPoint("RIGHT", card, "TOPRIGHT", -OneWoW_GUI:GetSpacing("MD"), -(OneWoW_GUI:GetSpacing("SM") + iconH / 2))
+            else
+                check:SetPoint("RIGHT", card, "RIGHT", -OneWoW_GUI:GetSpacing("MD"), 0)
+            end
             anchor = check
             fromCard = false
         end
@@ -1221,6 +1239,7 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
             anchor = widget
             fromCard = false
         end
+        Place(card.detailToggle)
         Place(card.affectedBtn)
         Place(card.badge)
         Place(card.marker)
@@ -1464,13 +1483,16 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         if card.marker and card.marker:IsShown() then
             checkW = checkW + 16
         end
+        if card.detailToggle and card.detailToggle:IsShown() then
+            checkW = checkW + (card.detailToggle:GetWidth() or 0)
+        end
         if card.badge and card.badge:IsShown() then
             checkW = checkW + (card.badge:GetWidth() or 0)
         end
         return cardW - iconFrameW - checkW - (OneWoW_GUI:GetSpacing("MD") * 4)
     end
 
-    local function MeasureHeight()
+    local function MeasureHeader()
         local textW = ComputeTextWidth()
         local titleH = MeasureFSHeight(card.title, textW)
         local summaryH = card._compact and 0 or MeasureFSHeight(card.summary, textW)
@@ -1485,6 +1507,28 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         return max(card._minHeight, textTotal + footerH, iconTotal)
     end
 
+    local function PrepareDetail()
+        if not (card._detail and card._detail:IsShown() and card._detailLayout) then
+            return
+        end
+        local innerW = (card:GetWidth() or 0) - pad * 2
+        if innerW > 40 then
+            card._detailLayout(innerW)
+        end
+    end
+
+    local function MeasureHeight()
+        PrepareDetail()
+        local header = MeasureHeader()
+        if card._detail and card._detail:IsShown() then
+            local detailH = card._detail:GetHeight() or 0
+            if detailH > 0 then
+                header = header + OneWoW_GUI:GetSpacing("XS") + detailH + pad
+            end
+        end
+        return header
+    end
+
     card._isResizing = false
     local function Relayout()
         if card._isResizing then return end
@@ -1494,6 +1538,12 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
             card._isResizing = true
             card:SetHeight(desired)
             card._isResizing = false
+        end
+        if card._detail and card._detail:IsShown() then
+            local headerH = MeasureHeader()
+            card._detail:ClearAllPoints()
+            card._detail:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -(headerH + OneWoW_GUI:GetSpacing("XS")))
+            card._detail:SetPoint("TOPRIGHT", card, "TOPRIGHT", -pad, -(headerH + OneWoW_GUI:GetSpacing("XS")))
         end
         card.bottomY = -desired
         for _, fn in ipairs(card._heightListeners) do
@@ -1600,6 +1650,40 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
         else
             self.affectedBtn:SetFitText(text)
             self.affectedBtn:Show()
+        end
+        LayoutRightCluster()
+    end
+
+    --- Body drawn under the header while shown. layout(width) sets the body's height.
+    function card:SetDetail(frame, layout)
+        self._detail = frame
+        self._detailLayout = layout
+        if frame then
+            frame:SetParent(self)
+            frame:Hide()
+            frame:EnableMouse(true)
+        end
+    end
+
+    function card:SetDetailShown(shown)
+        if not self._detail then return end
+        shown = shown and true or false
+        local changed = self._detail:IsShown() ~= shown
+        self._detail:SetShown(shown)
+        if changed then
+            AnchorIcon()
+        end
+        LayoutRightCluster()
+        if changed then
+            self:_relayout()
+        end
+    end
+
+    --- Button parked just left of the checkbox. Hidden buttons are skipped.
+    function card:SetDetailToggle(button)
+        self.detailToggle = button
+        if button then
+            button:SetParent(self)
         end
         LayoutRightCluster()
     end

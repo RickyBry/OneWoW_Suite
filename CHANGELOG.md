@@ -14,11 +14,11 @@
 - Roles and Alts panels grow with the text, and that text uses the full width of each panel.
 - Roles and Alts asks you to install or enable AltTracker. Enable also turns on AltTracker's data addons. Roles and Characters stay off until it is running.
 - Characters and roles are each listed in two columns. A role shows the characters assigned to it.
-- The window resize grip sits on the window, inside the round corner.
+- The window resize grip follows the round corner.
 - Favorite tabs use the same buttons as the rest of the hub.
 - Search Shortcuts explains what to type, and its list and editor use the shared panels.
 - Settings pages start in the same place. Profiles uses those same panels for settings profiles and character backup.
-- Manage Features uses those same panels. Each feature keeps its icon, name, description, and switch. Its sub-addons sit in small bubbles, three across, in even columns. Stand-alone addons sit two across. An expansion's topic switches show only while that expansion is on. Hovering a feature or a sub-addon shows what it does.
+- Manage Features uses those same panels. Each feature keeps its icon, name, description, and switch. Its sub-addons sit in small bubbles, three across, in even columns. Stand-alone addons sit two across. While an expansion is on, its card has an arrow that opens the topic switches. Hovering a feature or a sub-addon shows what it does.
 - Apply and Reload uses the current reload. Reload Now reloads the UI.
 - The hub search box, minimap menu, status cards, and toasts use the shared panels. The UI Test panel can show a toast and an instance toast.
 - Popups show 1W instead of OneWoW when the font size is +4 or higher.

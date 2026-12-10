@@ -320,6 +320,52 @@ function OneWoW_GUI:CreateLayoutFrame(parent, options)
     return frame
 end
 
+--- Resize grip for a resizable window.
+--- Two arcs in Media/ui-grabber.tga, concentric with a radius-16 window corner.
+--- The button's top-left is that curve's center. Default handlers size
+--- `parent` from the bottom-right.
+---@param parent Frame
+---@param options table|nil inset, onMouseDown, onMouseUp
+---@return Button
+function OneWoW_GUI:CreateResizeGrip(parent, options)
+    options = options or {}
+    local inset = options.inset or 0
+    local grip = CreateFrame("Button", nil, parent)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset, inset)
+    local art = grip:CreateTexture(nil, "ARTWORK")
+    art:SetAllPoints()
+    art:SetTexture(Constants.MEDIA_BASE .. "ui-grabber.tga", "CLAMP", "CLAMP")
+    local function Paint(key)
+        OneWoW_GUI:BindThemeColor(art, "vertex", key)
+    end
+    Paint("TEXT_MUTED")
+    grip:SetFrameLevel(parent:GetFrameLevel() + 10)
+    grip:SetScript("OnEnter", function()
+        Paint("TEXT_ACCENT")
+    end)
+    grip:SetScript("OnLeave", function()
+        Paint("TEXT_MUTED")
+    end)
+    grip:SetScript("OnMouseDown", function()
+        Paint("ACCENT_PRIMARY")
+        if options.onMouseDown then
+            options.onMouseDown(grip)
+        else
+            parent:StartSizing("BOTTOMRIGHT")
+        end
+    end)
+    grip:SetScript("OnMouseUp", function()
+        Paint(grip:IsMouseOver() and "TEXT_ACCENT" or "TEXT_MUTED")
+        if options.onMouseUp then
+            options.onMouseUp(grip)
+        else
+            parent:StopMovingOrSizing()
+        end
+    end)
+    return grip
+end
+
 -- UIPanelScrollFrameTemplate always paints the thumb. scrollBarHideable would
 -- hide it when range is 0, but Blizzard's range-changed handler also re-Shows
 -- the up/down buttons we strip in the skin. Hook after that handler instead.
