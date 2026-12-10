@@ -41,14 +41,13 @@ def discover_addon_dirs() -> list[Path]:
 
 
 def discover_all_tocs() -> list[Path]:
-    """Every shippable TOC, including _Classic and _Forever siblings."""
+    """Every shippable TOC: [addon].toc and [addon]_Forever.toc."""
     tocs: list[Path] = []
     for toc in discover_tocs():
         tocs.append(toc)
-        for suffix in ("_Classic", "_Forever"):
-            sibling = toc.with_name(f"{toc.stem}{suffix}.toc")
-            if sibling.is_file():
-                tocs.append(sibling)
+        sibling = toc.with_name(f"{toc.stem}_Forever.toc")
+        if sibling.is_file():
+            tocs.append(sibling)
     return tocs
 
 
