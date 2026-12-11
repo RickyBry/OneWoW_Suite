@@ -1495,6 +1495,26 @@ function UI:RefreshTheme()
     end
 end
 
+--- Font size: font roots re-apply the face. Hidden tabs are dropped so the next
+--- visit builds at the new size. The page on screen stays, scroll position included.
+function UI:ReflowForFontSize()
+    if not isInitialized then return end
+    local function drop(frame)
+        if not frame or frame == activeContentFrame or frame:IsShown() then
+            return false
+        end
+        RetireContentFrame(frame)
+        return true
+    end
+    for key, frame in pairs(moduleContentFrames) do
+        if drop(frame) then
+            moduleContentFrames[key] = nil
+        end
+    end
+    if drop(homePanel) then homePanel = nil end
+    if drop(settingsPanel) then settingsPanel = nil end
+end
+
 --- Language, font, or icon change: relabel the window chrome, retire all tab
 --- content, and rebuild the visible tab on the next frame. The window itself
 --- is kept.

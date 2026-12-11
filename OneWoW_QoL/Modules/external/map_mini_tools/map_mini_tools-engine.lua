@@ -2182,9 +2182,11 @@ function M:OnEnable()
         OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", self, function()
             M:ApplyTheme()
         end)
-        OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", self, function()
+        local function onFont()
             M:ApplyTheme()
-        end)
+        end
+        OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", self, onFont)
+        OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", self, onFont)
     end
 end
 

@@ -4,6 +4,7 @@
 - The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
 
 ## Settings
+- Font size drags without rebuilding the page. The new size applies when you release the slider, and it runs from -6 to +18.
 - Display uses two columns. Language sits beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
 - Value display switches move when you click them.
 - Korean, Chinese, and Russian show their own names in the language list.

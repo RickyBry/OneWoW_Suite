@@ -102,12 +102,15 @@ function ns:OnAddonLoaded(loadedAddon)
         ScheduleDefaultSave()
         self2.UI:RebuildContent()
     end)
-    -- Fires for both a font swap and a size change. The main window is a font
-    -- root, so its chrome re-fonts in place; tab content is rebuilt because it
-    -- measures text at build time.
+    -- A new face is measured when the tab is built, so the open page is rebuilt.
     OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", self, function(self2)
         ScheduleDefaultSave()
         self2.UI:RebuildContent()
+    end)
+    -- Size re-fonts in place. Rebuilding here used to destroy the slider mid-drag.
+    OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", self, function(self2)
+        ScheduleDefaultSave()
+        self2.UI:ReflowForFontSize()
     end)
 
     local _ver = ns:GetAddonVersion(ADDON_NAME)

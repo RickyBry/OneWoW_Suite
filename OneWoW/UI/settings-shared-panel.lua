@@ -120,6 +120,21 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         return card
     end
 
+    -- Dropdown text is 10px plus the font offset. Grow the control with a
+    -- positive offset so the high end of the slider still fits.
+    local function DropdownHeight()
+        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+        if offset < 0 then offset = 0 end
+        return 30 + offset
+    end
+
+    local function FitDropdown(dropdown)
+        local h = DropdownHeight()
+        dropdown:SetHeight(h)
+        dropdown.round:Layout(h >= 26 and 7 or 6, 0, 0)
+        return h
+    end
+
     local function Flow(card, rows)
         local y = -14
         for _, row in ipairs(rows) do
@@ -243,11 +258,12 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         if controlW >= 80 then
             langDropdown:SetWidth(controlW)
         end
+        local dropH = FitDropdown(langDropdown)
         return Flow(self, {
             { fs = langTitle },
             { fs = langDesc, wrap = true },
             { fs = currentLangLabel },
-            { widget = langDropdown, height = 30, gap = 14 },
+            { widget = langDropdown, height = dropH, gap = 14 },
         })
     end
 
@@ -407,17 +423,19 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
             themeDropdown:SetWidth(sliderW)
             iconDropdown:SetWidth(sliderW)
         end
+        local dropH = FitDropdown(themeDropdown)
+        local iconH = FitDropdown(iconDropdown)
         return Flow(self, {
             { fs = themeTitle },
             { fs = themeDesc, wrap = true },
             { fs = currentThemeLabel },
-            { widget = themeDropdown, height = 30 },
+            { widget = themeDropdown, height = dropH },
             { widget = trimBox, height = CheckHeight(trimBox) },
             { widget = shadowBox, height = CheckHeight(shadowBox), gap = 16 },
             { fs = iconTitle },
             { fs = iconDesc, wrap = true },
             { fs = mmCurrentLabel },
-            { widget = iconDropdown, height = 30, gap = 14 },
+            { widget = iconDropdown, height = iconH, gap = 14 },
         })
     end
 
@@ -435,6 +453,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     local fsTitle = SectionTitle(fontCard, L["FONT_SIZE_SECTION"])
 
     local fontPreview = fontCard:CreateFontString(nil, "OVERLAY")
+    OneWoW_GUI:SetFontBaseSize(fontPreview, 14)
     OneWoW_GUI:SafeSetFont(fontPreview, currentFontData and currentFontData.file, 14)
     fontPreview:SetText("AaBbCc 123")
     OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
@@ -457,17 +476,22 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         else return tostring(v) end
     end
 
-    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontCard, 210, -3, 5, 0)
+    -- -6 hits the 6px floor on body text. +18 is the high end the page still
+    -- lays out for. The number tracks the thumb; the size applies on release
+    -- so the page does not rebuild under the cursor.
+    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontCard, 210, -6, 18, 0)
     fontSizeSlider.formatValue = FormatOffset
-    fontSizeSlider.onChange = function(value)
-        local val = math.floor(value + 0.5)
-        if val ~= OneWoW_GUI:GetSetting("fontSizeOffset") then
-            OneWoW_GUI:SetSetting("fontSizeOffset", val)
+    fontSizeSlider:HookScript("OnValueChanged", function(myself, value)
+        if myself.held then
+            myself._dragValue = math.floor(value + 0.5)
         end
-        local curFontData = OneWoW_GUI:GetFontInfoByKey(OneWoW_GUI:GetSetting("font") or "default")
-        OneWoW_GUI:SafeSetFont(fontPreview, curFontData and curFontData.file, 14)
-        OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
-    end
+    end)
+    fontSizeSlider:HookScript("OnMouseUp", function(myself)
+        local val = myself._dragValue
+        myself._dragValue = nil
+        if val == nil or val == OneWoW_GUI:GetSetting("fontSizeOffset") then return end
+        OneWoW_GUI:SetSetting("fontSizeOffset", val)
+    end)
     fontSizeSlider:SetValue(currentOffset)
     function fontCard:Measure()
         local function labelExtra()
@@ -479,11 +503,12 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         if sliderW < 80 then sliderW = 160 end
         fontDropdown:SetWidth(sliderW)
         fontSizeSlider:SetWidth(sliderW)
+        local dropH = FitDropdown(fontDropdown)
         return Flow(self, {
             { fs = fontTitle },
             { fs = fontDesc, wrap = true },
             { fs = fontCurrentLabel },
-            { widget = fontDropdown, height = 30, gap = 16 },
+            { widget = fontDropdown, height = dropH, gap = 16 },
             { fs = fsTitle, rightFs = fontPreview },
             { widget = fontSizeSlider, height = 18, extra = labelExtra, gap = 8 },
             { fs = fsDesc, wrap = true },
@@ -590,6 +615,7 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
     OneWoW_GUI:BindThemeColor(previewLabel, "text", "TEXT_SECONDARY")
 
     local previewGold = valueCard:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    previewGold._keepFontObject = true
     previewGold:SetTextColor(1, 1, 1)
 
     function RefreshValuePreview()
@@ -637,10 +663,12 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         C_Timer.After(0, Relayout)
     end
     if parent then
-        OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", parent, refreshThemePickerLabels)
-        OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", parent, function()
+        local function reflowFonts()
             C_Timer.After(0, Relayout)
-        end)
+        end
+        OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", parent, refreshThemePickerLabels)
+        OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", parent, reflowFonts)
+        OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", parent, reflowFonts)
         parent:HookScript("OnSizeChanged", function(_, w)
             if layingOut then return end
             if w and parent._displayWidth and math.abs(w - parent._displayWidth) < 1 then

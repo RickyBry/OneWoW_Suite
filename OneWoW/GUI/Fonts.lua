@@ -344,7 +344,8 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
     if not frame then return end
     local fontPath = self:GetFont()
     for _, region in ipairs({frame:GetRegions()}) do
-        if region.GetFont and region.SetFont then
+        -- _keepFontObject stays on the font object it was given (money preview).
+        if region.GetFont and region.SetFont and not region._keepFontObject then
             local metadata = self:GetFontMetadata(region)
             if not metadata then
                 local _, sz = region:GetFont()
@@ -430,11 +431,10 @@ local function RefreshFontRoots()
     end
 end
 
--- Drive the registry off font changes. SetSetting fires OnFontChanged for both
--- a font swap and a size change (the fontSizeOffset branch fires it after
--- OnFontSizeChanged), so listening to OnFontChanged alone covers every case
--- without double-processing.
+-- Face changes fire OnFontChanged. Size changes fire OnFontSizeChanged.
+-- Both re-apply every registered root.
 OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_GUI, RefreshFontRoots)
+OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", OneWoW_GUI, RefreshFontRoots)
 
 function OneWoW_GUI:MigrateLSMFontName(lsmName)
     if not lsmName then return nil end

@@ -95,8 +95,8 @@ function OneWoW_GUI:SetSetting(key, value)
         FireCallbacks("OnFontChanged", value)
     elseif key == "fontSizeOffset" then
         db.fontSizeOffset = value
+        -- Size reflows the open page. OnFontChanged rebuilds hub tabs.
         FireCallbacks("OnFontSizeChanged", value)
-        FireCallbacks("OnFontChanged", db.font)
     elseif key == "minimap.hide" then
         if not db.minimap then db.minimap = {} end
         db.minimap.hide = value

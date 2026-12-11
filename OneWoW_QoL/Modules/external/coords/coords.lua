@@ -398,11 +398,13 @@ function CoordsModule:OnEnable()
     OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", self, function(self2)
         self2:ApplyThemeColors()
     end)
-    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", self, function(self2)
+    local function onFont(self2)
         self2:ApplyFonts()
         wipe(self2._cache)
         self2:RecalcHeight()
-    end)
+    end
+    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", self, onFont)
+    OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", self, onFont)
 
     self._hidden = false
     self._inCombat = OneWoW.Restriction.IsInCombat()

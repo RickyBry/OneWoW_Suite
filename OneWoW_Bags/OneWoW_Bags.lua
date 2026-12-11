@@ -823,9 +823,11 @@ function OneWoW_Bags:OnAddonLoaded()
         RefreshGUI()
     end)
 
-    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_Bags, function(_, _)
+    local function RefreshFonts()
         RefreshGUI()
-    end)
+    end
+    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_Bags, RefreshFonts)
+    OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", OneWoW_Bags, RefreshFonts)
 
     OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", OneWoW_Bags, function(_, _)
         RefreshGUI()

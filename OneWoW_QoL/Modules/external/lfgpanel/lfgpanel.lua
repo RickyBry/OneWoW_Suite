@@ -319,6 +319,7 @@ function LFGPanelModule:OnEnable()
         GUI:RegisterSettingsCallback("OnThemeChanged", self, onSettingsChanged)
         GUI:RegisterSettingsCallback("OnLanguageChanged", self, onSettingsChanged)
         GUI:RegisterSettingsCallback("OnFontChanged", self, onSettingsChanged)
+        GUI:RegisterSettingsCallback("OnFontSizeChanged", self, onSettingsChanged)
     end
 end
 

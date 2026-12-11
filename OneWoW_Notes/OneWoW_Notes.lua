@@ -87,14 +87,16 @@ local function OnInitialize()
             ns.WayPinsMap:ApplyTheme()
         end
     end)
-    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_Notes, function()
+    local function RefreshPinFonts()
         if ns.NotesPins and ns.NotesPins.RefreshAllPinFonts then
             ns.NotesPins:RefreshAllPinFonts()
         end
         if ns.ZonePins and ns.ZonePins.RefreshAllPinFonts then
             ns.ZonePins:RefreshAllPinFonts()
         end
-    end)
+    end
+    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_Notes, RefreshPinFonts)
+    OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", OneWoW_Notes, RefreshPinFonts)
     OneWoW_GUI:RegisterSettingsCallback("OnMoneyDisplayChanged", OneWoW_Notes, function()
         if ns.UI and ns.UI.RefreshCollectiblesList then
             ns.UI.RefreshCollectiblesList()
