@@ -11,7 +11,7 @@ local sort, tinsert, wipe = sort, tinsert, wipe
 local CopyTable = CopyTable
 
 local function getEditorLanguage()
-    local lang = OneWoW_GUI:GetSetting("language")
+    local lang = OneWoW_GUI._settingsDB and OneWoW_GUI:GetSetting("language")
     if not lang then lang = GetLocale() end
     if lang == "esMX" then lang = "esES" end
     return lang or "enUS"

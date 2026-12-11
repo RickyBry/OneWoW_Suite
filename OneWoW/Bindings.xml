@@ -10,7 +10,7 @@
         end
     </Binding>
     <Binding name="ONEWOW_RELOAD_UI" category="BINDING_HEADER_ONEWOW">
-        C_UI.Reload()
+        OneWoW_GUI:ReloadUI()
     </Binding>
     <Binding name="ONEWOW_MARK_ITEM_JUNK" category="BINDING_HEADER_ONEWOW">
         if OneWoW and OneWoW.MarkItemJunkKeybind then

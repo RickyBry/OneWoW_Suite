@@ -557,7 +557,7 @@ local function RestoreSelected(dialog)
                 message = L["PROFILES_CHAR_RELOAD_MSG"],
                 width = 420,
                 buttons = {
-                    { text = L["PROFILES_CHAR_RELOAD_NOW"], onClick = function(d) d:Hide(); C_UI.Reload() end },
+                    { text = L["PROFILES_CHAR_RELOAD_NOW"], onClick = function() OneWoW_GUI:ReloadUI() end },
                     { text = LATER, onClick = function(d) d:Hide() end },
                 },
             })

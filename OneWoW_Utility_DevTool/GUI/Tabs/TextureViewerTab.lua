@@ -7,6 +7,7 @@ local L = ns.L
 
 local format = format
 local abs = math.abs
+local ceil = math.ceil
 local floor = math.floor
 local max = math.max
 local min = math.min
@@ -26,7 +27,7 @@ local updateSheetOverlayStyles
 local setCopyButtonEnabled
 
 local function getDU()
-    return ns.Constants and ns.Constants.DEVTOOL_UI or {}
+    return ns.Constants.DEVTOOL_UI
 end
 
 local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-fav.png"
@@ -76,43 +77,56 @@ function ns.UI.TextureTab_RefreshList(tab)
     tab.virtualizedList.Refresh()
 end
 
-local function ensureListRowBookmarkIcon(btn, rowH)
-    if btn.bookmarkIcon then return end
+local function placeListBookmarkIcon(btn, rowH)
+    local pad = OneWoW_GUI:GetSpacing("SM")
     local DU = getDU()
     local sz = DU.TEXTURE_BROWSER_BOOKMARK_ICON_SIZE or 14
-    local pad = DU.TEXTURE_BROWSER_BOOKMARK_ICON_RIGHT_PAD or 8
-    rowH = rowH or 22
+    if not rowH or rowH < 1 then
+        rowH = btn:GetHeight()
+    end
+    if not rowH or rowH < 1 then
+        rowH = sz
+    end
+    if not btn.bookmarkIcon then
+        local tex = btn:CreateTexture(nil, "OVERLAY")
+        tex:SetTexCoord(0, 1, 0, 1)
+        btn.bookmarkIcon = tex
+    end
     local topInset = -floor((rowH - sz) / 2 + 0.5)
-    local tex = btn:CreateTexture(nil, "OVERLAY")
+    local tex = btn.bookmarkIcon
+    tex:ClearAllPoints()
     tex:SetSize(sz, sz)
     tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, topInset)
-    tex:SetTexCoord(0, 1, 0, 1)
-    btn.bookmarkIcon = tex
 end
 
 local function styleListButtonText(btn)
     local fs = btn:GetFontString()
     if not fs then return end
-    local DU = getDU()
-    local gap = DU.TEXTURE_BROWSER_BOOKMARK_ICON_TEXT_GAP or 4
-    local rightPad = DU.TEXTURE_BROWSER_BOOKMARK_ICON_RIGHT_PAD or 8
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local gap = getDU().TEXTURE_BROWSER_BOOKMARK_ICON_TEXT_GAP or xs
     fs:SetJustifyH("LEFT")
     fs:SetJustifyV("MIDDLE")
-    if fs.SetWordWrap then
-        fs:SetWordWrap(false)
-    end
+    fs:SetWordWrap(false)
     fs:ClearAllPoints()
-    fs:SetPoint("LEFT", btn, "LEFT", 4, 0)
+    fs:SetPoint("LEFT", btn, "LEFT", xs, 0)
     if btn.bookmarkIcon and btn.bookmarkIcon:IsShown() then
         fs:SetPoint("RIGHT", btn.bookmarkIcon, "LEFT", -gap, 0)
     else
-        fs:SetPoint("RIGHT", btn, "RIGHT", -rightPad, 0)
+        fs:SetPoint("RIGHT", btn, "RIGHT", -pad, 0)
     end
 end
 
 local function releaseOverlays(tab)
-    if tab.overlayPool then
-        tab.overlayPool:ReleaseAll()
+    local active = tab.sheetOverlays
+    if not active then return end
+    local free = tab.sheetOverlayFree
+    for i = #active, 1, -1 do
+        local overlay = active[i]
+        overlay:Hide()
+        overlay:ClearAllPoints()
+        active[i] = nil
+        tinsert(free, overlay)
     end
 end
 
@@ -212,10 +226,39 @@ local function ensureSheetOverlayBookmarkIcon(overlay)
     return tex
 end
 
+local function layoutOverlayEdges(overlay, thick)
+    local top, bottom = overlay.edgeTop, overlay.edgeBottom
+    local left, right = overlay.edgeLeft, overlay.edgeRight
+    top:ClearAllPoints()
+    top:SetPoint("TOPLEFT", overlay, "TOPLEFT", 0, 0)
+    top:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", 0, 0)
+    top:SetHeight(thick)
+    bottom:ClearAllPoints()
+    bottom:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 0, 0)
+    bottom:SetPoint("BOTTOMRIGHT", overlay, "BOTTOMRIGHT", 0, 0)
+    bottom:SetHeight(thick)
+    left:ClearAllPoints()
+    left:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 0)
+    left:SetPoint("BOTTOMLEFT", bottom, "TOPLEFT", 0, 0)
+    left:SetWidth(thick)
+    right:ClearAllPoints()
+    right:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, 0)
+    right:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT", 0, 0)
+    right:SetWidth(thick)
+end
+
+local function paintOverlayEdges(overlay, r, g, b, a)
+    overlay.edgeTop:SetColorTexture(r, g, b, a)
+    overlay.edgeBottom:SetColorTexture(r, g, b, a)
+    overlay.edgeLeft:SetColorTexture(r, g, b, a)
+    overlay.edgeRight:SetColorTexture(r, g, b, a)
+end
+
 --- Apply selection/bookmark visual state to a single overlay without rebuilding geometry.
 local function styleSheetOverlay(tab, overlay, DU)
+    local atlasName = overlay.atlasName
     local highlightVisible = not tab.sheetSelectionHighlightSuppressed
-    local isSel = highlightVisible and tab.selectedAtlasName == overlay.atlasName
+    local isSel = highlightVisible and atlasName and tab.selectedAtlasName == atlasName
 
     local edgeNormal = DU.TEXTURE_SHEET_OVERLAY_EDGE_NORMAL or 1
     local edgeSelected = DU.TEXTURE_SHEET_OVERLAY_EDGE_SELECTED or 3
@@ -225,39 +268,59 @@ local function styleSheetOverlay(tab, overlay, DU)
     local levelBoostNorm = DU.TEXTURE_SHEET_OVERLAY_NORMAL_LEVEL_OFFSET or 1
 
     local baseLevel = tab.sheetFrame:GetFrameLevel() or 0
-    overlay:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        tile = false,
-        edgeSize = isSel and edgeSelected or edgeNormal,
-        insets = { left = 0, right = 0, top = 0, bottom = 0 },
-    })
     overlay:SetFrameLevel(baseLevel + (isSel and levelBoostSel or levelBoostNorm))
-    local isCollected = tab.collectedSet and tab.collectedSet[overlay.atlasName]
+    layoutOverlayEdges(overlay, isSel and edgeSelected or edgeNormal)
+    local isCollected = atlasName and tab.collectedSet and tab.collectedSet[atlasName]
     if isSel then
         local fr, fg, fb = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-        overlay:SetBackdropColor(fr, fg, fb, fillAlpha)
-        overlay:SetBackdropBorderColor(fr, fg, fb, 0.98)
+        overlay.fill:SetColorTexture(fr, fg, fb, fillAlpha)
+        paintOverlayEdges(overlay, fr, fg, fb, 0.98)
     elseif isCollected then
         local cr, cg, cb = OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY")
         local collectedFill = DU.TEXTURE_SHEET_OVERLAY_COLLECTED_FILL_ALPHA or 0.16
         local collectedBorderA = DU.TEXTURE_SHEET_OVERLAY_COLLECTED_BORDER_ALPHA or 0.9
-        overlay:SetBackdropColor(cr, cg, cb, collectedFill)
-        overlay:SetBackdropBorderColor(cr, cg, cb, collectedBorderA)
+        overlay.fill:SetColorTexture(cr, cg, cb, collectedFill)
+        paintOverlayEdges(overlay, cr, cg, cb, collectedBorderA)
     else
-        overlay:SetBackdropColor(0, 0, 0, 0)
+        overlay.fill:SetColorTexture(0, 0, 0, 0)
         local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-        overlay:SetBackdropBorderColor(r, g, b, borderMutedA)
+        paintOverlayEdges(overlay, r, g, b, borderMutedA)
     end
 
     local bookmarks = ns.db.global.textureBookmarks
     local bmTex = ensureSheetOverlayBookmarkIcon(overlay)
-    if bookmarks[overlay.atlasName] then
+    if atlasName and bookmarks[atlasName] then
         bmTex:SetTexture(BOOKMARK_ICON_PATH)
         bmTex:Show()
     else
         bmTex:Hide()
     end
+end
+
+local function acquireSheetOverlay(tab)
+    if not tab.sheetOverlays then
+        tab.sheetOverlays = {}
+        tab.sheetOverlayFree = {}
+    end
+    local overlay = tremove(tab.sheetOverlayFree)
+    if not overlay then
+        overlay = CreateFrame("Button", nil, tab.sheetFrame)
+        overlay._ownerTab = tab
+        overlay:RegisterForClicks("LeftButtonUp")
+        local fill = overlay:CreateTexture(nil, "BACKGROUND")
+        fill:SetAllPoints()
+        overlay.fill = fill
+        overlay.edgeTop = overlay:CreateTexture(nil, "BORDER")
+        overlay.edgeBottom = overlay:CreateTexture(nil, "BORDER")
+        overlay.edgeLeft = overlay:CreateTexture(nil, "BORDER")
+        overlay.edgeRight = overlay:CreateTexture(nil, "BORDER")
+        OneWoW_GUI:BindThemePainter(overlay, function(region)
+            styleSheetOverlay(region._ownerTab, region, getDU())
+        end)
+    end
+    tinsert(tab.sheetOverlays, overlay)
+    overlay:Show()
+    return overlay
 end
 
 -- ============================================================================
@@ -266,10 +329,35 @@ end
 -- Double-click a sheet region (or the solo atlas preview) to add/remove a name.
 -- The listing lives in the collected pane; Copy dumps every name, one per line.
 
+local function fitScrollText(fs, content, scroll, text)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+    local w = (content:GetWidth() or 0) - barW
+    if w < 1 then
+        w = (scroll:GetWidth() or 0) - barW
+    end
+    if w < 1 then
+        w = 1
+    end
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+    fs:SetWidth(w)
+    fs:SetText(text)
+    local h = fs:GetStringHeight()
+    if not h or h < 1 then
+        h = 1
+    end
+    content:SetHeight(max(h + pad, scroll:GetHeight() or 0))
+end
+
 local function refreshCollectedPanel(tab)
     if not tab or not tab.collectedText then
         return
     end
+    if tab._fittingCollected then
+        return
+    end
+    tab._fittingCollected = true
     local names = tab.collectedNames
     local n = names and #names or 0
     if tab.collectedHeader then
@@ -279,17 +367,18 @@ local function refreshCollectedPanel(tab)
             tab.collectedHeader:SetText(COLLECTED)
         end
     end
+    local text
     if n == 0 then
-        tab.collectedText:SetText(L["TEXTURE_MSG_COLLECT_HINT"])
+        text = L["TEXTURE_MSG_COLLECT_HINT"]
         OneWoW_GUI:BindThemeColor(tab.collectedText, "text", "TEXT_MUTED")
     else
-        tab.collectedText:SetText(table.concat(names, "\n"))
+        text = table.concat(names, "\n")
         OneWoW_GUI:BindThemeColor(tab.collectedText, "text", "TEXT_PRIMARY")
     end
-    local h = tab.collectedText:GetStringHeight()
-    tab.collectedScroll:GetScrollChild():SetHeight(max(h + 16, tab.collectedScroll:GetHeight()))
+    fitScrollText(tab.collectedText, tab.collectedScroll:GetScrollChild(), tab.collectedScroll, text)
     setCopyButtonEnabled(tab.collectedCopyBtn, n > 0)
     setCopyButtonEnabled(tab.collectedClearBtn, n > 0)
+    tab._fittingCollected = false
 end
 
 local function toggleCollectedName(tab, atlasName)
@@ -354,9 +443,9 @@ end
 
 --- Light-weight restyle: update selection highlight and bookmark icons on existing overlays.
 updateSheetOverlayStyles = function(tab)
-    if not tab.sheetFrame or not tab.overlayPool then return end
+    if not tab.sheetFrame or not tab.sheetOverlays then return end
     local DU = getDU()
-    for overlay in tab.overlayPool:EnumerateActive() do
+    for _, overlay in ipairs(tab.sheetOverlays) do
         styleSheetOverlay(tab, overlay, DU)
     end
 end
@@ -382,7 +471,7 @@ local function refreshSheetOverlays(tab)
             local du = (info.rightTexCoord or 0) - (info.leftTexCoord or 0)
             local dv = (info.bottomTexCoord or 0) - (info.topTexCoord or 0)
             if du > 0 and dv > 0 then
-                local overlay = tab.overlayPool:Acquire()
+                local overlay = acquireSheetOverlay(tab)
                 overlay:ClearAllPoints()
                 overlay.atlasName = row.atlasName
                 overlay:SetPoint("TOPLEFT", tab.sheetFrame, (info.leftTexCoord or 0) * w, -(info.topTexCoord or 0) * h)
@@ -494,6 +583,16 @@ local function layoutSheetPreview(tab)
     tab._lastFitZoom = computeFitZoom(tab)
 end
 
+local function setPreviewTitle(tab, text)
+    if not tab or not tab.nameText then
+        return
+    end
+    tab.nameText:SetText(text or "")
+    if tab.SyncPreviewHeader then
+        tab:SyncPreviewHeader()
+    end
+end
+
 local function showTextureSheet(tab, textureKey)
     tab.previewAtlasHost:Hide()
     tab.previewSheetHost:Show()
@@ -521,7 +620,7 @@ local function showTextureSheet(tab, textureKey)
     -- Deferred: frames may not have valid sizes until the next layout pass.
     C_Timer.After(0, fitLayoutAndOverlays)
 
-    tab.nameText:SetText(tostring(textureKey))
+    setPreviewTitle(tab, tostring(textureKey))
     syncPreviewInteraction(tab)
 end
 
@@ -535,7 +634,7 @@ local function showAtlasSolo(tab, atlasName, textureKey)
     tab.sheetSelectionHighlightSuppressed = false
     tab.atlasSoloTexture:SetAtlas(atlasName)
     tab.atlasSoloTexture:Show()
-    tab.nameText:SetText(atlasName)
+    setPreviewTitle(tab, atlasName)
 
     layoutAtlasSoloFrame(tab, atlasName, textureKey)
     refreshZoomPercentDisplay(tab)
@@ -544,6 +643,8 @@ end
 
 local function updateDetailPanel(tab)
     if not tab.infoText then return end
+    if tab._fittingDetail then return end
+    tab._fittingDetail = true
 
     local lines = {}
     local atlasName = tab.selectedAtlasName
@@ -569,15 +670,14 @@ local function updateDetailPanel(tab)
         local bm = ns.db.global.textureBookmarks[atlasName]
         if bm then
             tinsert(lines, "")
-            tinsert(lines, "|cff00ff00[" .. (L["LABEL_BOOKMARKED"]) .. "]|r")
+            tinsert(lines, L["LABEL_BOOKMARKED"])
         end
     else
         tinsert(lines, L["TEXTURE_MSG_SELECT_ITEM"])
     end
 
-    tab.infoText:SetText(table.concat(lines, "\n"))
-    local h = tab.infoText:GetStringHeight()
-    tab.infoScroll:GetScrollChild():SetHeight(max(h + 16, tab.infoScroll:GetHeight()))
+    fitScrollText(tab.infoText, tab.infoScroll:GetScrollChild(), tab.infoScroll, table.concat(lines, "\n"))
+    tab._fittingDetail = false
 end
 
 local function applyListSelection(tab, entryIndex)
@@ -622,7 +722,7 @@ local function textureTabAfterBookmarkToggle(tab)
             tab.previewAtlasHost:Hide()
             syncPreviewInteraction(tab)
             releaseOverlays(tab)
-            if tab.nameText then tab.nameText:SetText("") end
+            setPreviewTitle(tab, "")
             updateDetailPanel(tab)
             if tab.virtualizedList then tab.virtualizedList.SetSelectedIndex(nil) end
             ns.UI.TextureTab_RefreshToolbarButtons(tab)
@@ -685,16 +785,14 @@ function ns.UI.TextureTab_RefreshToolbarButtons(tab)
     setBarActive(tab.btnByAtlas, BR:GetViewMode() == BR.VIEW_ATLAS)
     setBarActive(tab.favsBtn, BR.favoritesOnly)
     local bookmarked = tab.selectedAtlasName and ns.db.global.textureBookmarks[tab.selectedAtlasName]
-    if tab.bookmarkBtn.SetFitText then
-        if tab.selectedAtlasName then
-            if bookmarked then
-                tab.bookmarkBtn:SetFitText(L["BTN_REMOVE_BOOKMARK"])
-            else
-                tab.bookmarkBtn:SetFitText(L["BTN_BOOKMARK"])
-            end
+    if tab.selectedAtlasName then
+        if bookmarked then
+            tab.bookmarkBtn:SetFitText(L["BTN_REMOVE_BOOKMARK"])
         else
             tab.bookmarkBtn:SetFitText(L["BTN_BOOKMARK"])
         end
+    else
+        tab.bookmarkBtn:SetFitText(L["BTN_BOOKMARK"])
     end
     setBarActive(tab.bookmarkBtn, bookmarked and true or false)
     setBarActive(tab.manualToggle, tab.manualPanel and tab.manualPanel:IsShown() or false)
@@ -708,7 +806,10 @@ end
 
 function ns.UI:CreateTextureTab(parent)
     local DU = getDU()
-    local TEX_ROW_H = DU.TEXTURE_BROWSER_LIST_ROW_HEIGHT or DU.TEXTURE_LIST_BUTTON_HEIGHT or 22
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local btnH = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
     local NUM_ROWS = DU.TEXTURE_BROWSER_LIST_VISIBLE_ROWS or 40
     local ZOOM_IN = DU.TEXTURE_ZOOM_IN_FACTOR or 1.2
     local ZOOM_OUT = DU.TEXTURE_ZOOM_OUT_FACTOR or 0.8
@@ -719,29 +820,28 @@ function ns.UI:CreateTextureTab(parent)
     local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
-    tab.listRowH = TEX_ROW_H
     tab.zoomLevel = 1
     tab.collectedNames = {}
     tab.collectedSet = {}
 
     local searchBox = OneWoW_GUI:CreateEditBox(tab, {
         width = 160,
-        height = 22,
+        height = btnH,
         placeholderText = L["FILTER"],
         onTextChanged = function()
             scheduleFilterRefresh(tab)
         end,
     })
-    searchBox:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    searchBox:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
 
     if not BR:IsDataAvailable() then
         local warn = OneWoW_GUI:CreateFS(tab, 12)
-        warn:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -16)
-        warn:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -16, -16)
+        warn:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -pad)
         warn:SetJustifyH("LEFT")
+        warn:SetJustifyV("TOP")
         warn:SetWordWrap(true)
         OneWoW_GUI:BindThemeColor(warn, "text", "TEXT_SECONDARY")
-        local unloadOn = ns.UI and ns.UI.GetUnloadOnDisable and ns.UI:GetUnloadOnDisable("textures")
+        local unloadOn = self:GetUnloadOnDisable("textures")
         local msg
         if unloadOn then
             msg = L["TEXTURE_MSG_UNLOADED"]
@@ -750,14 +850,25 @@ function ns.UI:CreateTextureTab(parent)
         else
             msg = L["TEXTURE_MSG_NO_DATA"]
         end
-        warn:SetText(msg)
+        local function reflowWarn()
+            local w = (tab:GetWidth() or 0) - pad * 2
+            if w < 1 then
+                w = 1
+            end
+            warn:SetWidth(w)
+            warn:SetText(msg)
+        end
+        function tab:Reflow()
+            reflowWarn()
+        end
+        reflowWarn()
         ns.TextureBrowserTab = tab
         return tab
     end
 
     local btnByTexture = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["TEXTURE_VIEW_BY_SHEET"],
-        height = 22,
+        height = btnH,
         toggleable = true,
         onClick = function()
         BR:SetViewMode(BR.VIEW_TEXTURE)
@@ -773,17 +884,17 @@ function ns.UI:CreateTextureTab(parent)
             tab.previewSheetHost:Hide()
             tab.previewAtlasHost:Hide()
             syncPreviewInteraction(tab)
-            tab.nameText:SetText("")
+            setPreviewTitle(tab, "")
             updateDetailPanel(tab)
         end
         ns.UI.TextureTab_RefreshToolbarButtons(tab)
     end,
     })
-    btnByTexture:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
+    btnByTexture:SetPoint("LEFT", searchBox, "RIGHT", pad, 0)
 
     local btnByAtlas = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["TEXTURE_VIEW_BY_ATLAS"],
-        height = 22,
+        height = btnH,
         toggleable = true,
         onClick = function()
         BR:SetViewMode(BR.VIEW_ATLAS)
@@ -799,17 +910,17 @@ function ns.UI:CreateTextureTab(parent)
             tab.previewSheetHost:Hide()
             tab.previewAtlasHost:Hide()
             syncPreviewInteraction(tab)
-            tab.nameText:SetText("")
+            setPreviewTitle(tab, "")
             updateDetailPanel(tab)
         end
         ns.UI.TextureTab_RefreshToolbarButtons(tab)
     end,
     })
-    btnByAtlas:SetPoint("LEFT", btnByTexture, "RIGHT", 4, 0)
+    btnByAtlas:SetPoint("LEFT", btnByTexture, "RIGHT", xs, 0)
 
     local favsBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = FAVORITES,
-        height = 22,
+        height = btnH,
         toggleable = true,
         onClick = function()
         BR:SetFavoritesOnly(not BR.favoritesOnly)
@@ -830,11 +941,11 @@ function ns.UI:CreateTextureTab(parent)
         ns.UI.TextureTab_RefreshToolbarButtons(tab)
     end,
     })
-    favsBtn:SetPoint("LEFT", btnByAtlas, "RIGHT", 6, 0)
+    favsBtn:SetPoint("LEFT", btnByAtlas, "RIGHT", pad, 0)
 
     local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_BOOKMARK"],
-        height = 22,
+        height = btnH,
         toggleable = true,
         onClick = function()
         if not tab.selectedAtlasName then
@@ -853,12 +964,12 @@ function ns.UI:CreateTextureTab(parent)
         textureTabAfterBookmarkToggle(tab)
     end,
     })
-    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", 4, 0)
+    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", xs, 0)
 
     local layoutBottomPanels
     local manualToggle = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["TEXTURE_BTN_MANUAL"],
-        height = 22,
+        height = btnH,
         toggleable = true,
         onClick = function()
             if tab.manualPanel:IsShown() then
@@ -870,7 +981,7 @@ function ns.UI:CreateTextureTab(parent)
             ns.UI.TextureTab_RefreshToolbarButtons(tab)
         end,
     })
-    manualToggle:SetPoint("LEFT", bookmarkBtn, "RIGHT", 6, 0)
+    manualToggle:SetPoint("LEFT", bookmarkBtn, "RIGHT", pad, 0)
 
     tab.btnByTexture = btnByTexture
     tab.btnByAtlas = btnByAtlas
@@ -884,7 +995,7 @@ function ns.UI:CreateTextureTab(parent)
     local DIV_W = DU.FRAME_INSPECTOR_DIVIDER_WIDTH or 6
     local SPLIT_PAD = DU.TEXTURE_BROWSER_SPLIT_PADDING
     if SPLIT_PAD == nil then
-        SPLIT_PAD = DIV_W + 10
+        SPLIT_PAD = DIV_W + pad
     end
 
     local savedListW = ns.db.global.textureBrowserLeftPaneWidth
@@ -897,36 +1008,60 @@ function ns.UI:CreateTextureTab(parent)
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
-        width = 320,
+        width = initListW,
         height = 100,
     })
     leftPanel:ClearAllPoints()
-    leftPanel:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -5)
-    leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, 5)
+    leftPanel:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -xs)
+    leftPanel:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
     leftPanel:SetWidth(initListW)
+
+    local rowProbe = OneWoW_GUI:CreateFS(tab, 12)
+    rowProbe:SetAlpha(0)
+    rowProbe:SetWordWrap(false)
+    rowProbe:SetWidth(40)
+    rowProbe:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)
+    tab._rowProbe = rowProbe
+
+    local function measureListRow()
+        local probe = tab._rowProbe
+        local prev = probe:GetText()
+        probe:SetText("Ag")
+        local h = probe:GetStringHeight()
+        probe:SetText(prev or "")
+        if not h or h < 1 then
+            return tab.listRowH or btnH
+        end
+        return ceil(h + xs)
+    end
+    tab.listRowH = measureListRow()
+    tab.measureListRow = measureListRow
 
     local listAPI = OneWoW_GUI:CreateVirtualizer(leftPanel, {
         name = "TextureTabListScroll",
-        rowHeight = TEX_ROW_H,
+        rowHeight = tab.listRowH,
+        getRowHeight = function()
+            return tab.listRowH
+        end,
+        minRowHeight = 12,
         numVisibleRows = NUM_ROWS,
         getCount = function() return BR:GetFilteredCount() end,
         getEntry = function(idx) return BR:GetFilteredEntry(idx) end,
         onSelect = function(idx) applyListSelection(tab, idx) end,
-        rowInset = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH,
+        rowInset = barW,
         createRow = function(content)
             local btn = CreateFrame("Button", nil, content)
-            btn:SetHeight(TEX_ROW_H)
+            btn:SetHeight(tab.listRowH)
             local fs = OneWoW_GUI:CreateFS(btn, 12)
             btn:SetFontString(fs)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(false)
             OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
-            ensureListRowBookmarkIcon(btn, TEX_ROW_H)
-            -- Tooltip via _tooltipFullText (Virtualizer wires OnEnter when absent).
+            placeListBookmarkIcon(btn, tab.listRowH)
             return btn
         end,
         bindRow = function(btn, _, entry, state)
-            local label = entry.displayName or entry.atlasName or "?"
+            local label = entry.displayName or entry.atlasName or "-"
             if entry.kind == "atlas" and entry.textureKey then
                 label = entry.atlasName
             end
@@ -937,6 +1072,7 @@ function ns.UI:CreateTextureTab(parent)
             elseif entry.kind == "texture" and entry.textureKey and BR:TextureHasBookmarkedAtlas(entry.textureKey, bookmarks) then
                 showBm = true
             end
+            placeListBookmarkIcon(btn, tab.listRowH)
             if showBm then
                 btn.bookmarkIcon:SetTexture(BOOKMARK_ICON_PATH)
                 btn.bookmarkIcon:Show()
@@ -976,18 +1112,24 @@ function ns.UI:CreateTextureTab(parent)
         leftMinWidth = LEFT_MIN,
         rightMinWidth = RIGHT_MIN,
         splitPadding = SPLIT_PAD,
-        bottomOuterInset = 5,
-        rightOuterInset = 5,
+        bottomOuterInset = pad,
+        rightOuterInset = pad,
         resizeCap = DU.MAIN_FRAME_RESIZE_CAP or 0.95,
-        mainFrame = ns.UI and ns.UI.mainFrame,
+        mainFrame = ns.UI.mainFrame,
         onWidthChanged = function(w)
             ns.db.global.textureBrowserLeftPaneWidth = w
         end,
     })
 
-    local zoomInBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
+    local previewHeader = OneWoW_GUI:CreateLayoutFrame(rightPanel)
+    previewHeader:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -pad)
+    previewHeader:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, -pad)
+    previewHeader:SetHeight(btnH)
+    tab.previewHeader = previewHeader
+
+    local zoomInBtn = OneWoW_GUI:CreateFitTextButton(previewHeader, {
         text = L["BTN_ZOOM_IN"],
-        height = 22,
+        height = btnH,
         onClick = function()
             if BR:GetViewMode() == BR.VIEW_TEXTURE then
                 tab.textureUserZoomed = true
@@ -1001,11 +1143,11 @@ function ns.UI:CreateTextureTab(parent)
             end
         end,
     })
-    zoomInBtn:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -6, -4)
+    zoomInBtn:SetPoint("TOPRIGHT", previewHeader, "TOPRIGHT", 0, 0)
 
-    local zoomOutBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
+    local zoomOutBtn = OneWoW_GUI:CreateFitTextButton(previewHeader, {
         text = L["BTN_ZOOM_OUT"],
-        height = 22,
+        height = btnH,
         onClick = function()
         if BR:GetViewMode() == BR.VIEW_TEXTURE then
             tab.textureUserZoomed = true
@@ -1021,11 +1163,11 @@ function ns.UI:CreateTextureTab(parent)
         end
     end,
     })
-    zoomOutBtn:SetPoint("RIGHT", zoomInBtn, "LEFT", -4, 0)
+    zoomOutBtn:SetPoint("RIGHT", zoomInBtn, "LEFT", -xs, 0)
 
-    local resetBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
+    local resetBtn = OneWoW_GUI:CreateFitTextButton(previewHeader, {
         text = RESET,
-        height = 22,
+        height = btnH,
         onClick = function()
         if BR:GetViewMode() == BR.VIEW_TEXTURE then
             tab.textureUserZoomed = false
@@ -1046,34 +1188,51 @@ function ns.UI:CreateTextureTab(parent)
         end
     end,
     })
-    resetBtn:SetPoint("RIGHT", zoomOutBtn, "LEFT", -4, 0)
+    resetBtn:SetPoint("RIGHT", zoomOutBtn, "LEFT", -xs, 0)
+    tab.resetBtn = resetBtn
+    tab.zoomInBtn = zoomInBtn
+    tab.zoomOutBtn = zoomOutBtn
 
-    tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
-    tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", 8, -6)
-    tab.nameText:SetPoint("TOPRIGHT", resetBtn, "TOPLEFT", -8, 0)
+    tab.nameText = OneWoW_GUI:CreateFS(previewHeader, 16)
+    tab.nameText:SetPoint("TOPLEFT", previewHeader, "TOPLEFT", 0, 0)
+    tab.nameText:SetPoint("TOPRIGHT", resetBtn, "TOPLEFT", -pad, 0)
     tab.nameText:SetJustifyH("LEFT")
+    tab.nameText:SetJustifyV("TOP")
     tab.nameText:SetWordWrap(true)
-    if tab.nameText.SetMaxLines then
-        tab.nameText:SetMaxLines(2)
-    end
-    tab.nameText:SetText("")
     OneWoW_GUI:BindThemeColor(tab.nameText, "text", "TEXT_PRIMARY")
 
-    local previewBg = rightPanel:CreateTexture(nil, "BACKGROUND")
-    tab.previewBg = previewBg
-    local bottomReserve = DU.TEXTURE_PREVIEW_BOTTOM_RESERVE or 188
-    previewBg:SetPoint("TOP", tab.nameText, "BOTTOM", 0, -8)
-    previewBg:SetPoint("LEFT", rightPanel, "LEFT", 8, 0)
-    previewBg:SetPoint("RIGHT", rightPanel, "RIGHT", -8, 0)
-    previewBg:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, bottomReserve)
-    previewBg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
+    function tab:SyncPreviewHeader()
+        local textH = self.nameText:GetStringHeight()
+        if not textH or textH < 1 then
+            textH = btnH
+        end
+        local buttonH = zoomInBtn:GetHeight() or btnH
+        local h = max(textH, buttonH)
+        if abs((previewHeader:GetHeight() or 0) - h) > 0.5 then
+            previewHeader:SetHeight(h)
+        end
+    end
+    previewHeader:HookScript("OnSizeChanged", function()
+        if tab._syncingHeader then return end
+        tab._syncingHeader = true
+        tab:SyncPreviewHeader()
+        tab._syncingHeader = false
+    end)
+    setPreviewTitle(tab, "")
 
-    -- Plain Frame (not BackdropTemplate): avoid an extra backdrop layer over the preview.
-    local previewClip = CreateFrame("Frame", nil, rightPanel)
-    previewClip:SetPoint("TOPLEFT", previewBg, "TOPLEFT", 2, -2)
-    previewClip:SetPoint("BOTTOMRIGHT", previewBg, "BOTTOMRIGHT", -2, 2)
+    local previewWell = OneWoW_GUI:CreateFrame(rightPanel, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_SUBTLE",
+        width = 100,
+        height = 100,
+    })
+    tab.previewWell = previewWell
+
+    local previewClip = OneWoW_GUI:CreateLayoutFrame(previewWell)
+    previewClip:SetPoint("TOPLEFT", previewWell, "TOPLEFT", pad, -pad)
+    previewClip:SetPoint("BOTTOMRIGHT", previewWell, "BOTTOMRIGHT", -pad, pad)
     previewClip:SetClipsChildren(true)
-    previewClip:SetFrameLevel((rightPanel:GetFrameLevel() or 0) + 5)
     tab.previewClip = previewClip
     previewClip:HookScript("OnSizeChanged", function()
         if BR:GetViewMode() ~= BR.VIEW_TEXTURE then return end
@@ -1090,14 +1249,14 @@ function ns.UI:CreateTextureTab(parent)
         layoutSheetPreview(tab)
     end)
 
-    tab.previewSheetHost = CreateFrame("Frame", nil, previewClip)
+    tab.previewSheetHost = OneWoW_GUI:CreateLayoutFrame(previewClip)
     tab.previewSheetHost:SetAllPoints(previewClip)
     tab.previewSheetHost:EnableMouse(true)
     tab.previewSheetHost:SetScript("OnMouseDown", function(_, btn)
         beginSheetPanDrag(tab, btn)
     end)
 
-    tab.sheetFrame = CreateFrame("Frame", nil, tab.previewSheetHost)
+    tab.sheetFrame = OneWoW_GUI:CreateLayoutFrame(tab.previewSheetHost)
     tab.sheetFrame:SetPoint("CENTER", tab.previewSheetHost, "CENTER", 0, 0)
     tab.sheetFrame:EnableMouse(true)
     tab.sheetFrame:SetScript("OnMouseDown", function(_, btn)
@@ -1106,8 +1265,8 @@ function ns.UI:CreateTextureTab(parent)
 
     tab.sheetTexture = tab.sheetFrame:CreateTexture(nil, "ARTWORK")
     tab.sheetTexture:SetAllPoints()
-
-    tab.overlayPool = CreateFramePool("BUTTON", tab.sheetFrame, "BackdropTemplate")
+    tab.sheetOverlays = {}
+    tab.sheetOverlayFree = {}
 
     tab.previewSheetHost:EnableMouseWheel(true)
     tab.previewSheetHost:SetScript("OnMouseWheel", function(_, delta)
@@ -1121,11 +1280,11 @@ function ns.UI:CreateTextureTab(parent)
         layoutSheetPreview(tab)
     end)
 
-    tab.previewAtlasHost = CreateFrame("Frame", nil, previewClip)
+    tab.previewAtlasHost = OneWoW_GUI:CreateLayoutFrame(previewClip)
     -- Match sheet host geometry so the solo preview has a non-zero layout rect (CENTER-only parent can size to 0).
     tab.previewAtlasHost:SetAllPoints(previewClip)
     tab.previewAtlasHost:Hide()
-    tab.atlasSoloFrame = CreateFrame("Frame", nil, tab.previewAtlasHost)
+    tab.atlasSoloFrame = OneWoW_GUI:CreateLayoutFrame(tab.previewAtlasHost)
     tab.atlasSoloFrame:SetSize(DU.TEXTURE_PREVIEW_BASE_SIZE or 256, DU.TEXTURE_PREVIEW_BASE_SIZE or 256)
     tab.atlasSoloFrame:SetPoint("CENTER", tab.previewAtlasHost, "CENTER", 0, 0)
     tab.atlasSoloTexture = tab.atlasSoloFrame:CreateTexture(nil, "ARTWORK")
@@ -1158,45 +1317,35 @@ function ns.UI:CreateTextureTab(parent)
         refreshZoomPercentDisplay(tab)
     end)
 
-    -- Font strings must be parented to a Frame; previewBg is a Texture.
-    local uvLabel = OneWoW_GUI:CreateFS(rightPanel, 12)
-    uvLabel:SetPoint("BOTTOMLEFT", previewBg, "BOTTOMLEFT", 6, 4)
+    local labelHost = OneWoW_GUI:CreateLayoutFrame(previewWell)
+    labelHost:SetAllPoints(previewClip)
+    labelHost:EnableMouse(false)
+    labelHost:SetFrameLevel(previewClip:GetFrameLevel() + 30)
+
+    local uvLabel = OneWoW_GUI:CreateFS(labelHost, 12)
+    uvLabel:SetPoint("BOTTOMLEFT", labelHost, "BOTTOMLEFT", pad, xs)
     OneWoW_GUI:BindThemeColor(uvLabel, "text", "TEXT_MUTED")
     tab.uvCursorLabel = uvLabel
 
-    tab.zoomPctLabel = OneWoW_GUI:CreateFS(rightPanel, 12)
-    tab.zoomPctLabel:SetPoint("BOTTOMRIGHT", previewBg, "BOTTOMRIGHT", -6, 4)
+    tab.zoomPctLabel = OneWoW_GUI:CreateFS(labelHost, 12)
+    tab.zoomPctLabel:SetPoint("BOTTOMRIGHT", labelHost, "BOTTOMRIGHT", -pad, xs)
     tab.zoomPctLabel:SetJustifyH("RIGHT")
     OneWoW_GUI:BindThemeColor(tab.zoomPctLabel, "text", "TEXT_MUTED")
     tab.zoomPctLabel:SetText("")
 
-    -- Decorative outline only: a filled backdrop here is created after previewClip and would
-    -- paint on top of the texture (looked like the image was "under" the window).
-    local border = CreateFrame("Frame", nil, rightPanel, "BackdropTemplate")
-    border:SetPoint("TOPLEFT", previewBg, "TOPLEFT", -1, 1)
-    border:SetPoint("BOTTOMRIGHT", previewBg, "BOTTOMRIGHT", 1, -1)
-    border:SetFrameLevel((rightPanel:GetFrameLevel() or 0) + 2)
-    border:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    border:SetBackdropColor(0, 0, 0, 0)
-    OneWoW_GUI:BindThemeColor(border, "border", "BORDER_SUBTLE")
-
-    tab.manualPanel = CreateFrame("Frame", nil, rightPanel)
-    tab.manualPanel:SetPoint("TOPLEFT", previewBg, "BOTTOMLEFT", 0, -6)
-    tab.manualPanel:SetPoint("TOPRIGHT", previewBg, "BOTTOMRIGHT", 0, -6)
-    tab.manualPanel:SetHeight(52)
+    tab.manualPanel = OneWoW_GUI:CreateLayoutFrame(rightPanel)
+    tab.manualPanel:SetHeight(btnH)
     tab.manualPanel:Hide()
 
     local manualEdit = OneWoW_GUI:CreateEditBox(tab.manualPanel, {
-        width = 200,
-        height = 22,
+        width = OneWoW_GUI.Constants.GUI.SEARCH_WIDTH,
+        height = btnH,
         placeholderText = L["TEXTURE_MANUAL_PLACEHOLDER"],
     })
-    manualEdit:SetPoint("TOPLEFT", tab.manualPanel, "TOPLEFT", 0, 0)
-    manualEdit:SetPoint("RIGHT", tab.manualPanel, "RIGHT", -90, 0)
 
     local manualApply = OneWoW_GUI:CreateFitTextButton(tab.manualPanel, {
         text = APPLY,
-        height = 22,
+        height = btnH,
         onClick = function()
         local path = strtrim(manualEdit:GetSearchText() or "")
         if path == "" then return end
@@ -1210,7 +1359,7 @@ function ns.UI:CreateTextureTab(parent)
             tab.previewAtlasHost:Show()
             syncPreviewInteraction(tab)
             releaseOverlays(tab)
-            tab.nameText:SetText(path)
+            setPreviewTitle(tab, path)
             tab.selectedAtlasName = path
             tab.sheetSelectionHighlightSuppressed = false
             tab.selectedTextureKey = BR.atlasPrimaryTexture and BR.atlasPrimaryTexture[path] or nil
@@ -1233,11 +1382,11 @@ function ns.UI:CreateTextureTab(parent)
         updateDetailPanel(tab)
     end,
     })
-    manualApply:SetPoint("LEFT", manualEdit, "RIGHT", 6, 0)
+    manualApply:SetPoint("TOPRIGHT", tab.manualPanel, "TOPRIGHT", 0, 0)
+    manualEdit:SetPoint("TOPLEFT", tab.manualPanel, "TOPLEFT", 0, 0)
+    manualEdit:SetPoint("RIGHT", manualApply, "LEFT", -xs, 0)
 
-    local COPY_ROW_H = 42
     local COLLECT_H = DU.TEXTURE_COLLECTED_PANE_HEIGHT or 96
-    local BOTTOM_GAP = 8
 
     local collectedPanel = OneWoW_GUI:CreateFrame(rightPanel, {
         backdrop = BACKDROP_INNER_NO_INSETS,
@@ -1249,40 +1398,33 @@ function ns.UI:CreateTextureTab(parent)
     tab.collectedPanel = collectedPanel
 
     tab.collectedHeader = OneWoW_GUI:CreateFS(collectedPanel, 12)
-    tab.collectedHeader:SetPoint("TOPLEFT", collectedPanel, "TOPLEFT", 8, -6)
     tab.collectedHeader:SetJustifyH("LEFT")
+    tab.collectedHeader:SetJustifyV("MIDDLE")
+    tab.collectedHeader:SetWordWrap(false)
     tab.collectedHeader:SetText(COLLECTED)
     OneWoW_GUI:BindThemeColor(tab.collectedHeader, "text", "TEXT_PRIMARY")
 
     local collectedClearBtn = OneWoW_GUI:CreateFitTextButton(collectedPanel, {
         text = L["CLEAR"],
-        height = 22,
+        height = btnH,
         onClick = function()
             clearCollectedNames(tab)
         end,
     })
-    collectedClearBtn:SetPoint("TOPRIGHT", collectedPanel, "TOPRIGHT", -6, -4)
 
     local collectedCopyBtn = OneWoW_GUI:CreateFitTextButton(collectedPanel, {
         text = L["COPY_DEFAULT_TITLE"],
-        height = 22,
+        height = btnH,
         onClick = function()
             copyCollectedNames(tab)
         end,
     })
-    collectedCopyBtn:SetPoint("RIGHT", collectedClearBtn, "LEFT", -4, 0)
 
     tab.collectedCopyBtn = collectedCopyBtn
     tab.collectedClearBtn = collectedClearBtn
-    tab.collectedHeader:SetPoint("RIGHT", collectedCopyBtn, "LEFT", -6, 0)
-    if tab.collectedHeader.SetWordWrap then
-        tab.collectedHeader:SetWordWrap(false)
-    end
 
     local collectedScroll, collectedContent = OneWoW_GUI:CreateScrollFrame(collectedPanel, {})
     collectedScroll:ClearAllPoints()
-    collectedScroll:SetPoint("TOPLEFT", collectedPanel, "TOPLEFT", OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, -28)
-    collectedScroll:SetPoint("BOTTOMRIGHT", collectedPanel, "BOTTOMRIGHT", 0, OneWoW_GUI:GetSpacing("SM"))
     collectedScroll:HookScript("OnSizeChanged", function(_, w)
         collectedContent:SetWidth(w)
         refreshCollectedPanel(tab)
@@ -1291,9 +1433,9 @@ function ns.UI:CreateTextureTab(parent)
     tab.collectedScroll = collectedScroll
     tab.collectedText = OneWoW_GUI:CreateFS(collectedContent, 12)
     tab.collectedText:SetPoint("TOPLEFT", collectedContent, "TOPLEFT", 0, 0)
-    tab.collectedText:SetPoint("RIGHT", collectedContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
     tab.collectedText:SetJustifyH("LEFT")
-    tab.collectedText:SetText("")
+    tab.collectedText:SetJustifyV("TOP")
+    tab.collectedText:SetWordWrap(true)
     OneWoW_GUI:BindThemeColor(tab.collectedText, "text", "TEXT_MUTED")
 
     local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
@@ -1307,51 +1449,30 @@ function ns.UI:CreateTextureTab(parent)
 
     local infoScroll, infoContent = OneWoW_GUI:CreateScrollFrame(infoPanel, {})
     infoScroll:ClearAllPoints()
-    infoScroll:ClearAllPoints()
-    infoScroll:SetPoint("TOPLEFT", infoPanel, "TOPLEFT", OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, -OneWoW_GUI:GetSpacing("SM"))
-    infoScroll:SetPoint("BOTTOMRIGHT", infoPanel, "BOTTOMRIGHT", 0, OneWoW_GUI:GetSpacing("SM"))
+    infoScroll:SetPoint("TOPLEFT", infoPanel, "TOPLEFT", barW, -pad)
+    infoScroll:SetPoint("BOTTOMRIGHT", infoPanel, "BOTTOMRIGHT", 0, pad)
     infoScroll:HookScript("OnSizeChanged", function(_, w)
         infoContent:SetWidth(w)
+        updateDetailPanel(tab)
     end)
 
     tab.infoScroll = infoScroll
     tab.infoText = OneWoW_GUI:CreateFS(infoContent, 12)
     tab.infoText:SetPoint("TOPLEFT", infoContent, "TOPLEFT", 0, 0)
     tab.infoText:SetJustifyH("LEFT")
-    tab.infoText:SetText("")
+    tab.infoText:SetJustifyV("TOP")
+    tab.infoText:SetWordWrap(true)
     OneWoW_GUI:BindThemeColor(tab.infoText, "text", "TEXT_PRIMARY")
-    tab.infoText:SetPoint("RIGHT", infoContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
-
-    layoutBottomPanels = function()
-        collectedPanel:ClearAllPoints()
-        collectedPanel:SetPoint("LEFT", previewBg, "LEFT", 0, 0)
-        collectedPanel:SetPoint("RIGHT", previewBg, "RIGHT", 0, 0)
-        collectedPanel:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, COPY_ROW_H)
-        collectedPanel:SetHeight(COLLECT_H)
-
-        infoPanel:ClearAllPoints()
-        if tab.manualPanel and tab.manualPanel:IsShown() then
-            infoPanel:SetPoint("TOPLEFT", tab.manualPanel, "BOTTOMLEFT", 0, -BOTTOM_GAP)
-            infoPanel:SetPoint("TOPRIGHT", tab.manualPanel, "BOTTOMRIGHT", 0, -BOTTOM_GAP)
-        else
-            infoPanel:SetPoint("TOPLEFT", previewBg, "BOTTOMLEFT", 0, -BOTTOM_GAP)
-            infoPanel:SetPoint("TOPRIGHT", previewBg, "BOTTOMRIGHT", 0, -BOTTOM_GAP)
-        end
-        infoPanel:SetPoint("BOTTOMLEFT", collectedPanel, "TOPLEFT", 0, BOTTOM_GAP)
-        infoPanel:SetPoint("BOTTOMRIGHT", collectedPanel, "TOPRIGHT", 0, BOTTOM_GAP)
-    end
-
-    layoutBottomPanels()
-    refreshCollectedPanel(tab)
 
     local copyRowLabel = OneWoW_GUI:CreateFS(rightPanel, 14)
     copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
+    copyRowLabel:SetJustifyH("LEFT")
+    copyRowLabel:SetWordWrap(false)
     OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
-    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", 6, 8)
 
     local copyNameBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = NAME,
-        height = 22,
+        height = btnH,
         onClick = function()
             local s = tab.selectedAtlasName or tab.selectedTextureKey
             if s then
@@ -1359,23 +1480,20 @@ function ns.UI:CreateTextureTab(parent)
             end
         end,
     })
-    copyNameBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", 6, -5)
-    copyNameBtn:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, 6)
 
     local copySnippetBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["FONT_BTN_COPY_SNIPPET"],
-        height = 22,
+        height = btnH,
         onClick = function()
             if tab.selectedAtlasName then
                 ns:CopyToClipboard(BR:GetSetAtlasSnippet(tab.selectedAtlasName))
             end
         end,
     })
-    copySnippetBtn:SetPoint("LEFT", copyNameBtn, "RIGHT", 4, 0)
 
     local copyCoordBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["TEXTURE_BTN_COPY_COORDS"],
-        height = 22,
+        height = btnH,
         onClick = function()
             if not tab.selectedAtlasName then return end
             local info = BR:ResolveAtlasInfo(tab.selectedAtlasName, tab.selectedTextureKey)
@@ -1389,7 +1507,90 @@ function ns.UI:CreateTextureTab(parent)
     tab.copySnippetBtn = copySnippetBtn
     tab.copyCoordBtn = copyCoordBtn
 
+    local function blockHeight(title, button)
+        local textH = title:GetStringHeight()
+        if not textH or textH < 1 then
+            textH = 14
+        end
+        local buttonH = button:GetHeight() or btnH
+        return max(textH, buttonH) + pad * 2
+    end
+
+    layoutBottomPanels = function()
+        tab:SyncPreviewHeader()
+        local manualH = max(manualEdit:GetHeight() or btnH, manualApply:GetHeight() or btnH)
+        tab.manualPanel:SetHeight(manualH)
+        tab.manualPanel:ClearAllPoints()
+        tab.manualPanel:SetPoint("TOPLEFT", previewWell, "BOTTOMLEFT", 0, -pad)
+        tab.manualPanel:SetPoint("TOPRIGHT", previewWell, "BOTTOMRIGHT", 0, -pad)
+
+        local copyH = blockHeight(copyRowLabel, copyNameBtn)
+        copyRowLabel:ClearAllPoints()
+        copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
+        copyNameBtn:ClearAllPoints()
+        copyNameBtn:SetPoint("BOTTOMLEFT", copyRowLabel, "BOTTOMRIGHT", xs, 0)
+        copySnippetBtn:ClearAllPoints()
+        copySnippetBtn:SetPoint("LEFT", copyNameBtn, "RIGHT", xs, 0)
+        copyCoordBtn:ClearAllPoints()
+        copyCoordBtn:SetPoint("LEFT", copySnippetBtn, "RIGHT", xs, 0)
+
+        tab.collectedHeader:ClearAllPoints()
+        tab.collectedHeader:SetPoint("TOPLEFT", collectedPanel, "TOPLEFT", pad, -pad)
+        collectedClearBtn:ClearAllPoints()
+        collectedClearBtn:SetPoint("TOPRIGHT", collectedPanel, "TOPRIGHT", -pad, -pad)
+        collectedCopyBtn:ClearAllPoints()
+        collectedCopyBtn:SetPoint("RIGHT", collectedClearBtn, "LEFT", -xs, 0)
+        tab.collectedHeader:SetPoint("RIGHT", collectedCopyBtn, "LEFT", -xs, 0)
+
+        local headerH = blockHeight(tab.collectedHeader, collectedClearBtn)
+        local collectH = max(COLLECT_H, headerH + (tab.listRowH or btnH) + pad)
+        local infoMin = (tab.listRowH or btnH) * 4 + pad * 2
+        local stack = copyH + collectH + pad + infoMin + pad
+        local designed = DU.TEXTURE_PREVIEW_BOTTOM_RESERVE
+        local reserve = stack
+        if type(designed) == "number" and designed > reserve then
+            reserve = designed
+        end
+
+        previewWell:ClearAllPoints()
+        previewWell:SetPoint("TOPLEFT", previewHeader, "BOTTOMLEFT", 0, -pad)
+        previewWell:SetPoint("TOPRIGHT", previewHeader, "BOTTOMRIGHT", 0, -pad)
+        previewWell:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, reserve)
+
+        collectedPanel:ClearAllPoints()
+        collectedPanel:SetPoint("LEFT", previewWell, "LEFT", 0, 0)
+        collectedPanel:SetPoint("RIGHT", previewWell, "RIGHT", 0, 0)
+        collectedPanel:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, copyH)
+        collectedPanel:SetHeight(collectH)
+
+        collectedScroll:ClearAllPoints()
+        collectedScroll:SetPoint("TOPLEFT", collectedPanel, "TOPLEFT", barW, -headerH)
+        collectedScroll:SetPoint("BOTTOMRIGHT", collectedPanel, "BOTTOMRIGHT", 0, pad)
+
+        infoPanel:ClearAllPoints()
+        if tab.manualPanel:IsShown() then
+            infoPanel:SetPoint("TOPLEFT", tab.manualPanel, "BOTTOMLEFT", 0, -pad)
+            infoPanel:SetPoint("TOPRIGHT", tab.manualPanel, "BOTTOMRIGHT", 0, -pad)
+        else
+            infoPanel:SetPoint("TOPLEFT", previewWell, "BOTTOMLEFT", 0, -pad)
+            infoPanel:SetPoint("TOPRIGHT", previewWell, "BOTTOMRIGHT", 0, -pad)
+        end
+        infoPanel:SetPoint("BOTTOMLEFT", collectedPanel, "TOPLEFT", 0, pad)
+        infoPanel:SetPoint("BOTTOMRIGHT", collectedPanel, "TOPRIGHT", 0, pad)
+    end
+
+    layoutBottomPanels()
+    refreshCollectedPanel(tab)
+
     tab:SetScript("OnShow", function()
+        local rowH = measureListRow()
+        if rowH ~= tab.listRowH then
+            tab.listRowH = rowH
+            if tab.virtualizedList then
+                tab.virtualizedList.Refresh()
+            end
+        end
+        layoutBottomPanels()
         syncPreviewInteraction(tab)
     end)
 
@@ -1402,9 +1603,12 @@ function ns.UI:CreateTextureTab(parent)
     end)
 
     function tab:Reflow()
+        self.listRowH = self.measureListRow()
         if self.virtualizedList then
             self.virtualizedList.Refresh()
         end
+        setPreviewTitle(self, self.nameText:GetText() or "")
+        layoutBottomPanels()
         refreshCollectedPanel(self)
         updateDetailPanel(self)
     end

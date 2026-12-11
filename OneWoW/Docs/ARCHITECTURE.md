@@ -430,6 +430,7 @@ All manifest entries are `login` today. `lazy` defers until `EnsureModuleForTab`
 | Manifest ↔ CATALOG consumer-graph invariants (§4.1) | `bin/check_manifest_catalog_alignment.py` (pre-commit `manifest-catalog-alignment`) |
 | No direct `db.global.settings` access (§8.5) | `bin/check_no_settings_bypass.py` (pre-commit `no-settings-bypass`) |
 | No direct combat/restriction/secret API calls (§8.6) | `bin/check_no_restriction_bypass.py` (pre-commit `restriction-funnel`) |
+| Reload the UI with `OneWoW_GUI:ReloadUI()` | `bin/check_no_protected_reload.py` (pre-commit `protected-reload`). Raw `ReloadUI()`, `C_UI.Reload`, and `Reload()` are rejected |
 | No registering core-owned events outside their funnel owner (§8.7 / §8.8 / §8.9) | `bin/check_no_core_event_bypass.py` (pre-commit `core-event-funnel`; `EVENT_OWNER` registry: `MERCHANT_*`→`Merchant.lua`, `TRADE_SKILL_*` / `NEW_RECIPE_LEARNED`→`ProfessionRecipe.lua`, bag/bank/`ITEM_LOCK_CHANGED`/`GUILDBANK*`→`Inventory.lua`; escape hatch `-- noqa: core-event-funnel`) |
 | No cross-load-unit SavedVariables access (§6/§7) | `bin/check_no_data_manager_bypass.py` (TOC-derived ownership; **enforced** — hard-fails off the `ALLOWED_FOREIGN_SV` allowlist) |
 | No namespace publish / global-surface anti-patterns (§6.1) | `bin/check_no_namespace_publish.py` (pre-commit `no-namespace-publish`; enforced) |
@@ -1464,5 +1465,6 @@ guild bank is open).
 | `bin/check_manifest_catalog_alignment.py` | Pre-commit: ModuleManifest ↔ FirstRun.CATALOG ownership/consumer invariants (§4.1) |
 | `bin/check_no_settings_bypass.py` | Pre-commit: direct `db.global.settings` access ban |
 | `bin/check_no_restriction_bypass.py` | Pre-commit: direct combat/restriction/secret API ban (§8.6) |
+| `bin/check_no_protected_reload.py` | Pre-commit: `OneWoW_GUI:ReloadUI()` only. Raw `ReloadUI()`, `C_UI.Reload`, and `Reload()` are rejected |
 | `bin/check_no_namespace_publish.py` | Pre-commit: namespace publish / global-surface anti-patterns (§6.1; enforced) |
 | `bin/check_no_per_addon_media.py` | Pre-commit: per-addon `OneWoW_*/Media/` ban (hub `OneWoW/Media/` only; see GUI.md) |

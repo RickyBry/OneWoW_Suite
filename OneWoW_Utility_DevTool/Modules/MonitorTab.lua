@@ -443,7 +443,7 @@ function MonitorTab:ToggleCPUProfiling()
         SetCVar("scriptProfile", "1")
         ns:Print(L["MON_MSG_CPU_ENABLED"])
     end
-    C_UI.Reload()
+    OneWoW_GUI:ReloadUI()
 end
 
 function MonitorTab:GetTotals()

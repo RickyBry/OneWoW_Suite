@@ -7,9 +7,7 @@ local sort = sort
 -- A row opens a screen, a popup, or a confirmation preview.
 local tests = {}
 local sink
-local panel
 
-local GROUP_ORDER = { screens = 1, popups = 2, confirms = 3 }
 local GROUP_KEY = {
     screens = "UITEST_SCREENS",
     popups = "UITEST_POPUPS",
@@ -151,7 +149,7 @@ local function Fill(content, addonKey)
                 local label = entry.label and entry.label() or entry.addon
                 rows[#rows + 1] = OneWoW_GUI:CreateFitTextButton(content, {
                     text = label,
-                    height = 26,
+                    height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
                     onClick = entry.run,
                 })
             end
@@ -186,15 +184,16 @@ local function PaintTabs(host, selected, onPick)
         local key = addon.key
         local tab = OneWoW_GUI:CreateFitTextButton(host, {
             text = addon.label and addon.label() or key,
-            height = 26,
+            height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
             toggleable = true,
             onClick = function()
                 C_Timer.After(0, function() onPick(key) end)
             end,
         })
         tab:SetActive(key == picked)
+        local gap = OneWoW_GUI:GetSpacing("XS")
         if previous then
-            tab:SetPoint("LEFT", previous, "RIGHT", 8, 0)
+            tab:SetPoint("LEFT", previous, "RIGHT", gap, 0)
         else
             tab:SetPoint("LEFT", host, "LEFT", 0, 0)
         end
@@ -204,46 +203,52 @@ local function PaintTabs(host, selected, onPick)
     return picked
 end
 
---- Open the UI Test window. DevTool opens this from its UI Test tab and /1wdt test.
-function OneWoW_GUI:ShowUITestPanel()
-    local L = HubL()
-    if not panel then
-        panel = self:CreateDialog({
-            name = "OneWoW_UITest",
-            title = L["UITEST_TITLE"],
-            width = 640,
-            height = 560,
-            movable = true,
-            escClose = true,
-            showBrand = true,
-            strata = "DIALOG",
-        })
-        local host = panel.contentFrame
-        panel._tabHost = CreateFrame("Frame", nil, host)
-        panel._tabHost:SetPoint("TOPLEFT", host, "TOPLEFT", 16, -12)
-        panel._tabHost:SetPoint("TOPRIGHT", host, "TOPRIGHT", -16, -12)
-        panel._tabHost:SetHeight(28)
+--- Addon sections and their buttons, parented to `parent`.
+--- DevTool's UI Test tab hosts this directly. No second window.
+---@param parent Frame
+---@return Frame browser
+function OneWoW_GUI:CreateUITestBrowser(parent)
+    local pad = self:GetSpacing("SM")
+    local xs = self:GetSpacing("XS")
+    local btnH = self.Constants.GUI.BUTTON_HEIGHT
 
-        local scroll, content = self:CreateScrollFrame(host, { name = "OneWoW_UITestScroll" })
-        scroll:ClearAllPoints()
-        scroll:SetPoint("TOPLEFT", panel._tabHost, "BOTTOMLEFT", -8, -4)
-        scroll:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -8, 8)
-        panel._content = content
-    end
+    local browser = self:CreateLayoutFrame(parent)
+    browser:SetAllPoints(parent)
 
-    if panel.titleBar and panel.titleBar._titleText then
-        panel.titleBar._titleText:SetText(L["UITEST_TITLE"])
-    end
+    local tabHost = CreateFrame("Frame", nil, browser)
+    tabHost:SetPoint("TOPLEFT", browser, "TOPLEFT", pad, -pad)
+    tabHost:SetPoint("TOPRIGHT", browser, "TOPRIGHT", -pad, -pad)
+    tabHost:SetHeight(btnH)
+
+    local scroll, content = self:CreateScrollFrame(browser)
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT", tabHost, "BOTTOMLEFT", 0, -xs)
+    scroll:SetPoint("BOTTOMRIGHT", browser, "BOTTOMRIGHT", -pad, pad)
 
     local function ShowAddon(key)
-        local picked = PaintTabs(panel._tabHost, key, ShowAddon)
-        panel._addon = picked
+        local picked = PaintTabs(tabHost, key, ShowAddon)
+        browser._addon = picked
         if picked then
-            Fill(panel._content, picked)
+            Fill(content, picked)
         end
     end
-    ShowAddon(panel._addon)
 
-    panel.frame:Show()
-    panel.frame:Raise()
+    function browser:Refresh()
+        if self._refreshing then return end
+        self._refreshing = true
+        ShowAddon(self._addon)
+        self._refreshing = false
+    end
+
+    function browser:Reflow()
+        self:Refresh()
+    end
+
+    browser:HookScript("OnShow", function(self)
+        self:Refresh()
+    end)
+    browser:Refresh()
+    return browser
 end
+
+OneWoW_GUI._fromSuite = true

@@ -7,17 +7,32 @@
 ## Requirements
 
 - **World of Warcraft Retail** with an interface version supported by the addon TOC (currently **120100**)
-- **OneWoW** — Core hub addon (required; includes the shared UI toolkit)
+- **OneWoW** is optional. When it is enabled, DevTool uses that copy of the shared windows. When it is off, DevTool uses the bundled copy in `Bundled/`.
 - **!BugGrabber** (optional) — if present, DevTool can mirror captured Lua errors into the Errors tab
+
+---
+
+## Refresh the bundled windows
+
+The folder already contains a copy of the OneWoW GUI, so DevTool still loads if you ship without refreshing it. That copy is just older.
+
+Before a DevTool release, from this folder, run:
+
+```
+python refresh_bundled_gui.py
+```
+
+The script reads `../OneWoW` and copies the GUI, locales, and media into `Bundled/`. It also updates both TOC files. OneWoW has to be the folder next to this addon. You can run it by hand on any machine that has both folders.
 
 ---
 
 ## Installation
 
-1. Extract the `OneWoW` folder (required dependency) to your AddOns folder
-2. Extract the `OneWoW_Utility_DevTool` folder to `World of Warcraft\_retail_\Interface\AddOns\`
-3. Restart World of Warcraft or type `/reload` in-game
-4. Open the addon with `/1wdt`
+1. Extract the `OneWoW_Utility_DevTool` folder to `World of Warcraft\_retail_\Interface\AddOns\`
+2. Restart World of Warcraft or type `/reload` in-game
+3. Open the addon with `/1wdt`
+
+OneWoW can stay disabled. Enable it when you want the rest of the suite. DevTool then uses OneWoW's windows and ignores the bundled copy.
 
 Cross-addon integration uses `OneWoW_Utility_DevTool_API` (`Core/API.lua`); the
 lifecycle root `OneWoW_Utility_DevTool` exposes colon hooks only (`OnAddonLoaded`,

@@ -55,12 +55,11 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
                 message = string.format(L["DATABASE_MANAGER_RESET_TEXT"], name),
                 showBrand = true,
                 buttons = {
-                    { text = RESET, onClick = function(f)
+                    { text = RESET, onClick = function()
                         if addonKey then
                             _G[addonKey .. "_DB"] = nil
                         end
-                        f:Hide()
-                        C_UI.Reload()
+                        OneWoW_GUI:ReloadUI()
                     end },
                     { text = CANCEL, onClick = function(f) f:Hide() end },
                 },

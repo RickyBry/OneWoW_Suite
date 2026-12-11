@@ -520,12 +520,11 @@ function UI:CreateRolesAndAltsTab(parent)
                 message = string.format(L["CHARS_REMOVE_CONFIRM"], #keys, names),
                 width = 440,
                 buttons = {
-                    { text = DELETE, onClick = function(f)
+                    { text = DELETE, onClick = function()
                         for _, k in ipairs(keys) do
                             OneWoW_AltTracker_API.PurgeCharacter(k)
                         end
-                        f:Hide()
-                        C_UI.Reload()
+                        OneWoW_GUI:ReloadUI()
                     end },
                     { text = CANCEL, onClick = function(f) f:Hide() end },
                 },

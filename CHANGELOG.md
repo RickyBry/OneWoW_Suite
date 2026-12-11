@@ -19,7 +19,7 @@
 - Search Shortcuts explains what to type, and its list and editor use the shared panels.
 - Settings pages start in the same place. Profiles uses those same panels for settings profiles and character backup.
 - Manage Features uses those same panels. Each feature keeps its icon, name, description, and switch. Its sub-addons sit in small bubbles, three across, in even columns. Stand-alone addons sit two across. While an expansion is on, its card has an arrow that opens the topic switches. Hovering a feature or a sub-addon shows what it does.
-- Apply and Reload uses the current reload. Reload Now reloads the UI.
+- Apply and Reload uses the current reload. Reload now, and the Reload UI key, reload the UI.
 - The hub search box, minimap menu, status cards, and toasts use the shared panels. The UI Test panel can show a toast and an instance toast.
 - Popups show 1W instead of OneWoW when the font size is +4 or higher.
 - Confirm dialogs put the title in the title bar, and Delete uses the danger button.
@@ -53,6 +53,10 @@
 - Monitor this addon opens in a shared window, with a live memory graph. The Monitor tab shows the same kind of graph for the whole session.
 - That window puts memory, its share, and the change since you opened it in one bubble. Live and the memory graph sit in the next. CPU now, average, and peak have their own bubble and graph. Spike score has a graph under the other numbers.
 - Frame Inspector uses the shared panels and buttons. The hierarchy and the frame details follow the font size and the language.
+- UI Test adds a DevTool tab next to Core. Each button opens that DevTool screen, or the window that screen uses, so you can check the real layout.
+- The UI Test tab lists those sections on the tab itself.
+- DevTool runs with OneWoW turned off. It keeps a copy of the shared windows, and `refresh_bundled_gui.py` updates that copy before a release.
+- With OneWoW off, DevTool loads when it is enabled and puts its own button on the minimap. Open it with /1wdt.
 
 ---
 
@@ -60,4 +64,4 @@
 
 ---
 
-- **Last Updated**: Dec 10, 2026
+- **Last Updated**: Dec 11, 2026

@@ -3,15 +3,23 @@ local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
+local GUI = OneWoW_GUI.Constants.GUI
 local L = ns.L
 local format = string.format
 local max = math.max
+local ceil = math.ceil
 local tinsert, wipe = tinsert, wipe
 local strsub = string.sub
 local GetTime = GetTime
 
-local function noop()
-end
+local PANEL_BACKDROP = {
+    backdrop = BACKDROP_INNER_NO_INSETS,
+    bgColor = "BG_SECONDARY",
+    borderColor = "BORDER_SUBTLE",
+}
+
+local INDENT_SIZES = { 2, 3, 4 }
+local FONT_SIZES = { 10, 12, 14, 16, 18 }
 
 function ns.UI:CreateEditorTab(parent)
     local DU = ns.Constants and ns.Constants.DEVTOOL_UI or {}
@@ -29,27 +37,26 @@ function ns.UI:CreateEditorTab(parent)
     local GUTTER_MIN_W = DU.EDITOR_GUTTER_MIN_WIDTH or 36
     local DEFAULT_FONT_SIZE = DU.EDITOR_DEFAULT_FONT_SIZE or 12
     local DEFAULT_INDENT = DU.EDITOR_DEFAULT_INDENT or 3
-    local SNIPPET_ROW_H = DU.EDITOR_SNIPPET_ROW_HEIGHT or 20
-    local CATEGORY_ROW_H = DU.EDITOR_CATEGORY_ROW_HEIGHT or 22
     local COLORIZE_DEBOUNCE = DU.EDITOR_COLORIZE_DEBOUNCE or 0.2
     local UNDO_DEBOUNCE = DU.EDITOR_UNDO_DEBOUNCE or 0.5
     local STATUS_BAR_H = DU.EDITOR_STATUS_BAR_HEIGHT or 18
     local SYNTAX_CHECK_DEBOUNCE = DU.EDITOR_SYNTAX_CHECK_DEBOUNCE or 5
     local STATUS_CLEAR_DELAY = DU.EDITOR_STATUS_CLEAR_DELAY or 5
 
-    local MONOKAI_BG = D and D.MONOKAI and D.MONOKAI.BACKGROUND or {39/255, 40/255, 34/255, 1}
-    local GUTTER_BG = D and D.MONOKAI and D.MONOKAI.GUTTER_BG or {30/255, 31/255, 27/255, 1}
+    local MONOKAI_BG = D and D.MONOKAI and D.MONOKAI.BACKGROUND or { 39 / 255, 40 / 255, 34 / 255, 1 }
+    local GUTTER_BG = D and D.MONOKAI and D.MONOKAI.GUTTER_BG or { 30 / 255, 31 / 255, 27 / 255, 1 }
+    local EDITOR_TEXT_COLOR = { 0.97, 0.97, 0.95, 1 }
 
-    local tab = CreateFrame("Frame", nil, parent)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local btnH = GUI.SEARCH_HEIGHT
+
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
 
     local activeSnippetId = nil
     local activeDialog = nil
-    local snippetRows = {}
-    local categoryHeaders = {}
-    local activeSnippetRowCount = 0
-    local activeCategoryHeaderCount = 0
     local findBarVisible = false
     local lastUndoTime = 0
     local apiDocLoaded = false
@@ -60,6 +67,16 @@ function ns.UI:CreateEditorTab(parent)
     local refreshListTimer = nil
     local pendingUndoTimer = nil
     local pendingUndoText = nil
+    local listEntries = {}
+    local listRowH = 12
+    local listAPI
+    local toolbarH = btnH
+    local errorLine = nil
+
+    local scrollFrame, editBox
+    local updateGutter, updateFontSize, updateStatusMessage, updateLnCol, refreshSnippetList
+    local doFindNext, doFindPrev, doReplaceNext, doReplaceAll
+    local closeFindBar, updateFindBarLayout, layoutNameDialog
 
     local function getDB()
         return ns.db.global.editor
@@ -86,21 +103,10 @@ function ns.UI:CreateEditorTab(parent)
         return L["EDITOR_CATEGORY_DEFAULT"]
     end
 
-    local function createDialogErrorLabel(dialog, anchor)
-        local errorLabel = dialog.contentFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        errorLabel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
-        errorLabel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
-        errorLabel:SetJustifyH("LEFT")
-        errorLabel:SetWordWrap(true)
-        errorLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-        errorLabel:SetText("")
-        dialog.errorLabel = errorLabel
-        return errorLabel
-    end
-
     local function setDialogError(dialog, message)
         if dialog and dialog.errorLabel then
             dialog.errorLabel:SetText(message or "")
+            layoutNameDialog(dialog)
         end
     end
 
@@ -148,68 +154,111 @@ function ns.UI:CreateEditorTab(parent)
         end
     end
 
-    local updateGutter
-    local updateFontSize
-    local updateStatusMessage
-    local updateLnCol
-    local refreshSnippetList
     local autoSaveTicker = nil
 
-    local btnHeight = 22
-    local btnGap = 4
-    local sectionGap = 14
+    local function indentLabel(size)
+        return (L["EDITOR_LABEL_INDENT"]) .. " " .. tostring(size)
+    end
 
-    local newBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = NEW, height = btnHeight })
-    newBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    local function fontSizeLabel(size)
+        return (L["FONT_LABEL_SIZE"]) .. " " .. tostring(size)
+    end
 
-    local renameBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["RENAME"], height = btnHeight })
-    renameBtn:SetPoint("LEFT", newBtn, "RIGHT", btnGap, 0)
-
-    local dupBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["DUPLICATE"], height = btnHeight })
-    dupBtn:SetPoint("LEFT", renameBtn, "RIGHT", btnGap, 0)
-
-    local saveBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = SAVE, height = btnHeight })
-    saveBtn:SetPoint("LEFT", dupBtn, "RIGHT", btnGap, 0)
-
-    local deleteBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = DELETE, height = btnHeight })
-    deleteBtn:SetPoint("LEFT", saveBtn, "RIGHT", btnGap, 0)
-
-
-    local runBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["EDITOR_BTN_RUN"], height = btnHeight })
-    runBtn:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -5, -5)
-
-    local autoSaveBox = OneWoW_GUI:CreateEditBox(tab, { width = 30, height = btnHeight })
-    autoSaveBox:SetNumeric(true)
-    autoSaveBox:SetMaxLetters(2)
-    autoSaveBox:Hide()
-
-    local autoSaveBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["EDITOR_BTN_AUTOSAVE"], height = btnHeight })
-    autoSaveBtn:SetPoint("RIGHT", runBtn, "LEFT", -sectionGap, 0)
-
-    local function refreshAutoSaveLayout()
-        local edb = getDB()
-        local interval = edb and edb.autoSaveInterval
-        autoSaveBtn:ClearAllPoints()
-        if interval then
-            autoSaveBox:ClearAllPoints()
-            autoSaveBox:SetPoint("RIGHT", runBtn, "LEFT", -sectionGap, 0)
-            autoSaveBox:SetText(tostring(interval))
-            autoSaveBox:Show()
-            autoSaveBtn:SetPoint("RIGHT", autoSaveBox, "LEFT", -2, 0)
-            autoSaveBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            autoSaveBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            autoSaveBtn.text:SetTextColor(1, 1, 1)
-        else
-            autoSaveBox:Hide()
-            autoSaveBtn:SetPoint("RIGHT", runBtn, "LEFT", -sectionGap, 0)
-            autoSaveBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            autoSaveBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            autoSaveBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local function addDropdownSetText(dropdown)
+        function dropdown:SetText(text)
+            self._text:SetText(text or "")
         end
     end
 
-    local function startAutoSaveTicker()
-        if autoSaveTicker then autoSaveTicker:Cancel(); autoSaveTicker = nil end
+    local function fitDropdown(dropdown)
+        dropdown:SetWidth(400)
+        local textW = dropdown._text:GetStringWidth() or 0
+        dropdown:SetWidth(max(ceil(textW + pad * 4), btnH * 3))
+    end
+
+    local newBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = NEW,
+        height = btnH,
+        onClick = function()
+            local id = EE:CreateSnippet()
+            if id then
+                updateStatusMessage(L["EDITOR_STATUS_SNIPPET_CREATED"])
+                refreshSnippetList()
+                tab:SwitchToSnippet(id, true)
+            end
+        end,
+    })
+    newBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+
+    local renameBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["RENAME"],
+        height = btnH,
+        onClick = function()
+            if activeSnippetId then
+                tab:ShowRenameDialog(activeSnippetId)
+            end
+        end,
+    })
+    renameBtn:SetPoint("LEFT", newBtn, "RIGHT", xs, 0)
+
+    local dupBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["DUPLICATE"],
+        height = btnH,
+        onClick = function()
+            if not activeSnippetId then return end
+            local newId = EE:DuplicateSnippet(activeSnippetId)
+            if newId then
+                local s = EE:GetSnippet(newId)
+                updateStatusMessage(format(L["EDITOR_STATUS_SNIPPET_DUPLICATED"], s and s.name or ""))
+                refreshSnippetList()
+                tab:SwitchToSnippet(newId, true)
+            end
+        end,
+    })
+    dupBtn:SetPoint("LEFT", renameBtn, "RIGHT", xs, 0)
+
+    local saveBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = SAVE,
+        height = btnH,
+        onClick = function()
+            tab:SaveCurrentSnippet()
+        end,
+    })
+    saveBtn:SetPoint("LEFT", dupBtn, "RIGHT", xs, 0)
+
+    local deleteBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = DELETE,
+        height = btnH,
+        danger = true,
+        onClick = function()
+            if activeSnippetId then
+                tab:ShowDeleteConfirm(activeSnippetId)
+            end
+        end,
+    })
+    deleteBtn:SetPoint("LEFT", saveBtn, "RIGHT", xs, 0)
+
+    local runBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["EDITOR_BTN_RUN"],
+        height = btnH,
+        onClick = function()
+            tab:RunCurrentSnippet()
+        end,
+    })
+    runBtn:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -pad, -pad)
+
+    local autoSaveBox
+    local stopAutoSaveTicker, startAutoSaveTicker
+
+    stopAutoSaveTicker = function()
+        if autoSaveTicker then
+            autoSaveTicker:Cancel()
+            autoSaveTicker = nil
+        end
+    end
+
+    startAutoSaveTicker = function()
+        stopAutoSaveTicker()
         local edb = getDB()
         local interval = edb and edb.autoSaveInterval
         if not interval then return end
@@ -223,31 +272,6 @@ function ns.UI:CreateEditorTab(parent)
         end)
     end
 
-    local function stopAutoSaveTicker()
-        if autoSaveTicker then autoSaveTicker:Cancel(); autoSaveTicker = nil end
-    end
-
-    autoSaveBtn:SetScript("OnClick", function()
-        local edb = getDB()
-        if not edb then return end
-        if edb.autoSaveInterval then
-            edb.autoSaveInterval = nil
-            stopAutoSaveTicker()
-        else
-            edb.autoSaveInterval = 5
-            startAutoSaveTicker()
-        end
-        refreshAutoSaveLayout()
-    end)
-    autoSaveBtn:HookScript("OnLeave", function() refreshAutoSaveLayout() end)
-    autoSaveBtn:HookScript("OnEnter", function(myself)
-        local edb = getDB()
-        if edb and edb.autoSaveInterval then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            myself.text:SetTextColor(1, 1, 1)
-        end
-    end)
-
     local function clampAutoSaveInterval()
         local edb = getDB()
         if not edb or not edb.autoSaveInterval then return end
@@ -256,131 +280,211 @@ function ns.UI:CreateEditorTab(parent)
         if val > 60 then val = 60 end
         edb.autoSaveInterval = val
         autoSaveBox:SetText(tostring(val))
-        stopAutoSaveTicker()
+        OneWoW_GUI:BindThemeColor(autoSaveBox, "text", "TEXT_PRIMARY")
         startAutoSaveTicker()
     end
 
-    autoSaveBox:SetScript("OnEnterPressed", function(myself) myself:ClearFocus(); clampAutoSaveInterval() end)
-    autoSaveBox:SetScript("OnEscapePressed", function(myself) myself:ClearFocus() end)
+    autoSaveBox = OneWoW_GUI:CreateEditBox(tab, {
+        width = 30,
+        height = btnH,
+        maxLetters = 2,
+        onEnterPressed = function(myself)
+            myself:ClearFocus()
+            clampAutoSaveInterval()
+        end,
+    })
+    autoSaveBox:SetNumeric(true)
+    autoSaveBox:Hide()
     autoSaveBox:HookScript("OnEditFocusLost", clampAutoSaveInterval)
 
-    local codeOptsBtn = OneWoW_GUI:CreateFitTextButton(tab, { text = L["EDITOR_BTN_CODE_OPTIONS"], height = btnHeight })
-    codeOptsBtn:SetPoint("RIGHT", autoSaveBtn, "LEFT", -sectionGap, 0)
-    codeOptsBtn:SetScript("OnClick", function(myself, button)
-        if button ~= "LeftButton" then return end
-        MenuUtil.CreateContextMenu(myself, function(_, root)
-            local indentSub = root:CreateButton(L["EDITOR_LABEL_INDENT"], noop)
-            for _, size in ipairs({2, 3, 4}) do
-                indentSub:CreateRadio(tostring(size),
-                    function() return getIndentSize() == size end,
-                    function()
-                        local edb = getDB()
-                        if edb then edb.indentSize = size end
-                        if ES and tab.editBox then
-                            ES.setTabWidth(tab.editBox, size)
-                            if activeSnippetId then
-                                local code = tab.editBox:GetText()
-                                if code and code ~= "" then
-                                    local reformatted = ES.indentCode(code, size)
-                                    tab.editBox:SetText(reformatted)
-                                    if ES then ES.forceDirty(tab.editBox) end
-                                    updateGutter()
-                                end
-                                EE:SetSnippetIndent(activeSnippetId, size)
-                            end
-                        end
-                    end)
-            end
-            local sizeSub = root:CreateButton(L["FONT_LABEL_SIZE"], noop)
-            for _, sz in ipairs({10, 12, 14, 16, 18}) do
-                sizeSub:CreateRadio(tostring(sz),
-                    function() return getFontSize() == sz end,
-                    function()
-                        local edb = getDB()
-                        if edb then edb.fontSize = sz end
-                        if updateFontSize then updateFontSize(sz) end
-                    end)
-            end
-        end)
-    end)
+    local autoSaveBtn
+    local function refreshAutoSaveLayout()
+        local edb = getDB()
+        local interval = edb and edb.autoSaveInterval
+        autoSaveBtn:ClearAllPoints()
+        if interval then
+            autoSaveBox:ClearAllPoints()
+            autoSaveBox:SetPoint("RIGHT", runBtn, "LEFT", -pad, 0)
+            autoSaveBox:SetText(tostring(interval))
+            OneWoW_GUI:BindThemeColor(autoSaveBox, "text", "TEXT_PRIMARY")
+            autoSaveBox:Show()
+            autoSaveBtn:SetPoint("RIGHT", autoSaveBox, "LEFT", -xs, 0)
+            autoSaveBtn:SetActive(true)
+        else
+            autoSaveBox:Hide()
+            autoSaveBtn:SetPoint("RIGHT", runBtn, "LEFT", -pad, 0)
+            autoSaveBtn:SetActive(false)
+        end
+    end
 
-    local statusBar = CreateFrame("Frame", nil, tab, "BackdropTemplate")
-    statusBar:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    statusBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    statusBar:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    statusBar:SetHeight(STATUS_BAR_H)
-    statusBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 5, 5)
-    statusBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -5, 5)
+    autoSaveBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["EDITOR_BTN_AUTOSAVE"],
+        height = btnH,
+        toggleable = true,
+        onClick = function()
+            local edb = getDB()
+            if not edb then return end
+            if edb.autoSaveInterval then
+                edb.autoSaveInterval = nil
+                stopAutoSaveTicker()
+            else
+                edb.autoSaveInterval = 5
+                startAutoSaveTicker()
+            end
+            refreshAutoSaveLayout()
+        end,
+    })
+    autoSaveBtn:SetPoint("RIGHT", runBtn, "LEFT", -pad, 0)
 
-    local statusMsgFS = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    statusMsgFS:SetPoint("LEFT", statusBar, "LEFT", 6, 0)
+    local indentDrop = OneWoW_GUI:CreateDropdown(tab, { width = btnH * 4, height = btnH, text = "" })
+    addDropdownSetText(indentDrop)
+    local sizeDrop = OneWoW_GUI:CreateDropdown(tab, { width = btnH * 4, height = btnH, text = "" })
+    addDropdownSetText(sizeDrop)
+    sizeDrop:SetPoint("RIGHT", autoSaveBtn, "LEFT", -pad, 0)
+    indentDrop:SetPoint("RIGHT", sizeDrop, "LEFT", -xs, 0)
+
+    local function syncCodeDropdowns()
+        indentDrop:SetText(indentLabel(getIndentSize()))
+        sizeDrop:SetText(fontSizeLabel(getFontSize()))
+        fitDropdown(indentDrop)
+        fitDropdown(sizeDrop)
+    end
+
+    OneWoW_GUI:AttachFilterMenu(indentDrop, {
+        searchable = false,
+        menuHeight = 140,
+        getActiveValue = function()
+            return getIndentSize()
+        end,
+        buildItems = function()
+            local items = {}
+            for _, size in ipairs(INDENT_SIZES) do
+                tinsert(items, { value = size, text = tostring(size) })
+            end
+            return items
+        end,
+        onSelect = function(size)
+            local edb = getDB()
+            if edb then edb.indentSize = size end
+            if ES and tab.editBox then
+                ES.setTabWidth(tab.editBox, size)
+                if activeSnippetId then
+                    local code = tab.editBox:GetText()
+                    if code and code ~= "" then
+                        local reformatted = ES.indentCode(code, size)
+                        tab.editBox:SetText(reformatted)
+                        ES.forceDirty(tab.editBox)
+                        if updateGutter then updateGutter() end
+                    end
+                    EE:SetSnippetIndent(activeSnippetId, size)
+                end
+            end
+            syncCodeDropdowns()
+        end,
+    })
+
+    OneWoW_GUI:AttachFilterMenu(sizeDrop, {
+        searchable = false,
+        menuHeight = 180,
+        getActiveValue = function()
+            return getFontSize()
+        end,
+        buildItems = function()
+            local items = {}
+            for _, size in ipairs(FONT_SIZES) do
+                tinsert(items, { value = size, text = tostring(size) })
+            end
+            return items
+        end,
+        onSelect = function(size)
+            local edb = getDB()
+            if edb then edb.fontSize = size end
+            if updateFontSize then updateFontSize(size) end
+            syncCodeDropdowns()
+        end,
+    })
+
+    local statusMsgFS, lnColFS, syntaxErrFS
+    local statusBar = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = PANEL_BACKDROP.backdrop,
+        bgColor = PANEL_BACKDROP.bgColor,
+        borderColor = PANEL_BACKDROP.borderColor,
+        height = STATUS_BAR_H,
+    })
+    statusBar:ClearAllPoints()
+    statusBar:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
+    statusBar:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad)
+
+    statusMsgFS = OneWoW_GUI:CreateFS(statusBar, 12)
+    statusMsgFS:SetPoint("LEFT", statusBar, "LEFT", pad, 0)
     statusMsgFS:SetJustifyH("LEFT")
-    statusMsgFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    statusMsgFS:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(statusMsgFS, "text", "TEXT_MUTED")
+    statusMsgFS:SetText("")
 
-    local lnColFS = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    lnColFS:SetPoint("RIGHT", statusBar, "RIGHT", -6, 0)
+    lnColFS = OneWoW_GUI:CreateFS(statusBar, 12)
+    lnColFS:SetPoint("RIGHT", statusBar, "RIGHT", -pad, 0)
     lnColFS:SetJustifyH("RIGHT")
-    lnColFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    lnColFS:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(lnColFS, "text", "TEXT_MUTED")
+    lnColFS:SetText("")
 
-    local syntaxErrFS = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    syntaxErrFS:SetPoint("LEFT", statusMsgFS, "RIGHT", 12, 0)
-    syntaxErrFS:SetPoint("RIGHT", lnColFS, "LEFT", -12, 0)
+    syntaxErrFS = OneWoW_GUI:CreateFS(statusBar, 12)
+    syntaxErrFS:SetPoint("LEFT", statusMsgFS, "RIGHT", xs, 0)
+    syntaxErrFS:SetPoint("RIGHT", lnColFS, "LEFT", -xs, 0)
     syntaxErrFS:SetJustifyH("LEFT")
     syntaxErrFS:SetWordWrap(false)
-    syntaxErrFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+    OneWoW_GUI:BindThemeColor(syntaxErrFS, "text", "TEXT_FEATURES_DISABLED")
+    syntaxErrFS:SetText("")
 
-    local leftPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = LEFT_DEFAULT, height = 100 })
-    leftPanel:ClearAllPoints()
-    leftPanel:SetPoint("TOPLEFT", newBtn, "BOTTOMLEFT", 0, -4)
-    leftPanel:SetPoint("BOTTOM", statusBar, "TOP", 0, 0)
+    local function measureStatusHeight()
+        local prev = statusMsgFS:GetText()
+        statusMsgFS:SetText("Ag")
+        local h = statusMsgFS:GetStringHeight()
+        statusMsgFS:SetText(prev or "")
+        if not h or h < 1 then h = STATUS_BAR_H end
+        return ceil(h + xs)
+    end
+    statusBar:SetHeight(measureStatusHeight())
+
     local db = getDB()
+    local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = PANEL_BACKDROP.backdrop,
+        bgColor = PANEL_BACKDROP.bgColor,
+        borderColor = PANEL_BACKDROP.borderColor,
+        width = db and db.leftPaneWidth or LEFT_DEFAULT,
+        height = 100,
+    })
+    leftPanel:ClearAllPoints()
+    leftPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -(pad + btnH + xs))
+    leftPanel:SetPoint("BOTTOM", statusBar, "TOP", 0, 0)
     leftPanel:SetWidth(db and db.leftPaneWidth or LEFT_DEFAULT)
-    self:StyleContentPanel(leftPanel)
 
-    local newCatBtn = OneWoW_GUI:CreateFitTextButton(leftPanel, { text = L["NEW_CATEGORY"], height = 18 })
-    newCatBtn:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", 4, -3)
+    local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = PANEL_BACKDROP.backdrop,
+        bgColor = PANEL_BACKDROP.bgColor,
+        borderColor = PANEL_BACKDROP.borderColor,
+        width = 100,
+        height = 100,
+    })
 
-    local helpBtn = OneWoW_GUI:CreateFitTextButton(leftPanel, { text = "?", height = 18, minWidth = 24 })
-    helpBtn:SetPoint("TOPRIGHT", leftPanel, "TOPRIGHT", -22, -3)
-    helpBtn:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L["EDITOR_SHORTCUTS_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_SAVE"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_UNDO"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_REDO"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_FIND"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_RUN"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_INDENT"], nil, nil, nil, true)
-        GameTooltip:AddLine(L["EDITOR_SHORTCUT_CLOSE_FIND"], nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    helpBtn:SetScript("OnLeave", GameTooltip_Hide)
-
-    local leftScroll, leftContent = OneWoW_GUI:CreateScrollFrame(leftPanel, {})
-    leftScroll:ClearAllPoints()
-    leftScroll:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", 4, -24)
-    leftScroll:SetPoint("BOTTOMRIGHT", leftPanel, "BOTTOMRIGHT", -20, 4)
-    leftScroll:HookScript("OnSizeChanged", function(_, w) leftContent:SetWidth(w) end)
-
-    local rightPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
-    self:StyleContentPanel(rightPanel)
-
-    OneWoW_GUI:CreateVerticalPaneResizer({
+    local paneDivider = OneWoW_GUI:CreateVerticalPaneResizer({
         parent = tab,
         leftPanel = leftPanel,
         rightPanel = rightPanel,
         dividerWidth = DIVIDER_W,
         leftMinWidth = LEFT_MIN,
         rightMinWidth = RIGHT_MIN,
-        bottomOuterInset = STATUS_BAR_H + 5,
-        rightOuterInset = 5,
+        splitPadding = DIVIDER_W + pad,
+        bottomOuterInset = statusBar:GetHeight() + pad,
+        rightOuterInset = pad,
         onWidthChanged = function(w)
             local edb = getDB()
             if edb then edb.leftPaneWidth = w end
         end,
     })
 
-    local editorPanel = CreateFrame("Frame", nil, rightPanel)
+    local editorPanel = OneWoW_GUI:CreateLayoutFrame(rightPanel)
     editorPanel:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", 0, 0)
     editorPanel:SetPoint("RIGHT", rightPanel, "RIGHT", 0, 0)
     local savedOutputH = db and db.outputHeight
@@ -392,20 +496,22 @@ function ns.UI:CreateEditorTab(parent)
         initialLayoutDone = true
         local outputH = savedOutputH or OUTPUT_DEFAULT_H
         if outputH < OUTPUT_MIN_H then outputH = OUTPUT_MIN_H end
-        local topH = max(EDITOR_MIN_H, h - outputH - 6)
+        local topH = max(EDITOR_MIN_H, h - outputH - DIVIDER_W)
         editorPanel:SetHeight(topH)
     end)
 
-    local outputPanel = CreateFrame("Frame", nil, rightPanel, "BackdropTemplate")
-    outputPanel:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    outputPanel:SetBackdropColor(unpack(MONOKAI_BG))
-    outputPanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local outputPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        backdrop = PANEL_BACKDROP.backdrop,
+        bgColor = PANEL_BACKDROP.bgColor,
+        borderColor = PANEL_BACKDROP.borderColor,
+        height = OUTPUT_DEFAULT_H,
+    })
 
     OneWoW_GUI:CreateHorizontalPaneResizer({
         parent = rightPanel,
         topPanel = editorPanel,
         bottomPanel = outputPanel,
-        dividerHeight = 6,
+        dividerHeight = DIVIDER_W,
         topMinHeight = EDITOR_MIN_H,
         bottomMinHeight = OUTPUT_MIN_H,
         onHeightChanged = function(h)
@@ -414,88 +520,103 @@ function ns.UI:CreateEditorTab(parent)
         end,
     })
 
-    local findBar = CreateFrame("Frame", nil, editorPanel, "BackdropTemplate")
-    findBar:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    findBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    findBar:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    findBar:SetHeight(28)
+    local function paintSurface(frame, color)
+        local tex = frame:CreateTexture(nil, "BACKGROUND")
+        tex:SetAllPoints()
+        tex:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+        return tex
+    end
+
+    local gutterFrame = OneWoW_GUI:CreateLayoutFrame(editorPanel)
+    gutterFrame:SetClipsChildren(true)
+    gutterFrame:SetWidth(GUTTER_MIN_W)
+    paintSurface(gutterFrame, GUTTER_BG)
+
+    -- Line numbers track the editor font size, so this string is not a chrome label.
+    local gutterFS = gutterFrame:CreateFontString(nil, "OVERLAY")
+    gutterFS:SetFont(getFont(), getFontSize(), "")
+    gutterFS:SetJustifyH("LEFT")
+    gutterFS:SetJustifyV("TOP")
+    gutterFS:SetTextColor(0.52, 0.52, 0.46, 1)
+    gutterFS:SetPoint("TOPRIGHT", gutterFrame, "TOPRIGHT", -xs, -pad)
+    gutterFS:SetPoint("LEFT", gutterFrame, "LEFT", xs, 0)
+
+    local editorBg = OneWoW_GUI:CreateLayoutFrame(editorPanel)
+    paintSurface(editorBg, MONOKAI_BG)
+
+    local findBar = OneWoW_GUI:CreateFrame(editorPanel, {
+        backdrop = PANEL_BACKDROP.backdrop,
+        bgColor = PANEL_BACKDROP.bgColor,
+        borderColor = PANEL_BACKDROP.borderColor,
+        height = btnH + xs * 2,
+    })
     findBar:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 0, 0)
     findBar:SetPoint("RIGHT", editorPanel, "RIGHT", 0, 0)
     findBar:Hide()
 
-    local findBox = OneWoW_GUI:CreateEditBox(findBar, { width = 150, height = 22, placeholderText = L["EDITOR_FIND_PLACEHOLDER"] })
-    findBox:SetPoint("LEFT", findBar, "LEFT", 4, 0)
+    local findBox = OneWoW_GUI:CreateEditBox(findBar, {
+        width = 150,
+        height = btnH,
+        placeholderText = L["EDITOR_FIND_PLACEHOLDER"],
+        onEnterPressed = function()
+            doFindNext()
+        end,
+    })
+    findBox:SetPoint("LEFT", findBar, "LEFT", xs, 0)
 
-    local findNextBtn = OneWoW_GUI:CreateFitTextButton(findBar, { text = NEXT, height = 22 })
-    findNextBtn:SetPoint("LEFT", findBox, "RIGHT", 2, 0)
+    local findNextBtn = OneWoW_GUI:CreateFitTextButton(findBar, {
+        text = NEXT,
+        height = btnH,
+        onClick = function()
+            doFindNext()
+        end,
+    })
+    findNextBtn:SetPoint("LEFT", findBox, "RIGHT", xs, 0)
 
-    local findPrevBtn = OneWoW_GUI:CreateFitTextButton(findBar, { text = PREV, height = 22 })
-    findPrevBtn:SetPoint("LEFT", findNextBtn, "RIGHT", 2, 0)
+    local findPrevBtn = OneWoW_GUI:CreateFitTextButton(findBar, {
+        text = PREV,
+        height = btnH,
+        onClick = function()
+            doFindPrev()
+        end,
+    })
+    findPrevBtn:SetPoint("LEFT", findNextBtn, "RIGHT", xs, 0)
 
-    local replaceBox = OneWoW_GUI:CreateEditBox(findBar, { width = 120, height = 22, placeholderText = L["EDITOR_REPLACE_PLACEHOLDER"] })
-    replaceBox:SetPoint("LEFT", findPrevBtn, "RIGHT", 6, 0)
+    local replaceBox = OneWoW_GUI:CreateEditBox(findBar, {
+        width = 120,
+        height = btnH,
+        placeholderText = L["EDITOR_REPLACE_PLACEHOLDER"],
+    })
+    replaceBox:SetPoint("LEFT", findPrevBtn, "RIGHT", pad, 0)
 
-    local replaceBtn = OneWoW_GUI:CreateFitTextButton(findBar, { text = REPLACE, height = 22 })
-    replaceBtn:SetPoint("LEFT", replaceBox, "RIGHT", 2, 0)
+    local replaceBtn = OneWoW_GUI:CreateFitTextButton(findBar, {
+        text = REPLACE,
+        height = btnH,
+        onClick = function()
+            doReplaceNext()
+        end,
+    })
+    replaceBtn:SetPoint("LEFT", replaceBox, "RIGHT", xs, 0)
 
-    local replaceAllBtn = OneWoW_GUI:CreateFitTextButton(findBar, { text = ALL, height = 22 })
-    replaceAllBtn:SetPoint("LEFT", replaceBtn, "RIGHT", 2, 0)
+    local replaceAllBtn = OneWoW_GUI:CreateFitTextButton(findBar, {
+        text = ALL,
+        height = btnH,
+        onClick = function()
+            doReplaceAll()
+        end,
+    })
+    replaceAllBtn:SetPoint("LEFT", replaceBtn, "RIGHT", xs, 0)
 
-    local findCloseBtn = OneWoW_GUI:CreateFitTextButton(findBar, { text = "X", height = 22, minWidth = 22 })
-    findCloseBtn:SetPoint("RIGHT", findBar, "RIGHT", -2, 0)
+    local findCloseBtn = OneWoW_GUI:CreateFitTextButton(findBar, {
+        text = CLOSE,
+        height = btnH,
+        onClick = function()
+            closeFindBar()
+        end,
+    })
+    findCloseBtn:SetPoint("RIGHT", findBar, "RIGHT", -xs, 0)
 
-    local gutterFrame = CreateFrame("Frame", nil, editorPanel, "BackdropTemplate")
-    gutterFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    gutterFrame:SetBackdropColor(unpack(GUTTER_BG))
-    gutterFrame:SetBackdropBorderColor(unpack(GUTTER_BG))
-    gutterFrame:SetClipsChildren(true)
-    gutterFrame:SetWidth(GUTTER_MIN_W)
-    gutterFrame:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 0, 0)
-    gutterFrame:SetPoint("BOTTOM", editorPanel, "BOTTOM", 0, 0)
-
-    local gutterFS = gutterFrame:CreateFontString(nil, "OVERLAY")
-    local monoFont = getFont()
-    local fontSize = getFontSize()
-    gutterFS:SetFont(monoFont, fontSize, "")
-    gutterFS:SetJustifyH("LEFT")
-    gutterFS:SetJustifyV("TOP")
-    gutterFS:SetTextColor(0.52, 0.52, 0.46, 1)
-    gutterFS:SetPoint("TOPRIGHT", gutterFrame, "TOPRIGHT", -4, -8)
-    gutterFS:SetPoint("BOTTOMLEFT", gutterFrame, "BOTTOMLEFT", 2, 4)
-
-    local editorBg = CreateFrame("Frame", nil, editorPanel, "BackdropTemplate")
-    editorBg:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    editorBg:SetBackdropColor(unpack(MONOKAI_BG))
-    editorBg:SetBackdropBorderColor(unpack(MONOKAI_BG))
-    editorBg:SetPoint("TOPLEFT", gutterFrame, "TOPRIGHT", 0, 0)
-    editorBg:SetPoint("BOTTOMRIGHT", editorPanel, "BOTTOMRIGHT", 0, 0)
-
-    local scrollFrame = CreateFrame("ScrollFrame", nil, editorBg, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", editorBg, "TOPLEFT", 4, -4)
-    scrollFrame:SetPoint("BOTTOMRIGHT", editorBg, "BOTTOMRIGHT", -22, 4)
-    scrollFrame:EnableMouse(true)
-    scrollFrame:EnableMouseWheel(true)
-    OneWoW_GUI:ApplyScrollBarStyle(scrollFrame.ScrollBar, editorBg, -2)
-
-    local editBox = CreateFrame("EditBox", nil, scrollFrame)
-    editBox:SetMultiLine(true)
-    editBox:SetAutoFocus(false)
-    editBox:SetMaxLetters(0)
-    editBox:SetHeight(1)
-    editBox:SetTextInsets(4, 4, 4, 4)
-    editBox:SetFont(monoFont, fontSize, "")
-    editBox:SetTextColor(0.97, 0.97, 0.95, 1)
-    scrollFrame:SetScrollChild(editBox)
-    tab.editBox = editBox
-
-    scrollFrame:HookScript("OnSizeChanged", function(_, w)
-        editBox:SetWidth(max(1, w))
-    end)
-    scrollFrame:HookScript("OnMouseDown", function()
-        editBox:SetFocus()
-    end)
-
-    local function updateFindBarLayout()
+    updateFindBarLayout = function()
         gutterFrame:ClearAllPoints()
         gutterFrame:SetPoint("BOTTOM", editorPanel, "BOTTOM", 0, 0)
         if findBarVisible then
@@ -509,57 +630,60 @@ function ns.UI:CreateEditorTab(parent)
         editorBg:SetPoint("TOPLEFT", gutterFrame, "TOPRIGHT", 0, 0)
         editorBg:SetPoint("BOTTOMRIGHT", editorPanel, "BOTTOMRIGHT", 0, 0)
     end
+    updateFindBarLayout()
 
-    local noSnippetMsg = editorPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    closeFindBar = function()
+        findBarVisible = false
+        updateFindBarLayout()
+        if editBox and editBox:IsShown() then
+            editBox:SetFocus()
+        end
+    end
+    findBox:HookScript("OnEscapePressed", closeFindBar)
+    replaceBox:HookScript("OnEscapePressed", closeFindBar)
+
+    scrollFrame, editBox = OneWoW_GUI:CreateScrollEditBox(editorBg, {
+        font = getFont(),
+        fontSize = getFontSize(),
+        maxLetters = 0,
+        textColor = EDITOR_TEXT_COLOR,
+        textInsets = { xs, xs, xs, xs },
+    })
+    scrollFrame:ClearAllPoints()
+    scrollFrame:SetPoint("TOPLEFT", editorBg, "TOPLEFT", xs, -xs)
+    scrollFrame:SetPoint("BOTTOMRIGHT", editorBg, "BOTTOMRIGHT", -xs, xs)
+    tab.editBox = editBox
+
+    local noSnippetMsg = OneWoW_GUI:CreateFS(editorBg, 12)
     noSnippetMsg:SetPoint("CENTER", editorBg, "CENTER", 0, 0)
+    noSnippetMsg:SetJustifyH("CENTER")
+    noSnippetMsg:SetWordWrap(true)
     noSnippetMsg:SetText(L["EDITOR_MSG_NO_SNIPPET"])
-    noSnippetMsg:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(noSnippetMsg, "text", "TEXT_MUTED")
 
-    local clearOutputBtn = OneWoW_GUI:CreateFitTextButton(outputPanel, { text = L["EDITOR_BTN_CLEAR_OUTPUT"], height = 18 })
-    clearOutputBtn:SetPoint("TOPRIGHT", outputPanel, "TOPRIGHT", -4, -2)
-
-    local copyOutputBtn = OneWoW_GUI:CreateFitTextButton(outputPanel, { text = L["COPY_DEFAULT_TITLE"], height = 18 })
-    copyOutputBtn:SetPoint("RIGHT", clearOutputBtn, "LEFT", -4, 0)
-
-    local outputLabel = outputPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    outputLabel:SetPoint("TOPLEFT", outputPanel, "TOPLEFT", 6, -4)
+    local outputLabel = OneWoW_GUI:CreateFS(outputPanel, 12)
+    outputLabel:SetJustifyH("LEFT")
+    outputLabel:SetWordWrap(false)
     outputLabel:SetText(L["EDITOR_LABEL_OUTPUT"])
-    outputLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(outputLabel, "text", "TEXT_MUTED")
 
     local outputScroll = CreateFrame("ScrollingMessageFrame", nil, outputPanel)
-    outputScroll:SetPoint("TOPLEFT", outputPanel, "TOPLEFT", 6, -22)
-    outputScroll:SetPoint("BOTTOMRIGHT", outputPanel, "BOTTOMRIGHT", -6, 24)
-    outputScroll:SetFont(monoFont, fontSize, "")
-    outputScroll:SetTextColor(0.6, 0.6, 0.6, 1)
+    outputScroll:SetFont(getFont(), getFontSize(), "")
     outputScroll:SetJustifyH("LEFT")
     outputScroll:SetMaxLines(500)
     outputScroll:SetFading(false)
     outputScroll:SetInsertMode(SCROLLING_MESSAGE_FRAME_INSERT_MODE_BOTTOM)
     outputScroll:EnableMouseWheel(true)
+    OneWoW_GUI:BindThemeColor(outputScroll, "text", "TEXT_MUTED")
     outputScroll:SetScript("OnMouseWheel", function(myself, delta)
-        if delta > 0 then myself:ScrollUp()
-        else myself:ScrollDown() end
+        if delta > 0 then
+            myself:ScrollUp()
+        else
+            myself:ScrollDown()
+        end
     end)
-
-    local commandBox = OneWoW_GUI:CreateEditBox(outputPanel, {
-        width = 100,
-        height = 20,
-        placeholderText = L["EDITOR_PROMPT_COMMAND"],
-    })
-    commandBox:SetPoint("BOTTOMLEFT", outputPanel, "BOTTOMLEFT", 4, 2)
-    commandBox:SetPoint("BOTTOMRIGHT", outputPanel, "BOTTOMRIGHT", -4, 2)
 
     local outputBuffer = {}
-
-    clearOutputBtn:SetScript("OnClick", function()
-        outputScroll:Clear()
-        wipe(outputBuffer)
-    end)
-
-    copyOutputBtn:SetScript("OnClick", function()
-        if #outputBuffer == 0 then return end
-        ns:CopyToClipboard(table.concat(outputBuffer, "\n"), L["EDITOR_LABEL_OUTPUT"])
-    end)
 
     local function addOutput(msg, msgType)
         if not msg then return end
@@ -575,13 +699,68 @@ function ns.UI:CreateEditorTab(parent)
         outputScroll:AddMessage(color .. tostring(msg) .. "|r")
     end
 
+    local clearOutputBtn = OneWoW_GUI:CreateFitTextButton(outputPanel, {
+        text = L["EDITOR_BTN_CLEAR_OUTPUT"],
+        height = btnH,
+        onClick = function()
+            outputScroll:Clear()
+            wipe(outputBuffer)
+        end,
+    })
+
+    local copyOutputBtn = OneWoW_GUI:CreateFitTextButton(outputPanel, {
+        text = L["COPY_DEFAULT_TITLE"],
+        height = btnH,
+        onClick = function()
+            if #outputBuffer == 0 then return end
+            ns:CopyToClipboard(table.concat(outputBuffer, "\n"), L["EDITOR_LABEL_OUTPUT"])
+        end,
+    })
+
+    local commandBox = OneWoW_GUI:CreateEditBox(outputPanel, {
+        height = btnH,
+        placeholderText = L["EDITOR_PROMPT_COMMAND"],
+        onEnterPressed = function(myself)
+            local text = myself:GetSearchText()
+            if not text or text == "" then
+                myself:ClearFocus()
+                return
+            end
+            addOutput("> " .. text, "print")
+            EE:RunCommand(text)
+            myself:SetText("")
+            myself:ClearFocus()
+        end,
+    })
+
     EE:SetOutputHandler(addOutput)
+
+    local function layoutOutputChrome()
+        clearOutputBtn:ClearAllPoints()
+        clearOutputBtn:SetPoint("TOPRIGHT", outputPanel, "TOPRIGHT", -pad, -pad)
+        copyOutputBtn:ClearAllPoints()
+        copyOutputBtn:SetPoint("RIGHT", clearOutputBtn, "LEFT", -xs, 0)
+        outputLabel:ClearAllPoints()
+        outputLabel:SetPoint("TOPLEFT", outputPanel, "TOPLEFT", pad, -pad)
+        outputLabel:SetPoint("BOTTOMRIGHT", copyOutputBtn, "BOTTOMLEFT", -xs, 0)
+        outputLabel:SetJustifyV("MIDDLE")
+        local headerH = (clearOutputBtn:GetHeight() or toolbarH) + pad * 2
+        commandBox:ClearAllPoints()
+        commandBox:SetPoint("BOTTOMLEFT", outputPanel, "BOTTOMLEFT", pad, pad)
+        commandBox:SetPoint("BOTTOMRIGHT", outputPanel, "BOTTOMRIGHT", -pad, pad)
+        outputScroll:ClearAllPoints()
+        outputScroll:SetPoint("TOPLEFT", outputPanel, "TOPLEFT", pad, -headerH)
+        outputScroll:SetPoint("BOTTOMRIGHT", commandBox, "TOPRIGHT", 0, xs)
+    end
 
     updateFontSize = function(sz)
         local font = getFont()
         editBox:SetFont(font, sz, "")
         gutterFS:SetFont(font, sz, "")
         outputScroll:SetFont(font, sz, "")
+        OneWoW_GUI:SetFontBaseSize(editBox, sz)
+        OneWoW_GUI:SetFontBaseSize(gutterFS, sz)
+        OneWoW_GUI:SetFontBaseSize(outputScroll, sz)
     end
 
     updateStatusMessage = function(msg)
@@ -685,8 +864,6 @@ function ns.UI:CreateEditorTab(parent)
         lnColFS:SetText(format(L["EDITOR_STATUS_LN_COL"], line, col))
     end
 
-    local errorLine = nil
-
     local function doSyntaxCheck()
         if not activeSnippetId then
             syntaxErrFS:SetText("")
@@ -758,16 +935,20 @@ function ns.UI:CreateEditorTab(parent)
 
         gutterFS:SetText(table.concat(lines, "\n"))
 
-        local numDigits = max(2, #tostring(count))
-        local gutterW = max(GUTTER_MIN_W, numDigits * 8 + 12)
+        local digits = max(2, #tostring(count))
+        local numbered = gutterFS:GetText()
+        gutterFS:SetText(string.rep("8", digits))
+        local textW = gutterFS:GetStringWidth() or 0
+        gutterFS:SetText(numbered)
+        local gutterW = max(GUTTER_MIN_W, ceil(textW + xs * 2))
         gutterFrame:SetWidth(gutterW)
     end
 
     local function syncGutterScroll()
         local offset = scrollFrame:GetVerticalScroll()
         gutterFS:ClearAllPoints()
-        gutterFS:SetPoint("TOPRIGHT", gutterFrame, "TOPRIGHT", -4, -8 + offset)
-        gutterFS:SetPoint("LEFT", gutterFrame, "LEFT", 2, 0)
+        gutterFS:SetPoint("TOPRIGHT", gutterFrame, "TOPRIGHT", -xs, -pad + offset)
+        gutterFS:SetPoint("LEFT", gutterFrame, "LEFT", xs, 0)
     end
 
     scrollFrame:HookScript("OnVerticalScroll", function()
@@ -780,205 +961,236 @@ function ns.UI:CreateEditorTab(parent)
         updateLnCol()
     end)
 
-    editBox:HookScript("OnUpdate", function(myself, elapsed)
-        ScrollingEdit_OnUpdate(myself, elapsed, scrollFrame)
-    end)
-
     editBox:SetScript("OnTextSet", function()
         updateGutter()
     end)
 
-    local function acquireCategoryHeader()
-        activeCategoryHeaderCount = activeCategoryHeaderCount + 1
-        local header = categoryHeaders[activeCategoryHeaderCount]
-        if header then
-            header:Show()
-            return header
-        end
+    local rowProbe = OneWoW_GUI:CreateFS(leftPanel, 12)
+    rowProbe:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", pad, -pad)
+    rowProbe:SetAlpha(0)
+    rowProbe:SetWordWrap(false)
+    rowProbe:SetText("Ag")
 
-        header = CreateFrame("Button", nil, leftContent, "BackdropTemplate")
-        header:SetHeight(CATEGORY_ROW_H)
-        header:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        header:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        header:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        header.arrow = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        header.arrow:SetPoint("LEFT", header, "LEFT", 4, 0)
-        header.arrow:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-        header.catLabel = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        header.catLabel:SetPoint("LEFT", header.arrow, "RIGHT", 4, 0)
-        header.catLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-        header.snippetCount = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        header.snippetCount:SetPoint("RIGHT", header, "RIGHT", -6, 0)
-        header.snippetCount:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-        header:SetScript("OnClick", function(myself)
-            local edb = getDB()
-            if not edb then return end
-            edb.categoryCollapsed[myself.catName] = not edb.categoryCollapsed[myself.catName]
-            refreshSnippetList()
-        end)
-
-        header:SetScript("OnMouseDown", function(myself, button)
-            if button ~= "RightButton" or myself.catName == getDefaultCategoryName() then return end
-            MenuUtil.CreateContextMenu(myself, function(_, root)
-                root:CreateButton(L["EDITOR_CTX_RENAME_CATEGORY"], function()
-                    tab:ShowCategoryRenameDialog(myself.catName)
-                end)
-                root:CreateButton(L["EDITOR_CTX_DELETE_CATEGORY"], function()
-                    tab:ShowCategoryDeleteConfirm(myself.catName)
-                end)
-            end)
-        end)
-
-        categoryHeaders[activeCategoryHeaderCount] = header
-        return header
+    local function measureEditorRow()
+        local prev = rowProbe:GetText()
+        rowProbe:SetText("Ag")
+        local h = rowProbe:GetStringHeight()
+        rowProbe:SetText(prev or "")
+        if not h or h < 1 then h = 12 end
+        local rowH = ceil(h + xs)
+        if rowH < 12 then rowH = 12 end
+        return rowH
     end
 
-    local function acquireSnippetRow()
-        activeSnippetRowCount = activeSnippetRowCount + 1
-        local row = snippetRows[activeSnippetRowCount]
-        if row then
-            row:Show()
-            return row
-        end
-
-        row = CreateFrame("Button", nil, leftContent, "BackdropTemplate")
-        row:SetHeight(SNIPPET_ROW_H)
-        row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-
-        row.indicator = row:CreateTexture(nil, "ARTWORK")
-        row.indicator:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-        row.indicator:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-        row.indicator:SetWidth(12)
-
-        row.rowLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.rowLabel:SetPoint("LEFT", row, "LEFT", 18, 0)
-        row.rowLabel:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        row.rowLabel:SetJustifyH("LEFT")
-        row.rowLabel:SetWordWrap(false)
-
-        row:SetScript("OnClick", function(myself)
-            tab:SwitchToSnippet(myself.snippetId)
-        end)
-
-        row:SetScript("OnMouseDown", function(myself, button)
-            if button ~= "RightButton" then return end
-            local snippet = EE:GetSnippet(myself.snippetId)
-            if not snippet then return end
-            MenuUtil.CreateContextMenu(myself, function(_, root)
-                root:CreateButton(L["RENAME"], function()
-                    tab:ShowRenameDialog(myself.snippetId)
-                end)
-                root:CreateButton(L["DUPLICATE"], function()
-                    local newId = EE:DuplicateSnippet(myself.snippetId)
-                    if newId then
-                        local duplicatedSnippet = EE:GetSnippet(newId)
-                        updateStatusMessage(format(L["EDITOR_STATUS_SNIPPET_DUPLICATED"], duplicatedSnippet and duplicatedSnippet.name or ""))
-                        refreshSnippetList()
-                        tab:SwitchToSnippet(newId, true)
-                    end
-                end)
-                local moveSub = root:CreateButton(L["EDITOR_CTX_MOVE_TO"], noop)
-                for _, cat in ipairs(EE:GetCategories()) do
-                    if cat ~= snippet.category then
-                        moveSub:CreateButton(cat, function()
-                            if EE:MoveSnippet(myself.snippetId, cat) then
-                                refreshSnippetList()
-                            else
-                                updateStatusMessage(format(L["EDITOR_ERROR_SNIPPET_MOVE_EXISTS"], cat))
-                            end
-                        end)
-                    end
-                end
-                root:CreateButton(DELETE, function()
-                    tab:ShowDeleteConfirm(myself.snippetId)
-                end)
-            end)
-        end)
-
-        row:SetScript("OnEnter", function(myself)
-            if myself.snippetId ~= activeSnippetId then
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-            end
-        end)
-        row:SetScript("OnLeave", function(myself)
-            if myself.snippetId ~= activeSnippetId then
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            end
-        end)
-
-        snippetRows[activeSnippetRowCount] = row
-        return row
-    end
-
-    refreshSnippetList = function()
-        for i = 1, activeSnippetRowCount do
-            snippetRows[i]:Hide()
-        end
-        for i = 1, activeCategoryHeaderCount do
-            categoryHeaders[i]:Hide()
-        end
-        activeSnippetRowCount = 0
-        activeCategoryHeaderCount = 0
-
+    local function rebuildListEntries()
+        wipe(listEntries)
         local edb = getDB()
         if not edb then return end
-        local categories = EE:GetCategories()
-        local yOff = 0
-
-        for _, catName in ipairs(categories) do
-            local collapsed = edb.categoryCollapsed[catName]
-            local header = acquireCategoryHeader()
-            header:SetPoint("TOPLEFT", leftContent, "TOPLEFT", 0, -yOff)
-            header:SetPoint("RIGHT", leftContent, "RIGHT", 0, 0)
-            header.catName = catName
-            header.arrow:SetText(collapsed and "+" or "-")
-            header.catLabel:SetText(catName)
-
+        for _, catName in ipairs(EE:GetCategories()) do
             local snippets = EE:GetSnippetsByCategory(catName)
-            header.snippetCount:SetText("(" .. #snippets .. ")")
-            yOff = yOff + CATEGORY_ROW_H
-
+            local collapsed = edb.categoryCollapsed[catName] and true or false
+            tinsert(listEntries, {
+                kind = "category",
+                name = catName,
+                count = #snippets,
+                collapsed = collapsed,
+            })
             if not collapsed then
                 for _, snippet in ipairs(snippets) do
-                    local row = acquireSnippetRow()
-                    row:SetPoint("TOPLEFT", leftContent, "TOPLEFT", 0, -yOff)
-                    row:SetPoint("RIGHT", leftContent, "RIGHT", 0, 0)
-
-                    local isActive = snippet.id == activeSnippetId
-                    local isModified = EE:IsModified(snippet.id, snippet.id == activeSnippetId and editBox:GetText() or snippet.code)
-                    if isActive then
-                        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                    else
-                        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-                    end
-
-                    if isModified then
-                        row.indicator:SetColorTexture(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-                    else
-                        local r, g, b, a = OneWoW_GUI:GetThemeColor(isActive and "ACCENT_PRIMARY" or "BG_SECONDARY")
-                        row.indicator:SetColorTexture(r, g, b, a)
-                    end
-
-                    row.snippetId = snippet.id
-                    row.rowLabel:SetText(snippet.name or "?")
-
-                    if isActive then
-                        row.rowLabel:SetTextColor(1, 1, 1, 1)
-                    else
-                        row.rowLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                    end
-                    yOff = yOff + SNIPPET_ROW_H
+                    tinsert(listEntries, {
+                        kind = "snippet",
+                        snippet = snippet,
+                    })
                 end
             end
         end
+    end
 
-        leftContent:SetHeight(max(1, yOff))
+    local function paintListRow(row, entry)
+        if not entry then return end
+        row.entry = entry
+        if entry.kind == "category" then
+            row.indicator:Hide()
+            row.nameLabel:Hide()
+            row.arrow:Show()
+            row.catLabel:Show()
+            row.countLabel:Show()
+            row.arrow:SetText(entry.collapsed and "+" or "-")
+            row.catLabel:SetText(entry.name or "-")
+            row.countLabel:SetText("(" .. entry.count .. ")")
+            OneWoW_GUI:BindThemeColor(row.bg, "texture", "BG_TERTIARY")
+            OneWoW_GUI:BindThemeColor(row.arrow, "text", "TEXT_MUTED")
+            OneWoW_GUI:BindThemeColor(row.catLabel, "text", "TEXT_PRIMARY")
+            OneWoW_GUI:BindThemeColor(row.countLabel, "text", "TEXT_MUTED")
+            return
+        end
+
+        local snippet = entry.snippet
+        local isActive = snippet.id == activeSnippetId
+        local compareText = isActive and editBox:GetText() or snippet.code
+        local isModified = EE:IsModified(snippet.id, compareText)
+        row.indicator:Show()
+        row.arrow:Hide()
+        row.catLabel:Hide()
+        row.countLabel:Hide()
+        row.nameLabel:Show()
+        row.nameLabel:SetText(snippet.name or "-")
+        local bgKey = isActive and "BG_ACTIVE" or "BG_SECONDARY"
+        local textKey = isActive and "TEXT_ACCENT" or "TEXT_PRIMARY"
+        OneWoW_GUI:BindThemeColor(row.bg, "texture", bgKey)
+        OneWoW_GUI:BindThemeColor(row.nameLabel, "text", textKey)
+        OneWoW_GUI:BindThemeColor(row.indicator, "texture", isModified and "TEXT_FEATURES_DISABLED" or bgKey)
+    end
+
+    local listHost = OneWoW_GUI:CreateLayoutFrame(leftPanel)
+    listHost:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", 0, -(pad + btnH + pad))
+    listHost:SetPoint("BOTTOMRIGHT", leftPanel, "BOTTOMRIGHT", 0, 0)
+
+    local newCatBtn = OneWoW_GUI:CreateFitTextButton(leftPanel, {
+        text = L["NEW_CATEGORY"],
+        height = btnH,
+        onClick = function()
+            tab:ShowNewCategoryDialog()
+        end,
+    })
+    newCatBtn:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", pad, -pad)
+
+    local helpBtn = OneWoW_GUI:CreateFitTextButton(leftPanel, {
+        text = "?",
+        height = btnH,
+        minWidth = btnH,
+        onClick = function()
+            tab:ShowShortcutsDialog()
+        end,
+    })
+    helpBtn:SetPoint("TOPRIGHT", leftPanel, "TOPRIGHT", -pad, -pad)
+
+    listRowH = measureEditorRow()
+    listAPI = OneWoW_GUI:CreateVirtualizer(listHost, {
+        name = "DevToolEditorSnippetScroll",
+        rowHeight = 12,
+        minRowHeight = 12,
+        getRowHeight = function()
+            return listRowH
+        end,
+        rowInset = GUI.SCROLLBAR_WIDTH,
+        getCount = function()
+            return #listEntries
+        end,
+        getEntry = function(index)
+            return listEntries[index]
+        end,
+        createRow = function(content)
+            local row = CreateFrame("Button", nil, content)
+            row:SetHeight(listRowH)
+            row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            row.bg = row:CreateTexture(nil, "BACKGROUND")
+            row.bg:SetAllPoints()
+            row.indicator = row:CreateTexture(nil, "ARTWORK")
+            row.indicator:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+            row.indicator:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+            row.indicator:SetWidth(pad)
+            row.arrow = OneWoW_GUI:CreateFS(row, 12)
+            row.arrow:SetPoint("LEFT", row, "LEFT", xs, 0)
+            row.arrow:SetJustifyH("LEFT")
+            row.arrow:SetWordWrap(false)
+            row.catLabel = OneWoW_GUI:CreateFS(row, 12)
+            row.catLabel:SetPoint("LEFT", row.arrow, "RIGHT", xs, 0)
+            row.catLabel:SetJustifyH("LEFT")
+            row.catLabel:SetWordWrap(false)
+            row.countLabel = OneWoW_GUI:CreateFS(row, 12)
+            row.countLabel:SetPoint("RIGHT", row, "RIGHT", -xs, 0)
+            row.countLabel:SetJustifyH("RIGHT")
+            row.countLabel:SetWordWrap(false)
+            row.nameLabel = OneWoW_GUI:CreateFS(row, 12)
+            row.nameLabel:SetPoint("LEFT", row.indicator, "RIGHT", xs, 0)
+            row.nameLabel:SetPoint("RIGHT", row, "RIGHT", -xs, 0)
+            row.nameLabel:SetJustifyH("LEFT")
+            row.nameLabel:SetWordWrap(false)
+            row:SetScript("OnClick", function(myself, button)
+                local entry = myself.entry
+                if not entry then return end
+                if entry.kind == "category" then
+                    if button == "RightButton" then
+                        local catName = entry.name
+                        if catName == getDefaultCategoryName() then return end
+                        MenuUtil.CreateContextMenu(myself, function(_, root)
+                            root:CreateButton(L["EDITOR_CTX_RENAME_CATEGORY"], function()
+                                tab:ShowCategoryRenameDialog(catName)
+                            end)
+                            root:CreateButton(L["EDITOR_CTX_DELETE_CATEGORY"], function()
+                                tab:ShowCategoryDeleteConfirm(catName)
+                            end)
+                        end)
+                        return
+                    end
+                    local edb = getDB()
+                    if not edb then return end
+                    edb.categoryCollapsed[entry.name] = not edb.categoryCollapsed[entry.name]
+                    refreshSnippetList()
+                    return
+                end
+                local snippetId = entry.snippet.id
+                if button == "RightButton" then
+                    local snippet = EE:GetSnippet(snippetId)
+                    if not snippet then return end
+                    MenuUtil.CreateContextMenu(myself, function(_, root)
+                        root:CreateButton(L["RENAME"], function()
+                            tab:ShowRenameDialog(snippetId)
+                        end)
+                        root:CreateButton(L["DUPLICATE"], function()
+                            local newId = EE:DuplicateSnippet(snippetId)
+                            if newId then
+                                local duplicatedSnippet = EE:GetSnippet(newId)
+                                updateStatusMessage(format(L["EDITOR_STATUS_SNIPPET_DUPLICATED"], duplicatedSnippet and duplicatedSnippet.name or ""))
+                                refreshSnippetList()
+                                tab:SwitchToSnippet(newId, true)
+                            end
+                        end)
+                        local moveSub = root:CreateButton(L["EDITOR_CTX_MOVE_TO"], function() end)
+                        for _, cat in ipairs(EE:GetCategories()) do
+                            if cat ~= snippet.category then
+                                moveSub:CreateButton(cat, function()
+                                    if EE:MoveSnippet(snippetId, cat) then
+                                        refreshSnippetList()
+                                    else
+                                        updateStatusMessage(format(L["EDITOR_ERROR_SNIPPET_MOVE_EXISTS"], cat))
+                                    end
+                                end)
+                            end
+                        end
+                        root:CreateButton(DELETE, function()
+                            tab:ShowDeleteConfirm(snippetId)
+                        end)
+                    end)
+                    return
+                end
+                tab:SwitchToSnippet(snippetId)
+            end)
+            row:SetScript("OnEnter", function(myself)
+                local entry = myself.entry
+                if not entry or entry.kind ~= "snippet" then return end
+                if entry.snippet.id == activeSnippetId then return end
+                OneWoW_GUI:BindThemeColor(myself.bg, "texture", "BG_HOVER")
+            end)
+            row:SetScript("OnLeave", function(myself)
+                if myself.entry then
+                    paintListRow(myself, myself.entry)
+                end
+            end)
+            return row
+        end,
+        bindRow = function(row, _, entry)
+            row:SetHeight(listRowH)
+            paintListRow(row, entry)
+        end,
+    })
+
+    refreshSnippetList = function()
+        rebuildListEntries()
+        if listAPI then
+            listAPI.Refresh()
+        end
     end
 
     local function loadSnippetIntoEditor(id)
@@ -1101,13 +1313,120 @@ function ns.UI:CreateEditorTab(parent)
     end
 
     local function dismissActiveDialog()
-        if activeDialog then activeDialog:Hide(); activeDialog = nil end
+        if activeDialog then
+            activeDialog:Hide()
+            activeDialog = nil
+        end
+    end
+
+    local layingOutName = false
+    layoutNameDialog = function(dialog)
+        if layingOutName or not dialog or not dialog.renameBox or not dialog.errorLabel then
+            return
+        end
+        layingOutName = true
+        local content = dialog.contentFrame
+        local box = dialog.renameBox
+        local errLabel = dialog.errorLabel
+        local width = content:GetWidth() or 0
+        if width < 2 then
+            width = (dialog.frame:GetWidth() or 0) - pad * 2
+        end
+        local inner = max(40, width - pad * 2)
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", content, "TOPLEFT", pad, -pad)
+        box:SetWidth(inner)
+        errLabel:ClearAllPoints()
+        errLabel:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -xs)
+        errLabel:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", 0, -xs)
+        local errText = errLabel:GetText() or ""
+        errLabel:SetText(errText)
+        local errH = 0
+        if errText ~= "" then
+            errH = errLabel:GetStringHeight() or 0
+            if errH < 1 then errH = btnH end
+        end
+        local boxH = box:GetHeight() or btnH
+        local needed = pad + boxH + xs + errH + pad
+        local have = content:GetHeight() or 0
+        if have > 1 and needed > have + 0.5 then
+            dialog.frame:SetHeight((dialog.frame:GetHeight() or 0) + (needed - have))
+        end
+        layingOutName = false
+    end
+
+    local function openNameDialog(opts)
+        local dialog
+        local function tryCommit()
+            local box = dialog and dialog.renameBox
+            if not box then return end
+            local err, newName = opts.validate(box:GetText())
+            local placeholder = box.placeholderText or ""
+            local accepted = not err and newName and newName ~= placeholder
+            if accepted and opts.commit then
+                accepted = opts.commit(newName) and true or false
+            end
+            if accepted then
+                setDialogError(dialog, "")
+                dialog.frame:Hide()
+                if opts.onSuccess then
+                    opts.onSuccess(newName)
+                end
+            else
+                setDialogError(dialog, err or opts.fallbackError or "")
+                box:SetFocus()
+            end
+        end
+
+        dialog = OneWoW_GUI:CreateDialog({
+            title = opts.title,
+            width = 420,
+            height = 230,
+            shadow = true,
+            buttons = {
+                { text = SAVE, onClick = function() tryCommit() end },
+                { text = CANCEL, onClick = function(d) d:Hide() end },
+            },
+            relayout = function()
+                layoutNameDialog(dialog)
+            end,
+        })
+
+        local box = OneWoW_GUI:CreateEditBox(dialog.contentFrame, {
+            height = btnH,
+            placeholderText = opts.placeholder,
+            onTextChanged = function()
+                setDialogError(dialog, "")
+            end,
+            onEnterPressed = function()
+                tryCommit()
+            end,
+        })
+        local errLabel = OneWoW_GUI:CreateFS(dialog.contentFrame, 12)
+        errLabel:SetJustifyH("LEFT")
+        errLabel:SetWordWrap(true)
+        OneWoW_GUI:BindThemeColor(errLabel, "text", "TEXT_FEATURES_DISABLED")
+        errLabel:SetText("")
+        dialog.renameBox = box
+        dialog.errorLabel = errLabel
+        if opts.text and opts.text ~= "" then
+            box:SetText(opts.text)
+            OneWoW_GUI:BindThemeColor(box, "text", "TEXT_PRIMARY")
+        end
+        layoutNameDialog(dialog)
+        dialog.frame:HookScript("OnShow", function()
+            layoutNameDialog(dialog)
+            box:SetFocus()
+        end)
+        trackDialog(dialog)
+        dialog.frame:Show()
     end
 
     function tab:ShowUnsavedDialog(onSave, onDiscard)
         local dialog = OneWoW_GUI:CreateConfirmDialog({
             title = L["EDITOR_UNSAVED_TITLE"],
             message = L["EDITOR_UNSAVED_MESSAGE"],
+            shadow = true,
             buttons = {
                 { text = SAVE, onClick = function(d) d:Hide(); if onSave then onSave() end end },
                 { text = L["DISCARD"], onClick = function(d) d:Hide(); if onDiscard then onDiscard() end end },
@@ -1121,168 +1440,57 @@ function ns.UI:CreateEditorTab(parent)
     function tab:ShowRenameDialog(snippetId, afterRename)
         local snippet = EE:GetSnippet(snippetId)
         if not snippet then return end
-
-        local dialog
-        dialog = OneWoW_GUI:CreateConfirmDialog({
+        openNameDialog({
             title = L["EDITOR_RENAME_TITLE"],
-            message = "",
-            buttons = {
-                { text = SAVE, onClick = function(d)
-                    local box = dialog and dialog.renameBox
-                    local err, newName = getSnippetRenameError(snippetId, box and box:GetText())
-                    if not err and newName ~= (box and box.placeholderText or "") then
-                        setDialogError(dialog, "")
-                        d:Hide()
-                        EE:RenameSnippet(snippetId, newName)
-                        updateStatusMessage(format(L["EDITOR_STATUS_RENAMED"], newName))
-                        refreshSnippetList()
-                        if afterRename then afterRename() end
-                    elseif box then
-                        setDialogError(dialog, err)
-                        box:SetFocus()
-                    end
-                end },
-                { text = CANCEL, onClick = function(d) d:Hide() end },
-            },
-        })
-
-        local renameBox = OneWoW_GUI:CreateEditBox(dialog.contentFrame, {
-            width = 250,
-            height = 24,
-            placeholderText = L["EDITOR_RENAME_PLACEHOLDER"],
-        })
-        renameBox:SetPoint("TOP", dialog.titleLabel, "BOTTOM", 0, -16)
-        renameBox:SetText(snippet.name or "")
-        renameBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        renameBox:SetFocus()
-        dialog.renameBox = renameBox
-        createDialogErrorLabel(dialog, renameBox)
-
-        renameBox:SetScript("OnTextChanged", function()
-            setDialogError(dialog, "")
-        end)
-
-        renameBox:SetScript("OnEnterPressed", function(myself)
-            local err, newName = getSnippetRenameError(snippetId, myself:GetText())
-            if not err and newName ~= (myself.placeholderText or "") then
-                setDialogError(dialog, "")
+            placeholder = L["EDITOR_RENAME_PLACEHOLDER"],
+            text = snippet.name or "",
+            validate = function(raw)
+                return getSnippetRenameError(snippetId, raw)
+            end,
+            onSuccess = function(newName)
                 EE:RenameSnippet(snippetId, newName)
                 updateStatusMessage(format(L["EDITOR_STATUS_RENAMED"], newName))
                 refreshSnippetList()
                 if afterRename then afterRename() end
-                dialog.frame:Hide()
-            else
-                setDialogError(dialog, err)
-                myself:SetFocus()
-            end
-        end)
-
-        trackDialog(dialog)
-        dialog.frame:Show()
+            end,
+        })
     end
 
     function tab:ShowCategoryRenameDialog(catName)
-        local dialog
-        dialog = OneWoW_GUI:CreateConfirmDialog({
+        openNameDialog({
             title = L["EDITOR_CTX_RENAME_CATEGORY"],
-            message = "",
-            buttons = {
-                { text = SAVE, onClick = function(d)
-                    local box = dialog and dialog.renameBox
-                    local err, newName = getCategoryNameError(catName, box and box:GetText())
-                    if not err and newName ~= (box and box.placeholderText or "") and EE:RenameCategory(catName, newName) then
-                        setDialogError(dialog, "")
-                        d:Hide()
-                        updateStatusMessage(format(L["EDITOR_STATUS_CATEGORY_RENAMED"], newName))
-                        refreshSnippetList()
-                    elseif box then
-                        setDialogError(dialog, err or (L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"]))
-                        box:SetFocus()
-                    end
-                end },
-                { text = CANCEL, onClick = function(d) d:Hide() end },
-            },
-        })
-
-        local renameBox = OneWoW_GUI:CreateEditBox(dialog.contentFrame, {
-            width = 250,
-            height = 24,
-            placeholderText = L["EDITOR_NEW_CATEGORY_PLACEHOLDER"],
-        })
-        renameBox:SetPoint("TOP", dialog.titleLabel, "BOTTOM", 0, -16)
-        renameBox:SetText(catName or "")
-        renameBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        renameBox:SetFocus()
-        createDialogErrorLabel(dialog, renameBox)
-        renameBox:SetScript("OnTextChanged", function()
-            setDialogError(dialog, "")
-        end)
-        renameBox:SetScript("OnEnterPressed", function(myself)
-            local err, newName = getCategoryNameError(catName, myself:GetText())
-            if not err and newName ~= (myself.placeholderText or "") and EE:RenameCategory(catName, newName) then
-                setDialogError(dialog, "")
+            placeholder = L["EDITOR_NEW_CATEGORY_PLACEHOLDER"],
+            text = catName or "",
+            fallbackError = L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"],
+            validate = function(raw)
+                return getCategoryNameError(catName, raw)
+            end,
+            commit = function(newName)
+                return EE:RenameCategory(catName, newName)
+            end,
+            onSuccess = function(newName)
                 updateStatusMessage(format(L["EDITOR_STATUS_CATEGORY_RENAMED"], newName))
                 refreshSnippetList()
-                dialog.frame:Hide()
-            else
-                setDialogError(dialog, err or (L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"]))
-                myself:SetFocus()
-            end
-        end)
-        dialog.renameBox = renameBox
-        trackDialog(dialog)
-        dialog.frame:Show()
+            end,
+        })
     end
 
     function tab:ShowNewCategoryDialog()
-        local dialog
-        dialog = OneWoW_GUI:CreateConfirmDialog({
+        openNameDialog({
             title = L["NEW_CATEGORY"],
-            message = "",
-            buttons = {
-                { text = SAVE, onClick = function(d)
-                    local box = dialog and dialog.renameBox
-                    local err, newName = getCategoryNameError(nil, box and box:GetText())
-                    if not err and newName ~= (box and box.placeholderText or "") and EE:CreateCategory(newName) then
-                        setDialogError(dialog, "")
-                        d:Hide()
-                        updateStatusMessage(format(L["EDITOR_STATUS_CATEGORY_CREATED"], newName))
-                        refreshSnippetList()
-                    elseif box then
-                        setDialogError(dialog, err or (L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"]))
-                        box:SetFocus()
-                    end
-                end },
-                { text = CANCEL, onClick = function(d) d:Hide() end },
-            },
-        })
-
-        local renameBox = OneWoW_GUI:CreateEditBox(dialog.contentFrame, {
-            width = 250,
-            height = 24,
-            placeholderText = L["EDITOR_NEW_CATEGORY_PLACEHOLDER"],
-        })
-        renameBox:SetPoint("TOP", dialog.titleLabel, "BOTTOM", 0, -16)
-        renameBox:SetFocus()
-        createDialogErrorLabel(dialog, renameBox)
-        renameBox:SetScript("OnTextChanged", function()
-            setDialogError(dialog, "")
-        end)
-        renameBox:SetScript("OnEnterPressed", function(myself)
-            local err, newName = getCategoryNameError(nil, myself:GetText())
-            if not err and newName ~= (myself.placeholderText or "") and EE:CreateCategory(newName) then
-                setDialogError(dialog, "")
+            placeholder = L["EDITOR_NEW_CATEGORY_PLACEHOLDER"],
+            fallbackError = L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"],
+            validate = function(raw)
+                return getCategoryNameError(nil, raw)
+            end,
+            commit = function(newName)
+                return EE:CreateCategory(newName)
+            end,
+            onSuccess = function(newName)
                 updateStatusMessage(format(L["EDITOR_STATUS_CATEGORY_CREATED"], newName))
                 refreshSnippetList()
-                dialog.frame:Hide()
-            else
-                setDialogError(dialog, err or (L["EDITOR_ERROR_CATEGORY_NAME_EXISTS"]))
-                myself:SetFocus()
-            end
-        end)
-        dialog.renameBox = renameBox
-        trackDialog(dialog)
-        dialog.frame:Show()
+            end,
+        })
     end
 
     function tab:ShowDeleteConfirm(snippetId)
@@ -1292,6 +1500,7 @@ function ns.UI:CreateEditorTab(parent)
         local dialog = OneWoW_GUI:CreateConfirmDialog({
             title = DELETE,
             message = format(L["EDITOR_SNIPPET_DELETE_CONFIRM"], deleteName),
+            shadow = true,
             buttons = {
                 { text = DELETE, onClick = function(d)
                     d:Hide()
@@ -1323,6 +1532,7 @@ function ns.UI:CreateEditorTab(parent)
         local dialog = OneWoW_GUI:CreateConfirmDialog({
             title = L["EDITOR_CTX_DELETE_CATEGORY"],
             message = format(L["EDITOR_CATEGORY_DELETE_CONFIRM"], catName),
+            shadow = true,
             buttons = {
                 { text = DELETE, onClick = function(d)
                     d:Hide()
@@ -1337,54 +1547,26 @@ function ns.UI:CreateEditorTab(parent)
         dialog.frame:Show()
     end
 
-    runBtn:SetScript("OnClick", function() tab:RunCurrentSnippet() end)
-
-    saveBtn:SetScript("OnClick", function() tab:SaveCurrentSnippet() end)
-
-    newBtn:SetScript("OnClick", function()
-        local id = EE:CreateSnippet()
-        if id then
-            updateStatusMessage(L["EDITOR_STATUS_SNIPPET_CREATED"])
-            refreshSnippetList()
-            tab:SwitchToSnippet(id, true)
-        end
-    end)
-
-    deleteBtn:SetScript("OnClick", function()
-        if activeSnippetId then tab:ShowDeleteConfirm(activeSnippetId) end
-    end)
-
-    dupBtn:SetScript("OnClick", function()
-        if not activeSnippetId then return end
-        local newId = EE:DuplicateSnippet(activeSnippetId)
-        if newId then
-            local s = EE:GetSnippet(newId)
-            updateStatusMessage(format(L["EDITOR_STATUS_SNIPPET_DUPLICATED"], s and s.name or ""))
-            refreshSnippetList()
-            tab:SwitchToSnippet(newId, true)
-        end
-    end)
-
-    renameBtn:SetScript("OnClick", function()
-        if activeSnippetId then tab:ShowRenameDialog(activeSnippetId) end
-    end)
-
-    findCloseBtn:SetScript("OnClick", function()
-        findBarVisible = false
-        updateFindBarLayout()
-        editBox:SetFocus()
-    end)
-
-    findBox:SetScript("OnEscapePressed", function()
-        findBarVisible = false
-        updateFindBarLayout()
-        editBox:SetFocus()
-    end)
-    replaceBox:SetScript("OnEscapePressed", function()
-        findBarVisible = false
-        updateFindBarLayout()
-        editBox:SetFocus()
-    end)
+    function tab:ShowShortcutsDialog()
+        local dialog = OneWoW_GUI:CreateConfirmDialog({
+            title = L["EDITOR_SHORTCUTS_TITLE"],
+            message = table.concat({
+                L["EDITOR_SHORTCUT_SAVE"],
+                L["EDITOR_SHORTCUT_UNDO"],
+                L["EDITOR_SHORTCUT_REDO"],
+                L["EDITOR_SHORTCUT_FIND"],
+                L["EDITOR_SHORTCUT_RUN"],
+                L["EDITOR_SHORTCUT_INDENT"],
+                L["EDITOR_SHORTCUT_CLOSE_FIND"],
+            }, "\n"),
+            shadow = true,
+            buttons = {
+                { text = CLOSE, onClick = function(d) d:Hide() end },
+            },
+        })
+        trackDialog(dialog)
+        dialog.frame:Show()
+    end
 
     local function getFindPattern()
         return findBox:GetSearchText()
@@ -1394,7 +1576,7 @@ function ns.UI:CreateEditorTab(parent)
         return replaceBox:GetSearchText()
     end
 
-    local function doFindNext()
+    doFindNext = function()
         local pattern = getFindPattern()
         if not pattern or pattern == "" then return end
         local text = ES and ES.getPlainTextForSearch(editBox) or editBox:GetText()
@@ -1407,7 +1589,7 @@ function ns.UI:CreateEditorTab(parent)
         end
     end
 
-    local function doFindPrev()
+    doFindPrev = function()
         local pattern = getFindPattern()
         if not pattern or pattern == "" then return end
         local text = ES and ES.getPlainTextForSearch(editBox) or editBox:GetText()
@@ -1425,11 +1607,7 @@ function ns.UI:CreateEditorTab(parent)
         end
     end
 
-    findNextBtn:SetScript("OnClick", doFindNext)
-    findPrevBtn:SetScript("OnClick", doFindPrev)
-    findBox:SetScript("OnEnterPressed", function() doFindNext() end)
-
-    replaceBtn:SetScript("OnClick", function()
+    doReplaceNext = function()
         if not activeSnippetId then return end
         local pattern = getFindPattern()
         local replacement = getReplacePattern()
@@ -1458,9 +1636,9 @@ function ns.UI:CreateEditorTab(parent)
         else
             updateStatusMessage(L["EDITOR_NO_MATCH"])
         end
-    end)
+    end
 
-    replaceAllBtn:SetScript("OnClick", function()
+    doReplaceAll = function()
         if not activeSnippetId then return end
         local pattern = getFindPattern()
         local replacement = getReplacePattern()
@@ -1474,20 +1652,7 @@ function ns.UI:CreateEditorTab(parent)
         scheduleSyntaxCheck()
         refreshSnippetList()
         addOutput(format(L["EDITOR_REPLACE_COUNT"], count), "print")
-    end)
-
-    newCatBtn:SetScript("OnClick", function()
-        tab:ShowNewCategoryDialog()
-    end)
-
-    commandBox:SetScript("OnEnterPressed", function(myself)
-        local text = myself:GetSearchText()
-        if not text or text == "" then myself:ClearFocus(); return end
-        addOutput("> " .. text, "print")
-        EE:RunCommand(text)
-        myself:SetText("")
-        myself:ClearFocus()
-    end)
+    end
 
     editBox:HookScript("OnTextChanged", function(myself, userInput)
         if not userInput then return end
@@ -1568,12 +1733,99 @@ function ns.UI:CreateEditorTab(parent)
         end
     end)
 
-    editBox:HookScript("OnEscapePressed", function()
+    editBox:SetScript("OnEscapePressed", function()
         if findBarVisible then
             findBarVisible = false
             updateFindBarLayout()
         end
     end)
+
+    local function layoutSnippetPane()
+        newCatBtn:ClearAllPoints()
+        helpBtn:ClearAllPoints()
+        newCatBtn:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", pad, -pad)
+        helpBtn:SetPoint("TOPRIGHT", leftPanel, "TOPRIGHT", -pad, -pad)
+        local headerH = max(newCatBtn:GetHeight() or 0, helpBtn:GetHeight() or 0) + pad * 2
+        listHost:ClearAllPoints()
+        listHost:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", 0, -headerH)
+        listHost:SetPoint("BOTTOMRIGHT", leftPanel, "BOTTOMRIGHT", 0, 0)
+    end
+
+    local function layoutToolbar()
+        local prev = newBtn.text:GetText()
+        newBtn.text:SetText("Ag")
+        local textH = newBtn.text:GetStringHeight() or 0
+        newBtn.text:SetText(prev or "")
+        toolbarH = btnH
+        if textH + xs > toolbarH then
+            toolbarH = ceil(textH + xs)
+        end
+        local buttons = {
+            newBtn, renameBtn, dupBtn, saveBtn, deleteBtn, runBtn, autoSaveBtn,
+            helpBtn, newCatBtn, clearOutputBtn, copyOutputBtn,
+            findNextBtn, findPrevBtn, replaceBtn, replaceAllBtn, findCloseBtn,
+        }
+        for _, button in ipairs(buttons) do
+            button:SetHeight(toolbarH)
+            if button.SetFitText and button.text then
+                button:SetFitText(button.text:GetText() or "")
+            end
+        end
+        autoSaveBox:SetHeight(toolbarH)
+        findBox:SetHeight(toolbarH)
+        replaceBox:SetHeight(toolbarH)
+        commandBox:SetHeight(toolbarH)
+        indentDrop:SetHeight(toolbarH)
+        sizeDrop:SetHeight(toolbarH)
+    end
+
+    local layingOutFind = false
+    local function layoutFindBar()
+        if layingOutFind then return end
+        layingOutFind = true
+        findBar:SetHeight(toolbarH + xs * 2)
+        local barW = findBar:GetWidth() or 0
+        if barW > 1 then
+            local chrome = (findCloseBtn:GetWidth() or 0) + pad + xs * 6
+                + (findNextBtn:GetWidth() or 0)
+                + (findPrevBtn:GetWidth() or 0)
+                + (replaceBtn:GetWidth() or 0)
+                + (replaceAllBtn:GetWidth() or 0)
+            local remain = barW - chrome
+            if remain < btnH * 2 then remain = btnH * 2 end
+            findBox:SetWidth(remain * 0.55)
+            replaceBox:SetWidth(remain * 0.45)
+        end
+        layingOutFind = false
+    end
+    findBar:HookScript("OnSizeChanged", layoutFindBar)
+
+    local function layoutEmptyMessage()
+        local w = editorBg:GetWidth() or 0
+        if w > pad * 2 then
+            noSnippetMsg:SetWidth(w - pad * 2)
+            noSnippetMsg:SetText(L["EDITOR_MSG_NO_SNIPPET"])
+        end
+    end
+
+    function tab:Reflow()
+        layoutToolbar()
+        refreshAutoSaveLayout()
+        syncCodeDropdowns()
+        statusBar:SetHeight(measureStatusHeight())
+        local inset = statusBar:GetHeight() + pad
+        rightPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, inset)
+        paneDivider:SetPoint("BOTTOM", tab, "BOTTOM", 0, inset)
+        leftPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -(pad + toolbarH + xs))
+        layoutSnippetPane()
+        listRowH = measureEditorRow()
+        refreshSnippetList()
+        layoutOutputChrome()
+        layoutFindBar()
+        updateFontSize(getFontSize())
+        updateGutter()
+        layoutEmptyMessage()
+    end
 
     tab:SetScript("OnShow", function()
         loadAPIDocs()
@@ -1623,5 +1875,6 @@ function ns.UI:CreateEditorTab(parent)
         cleanupTab()
     end)
 
+    tab:Reflow()
     return tab
 end

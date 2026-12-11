@@ -96,7 +96,7 @@ local LSM_NAME_TO_KEY = {
 -- "unknown font" from "user picked the WoW default".
 local function FetchLSMFont(name)
     if not name then return nil end
-    local LSM = LibStub("LibSharedMedia-3.0", true)
+    local LSM = type(LibStub) == "table" and LibStub("LibSharedMedia-3.0", true) or nil
     if not LSM then return nil end
     return LSM:Fetch("font", name, true)
 end
@@ -131,7 +131,7 @@ function OneWoW_GUI:GetFontList()
             tinsert(rest, entry)
         end
     end
-    local LSM = LibStub("LibSharedMedia-3.0", true)
+    local LSM = type(LibStub) == "table" and LibStub("LibSharedMedia-3.0", true) or nil
     if LSM then
         for _, name in ipairs(LSM:List("font") or {}) do
             if not LSM_NAME_TO_KEY[name] then

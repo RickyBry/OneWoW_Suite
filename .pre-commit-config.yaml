@@ -181,6 +181,25 @@ repos:
             | OneWoW_Bags/API/Examples/
           )
 
+      - id: protected-reload
+        name: Reload the UI with ReloadUI
+        description: |
+          Forbids C_UI.Reload, Reload(), and a raw ReloadUI() in Lua and XML.
+          Call OneWoW_GUI:ReloadUI(). C_UI.Reload and Reload() are protected
+          and blocked from addon code (ADDON_ACTION_BLOCKED).
+        entry: python bin/run_devs.py check_no_protected_reload.py
+        language: python
+        types_or: [lua, xml]
+        exclude: |
+          (?x)^(
+            (.*/)?Libs/
+            | \.lua-defs/
+            | \.wow_docs_retail/
+            | \.vscode/
+            | \.releases/
+            | OneWoW_Bags/API/Examples/
+          )
+
       - id: core-event-funnel
         name: No registering core-owned events outside their funnel owner
         description: |

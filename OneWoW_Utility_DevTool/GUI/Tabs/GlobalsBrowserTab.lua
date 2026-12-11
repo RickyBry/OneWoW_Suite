@@ -6,17 +6,20 @@ local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local L = ns.L
 
 local format = format
+local ceil = math.ceil
 local floor = math.floor
 local ipairs = ipairs
 local max = math.max
 local min = math.min
 local tostring = tostring
+local wipe = wipe
 local BreakUpLargeNumbers = _G["BreakUpLargeNumbers"]
 
 local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-fav.png"
+local BOOKMARK_ICON_SIZE = 14
 
-local NODE_HEIGHT = 18
 local INDENT_PX = 14
+local ROW_FONT = 12
 
 local GB
 
@@ -55,17 +58,25 @@ local function refreshToolbarButton(btn, enabled, active)
     btn:SetActive(active and true or false)
 end
 
-local function ensureListRowBookmarkIcon(btn, rowHeight)
+local function ensureListRowBookmarkIcon(btn)
     if btn._globalsBookmarkIcon then
         return
     end
-    local size = 14
-    local pad = 8
-    local topInset = -floor(((rowHeight or 20) - size) / 2 + 0.5)
     local tex = btn:CreateTexture(nil, "OVERLAY")
-    tex:SetSize(size, size)
-    tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, topInset)
+    tex:SetSize(BOOKMARK_ICON_SIZE, BOOKMARK_ICON_SIZE)
+    tex:Hide()
     btn._globalsBookmarkIcon = tex
+end
+
+local function placeListRowBookmarkIcon(btn, rowHeight)
+    local tex = btn._globalsBookmarkIcon
+    if not tex then
+        return
+    end
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local topInset = -floor(((rowHeight - BOOKMARK_ICON_SIZE) / 2) + 0.5)
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, topInset)
 end
 
 local function styleListButtonText(btn)
@@ -73,17 +84,17 @@ local function styleListButtonText(btn)
     if not fs then
         return
     end
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local pad = OneWoW_GUI:GetSpacing("SM")
     fs:SetJustifyH("LEFT")
     fs:SetJustifyV("MIDDLE")
-    if fs.SetWordWrap then
-        fs:SetWordWrap(false)
-    end
+    fs:SetWordWrap(false)
     fs:ClearAllPoints()
-    fs:SetPoint("LEFT", btn, "LEFT", 4, 0)
+    fs:SetPoint("LEFT", btn, "LEFT", xs, 0)
     if btn._globalsBookmarkIcon and btn._globalsBookmarkIcon:IsShown() then
-        fs:SetPoint("RIGHT", btn._globalsBookmarkIcon, "LEFT", -4, 0)
+        fs:SetPoint("RIGHT", btn._globalsBookmarkIcon, "LEFT", -xs, 0)
     else
-        fs:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
+        fs:SetPoint("RIGHT", btn, "RIGHT", -pad, 0)
     end
 end
 
@@ -272,25 +283,190 @@ function ns.UI.GlobalsTab_RebuildTree(tab)
     updateActionButtons(tab)
 end
 
-local function createGlobalsTree(parentContent, scrollFrame, tab)
+local function createGlobalsTree(parent, tab)
     local tree = {}
-    tree.parentContent = parentContent
-    tree.scrollFrame = scrollFrame
     tree.rootNodes = {}
-    tree.nodeFramePool = {}
     tree.expandedNodes = {}
     tree.selectedNodeId = nil
     tree.pendingScroll = false
+    local visibleNodes = {}
+    tree.visibleNodes = visibleNodes
+
+    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+
+    local function rebuildVisible()
+        wipe(visibleNodes)
+        local function walk(nodes, depth)
+            if not nodes then
+                return
+            end
+            for _, node in ipairs(nodes) do
+                node.depth = depth
+                visibleNodes[#visibleNodes + 1] = node
+                if tree.expandedNodes[node.id] and node.children and #node.children > 0 then
+                    walk(node.children, depth + 1)
+                end
+            end
+        end
+        walk(tree.rootNodes, 0)
+    end
+
+    -- selectOnClick stays off so the expand mark toggles without selecting the row.
+    -- getRowHeight is read on Refresh; rowHeight is captured once at creation.
+    local api = OneWoW_GUI:CreateVirtualizer(parent, {
+        name = "GlobalsBrowserTreeScroll",
+        rowHeight = tab.rowHeight,
+        minRowHeight = 12,
+        getRowHeight = function()
+            return tab.rowHeight
+        end,
+        getCount = function()
+            return #visibleNodes
+        end,
+        getEntry = function(index)
+            return visibleNodes[index]
+        end,
+        selectOnClick = false,
+        rowInset = 0,
+        numVisibleRows = tab._numVisibleRows,
+        createRow = function(content)
+            local nodeFrame = CreateFrame("Button", nil, content)
+            nodeFrame:SetHeight(tab.rowHeight)
+            nodeFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            nodeFrame:SetHitRectInsets(0, barW, 0, 0)
+
+            nodeFrame.bg = nodeFrame:CreateTexture(nil, "BACKGROUND")
+            nodeFrame.bg:SetPoint("TOPLEFT", nodeFrame, "TOPLEFT", 0, 0)
+            nodeFrame.bg:SetPoint("BOTTOMRIGHT", nodeFrame, "BOTTOMRIGHT", -barW, 0)
+            OneWoW_GUI:BindThemeColor(nodeFrame.bg, "texture", "BG_HOVER")
+            nodeFrame.bg:Hide()
+
+            nodeFrame.toggle = OneWoW_GUI:CreateFS(nodeFrame, ROW_FONT)
+            nodeFrame.toggle:SetWidth(INDENT_PX)
+            nodeFrame.toggle:SetJustifyH("CENTER")
+            nodeFrame.toggle:SetJustifyV("MIDDLE")
+            OneWoW_GUI:BindThemeColor(nodeFrame.toggle, "text", "TEXT_SECONDARY")
+
+            nodeFrame.label = OneWoW_GUI:CreateFS(nodeFrame, ROW_FONT)
+            nodeFrame.label:SetJustifyH("LEFT")
+            nodeFrame.label:SetJustifyV("MIDDLE")
+            nodeFrame.label:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
+
+            nodeFrame:SetScript("OnEnter", function(myself)
+                myself.bg:Show()
+            end)
+            nodeFrame:SetScript("OnLeave", function(myself)
+                if not myself.isSelectedStyle then
+                    myself.bg:Hide()
+                end
+            end)
+            nodeFrame:SetScript("OnMouseDown", function(myself, button)
+                if button ~= "LeftButton" and button ~= "RightButton" then
+                    return
+                end
+                myself.isGutterHit = false
+                myself.isToggleHit = false
+                local node = myself.nodeData
+                local frameLeft = myself:GetLeft()
+                if not frameLeft then
+                    return
+                end
+                local cursorX = GetCursorPosition()
+                local scale = myself:GetEffectiveScale()
+                frameLeft = frameLeft * scale
+                local depth = (node and node.depth) or 0
+                local toggleStart = frameLeft + (depth * INDENT_PX) * scale
+                local toggleEnd = toggleStart + (INDENT_PX * scale)
+                myself.isGutterHit = cursorX < toggleStart
+                myself.isToggleHit = cursorX >= toggleStart and cursorX < toggleEnd
+            end)
+            nodeFrame:SetScript("OnClick", function(myself, button)
+                local node = myself.nodeData
+                local gutterHit = myself.isGutterHit
+                local toggleHit = myself.isToggleHit
+                myself.isGutterHit = false
+                myself.isToggleHit = false
+                if not node then
+                    return
+                end
+                if button == "RightButton" then
+                    if gutterHit then
+                        return
+                    end
+                    local copyText = GB:GetCopyReference(node) or node.text
+                    if copyText then
+                        ns:CopyToClipboard(copyText)
+                    end
+                    return
+                end
+                if gutterHit then
+                    return
+                end
+                if node.isTruncated then
+                    if GB:LoadMoreNode(node) then
+                        tree:Render()
+                    end
+                    return
+                end
+                if node.isInfoNode then
+                    return
+                end
+                if toggleHit and node.hasChildren then
+                    tree:ToggleNode(node)
+                    return
+                end
+                tree:SetSelectedNode(node)
+                applyTreeSelection(tab, node)
+            end)
+            return nodeFrame
+        end,
+        bindRow = function(nodeFrame, _, node)
+            nodeFrame.nodeData = node
+            local depth = node.depth or 0
+            nodeFrame.bg:ClearAllPoints()
+            nodeFrame.bg:SetPoint("TOPLEFT", nodeFrame, "TOPLEFT", depth * INDENT_PX, 0)
+            nodeFrame.bg:SetPoint("BOTTOMRIGHT", nodeFrame, "BOTTOMRIGHT", -barW, 0)
+            nodeFrame.toggle:ClearAllPoints()
+            nodeFrame.toggle:SetPoint("LEFT", nodeFrame, "LEFT", depth * INDENT_PX, 0)
+            nodeFrame.label:ClearAllPoints()
+            nodeFrame.label:SetPoint("LEFT", nodeFrame.toggle, "RIGHT", 2, 0)
+            nodeFrame.label:SetPoint("RIGHT", nodeFrame, "RIGHT", -barW, 0)
+
+            if node.isTruncated then
+                nodeFrame.toggle:SetText("+")
+            elseif node.hasChildren then
+                nodeFrame.toggle:SetText(tree.expandedNodes[node.id] and "-" or "+")
+            else
+                nodeFrame.toggle:SetText(" ")
+            end
+
+            local isSelected = node.id == tree.selectedNodeId
+            nodeFrame.isSelectedStyle = isSelected
+            nodeFrame.label:SetText(node.text or "")
+            OneWoW_GUI:ApplyFont(nodeFrame.label, ROW_FONT)
+            OneWoW_GUI:ApplyFont(nodeFrame.toggle, ROW_FONT)
+            if isSelected then
+                nodeFrame.bg:Show()
+                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_ACCENT")
+            else
+                if not nodeFrame:IsMouseOver() then
+                    nodeFrame.bg:Hide()
+                end
+                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
+            end
+        end,
+    })
+    tree.virtualizer = api
+    tree.scrollFrame = api.listScroll
 
     function tree:Clear()
-        for _, nodeFrame in ipairs(self.nodeFramePool) do
-            nodeFrame:Hide()
-        end
         self.rootNodes = {}
         self.expandedNodes = {}
         self.selectedNodeId = nil
         self.pendingScroll = false
-        self.parentContent:SetHeight(1)
+        wipe(visibleNodes)
+        self.virtualizer.Refresh()
     end
 
     function tree:SetNodes(nodes)
@@ -366,153 +542,26 @@ local function createGlobalsTree(parentContent, scrollFrame, tab)
         self:Render()
     end
 
-    local function getOrCreateNodeFrame(index)
-        local nodeFrame = tree.nodeFramePool[index]
-        if nodeFrame then
-            return nodeFrame
-        end
-
-        nodeFrame = CreateFrame("Button", nil, parentContent)
-        nodeFrame:SetHeight(NODE_HEIGHT)
-        nodeFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-        nodeFrame.bg = nodeFrame:CreateTexture(nil, "BACKGROUND")
-        nodeFrame.bg:SetAllPoints()
-        OneWoW_GUI:BindThemeColor(nodeFrame.bg, "texture", "BG_HOVER")
-        nodeFrame.bg:Hide()
-
-        nodeFrame.toggle = OneWoW_GUI:CreateFS(nodeFrame, 12)
-        nodeFrame.toggle:SetPoint("LEFT", 0, 0)
-        nodeFrame.toggle:SetWidth(14)
-        nodeFrame.toggle:SetJustifyH("CENTER")
-        OneWoW_GUI:BindThemeColor(nodeFrame.toggle, "text", "TEXT_SECONDARY")
-
-        nodeFrame.label = OneWoW_GUI:CreateFS(nodeFrame, 12)
-        nodeFrame.label:SetPoint("LEFT", nodeFrame.toggle, "RIGHT", 2, 0)
-        nodeFrame.label:SetPoint("RIGHT", nodeFrame, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
-        nodeFrame.label:SetJustifyH("LEFT")
-        nodeFrame.label:SetWordWrap(false)
-        OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
-
-        nodeFrame:SetScript("OnEnter", function(self)
-            self.bg:Show()
-        end)
-
-        nodeFrame:SetScript("OnLeave", function(self)
-            if not self.isSelectedStyle then
-                self.bg:Hide()
-            end
-        end)
-
-        nodeFrame:SetScript("OnMouseDown", function(self, button)
-            if button ~= "LeftButton" then
-                return
-            end
-            local cursorX = GetCursorPosition()
-            local scale = self:GetEffectiveScale()
-            local frameLeft = self:GetLeft() * scale
-            local toggleEnd = frameLeft + ((self.nodeData and self.nodeData.depth) or 0) * INDENT_PX * scale + 14 * scale
-            self.isToggleHit = cursorX < toggleEnd
-        end)
-
-        nodeFrame:SetScript("OnClick", function(self, button)
-            local node = self.nodeData
-            if not node then
-                return
-            end
-            if button == "RightButton" then
-                local copyText = GB:GetCopyReference(node) or node.text
-                if copyText then
-                    ns:CopyToClipboard(copyText)
-                end
-                return
-            end
-            if node.isTruncated then
-                if GB:LoadMoreNode(node) then
-                    tree:Render()
-                end
-                return
-            end
-            if node.isInfoNode then
-                return
-            end
-            if self.isToggleHit and node.hasChildren then
-                tree:ToggleNode(node)
-                return
-            end
-            tree:SetSelectedNode(node)
-            applyTreeSelection(tab, node)
-        end)
-
-        tree.nodeFramePool[index] = nodeFrame
-        return nodeFrame
-    end
-
     function tree:Render()
-        local visibleNodes = {}
-
-        local function walk(nodes, depth)
-            if not nodes then
-                return
-            end
-            for _, node in ipairs(nodes) do
-                node.depth = depth
-                visibleNodes[#visibleNodes + 1] = node
-                if self.expandedNodes[node.id] and node.children and #node.children > 0 then
-                    walk(node.children, depth + 1)
-                end
-            end
-        end
-
-        walk(self.rootNodes, 0)
-
-        for index = #visibleNodes + 1, #self.nodeFramePool do
-            if self.nodeFramePool[index] then
-                self.nodeFramePool[index]:Hide()
-            end
-        end
-
-        for index, node in ipairs(visibleNodes) do
-            local nodeFrame = getOrCreateNodeFrame(index)
-            nodeFrame.nodeData = node
-            nodeFrame:ClearAllPoints()
-            nodeFrame:SetPoint("TOPLEFT", parentContent, "TOPLEFT", node.depth * INDENT_PX, -(index - 1) * NODE_HEIGHT)
-            nodeFrame:SetPoint("RIGHT", parentContent, "RIGHT", -OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0)
-
-            if node.isTruncated then
-                nodeFrame.toggle:SetText("+")
-            elseif node.hasChildren then
-                nodeFrame.toggle:SetText(self.expandedNodes[node.id] and "-" or "+")
-            else
-                nodeFrame.toggle:SetText(" ")
-            end
-
-            local isSelected = node.id == self.selectedNodeId
-            nodeFrame.isSelectedStyle = isSelected
-            nodeFrame.label:SetText(node.text or "")
-            if isSelected then
-                nodeFrame.bg:Show()
-                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_ACCENT")
-            else
-                nodeFrame.bg:Hide()
-                OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
-            end
-
-            nodeFrame:Show()
-        end
-
-        local totalHeight = max(#visibleNodes * NODE_HEIGHT, 1)
-        parentContent:SetHeight(totalHeight)
-
+        rebuildVisible()
+        self.virtualizer.Refresh()
         if self.pendingScroll and self.selectedNodeId then
             self.pendingScroll = false
+            local rowH = tab.rowHeight
+            local scrollFrame = self.scrollFrame
             for index, node in ipairs(visibleNodes) do
                 if node.id == self.selectedNodeId then
-                    local selectedY = (index - 1) * NODE_HEIGHT
+                    local totalHeight = max(#visibleNodes * rowH, 1)
+                    local selectedY = (index - 1) * rowH
                     local scrollHeight = scrollFrame:GetHeight()
-                    local targetScroll = selectedY - (scrollHeight / 2) + (NODE_HEIGHT / 2)
+                    local targetScroll = selectedY - (scrollHeight / 2) + (rowH / 2)
                     targetScroll = max(0, min(targetScroll, totalHeight - scrollHeight))
-                    scrollFrame:SetVerticalScroll(targetScroll)
+                    local scrollBar = scrollFrame.ScrollBar
+                    if scrollBar then
+                        scrollBar:SetValue(targetScroll)
+                    else
+                        scrollFrame:SetVerticalScroll(targetScroll)
+                    end
                     break
                 end
             end
@@ -588,31 +637,71 @@ end
 function ns.UI:CreateGlobalsBrowserTab(parent)
     GB = ensureBrowser()
     local DU = getDU()
-    local rowHeight = DU.GLOBALS_BROWSER_LIST_ROW_HEIGHT or 20
+    local GUI = OneWoW_GUI.Constants.GUI
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local rowGap = xs
+    local ctrlH = GUI.SEARCH_HEIGHT
     local numRows = DU.GLOBALS_BROWSER_LIST_VISIBLE_ROWS or 40
     local leftDefault = DU.GLOBALS_BROWSER_LEFT_PANE_DEFAULT_WIDTH or 300
     local leftMin = DU.GLOBALS_BROWSER_LEFT_PANE_MIN_WIDTH or 200
     local rightMin = DU.GLOBALS_BROWSER_RIGHT_PANE_MIN_WIDTH or 320
     local dividerWidth = DU.FRAME_INSPECTOR_DIVIDER_WIDTH or 6
-    local splitPadding = dividerWidth + 10
+    local splitPadding = dividerWidth + pad
+    local fallbackRowHeight = DU.GLOBALS_BROWSER_LIST_ROW_HEIGHT or 20
 
     local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
+    tab._numVisibleRows = numRows
+
+    local rowProbe = OneWoW_GUI:CreateFS(tab, ROW_FONT)
+    rowProbe:SetWordWrap(false)
+    rowProbe:SetWidth(40)
+    rowProbe:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)
+    rowProbe:SetText("")
+
+    local function measureRowHeight()
+        local prev = rowProbe:GetText()
+        rowProbe:SetText("Ag")
+        local h = rowProbe:GetStringHeight()
+        rowProbe:SetText(prev or "")
+        if not h or h < 1 then
+            return fallbackRowHeight
+        end
+        return ceil(h + xs)
+    end
+
+    tab.rowHeight = measureRowHeight()
+
+    local function categoryLabel(value)
+        if value == GB.CATEGORY_GLOBALS then
+            return L["GLOBALS_FILTER_GLOBALS"]
+        elseif value == GB.CATEGORY_ENUM then
+            return L["GLOBALS_FILTER_ENUM"]
+        elseif value == GB.CATEGORY_ADDON_DATA then
+            return L["GLOBALS_FILTER_ADDON_DATA"]
+        end
+        return ALL
+    end
 
     local searchBox = OneWoW_GUI:CreateEditBox(tab, {
         width = 180,
-        height = 22,
+        height = ctrlH,
         placeholderText = L["FILTER"],
         onTextChanged = function()
             scheduleFilterRefresh(tab)
         end,
     })
-    searchBox:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    searchBox:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
     tab.searchBox = searchBox
 
-    local categoryDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 120, height = 22, text = "" })
-    categoryDropdown:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
+    local categoryDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 120, height = ctrlH, text = "" })
+    function categoryDropdown:SetText(text)
+        self._text:SetText(text)
+    end
+    categoryDropdown:SetText(ALL)
+    categoryDropdown:SetPoint("LEFT", searchBox, "RIGHT", xs, 0)
     OneWoW_GUI:AttachFilterMenu(categoryDropdown, {
         searchable = false,
         menuHeight = 120,
@@ -629,12 +718,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         end,
         onSelect = function(value)
             GB:SetCategoryFilter(value)
-            if categoryDropdown._text then
-                categoryDropdown._text:SetText((value == GB.CATEGORY_GLOBALS and (L["GLOBALS_FILTER_GLOBALS"]))
-                    or (value == GB.CATEGORY_ENUM and (L["GLOBALS_FILTER_ENUM"]))
-                    or (value == GB.CATEGORY_ADDON_DATA and (L["GLOBALS_FILTER_ADDON_DATA"]))
-                    or (ALL))
-            end
+            categoryDropdown:SetText(categoryLabel(value))
             local noisyRelevant = (value == GB.CATEGORY_ALL or value == GB.CATEGORY_GLOBALS)
             if tab.noisyRootsCheck then
                 if noisyRelevant then
@@ -655,13 +739,10 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         end,
     })
     tab.categoryDropdown = categoryDropdown
-    if categoryDropdown._text then
-        categoryDropdown._text:SetText(ALL)
-    end
 
     local refreshBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = REFRESH,
-        height = 22,
+        height = ctrlH,
         onClick = function()
             local currentIdentity = saveCurrentRootIdentity(tab)
             GB:RefreshIndex()
@@ -670,11 +751,11 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             ns.UI.GlobalsTab_RestoreSelection(tab, true)
         end,
     })
-    refreshBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", 6, 0)
+    refreshBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", xs, 0)
 
     local favoritesBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = FAVORITES,
-        height = 22,
+        height = ctrlH,
         toggleable = true,
         onClick = function()
             GB:SetFavoritesOnly(not GB.favoritesOnly)
@@ -683,12 +764,12 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             updateActionButtons(tab)
         end,
     })
-    favoritesBtn:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -5)
+    favoritesBtn:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -rowGap)
     tab.favoritesBtn = favoritesBtn
 
     local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["BTN_BOOKMARK"],
-        height = 22,
+        height = ctrlH,
         toggleable = true,
         onClick = function()
             if not tab.selectedRootEntry then
@@ -700,7 +781,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             updateActionButtons(tab)
         end,
     })
-    bookmarkBtn:SetPoint("LEFT", favoritesBtn, "RIGHT", 6, 0)
+    bookmarkBtn:SetPoint("LEFT", favoritesBtn, "RIGHT", xs, 0)
     tab.bookmarkBtn = bookmarkBtn
 
     local noisyRootsCheck = OneWoW_GUI:CreateCheckbox(tab, {
@@ -714,13 +795,13 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             ns.UI.GlobalsTab_RestoreSelection(tab, true)
         end,
     })
-    noisyRootsCheck:SetPoint("LEFT", bookmarkBtn, "RIGHT", 10, 0)
+    noisyRootsCheck:SetPoint("LEFT", bookmarkBtn, "RIGHT", pad, 0)
     tab.noisyRootsCheck = noisyRootsCheck
     attachTooltip(noisyRootsCheck, L["GLOBALS_TOGGLE_NOISY_ROOTS_TIP"])
     attachTooltip(noisyRootsCheck.label, L["GLOBALS_TOGGLE_NOISY_ROOTS_TIP"])
 
-    local rootCountText = OneWoW_GUI:CreateFS(tab, 12)
-    rootCountText:SetPoint("LEFT", noisyRootsCheck.label, "RIGHT", 8, 0)
+    local rootCountText = OneWoW_GUI:CreateFS(tab, ROW_FONT)
+    rootCountText:SetPoint("LEFT", noisyRootsCheck.label, "RIGHT", pad, 0)
     rootCountText:SetJustifyH("LEFT")
     OneWoW_GUI:BindThemeColor(rootCountText, "text", "TEXT_SECONDARY")
     rootCountText:SetText("")
@@ -740,16 +821,18 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         height = 100,
     })
     leftPanel:ClearAllPoints()
-    leftPanel:SetPoint("TOPLEFT", favoritesBtn, "BOTTOMLEFT", 0, -5)
-    leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, 5)
+    leftPanel:SetPoint("TOPLEFT", favoritesBtn, "BOTTOMLEFT", 0, -rowGap)
+    leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, pad)
     leftPanel:SetWidth(initialListWidth)
-    rootCountText:ClearAllPoints()
-    rootCountText:SetPoint("LEFT", noisyRootsCheck.label, "RIGHT", 8, 0)
 
     local listAPI = OneWoW_GUI:CreateVirtualizer(leftPanel, {
         name = "GlobalsBrowserListScroll",
-        rowHeight = rowHeight,
+        rowHeight = tab.rowHeight,
+        minRowHeight = 12,
         numVisibleRows = numRows,
+        getRowHeight = function()
+            return tab.rowHeight
+        end,
         getCount = function()
             return GB:GetFilteredCount()
         end,
@@ -759,16 +842,17 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         onSelect = function(index)
             applyListSelection(tab, index)
         end,
-        rowInset = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH,
+        rowInset = GUI.SCROLLBAR_WIDTH,
         createRow = function(content)
             local btn = CreateFrame("Button", nil, content)
-            btn:SetHeight(rowHeight)
-            local fs = OneWoW_GUI:CreateFS(btn, 12)
+            btn:SetHeight(tab.rowHeight)
+            local fs = OneWoW_GUI:CreateFS(btn, ROW_FONT)
             btn:SetFontString(fs)
             fs:SetJustifyH("LEFT")
+            fs:SetJustifyV("MIDDLE")
             fs:SetWordWrap(false)
             OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
-            ensureListRowBookmarkIcon(btn, rowHeight)
+            ensureListRowBookmarkIcon(btn)
             return btn
         end,
         bindRow = function(btn, _, entry, state)
@@ -776,10 +860,11 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             btn:SetText(label)
             local fs = btn:GetFontString()
             if fs then
-                OneWoW_GUI:ApplyFont(fs, 12)
+                OneWoW_GUI:ApplyFont(fs, ROW_FONT)
                 OneWoW_GUI:BindThemeColor(fs, "text", state.selected and "TEXT_ACCENT" or "TEXT_PRIMARY")
             end
             btn._tooltipFullText = GB:GetRootTooltip(entry)
+            placeListRowBookmarkIcon(btn, tab.rowHeight)
             if GB:IsBookmarked(entry) then
                 btn._globalsBookmarkIcon:SetTexture(BOOKMARK_ICON_PATH)
                 btn._globalsBookmarkIcon:SetTexCoord(0, 1, 0, 1)
@@ -810,8 +895,8 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
         leftMinWidth = leftMin,
         rightMinWidth = rightMin,
         splitPadding = splitPadding,
-        bottomOuterInset = 5,
-        rightOuterInset = 5,
+        bottomOuterInset = pad,
+        rightOuterInset = pad,
         resizeCap = DU.MAIN_FRAME_RESIZE_CAP or 0.95,
         mainFrame = ns.UI and ns.UI.mainFrame,
         onWidthChanged = function(width)
@@ -820,7 +905,6 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     })
 
     local rightToolbar = OneWoW_GUI:CreateLayoutFrame(tab)
-    rightToolbar:SetHeight(48)
     rightToolbar:SetPoint("TOP", searchBox, "TOP", 0, 0)
     rightToolbar:SetPoint("LEFT", rightPanel, "LEFT", 0, 0)
     rightToolbar:SetPoint("RIGHT", rightPanel, "RIGHT", 0, 0)
@@ -828,7 +912,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
 
     local homeBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = HOME,
-        height = 22,
+        height = ctrlH,
         onClick = function()
             tab.selectedTreeNode = nil
             tab.tree:SetSelectedNode(nil)
@@ -836,12 +920,12 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             updateActionButtons(tab)
         end,
     })
-    homeBtn:SetPoint("TOPRIGHT", rightToolbar, "TOPRIGHT", -6, 0)
+    homeBtn:SetPoint("TOPRIGHT", rightToolbar, "TOPRIGHT", -xs, 0)
     tab.homeBtn = homeBtn
 
     local upBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["UP"],
-        height = 22,
+        height = ctrlH,
         onClick = function()
             local parentNode = tab.selectedTreeNode and tab.selectedTreeNode.parentNode
             if not parentNode then
@@ -855,12 +939,12 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             updateActionButtons(tab)
         end,
     })
-    upBtn:SetPoint("RIGHT", homeBtn, "LEFT", -4, 0)
+    upBtn:SetPoint("RIGHT", homeBtn, "LEFT", -xs, 0)
     tab.upBtn = upBtn
 
     local collapseAllBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["GLOBALS_BTN_COLLAPSE_ALL"],
-        height = 22,
+        height = ctrlH,
         onClick = function()
             tab.tree:CollapseAll()
             tab.tree:SetSelectedNode(nil)
@@ -869,35 +953,45 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
             updateActionButtons(tab)
         end,
     })
-    collapseAllBtn:SetPoint("RIGHT", upBtn, "LEFT", -4, 0)
+    collapseAllBtn:SetPoint("RIGHT", upBtn, "LEFT", -xs, 0)
     tab.collapseAllBtn = collapseAllBtn
 
     local expandAllBtn = OneWoW_GUI:CreateFitTextButton(rightToolbar, {
         text = L["GLOBALS_BTN_EXPAND_ALL"],
-        height = 22,
+        height = ctrlH,
         onClick = function()
             tab.tree:ExpandAll()
             updateActionButtons(tab)
         end,
     })
-    expandAllBtn:SetPoint("RIGHT", collapseAllBtn, "LEFT", -4, 0)
+    expandAllBtn:SetPoint("RIGHT", collapseAllBtn, "LEFT", -xs, 0)
     tab.expandAllBtn = expandAllBtn
 
     local treeSearchBox = OneWoW_GUI:CreateEditBox(rightToolbar, {
         width = 120,
-        height = 22,
+        height = ctrlH,
         placeholderText = L["GLOBALS_SEARCH_TREE_PLACEHOLDER"],
         onTextChanged = function()
             scheduleTreeFilterRefresh(tab)
         end,
     })
     treeSearchBox:ClearAllPoints()
-    treeSearchBox:SetPoint("TOPLEFT", expandAllBtn, "BOTTOMLEFT", 0, -4)
+    treeSearchBox:SetPoint("TOPLEFT", expandAllBtn, "BOTTOMLEFT", 0, -rowGap)
     treeSearchBox:SetPoint("RIGHT", homeBtn, "RIGHT", 0, 0)
     tab.treeSearchBox = treeSearchBox
 
-    local pad = OneWoW_GUI:GetSpacing("SM")
-    local barW = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
+    local function measureToolbar()
+        local row1 = max(homeBtn:GetHeight(), upBtn:GetHeight(), collapseAllBtn:GetHeight(), expandAllBtn:GetHeight())
+        local row2 = treeSearchBox:GetHeight()
+        if row1 < 1 then
+            row1 = ctrlH
+        end
+        if row2 < 1 then
+            row2 = ctrlH
+        end
+        rightToolbar:SetHeight(row1 + rowGap + row2)
+    end
+    measureToolbar()
 
     tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
     tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -pad)
@@ -910,20 +1004,69 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     OneWoW_GUI:BindThemeColor(tab.nameText, "text", "TEXT_PRIMARY")
     tab.nameText:SetText("")
 
-    tab.metaText = OneWoW_GUI:CreateFS(rightPanel, 12)
+    tab.metaText = OneWoW_GUI:CreateFS(rightPanel, ROW_FONT)
     tab.metaText:SetPoint("TOPLEFT", tab.nameText, "BOTTOMLEFT", 0, -pad)
     tab.metaText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, 0)
     tab.metaText:SetJustifyH("LEFT")
     OneWoW_GUI:BindThemeColor(tab.metaText, "text", "TEXT_SECONDARY")
     tab.metaText:SetText("")
 
-    tab.pathText = OneWoW_GUI:CreateFS(rightPanel, 12)
-    tab.pathText:SetPoint("TOPLEFT", tab.metaText, "BOTTOMLEFT", 0, -4)
+    tab.pathText = OneWoW_GUI:CreateFS(rightPanel, ROW_FONT)
+    tab.pathText:SetPoint("TOPLEFT", tab.metaText, "BOTTOMLEFT", 0, -xs)
     tab.pathText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -pad, 0)
     tab.pathText:SetJustifyH("LEFT")
     tab.pathText:SetWordWrap(true)
     OneWoW_GUI:BindThemeColor(tab.pathText, "text", "TEXT_MUTED")
     tab.pathText:SetText("")
+
+    local copyRow = OneWoW_GUI:CreateLayoutFrame(rightPanel)
+    copyRow:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
+    copyRow:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, pad)
+
+    local copyRowLabel = OneWoW_GUI:CreateFS(copyRow, 14)
+    copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
+    OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
+    copyRowLabel:SetPoint("BOTTOMLEFT", copyRow, "BOTTOMLEFT", 0, 0)
+
+    local copyReferenceBtn = OneWoW_GUI:CreateFitTextButton(copyRow, {
+        text = L["GLOBALS_BTN_COPY_REFERENCE"],
+        height = ctrlH,
+        onClick = function()
+            local target = getCurrentTarget(tab)
+            local reference = target and GB:GetCopyReference(target)
+            if reference then
+                ns:CopyToClipboard(reference)
+            end
+        end,
+    })
+    copyReferenceBtn:SetPoint("BOTTOMLEFT", copyRowLabel, "BOTTOMRIGHT", xs, 0)
+    tab.copyReferenceBtn = copyReferenceBtn
+
+    local copyValueBtn = OneWoW_GUI:CreateFitTextButton(copyRow, {
+        text = L["GLOBALS_BTN_COPY_VALUE"],
+        height = ctrlH,
+        onClick = function()
+            local target = getCurrentTarget(tab)
+            if target then
+                ns:CopyToClipboard(GB:GetCopyValue(target))
+            end
+        end,
+    })
+    copyValueBtn:SetPoint("BOTTOMLEFT", copyReferenceBtn, "BOTTOMRIGHT", xs, 0)
+    tab.copyValueBtn = copyValueBtn
+
+    local function measureCopyRow()
+        local labelH = copyRowLabel:GetStringHeight()
+        if not labelH or labelH < 1 then
+            labelH = 0
+        end
+        local h = max(labelH, copyReferenceBtn:GetHeight(), copyValueBtn:GetHeight())
+        if h < 1 then
+            h = ctrlH
+        end
+        copyRow:SetHeight(h)
+    end
+    measureCopyRow()
 
     local treePanel = OneWoW_GUI:CreateFrame(rightPanel, {
         backdrop = BACKDROP_INNER_NO_INSETS,
@@ -934,56 +1077,21 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     })
     treePanel:ClearAllPoints()
     treePanel:SetPoint("TOPLEFT", tab.pathText, "BOTTOMLEFT", 0, -pad)
-    treePanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, 42)
+    treePanel:SetPoint("BOTTOMRIGHT", copyRow, "TOPRIGHT", 0, xs)
 
-    local treeScroll, treeContent = OneWoW_GUI:CreateScrollFrame(treePanel, {})
-    treeScroll:ClearAllPoints()
-    treeScroll:SetPoint("TOPLEFT", treePanel, "TOPLEFT", barW, -pad)
-    treeScroll:SetPoint("BOTTOMRIGHT", treePanel, "BOTTOMRIGHT", 0, pad)
-    treeScroll:HookScript("OnSizeChanged", function(_, width)
-        treeContent:SetWidth(width)
-    end)
+    tab.tree = createGlobalsTree(treePanel, tab)
+    tab.treeScroll = tab.tree.scrollFrame
 
-    tab.treeScroll = treeScroll
-    tab.tree = createGlobalsTree(treeContent, treeScroll, tab)
-
-    local copyRowLabel = OneWoW_GUI:CreateFS(rightPanel, 14)
-    copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
-    OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
-    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
-
-    local copyReferenceBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
-        text = L["GLOBALS_BTN_COPY_REFERENCE"],
-        height = 22,
-        onClick = function()
-            local target = getCurrentTarget(tab)
-            local reference = target and GB:GetCopyReference(target)
-            if reference then
-                ns:CopyToClipboard(reference)
-            end
-        end,
-    })
-    copyReferenceBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", 6, -5)
-    copyReferenceBtn:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, 6)
-    tab.copyReferenceBtn = copyReferenceBtn
-
-    local copyValueBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
-        text = L["GLOBALS_BTN_COPY_VALUE"],
-        height = 22,
-        onClick = function()
-            local target = getCurrentTarget(tab)
-            if target then
-                ns:CopyToClipboard(GB:GetCopyValue(target))
-            end
-        end,
-    })
-    tab.copyValueBtn = copyValueBtn
+    local function refit(button)
+        button:SetFitText(button.text:GetText() or "")
+    end
 
     tab:SetScript("OnShow", function()
         if GB then
             if not GB.indexBuilt then
                 GB:RefreshIndex()
             end
+            tab:Reflow()
             ns.UI.GlobalsTab_RefreshList(tab)
             ns.UI.GlobalsTab_RestoreSelection(tab, true)
         end
@@ -1001,6 +1109,18 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     end)
 
     function tab:Reflow()
+        refit(refreshBtn)
+        refit(favoritesBtn)
+        refit(bookmarkBtn)
+        refit(homeBtn)
+        refit(upBtn)
+        refit(collapseAllBtn)
+        refit(expandAllBtn)
+        refit(copyReferenceBtn)
+        refit(copyValueBtn)
+        self.rowHeight = measureRowHeight()
+        measureToolbar()
+        measureCopyRow()
         if self.tree then
             self.tree:Render()
         end
@@ -1026,13 +1146,10 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     ns.GlobalsBrowserTab = tab
 
     GB:ResetFilterState()
-    if categoryDropdown._text then
-        categoryDropdown._text:SetText(ALL)
-    end
-    if noisyRootsCheck then
-        noisyRootsCheck:SetChecked(GB.includeNoisyRoots and true or false)
-    end
+    categoryDropdown:SetText(ALL)
+    noisyRootsCheck:SetChecked(GB.includeNoisyRoots and true or false)
     updateRootCountLabel(tab)
+    tab:Reflow()
     ns.UI.GlobalsTab_RefreshList(tab)
     ns.UI.GlobalsTab_RestoreSelection(tab, true)
 

@@ -203,7 +203,7 @@ local function ShowDisableReloadDialog()
             text = "",
             button1 = ACCEPT,
             button2 = CANCEL,
-            OnAccept = ReloadUI,
+            OnAccept = function() OneWoW_GUI:ReloadUI() end,
             OnCancel = function()
                 print("|cFFFFD100OneWoW QoL:|r " .. (L["MMBTNS_DISABLE_RELOAD_CHAT"]))
             end,

@@ -607,6 +607,12 @@ local container = OneWoW_GUI:CreateLayoutFrame(parent, {
 ```
 Plain invisible `Frame` for positioning child components. Use this instead of raw `CreateFrame` when addon code only needs a layout container.
 
+### Reload UI
+```lua
+OneWoW_GUI:ReloadUI()
+```
+The one reload call. It runs `ReloadUI()` and nothing else, the same as a working Reload UI button. Do not hide a frame or query combat before it. `C_UI.Reload` and `Reload()` are protected and blocked from addon code.
+
 ### Resize grip
 ```lua
 local grip = OneWoW_GUI:CreateResizeGrip(window, {

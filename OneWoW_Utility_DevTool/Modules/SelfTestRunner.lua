@@ -2,6 +2,8 @@ local ADDON_NAME, ns = ...
 
 local L = ns.L
 
+local OneWoW_GUI = OneWoW_GUI
+
 -- ============================================================================
 -- SelfTestRunner
 -- ============================================================================
@@ -18,7 +20,7 @@ local L = ns.L
 --   - ErrorAnalyzer decides the type (lua / taint / secret / warning). Secret
 --     error text never reaches the file: ErrorLogger stores a placeholder, and
 --     step errors pass through OneWoW.Restriction.IsSecret first.
---   - Only public APIs: Screenshot, C_UI.Reload, C_MountJournal (Retail,
+--   - Only public APIs: Screenshot, ReloadUI, C_MountJournal (Retail,
 --     through Flavor/<Game>/SelfTestMount.lua). It sends no input; the AH and
 --     vendor areas skip unless a person (or the test PC) opened those windows.
 --
@@ -259,7 +261,7 @@ local function finishRun()
     ns:Print(format(L["SELFTEST_DONE"], summary.pass, summary.fail, summary.skip))
     if cfg.reloadWhenDone then
         C_Timer.After(RELOAD_DELAY_SECONDS, function()
-            C_UI.Reload()
+            OneWoW_GUI:ReloadUI()
         end)
     end
 end

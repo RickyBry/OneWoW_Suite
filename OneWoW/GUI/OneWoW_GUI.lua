@@ -320,6 +320,13 @@ function OneWoW_GUI:CreateLayoutFrame(parent, options)
     return frame
 end
 
+--- Reload the UI. This must be ReloadUI() and nothing before it. Blizzard's
+--- ReloadUI calls protected Reload(). A Hide() or a restriction check in
+--- front of that call makes the client block it (ADDON_ACTION_BLOCKED).
+function OneWoW_GUI:ReloadUI()
+    ReloadUI()
+end
+
 --- Resize grip for a resizable window.
 --- Two arcs in Media/ui-grabber.tga, concentric with a radius-16 window corner.
 --- The button's top-left is that curve's center. Default handlers size

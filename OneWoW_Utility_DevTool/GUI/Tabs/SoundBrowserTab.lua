@@ -7,6 +7,7 @@ local L = ns.L
 
 local format = format
 local floor = math.floor
+local ceil = math.ceil
 local max = math.max
 local tinsert = tinsert
 local tonumber = tonumber
@@ -35,10 +36,6 @@ local SOUND_CHANNELS = {
     "Talking Head",
 }
 
-local function getDU()
-    return ns.Constants and ns.Constants.DEVTOOL_UI or {}
-end
-
 local function getSavedSoundChannel()
     local value = ns.db.global.soundBrowserChannel
     for _, channel in ipairs(SOUND_CHANNELS) do
@@ -66,36 +63,20 @@ local function scheduleFilterRefresh(tab)
     end)
 end
 
-local function ensureListRowBookmarkIcon(btn, rowH)
-    if btn._soundBmTex then return end
-    local DU = getDU()
-    local sz = DU.TEXTURE_BROWSER_BOOKMARK_ICON_SIZE or 14
-    local pad = DU.TEXTURE_BROWSER_BOOKMARK_ICON_RIGHT_PAD or 8
-    rowH = rowH or 22
-    local topInset = -floor((rowH - sz) / 2 + 0.5)
-    local tex = btn:CreateTexture(nil, "OVERLAY")
-    tex:SetSize(sz, sz)
-    tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, topInset)
-    tex:SetTexCoord(0, 1, 0, 1)
-    btn._soundBmTex = tex
-    btn.bookmarkIcon = tex
-end
-
 local function styleListButtonText(btn)
     local fs = btn:GetFontString()
     if not fs then return end
-    local DU = getDU()
-    local gap = DU.TEXTURE_BROWSER_BOOKMARK_ICON_TEXT_GAP or 4
-    local rightPad = DU.TEXTURE_BROWSER_BOOKMARK_ICON_RIGHT_PAD or 8
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
     fs:SetJustifyH("LEFT")
     fs:SetJustifyV("MIDDLE")
-    if fs.SetWordWrap then fs:SetWordWrap(false) end
+    fs:SetWordWrap(false)
     fs:ClearAllPoints()
-    fs:SetPoint("LEFT", btn, "LEFT", 4, 0)
+    fs:SetPoint("LEFT", btn, "LEFT", xs, 0)
     if btn._soundBmTex and btn._soundBmTex:IsShown() then
-        fs:SetPoint("RIGHT", btn._soundBmTex, "LEFT", -gap, 0)
+        fs:SetPoint("RIGHT", btn._soundBmTex, "LEFT", -xs, 0)
     else
-        fs:SetPoint("RIGHT", btn, "RIGHT", -rightPad, 0)
+        fs:SetPoint("RIGHT", btn, "RIGHT", -pad, 0)
     end
 end
 
@@ -105,45 +86,30 @@ function ns.UI.SoundTab_RefreshList(tab)
     end
 end
 
-local SOUND_BAR_ACTIVE_KEY = "_barActive"
-
 local function refreshSoundToolbar(tab)
     if tab.favsBtn then
-        tab.favsBtn._barActive = SB.favoritesOnly
-        ns.UI:PaintToolbarBarButton(tab.favsBtn, SOUND_BAR_ACTIVE_KEY)
+        tab.favsBtn:SetActive(SB.favoritesOnly and true or false)
     end
-    if tab.bookmarkBtn and tab.selectedEntry then
-        local bm = SB:IsBookmarked(tab.selectedEntry)
-        tab.bookmarkBtn._barActive = bm and true or false
-        if tab.bookmarkBtn.SetFitText then
-            tab.bookmarkBtn:SetFitText(bm and (L["BTN_REMOVE_BOOKMARK"]) or (L["BTN_BOOKMARK"]))
+    if tab.bookmarkBtn then
+        local bm = false
+        if tab.selectedEntry then
+            bm = SB:IsBookmarked(tab.selectedEntry) and true or false
         end
-        ns.UI:PaintToolbarBarButton(tab.bookmarkBtn, SOUND_BAR_ACTIVE_KEY)
-    elseif tab.bookmarkBtn then
-        tab.bookmarkBtn._barActive = false
-        if tab.bookmarkBtn.SetFitText then
+        if bm then
+            tab.bookmarkBtn:SetFitText(L["BTN_REMOVE_BOOKMARK"])
+        else
             tab.bookmarkBtn:SetFitText(L["BTN_BOOKMARK"])
         end
-        ns.UI:PaintToolbarBarButton(tab.bookmarkBtn, SOUND_BAR_ACTIVE_KEY)
+        tab.bookmarkBtn:SetActive(bm)
     end
-    if tab.manualToggle then
-        tab.manualToggle._barActive = tab.manualPanel and tab.manualPanel:IsShown() or false
-        ns.UI:PaintToolbarBarButton(tab.manualToggle, SOUND_BAR_ACTIVE_KEY)
+    if tab.manualToggle and tab.manualPanel then
+        tab.manualToggle:SetActive(tab.manualPanel:IsShown() and true or false)
     end
 end
 
 local function setCopyBtnEnabled(btn, enabled)
     if not btn then return end
-    btn:EnableMouse(enabled)
-    if enabled then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        if btn.text then btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
-    else
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        if btn.text then btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED")) end
-    end
+    btn:SetEnabled(enabled and true or false)
 end
 
 function ns.UI.SoundTab_StopPlayback(tab)
@@ -227,33 +193,32 @@ function ns.UI.SoundTab_UpdateDetails(tab)
         else
             tab.infoText:SetText(L["SOUND_MSG_SELECT"])
         end
-        local h = tab.infoText:GetStringHeight()
-        tab.infoScroll:GetScrollChild():SetHeight(max(h + 16, tab.infoScroll:GetHeight()))
-        return
-    end
-    local top, sub, fileName, fdidStr = SB:GetEntryInfo(e)
-    tinsert(lines, "|cffffd100" .. (L["SOUND_SECTION_FILE"]) .. "|r")
-    tinsert(lines, (L["LABEL_NAME"]) .. " " .. tostring(fileName))
-    tinsert(lines, "FDID: " .. tostring(fdidStr))
-    tinsert(lines, (L["SOUND_LABEL_CATEGORY"]) .. " " .. tostring(top) .. " / " .. tostring(sub))
-    tinsert(lines, (L["SOUND_LABEL_PATH"]) .. " " .. SB:GetFullPath(e))
-    tinsert(lines, "")
-    tinsert(lines, (L["SOUND_LABEL_CHANNEL"]) .. " " .. getSoundChannel(tab))
-    if tab.lastPlayRef ~= nil then
+    else
+        local top, sub, fileName, fdidStr = SB:GetEntryInfo(e)
+        tinsert(lines, OneWoW_GUI:WrapThemeColor(L["SOUND_SECTION_FILE"], "TEXT_ACCENT"))
+        tinsert(lines, (L["LABEL_NAME"]) .. " " .. tostring(fileName))
+        tinsert(lines, (L["SOUND_BTN_COPY_FDID"]) .. ": " .. tostring(fdidStr))
+        tinsert(lines, (L["SOUND_LABEL_CATEGORY"]) .. " " .. tostring(top) .. " / " .. tostring(sub))
+        tinsert(lines, (L["SOUND_LABEL_PATH"]) .. " " .. SB:GetFullPath(e))
         tinsert(lines, "")
-        if tab.lastPlayOk then
-            tinsert(lines, (L["SOUND_MSG_PLAY_OK"]) .. " (" .. tostring(tab.lastPlayRef) .. ")")
-        else
-            tinsert(lines, (L["SOUND_MSG_PLAY_FAIL"]) .. " (" .. tostring(tab.lastPlayRef) .. ")")
+        tinsert(lines, (L["SOUND_LABEL_CHANNEL"]) .. " " .. getSoundChannel(tab))
+        if tab.lastPlayRef ~= nil then
+            tinsert(lines, "")
+            if tab.lastPlayOk then
+                tinsert(lines, (L["SOUND_MSG_PLAY_OK"]) .. " (" .. tostring(tab.lastPlayRef) .. ")")
+            else
+                tinsert(lines, (L["SOUND_MSG_PLAY_FAIL"]) .. " (" .. tostring(tab.lastPlayRef) .. ")")
+            end
         end
+        if SB:IsBookmarked(e) then
+            tinsert(lines, "")
+            tinsert(lines, OneWoW_GUI:WrapThemeColor(L["LABEL_BOOKMARKED"], "TEXT_FEATURES_ENABLED"))
+        end
+        tab.infoText:SetText(table.concat(lines, "\n"))
     end
-    if SB:IsBookmarked(e) then
-        tinsert(lines, "")
-        tinsert(lines, "|cff00ff00" .. (L["LABEL_BOOKMARKED"]) .. "|r")
+    if tab.MeasureInfo then
+        tab:MeasureInfo()
     end
-    tab.infoText:SetText(table.concat(lines, "\n"))
-    local h = tab.infoText:GetStringHeight()
-    tab.infoScroll:GetScrollChild():SetHeight(max(h + 16, tab.infoScroll:GetHeight()))
 end
 
 function ns.UI.SoundTab_UpdateCopyRow(tab)
@@ -275,6 +240,9 @@ applyListSelection = function(tab, idx)
         tab.nameText:SetText(SB:GetFileName(e))
     elseif tab.nameText then
         tab.nameText:SetText("")
+    end
+    if tab.LayoutName then
+        tab:LayoutName()
     end
     ns.UI.SoundTab_UpdateDetails(tab)
     ns.UI.SoundTab_UpdateCopyRow(tab)
@@ -322,97 +290,64 @@ refreshListSelection = function(tab, preferFirst)
     end
 end
 
-local function hookListDoubleClickAndEnter(tab, leftPanel)
-    local content = tab.virtualizedList and tab.virtualizedList.listContent
-    if not content or content._soundListHooked then return end
-    content._soundListHooked = true
-    local n = select("#", content:GetChildren())
-    for i = 1, n do
-        local btn = select(i, content:GetChildren())
-        if btn and btn:GetObjectType() == "Button" then
-            btn:HookScript("OnDoubleClick", function(b)
-                if b.entryIndex and tab.virtualizedList then
-                    tab.virtualizedList.SetSelectedIndex(b.entryIndex)
-                    ns.UI.SoundTab_PlayListSelection(tab)
-                end
-            end)
-        end
+local function addDropdownSetText(dropdown)
+    function dropdown:SetText(label)
+        self._text:SetText(label or "")
     end
-    leftPanel:HookScript("OnKeyDown", function(self, key)
-        if key ~= "ENTER" and key ~= "NUMPADENTER" then
-            return
-        end
-        self:SetPropagateKeyboardInput(false)
-        if tab.virtualizedList and tab.selectedEntry then
-            ns.UI.SoundTab_PlayListSelection(tab)
-        end
-    end)
 end
 
 local function refreshTopDropdownLabel(tab)
     local dd = tab.topDropdown
-    if not dd or not dd._text then return end
-    local t = SB.selectedTop or (CATEGORY)
-    dd._text:SetText(t)
+    if not dd then return end
+    dd:SetText(SB.selectedTop or CATEGORY)
 end
 
 local function refreshSubDropdownLabel(tab)
     local dd = tab.subDropdown
-    if not dd or not dd._text then return end
-    local t = SB.selectedSub or (L["SOUND_DD_PICK_SUB"])
-    dd._text:SetText(t)
+    if not dd then return end
+    dd:SetText(SB.selectedSub or L["SOUND_DD_PICK_SUB"])
 end
 
 local function refreshChannelDropdownLabel(tab)
     local dd = tab.channelDropdown
-    if not dd or not dd._text then return end
-    dd._text:SetText(getSoundChannel(tab))
+    if not dd then return end
+    dd:SetText(getSoundChannel(tab))
 end
 
 local function refreshSearchScopeDropdownLabel(tab)
     local dd = tab.searchScopeDropdown
-    if not dd or not dd._text then return end
+    if not dd then return end
     if SB:IsSearchingAll() then
-        dd._text:SetText(L["SOUND_SEARCH_SCOPE_ALL"])
+        dd:SetText(L["SOUND_SEARCH_SCOPE_ALL"])
     else
-        dd._text:SetText(L["SOUND_SEARCH_SCOPE_CURRENT"])
+        dd:SetText(L["SOUND_SEARCH_SCOPE_CURRENT"])
     end
 end
 
-local function soundTabApplyInfoPanelBounds(tab)
-    if not tab.infoPanel or not tab.controlsAnchor or not tab.rightPanel then return end
-    local du = getDU()
-    local strip = du.SOUND_BROWSER_BOTTOM_COPY_STRIP_HEIGHT or 42
-    tab.infoPanel:ClearAllPoints()
-    tab.infoPanel:SetPoint("TOPLEFT", tab.controlsAnchor, "BOTTOMLEFT", 0, -8)
-    if tab.manualPanel and tab.manualPanel:IsShown() then
-        tab.infoPanel:SetPoint("BOTTOMLEFT", tab.manualPanel, "TOPLEFT", 0, 8)
-        tab.infoPanel:SetPoint("BOTTOMRIGHT", tab.manualPanel, "TOPRIGHT", 0, 8)
-    else
-        tab.infoPanel:SetPoint("BOTTOMRIGHT", tab.rightPanel, "BOTTOMRIGHT", -6, strip)
+local function manualModeLabel(mode)
+    if mode == MANUAL_KIT then
+        return L["SOUND_MANUAL_MODE_KIT"]
     end
-end
-
-local function bindSoundCvarCheckboxTooltip(cb, tipText)
-    cb:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(tipText, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        GameTooltip:Show()
-    end)
-    cb:HookScript("OnLeave", GameTooltip_Hide)
+    if mode == MANUAL_KEY then
+        return L["SOUND_MANUAL_MODE_KEY"]
+    end
+    return L["SOUND_MANUAL_MODE_FDID"]
 end
 
 local function refreshManualModeDropdownLabel(tab)
     local dd = tab.manualModeDropdown
-    if not dd or not dd._text then return end
-    local v = tab.manualModeValue or MANUAL_FDID
-    if v == MANUAL_KIT then
-        dd._text:SetText(L["SOUND_MANUAL_MODE_KIT"])
-    elseif v == MANUAL_KEY then
-        dd._text:SetText(L["SOUND_MANUAL_MODE_KEY"])
-    else
-        dd._text:SetText(L["SOUND_MANUAL_MODE_FDID"])
-    end
+    if not dd then return end
+    dd:SetText(manualModeLabel(tab.manualModeValue or MANUAL_FDID))
+end
+
+local function bindSoundCvarCheckboxTooltip(cb, tipText)
+    cb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(tipText, r, g, b)
+        GameTooltip:Show()
+    end)
+    cb:SetScript("OnLeave", GameTooltip_Hide)
 end
 
 local function afterBookmarkToggle(tab)
@@ -428,36 +363,31 @@ end
 
 function ns.UI:CreateSoundBrowserTab(parent)
     SB = ns.SoundBrowser
-    if not SB then return CreateFrame("Frame", nil, parent) end
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local GUI = OneWoW_GUI.Constants.GUI
+    local btnH = GUI.ROW2_FAVORITE_HEIGHT
+    local barW = GUI.SCROLLBAR_WIDTH
 
-    local DU = getDU()
-    local ROW_H = DU.SOUND_BROWSER_LIST_ROW_HEIGHT or DU.TEXTURE_BROWSER_LIST_ROW_HEIGHT or 22
-    local NUM_ROWS = DU.SOUND_BROWSER_LIST_VISIBLE_ROWS or DU.TEXTURE_BROWSER_LIST_VISIBLE_ROWS or 40
-    local LEFT_DEFAULT = DU.SOUND_BROWSER_LEFT_PANE_DEFAULT_WIDTH or DU.TEXTURE_BROWSER_LEFT_PANE_DEFAULT_WIDTH or 300
-    local LEFT_MIN = DU.SOUND_BROWSER_LEFT_PANE_MIN_WIDTH or DU.TEXTURE_BROWSER_LEFT_PANE_MIN_WIDTH or 200
-    local RIGHT_MIN = DU.SOUND_BROWSER_RIGHT_PANE_MIN_WIDTH or DU.TEXTURE_BROWSER_RIGHT_PANE_MIN_WIDTH or 260
-    local DIV_W = DU.FRAME_INSPECTOR_DIVIDER_WIDTH or 6
-    local stripH = DU.SOUND_BROWSER_BOTTOM_COPY_STRIP_HEIGHT or 42
-    local manualPanelH = DU.SOUND_BROWSER_MANUAL_PANEL_HEIGHT or 92
-
-    local tab = CreateFrame("Frame", nil, parent)
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
-    tab.soundChannelValue = getSavedSoundChannel()
-    tab.manualModeValue = MANUAL_FDID
-    tab.manualLastSoundKitId = nil
 
     function tab:StopPlayback()
         ns.UI.SoundTab_StopPlayback(self)
     end
 
+    if not SB then
+        return tab
+    end
+
     if not SB:IsDataAvailable() then
-        local warn = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        warn:SetPoint("TOPLEFT", tab, "TOPLEFT", 12, -12)
-        warn:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -12, -12)
+        local warn = OneWoW_GUI:CreateFS(tab, 12)
         warn:SetJustifyH("LEFT")
-        warn:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        local unloadOn = ns.UI and ns.UI.GetUnloadOnDisable and ns.UI:GetUnloadOnDisable("sounds")
+        warn:SetJustifyV("TOP")
+        warn:SetWordWrap(true)
+        OneWoW_GUI:BindThemeColor(warn, "text", "TEXT_SECONDARY")
+        local unloadOn = self:GetUnloadOnDisable("sounds")
         local msg
         if unloadOn then
             msg = L["SOUND_MSG_UNLOADED"]
@@ -466,16 +396,48 @@ function ns.UI:CreateSoundBrowserTab(parent)
         else
             msg = L["SOUND_MSG_NO_DATA"]
         end
-        warn:SetText(msg)
-        function tab:StopPlayback() end
+        local function layoutWarn()
+            local w = tab:GetWidth()
+            if not w or w <= pad * 2 then return end
+            warn:ClearAllPoints()
+            warn:SetWidth(w - pad * 2)
+            warn:SetText(msg)
+            local textH = warn:GetStringHeight()
+            if not textH or textH < 1 then
+                warn:SetText(msg)
+            end
+            warn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+        end
+        function tab:Reflow()
+            if self._reflowing then return end
+            self._reflowing = true
+            layoutWarn()
+            self._reflowing = false
+        end
         function tab:Teardown()
             if ns.SoundBrowserTab == self then
                 ns.SoundBrowserTab = nil
             end
         end
+        tab:HookScript("OnShow", function()
+            tab:Reflow()
+        end)
+        tab:HookScript("OnSizeChanged", function()
+            tab:Reflow()
+        end)
         ns.SoundBrowserTab = tab
+        tab:Reflow()
         return tab
     end
+
+    local DU = ns.Constants.DEVTOOL_UI
+    local NUM_ROWS = DU.SOUND_BROWSER_LIST_VISIBLE_ROWS
+    local LEFT_DEFAULT = DU.SOUND_BROWSER_LEFT_PANE_DEFAULT_WIDTH
+    local LEFT_MIN = DU.SOUND_BROWSER_LEFT_PANE_MIN_WIDTH
+    local RIGHT_MIN = DU.SOUND_BROWSER_RIGHT_PANE_MIN_WIDTH
+    local DIV_W = DU.FRAME_INSPECTOR_DIVIDER_WIDTH
+    local splitPadding = DIV_W + pad
+    local iconSize = DU.TEXTURE_BROWSER_BOOKMARK_ICON_SIZE
 
     SB:EnsureDefaultCategory()
     SB:SetFilterText("")
@@ -487,8 +449,20 @@ function ns.UI:CreateSoundBrowserTab(parent)
         refreshListSelection(tab, true)
     end)
 
-    local topDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 140, height = 22, text = "" })
-    topDropdown:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -5)
+    tab.soundChannelValue = getSavedSoundChannel()
+    tab.manualModeValue = MANUAL_FDID
+    tab.manualLastSoundKitId = nil
+    tab.listRowHeight = btnH
+
+    local panelOpts = {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+    }
+
+    local topDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 140, height = btnH, text = "" })
+    addDropdownSetText(topDropdown)
+    topDropdown:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
     OneWoW_GUI:AttachFilterMenu(topDropdown, {
         searchable = true,
         menuHeight = 280,
@@ -518,8 +492,9 @@ function ns.UI:CreateSoundBrowserTab(parent)
     tab.topDropdown = topDropdown
     refreshTopDropdownLabel(tab)
 
-    local subDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = 22, text = "" })
-    subDropdown:SetPoint("LEFT", topDropdown, "RIGHT", 6, 0)
+    local subDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 160, height = btnH, text = "" })
+    addDropdownSetText(subDropdown)
+    subDropdown:SetPoint("LEFT", topDropdown, "RIGHT", xs, 0)
     OneWoW_GUI:AttachFilterMenu(subDropdown, {
         searchable = true,
         menuHeight = 320,
@@ -552,17 +527,18 @@ function ns.UI:CreateSoundBrowserTab(parent)
 
     local searchBox = OneWoW_GUI:CreateEditBox(tab, {
         width = 132,
-        height = 22,
+        height = btnH,
         placeholderText = L["FILTER"],
         onTextChanged = function()
             scheduleFilterRefresh(tab)
         end,
     })
-    searchBox:SetPoint("LEFT", subDropdown, "RIGHT", 6, 0)
+    searchBox:SetPoint("LEFT", subDropdown, "RIGHT", xs, 0)
     tab.searchBox = searchBox
 
-    local searchScopeDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 110, height = 22, text = "" })
-    searchScopeDropdown:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
+    local searchScopeDropdown = OneWoW_GUI:CreateDropdown(tab, { width = 110, height = btnH, text = "" })
+    addDropdownSetText(searchScopeDropdown)
+    searchScopeDropdown:SetPoint("LEFT", searchBox, "RIGHT", xs, 0)
     OneWoW_GUI:AttachFilterMenu(searchScopeDropdown, {
         searchable = false,
         menuHeight = 120,
@@ -582,7 +558,43 @@ function ns.UI:CreateSoundBrowserTab(parent)
     tab.searchScopeDropdown = searchScopeDropdown
     refreshSearchScopeDropdownLabel(tab)
 
-    local toolbarBottom = -62
+    local favsBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = FAVORITES,
+        height = btnH,
+        minWidth = 64,
+        toggleable = true,
+        onClick = function()
+            SB:SetFavoritesOnly(not SB.favoritesOnly)
+            tab.selectedListIndex = nil
+            tab.selectedEntry = nil
+            afterBookmarkToggle(tab)
+        end,
+    })
+    favsBtn:SetPoint("TOPLEFT", topDropdown, "BOTTOMLEFT", 0, -xs)
+    tab.favsBtn = favsBtn
+
+    local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+        text = L["BTN_BOOKMARK"],
+        height = btnH,
+        minWidth = 64,
+        toggleable = true,
+        onClick = function()
+            if not tab.selectedEntry then return end
+            local added = SB:ToggleBookmark(tab.selectedEntry)
+            local label = SB:GetFileName(tab.selectedEntry)
+            if label == "" then
+                label = SB:GetFileDataIdString(tab.selectedEntry)
+            end
+            if added then
+                ns:Print((L["MSG_BOOKMARKED"]):gsub("{name}", tostring(label)))
+            else
+                ns:Print((L["MSG_REMOVED_BOOKMARK"]):gsub("{name}", tostring(label)))
+            end
+            afterBookmarkToggle(tab)
+        end,
+    })
+    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", xs, 0)
+    tab.bookmarkBtn = bookmarkBtn
 
     local savedListW = ns.db.global.soundBrowserLeftPaneWidth
     local initListW = LEFT_DEFAULT
@@ -590,16 +602,25 @@ function ns.UI:CreateSoundBrowserTab(parent)
         initListW = savedListW
     end
 
-    local leftPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 320, height = 100 })
+    local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
+        width = initListW,
+        height = 100,
+    })
     leftPanel:ClearAllPoints()
-    leftPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, toolbarBottom)
-    leftPanel:SetPoint("BOTTOM", tab, "BOTTOM", 0, 5)
+    leftPanel:SetPoint("TOPLEFT", favsBtn, "BOTTOMLEFT", 0, -xs)
+    leftPanel:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
     leftPanel:SetWidth(initListW)
-    self:StyleContentPanel(leftPanel)
 
     local listAPI = OneWoW_GUI:CreateVirtualizer(leftPanel, {
         name = "SoundBrowserListScroll",
-        rowHeight = ROW_H,
+        rowHeight = btnH,
+        minRowHeight = 12,
+        getRowHeight = function()
+            return tab.listRowHeight
+        end,
         numVisibleRows = NUM_ROWS,
         getCount = function() return SB:GetFilteredCount() end,
         getEntry = function(idx) return SB:GetFilteredEntry(idx) end,
@@ -608,21 +629,48 @@ function ns.UI:CreateSoundBrowserTab(parent)
         end,
         createRow = function(content)
             local btn = CreateFrame("Button", nil, content)
-            btn:SetHeight(ROW_H)
-            btn:SetNormalFontObject(GameFontNormalSmall)
-            btn:SetHighlightFontObject(GameFontHighlightSmall)
-            ensureListRowBookmarkIcon(btn, ROW_H)
+            btn:SetHeight(tab.listRowHeight)
+            local fs = OneWoW_GUI:CreateFS(btn, 12)
+            btn:SetFontString(fs)
+            fs:SetJustifyH("LEFT")
+            fs:SetJustifyV("MIDDLE")
+            fs:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+            local tex = btn:CreateTexture(nil, "OVERLAY")
+            tex:SetSize(iconSize, iconSize)
+            tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, 0)
+            tex:Hide()
+            btn._soundBmTex = tex
+            btn.bookmarkIcon = tex
+            btn:SetScript("OnDoubleClick", function(b)
+                if b.entryIndex and tab.virtualizedList then
+                    tab.virtualizedList.SetSelectedIndex(b.entryIndex)
+                    ns.UI.SoundTab_PlayListSelection(tab)
+                end
+            end)
             return btn
         end,
         bindRow = function(btn, _, entry, state)
+            local tex = btn._soundBmTex
             if SB:IsBookmarked(entry) then
-                btn._soundBmTex:SetTexture(BOOKMARK_ICON_PATH)
-                btn._soundBmTex:Show()
+                tex:SetTexture(BOOKMARK_ICON_PATH)
+                tex:Show()
             else
-                btn._soundBmTex:Hide()
+                tex:Hide()
             end
+            local rowH = btn:GetHeight()
+            if not rowH or rowH < 1 then
+                rowH = tab.listRowHeight
+            end
+            local topInset = -floor((rowH - iconSize) / 2 + 0.5)
+            tex:ClearAllPoints()
+            tex:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -pad, topInset)
             btn:SetText(SB:GetDisplayName(entry))
-            btn:SetNormalFontObject(state.selected and GameFontHighlightSmall or GameFontNormalSmall)
+            local fs = btn:GetFontString()
+            if fs then
+                OneWoW_GUI:ApplyFont(fs, 12)
+                OneWoW_GUI:BindThemeColor(fs, "text", state.selected and "TEXT_ACCENT" or "TEXT_PRIMARY")
+            end
             btn._tooltipFullText = SB:GetFileName(entry) .. "\n" .. SB:GetCategoryLabel(entry) .. "\n" .. SB:GetFileDataIdString(entry) .. "\n" .. SB:GetFullPath(entry)
             styleListButtonText(btn)
         end,
@@ -630,10 +678,23 @@ function ns.UI:CreateSoundBrowserTab(parent)
         focusCompetitor = searchBox,
     })
     tab.virtualizedList = listAPI
-    hookListDoubleClickAndEnter(tab, leftPanel)
+    leftPanel:HookScript("OnKeyDown", function(myself, key)
+        if key ~= "ENTER" and key ~= "NUMPADENTER" then
+            return
+        end
+        myself:SetPropagateKeyboardInput(false)
+        if tab.virtualizedList and tab.selectedEntry then
+            ns.UI.SoundTab_PlayListSelection(tab)
+        end
+    end)
 
-    local rightPanel = OneWoW_GUI:CreateFrame(tab, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
-    self:StyleContentPanel(rightPanel)
+    local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
+        width = 100,
+        height = 100,
+    })
     tab.rightPanel = rightPanel
 
     OneWoW_GUI:CreateVerticalPaneResizer({
@@ -643,34 +704,35 @@ function ns.UI:CreateSoundBrowserTab(parent)
         dividerWidth = DIV_W,
         leftMinWidth = LEFT_MIN,
         rightMinWidth = RIGHT_MIN,
-        splitPadding = DIV_W + 10,
-        bottomOuterInset = 5,
-        rightOuterInset = 5,
-        resizeCap = DU.MAIN_FRAME_RESIZE_CAP or 0.95,
-        mainFrame = ns.UI and ns.UI.mainFrame,
+        splitPadding = splitPadding,
+        bottomOuterInset = pad,
+        rightOuterInset = pad,
+        resizeCap = DU.MAIN_FRAME_RESIZE_CAP,
+        mainFrame = ns.UI.mainFrame,
         onWidthChanged = function(w)
             ns.db.global.soundBrowserLeftPaneWidth = w
         end,
     })
 
-    tab.nameText = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", 8, -16)
-    tab.nameText:SetPoint("TOPRIGHT", rightPanel, "TOPRIGHT", -8, -16)
+    tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
+    tab.nameText:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -pad)
+    tab.nameText:SetWidth(RIGHT_MIN - pad * 2)
     tab.nameText:SetJustifyH("LEFT")
+    tab.nameText:SetJustifyV("TOP")
     tab.nameText:SetWordWrap(true)
-    if tab.nameText.SetMaxLines then
-        tab.nameText:SetMaxLines(2)
-    end
     tab.nameText:SetText("")
-    tab.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tab.nameText, "text", "TEXT_PRIMARY")
 
-    local channelLabel = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    channelLabel:SetPoint("TOPLEFT", tab.nameText, "BOTTOMLEFT", 0, -18)
+    local channelLabel = OneWoW_GUI:CreateFS(rightPanel, 12)
+    channelLabel:SetJustifyH("LEFT")
+    channelLabel:SetWordWrap(false)
     channelLabel:SetText(L["SOUND_LABEL_CHANNEL"])
-    channelLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(channelLabel, "text", "TEXT_SECONDARY")
+    channelLabel:SetPoint("TOPLEFT", tab.nameText, "BOTTOMLEFT", 0, -pad)
 
-    local channelDropdown = OneWoW_GUI:CreateDropdown(rightPanel, { width = 120, height = 22, text = "" })
-    channelDropdown:SetPoint("LEFT", channelLabel, "RIGHT", 8, 0)
+    local channelDropdown = OneWoW_GUI:CreateDropdown(rightPanel, { width = 120, height = btnH, text = "" })
+    addDropdownSetText(channelDropdown)
+    channelDropdown:SetPoint("LEFT", channelLabel, "RIGHT", pad, 0)
     tab.channelDropdown = channelDropdown
     OneWoW_GUI:AttachFilterMenu(channelDropdown, {
         searchable = false,
@@ -692,70 +754,76 @@ function ns.UI:CreateSoundBrowserTab(parent)
     })
     refreshChannelDropdownLabel(tab)
 
-    local musicCb = OneWoW_GUI:CreateCheckbox(rightPanel, { label = L["SOUND_CVAR_MUSIC_LABEL"] })
-    musicCb:SetPoint("LEFT", channelDropdown, "RIGHT", 14, 0)
+    local musicCvar = ns.Constants.SOUND_CVAR_ENABLE_MUSIC
+    local ambienceCvar = ns.Constants.SOUND_CVAR_ENABLE_AMBIENCE
+
+    local musicCb = OneWoW_GUI:CreateCheckbox(rightPanel, {
+        label = L["SOUND_CVAR_MUSIC_LABEL"],
+        checked = C_CVar.GetCVar(musicCvar) == "1",
+        onClick = function(myself)
+            if tab._syncingSoundCvars then return end
+            C_CVar.SetCVar(musicCvar, myself:GetChecked() and "1" or "0")
+        end,
+    })
+    musicCb:SetPoint("LEFT", channelDropdown, "RIGHT", pad, 0)
     tab.soundCvarMusicCb = musicCb
     bindSoundCvarCheckboxTooltip(musicCb, L["SOUND_CVAR_MUSIC_TIP"])
-    musicCb:SetScript("OnClick", function(myself)
-        if tab._syncingSoundCvars then return end
-        C_CVar.SetCVar(ns.Constants.SOUND_CVAR_ENABLE_MUSIC, myself:GetChecked() and "1" or "0")
-    end)
 
-    local ambienceCb = OneWoW_GUI:CreateCheckbox(rightPanel, { label = L["SOUND_CVAR_AMBIENCE_LABEL"] })
-    ambienceCb:SetPoint("LEFT", musicCb.label, "RIGHT", 10, 0)
+    local ambienceCb = OneWoW_GUI:CreateCheckbox(rightPanel, {
+        label = L["SOUND_CVAR_AMBIENCE_LABEL"],
+        checked = C_CVar.GetCVar(ambienceCvar) == "1",
+        onClick = function(myself)
+            if tab._syncingSoundCvars then return end
+            C_CVar.SetCVar(ambienceCvar, myself:GetChecked() and "1" or "0")
+        end,
+    })
+    ambienceCb:SetPoint("LEFT", musicCb.label, "RIGHT", pad, 0)
     tab.soundCvarAmbienceCb = ambienceCb
     bindSoundCvarCheckboxTooltip(ambienceCb, L["SOUND_CVAR_AMBIENCE_TIP"])
-    ambienceCb:SetScript("OnClick", function(myself)
-        if tab._syncingSoundCvars then return end
-        C_CVar.SetCVar(ns.Constants.SOUND_CVAR_ENABLE_AMBIENCE, myself:GetChecked() and "1" or "0")
-    end)
 
-    tab.soundCvarListener = CreateFrame("Frame", nil, tab)
-    tab.soundCvarListener:SetScript("OnEvent", function(_, _, cvarName)
-        local cm = ns.Constants.SOUND_CVAR_ENABLE_MUSIC
-        local ca = ns.Constants.SOUND_CVAR_ENABLE_AMBIENCE
-        if cvarName ~= cm and cvarName ~= ca then return end
-        if not ns.UI or ns.UI.currentTabKey ~= "sounds" then return end
+    local soundCvarListener = OneWoW_GUI:CreateLayoutFrame(tab)
+    soundCvarListener:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)
+    soundCvarListener:SetSize(1, 1)
+    soundCvarListener:Hide()
+    soundCvarListener:SetScript("OnEvent", function(_, _, cvarName)
+        if cvarName ~= musicCvar and cvarName ~= ambienceCvar then return end
+        if ns.UI.currentTabKey ~= "sounds" then return end
         ns.UI.SoundTab_RefreshSoundCvarCheckboxes()
     end)
-    tab.soundCvarListener:RegisterEvent("CVAR_UPDATE")
+    soundCvarListener:RegisterEvent("CVAR_UPDATE")
+    tab.soundCvarListener = soundCvarListener
 
     local playBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["SOUND_BTN_PLAY"],
-        height = 22,
+        height = btnH,
         minWidth = 48,
+        onClick = function()
+            if not tab.selectedEntry then return end
+            ns.UI.SoundTab_PlayListSelection(tab)
+        end,
     })
-    playBtn:SetPoint("TOPLEFT", channelLabel, "BOTTOMLEFT", 0, -12)
-    playBtn:SetScript("OnClick", function()
-        if not tab.selectedEntry then return end
-        ns.UI.SoundTab_PlayListSelection(tab)
-    end)
+    playBtn:SetPoint("TOPLEFT", channelLabel, "BOTTOMLEFT", 0, -pad)
 
     local stopBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["STOP"],
-        height = 22,
+        height = btnH,
         minWidth = 48,
+        onClick = function()
+            ns.UI.SoundTab_StopPlayback(tab)
+            SoundTab_updateLastPlayLine(tab, false, nil)
+            ns.UI.SoundTab_UpdateDetails(tab)
+        end,
     })
-    stopBtn:SetPoint("LEFT", playBtn, "RIGHT", 6, 0)
-    stopBtn:SetScript("OnClick", function()
-        ns.UI.SoundTab_StopPlayback(tab)
-        SoundTab_updateLastPlayLine(tab, false, nil)
-        ns.UI.SoundTab_UpdateDetails(tab)
-    end)
+    stopBtn:SetPoint("LEFT", playBtn, "RIGHT", xs, 0)
 
-    local controlsAnchor = CreateFrame("Frame", nil, rightPanel)
-    controlsAnchor:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -20)
-    controlsAnchor:SetPoint("TOPRIGHT", stopBtn, "BOTTOMRIGHT", 0, -20)
-    controlsAnchor:SetHeight(1)
-    tab.controlsAnchor = controlsAnchor
-
-    tab.manualPanel = CreateFrame("Frame", nil, rightPanel)
-    tab.manualPanel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", 8, stripH)
-    tab.manualPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -8, stripH)
-    tab.manualPanel:SetHeight(0)
+    tab.manualPanel = OneWoW_GUI:CreateLayoutFrame(rightPanel)
+    tab.manualPanel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
+    tab.manualPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, pad)
+    tab.manualPanel:SetHeight(1)
     tab.manualPanel:Hide()
 
-    local manualModeDrop = OneWoW_GUI:CreateDropdown(tab.manualPanel, { width = 130, height = 22, text = "" })
+    local manualModeDrop = OneWoW_GUI:CreateDropdown(tab.manualPanel, { width = 130, height = btnH, text = "" })
+    addDropdownSetText(manualModeDrop)
     manualModeDrop:SetPoint("TOPLEFT", tab.manualPanel, "TOPLEFT", 0, 0)
     tab.manualModeDropdown = manualModeDrop
     OneWoW_GUI:AttachFilterMenu(manualModeDrop, {
@@ -777,19 +845,13 @@ function ns.UI:CreateSoundBrowserTab(parent)
 
     local manualEdit = OneWoW_GUI:CreateEditBox(tab.manualPanel, {
         width = 200,
-        height = 22,
+        height = btnH,
         placeholderText = L["SOUND_MANUAL_PLACEHOLDER"],
     })
-    manualEdit:SetPoint("LEFT", manualModeDrop, "RIGHT", 6, 0)
+    manualEdit:SetPoint("LEFT", manualModeDrop, "RIGHT", xs, 0)
     tab.manualEdit = manualEdit
 
-    local manualPlayBtn = OneWoW_GUI:CreateFitTextButton(tab.manualPanel, {
-        text = L["SOUND_BTN_PLAY"],
-        height = 22,
-        minWidth = 48,
-    })
-    manualPlayBtn:SetPoint("LEFT", manualEdit, "RIGHT", 6, 0)
-    manualPlayBtn:SetScript("OnClick", function()
+    local function playManualInput()
         local raw = strtrim(manualEdit:GetSearchText() or "")
         local mode = tab.manualModeValue or MANUAL_FDID
         if mode == MANUAL_FDID then
@@ -831,161 +893,301 @@ function ns.UI:CreateSoundBrowserTab(parent)
         SoundTab_updateLastPlayLine(tab, ok, kitId)
         ns.UI.SoundTab_UpdateDetails(tab)
         ns.UI.SoundTab_UpdateCopyRow(tab)
-    end)
+    end
+
+    local manualPlayBtn = OneWoW_GUI:CreateFitTextButton(tab.manualPanel, {
+        text = L["SOUND_BTN_PLAY"],
+        height = btnH,
+        minWidth = 48,
+        onClick = playManualInput,
+    })
+    manualPlayBtn:SetPoint("LEFT", manualEdit, "RIGHT", xs, 0)
 
     local manualCopyKit = OneWoW_GUI:CreateFitTextButton(tab.manualPanel, {
         text = L["SOUND_BTN_COPY_KIT"],
-        height = 22,
+        height = btnH,
         minWidth = 56,
+        onClick = function()
+            local k = tab.manualLastSoundKitId
+            if type(k) == "number" then
+                ns:CopyToClipboard(tostring(k))
+            end
+        end,
     })
-    manualCopyKit:SetPoint("TOPLEFT", manualModeDrop, "BOTTOMLEFT", 0, -12)
-    manualCopyKit:SetScript("OnClick", function()
-        local k = tab.manualLastSoundKitId
-        if type(k) == "number" then
-            ns:CopyToClipboard(tostring(k))
-        end
-    end)
+    manualCopyKit:SetPoint("TOPLEFT", manualModeDrop, "BOTTOMLEFT", 0, -pad)
     tab.copyKitBtn = manualCopyKit
 
     local manualCopyPS = OneWoW_GUI:CreateFitTextButton(tab.manualPanel, {
         text = L["SOUND_BTN_COPY_PLAY_SOUND"],
-        height = 22,
+        height = btnH,
         minWidth = 72,
+        onClick = function()
+            local k = tab.manualLastSoundKitId
+            if type(k) == "number" then
+                ns:CopyToClipboard(SB:GetPlaySoundSnippet(k, getSoundChannel(tab)))
+            end
+        end,
     })
-    manualCopyPS:SetPoint("LEFT", manualCopyKit, "RIGHT", 10, 0)
-    manualCopyPS:SetScript("OnClick", function()
-        local k = tab.manualLastSoundKitId
-        if type(k) == "number" then
-            ns:CopyToClipboard(SB:GetPlaySoundSnippet(k, getSoundChannel(tab)))
-        end
-    end)
+    manualCopyPS:SetPoint("LEFT", manualCopyKit, "RIGHT", xs, 0)
     tab.copyPlaySoundSnippetBtn = manualCopyPS
 
-    local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, { backdrop = BACKDROP_INNER_NO_INSETS, width = 100, height = 100 })
+    local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
+        width = 100,
+        height = 100,
+    })
+    infoPanel:ClearAllPoints()
+    infoPanel:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -pad)
+    infoPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, pad)
     tab.infoPanel = infoPanel
-    self:StyleContentPanel(infoPanel)
-    soundTabApplyInfoPanelBounds(tab)
 
     local infoScroll, infoContent = OneWoW_GUI:CreateScrollFrame(infoPanel, {})
     infoScroll:ClearAllPoints()
-    infoScroll:SetPoint("TOPLEFT", 4, -4)
-    infoScroll:SetPoint("BOTTOMRIGHT", -14, 4)
-    infoScroll:HookScript("OnSizeChanged", function(_, w)
-        infoContent:SetWidth(w)
-    end)
+    infoScroll:SetPoint("TOPLEFT", infoPanel, "TOPLEFT", barW, -pad)
+    infoScroll:SetPoint("BOTTOMRIGHT", infoPanel, "BOTTOMRIGHT", 0, pad)
     tab.infoScroll = infoScroll
-    tab.infoText = infoContent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tab.infoText:SetPoint("TOPLEFT", 2, -2)
-    tab.infoText:SetPoint("RIGHT", infoContent, "RIGHT", -2, 0)
-    tab.infoText:SetJustifyH("LEFT")
-    tab.infoText:SetText("")
-    tab.infoText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-    local copyRowLabel = rightPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    tab.infoText = OneWoW_GUI:CreateFS(infoContent, 12)
+    tab.infoText:SetPoint("TOPLEFT", infoContent, "TOPLEFT", 0, 0)
+    tab.infoText:SetJustifyH("LEFT")
+    tab.infoText:SetJustifyV("TOP")
+    tab.infoText:SetWordWrap(true)
+    tab.infoText:SetText("")
+    OneWoW_GUI:BindThemeColor(tab.infoText, "text", "TEXT_PRIMARY")
+
+    local function measureInfo()
+        local dt = tab.infoText
+        if not dt or tab._measuringInfo then return end
+        local width = infoContent:GetWidth()
+        if not width or width < 2 then return end
+        tab._measuringInfo = true
+        local text = dt:GetText() or ""
+        dt:SetWidth(max(1, width - barW))
+        dt:SetText(text)
+        local textH = dt:GetStringHeight() or 0
+        local viewH = infoScroll:GetHeight() or 0
+        infoContent:SetHeight(max(textH + xs * 2, viewH))
+        tab._measuringInfo = false
+    end
+    function tab:MeasureInfo()
+        measureInfo()
+    end
+    infoScroll:HookScript("OnSizeChanged", function(_, w)
+        if w and w > 0 then
+            infoContent:SetWidth(w)
+        end
+        measureInfo()
+    end)
+    OneWoW_GUI:BindThemePainter(tab.infoText, function()
+        ns.UI.SoundTab_UpdateDetails(tab)
+    end)
+
+    local copyRowLabel = OneWoW_GUI:CreateFS(rightPanel, 14)
     copyRowLabel:SetText(L["FONT_COPY_ROW_LABEL"])
-    copyRowLabel:SetTextColor(unpack(OneWoW_GUI.Constants.WOW_QUEST_GOLD))
-    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", 6, 8)
+    copyRowLabel:SetJustifyH("LEFT")
+    copyRowLabel:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(copyRowLabel, "text", "TEXT_ACCENT")
+    copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad)
 
     local copyFdidBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["SOUND_BTN_COPY_FDID"],
-        height = 22,
+        height = btnH,
         minWidth = 44,
+        onClick = function()
+            local e = tab.selectedEntry
+            if e then
+                ns:CopyToClipboard(SB:GetFileDataIdString(e))
+            end
+        end,
     })
-    copyFdidBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", 6, -5)
-    copyFdidBtn:SetPoint("BOTTOM", rightPanel, "BOTTOM", 0, 6)
-    copyFdidBtn:SetScript("OnClick", function()
-        local e = tab.selectedEntry
-        if e then
-            ns:CopyToClipboard(SB:GetFileDataIdString(e))
-        end
-    end)
+    copyFdidBtn:SetPoint("LEFT", copyRowLabel, "RIGHT", xs, 0)
     tab.copyFdidBtn = copyFdidBtn
 
     local copyPathBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["SOUND_BTN_COPY_PATH"],
-        height = 22,
+        height = btnH,
         minWidth = 44,
+        onClick = function()
+            local e = tab.selectedEntry
+            if e then
+                ns:CopyToClipboard(SB:GetFullPath(e))
+            end
+        end,
     })
-    copyPathBtn:SetPoint("LEFT", copyFdidBtn, "RIGHT", 4, 0)
-    copyPathBtn:SetScript("OnClick", function()
-        local e = tab.selectedEntry
-        if e then
-            ns:CopyToClipboard(SB:GetFullPath(e))
-        end
-    end)
+    copyPathBtn:SetPoint("LEFT", copyFdidBtn, "RIGHT", xs, 0)
     tab.copyPathBtn = copyPathBtn
 
     local copySnippetBtn = OneWoW_GUI:CreateFitTextButton(rightPanel, {
         text = L["FONT_BTN_COPY_SNIPPET"],
-        height = 22,
+        height = btnH,
         minWidth = 52,
+        onClick = function()
+            local e = tab.selectedEntry
+            if e then
+                ns:CopyToClipboard(SB:GetPlaySoundFileSnippet(e, getSoundChannel(tab)))
+            end
+        end,
     })
-    copySnippetBtn:SetPoint("LEFT", copyPathBtn, "RIGHT", 4, 0)
-    copySnippetBtn:SetScript("OnClick", function()
-        local e = tab.selectedEntry
-        if e then
-            ns:CopyToClipboard(SB:GetPlaySoundFileSnippet(e, getSoundChannel(tab)))
-        end
-    end)
+    copySnippetBtn:SetPoint("LEFT", copyPathBtn, "RIGHT", xs, 0)
     tab.copySnippetBtn = copySnippetBtn
-
-    local favsBtn = OneWoW_GUI:CreateFitTextButton(tab, {
-        text = FAVORITES,
-        height = 22,
-        minWidth = 64,
-    })
-    favsBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -32)
-    ns.UI:BindToolbarBarButtonMouse(favsBtn, SOUND_BAR_ACTIVE_KEY)
-    favsBtn:SetScript("OnClick", function()
-        SB:SetFavoritesOnly(not SB.favoritesOnly)
-        tab.selectedListIndex = nil
-        tab.selectedEntry = nil
-        afterBookmarkToggle(tab)
-    end)
-    tab.favsBtn = favsBtn
-
-    local bookmarkBtn = OneWoW_GUI:CreateFitTextButton(tab, {
-        text = L["BTN_BOOKMARK"],
-        height = 22,
-        minWidth = 64,
-    })
-    bookmarkBtn:SetPoint("LEFT", favsBtn, "RIGHT", 4, 0)
-    ns.UI:BindToolbarBarButtonMouse(bookmarkBtn, SOUND_BAR_ACTIVE_KEY)
-    bookmarkBtn:SetScript("OnClick", function()
-        if not tab.selectedEntry then return end
-        local added = SB:ToggleBookmark(tab.selectedEntry)
-        local label = SB:GetFileName(tab.selectedEntry)
-        if label == "" then
-            label = SB:GetFileDataIdString(tab.selectedEntry)
-        end
-        if added then
-            ns:Print((L["MSG_BOOKMARKED"]):gsub("{name}", tostring(label)))
-        else
-            ns:Print((L["MSG_REMOVED_BOOKMARK"]):gsub("{name}", tostring(label)))
-        end
-        afterBookmarkToggle(tab)
-    end)
-    tab.bookmarkBtn = bookmarkBtn
 
     local manualToggle = OneWoW_GUI:CreateFitTextButton(tab, {
         text = L["SOUND_BTN_MANUAL"],
-        height = 22,
+        height = btnH,
         minWidth = 56,
+        toggleable = true,
+        onClick = function()
+            if tab.manualPanel:IsShown() then
+                tab.manualPanel:Hide()
+            else
+                tab.manualPanel:Show()
+            end
+            tab:LayoutChrome()
+            refreshSoundToolbar(tab)
+        end,
     })
-    manualToggle:SetPoint("LEFT", bookmarkBtn, "RIGHT", 6, 0)
-    ns.UI:BindToolbarBarButtonMouse(manualToggle, SOUND_BAR_ACTIVE_KEY)
-    manualToggle:SetScript("OnClick", function()
-        if tab.manualPanel:IsShown() then
-            tab.manualPanel:SetHeight(0)
-            tab.manualPanel:Hide()
-        else
-            tab.manualPanel:SetHeight(manualPanelH)
-            tab.manualPanel:Show()
-        end
-        soundTabApplyInfoPanelBounds(tab)
-        refreshSoundToolbar(tab)
-    end)
+    manualToggle:SetPoint("LEFT", bookmarkBtn, "RIGHT", xs, 0)
     tab.manualToggle = manualToggle
+
+    local function refitButton(button)
+        if button and button.SetFitText and button.text then
+            button:SetFitText(button.text:GetText() or "")
+        end
+    end
+
+    local function layoutName()
+        local width = rightPanel:GetWidth()
+        if not width or width <= pad * 2 then return end
+        local name = tab.nameText
+        local current = name:GetText() or ""
+        name:ClearAllPoints()
+        name:SetWidth(width - pad * 2)
+        name:SetText(current)
+        local textH = name:GetStringHeight()
+        if not textH or textH < 1 then
+            textH = btnH
+        end
+        name:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -pad)
+        channelLabel:ClearAllPoints()
+        channelLabel:SetPoint("TOPLEFT", rightPanel, "TOPLEFT", pad, -(pad + textH + pad))
+    end
+
+    local function manualPanelHeight()
+        local row1 = max(manualModeDrop:GetHeight() or 0, manualEdit:GetHeight() or 0, manualPlayBtn:GetHeight() or 0)
+        local row2 = max(manualCopyKit:GetHeight() or 0, manualCopyPS:GetHeight() or 0)
+        if row1 < 1 then row1 = btnH end
+        if row2 < 1 then row2 = btnH end
+        return row1 + pad + row2
+    end
+
+    local function placeCopyRow()
+        local labelH = copyRowLabel:GetStringHeight() or 0
+        local buttonH = copyFdidBtn:GetHeight() or btnH
+        if labelH < 1 then labelH = buttonH end
+        local rowH = max(labelH, buttonH)
+        local labelW = copyRowLabel:GetStringWidth() or 0
+        if labelW < 1 then
+            labelW = buttonH
+        end
+        copyRowLabel:ClearAllPoints()
+        copyRowLabel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, pad + (rowH - labelH) / 2)
+        copyFdidBtn:ClearAllPoints()
+        copyFdidBtn:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad + labelW + xs, pad + (rowH - buttonH) / 2)
+        copyPathBtn:ClearAllPoints()
+        copyPathBtn:SetPoint("LEFT", copyFdidBtn, "RIGHT", xs, 0)
+        copySnippetBtn:ClearAllPoints()
+        copySnippetBtn:SetPoint("LEFT", copyPathBtn, "RIGHT", xs, 0)
+        return rowH + pad * 2
+    end
+
+    local function positionLower(strip)
+        tab.manualPanel:ClearAllPoints()
+        tab.manualPanel:SetPoint("BOTTOMLEFT", rightPanel, "BOTTOMLEFT", pad, strip)
+        tab.manualPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, strip)
+        tab.infoPanel:ClearAllPoints()
+        tab.infoPanel:SetPoint("TOPLEFT", playBtn, "BOTTOMLEFT", 0, -pad)
+        if tab.manualPanel:IsShown() then
+            tab.manualPanel:SetHeight(manualPanelHeight())
+            tab.infoPanel:SetPoint("BOTTOMRIGHT", tab.manualPanel, "TOPRIGHT", 0, pad)
+        else
+            tab.manualPanel:SetHeight(1)
+            tab.infoPanel:SetPoint("BOTTOMRIGHT", rightPanel, "BOTTOMRIGHT", -pad, strip)
+        end
+    end
+
+    function tab:LayoutName()
+        layoutName()
+    end
+
+    function tab:LayoutChrome()
+        if self._laying then return end
+        self._laying = true
+        local strip = placeCopyRow()
+        layoutName()
+        positionLower(strip)
+        measureInfo()
+        self._laying = false
+    end
+
+    local function measureListRow()
+        local content = tab.virtualizedList and tab.virtualizedList.listContent
+        local probe
+        if content then
+            local n = select("#", content:GetChildren())
+            for i = 1, n do
+                local child = select(i, content:GetChildren())
+                if child and child.GetFontString then
+                    probe = child:GetFontString()
+                    if probe then break end
+                end
+            end
+        end
+        if not probe then
+            return tab.listRowHeight or btnH
+        end
+        local prev = probe:GetText()
+        OneWoW_GUI:ApplyFont(probe, 12)
+        probe:SetText("Ag")
+        local h = probe:GetStringHeight()
+        probe:SetText(prev or "")
+        if not h or h < 1 then
+            h = btnH
+        end
+        return ceil(h + xs)
+    end
+
+    function tab:Reflow()
+        if self._reflowing then return end
+        self._reflowing = true
+        refitButton(favsBtn)
+        refitButton(bookmarkBtn)
+        refitButton(manualToggle)
+        refitButton(playBtn)
+        refitButton(stopBtn)
+        refitButton(manualPlayBtn)
+        refitButton(manualCopyKit)
+        refitButton(manualCopyPS)
+        refitButton(copyFdidBtn)
+        refitButton(copyPathBtn)
+        refitButton(copySnippetBtn)
+        refreshSoundToolbar(self)
+        self.listRowHeight = measureListRow()
+        self:LayoutChrome()
+        if self.virtualizedList then
+            self.virtualizedList.Refresh()
+        end
+        self._reflowing = false
+    end
+
+    rightPanel:HookScript("OnSizeChanged", function()
+        if tab._reflowing or tab._laying then return end
+        tab:LayoutChrome()
+    end)
+    tab:HookScript("OnShow", function()
+        tab:Reflow()
+    end)
 
     tab:SetScript("OnHide", function()
         if tab._filterTicker then
@@ -1029,6 +1231,7 @@ function ns.UI:CreateSoundBrowserTab(parent)
     end
     refreshSoundToolbar(tab)
     ns.UI.SoundTab_RefreshSoundCvarCheckboxes()
+    tab:Reflow()
 
     return tab
 end

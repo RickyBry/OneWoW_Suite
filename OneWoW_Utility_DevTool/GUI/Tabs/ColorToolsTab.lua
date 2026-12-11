@@ -2,278 +2,409 @@ local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
 
-local C = OneWoW_GUI.Constants
+local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
+local GUI = OneWoW_GUI.Constants.GUI
 local L = ns.L
 
-local function updateColor(tab)
-    local r = tab.rSlider:GetValue() / 255
-    local g = tab.gSlider:GetValue() / 255
-    local b = tab.bSlider:GetValue() / 255
+local fontSize = 12
 
-    tab.colorPreview.bg:SetColorTexture(r, g, b, 1)
-
-    local rHex = string.format("%02X", tab.rSlider:GetValue())
-    local gHex = string.format("%02X", tab.gSlider:GetValue())
-    local bHex = string.format("%02X", tab.bSlider:GetValue())
-
-    tab.currentColorCode = rHex .. gHex .. bHex
-    if tab.copyHexBtn then
-        tab.copyHexBtn.text:SetText(tab.currentColorCode)
+local function stringHeight(fs)
+    local h = fs:GetStringHeight()
+    if not h or h < 1 then
+        return fontSize
     end
+    return h
 end
 
-local function copyColorCode(tab)
-    if tab.currentColorCode then
-        ns:CopyToClipboard(tab.currentColorCode)
+local function channelByte(value)
+    local byte = math.floor(value + 0.5)
+    if byte < 0 then
+        byte = 0
+    elseif byte > 255 then
+        byte = 255
     end
+    return byte
 end
 
-local function updateLayout(tab)
-    if not tab.scrollFrame or not tab.scrollChild then return end
-    local w = math.max(250, tab.scrollFrame:GetWidth())
-    local rowLeftPadding = OneWoW_GUI:GetSpacing("SM")
-    tab.scrollChild:SetWidth(w)
-    for _, row in ipairs(tab.colorRows or {}) do
-        row:SetSize(w - rowLeftPadding, tab.rowHeight or 25)
-    end
+local function formatChannel(value)
+    return tostring(channelByte(value))
+end
+
+local function bindCopyTooltip(btn)
+    btn:HookScript("OnEnter", function(myself)
+        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(L["COLOR_TOOLS_CLICK_TO_COPY"], r, g, b)
+        GameTooltip:Show()
+    end)
+    btn:HookScript("OnLeave", GameTooltip_Hide)
 end
 
 function ns.UI:CreateColorToolsTab(parent)
-    local DU = ns.Constants and ns.Constants.DEVTOOL_UI or {}
-    local PICKER_TOP = DU.COLOR_TOOLS_PICKER_TOP_PADDING or 10
-    local PICKER_GAP = DU.COLOR_TOOLS_PICKER_VERTICAL_GAP or 20
-    local ROW_H = DU.COLOR_TOOLS_ROW_HEIGHT or 25
-    local ROW_SP = DU.COLOR_TOOLS_ROW_SPACING or 27
-    local pickerW = DU.COLOR_PICKER_PANEL_WIDTH or 280
-    local pickerH = DU.COLOR_PICKER_PANEL_HEIGHT or 297
-    local classPanelMin = DU.COLOR_CLASS_PANEL_MIN_WIDTH or 200
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local barW = GUI.SCROLLBAR_WIDTH
+    local btnH = GUI.BUTTON_HEIGHT
+    local pickerW = ns.Constants.DEVTOOL_UI.COLOR_PICKER_PANEL_WIDTH
 
-    local tab = CreateFrame("Frame", nil, parent)
+    local tab = OneWoW_GUI:CreateLayoutFrame(parent)
     tab:SetAllPoints(parent)
     tab:Hide()
-    tab.colorRows = {}
-    tab.rowHeight = ROW_H
 
     local ColorTools = ns.ColorTools
-    local classColors = ColorTools and ColorTools:GetClassColorRows() or {}
+
+    local panelOpts = {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+    }
 
     local pickerPanel = OneWoW_GUI:CreateFrame(tab, {
-        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
         width = pickerW,
-        height = pickerH,
     })
-    pickerPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", 5, -10)
-    pickerPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    pickerPanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    pickerPanel:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+    pickerPanel:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", pad, pad)
+    pickerPanel:SetWidth(pickerW)
 
-    pickerPanel.title = pickerPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    pickerPanel.title:SetPoint("TOP", 0, -PICKER_TOP)
-    pickerPanel.title:SetText(L["COLOR_TOOLS_TITLE_PICKER"])
-    pickerPanel.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local pickerTitle = OneWoW_GUI:CreateFS(pickerPanel, fontSize)
+    pickerTitle:SetPoint("TOPLEFT", pickerPanel, "TOPLEFT", pad, -pad)
+    pickerTitle:SetJustifyH("LEFT")
+    pickerTitle:SetWordWrap(true)
+    pickerTitle:SetText(L["COLOR_TOOLS_TITLE_PICKER"])
+    OneWoW_GUI:BindThemeColor(pickerTitle, "text", "TEXT_PRIMARY")
 
-    tab.colorPreview = OneWoW_GUI:CreateFrame(pickerPanel, {
-        backdrop = C.BACKDROP_INNER_NO_INSETS,
-        width = 260,
-        height = 100,
+    local preview = OneWoW_GUI:CreateFrame(pickerPanel, {
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
     })
-    tab.colorPreview:SetPoint("TOP", pickerPanel.title, "BOTTOM", 0, -PICKER_GAP)
-    tab.colorPreview:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    tab.colorPreview:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    preview:SetPoint("TOPLEFT", pickerPanel, "TOPLEFT", pad, -pad)
+    preview:SetPoint("TOPRIGHT", pickerPanel, "TOPRIGHT", -pad, -pad)
+    preview:SetHeight(pad * 2)
+    local previewSwatch = preview:CreateTexture(nil, "ARTWORK")
+    previewSwatch:SetPoint("TOPLEFT", preview, "TOPLEFT", pad, -pad)
+    previewSwatch:SetPoint("BOTTOMRIGHT", preview, "BOTTOMRIGHT", -pad, pad)
+    previewSwatch:SetColorTexture(1, 1, 1, 1)
+    preview.swatch = previewSwatch
+    tab.colorPreview = preview
 
-    tab.colorPreview.bg = tab.colorPreview:CreateTexture(nil, "ARTWORK")
-    tab.colorPreview.bg:SetAllPoints()
-    tab.colorPreview.bg:SetColorTexture(1, 1, 1, 1)
+    local channels = {}
+    local function addChannel(labelText)
+        local slider = OneWoW_GUI:CreateRoundSlider(pickerPanel, pickerW, 0, 255, 255)
+        slider.formatValue = formatChannel
+        slider:SetPoint("TOPLEFT", pickerPanel, "TOPLEFT", pad, -pad)
+        local label = OneWoW_GUI:CreateFS(pickerPanel, fontSize)
+        label:SetJustifyH("RIGHT")
+        label:SetText(labelText)
+        label:SetPoint("RIGHT", slider, "LEFT", -xs, 0)
+        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
+        tinsert(channels, { label = label, slider = slider })
+        return slider
+    end
 
-    local sliderContainer = CreateFrame("Frame", nil, pickerPanel)
-    sliderContainer:SetSize(180, 130)
-    sliderContainer:SetPoint("TOP", tab.colorPreview, "BOTTOM", 0, -PICKER_GAP)
+    tab.rSlider = addChannel(L["COLOR_TOOLS_LABEL_R"])
+    tab.gSlider = addChannel(L["COLOR_TOOLS_LABEL_G"])
+    tab.bSlider = addChannel(L["COLOR_TOOLS_LABEL_B"])
 
-    local rLabel = sliderContainer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    rLabel:SetPoint("TOPLEFT", sliderContainer, "TOPLEFT", 0, 0)
-    rLabel:SetText(L["COLOR_TOOLS_LABEL_R"])
-    rLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local rContainer = OneWoW_GUI:CreateSlider(sliderContainer, {
-        minVal = 0, maxVal = 255, step = 1, currentVal = 255,
-        onChange = function() updateColor(tab) end,
-        width = 150, fmt = "%.0f"
+    local copyBtn = OneWoW_GUI:CreateFitTextButton(pickerPanel, {
+        text = "FFFFFF",
+        height = btnH,
+        onClick = function()
+            if tab.currentColorCode then
+                ns:CopyToClipboard(tab.currentColorCode)
+            end
+        end,
     })
-    rContainer:SetPoint("LEFT", rLabel, "RIGHT", 10, 0)
-    tab.rSlider = select(1, rContainer:GetChildren())
+    copyBtn:SetPoint("BOTTOM", pickerPanel, "BOTTOM", 0, pad)
+    bindCopyTooltip(copyBtn)
+    tab.copyHexBtn = copyBtn
 
-    local gLabel = sliderContainer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    gLabel:SetPoint("TOPLEFT", rLabel, "BOTTOMLEFT", 0, -25)
-    gLabel:SetText(L["COLOR_TOOLS_LABEL_G"])
-    gLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local gContainer = OneWoW_GUI:CreateSlider(sliderContainer, {
-        minVal = 0, maxVal = 255, step = 1, currentVal = 255,
-        onChange = function() updateColor(tab) end,
-        width = 150, fmt = "%.0f"
+    local classPanel = OneWoW_GUI:CreateFrame(tab, {
+        backdrop = panelOpts.backdrop,
+        bgColor = panelOpts.bgColor,
+        borderColor = panelOpts.borderColor,
     })
-    gContainer:SetPoint("LEFT", gLabel, "RIGHT", 10, 0)
-    tab.gSlider = select(1, gContainer:GetChildren())
+    classPanel:SetPoint("TOPLEFT", pickerPanel, "TOPRIGHT", pad, 0)
+    classPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad)
 
-    local bLabel = sliderContainer:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    bLabel:SetPoint("TOPLEFT", gLabel, "BOTTOMLEFT", 0, -25)
-    bLabel:SetText(L["COLOR_TOOLS_LABEL_B"])
-    bLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local classTitle = OneWoW_GUI:CreateFS(classPanel, fontSize)
+    classTitle:SetPoint("TOPLEFT", classPanel, "TOPLEFT", pad, -pad)
+    classTitle:SetJustifyH("LEFT")
+    classTitle:SetWordWrap(true)
+    classTitle:SetText(CLASS_COLORS)
+    OneWoW_GUI:BindThemeColor(classTitle, "text", "TEXT_PRIMARY")
 
-    local bContainer = OneWoW_GUI:CreateSlider(sliderContainer, {
-        minVal = 0, maxVal = 255, step = 1, currentVal = 255,
-        onChange = function() updateColor(tab) end,
-        width = 150, fmt = "%.0f"
-    })
-    bContainer:SetPoint("LEFT", bLabel, "RIGHT", 10, 0)
-    tab.bSlider = select(1, bContainer:GetChildren())
-
-    tab.copyHexBtn = OneWoW_GUI:CreateButton(sliderContainer, { text = "FFFFFF", width = 80, height = 25 })
-    tab.copyHexBtn:SetPoint("TOP", sliderContainer, "TOP", 0, -105)
-    tab.copyHexBtn:SetScript("OnClick", function()
-        copyColorCode(tab)
-    end)
-    tab.copyHexBtn:HookScript("OnEnter", function(btn)
-        GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["COLOR_TOOLS_CLICK_TO_COPY"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    tab.copyHexBtn:HookScript("OnLeave", GameTooltip_Hide)
-
-    local classColorsPanel = OneWoW_GUI:CreateFrame(tab, {
-        backdrop = C.BACKDROP_INNER_NO_INSETS,
-        width = classPanelMin,
-        height = 200,
-    })
-    classColorsPanel:ClearAllPoints()
-    classColorsPanel:SetPoint("TOPLEFT", pickerPanel, "TOPRIGHT", 5, 0)
-    classColorsPanel:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -10, 10)
-    classColorsPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    classColorsPanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-    local ROW_LEFT_PADDING = OneWoW_GUI:GetSpacing("SM")
-    classColorsPanel.title = classColorsPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    classColorsPanel.title:SetPoint("TOPLEFT", ROW_LEFT_PADDING, -10)
-    classColorsPanel.title:SetText(CLASS_COLORS)
-    classColorsPanel.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(classColorsPanel, {})
+    local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(classPanel, {})
     scrollFrame:ClearAllPoints()
-    scrollFrame:SetPoint("TOPLEFT", classColorsPanel.title, "BOTTOMLEFT", 0, -10)
-    scrollFrame:SetPoint("BOTTOMRIGHT", classColorsPanel, "BOTTOMRIGHT", -25, 10)
-    scrollChild:SetWidth(math.max(250, (parent:GetWidth() or 0) - 320))
+    scrollFrame:SetPoint("TOPLEFT", classTitle, "BOTTOMLEFT", 0, -xs)
+    scrollFrame:SetPoint("BOTTOMRIGHT", classPanel, "BOTTOMRIGHT", -pad, pad)
 
-    scrollFrame:HookScript("OnSizeChanged", function(_, w)
-        scrollChild:SetWidth(math.max(250, w))
-    end)
+    local function makeRow(name, hex, r, g, b)
+        local row = OneWoW_GUI:CreateLayoutFrame(scrollChild)
+        row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, 0)
+        row.labelText = name
 
-    tab.scrollFrame = scrollFrame
-    tab.scrollChild = scrollChild
+        local swatch = row:CreateTexture(nil, "ARTWORK")
+        swatch:SetPoint("LEFT", row, "LEFT", 0, 0)
+        swatch:SetSize(fontSize, fontSize)
+        swatch:SetColorTexture(r, g, b, 1)
+        row.swatch = swatch
 
-    local yOffset = -10
-    for _, data in ipairs(classColors) do
-        local colorMixin = data.colorMixin
-        local className = data.className
-        local colorStr = colorMixin:GenerateHexColorNoAlpha()
-
-        local row = OneWoW_GUI:CreateFrame(scrollChild, {
-            backdrop = C.BACKDROP_SIMPLE,
-            width = math.max(200, scrollChild:GetWidth()) - ROW_LEFT_PADDING,
-            height = ROW_H,
+        local rowBtn = OneWoW_GUI:CreateFitTextButton(row, {
+            text = hex,
+            height = btnH,
+            onClick = function()
+                ns:CopyToClipboard(hex)
+            end,
         })
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        tinsert(tab.colorRows, row)
-        row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", ROW_LEFT_PADDING, yOffset)
+        rowBtn:SetPoint("RIGHT", row, "RIGHT", -xs, 0)
+        bindCopyTooltip(rowBtn)
+        row.copyBtn = rowBtn
 
-        row.colorBox = row:CreateTexture(nil, "ARTWORK")
-        row.colorBox:SetSize(20, 20)
-        row.colorBox:SetPoint("LEFT", 5, 0)
-        row.colorBox:SetColorTexture(colorMixin:GetRGB())
-
-        row.copyBtn = OneWoW_GUI:CreateButton(row, { text = colorStr, width = 60, height = 20 })
-        row.copyBtn:SetPoint("RIGHT", -5, 0)
-        row.copyBtn:SetScript("OnClick", function()
-            ns:CopyToClipboard(colorStr)
-        end)
-        row.copyBtn:HookScript("OnEnter", function(btn)
-            GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["COLOR_TOOLS_CLICK_TO_COPY"], 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        row.copyBtn:HookScript("OnLeave", GameTooltip_Hide)
-
-        row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.nameText:SetPoint("LEFT", row.colorBox, "RIGHT", 5, 0)
-        row.nameText:SetPoint("RIGHT", row.copyBtn, "LEFT", -5, 0)
-        row.nameText:SetJustifyH("LEFT")
-        row.nameText:SetText(className)
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-        yOffset = yOffset - ROW_SP
+        local nameText = OneWoW_GUI:CreateFS(row, fontSize)
+        nameText:SetPoint("LEFT", swatch, "RIGHT", xs, 0)
+        nameText:SetJustifyH("LEFT")
+        nameText:SetJustifyV("MIDDLE")
+        nameText:SetWordWrap(true)
+        nameText:SetText(name)
+        OneWoW_GUI:BindThemeColor(nameText, "text", "TEXT_PRIMARY")
+        row.nameText = nameText
+        return row
     end
 
-    local commonTitle = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    commonTitle:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, yOffset - 10)
+    local classRows = {}
+    for _, data in ipairs(ColorTools:GetClassColorRows()) do
+        local mixin = data.colorMixin
+        local r, g, b = mixin:GetRGB()
+        tinsert(classRows, makeRow(data.className, mixin:GenerateHexColorNoAlpha(), r, g, b))
+    end
+
+    local commonTitle = OneWoW_GUI:CreateFS(scrollChild, fontSize)
+    commonTitle:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, 0)
+    commonTitle:SetJustifyH("LEFT")
+    commonTitle:SetWordWrap(true)
     commonTitle:SetText(L["COLOR_TOOLS_TITLE_COMMON"])
-    commonTitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(commonTitle, "text", "TEXT_PRIMARY")
 
-    yOffset = yOffset - 40
-    local commonList = ns.Constants and ns.Constants.COLOR_TOOLS_COMMON or {}
-    for _, entry in ipairs(commonList) do
+    local commonRows = {}
+    for _, entry in ipairs(ns.Constants.COLOR_TOOLS_COMMON) do
         local hex = entry.hex
-        local name = L[entry.nameKey]
-        local r, g, b = 1, 1, 1
-        if ColorTools and ColorTools.HexToRGB then
-            r, g, b = ColorTools:HexToRGB(hex)
-        end
-
-        local row = OneWoW_GUI:CreateFrame(scrollChild, {
-            backdrop = C.BACKDROP_SIMPLE,
-            width = math.max(200, scrollChild:GetWidth()) - ROW_LEFT_PADDING,
-            height = ROW_H,
-        })
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        tinsert(tab.colorRows, row)
-        row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", ROW_LEFT_PADDING, yOffset)
-
-        row.colorBox = row:CreateTexture(nil, "ARTWORK")
-        row.colorBox:SetSize(20, 20)
-        row.colorBox:SetPoint("LEFT", 5, 0)
-        row.colorBox:SetColorTexture(r, g, b, 1)
-
-        row.copyBtn = OneWoW_GUI:CreateButton(row, { text = hex, width = 60, height = 20 })
-        row.copyBtn:SetPoint("RIGHT", -5, 0)
-        row.copyBtn:SetScript("OnClick", function()
-            ns:CopyToClipboard(hex)
-        end)
-        row.copyBtn:HookScript("OnEnter", function(btn)
-            GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["COLOR_TOOLS_CLICK_TO_COPY"], 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        row.copyBtn:HookScript("OnLeave", GameTooltip_Hide)
-
-        row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.nameText:SetPoint("LEFT", row.colorBox, "RIGHT", 5, 0)
-        row.nameText:SetPoint("RIGHT", row.copyBtn, "LEFT", -5, 0)
-        row.nameText:SetJustifyH("LEFT")
-        row.nameText:SetText(name)
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-        yOffset = yOffset - ROW_SP
+        local r, g, b = ColorTools:HexToRGB(hex)
+        tinsert(commonRows, makeRow(L[entry.nameKey], hex, r, g, b))
     end
 
-    scrollChild:SetHeight(math.abs(yOffset) + 20)
-
-    tab:SetScript("OnShow", function()
-        updateLayout(tab)
-    end)
-    tab:SetScript("OnSizeChanged", function()
-        if tab:IsVisible() then
-            updateLayout(tab)
+    local function sliderHang(slider)
+        local hangLabel = slider.Low or slider.valueLabel
+        if not hangLabel then
+            return fontSize
         end
-    end)
+        return stringHeight(hangLabel)
+    end
 
-    updateColor(tab)
+    local function updateColor()
+        local rByte = channelByte(tab.rSlider:GetValue())
+        local gByte = channelByte(tab.gSlider:GetValue())
+        local bByte = channelByte(tab.bSlider:GetValue())
+        previewSwatch:SetColorTexture(rByte / 255, gByte / 255, bByte / 255, 1)
+        tab.currentColorCode = string.format("%02X%02X%02X", rByte, gByte, bByte)
+        copyBtn:SetFitText(tab.currentColorCode)
+    end
+
+    local function layoutPicker()
+        local panelW = pickerPanel:GetWidth()
+        local panelH = pickerPanel:GetHeight()
+        if not panelW or panelW < 1 or not panelH or panelH < 1 then
+            return
+        end
+
+        pickerTitle:SetWidth(math.max(1, panelW - pad * 2))
+        pickerTitle:SetText(L["COLOR_TOOLS_TITLE_PICKER"])
+        local titleH = stringHeight(pickerTitle)
+
+        copyBtn:SetFitText(tab.currentColorCode or "FFFFFF")
+        local buttonH = copyBtn:GetHeight()
+
+        local labelW = 0
+        for _, channel in ipairs(channels) do
+            local w = channel.label:GetStringWidth() or 0
+            if w > labelW then
+                labelW = w
+            end
+        end
+        labelW = math.ceil(labelW)
+        local sliderW = panelW - pad * 2 - labelW - xs
+        if sliderW < 1 then
+            sliderW = 1
+        end
+
+        local heights = {}
+        local sliderHeights = 0
+        for i, channel in ipairs(channels) do
+            local track = channel.slider:GetHeight()
+            if not track or track < 1 then
+                track = fontSize
+            end
+            local h = math.max(stringHeight(channel.label), track) + sliderHang(channel.slider)
+            heights[i] = h
+            sliderHeights = sliderHeights + h
+        end
+
+        local sliderGaps = xs * (#channels - 1)
+        local fixed = pad + titleH + xs + sliderHeights + sliderGaps + xs + buttonH + pad
+        local room = panelH - fixed
+        local maxPreview = math.floor((panelW - pad * 2) / 2)
+        if maxPreview < buttonH then
+            maxPreview = buttonH
+        end
+        local previewH = room
+        if previewH > maxPreview then
+            previewH = maxPreview
+        end
+        local showPreview = previewH > pad * 2
+
+        local y = pad + titleH + xs
+        preview:ClearAllPoints()
+        preview:SetPoint("TOPLEFT", pickerPanel, "TOPLEFT", pad, -y)
+        preview:SetPoint("TOPRIGHT", pickerPanel, "TOPRIGHT", -pad, -y)
+        if showPreview then
+            preview:SetHeight(previewH)
+            preview:Show()
+            y = y + previewH + xs
+        else
+            preview:SetHeight(pad * 2)
+            preview:Hide()
+        end
+
+        for i, channel in ipairs(channels) do
+            local h = heights[i]
+            channel.slider:ClearAllPoints()
+            channel.slider:SetPoint("TOPLEFT", pickerPanel, "TOPLEFT", pad + labelW + xs, -y)
+            channel.slider:SetWidth(sliderW)
+            channel.label:ClearAllPoints()
+            channel.label:SetPoint("RIGHT", channel.slider, "LEFT", -xs, 0)
+            y = y + h
+            if i < #channels then
+                y = y + xs
+            end
+        end
+
+        y = y + xs
+        copyBtn:ClearAllPoints()
+        copyBtn:SetPoint("TOP", pickerPanel, "TOP", 0, -y)
+    end
+
+    local lastScrollTop
+    local function layoutList()
+        local panelW = classPanel:GetWidth()
+        local headerH = fontSize
+        if panelW and panelW > 0 then
+            classTitle:SetWidth(math.max(1, panelW - pad * 2))
+            classTitle:SetText(CLASS_COLORS)
+            headerH = stringHeight(classTitle)
+        end
+        local scrollTop = pad + headerH + xs
+        if lastScrollTop ~= scrollTop then
+            lastScrollTop = scrollTop
+            scrollFrame:ClearAllPoints()
+            scrollFrame:SetPoint("TOPLEFT", classPanel, "TOPLEFT", pad, -scrollTop)
+            scrollFrame:SetPoint("BOTTOMRIGHT", classPanel, "BOTTOMRIGHT", -pad, pad)
+        end
+
+        local contentW = scrollChild:GetWidth() or 0
+        if contentW < barW + xs then
+            return
+        end
+
+        local probe = classRows[1] or commonRows[1]
+        local swatchSize = btnH
+        if probe then
+            local prevText = probe.nameText:GetText()
+            probe.nameText:SetWordWrap(false)
+            probe.nameText:SetText("Ag")
+            swatchSize = math.ceil(stringHeight(probe.nameText))
+            probe.nameText:SetWordWrap(true)
+            probe.nameText:SetText(prevText or "")
+        end
+
+        local titleW = math.max(1, contentW - barW)
+        local y = 0
+
+        local function placeRow(row)
+            row.copyBtn:SetFitText(row.copyBtn.text:GetText() or "")
+            row.swatch:SetSize(swatchSize, swatchSize)
+            local nameW = contentW - barW - swatchSize - row.copyBtn:GetWidth() - xs * 3
+            if nameW < 1 then
+                nameW = 1
+            end
+            row.nameText:SetWidth(nameW)
+            row.nameText:SetText(row.labelText)
+            local textH = row.nameText:GetStringHeight()
+            if not textH or textH < 1 then
+                textH = swatchSize
+            end
+            local h = math.ceil(math.max(textH, row.copyBtn:GetHeight(), swatchSize) + xs)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -y)
+            row:SetPoint("RIGHT", scrollChild, "RIGHT", -barW, 0)
+            row:SetHeight(h)
+            y = y + h
+        end
+
+        for _, row in ipairs(classRows) do
+            placeRow(row)
+        end
+
+        y = y + pad
+        commonTitle:SetWidth(titleW)
+        commonTitle:SetText(L["COLOR_TOOLS_TITLE_COMMON"])
+        local titleH = stringHeight(commonTitle)
+        commonTitle:ClearAllPoints()
+        commonTitle:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -y)
+        y = y + titleH + xs
+
+        for _, row in ipairs(commonRows) do
+            placeRow(row)
+        end
+
+        y = y + pad
+        local viewH = scrollFrame:GetHeight() or 0
+        if y < viewH then
+            y = viewH
+        end
+        scrollChild:SetHeight(y)
+    end
+
+    function tab:Reflow()
+        if self._reflowing then
+            return
+        end
+        self._reflowing = true
+        layoutPicker()
+        layoutList()
+        self._reflowing = false
+    end
+
+    for _, channel in ipairs(channels) do
+        channel.slider:SetValue(255)
+    end
+    for _, channel in ipairs(channels) do
+        channel.slider.onChange = updateColor
+    end
+    updateColor()
+    tab:Reflow()
+
+    tab:HookScript("OnShow", function()
+        tab:Reflow()
+    end)
+    tab:HookScript("OnSizeChanged", function()
+        tab:Reflow()
+    end)
+    scrollFrame:HookScript("OnSizeChanged", function()
+        tab:Reflow()
+    end)
 
     return tab
 end

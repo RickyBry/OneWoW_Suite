@@ -4,23 +4,21 @@ local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local abs = math.abs
-local max = math.max
 local tinsert = tinsert
 
-local UNLOAD_COL_OFFSET = 248
-
 local function attachUnloadTooltip(widget, tooltipTitle, tooltipBody)
-    if not widget or not tooltipBody or tooltipBody == "" then
+    if not tooltipBody or tooltipBody == "" then
         return
     end
-    local function showTip(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local function showTip(owner)
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
         if tooltipTitle and tooltipTitle ~= "" then
-            GameTooltip:AddLine(tooltipTitle, 1, 1, 1)
-            GameTooltip:AddLine(" ", 1, 1, 1)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:AddLine(tooltipTitle, r, g, b)
+            GameTooltip:AddLine(" ")
         end
-        GameTooltip:AddLine(tooltipBody, nil, nil, nil, true)
+        local bodyR, bodyG, bodyB = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:AddLine(tooltipBody, bodyR, bodyG, bodyB, true)
         GameTooltip:Show()
     end
     local function hideTip()
@@ -28,55 +26,130 @@ local function attachUnloadTooltip(widget, tooltipTitle, tooltipBody)
     end
     widget:SetScript("OnEnter", showTip)
     widget:SetScript("OnLeave", hideTip)
-    if widget.label then
-        widget.label:SetScript("OnEnter", function()
-            showTip(widget)
-        end)
-        widget.label:SetScript("OnLeave", hideTip)
-    end
+    widget.label:SetScript("OnEnter", function()
+        showTip(widget)
+    end)
+    widget.label:SetScript("OnLeave", hideTip)
 end
 
 function ns.UI:CreateSettingsTab(parent)
-    local tab = CreateFrame("Frame", nil, parent)
-    tab:SetAllPoints(parent)
-    tab:Hide()
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local scroll, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_DevToolSettingsScroll")
 
     self.settingsUnloadCheckboxes = {}
 
-    local _, scrollContent = OneWoW_GUI:CreateScrollFrame(tab, {})
-    local nextOffset = -10
-
-    local section = OneWoW_GUI:CreateFrame(scrollContent, {
+    local card = OneWoW_GUI:CreateFrame(content, {
         backdrop = BACKDROP_INNER_NO_INSETS,
-        width = 100,
-        height = 100,
+        bgColor = "BG_SECONDARY",
+        shadow = true,
     })
-    section:ClearAllPoints()
-    section:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 10, nextOffset)
-    section:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", -10, nextOffset)
-    self:StyleContentPanel(section)
 
-    local title = section:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", section, "TOPLEFT", 15, -12)
-    title:SetText(L["SETTINGS_DEVTOOL_TABS_SECTION"])
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    local title = OneWoW_GUI:CreateFS(card, 16)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
 
-    local description = section:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    description:SetPoint("TOPLEFT", section, "TOPLEFT", 15, -38)
-    description:SetPoint("TOPRIGHT", section, "TOPRIGHT", -15, -38)
+    local description = OneWoW_GUI:CreateFS(card, 12)
     description:SetJustifyH("LEFT")
     description:SetWordWrap(true)
-    description:SetText(L["SETTINGS_DEVTOOL_TABS_DESC"])
-    description:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(description, "text", "TEXT_SECONDARY")
 
-    local rowHeight = 28
-    local startY = -78
-    local row = 0
-    local lowestY = startY
+    local rows = {}
 
-    local ordered = self:GetOrderedTabKeys()
+    local function SetLabelActive(cb, active)
+        cb._labelActive = active and true or false
+        OneWoW_GUI:BindThemeColor(cb.label, "text", cb._labelActive and "TEXT_PRIMARY" or "TEXT_MUTED")
+    end
+
+    local function SyncUnloadLabel(tabKey)
+        local cb = self.settingsUnloadCheckboxes[tabKey]
+        if not cb then
+            return
+        end
+        SetLabelActive(cb, not self:IsTabEnabled(tabKey))
+    end
+
+    local function MakeSwitch(label, checked, onClick)
+        local options = {
+            label = label,
+            checked = checked and true or false,
+        }
+        if onClick then
+            options.onClick = onClick
+        end
+        return OneWoW_GUI:CreateCheckbox(card, options)
+    end
+
+    local function BuildSingle(tabKey)
+        local definition = self:GetTabDefinition(tabKey)
+        local locked = definition and definition.alwaysEnabled
+        local onClick
+        if not locked then
+            onClick = function(myself)
+                local enabled = myself:GetChecked() and true or false
+                self:SetTabEnabled(tabKey, enabled)
+                myself:SetChecked(self:IsTabEnabled(tabKey))
+                self:RefreshTabs("settings")
+            end
+        end
+        local cb = MakeSwitch(self:GetTabLabel(tabKey), self:IsTabEnabled(tabKey), onClick)
+        if locked then
+            cb:Disable()
+        end
+        SetLabelActive(cb, not locked)
+        return cb
+    end
+
+    local function BuildAssetRow(tabKey)
+        local definition = self:GetTabDefinition(tabKey)
+        local locked = definition and definition.alwaysEnabled
+        local onClick
+        if not locked then
+            onClick = function(myself)
+                local enabled = myself:GetChecked() and true or false
+                if enabled then
+                    self:ApplyUnloadAssetSetting(tabKey, false)
+                end
+                self:SetTabEnabled(tabKey, enabled)
+                myself:SetChecked(self:IsTabEnabled(tabKey))
+                self:UpdateUnloadCheckboxEnableState(tabKey)
+                SyncUnloadLabel(tabKey)
+                self:RefreshTabs("settings")
+            end
+        end
+        local parentCb = MakeSwitch(self:GetTabLabel(tabKey), self:IsTabEnabled(tabKey), onClick)
+        if locked then
+            parentCb:Disable()
+        end
+        SetLabelActive(parentCb, not locked)
+
+        local unloadClick
+        if not locked then
+            unloadClick = function(myself)
+                local want = myself:GetChecked() and true or false
+                self:ApplyUnloadAssetSetting(tabKey, want)
+                myself:SetChecked(self:GetUnloadOnDisable(tabKey))
+                SyncUnloadLabel(tabKey)
+            end
+        end
+        local unloadCb = MakeSwitch(L["SETTINGS_TAB_UNLOAD_ASSETS"], self:GetUnloadOnDisable(tabKey), unloadClick)
+        if locked then
+            unloadCb:Disable()
+        end
+        self.settingsUnloadCheckboxes[tabKey] = unloadCb
+        attachUnloadTooltip(unloadCb, L["SETTINGS_TAB_UNLOAD_ASSETS"], L["SETTINGS_TAB_UNLOAD_ASSETS_TOOLTIP"])
+        if locked then
+            SetLabelActive(unloadCb, false)
+        else
+            self:UpdateUnloadCheckboxEnableState(tabKey)
+            SyncUnloadLabel(tabKey)
+        end
+        tinsert(rows, { parentCb, unloadCb })
+    end
+
     local entries = {}
-    for _, tabKey in ipairs(ordered) do
+    for _, tabKey in ipairs(self:GetOrderedTabKeys()) do
         if tabKey == "textures" or tabKey == "sounds" then
             tinsert(entries, { kind = "assetPair", key = tabKey })
         else
@@ -84,150 +157,144 @@ function ns.UI:CreateSettingsTab(parent)
         end
     end
 
-    local unloadTipTitle = L["SETTINGS_TAB_UNLOAD_ASSETS"]
-    local unloadTipBody = L["SETTINGS_TAB_UNLOAD_ASSETS_TOOLTIP"]
-
     local i = 1
     while i <= #entries do
         local e = entries[i]
         if e.kind == "assetPair" then
-            row = row + 1
-            local y = startY - row * rowHeight
-            if y < lowestY then
-                lowestY = y
-            end
-            local tabKey = e.key
-            local definition = self:GetTabDefinition(tabKey)
-
-            local parentCb = OneWoW_GUI:CreateCheckbox(section, {
-                label = self:GetTabLabel(tabKey),
-            })
-            parentCb:SetPoint("TOPLEFT", section, "TOPLEFT", 15, y)
-            parentCb:SetChecked(self:IsTabEnabled(tabKey))
-
-            local unloadCb = OneWoW_GUI:CreateCheckbox(section, {
-                label = L["SETTINGS_TAB_UNLOAD_ASSETS"],
-            })
-            unloadCb:SetPoint("TOPLEFT", section, "TOPLEFT", 15 + UNLOAD_COL_OFFSET, y)
-            if unloadCb.label then
-                unloadCb.label:SetFontObject("GameFontNormalSmall")
-            end
-            unloadCb:SetChecked(self:GetUnloadOnDisable(tabKey))
-            self.settingsUnloadCheckboxes[tabKey] = unloadCb
-            attachUnloadTooltip(unloadCb, unloadTipTitle, unloadTipBody)
-
-            if definition and definition.alwaysEnabled then
-                parentCb:Disable()
-                if parentCb.label then
-                    parentCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                end
-                unloadCb:Disable()
-                if unloadCb.label then
-                    unloadCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                end
-            else
-                parentCb:SetScript("OnClick", function(cb)
-                    local enabled = cb:GetChecked()
-                    if enabled then
-                        self:ApplyUnloadAssetSetting(tabKey, false)
-                    end
-                    self:SetTabEnabled(tabKey, enabled)
-                    self:UpdateUnloadCheckboxEnableState(tabKey)
-                    self:RefreshTabs("settings")
-                end)
-                unloadCb:SetScript("OnClick", function(cb)
-                    self:ApplyUnloadAssetSetting(tabKey, cb:GetChecked())
-                end)
-                self:UpdateUnloadCheckboxEnableState(tabKey)
-            end
-
+            BuildAssetRow(e.key)
             i = i + 1
         else
-            row = row + 1
-            local y = startY - row * rowHeight
-            if y < lowestY then
-                lowestY = y
-            end
             local eRight = entries[i + 1]
             if eRight and eRight.kind == "single" then
-                local tabKeyL = e.key
-                local tabKeyR = eRight.key
-                local defL = self:GetTabDefinition(tabKeyL)
-                local defR = self:GetTabDefinition(tabKeyR)
-
-                local cbL = OneWoW_GUI:CreateCheckbox(section, {
-                    label = self:GetTabLabel(tabKeyL),
-                })
-                cbL:SetPoint("TOPLEFT", section, "TOPLEFT", 15, y)
-                cbL:SetChecked(self:IsTabEnabled(tabKeyL))
-
-                local cbR = OneWoW_GUI:CreateCheckbox(section, {
-                    label = self:GetTabLabel(tabKeyR),
-                })
-                cbR:SetPoint("TOPLEFT", section, "TOP", 15, y)
-                cbR:SetChecked(self:IsTabEnabled(tabKeyR))
-
-                if defL and defL.alwaysEnabled then
-                    cbL:Disable()
-                    if cbL.label then
-                        cbL.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                    end
-                else
-                    cbL:SetScript("OnClick", function(cb)
-                        self:SetTabEnabled(tabKeyL, cb:GetChecked())
-                        self:RefreshTabs("settings")
-                    end)
-                end
-
-                if defR and defR.alwaysEnabled then
-                    cbR:Disable()
-                    if cbR.label then
-                        cbR.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                    end
-                else
-                    cbR:SetScript("OnClick", function(cb)
-                        self:SetTabEnabled(tabKeyR, cb:GetChecked())
-                        self:RefreshTabs("settings")
-                    end)
-                end
-
+                tinsert(rows, { BuildSingle(e.key), BuildSingle(eRight.key) })
                 i = i + 2
             else
-                local tabKey = e.key
-                local definition = self:GetTabDefinition(tabKey)
-                local checkbox = OneWoW_GUI:CreateCheckbox(section, {
-                    label = self:GetTabLabel(tabKey),
-                })
-                checkbox:SetPoint("TOPLEFT", section, "TOPLEFT", 15, y)
-                checkbox:SetChecked(self:IsTabEnabled(tabKey))
-
-                if definition and definition.alwaysEnabled then
-                    checkbox:Disable()
-                    if checkbox.label then
-                        checkbox.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                    end
-                else
-                    checkbox:SetScript("OnClick", function(cb)
-                        self:SetTabEnabled(tabKey, cb:GetChecked())
-                        self:RefreshTabs("settings")
-                    end)
-                end
-
+                tinsert(rows, { BuildSingle(e.key) })
                 i = i + 1
             end
         end
     end
 
-    local sectionHeight = abs(lowestY) + 42
-    section:SetHeight(max(120, sectionHeight))
-
-    scrollContent:SetHeight(max(1, abs(nextOffset) + sectionHeight + 24))
-
     for _, assetKey in ipairs({ "textures", "sounds" }) do
         if self:IsTabEnabled(assetKey) and self:GetUnloadOnDisable(assetKey) then
             self:ApplyUnloadAssetSetting(assetKey, false)
         end
+        SyncUnloadLabel(assetKey)
     end
 
-    return tab
+    local function MeasuredTextHeight(fs, text, width)
+        fs:SetWidth(width)
+        fs:SetText(text)
+        local h = fs:GetStringHeight() or 0
+        if h < 1 then
+            local _, size = fs:GetFont()
+            h = size or pad
+        end
+        return h
+    end
+
+    local function PlaceSwitch(cb, x, y, labelW)
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
+        if labelW < pad then
+            labelW = pad
+        end
+        cb.label:SetWidth(labelW)
+        cb.label:SetWordWrap(true)
+        cb.label:SetNonSpaceWrap(false)
+        local labelText = cb.label:GetText()
+        if labelText then
+            cb.label:SetText(labelText)
+        end
+        local active = cb._labelActive
+        if active == nil then
+            active = true
+        end
+        OneWoW_GUI:BindThemeColor(cb.label, "text", active and "TEXT_PRIMARY" or "TEXT_MUTED")
+        local h = cb:GetMeasuredHeight()
+        if not h or h < 1 then
+            h = cb:GetHeight() or pad
+        end
+        return h
+    end
+
+    function card:Measure()
+        local gap = OneWoW_GUI:SettingsPageGap()
+        local width = (content:GetWidth() or 0) - gap * 2
+        if width < 1 then
+            width = self:GetWidth() or 0
+        end
+        local inner = width - pad * 2
+        if inner < 1 then
+            return pad
+        end
+
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -pad)
+        local titleH = MeasuredTextHeight(title, L["SETTINGS_DEVTOOL_TABS_SECTION"], inner)
+
+        local descY = pad + titleH + xs
+        description:ClearAllPoints()
+        description:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -descY)
+        local descH = MeasuredTextHeight(description, L["SETTINGS_DEVTOOL_TABS_DESC"], inner)
+
+        local y = descY + descH + pad
+        local rowCount = #rows
+        for index = 1, rowCount do
+            local row = rows[index]
+            local count = #row
+            local colW = inner
+            if count > 1 then
+                colW = math.floor((inner - pad * (count - 1)) / count)
+            end
+            local rowH = 0
+            for c = 1, count do
+                local cb = row[c]
+                local x = pad + (c - 1) * (colW + pad)
+                local labelW = colW - (cb:GetWidth() or 0) - (cb._labelGap or xs)
+                local h = PlaceSwitch(cb, x, y, labelW)
+                if h > rowH then
+                    rowH = h
+                end
+            end
+            y = y + rowH
+            if index < rowCount then
+                y = y + pad
+            end
+        end
+        return y + pad
+    end
+
+    local laying = false
+    function scroll:Reflow()
+        if laying then
+            return
+        end
+        local hostW = content:GetWidth() or 0
+        if hostW < 1 then
+            if not scroll._waitWidth then
+                scroll._waitWidth = true
+                C_Timer.After(0, function()
+                    scroll._waitWidth = false
+                    if (content:GetWidth() or 0) >= 1 then
+                        scroll:Reflow()
+                    end
+                end)
+            end
+            return
+        end
+        laying = true
+        OneWoW_GUI:LayoutSettingsCards(content, { card })
+        laying = false
+    end
+
+    scroll:HookScript("OnSizeChanged", function()
+        scroll:Reflow()
+    end)
+    scroll:HookScript("OnShow", function()
+        scroll:Reflow()
+    end)
+    scroll:Reflow()
+
+    return scroll
 end

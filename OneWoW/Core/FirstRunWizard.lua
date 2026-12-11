@@ -468,9 +468,8 @@ function FirstRun:Apply(selections, perCharacter, hard, storeSelections, feature
             title = L["WIZARD_APPLY_RELOAD"],
             message = L["WIZARD_RELOAD_TEXT"],
             buttons = {
-                { text = L["WIZARD_RELOAD_NOW"], onClick = function(d)
-                    d:Hide()
-                    C_UI.Reload()
+                { text = L["WIZARD_RELOAD_NOW"], onClick = function()
+                    OneWoW_GUI:ReloadUI()
                 end },
                 { text = LATER, onClick = function(d) d:Hide() end },
             },

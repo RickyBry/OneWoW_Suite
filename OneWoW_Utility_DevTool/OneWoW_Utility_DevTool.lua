@@ -401,8 +401,35 @@ function ns:OpenDevToolErrorsTab()
     self.UI:SelectTab("errors")
 end
 
+local function EnsureStandaloneSettings()
+    if OneWoW_GUI._settingsDB then
+        return
+    end
+    local g = ns.db.global
+    if type(g.suiteSettings) ~= "table" then
+        g.suiteSettings = {
+            language = GetLocale(),
+            theme = "green",
+            popupTrim = true,
+            dropShadow = true,
+            font = "default",
+            fontSizeOffset = 0,
+            minimap = { hide = false, theme = "neutral" },
+            featureIcons = { style = "ring" },
+            moneyDisplay = {
+                useLetters = false,
+                useGrouping = true,
+                useRegionalNumbers = true,
+                useWhiteValues = false,
+            },
+        }
+    end
+    OneWoW_GUI:InitializeSettings({ global = g.suiteSettings })
+end
+
 function ns:OnInitialize()
     self:InitializeDatabase()
+    EnsureStandaloneSettings()
 
     local g = self.db.global
 
@@ -564,7 +591,10 @@ SlashCmdList["ONEWOW_DEVTOOL"] = function(msg)
     end
 
     if msg == "test" or msg == "ui" then
-        OneWoW_GUI:ShowUITestPanel()
+        if ns.UI then
+            ns.UI:Show()
+            ns.UI:RefreshTabs("uitest")
+        end
         return
     end
 
@@ -579,4 +609,18 @@ end
 SLASH_ONEWOW_DEVMODE1 = "/1wdev"
 SlashCmdList["ONEWOW_DEVMODE"] = function()
     ns:ToggleDevMode()
+end
+
+-- OneWoW calls these hooks when it is enabled. When it is off, this file is
+-- the last one to load, so start here and wait until the player exists.
+if OneWoW._devToolStandalone then
+    OneWoW_Utility_DevTool:OnAddonLoaded()
+    local function bootWhenPlayerExists()
+        if UnitName("player") then
+            OneWoW_Utility_DevTool:OnPlayerLogin()
+            return
+        end
+        C_Timer.After(0.2, bootWhenPlayerExists)
+    end
+    C_Timer.After(0, bootWhenPlayerExists)
 end
