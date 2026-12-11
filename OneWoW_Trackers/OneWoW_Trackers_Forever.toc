@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0923
+## Version: R6.2612.1122
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Trackers|r
 ## Notes: OneWoW Addon that: provides tracker lists, guides, dailies, weeklies, and todo tracking.
 ## Author: Ignored Society LLC

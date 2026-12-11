@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0923
+## Version: R6.2612.1122
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Quality of Life|r
 ## Notes: OneWoW Addon that: provides a Quality of Life hub with a developer-extensible module system.
 ## Author: Ignored Society LLC

@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0923
+## Version: R6.2612.1122
 ## Title: OneWoW - Data: |cFFFFFFFFCataclysm|r
 ## Notes: OneWoW Catalog data for Cataclysm.
 ## Author: Ignored Society LLC

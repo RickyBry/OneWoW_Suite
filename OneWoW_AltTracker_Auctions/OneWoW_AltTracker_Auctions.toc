@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.0923
+## Version: R6.2612.1122
 ## Title: OneWoW - Data: |cFFFFFFFFAuctions|r
 ## Notes: OneWoW Data Addon that: tracks auction house data including active auctions and bids for all your characters.
 ## Author: Ignored Society LLC
