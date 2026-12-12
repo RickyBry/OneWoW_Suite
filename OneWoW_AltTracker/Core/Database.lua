@@ -19,6 +19,7 @@ ns.DatabaseDefaults = {
         altTrackerSettings = {
             enablePlaytimeTracking = true,
             enableDataCollection = true,
+            pinCurrentCharacter = true,
         },
 
         minimap = {
@@ -28,9 +29,20 @@ ns.DatabaseDefaults = {
         },
 
         favorites = {},
+        fieldView = {
+            nameStyle = "name",
+            nameClassColor = true,
+        },
         favoriteBarSets = {},
         favoriteItems   = {},
         seasonChecklist = {},
+        -- Per Progress sub-tab column keys, in display order. Missing key means
+        -- the columns that sub-tab built this season.
+        progressColumns = {},
+        -- Equipment tab column keys, in display order. Empty means today's defaults.
+        equipmentColumns = {},
+        professionColumns = {},
+        lockoutColumns = {},
 
         -- Last-used Items-tab duplicate-finder spec (seeded from the Storage
         -- default on first use; canonical default values live in that unit).

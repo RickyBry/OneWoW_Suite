@@ -116,6 +116,7 @@ function OneWoW_AltTracker:OnPlayerLogin()
     didLogin = true
     OnEnable()
     OneWoW_AltTracker:RegisterLoginHandler("actionbars", ns.SetupActionBarsCompat)
+    ns.AHPrices:Initialize()
     OneWoW_AltTracker:RegisterLoginHandler("financials", function()
         if ns.UI and ns.UI.SetLoginServerTime then
             ns.UI.SetLoginServerTime()

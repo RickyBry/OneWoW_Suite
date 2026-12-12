@@ -28,6 +28,10 @@ OneWoW_AltTracker_Accounting_API = {}
 ---@param quantity number|nil
 ---@param notes string|nil
 ---@return boolean recorded
+function OneWoW_AltTracker_Accounting_API.LedgerText(value)
+    return ns.LedgerText(value)
+end
+
 function OneWoW_AltTracker_Accounting_API.RecordIncome(category, amount, source, item, itemName, quantity, notes)
     return ns.Transactions:RecordIncome(category, amount, source, item, itemName, quantity, notes)
 end

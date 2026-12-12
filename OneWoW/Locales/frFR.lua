@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["UITEST_TOAST_INSTANCE"] = "Alerte d'instance",
     ["POPUP_TRIM"] = "Bordure d'accent sur les popups",
     ["DROP_SHADOW"] = "Ombres portées",
+    ["HUB_NAV"] = "Navigation",
+    ["HUB_NAV_DESC"] = "Menus ou onglets en haut de la fenêtre.",
+    ["HUB_NAV_DROPDOWNS"] = "Menus",
+    ["HUB_NAV_TABS"] = "Onglets",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Impossible de charger cet addon en combat - réessayez une fois le combat terminé.",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["HOME_UTILITIES"] = "Utilitaires",
     ["HOME_SPECIAL_THANKS"] = "Remerciements spéciaux",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, et tous les bêta-testeurs",
-    ["SUBNAV_FAVORITE_TIP"] = "Cliquez pour épingler ou désépingler la page actuelle. Faites glisser les épingles pour les réordonner. Celles qui ne tiennent pas apparaissent en haut du menu de sous-navigation.",
+    ["SUBNAV_FAVORITE_TIP"] = "Cliquez pour épingler ou désépingler la page actuelle. Les pages épinglées restent sur cette rangée dans chaque section. Faites glisser les épingles pour les réordonner. Celles qui ne tiennent pas apparaissent en haut du menu des pages.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["SEARCH_HINT_HOUSING"] = "Clic : logis.",
     ["SEARCH_HINT_MOUNTS"] = "Clic : montures.",
     ["SEARCH_HINT_PETS"] = "Clic : mascotte.",
+    ["SEARCH_KNOWN"] = "Connu",
+    ["SEARCH_NOT_KNOWN"] = "Inconnu",
+    ["SEARCH_ALT_COLLECTED"] = "Collecte sur un reroll",
     ["SEARCH_DRAG"] = "Glisser pour déplacer.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Clic droit pour choisir quand la barre reste affichée.",

@@ -1,4 +1,4 @@
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local L = ns.L
 
@@ -36,28 +36,12 @@ local RC_LABEL_KEYS = {
     UNKNOWN        = "ERR_RC_UNKNOWN",
 }
 
-local RC_LABEL_DEFAULTS = {
-    NIL_REFERENCE  = "Nil reference",
-    NIL_CALL       = "Nil call",
-    TYPE_MISMATCH  = "Type mismatch",
-    SECURE_ACTION  = "Secure action",
-    TAINT          = "Taint",
-    SECRET_VALUE   = "Secret value",
-    STACK_OVERFLOW = "Stack overflow",
-    LUA_WARNING    = "Lua warning",
-    UNKNOWN        = "Unknown",
-}
-
 local function rcLabel(rc)
-    -- Optional: a return-code label may have a locale string or only a code-side
-    -- default. GetOptional returns nil (not the key name) when untranslated, so we
-    -- fall through to RC_LABEL_DEFAULTS.
     local key = RC_LABEL_KEYS[rc]
     if key then
-        local text = OneWoW.Locale:GetOptional(ADDON_NAME, key)
-        if text then return text end
+        return L[key]
     end
-    return RC_LABEL_DEFAULTS[rc] or rc
+    return rc
 end
 
 local function detectErrorType(message)
@@ -324,7 +308,7 @@ local function buildRecommendation(rootCause, detail, _, protectedAction, offend
     end
 
     if rootCause == ROOT_CAUSES.SECURE_ACTION then
-        local action = protectedAction or "the protected action"
+        local action = protectedAction or L["ERR_ANALYSIS_PROTECTED_ACTION"]
         return format(L["ERR_REC_SECURE"], action)
     end
 
@@ -339,7 +323,7 @@ local function buildRecommendation(rootCause, detail, _, protectedAction, offend
         if taintSource then
             return format(L["ERR_REC_TAINT_SOURCE"], taintSource, taintSource)
         end
-        local source = offendingAddon or "addon code"
+        local source = offendingAddon or L["ERR_ANALYSIS_ADDON_CODE"]
         return format(L["ERR_REC_TAINT"], source)
     end
 

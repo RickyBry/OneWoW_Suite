@@ -22,6 +22,14 @@ ns.FramePicker = FramePicker
 
 local detailsLines = {}
 
+local function frameName(frame)
+    local name = ns.safeGet(frame, "GetName")
+    if type(name) ~= "string" or name == "" then
+        return L["LABEL_ANONYMOUS"]
+    end
+    return name
+end
+
 --- True when `frame` is the picker overlay, info window, highlight, or a child of those.
 ---@param frame ScriptRegion
 ---@param ancestor Frame|nil
@@ -87,12 +95,13 @@ function FramePicker:Initialize()
     infoWindow:SetPoint("TOP", UIParent, "TOP", 0, -100)
     infoWindow:Hide()
 
-    infoWindow.details = dialogResult.contentFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    infoWindow.details = OneWoW_GUI:CreateFS(dialogResult.contentFrame, 12)
     infoWindow.details:SetPoint("TOPLEFT", dialogResult.contentFrame, "TOPLEFT", 10, -10)
     infoWindow.details:SetPoint("BOTTOMRIGHT", dialogResult.contentFrame, "BOTTOMRIGHT", -10, 10)
     infoWindow.details:SetJustifyH("LEFT")
     infoWindow.details:SetJustifyV("TOP")
-    infoWindow.details:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
+    infoWindow.details:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(infoWindow.details, "text", "TEXT_ACCENT")
     infoWindow.details:SetText(L["FRAME_PICKER_HOVER"])
 
     self.infoWindow = infoWindow
@@ -159,48 +168,41 @@ function FramePicker:ShowSelection()
         tinsert(detailsLines, "")
     end
 
-    local name = ns.safeGet(targetFrame, "GetName") or "Anonymous"
-    if type(name) ~= "string" then
-        name = "Anonymous"
-    end
-    local ftype = ns.safeGet(targetFrame, "GetObjectType") or "Unknown"
+    local name = frameName(targetFrame)
+    local ftype = ns.safeGet(targetFrame, "GetObjectType") or UNKNOWN
 
-    tinsert(detailsLines, "NAME: " .. name)
-    tinsert(detailsLines, "TYPE: " .. ftype)
+    tinsert(detailsLines, L["LABEL_NAME"] .. " " .. name)
+    tinsert(detailsLines, L["LABEL_TYPE"] .. " " .. ftype)
 
     local shown = ns.safeGet(targetFrame, "IsShown")
     if shown ~= nil then
-        tinsert(detailsLines, "SHOWN: " .. (shown and "Yes" or "No"))
+        tinsert(detailsLines, L["LABEL_SHOWN"] .. " " .. (shown and YES or NO))
     end
 
     local mouse = ns.safeGet(targetFrame, "IsMouseEnabled")
     if mouse ~= nil then
-        tinsert(detailsLines, "MOUSE: " .. (mouse and "Yes" or "No"))
+        tinsert(detailsLines, L["LABEL_MOUSE"] .. " " .. (mouse and YES or NO))
     end
 
     local parent = targetFrame.GetParent and targetFrame:GetParent()
     if parent then
-        local pname = ns.safeGet(parent, "GetName") or "Anonymous"
-        if type(pname) ~= "string" then
-            pname = "Anonymous"
-        end
-        tinsert(detailsLines, "PARENT: " .. pname)
+        tinsert(detailsLines, L["FRAME_PICKER_PARENT"] .. " " .. frameName(parent))
     end
 
     local width = ns.safeGet(targetFrame, "GetWidth")
     local height = ns.safeGet(targetFrame, "GetHeight")
     if width ~= nil and height ~= nil then
-        tinsert(detailsLines, string.format("SIZE: %.0f x %.0f", width, height))
+        tinsert(detailsLines, L["LABEL_SIZE"] .. " " .. string.format("%.0f x %.0f", width, height))
     end
 
     local strata = ns.safeGet(targetFrame, "GetFrameStrata")
     if strata then
-        tinsert(detailsLines, "STRATA: " .. strata)
+        tinsert(detailsLines, L["LABEL_STRATA"] .. " " .. strata)
     end
 
     local level = ns.safeGet(targetFrame, "GetFrameLevel")
     if level ~= nil then
-        tinsert(detailsLines, "LEVEL: " .. level)
+        tinsert(detailsLines, L["LABEL_LEVEL"] .. " " .. level)
     end
 
     self.infoWindow.details:SetText(table.concat(detailsLines, "\n"))
@@ -304,11 +306,7 @@ function FramePicker:OnClick()
     self:Cancel()
 
     ns.FrameInspector:InspectFrame(frame)
-    local selectedName = ns.safeGet(frame, "GetName") or "Anonymous"
-    if type(selectedName) ~= "string" then
-        selectedName = "Anonymous"
-    end
-    ns:Print((L["FRAME_PICKER_MSG_SELECTED"]):format(selectedName))
+    ns:Print((L["FRAME_PICKER_MSG_SELECTED"]):format(frameName(frame)))
 
     if ns.UI then
         ns.UI:Show()

@@ -54,9 +54,9 @@ local function FormatBucketDelta(series)
     end
     local diff = series[#series] - series[#series - 1]
     if diff == 0 then
-        return ns.AltTrackerFormatters:FormatGold(0), "neutral"
+        return OneWoW.Format.FormatGold(0), "neutral"
     end
-    local text = ns.AltTrackerFormatters:FormatGold(math.abs(diff))
+    local text = OneWoW.Format.FormatGold(math.abs(diff))
     if diff > 0 then
         return "+" .. text, "up"
     end
@@ -67,7 +67,19 @@ end
 local GENERIC_TOP_ITEMS = {
     ["Uncategorized Income"] = true,
     ["Uncategorized Expense"] = true,
+    ["ACCT_ITEM_UNCATEGORIZED_INCOME"] = true,
+    ["ACCT_ITEM_UNCATEGORIZED_EXPENSE"] = true,
 }
+
+local function LedgerText(value)
+    if value == nil or value == "" then
+        return ""
+    end
+    if OneWoW_AltTracker_Accounting_API then
+        return OneWoW_AltTracker_Accounting_API.LedgerText(value)
+    end
+    return value
+end
 
 local function FormatTopSubtitle(catEntry, itemEntry)
     if not catEntry then
@@ -76,24 +88,25 @@ local function FormatTopSubtitle(catEntry, itemEntry)
     local catName = ns.UI.GetCategoryDisplayName(catEntry.key)
     local itemName = itemEntry and itemEntry.key
     if itemName and itemName ~= "" and not GENERIC_TOP_ITEMS[itemName] then
-        return string.format(L["FIN_TOP_LINE_PAIR"], catName, itemName)
+        return string.format(L["FIN_TOP_LINE_PAIR"], catName, LedgerText(itemName))
     end
     return string.format(L["FIN_TOP_LINE"], catName)
 end
 
 local function CreateSummaryChip(parent, labelText)
-    local Constants = OneWoW_GUI.Constants
-    local chip = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    chip:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    chip:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    chip:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local chip = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
 
     local label = OneWoW_GUI:CreateFS(chip, 9)
     label:SetPoint("TOPLEFT", chip, "TOPLEFT", 6, -4)
     label:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -6, -4)
     label:SetJustifyH("LEFT")
     label:SetText(labelText or "")
-    label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_SECONDARY")
     chip.label = label
 
     local value = OneWoW_GUI:CreateFS(chip, 11)
@@ -101,7 +114,7 @@ local function CreateSummaryChip(parent, labelText)
     value:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -6, 0)
     value:SetJustifyH("LEFT")
     value:SetText("0")
-    value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
     chip.value = value
 
     local sub = OneWoW_GUI:CreateFS(chip, 9)
@@ -109,17 +122,13 @@ local function CreateSummaryChip(parent, labelText)
     sub:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -6, 0)
     sub:SetJustifyH("LEFT")
     sub:SetText("")
-    sub:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(sub, "text", "TEXT_SECONDARY")
     sub:Hide()
     chip.sub = sub
 
     function chip:SetValue(text, colorKey)
         self.value:SetText(text or "0")
-        if colorKey then
-            self.value:SetTextColor(OneWoW_GUI:GetThemeColor(colorKey))
-        else
-            self.value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        OneWoW_GUI:BindThemeColor(self.value, "text", colorKey or "TEXT_PRIMARY")
     end
 
     function chip:SetSub(text)
@@ -161,8 +170,11 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
 
     local series = api.BuildFlowSeries(flowTxs, timeStart, timeEnd)
     local summary = api.BuildDashboardSummary(summaryTxs, timeStart, timeEnd)
-    local fmt = ns.AltTrackerFormatters
     local deltaLabelFmt = (series.bucketSeconds == 86400) and L["FIN_DELTA_DAY"] or L["FIN_DELTA_VS_PRIOR"]
+    local function TipLine(text, key, wrap)
+        local r, g, b = OneWoW_GUI:GetThemeColor(key)
+        return { text = text, r = r, g = g, b = b, wrap = wrap }
+    end
 
     local function seriesHasSignal(values)
         if not values then return false end
@@ -173,7 +185,7 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
     end
 
     local function setFlowPanel(panel, values, total, colorKey, bipolar)
-        panel:SetValue(fmt:FormatGold(total or 0), { color = colorKey })
+        panel:SetValue(OneWoW.Format.FormatGold(total or 0), { color = colorKey })
         local deltaText, tone = FormatBucketDelta(values)
         if panel == panels.expense then
             if tone == "up" then
@@ -184,7 +196,7 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
         end
 
         local tipLines = {
-            { text = string.format(L["FIN_DASH_SAMPLES"], #flowTxs), r = 0.7, g = 0.7, b = 0.7 },
+            TipLine(string.format(L["FIN_DASH_SAMPLES"], #flowTxs), "TEXT_SECONDARY"),
         }
 
         if panel == panels.profit then
@@ -195,11 +207,7 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
             })
         elseif deltaText then
             panel:SetDelta(string.format(deltaLabelFmt, deltaText), { tone = tone })
-            table.insert(tipLines, 1, {
-                text = L["TT_FIN_DELTA_DESC"],
-                r = 0.75, g = 0.75, b = 0.75,
-                wrap = true,
-            })
+            table.insert(tipLines, 1, TipLine(L["TT_FIN_DELTA_DESC"], "TEXT_SECONDARY", true))
         else
             panel:SetDelta(nil)
         end
@@ -210,8 +218,8 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
         else
             local hi, lo = api.SeriesRange(values)
             panel:SetRange(
-                string.format(L["FIN_HIGH"], fmt:FormatGoldSimple(hi)),
-                string.format(L["FIN_LOW"], fmt:FormatGoldSimple(lo))
+                string.format(L["FIN_HIGH"], OneWoW.Format.FormatGold(hi)),
+                string.format(L["FIN_LOW"], OneWoW.Format.FormatGold(lo))
             )
             panel:SetSparkline(values, { bipolar = bipolar })
         end
@@ -230,35 +238,35 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
         timeEnd = timeEnd,
         characterFilter = characterFilter,
     })
-    panels.wallet:SetValue(fmt:FormatGold(endBalance), { color = "TEXT_PRIMARY" })
+    panels.wallet:SetValue(OneWoW.Format.FormatGold(endBalance), { color = "TEXT_PRIMARY" })
     panels.wallet:SetDelta(nil)
     if #walletTxs == 0 then
         panels.wallet:SetRange(nil, nil)
         panels.wallet:SetSparkline(nil)
     else
         panels.wallet:SetRange(
-            string.format(L["FIN_HIGH"], fmt:FormatGoldSimple(wallet.high or endBalance)),
-            string.format(L["FIN_LOW"], fmt:FormatGoldSimple(wallet.low or endBalance))
+            string.format(L["FIN_HIGH"], OneWoW.Format.FormatGold(wallet.high or endBalance)),
+            string.format(L["FIN_LOW"], OneWoW.Format.FormatGold(wallet.low or endBalance))
         )
         panels.wallet:SetSparkline(wallet.points)
     end
     panels.wallet:SetTooltipExtra({
-        { text = L["TT_FIN_WALLET_LEDGER"], r = 0.85, g = 0.75, b = 0.4, wrap = true },
-        { text = string.format(L["FIN_DASH_SAMPLES"], #walletTxs), r = 0.7, g = 0.7, b = 0.7 },
+        TipLine(L["TT_FIN_WALLET_LEDGER"], "TEXT_WARNING", true),
+        TipLine(string.format(L["FIN_DASH_SAMPLES"], #walletTxs), "TEXT_SECONDARY"),
     })
 
     local strip = financialsTab.dashboardSummary
     if strip and strip.chips then
         local chips = strip.chips
-        chips.earned:SetValue(fmt:FormatGoldSimple(summary.avgIncomePerDay or 0), "TEXT_FEATURES_ENABLED")
+        chips.earned:SetValue(OneWoW.Format.FormatGold(summary.avgIncomePerDay or 0), "TEXT_FEATURES_ENABLED")
         chips.earned:SetSub(FormatTopSubtitle(summary.topIncomeCategory, summary.topItemSold))
 
-        chips.spent:SetValue(fmt:FormatGoldSimple(summary.avgExpensePerDay or 0), "TEXT_WARNING")
+        chips.spent:SetValue(OneWoW.Format.FormatGold(summary.avgExpensePerDay or 0), "TEXT_WARNING")
         chips.spent:SetSub(FormatTopSubtitle(summary.topExpenseCategory, summary.topItemBought))
 
         local profitPerDay = summary.avgProfitPerDay or 0
         local profitDayColor = profitPerDay >= 0 and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED"
-        chips.profit:SetValue(fmt:FormatGoldSimple(profitPerDay), profitDayColor)
+        chips.profit:SetValue(OneWoW.Format.FormatGold(profitPerDay), profitDayColor)
         chips.profit:SetSub(nil)
     end
 end
@@ -286,9 +294,25 @@ local function GetAmountDialog()
     moneyBox:SetPoint("TOP", result.contentFrame, "TOP", 0, -10)
     amountDialog.moneyBox = moneyBox
 
-    local saveBtn = OneWoW_GUI:CreateFitTextButton(result.contentFrame, { text = ACCEPT, height = 26 })
+    local saveBtn = OneWoW_GUI:CreateFitTextButton(result.contentFrame, {
+        text = ACCEPT,
+        height = 26,
+        onClick = function()
+            if amountDialog._save then
+                amountDialog._save()
+            end
+        end,
+    })
     saveBtn:SetPoint("BOTTOM", result.contentFrame, "BOTTOM", 0, 10)
     amountDialog.saveBtn = saveBtn
+    local function SubmitAmount()
+        if amountDialog._save then
+            amountDialog._save()
+        end
+    end
+    moneyBox.gold:SetScript("OnEnterPressed", SubmitAmount)
+    moneyBox.silver:SetScript("OnEnterPressed", SubmitAmount)
+    moneyBox.copper:SetScript("OnEnterPressed", SubmitAmount)
 
     return amountDialog
 end
@@ -317,10 +341,7 @@ local function ShowEditAmountDialog(tx)
         dialog:Hide()
     end
 
-    dialog.saveBtn:SetScript("OnClick", doSave)
-    dialog.moneyBox.gold:SetScript("OnEnterPressed", doSave)
-    dialog.moneyBox.silver:SetScript("OnEnterPressed", doSave)
-    dialog.moneyBox.copper:SetScript("OnEnterPressed", doSave)
+    dialog._save = doSave
 
     dialog:ClearAllPoints()
     dialog:SetPoint("CENTER")
@@ -350,9 +371,26 @@ local function GetItemDialog()
     editBox:SetPoint("TOP", result.contentFrame, "TOP", 0, -10)
     itemDialog.editBox = editBox
 
-    local saveBtn = OneWoW_GUI:CreateFitTextButton(result.contentFrame, { text = ACCEPT, height = 26 })
+    local saveBtn = OneWoW_GUI:CreateFitTextButton(result.contentFrame, {
+        text = ACCEPT,
+        height = 26,
+        onClick = function()
+            if itemDialog._save then
+                itemDialog._save()
+            end
+        end,
+    })
     saveBtn:SetPoint("BOTTOM", result.contentFrame, "BOTTOM", 0, 10)
     itemDialog.saveBtn = saveBtn
+    editBox:SetScript("OnEnterPressed", function()
+        if itemDialog._save then
+            itemDialog._save()
+        end
+    end)
+    editBox:SetScript("OnEscapePressed", function(myself)
+        myself:ClearFocus()
+        itemDialog:Hide()
+    end)
 
     return itemDialog
 end
@@ -362,12 +400,13 @@ local function ShowEditItemNameDialog(tx)
     local dialog = GetItemDialog()
     dialog:Hide()
 
-    dialog.editBox:SetText(tx.itemName or tx.source or "")
+    local rawLabel = tx.itemName or tx.source or ""
+    dialog.editBox:SetText(LedgerText(rawLabel))
     dialog.editBox:HighlightText()
 
     local function doSave()
         local newName = strtrim(dialog.editBox:GetText())
-        if newName ~= "" then
+        if newName ~= "" and newName ~= LedgerText(rawLabel) then
             if OneWoW_AltTracker_Accounting_API then
                 OneWoW_AltTracker_Accounting_API.UpdateTransaction(tx.id, { itemName = newName })
                 if activeFinancialsTab and ns.UI.RefreshFinancialsTab then
@@ -378,9 +417,7 @@ local function ShowEditItemNameDialog(tx)
         dialog:Hide()
     end
 
-    dialog.saveBtn:SetScript("OnClick", doSave)
-    dialog.editBox:SetScript("OnEnterPressed", doSave)
-    dialog.editBox:SetScript("OnEscapePressed", function() dialog:Hide() end)
+    dialog._save = doSave
 
     dialog:ClearAllPoints()
     dialog:SetPoint("CENTER")
@@ -547,10 +584,16 @@ local function ShowTransactionContextMenu(tx)
             ShowDeleteConfirmation(tx)
         end)
         deleteBtn:AddInitializer(function(button)
-            button.fontString:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(button.fontString, "text", "TEXT_WARNING")
         end)
     end)
 end
+
+ns.UI.ShowEditAmountDialog = ShowEditAmountDialog
+ns.UI.ShowEditItemNameDialog = ShowEditItemNameDialog
+ns.UI.ShowChangeCategoryMenu = ShowChangeCategoryMenu
+ns.UI.ShowDeleteConfirmation = ShowDeleteConfirmation
+ns.UI.ShowTransactionContextMenu = ShowTransactionContextMenu
 
 function ns.UI.SetLoginServerTime()
     loginServerTime = GetServerTime()
@@ -620,7 +663,7 @@ function ns.UI.GetCategoryDisplayName(category)
     return category
 end
 
-local columnsConfig = {
+local finColumnCatalog = {
     {key = "expand",    label = "",                      width = 25,  fixed = true,  align = "icon",   sortable = false, ttTitle = L["TT_COL_EXPAND"],         ttDesc = L["TT_COL_EXPAND_DESC"]},
     {key = "date",      label = L["FIN_COL_DATE"],      width = 100, fixed = false, align = "left",  ttTitle = L["FIN_COL_DATE"],      ttDesc = L["TT_FIN_COL_DATE_DESC"]},
     {key = "character", label = CHARACTER,  width = 90,  fixed = false, align = "left",  ttTitle = CHARACTER,  ttDesc = L["TT_FIN_COL_CHARACTER_DESC"]},
@@ -628,6 +671,173 @@ local columnsConfig = {
     {key = "item",      label = L["FIN_COL_ITEM"],       width = 130, fixed = false, align = "left",  ttTitle = L["FIN_COL_ITEM"],      ttDesc = L["TT_FIN_COL_ITEM_DESC"]},
     {key = "amount",    label = L["FIN_COL_AMOUNT"],     width = 80,  fixed = false, align = "right", ttTitle = L["FIN_COL_AMOUNT"],    ttDesc = L["TT_FIN_COL_AMOUNT_DESC"]},
 }
+
+local FIN_TABLE_ID = "AltTracker.financials"
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function ColumnsFromKeys(catalog, keys)
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = keys
+    if type(source) ~= "table" or #source == 0 then
+        source = ColumnKeys(catalog)
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local key = source[i]
+        local def = byKey[key]
+        if def and not seen[key] then
+            out[#out + 1] = def
+            seen[key] = true
+        end
+    end
+    if byKey.expand and not seen.expand then
+        tinsert(out, 1, byKey.expand)
+    end
+    return out
+end
+
+local function SavedColumnKeys(tableId)
+    local store = ns.db.global.viewColumns
+    if type(store) ~= "table" then
+        return nil
+    end
+    local keys = store[tableId]
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveColumnKeys(tableId, keys)
+    if type(ns.db.global.viewColumns) ~= "table" then
+        ns.db.global.viewColumns = {}
+    end
+    ns.db.global.viewColumns[tableId] = keys
+end
+
+local function OwnColumnMenu(col, menu, catalog, getKeys, setKeys)
+    local fieldId = col and col.key
+    if fieldId == "expand" then
+        fieldId = nil
+    end
+    local function indexOf(ids, id)
+        for i = 1, #ids do
+            if ids[i] == id then
+                return i
+            end
+        end
+    end
+    local function menuLabel(def)
+        if def.ttTitle and def.ttTitle ~= "" then
+            return def.ttTitle
+        end
+        if def.label and def.label ~= "" then
+            return def.label
+        end
+        return def.key
+    end
+    local function listEntries(mode)
+        local ids = getKeys()
+        local entries = {}
+        for i = 1, #catalog do
+            local def = catalog[i]
+            if def.key ~= "expand" then
+                local id = def.key
+                local entry = {
+                    label = menuLabel(def),
+                    action = function()
+                        local current = getKeys()
+                        if mode == "change" then
+                            local at = indexOf(current, fieldId)
+                            if not at or id == fieldId then
+                                return
+                            end
+                            local other = indexOf(current, id)
+                            if other then
+                                current[at], current[other] = current[other], current[at]
+                            else
+                                current[at] = id
+                            end
+                        else
+                            if indexOf(current, id) then
+                                return
+                            end
+                            local at = fieldId and indexOf(current, fieldId) or #current
+                            tinsert(current, (at or #current) + 1, id)
+                        end
+                        setKeys(current)
+                    end,
+                }
+                if mode == "add" and indexOf(ids, id) then
+                    entry.kind = "check"
+                    entry.checked = true
+                end
+                entries[#entries + 1] = entry
+            end
+        end
+        return entries
+    end
+    local remove
+    local change
+    if fieldId then
+        remove = function()
+            local ids = getKeys()
+            local at = indexOf(ids, fieldId)
+            if at then
+                tremove(ids, at)
+                setKeys(ids)
+            end
+        end
+        change = {
+            kind = "submenu",
+            label = L["COL_MENU_CHANGE"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("change"))
+            end,
+        }
+    end
+    return {
+        remove = remove,
+        change = change,
+        add = {
+            kind = "submenu",
+            label = L["COL_MENU_ADD"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("add"))
+            end,
+        },
+    }
+end
+
+local columnsConfig = ColumnsFromKeys(finColumnCatalog, nil)
+
+local function SetFinRowBg(row, key, alpha)
+    row._bgKey = key
+    row._bgAlpha = alpha
+    local r, g, b = OneWoW_GUI:GetThemeColor(key)
+    row.bg:SetColorTexture(r, g, b, alpha)
+end
+
+local function ShowFinTip(owner, title, body)
+    local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+    local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+    GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+    GameTooltip:SetText(title or "", tr, tg, tb)
+    if body and body ~= "" then
+        GameTooltip:AddLine(body, dr, dg, db, true)
+    end
+    GameTooltip:Show()
+end
 
 local onHeaderCreate = function(btn, col)
     if col.key == "expand" then
@@ -667,29 +877,38 @@ local function BuildFinancialListEntries(transactions)
 end
 
 local function LayoutFinancialTxCells(row, dt)
-    if not (dt and dt.headerRow and dt.headerRow.columnButtons and row.cells) then
+    local header = dt and dt.headerRow
+    if not (header and header.columnButtons and header.columns and row.cellsByKey) then
         return
     end
-    for ci, cell in ipairs(row.cells) do
-        local btn = dt.headerRow.columnButtons[ci]
-        if btn and btn.columnWidth and btn.columnX then
+    local shown = {}
+    for ci, col in ipairs(header.columns) do
+        local btn = header.columnButtons[ci]
+        local cell = row.cellsByKey[col.key]
+        if cell and btn and not btn._columnHidden and btn.columnWidth and btn.columnX then
+            shown[col.key] = true
+            cell:Show()
             local width = btn.columnWidth
             local x = btn.columnX
-            local col = columnsConfig[ci]
             cell:ClearAllPoints()
-            if col and col.align == "icon" then
+            if col.align == "icon" then
                 cell:SetSize(width, FIN_ROW_HEIGHT)
                 cell:SetPoint("LEFT", row, "LEFT", x, 0)
-            elseif col and col.align == "center" then
+            elseif col.align == "center" then
                 cell:SetWidth(width - 6)
                 cell:SetPoint("CENTER", row, "LEFT", x + width / 2, 0)
-            elseif col and col.align == "right" then
+            elseif col.align == "right" then
                 cell:SetWidth(width - 6)
                 cell:SetPoint("RIGHT", row, "LEFT", x + width - 3, 0)
             else
                 cell:SetWidth(width - 6)
                 cell:SetPoint("LEFT", row, "LEFT", x + 3, 0)
             end
+        end
+    end
+    for key, cell in pairs(row.cellsByKey) do
+        if not shown[key] then
+            cell:Hide()
         end
     end
 end
@@ -716,25 +935,31 @@ local function CreateFinancialListRow(parent, _)
 
     local bg = row:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(row)
-    bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    bg:SetAlpha(0.6)
     row.bg = bg
+    row._bgKey = "BG_TERTIARY"
+    row._bgAlpha = 0.6
+    OneWoW_GUI:BindThemePainter(bg, function(region)
+        local r, g, b = OneWoW_GUI:GetThemeColor(row._bgKey or "BG_TERTIARY")
+        region:SetColorTexture(r, g, b, row._bgAlpha or 0.6)
+    end)
 
-    local expandBtn = CreateFrame("Button", nil, row)
-    expandBtn:SetSize(25, FIN_ROW_HEIGHT)
+    local expandBtn = OneWoW_GUI:CreateChromeButton(row, {
+        chrome = false,
+        width = 25,
+        height = FIN_ROW_HEIGHT,
+        onClick = function()
+            local entry = row.entry
+            if entry and entry.tx then
+                ToggleFinancialExpand(entry.tx)
+            end
+        end,
+    })
     local expandIcon = expandBtn:CreateTexture(nil, "ARTWORK")
     expandIcon:SetSize(14, 14)
     expandIcon:SetPoint("CENTER")
     expandIcon:SetAtlas("Gamepad_Rev_Plus_64")
     expandBtn.icon = expandIcon
     row.expandBtn = expandBtn
-
-    expandBtn:SetScript("OnClick", function()
-        local entry = row.entry
-        if entry and entry.tx then
-            ToggleFinancialExpand(entry.tx)
-        end
-    end)
 
     local dateText = OneWoW_GUI:CreateFS(row, 10)
     dateText:SetJustifyH("LEFT")
@@ -756,7 +981,21 @@ local function CreateFinancialListRow(parent, _)
     amountText:SetJustifyH("RIGHT")
     row.amountText = amountText
 
+    expandBtn.columnKey = "expand"
+    dateText.columnKey = "date"
+    charText.columnKey = "character"
+    categoryText.columnKey = "category"
+    itemText.columnKey = "item"
+    amountText.columnKey = "amount"
     row.cells = { expandBtn, dateText, charText, categoryText, itemText, amountText }
+    row.cellsByKey = {
+        expand = expandBtn,
+        date = dateText,
+        character = charText,
+        category = categoryText,
+        item = itemText,
+        amount = amountText,
+    }
 
     local detailLine1 = OneWoW_GUI:CreateFS(row, 10)
     detailLine1:SetJustifyH("LEFT")
@@ -772,20 +1011,12 @@ local function CreateFinancialListRow(parent, _)
 
     row:SetScript("OnEnter", function(myself)
         if myself.entry and myself.entry.type == "tx" then
-            myself.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-            GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-            GameTooltip:SetText(L["RIGHT_CLICK_FOR_MORE_OPTIONS"], 1, 1, 1)
-            GameTooltip:Show()
+            SetFinRowBg(myself, "BG_HOVER", 0.8)
+            ShowFinTip(myself, L["RIGHT_CLICK_FOR_MORE_OPTIONS"])
         end
     end)
     row:SetScript("OnLeave", function(myself)
-        if myself.entry and myself.entry.type == "detail" then
-            myself.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            myself.bg:SetAlpha(0.7)
-        else
-            myself.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            myself.bg:SetAlpha(0.6)
-        end
+        SetFinRowBg(myself, myself._bgRestKey or "BG_TERTIARY", myself._bgRestAlpha or 0.6)
         GameTooltip:Hide()
     end)
     row:SetScript("OnMouseDown", function(myself, button)
@@ -807,15 +1038,16 @@ local function BindFinancialListRow(row, _, entry, _)
         for _, cell in ipairs(row.cells) do
             cell:Hide()
         end
-        row.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row.bg:SetAlpha(0.7)
+        row._bgRestKey = "BG_SECONDARY"
+        row._bgRestAlpha = 0.7
+        SetFinRowBg(row, "BG_SECONDARY", 0.7)
 
         local line1 = L["ID"] .. " " .. (tx.id or "?") .. "  |  " .. date("%Y-%m-%d %H:%M:%S", tx.timestamp or 0)
         row.detailLine1:ClearAllPoints()
         row.detailLine1:SetPoint("TOPLEFT", row, "TOPLEFT", 28, -8)
         row.detailLine1:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -8)
         row.detailLine1:SetText(line1)
-        row.detailLine1:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(row.detailLine1, "text", "TEXT_SECONDARY")
         row.detailLine1:Show()
 
         local extras = {}
@@ -826,14 +1058,14 @@ local function BindFinancialListRow(row, _, entry, _)
             tinsert(extras, L["FIN_EXPANDED_QTY"] .. " " .. tx.quantity)
         end
         if tx.notes then
-            tinsert(extras, tx.notes)
+            tinsert(extras, LedgerText(tx.notes))
         end
         if #extras > 0 then
             row.detailLine2:ClearAllPoints()
             row.detailLine2:SetPoint("TOPLEFT", row.detailLine1, "BOTTOMLEFT", 0, -4)
             row.detailLine2:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, 0)
             row.detailLine2:SetText(table.concat(extras, "  |  "))
-            row.detailLine2:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(row.detailLine2, "text", "TEXT_MUTED")
             row.detailLine2:Show()
         else
             row.detailLine2:Hide()
@@ -843,11 +1075,12 @@ local function BindFinancialListRow(row, _, entry, _)
 
     row.detailLine1:Hide()
     row.detailLine2:Hide()
-    row.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    row.bg:SetAlpha(tx.isRollup and 0.35 or 0.6)
-
-    for _, cell in ipairs(row.cells) do
-        cell:Show()
+    row._bgRestKey = "BG_TERTIARY"
+    row._bgRestAlpha = tx.isRollup and 0.35 or 0.6
+    if row:IsMouseOver() then
+        SetFinRowBg(row, "BG_HOVER", 0.8)
+    else
+        SetFinRowBg(row, row._bgRestKey, row._bgRestAlpha)
     end
 
     local key = TxExpandKey(tx)
@@ -859,32 +1092,32 @@ local function BindFinancialListRow(row, _, entry, _)
     local primaryColor = tx.isRollup and "TEXT_MUTED" or "TEXT_PRIMARY"
 
     row.dateText:SetText(date("%m/%d %H:%M", tx.timestamp or 0))
-    row.dateText:SetTextColor(OneWoW_GUI:GetThemeColor(secondaryColor))
+    OneWoW_GUI:BindThemeColor(row.dateText, "text", secondaryColor)
 
     local charName = (tx.character or ""):match("^([^%-]+)")
     row.charText:SetText(charName or "?")
-    row.charText:SetTextColor(OneWoW_GUI:GetThemeColor(primaryColor))
+    OneWoW_GUI:BindThemeColor(row.charText, "text", primaryColor)
 
     row.categoryText:SetText(ns.UI.GetCategoryDisplayName(tx.category))
-    row.categoryText:SetTextColor(OneWoW_GUI:GetThemeColor(secondaryColor))
+    OneWoW_GUI:BindThemeColor(row.categoryText, "text", secondaryColor)
 
-    local itemLabel = tx.itemName or tx.source or ""
+    local itemLabel = LedgerText(tx.itemName or tx.source or "")
     if tx.isRollup then
         itemLabel = L["FIN_SOURCE_DAILY_ROLLUP"]
     end
     row.itemText:SetText(itemLabel)
-    row.itemText:SetTextColor(OneWoW_GUI:GetThemeColor(primaryColor))
+    OneWoW_GUI:BindThemeColor(row.itemText, "text", primaryColor)
 
-    local amountFormatted = ns.AltTrackerFormatters:FormatGold(tx.amount or 0)
+    local amountFormatted = OneWoW.Format.FormatGold(tx.amount or 0)
     if tx.type == "income" then
         row.amountText:SetText("+" .. amountFormatted)
-        row.amountText:SetTextColor(OneWoW_GUI:GetThemeColor(tx.isRollup and "TEXT_MUTED" or "TEXT_FEATURES_ENABLED"))
+        OneWoW_GUI:BindThemeColor(row.amountText, "text", tx.isRollup and "TEXT_MUTED" or "TEXT_FEATURES_ENABLED")
     elseif tx.type == "transfer" then
         row.amountText:SetText(amountFormatted)
-        row.amountText:SetTextColor(OneWoW_GUI:GetThemeColor(tx.isRollup and "TEXT_MUTED" or "ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.amountText, "text", tx.isRollup and "TEXT_MUTED" or "ACCENT_PRIMARY")
     else
         row.amountText:SetText("-" .. amountFormatted)
-        row.amountText:SetTextColor(OneWoW_GUI:GetThemeColor(tx.isRollup and "TEXT_MUTED" or "TEXT_WARNING"))
+        OneWoW_GUI:BindThemeColor(row.amountText, "text", tx.isRollup and "TEXT_MUTED" or "TEXT_WARNING")
     end
 
     LayoutFinancialTxCells(row, dt)
@@ -911,9 +1144,16 @@ function ns.UI.CreateFinancialsTab(parent)
     local metricHeight = 88
     local summaryHeight = 44 + math.max(0, fontOffset) * 4
     local dashInnerHeight = metricHeight + math.max(0, fontOffset) * 6 + 4 + summaryHeight
-    local overviewHostHeight = (overview.panel._baseHeight or 70) + math.max(0, fontOffset) * 8 + 10
     local dashHostHeight = dashInnerHeight + 10
-    topHost:SetHeight(overviewHostHeight)
+    local function SyncOverviewHost()
+        if dashboardMode then return end
+        local h = overview.panel:GetHeight()
+        if h > 10 then
+            topHost:SetHeight(h + 10)
+        end
+    end
+    overview.panel._syncHost = SyncOverviewHost
+    SyncOverviewHost()
 
     local dashHost = CreateFrame("Frame", nil, topHost)
     dashHost:SetPoint("TOPLEFT", topHost, "TOPLEFT", 5, -5)
@@ -1065,30 +1305,32 @@ function ns.UI.CreateFinancialsTab(parent)
     local charLabel = OneWoW_GUI:CreateFS(filterPanel, 10)
     charLabel:SetPoint("LEFT", typeDropdown, "RIGHT", 25, 0)
     charLabel:SetText(L["FIN_CHAR_LABEL"])
-    charLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(charLabel, "text", "TEXT_SECONDARY")
 
-    local charBtn = OneWoW_GUI:CreateFitTextButton(filterPanel, { text = ALL, height = 24 })
+    local charBtn = OneWoW_GUI:CreateFitTextButton(filterPanel, {
+        text = ALL,
+        height = 24,
+        onClick = function(myself)
+            if parent.characterFilter then
+                parent.characterFilter = nil
+                myself:SetFitText(ALL)
+            else
+                local charKey = ns.AltTrackerFormatters:GetCurrentCharacterKey()
+                parent.characterFilter = charKey
+                local charName = charKey:match("^([^%-]+)")
+                myself:SetFitText(charName or "?")
+            end
+            if ns.UI.RefreshFinancialsTab then
+                ns.UI.RefreshFinancialsTab(parent)
+            end
+        end,
+    })
     charBtn:SetPoint("LEFT", charLabel, "RIGHT", 2, 0)
-
-    charBtn:SetScript("OnClick", function(self)
-        if parent.characterFilter then
-            parent.characterFilter = nil
-            self:SetFitText(ALL)
-        else
-            local charKey = ns.AltTrackerFormatters:GetCurrentCharacterKey()
-            parent.characterFilter = charKey
-            local charName = charKey:match("^([^%-]+)")
-            self:SetFitText(charName or "?")
-        end
-        if ns.UI.RefreshFinancialsTab then
-            ns.UI.RefreshFinancialsTab(parent)
-        end
-    end)
 
     local catLabel = OneWoW_GUI:CreateFS(filterPanel, 10)
     catLabel:SetPoint("LEFT", charBtn, "RIGHT", 25, 0)
     catLabel:SetText(CATEGORY)
-    catLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(catLabel, "text", "TEXT_SECONDARY")
 
     local catDropdown = OneWoW_GUI:CreateDropdown(filterPanel, { width = 140, height = 24, text = ALL })
     catDropdown:SetPoint("LEFT", catLabel, "RIGHT", 2, 0)
@@ -1116,19 +1358,45 @@ function ns.UI.CreateFinancialsTab(parent)
         end,
     })
 
+    local SetDashboardMode
+    local ApplyOptionsOpen
+
     local dashboardBtn = OneWoW_GUI:CreateFitTextButton(filterPanel, {
         text = L["FIN_DASHBOARD"],
         height = 24,
         toggleable = true,
+        onClick = function()
+            SetDashboardMode(not dashboardMode)
+        end,
     })
     dashboardBtn:SetPoint("LEFT", catDropdown, "RIGHT", 25, 0)
+    dashboardBtn:HookScript("OnEnter", function(myself)
+        ShowFinTip(myself, L["FIN_DASHBOARD"], L["TT_FIN_DASHBOARD"])
+    end)
+    dashboardBtn:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 
-    local settingsBtn = OneWoW_GUI:CreateAtlasIconButton(filterPanel, {
-        atlas = "mechagon-projects",
+    local settingsBtn = OneWoW_GUI:CreateButton(filterPanel, {
+        text = " ",
         width = 24,
         height = 24,
+        onClick = function()
+            ApplyOptionsOpen(not parent.optionsOpen, true)
+        end,
     })
+    settingsBtn.text:Hide()
+    local settingsIcon = settingsBtn:CreateTexture(nil, "ARTWORK")
+    settingsIcon:SetPoint("TOPLEFT", settingsBtn, "TOPLEFT", 2, -2)
+    settingsIcon:SetPoint("BOTTOMRIGHT", settingsBtn, "BOTTOMRIGHT", -2, 2)
+    settingsIcon:SetAtlas("mechagon-projects")
     settingsBtn:SetPoint("RIGHT", filterPanel, "RIGHT", -10, 0)
+    settingsBtn:HookScript("OnEnter", function(myself)
+        ShowFinTip(myself, SETTINGS, L["FIN_OPTIONS_TT"])
+    end)
+    settingsBtn:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 
     local optionsPanel = OneWoW_GUI:CreateFilterBar(parent, {
         height = 32,
@@ -1148,7 +1416,7 @@ function ns.UI.CreateFinancialsTab(parent)
     local retentionLabel = OneWoW_GUI:CreateFS(optionsPanel, 10)
     retentionLabel:SetPoint("LEFT", optionsPanel, "LEFT", 8, 0)
     retentionLabel:SetText(L["FIN_DETAIL_RETENTION"])
-    retentionLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(retentionLabel, "text", "TEXT_SECONDARY")
 
     local retentionDropdown = OneWoW_GUI:CreateDropdown(optionsPanel, {
         width = 100,
@@ -1181,76 +1449,67 @@ function ns.UI.CreateFinancialsTab(parent)
     })
 
     retentionDropdown:HookScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(L["FIN_DETAIL_RETENTION"], 1, 1, 1)
-        GameTooltip:AddLine(L["FIN_DETAIL_RETENTION_TT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
+        ShowFinTip(myself, L["FIN_DETAIL_RETENTION"], L["FIN_DETAIL_RETENTION_TT"])
     end)
     retentionDropdown:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
 
-    local guildPersonalCheck = OneWoW_GUI:CreateCheckbox(optionsPanel, { label = L["FIN_GUILD_AS_PERSONAL"] })
+    local guildPersonalCheck = OneWoW_GUI:CreateCheckbox(optionsPanel, {
+        label = L["FIN_GUILD_AS_PERSONAL"],
+        onClick = function(myself)
+            if OneWoW_AltTracker_Accounting_API then
+                OneWoW_AltTracker_Accounting_API.SetGuildAsPersonal(myself:GetChecked() and true or false)
+            end
+        end,
+    })
     guildPersonalCheck:SetPoint("LEFT", retentionDropdown, "RIGHT", 20, 0)
-
-    guildPersonalCheck:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(L["FIN_GUILD_AS_PERSONAL"], 1, 1, 1)
-        GameTooltip:AddLine(L["FIN_GUILD_AS_PERSONAL_TT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
+    guildPersonalCheck:HookScript("OnEnter", function(myself)
+        ShowFinTip(myself, L["FIN_GUILD_AS_PERSONAL"], L["FIN_GUILD_AS_PERSONAL_TT"])
     end)
-    guildPersonalCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    guildPersonalCheck:SetScript("OnClick", function(myself)
-        if OneWoW_AltTracker_Accounting_API then
-            OneWoW_AltTracker_Accounting_API.SetGuildAsPersonal(myself:GetChecked() and true or false)
-        end
+    guildPersonalCheck:HookScript("OnLeave", function()
+        GameTooltip:Hide()
     end)
 
-    local resetBtn = OneWoW_GUI:CreateFitTextButton(optionsPanel, { text = L["FIN_RESET_DATA"], height = 24 })
+    local resetBtn = OneWoW_GUI:CreateFitTextButton(optionsPanel, {
+        text = L["FIN_RESET_DATA"],
+        height = 24,
+        danger = true,
+        onClick = function()
+            local result = OneWoW_GUI:CreateConfirmDialog({
+                title = L["FIN_RESET_CONFIRM"],
+                message = L["FIN_RESET_CONFIRM"],
+                buttons = {
+                    {
+                        text = L["FIN_RESET_ACCEPT"],
+                        danger = true,
+                        onClick = function(dialog)
+                            if OneWoW_AltTracker_Accounting_API then
+                                OneWoW_AltTracker_Accounting_API.ResetAll()
+                            end
+                            parent.timePeriod = "week"
+                            if ns.UI.RefreshFinancialsTab then
+                                ns.UI.RefreshFinancialsTab(parent)
+                            end
+                            dialog:Hide()
+                        end,
+                    },
+                    {
+                        text = CANCEL,
+                        onClick = function(dialog)
+                            dialog:Hide()
+                        end,
+                    },
+                },
+            })
+            result.frame:Show()
+        end,
+    })
     resetBtn:SetPoint("RIGHT", optionsPanel, "RIGHT", -10, 0)
-    resetBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
-    resetBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
-    resetBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-
-    resetBtn:SetScript("OnClick", function()
-        local result = OneWoW_GUI:CreateConfirmDialog({
-            title = L["FIN_RESET_CONFIRM"],
-            message = L["FIN_RESET_CONFIRM"],
-            buttons = {
-                {
-                    text = L["FIN_RESET_ACCEPT"],
-                    onClick = function(dialog)
-                        if OneWoW_AltTracker_Accounting_API then
-                            OneWoW_AltTracker_Accounting_API.ResetAll()
-                        end
-                        parent.timePeriod = "week"
-                        if ns.UI.RefreshFinancialsTab then
-                            ns.UI.RefreshFinancialsTab(parent)
-                        end
-                        dialog:Hide()
-                    end,
-                },
-                {
-                    text = CANCEL,
-                    onClick = function(dialog)
-                        dialog:Hide()
-                    end,
-                },
-            },
-        })
-        result.frame:Show()
+    resetBtn:HookScript("OnEnter", function(myself)
+        ShowFinTip(myself, L["FIN_RESET_TT"], L["FIN_RESET_TT_DESC"])
     end)
-
-    resetBtn:SetScript("OnEnter", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_HOVER"))
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(L["FIN_RESET_TT"], 1, 0.3, 0.3)
-        GameTooltip:AddLine(L["FIN_RESET_TT_DESC"], 0.7, 0.7, 0.7, true)
-        GameTooltip:Show()
-    end)
-
-    resetBtn:SetScript("OnLeave", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
+    resetBtn:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
 
@@ -1266,17 +1525,10 @@ function ns.UI.CreateFinancialsTab(parent)
     local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, filterPanel)
 
     local function SyncSettingsBtn(open)
-        settingsBtn.isActive = open and true or false
-        if open then
-            settingsBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            settingsBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        else
-            settingsBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            settingsBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        end
+        settingsBtn:SetActive(open and true or false)
     end
 
-    local function ApplyOptionsOpen(open, persist)
+    ApplyOptionsOpen = function(open, persist)
         open = open and true or false
         parent.optionsOpen = open
         if persist and OneWoW_AltTracker_Accounting_API then
@@ -1298,28 +1550,7 @@ function ns.UI.CreateFinancialsTab(parent)
         end
     end
 
-    settingsBtn:SetScript("OnClick", function()
-        ApplyOptionsOpen(not parent.optionsOpen, true)
-    end)
-    settingsBtn:HookScript("OnEnter", function(myself)
-        if myself.isActive then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-        else
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        end
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(SETTINGS, 1, 1, 1)
-        GameTooltip:AddLine(L["FIN_OPTIONS_TT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    settingsBtn:HookScript("OnLeave", function()
-        SyncSettingsBtn(parent.optionsOpen)
-        GameTooltip:Hide()
-    end)
-
-    local function SetDashboardMode(on)
+    SetDashboardMode = function(on)
         dashboardMode = on and true or false
         parent.dashboardMode = dashboardMode
         if OneWoW_AltTracker_Accounting_API then
@@ -1334,35 +1565,12 @@ function ns.UI.CreateFinancialsTab(parent)
         else
             dashHost:Hide()
             overview.panel:Show()
-            topHost:SetHeight(overviewHostHeight)
+            SyncOverviewHost()
         end
         if ns.UI.RefreshFinancialsTab then
             ns.UI.RefreshFinancialsTab(parent)
         end
     end
-
-    dashboardBtn:SetScript("OnClick", function()
-        SetDashboardMode(not dashboardMode)
-    end)
-    dashboardBtn:SetScript("OnEnter", function(self)
-        if self.isActive then
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-            self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-            self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        end
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["FIN_DASHBOARD"], 1, 1, 1)
-        GameTooltip:AddLine(L["TT_FIN_DASHBOARD"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    dashboardBtn:SetScript("OnLeave", function(self)
-        self:SetActive(self.isActive)
-        GameTooltip:Hide()
-    end)
 
     -- Initial options row state (default closed; restore after Accounting is ready).
     ApplyOptionsOpen(false, false)
@@ -1372,11 +1580,51 @@ function ns.UI.CreateFinancialsTab(parent)
         ApplyOptionsOpen(open, false)
     end)
 
+    columnsConfig = ColumnsFromKeys(finColumnCatalog, SavedColumnKeys(FIN_TABLE_ID))
+    local function SetFinancialColumns(keys)
+        columnsConfig = ColumnsFromKeys(finColumnCatalog, keys)
+        parent.columnsConfig = columnsConfig
+        SaveColumnKeys(FIN_TABLE_ID, ColumnKeys(columnsConfig))
+        if parent.dataTable then
+            parent.dataTable:SetColumns(columnsConfig)
+        end
+        if ns.UI.RefreshFinancialsTab then
+            ns.UI.RefreshFinancialsTab(parent)
+        end
+    end
+
     local dt
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columnsConfig,
         headerHeight = 26,
+        tableId = FIN_TABLE_ID,
+        tabName = L["SUBTAB_FINANCIALS"],
+        reorderColumns = true,
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
         onHeaderCreate = onHeaderCreate,
+        onColumnsReordered = function(cols)
+            columnsConfig = cols
+            parent.columnsConfig = cols
+            SaveColumnKeys(FIN_TABLE_ID, ColumnKeys(cols))
+        end,
+        buildColumnMenu = function(col, menu)
+            return OwnColumnMenu(col, menu, finColumnCatalog, function()
+                return ColumnKeys(columnsConfig)
+            end, SetFinancialColumns)
+        end,
+        onResetColumns = function()
+            SaveColumnKeys(FIN_TABLE_ID, nil)
+            columnsConfig = ColumnsFromKeys(finColumnCatalog, nil)
+            parent.columnsConfig = columnsConfig
+            dt:SetColumns(columnsConfig)
+            if ns.UI.RefreshFinancialsTab then
+                ns.UI.RefreshFinancialsTab(parent)
+            end
+        end,
         onSort = function(sortColumn, sortAscending)
             currentSortColumn = sortColumn
             currentSortAscending = sortAscending
@@ -1435,6 +1683,7 @@ function ns.UI.CreateFinancialsTab(parent)
     parent.rosterPanel = rosterPanel
     parent.dataTable = dt
     parent.columnsConfig = columnsConfig
+    parent.columnsConfig = columnsConfig
     parent.headerRow = dt.headerRow
     parent.scrollContent = dt.scrollContent
     parent.scrollFrame = dt.scrollFrame
@@ -1489,14 +1738,6 @@ function ns.UI.CreateFinancialsTab(parent)
         if parent.financialsDirty then
             parent.financialsDirty = false
             ns.UI.RefreshFinancialsTab(parent)
-        elseif parent.dataTable then
-            -- First open after a create-time refresh can bind rows before column
-            -- geometry exists; re-run layout (wrap also refreshes the list).
-            C_Timer.After(0.1, function()
-                if parent:IsShown() and parent.dataTable then
-                    parent.dataTable.UpdateColumnLayout()
-                end
-            end)
         end
     end)
 
@@ -1583,8 +1824,8 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
         end
 
         if financialsTab.statBoxes[1] then
-            financialsTab.statBoxes[1].value:SetText(ns.AltTrackerFormatters:FormatGold(stats.income))
-            financialsTab.statBoxes[1].value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            financialsTab.statBoxes[1].value:SetText(OneWoW.Format.FormatGold(stats.income))
+            OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[1].value, "text", "TEXT_FEATURES_ENABLED")
 
             local topIncome = {}
             for category, amount in pairs(stats.categories or {}) do
@@ -1596,19 +1837,19 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
 
             financialsTab.statBoxes[1].extraTooltipLines = {}
             if #topIncome > 0 then
-                table.insert(financialsTab.statBoxes[1].extraTooltipLines, {text = L["FIN_TOP_INCOME"], r = 1, g = 1, b = 1})
+                table.insert(financialsTab.statBoxes[1].extraTooltipLines, {text = L["FIN_TOP_INCOME"], colorKey = "TEXT_PRIMARY"})
                 for i = 1, math.min(5, #topIncome) do
                     local cat = topIncome[i]
                     if cat and cat.amount and type(cat.amount) == "number" then
-                        table.insert(financialsTab.statBoxes[1].extraTooltipLines, {text = ns.UI.GetCategoryDisplayName(cat.category) .. ": " .. ns.AltTrackerFormatters:FormatGoldSimple(cat.amount), r = 0, g = 1, b = 0})
+                        table.insert(financialsTab.statBoxes[1].extraTooltipLines, {text = ns.UI.GetCategoryDisplayName(cat.category) .. ": " .. OneWoW.Format.FormatGold(cat.amount), colorKey = "TEXT_FEATURES_ENABLED"})
                     end
                 end
             end
         end
 
         if financialsTab.statBoxes[2] then
-            financialsTab.statBoxes[2].value:SetText(ns.AltTrackerFormatters:FormatGold(stats.expense))
-            financialsTab.statBoxes[2].value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            financialsTab.statBoxes[2].value:SetText(OneWoW.Format.FormatGold(stats.expense))
+            OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[2].value, "text", "TEXT_WARNING")
 
             local topExpense = {}
             for category, amount in pairs(stats.categories or {}) do
@@ -1620,22 +1861,22 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
 
             financialsTab.statBoxes[2].extraTooltipLines = {}
             if #topExpense > 0 then
-                table.insert(financialsTab.statBoxes[2].extraTooltipLines, {text = L["FIN_TOP_EXPENSES"], r = 1, g = 1, b = 1})
+                table.insert(financialsTab.statBoxes[2].extraTooltipLines, {text = L["FIN_TOP_EXPENSES"], colorKey = "TEXT_PRIMARY"})
                 for i = 1, math.min(5, #topExpense) do
                     local cat = topExpense[i]
                     if cat and cat.amount and type(cat.amount) == "number" then
-                        table.insert(financialsTab.statBoxes[2].extraTooltipLines, {text = ns.UI.GetCategoryDisplayName(cat.category) .. ": " .. ns.AltTrackerFormatters:FormatGoldSimple(cat.amount), r = 1, g = 0.5, b = 0.5})
+                        table.insert(financialsTab.statBoxes[2].extraTooltipLines, {text = ns.UI.GetCategoryDisplayName(cat.category) .. ": " .. OneWoW.Format.FormatGold(cat.amount), colorKey = "TEXT_WARNING"})
                     end
                 end
             end
         end
 
         if financialsTab.statBoxes[3] then
-            financialsTab.statBoxes[3].value:SetText(ns.AltTrackerFormatters:FormatGold(stats.profit))
+            financialsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(stats.profit))
             if stats.profit >= 0 then
-                financialsTab.statBoxes[3].value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+                OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[3].value, "text", "TEXT_FEATURES_ENABLED")
             else
-                financialsTab.statBoxes[3].value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+                OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[3].value, "text", "TEXT_FEATURES_DISABLED")
             end
         end
 
@@ -1662,11 +1903,6 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
                 financialsTab.statusText:SetText(L["FIN_NO_MATCH"])
             end
         end
-        C_Timer.After(0.1, function()
-            if financialsTab.dataTable then
-                financialsTab.dataTable.UpdateColumnLayout()
-            end
-        end)
         return
     end
 
@@ -1683,8 +1919,8 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
             aVal = a.category or ""
             bVal = b.category or ""
         elseif currentSortColumn == "item" then
-            aVal = a.itemName or a.source or ""
-            bVal = b.itemName or b.source or ""
+            aVal = LedgerText(a.itemName or a.source or "")
+            bVal = LedgerText(b.itemName or b.source or "")
         elseif currentSortColumn == "amount" then
             aVal = a.amount or 0
             bVal = b.amount or 0
@@ -1711,12 +1947,4 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
     if financialsTab.statusText then
         financialsTab.statusText:SetText(string.format(L["FIN_STATUS_COUNT"], #transactions))
     end
-
-    -- Mirror Summary: deferred layout through the wrapped API so virtualizer
-    -- rows rebind after columnWidth/columnX exist (first paint race).
-    C_Timer.After(0.1, function()
-        if financialsTab.dataTable then
-            financialsTab.dataTable.UpdateColumnLayout()
-        end
-    end)
 end

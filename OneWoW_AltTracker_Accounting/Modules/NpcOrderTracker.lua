@@ -39,7 +39,7 @@ function Module:Initialize()
                 C_Timer.After(0.3, function()
                     local cost = goldBefore - GetMoney()
                     if cost > 0 then
-                        ns.Transactions:RecordExpense("crafting_order_placed", cost, "Crafting Order", nil, "Order Commission", nil, nil)
+                        ns.Transactions:RecordExpense("crafting_order_placed", cost, ns.Ledger.SRC_CRAFTING_ORDER, nil, ns.Ledger.ITEM_ORDER_COMMISSION, nil, nil)
                     end
                     private.goldBeforeCancel = GetMoney()
                 end)
@@ -52,7 +52,7 @@ function Module:Initialize()
                 C_Timer.After(0.3, function()
                     local refund = GetMoney() - goldBefore
                     if refund > 0 then
-                        ns.Transactions:RecordIncome("crafting_order_refund", refund, "Crafting Order", nil, "Order Cancellation Refund", nil, nil)
+                        ns.Transactions:RecordIncome("crafting_order_refund", refund, ns.Ledger.SRC_CRAFTING_ORDER, nil, ns.Ledger.ITEM_ORDER_REFUND, nil, nil)
                     end
                     private.goldBeforeCancel = GetMoney()
                 end)
@@ -82,7 +82,7 @@ function Module:Initialize()
             end
             local gained = GetMoney() - private.crafterGoldBefore
             if gained > 0 then
-                ns.Transactions:RecordIncome("crafting_order", gained, "Crafting Order", nil, "Crafting Order", nil, nil)
+                ns.Transactions:RecordIncome("crafting_order", gained, ns.Ledger.SRC_CRAFTING_ORDER, nil, ns.Ledger.ITEM_CRAFTING_ORDER, nil, nil)
                 private.crafterPending = false
             end
         end

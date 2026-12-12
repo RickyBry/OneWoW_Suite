@@ -420,7 +420,7 @@ OneWoW.Locale:Register("OneWoW", "frFR", {
     ["HOME_UTILITIES"] = "Utilitaires",
     ["HOME_SPECIAL_THANKS"] = "Remerciements spéciaux",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, et tous les bêta-testeurs",
-    ["SUBNAV_FAVORITE_TIP"] = "Cliquez pour épingler ou désépingler la page actuelle. Faites glisser les épingles pour les réordonner. Celles qui ne tiennent pas apparaissent en haut du menu de sous-navigation.",
+    ["SUBNAV_FAVORITE_TIP"] = "Cliquez pour épingler ou désépingler la page actuelle. Les pages épinglées restent sur cette rangée dans chaque section. Faites glisser les épingles pour les réordonner. Celles qui ne tiennent pas apparaissent en haut du menu des pages.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 

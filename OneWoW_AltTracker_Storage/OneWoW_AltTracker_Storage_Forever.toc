@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFStorage|r
 ## Notes: OneWoW Data Addon that: tracks bags, Personal Bank, Warband Bank, Guild Bank, and Mail for all your characters.
 ## Author: Ignored Society LLC

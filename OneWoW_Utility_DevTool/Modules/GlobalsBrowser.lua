@@ -752,7 +752,7 @@ function GB:GetRootLabel(entry)
     end
     local parts = {
         entry.listLabel or entry.label or "",
-        "(" .. (entry.valueType or "?"),
+        "(" .. (entry.valueType or "-"),
     }
     if entry.countText then
         parts[#parts] = parts[#parts] .. ", " .. entry.countText
@@ -767,19 +767,19 @@ function GB:GetRootTooltip(entry)
     end
     local lines = {
         entry.reference or entry.label or "",
-        "Type: " .. (entry.valueType or "?"),
+        L["GLOBALS_TIP_TYPE"] .. " " .. (entry.valueType or "-"),
     }
     if entry.ownerTitle then
-        tinsert(lines, "Addon: " .. entry.ownerTitle)
+        tinsert(lines, L["GLOBALS_TIP_ADDON"] .. " " .. entry.ownerTitle)
     end
     if entry.sourceLabel then
-        tinsert(lines, "Source: " .. entry.sourceLabel)
+        tinsert(lines, L["GLOBALS_TIP_SOURCE"] .. " " .. entry.sourceLabel)
     end
     if entry.scopeLabel then
-        tinsert(lines, "Scope: " .. entry.scopeLabel)
+        tinsert(lines, L["GLOBALS_TIP_SCOPE"] .. " " .. entry.scopeLabel)
     end
     if entry.countText then
-        tinsert(lines, "Entries: " .. entry.countText)
+        tinsert(lines, L["GLOBALS_TIP_ENTRIES"] .. " " .. entry.countText)
     end
     return table.concat(lines, "\n")
 end
@@ -796,9 +796,9 @@ function GB:GetHeaderSubtitle(target)
         return ""
     end
     local summary = self:DescribeValue(target.value)
-    local parts = { summary.typeLabel or "?" }
+    local parts = { summary.typeLabel or "-" }
     if summary.countText then
-        tinsert(parts, summary.countText .. " entries")
+        tinsert(parts, summary.countText .. " " .. L["GLOBALS_COUNT_ENTRIES"])
     elseif summary.preview and summary.valueType ~= "table" then
         tinsert(parts, summary.preview)
     end

@@ -30,27 +30,38 @@ local function ShowNamePrompt(titleText, labelText, initial, onAccept)
         OneWoW_GUI:BindThemeColor(label, "text", "TEXT_SECONDARY")
         dialog._label = label
 
-        local box = OneWoW_GUI:CreateEditBox(content, { width = 340, height = 26, maxLetters = 40 })
+        local accept
+        local box = OneWoW_GUI:CreateEditBox(content, {
+            width = 340,
+            height = 26,
+            maxLetters = 40,
+            onEnterPressed = function() accept() end,
+            onEscapePressed = function() dialog:Hide() end,
+        })
         box:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -8)
         dialog._box = box
 
-        local saveBtn = OneWoW_GUI:CreateFitTextButton(content, { text = SAVE, height = 28 })
-        saveBtn:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -14, 12)
-
-        local cancelBtn = OneWoW_GUI:CreateFitTextButton(content, { text = CANCEL, height = 28 })
-        cancelBtn:SetPoint("RIGHT", saveBtn, "LEFT", -8, 0)
-        cancelBtn:SetScript("OnClick", function() dialog:Hide() end)
-
-        local function accept()
+        accept = function()
             local text = (box:GetText() or ""):trim()
             if text ~= "" then
                 dialog._onAccept(text)
                 dialog:Hide()
             end
         end
-        saveBtn:SetScript("OnClick", accept)
-        box:SetScript("OnEnterPressed", accept)
-        box:SetScript("OnEscapePressed", function() dialog:Hide() end)
+
+        local saveBtn = OneWoW_GUI:CreateFitTextButton(content, {
+            text = SAVE,
+            height = 28,
+            onClick = accept,
+        })
+        saveBtn:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -14, 12)
+
+        local cancelBtn = OneWoW_GUI:CreateFitTextButton(content, {
+            text = CANCEL,
+            height = 28,
+            onClick = function() dialog:Hide() end,
+        })
+        cancelBtn:SetPoint("RIGHT", saveBtn, "LEFT", -8, 0)
 
         OneWoW_GUI:ApplyFontToFrame(dialog)
     end)
@@ -124,7 +135,7 @@ local function RoleNamesForChar(charKey)
 end
 
 function UI:CreateRolesAndAltsTab(parent)
-    local L = ns.L or {}
+    local L = ns.L
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_RolesAltsScroll")
     local C = OneWoW_GUI.Constants
     local cards = {}
@@ -210,13 +221,16 @@ function UI:CreateRolesAndAltsTab(parent)
             MeasureTitleDesc(card, title, desc)
             return
         end
-        local newBtn = OneWoW_GUI:CreateFitTextButton(card, { text = L["ROLES_NEW_BTN"], height = 28 })
-        newBtn:SetScript("OnClick", function()
-            ShowNamePrompt(L["ROLES_NEW_TITLE"], L["ROLES_NAME_LABEL"], "", function(name)
-                ns.AltScope:CreateRole(name)
-                Render()
-            end)
-        end)
+        local newBtn = OneWoW_GUI:CreateFitTextButton(card, {
+            text = L["ROLES_NEW_BTN"],
+            height = 28,
+            onClick = function()
+                ShowNamePrompt(L["ROLES_NEW_TITLE"], L["ROLES_NAME_LABEL"], "", function(name)
+                    ns.AltScope:CreateRole(name)
+                    Render()
+                end)
+            end,
+        })
 
         local rows = {}
         local roles = ns.AltScope:GetRolesSorted()
@@ -248,6 +262,7 @@ function UI:CreateRolesAndAltsTab(parent)
             local row = OneWoW_GUI:CreateFrame(card, {
                 backdrop = C.BACKDROP_INNER_NO_INSETS,
                 bgColor = "BG_TERTIARY",
+                shadow = true,
             })
             local nameFS = OneWoW_GUI:CreateFS(row, 13)
             nameFS:SetJustifyH("LEFT")
@@ -304,26 +319,32 @@ function UI:CreateRolesAndAltsTab(parent)
             refreshMembers()
             OneWoW_GUI:BindThemeColor(countFS, "text", "TEXT_MUTED")
 
-            local deleteBtn = OneWoW_GUI:CreateFitTextButton(row, { text = DELETE, height = 22 })
-            deleteBtn:SetScript("OnClick", function()
-                local confirm = OneWoW_GUI:CreateConfirmDialog({
-                    title = DELETE,
-                    message = string.format(L["ROLES_DELETE_CONFIRM"], role.name),
-                    buttons = {
-                        { text = DELETE, onClick = function(f) ns.AltScope:DeleteRole(roleId); f:Hide(); Render() end },
-                        { text = CANCEL, onClick = function(f) f:Hide() end },
-                    },
-                })
-                OneWoW_GUI:ApplyFontToFrame(confirm.frame)
-                confirm.frame:Show()
-            end)
-            local renameBtn = OneWoW_GUI:CreateFitTextButton(row, { text = L["RENAME"], height = 22 })
-            renameBtn:SetScript("OnClick", function()
-                ShowNamePrompt(L["ROLES_RENAME_TITLE"], L["ROLES_NAME_LABEL"], role.name, function(name)
-                    ns.AltScope:RenameRole(roleId, name)
-                    Render()
-                end)
-            end)
+            local deleteBtn = OneWoW_GUI:CreateFitTextButton(row, {
+                text = DELETE,
+                height = 22,
+                onClick = function()
+                    local confirm = OneWoW_GUI:CreateConfirmDialog({
+                        title = DELETE,
+                        message = string.format(L["ROLES_DELETE_CONFIRM"], role.name),
+                        buttons = {
+                            { text = DELETE, onClick = function(f) ns.AltScope:DeleteRole(roleId); f:Hide(); Render() end },
+                            { text = CANCEL, onClick = function(f) f:Hide() end },
+                        },
+                    })
+                    OneWoW_GUI:ApplyFontToFrame(confirm.frame)
+                    confirm.frame:Show()
+                end,
+            })
+            local renameBtn = OneWoW_GUI:CreateFitTextButton(row, {
+                text = L["RENAME"],
+                height = 22,
+                onClick = function()
+                    ShowNamePrompt(L["ROLES_RENAME_TITLE"], L["ROLES_NAME_LABEL"], role.name, function(name)
+                        ns.AltScope:RenameRole(roleId, name)
+                        Render()
+                    end)
+                end,
+            })
             local assignBtn = OneWoW_GUI:CreateDropdown(row, { width = 130, height = 22, text = L["ROLES_ASSIGN_BTN"] })
             OneWoW_GUI:AttachFilterMenu(assignBtn, {
                 searchable = (characters ~= nil and #characters > 8),
@@ -471,6 +492,7 @@ function UI:CreateRolesAndAltsTab(parent)
             local row = OneWoW_GUI:CreateFrame(card, {
                 backdrop = C.BACKDROP_INNER_NO_INSETS,
                 bgColor = "BG_TERTIARY",
+                shadow = true,
             })
             local cb = OneWoW_GUI:CreateCheckbox(row, {
                 label = "",
@@ -502,12 +524,15 @@ function UI:CreateRolesAndAltsTab(parent)
             charEntries[#charEntries + 1] = entry
         end
 
-        local removeBtn = OneWoW_GUI:CreateFitTextButton(card, { text = L["CHARS_REMOVE_BTN"], height = 30, danger = true })
-        removeBtn:SetScript("OnClick", function()
+        local removeBtn = OneWoW_GUI:CreateFitTextButton(card, {
+            text = L["CHARS_REMOVE_BTN"],
+            height = 30,
+            danger = true,
+            onClick = function()
             local keys = {}
             for k in pairs(selected) do keys[#keys + 1] = k end
             if #keys == 0 then
-                print(L["ADDON_CHAT_PREFIX"] and (L["ADDON_CHAT_PREFIX"] .. " " .. L["CHARS_REMOVE_NONE_SELECTED"]) or L["CHARS_REMOVE_NONE_SELECTED"])
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHARS_REMOVE_NONE_SELECTED"])
                 return
             end
             sort(keys)
@@ -531,7 +556,8 @@ function UI:CreateRolesAndAltsTab(parent)
             })
             OneWoW_GUI:ApplyFontToFrame(confirm.frame)
             confirm.frame:Show()
-        end)
+            end,
+        })
 
         function card:Measure()
             local width = TextWidth(self)
@@ -611,16 +637,22 @@ function UI:CreateRolesAndAltsTab(parent)
         if not AltReady() then
             warn = Body(intro, loadNote or L["ROLES_ALTS_NEED_AT"], "TEXT_WARNING")
             if AltInstalled() then
-                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, { text = ENABLE, height = 28 })
-                actionBtn:SetScript("OnClick", function()
-                    EnableAltTracker()
-                    Render()
-                end)
+                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, {
+                    text = ENABLE,
+                    height = 28,
+                    onClick = function()
+                        EnableAltTracker()
+                        Render()
+                    end,
+                })
             else
-                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, { text = L["ROLES_ALTS_INSTALL"], height = 28 })
-                actionBtn:SetScript("OnClick", function()
-                    OneWoW_GUI:ShowCopyURLDialog("OneWoW AltTracker", ALT_URL)
-                end)
+                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, {
+                    text = L["ROLES_ALTS_INSTALL"],
+                    height = 28,
+                    onClick = function()
+                        OneWoW_GUI:ShowCopyURLDialog(L["MODULE_ALTTRACKER"], ALT_URL)
+                    end,
+                })
             end
         end
         function intro:Measure()

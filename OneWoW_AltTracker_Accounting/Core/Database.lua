@@ -31,7 +31,8 @@ function ns:InitializeDatabase()
     local rewritten = DB:ConsolidateRecordCharacterField(OneWoW_AltTracker_Accounting_DB.transactions, "character")
     if rewritten > 0 then
         C_Timer.After(5, function()
-            print("|cFFFFD100OneWoW AltTracker:|r canonicalized character key on " .. rewritten .. " transaction(s).")
+            local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+            print(hub["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["DB_KEYS_CANONICAL"], rewritten))
         end)
     end
 end

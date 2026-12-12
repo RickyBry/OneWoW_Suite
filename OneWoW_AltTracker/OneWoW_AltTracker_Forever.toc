@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00AltTracker|r
 ## Notes: OneWoW Addon that: tracks all your characters' progress, gold, professions, bank, auctions, and more.
 ## Author: Ignored Society LLC
@@ -60,6 +60,12 @@ OneWoW_AltTracker.lua
 Modules\t-alttracker.lua
 Modules\alttracker\m-cache.lua
 Modules\alttracker\m-formatters.lua
+Modules\alttracker\fields\Catalog.lua
+Modules\alttracker\fields\Character.lua
+Modules\alttracker\fields\Progress.lua
+Modules\alttracker\fields\Equipment.lua
+Modules\alttracker\fields\Professions.lua
+Modules\alttracker\fields\Lockouts.lua
 
 # Alt Tracker UI Section Handlers
 Modules\alttracker\st-professions.lua
@@ -67,6 +73,7 @@ Modules\alttracker\actionbars-compat.lua
 
 # UI Framework and Main Frame
 UI\Framework.lua
+UI\ColumnMenu.lua
 UI\MailDetail.lua
 # Tab UI Files
 UI\ProgressTracking.lua
@@ -76,9 +83,11 @@ UI\t-bank.lua
 UI\t-equipment.lua
 UI\t-professions.lua
 UI\t-auctions.lua
+UI\ah-prices.lua
 UI\t-financials.lua
 UI\t-items.lua
 UI\t-actionbars.lua
 UI\t-lockouts.lua
 UI\t-settings.lua
+UI\ui-test.lua
 SelfTest.lua

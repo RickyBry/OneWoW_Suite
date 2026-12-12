@@ -76,19 +76,19 @@ function TradeTracker:RecordCompletedTrade()
 
     if private.playerMoney > 0 and targetGaveItems and not playerGaveItems then
         for _, item in pairs(private.targetItems) do
-            ns.Transactions:RecordExpense("trade_buy", private.playerMoney, targetName, item.link, item.name, item.quantity, "Trade purchase")
+            ns.Transactions:RecordExpense("trade_buy", private.playerMoney, targetName, item.link, item.name, item.quantity, ns.Ledger.NOTE_TRADE_PURCHASE)
         end
 
     elseif private.targetMoney > 0 and playerGaveItems and not targetGaveItems then
         for _, item in pairs(private.playerItems) do
-            ns.Transactions:RecordIncome("trade_sale", private.targetMoney, targetName, item.link, item.name, item.quantity, "Trade sale")
+            ns.Transactions:RecordIncome("trade_sale", private.targetMoney, targetName, item.link, item.name, item.quantity, ns.Ledger.NOTE_TRADE_SALE)
         end
 
     elseif private.playerMoney > 0 and not targetGaveItems and not playerGaveItems then
-        ns.Transactions:RecordExpense("money_transfer_out", private.playerMoney, targetName, nil, "Gold Transfer", nil, "Sent to " .. targetName)
+        ns.Transactions:RecordExpense("money_transfer_out", private.playerMoney, targetName, nil, ns.Ledger.ITEM_GOLD_TRANSFER, nil, ns.LedgerNote(ns.Ledger.NOTE_SENT_TO, targetName))
 
     elseif private.targetMoney > 0 and not playerGaveItems and not targetGaveItems then
-        ns.Transactions:RecordIncome("money_transfer_in", private.targetMoney, targetName, nil, "Gold Transfer", nil, "Received from " .. targetName)
+        ns.Transactions:RecordIncome("money_transfer_in", private.targetMoney, targetName, nil, ns.Ledger.ITEM_GOLD_TRANSFER, nil, ns.LedgerNote(ns.Ledger.NOTE_RECEIVED_FROM, targetName))
     end
 
     wipe(private.playerItems)

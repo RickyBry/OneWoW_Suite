@@ -210,9 +210,11 @@ function FrameTree:Create(parentContent, scrollFrame)
         local nf = pool[index]
         if nf then return nf end
 
-        nf = CreateFrame("Button", nil, parent)
-        nf:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        nf:SetClipsChildren(true)
+        nf = OneWoW_GUI:CreateChromeButton(parent, {
+            chrome = false,
+            clips = true,
+            clicks = { "LeftButtonUp", "RightButtonUp" },
+        })
 
         nf.bg = nf:CreateTexture(nil, "BACKGROUND")
         nf.bg:SetAllPoints()
@@ -232,39 +234,38 @@ function FrameTree:Create(parentContent, scrollFrame)
         nf.typeText:SetWordWrap(false)
         OneWoW_GUI:BindThemeColor(nf.typeText, "text", "TEXT_MUTED")
 
-        nf:SetScript("OnEnter", function(myself)
-            paintRow(myself)
-            if myself.nodeData and myself.nodeData.data then
-                ns.FrameInspector:HighlightFrame(myself.nodeData.data)
-            end
-        end)
-
-        nf:SetScript("OnLeave", function(myself)
-            paintRow(myself)
-            ns.FrameInspector:ClearHighlight()
-        end)
-
-        nf:SetScript("OnClick", function(myself, button)
-            if not myself.nodeData then return end
-            if button == "RightButton" then
-                ns:CopyToClipboard(getNodeName(myself.nodeData.data))
-                return
-            end
-            if myself.isToggleHit then
-                tree:ToggleNode(myself.nodeData)
-            elseif myself.nodeData.data then
-                ns.FrameInspector:InspectFrame(myself.nodeData.data)
-            end
-        end)
-
-        nf:SetScript("OnMouseDown", function(myself, button)
-            if button ~= "LeftButton" or not myself.nodeData then return end
-            local cursorX = GetCursorPosition()
-            local scale = myself:GetEffectiveScale()
-            local frameLeft = myself:GetLeft() * scale
-            local toggleEnd = frameLeft + (myself.nodeData.depth * myself._indent + myself._toggleW) * scale
-            myself.isToggleHit = cursorX < toggleEnd
-        end)
+        OneWoW_GUI:HandleButton(nf, {
+            onEnter = function(myself)
+                paintRow(myself)
+                if myself.nodeData and myself.nodeData.data then
+                    ns.FrameInspector:HighlightFrame(myself.nodeData.data)
+                end
+            end,
+            onLeave = function(myself)
+                paintRow(myself)
+                ns.FrameInspector:ClearHighlight()
+            end,
+            onClick = function(myself, button)
+                if not myself.nodeData then return end
+                if button == "RightButton" then
+                    ns:CopyToClipboard(getNodeName(myself.nodeData.data))
+                    return
+                end
+                if myself.isToggleHit then
+                    tree:ToggleNode(myself.nodeData)
+                elseif myself.nodeData.data then
+                    ns.FrameInspector:InspectFrame(myself.nodeData.data)
+                end
+            end,
+            onMouseDown = function(myself, button)
+                if button ~= "LeftButton" or not myself.nodeData then return end
+                local cursorX = GetCursorPosition()
+                local scale = myself:GetEffectiveScale()
+                local frameLeft = myself:GetLeft() * scale
+                local toggleEnd = frameLeft + (myself.nodeData.depth * myself._indent + myself._toggleW) * scale
+                myself.isToggleHit = cursorX < toggleEnd
+            end,
+        })
 
         pool[index] = nf
         return nf

@@ -1389,21 +1389,36 @@ function FirstRun:BuildPanel(parent, opts)
                             end
                             sub:SetDetail(topicBody, LayoutTopicBody)
 
-                            local toggle = CreateFrame("Button", nil, sub)
-                            toggle:SetSize(16, 16)
+                            local toggle = OneWoW_GUI:CreateIconButton(sub, {
+                                atlas = "common-icon-forwardarrow",
+                                size = 16,
+                                onClick = function()
+                                    topicEntry.open = not topicEntry.open
+                                    RefreshTopicRow(era)
+                                end,
+                            })
                             toggle:SetFrameLevel(sub:GetFrameLevel() + 5)
-                            local arrow = toggle:CreateTexture(nil, "OVERLAY")
-                            arrow:SetSize(10, 10)
-                            arrow:SetPoint("CENTER")
-                            arrow:SetAtlas("common-icon-forwardarrow")
-                            arrow:SetDesaturated(true)
-                            arrow:SetRotation(-math.pi / 2)
+                            local function DressArrow(tex)
+                                if not tex then return end
+                                tex:ClearAllPoints()
+                                tex:SetPoint("CENTER", toggle, "CENTER")
+                                tex:SetSize(10, 10)
+                                tex:SetDesaturated(true)
+                            end
+                            DressArrow(toggle:GetNormalTexture())
+                            DressArrow(toggle:GetPushedTexture())
+                            local highlight = toggle:GetHighlightTexture()
+                            DressArrow(highlight)
+                            if highlight then highlight:SetAlpha(0) end
+                            function toggle:SetArrowRotation(radians)
+                                local faces = { self:GetNormalTexture(), self:GetPushedTexture(), self:GetHighlightTexture() }
+                                for i = 1, #faces do
+                                    if faces[i] then faces[i]:SetRotation(radians) end
+                                end
+                            end
+                            toggle:SetArrowRotation(-math.pi / 2)
+                            local arrow = toggle.icon
                             OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
-                            toggle.icon = arrow
-                            toggle:SetScript("OnClick", function()
-                                topicEntry.open = not topicEntry.open
-                                RefreshTopicRow(era)
-                            end)
                             toggle:SetScript("OnEnter", function(myself)
                                 local tip = Describe(StoreDescKey(era), era)
                                 if not tip or tip == "" then return end
@@ -1618,11 +1633,7 @@ function FirstRun:BuildPanel(parent, opts)
             cb:Enable()
         end
         row.toggle:SetShown(eraOn)
-        if row.open then
-            row.toggle.icon:SetRotation(math.pi / 2)
-        else
-            row.toggle.icon:SetRotation(-math.pi / 2)
-        end
+        row.toggle:SetArrowRotation(row.open and (math.pi / 2) or (-math.pi / 2))
         row.card:SetDetailShown(eraOn and row.open)
         if listStack then
             listStack:Layout()

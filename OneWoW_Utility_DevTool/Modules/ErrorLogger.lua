@@ -130,7 +130,7 @@ local function formatTimeDisplay(err)
     if type(err.time) == "number" then
         return date("%Y-%m-%d %H:%M:%S", err.time)
     end
-    return tostring(err.time or "?")
+    return tostring(err.time or "-")
 end
 
 ErrorLogger.originalErrorHandler = nil
@@ -613,7 +613,9 @@ function ErrorLogger:PreviewSoundChoice(key)
 end
 
 function ErrorLogger:GetMinimapButton()
-    return OneWoW_GUI:GetMinimapButton()
+    if OneWoW_GUI.GetMinimapButton then
+        return OneWoW_GUI:GetMinimapButton()
+    end
 end
 
 function ErrorLogger:HasCurrentSessionErrors()
@@ -684,7 +686,7 @@ function ErrorLogger:UpdateUI()
             if isCurrentSession then
                 sessionLabel = L["ERR_SESSION_CURRENT"]
             else
-                sessionLabel = (L["SESSION"]) .. " " .. (err.session or "?")
+                sessionLabel = (L["SESSION"]) .. " " .. (err.session or "-")
             end
 
             local countStr = ""
@@ -729,7 +731,7 @@ function ErrorLogger:ShowErrorDetails(errorData)
     if errorData.session == currentSession then
         sessionLabel = L["ERR_SESSION_CURRENT_FULL"]
     else
-        sessionLabel = (L["SESSION"]) .. " " .. (errorData.session or "?")
+        sessionLabel = (L["SESSION"]) .. " " .. (errorData.session or "-")
     end
 
     local details = {}

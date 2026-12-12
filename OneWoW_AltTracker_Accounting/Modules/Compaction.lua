@@ -28,7 +28,7 @@ local ALLOWED_DAYS = {
     [365] = true,
 }
 
-local ROLLUP_SOURCE = "Daily Rollup"
+local ROLLUP_SOURCE = ns.Ledger.SRC_DAILY_ROLLUP
 local OWNER_ID = "OneWoW_AltTracker_Accounting.Compaction"
 
 local activeJob = nil

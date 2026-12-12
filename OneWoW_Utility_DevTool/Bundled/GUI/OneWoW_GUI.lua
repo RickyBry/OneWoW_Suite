@@ -202,18 +202,26 @@ local function UnbindRegion(region)
 end
 
 local function UnbindTree(frame)
-    UnbindRegion(frame)
-    for _, region in ipairs({ frame:GetRegions() }) do
-        UnbindRegion(region)
+    if not frame then
+        return
     end
-    for _, child in ipairs({ frame:GetChildren() }) do
-        UnbindTree(child)
+    UnbindRegion(frame)
+    -- FontStrings and Textures are regions, not frames: no GetRegions/GetChildren.
+    if frame.GetRegions then
+        for _, region in ipairs({ frame:GetRegions() }) do
+            UnbindRegion(region)
+        end
+    end
+    if frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do
+            UnbindTree(child)
+        end
     end
 end
 
 --- Drop every theme binding under a frame that is being retired, so later
---- theme changes stop repainting it.
----@param frame Frame
+--- theme changes stop repainting it. Safe for Frames and Regions.
+---@param frame Frame|Region|nil
 function OneWoW_GUI:UnbindThemeSubtree(frame)
     UnbindTree(frame)
 end
@@ -306,6 +314,18 @@ function OneWoW_GUI:CreateFrame(parent, options)
     OneWoW_GUI:BindThemeColor(frame, "bg", bgColor)
     if options.borderColor then
         OneWoW_GUI:BindThemeColor(frame, "border", options.borderColor)
+    end
+    local fill = options.fillColor
+    local edge = options.edgeColor
+    if fill or edge then
+        OneWoW_GUI:BindThemePainter(frame, function(region)
+            if fill then
+                region:SetBackdropColor(fill[1], fill[2], fill[3], fill[4] or 1)
+            end
+            if edge then
+                region:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+            end
+        end)
     end
     return frame
 end

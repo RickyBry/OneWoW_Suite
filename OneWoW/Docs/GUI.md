@@ -56,6 +56,7 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 - `minimap.theme` - faction icon: "horde", "alliance", or "neutral" (default: "horde")
 - `featureIcons.style` - suite feature faces: `"ring"` or `"ringless"` (default: `"ring"`). Ringless files are gold on transparent; `GetFeatureIcon` returns `plate = false` so Home, Manage Features, and collector skip the icon well. DevTools session errors tint that face red (`OneWoW:ApplyFeatureIconAlert`); click opens the Errors tab (`OneWoW:ResolveFeatureIconClick`). The logger fires `OneWoW_DevTool.ErrorAlert` when that state changes.
 - `dropShadow` - drop shadows on windows, menus, panels, and sliders (default: on). Off hides every one and wins over a frame that asked for a shadow. Fires `OnDropShadowChanged`.
+- `hubNav` - hub toolbar: `"dropdown"` (default) or `"tabs"`. Anything else reads back as `"dropdown"`. Fires `OnHubNavChanged`. The Display page owns the control.
 - `moneyDisplay.useLetters` / `useGrouping` / `useRegionalNumbers` / `useWhiteValues` - gold/money formatting (defaults: letters off; grouping and regional numbers on; white values off). Changing any of these fires `OnMoneyDisplayChanged`.
 
 ### Get a setting
@@ -68,6 +69,7 @@ local hide   = OneWoW_GUI:GetSetting("minimap.hide")    -- true/false
 local icon   = OneWoW_GUI:GetSetting("minimap.theme")   -- "horde"/"alliance"/"neutral"
 local faces  = OneWoW_GUI:GetSetting("featureIcons.style") -- "ring" / "ringless"
 local shadows = OneWoW_GUI:GetSetting("dropShadow")     -- true/false, default on
+local hubNav  = OneWoW_GUI:GetSetting("hubNav")         -- "dropdown" or "tabs"
 local letters = OneWoW_GUI:GetSetting("moneyDisplay.useLetters") -- gold letter abbreviations
 ```
 
@@ -81,6 +83,7 @@ OneWoW_GUI:SetSetting("minimap.hide", true)
 OneWoW_GUI:SetSetting("minimap.theme", "alliance")
 OneWoW_GUI:SetSetting("featureIcons.style", "ringless")
 OneWoW_GUI:SetSetting("dropShadow", false)           -- hide every drop shadow
+OneWoW_GUI:SetSetting("hubNav", "tabs")              -- hub toolbar tabs; "dropdown" is the default
 OneWoW_GUI:SetSetting("moneyDisplay.useLetters", true)
 ```
 
@@ -289,7 +292,7 @@ OneWoW_GUI:RegisterFontRoot(panelFrame, RelayoutPanel)  -- relayout is optional
 taller text overlaps the next row. Stacked text rows should measure themselves
 (`fs:GetStringHeight()`, with a fixed fallback until the width resolves) inside the
 `relayout` function. Reference implementation:
-`OneWoW_AltTracker_Auctions/UI/AHPricesPanel.lua` (`RelayoutPanel` + `RegisterFontRoot`).
+`OneWoW_AltTracker/UI/ah-prices.lua` (`RelayoutPanel` + `RegisterFontRoot`).
 
 ### Shared appearance settings (hub Settings only)
 
@@ -770,9 +773,27 @@ local btn = OneWoW_GUI:CreateFitTextButton(parent, {
 ```
 Auto-sizes width to fit text content. Handles localization where translated text may be longer.
 Call `btn:SetFitText("New Text")` to update text and auto-resize.
-`LayoutPackedButtons(parent, buttons, { width, mustFit })` places these from the left with `XS` gaps, the same row as hub favorite pins. Buttons that do not fit are hidden. `mustFit` tightens padding so every button stays on the row.
+`LayoutPackedButtons(parent, buttons, { width, mustFit, fill })` places these from the left with `XS` gaps, the same row as hub favorite pins. Buttons that do not fit are hidden. `mustFit` tightens padding so every button stays on the row. `fill` gives every button an equal share of the width and hides none.
 Access label via `btn.text`.
 `danger = true` uses `BTN_DANGER_NORMAL` / `BTN_DANGER_HOVER` / `BTN_DANGER_BORDER*`. If both `danger` and `toggleable` are set, `danger` wins and `toggleable` is ignored.
+
+### Packed tab bar
+```lua
+local bar = OneWoW_GUI:CreatePackedTabBar(parent, {
+    height = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT, -- optional
+    paddingX = OneWoW_GUI.Constants.SPACING.LG,          -- optional, default 16
+    menuWidth = 180,                                     -- optional
+    fill = true,                                         -- optional; equal shares of the bar width
+    onSelect = function(id, label) end,
+})
+bar:SetState({
+    tabs = { { id = "home", label = L["HOME_TAB"] }, { id = "settings", label = SETTINGS } },
+    selected = "home",
+    extra = {},       -- menu rows after tabs that did not fit (header, divider, item)
+    reserveRight = 0, -- pixels kept clear on the right
+})
+```
+Fit-text tabs, left to right. Tabs that do not fit, plus any `extra` rows, open from a More button (`AttachFilterMenu`). When only `extra` rows are left over, that button reads Favorites. `fill = true` gives every tab an equal share of the bar, and that share shrinks as tabs are added. `SetState` does not call `onSelect`. A width of 0 waits one frame and lays out again. The hub addon row uses `fill`. Page rows stay packed. Equal-width strips that are fixed at creation stay on `CreateSubTabBar`.
 
 ### Icon Button (chrome-less)
 ```lua
@@ -1842,7 +1863,7 @@ These components exist in the library but are not fully documented here. See sou
 When building **`OptionsSliderTemplate`** sliders manually (custom layout), call **`OneWoW_GUI:ConfigureOptionsSliderEnds(slider, lowText, highText)`** after **`SetMinMaxValues`** / value setup. It applies **`slider.Low` / `slider.High`** (with **`_G[name.."Low"]`** fallback), **`HookScript("OnShow", …)`** once per slider, and stores texts so endpoints stay correct after **`ClearFrame`** + widget reuse (Blizzard otherwise restores localized “Low”/“High”).
 - **PaintRoundSurface(frame, radius, fillKey, alpha)** — disc fill plus a 1px edge (the fill lifted 13% toward white). **PaintRoundShadow(frame, spread, dy, alpha)** — soft shadow. **PaintRoundBox(frame, radius, fillKey, ...)** — the disc by itself (buttons use radius 7 at 26px and taller, otherwise 6; row hover uses 5). **CreateRoundSlider(parent, width, lo, hi, defaultValue)** — 4px track, accent fill, 15px round thumb. The main window uses shadow 26 / surface radius 16.
 - **CreateProgressBar(parent, options)** — progress bar with theme colors
-- **CreateDataTable(parent, options)** — table with `ClearDataRows`, `LayoutDataRows`, `CreateDataRow`, and `SetColumns(newColumns)`. `SetColumns` swaps the column set at runtime: it tears down the old header buttons, rebuilds them for the new columns (re-running `onHeaderCreate`), and relayouts — so one table can switch between column sets / view-modes. Callers re-render their rows against the new layout afterward.
+- **CreateDataTable(parent, options)** — table with `ClearDataRows`, `LayoutDataRows`, `CreateDataRow`, and `SetColumns(newColumns)`. `SetColumns` swaps the column set at runtime: it tears down the old header buttons, rebuilds them for the new columns (re-running `onHeaderCreate`), and relayouts — so one table can switch between column sets / view-modes. Callers re-render their rows against the new layout afterward. Call `UpdateColumnLayout` after building or refreshing rows. The table owns first-open layout: hub Init can show a tab while `MainWindow` is still hidden, so width can be 0 and `OnSizeChanged` may not fire until a later move or resize. Do not add per-addon layout retries for an empty first paint — fix or extend `CreateDataTable` instead. After the hub opens from hidden, `MainWindow` may call the tab's `Activate` and `UpdateColumnLayout` once; that is hub ownership, not a pattern to copy into every roster tab.
 - **CreateOverviewPanel(parent, options)** — overview layout; optional `title` (omit when the hub nav already names the screen)
 - **CreateMetricPanel(parent, options)** — Splunk-style single-value panel (`label`, `height`, `ttTitle`, `ttDesc`). Header: label left; optional high/low (`SetRange`) stacked upper-right (H above L). Methods: `SetValue(text, {color})`, `SetDelta(text, {tone})` (`up`/`down`/`neutral`) under the hero value, `SetRange(highText, lowText)`, `SetSparkline(values, {bipolar})` (texture-pool spark, max 48 points, no OnUpdate), `SetTooltipExtra(lines)`, `SetLabel(text)`.
 - **CreateStatusBar(parent, anchorFrame, options)** — status bar

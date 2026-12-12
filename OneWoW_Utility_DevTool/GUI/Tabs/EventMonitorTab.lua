@@ -44,7 +44,25 @@ function ns.UI:CreateEventMonitorTab(parent)
         text = L["BTN_CLEAR"],
         height = btnH,
         onClick = function()
-            ns.EventMonitor:Clear()
+            if not tab._clearConfirm then
+                tab._clearConfirm = OneWoW_GUI:CreateConfirmDialog({
+                    name = "OneWoW_DevTool_ClearEvents",
+                    title = L["ADDON_TITLE"],
+                    message = L["DEVTOOL_CONFIRM_CLEAR_EVENTS"],
+                    buttons = {
+                        {
+                            text = L["BTN_CLEAR"],
+                            danger = true,
+                            onClick = function(d)
+                                d:Hide()
+                                ns.EventMonitor:Clear()
+                            end,
+                        },
+                        { text = CANCEL, onClick = function(d) d:Hide() end },
+                    },
+                })
+            end
+            tab._clearConfirm.frame:Show()
         end,
     })
     clearBtn:SetPoint("LEFT", pauseBtn, "RIGHT", xs, 0)
@@ -93,6 +111,7 @@ function ns.UI:CreateEventMonitorTab(parent)
     filterBox:SetPoint("LEFT", filterLabel, "RIGHT", xs, 0)
 
     local panel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -253,6 +272,7 @@ function ns.UI:ShowEventSelector()
         OneWoW_GUI:BindThemeColor(eventCount, "text", "TEXT_PRIMARY")
 
         local leftPanel = OneWoW_GUI:CreateFrame(host, {
+            shadow = true,
             backdrop = BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_SECONDARY",
             borderColor = "BORDER_SUBTLE",
@@ -295,6 +315,7 @@ function ns.UI:ShowEventSelector()
         end
 
         local rightPanel = OneWoW_GUI:CreateFrame(host, {
+            shadow = true,
             backdrop = BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_SECONDARY",
             borderColor = "BORDER_SUBTLE",

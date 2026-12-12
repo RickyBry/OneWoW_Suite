@@ -177,7 +177,6 @@ local function CreateSmallToast()
     local iconBg = CreateFrame("Frame", nil, f)
     iconBg:SetSize(44, 44)
     iconBg:SetPoint("RIGHT", f, "RIGHT", -10, 0)
-    iconBg._roundShadow = false
     OneWoW_GUI:ApplyRoundChrome(iconBg, nil, "panel")
     OneWoW_GUI:BindThemeColor(iconBg, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(iconBg, "border", "BORDER_DEFAULT")
@@ -365,7 +364,8 @@ local function BuildLargeToastAnimations(toast)
         if self._instanceMapID then
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             local L = ns.L
-            GameTooltip:SetText(L["TOAST_INSTANCE_CLICK"], 1, 1, 1)
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(L["TOAST_INSTANCE_CLICK"], tr, tg, tb)
             GameTooltip:Show()
         end
     end)
@@ -392,7 +392,7 @@ local function ShowLargeToast(data)
         local cell = toast._statCells[1]
         cell:SetWidth(INST_WIDTH - 16)
         cell:SetText(data.packHint)
-        cell:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(cell, "text", "TEXT_MUTED")
         cell:Show()
         for i = 2, #toast._statCells do
             toast._statCells[i]:SetText("")
@@ -405,22 +405,22 @@ local function ShowLargeToast(data)
         if entry then
             local current = entry.current or 0
             local total   = entry.total   or 0
-            local text, r, g, b
+            local text, colorKey
             if entry.totalOnly then
                 text = entry.label .. ": " .. total
-                r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+                colorKey = "TEXT_MUTED"
             else
                 text = entry.label .. " " .. current .. "/" .. total
                 if total > 0 and current >= total then
-                    r, g, b = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")
+                    colorKey = "TEXT_FEATURES_ENABLED"
                 elseif current > 0 then
-                    r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+                    colorKey = "ACCENT_PRIMARY"
                 else
-                    r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+                    colorKey = "TEXT_MUTED"
                 end
             end
             cell:SetText(text)
-            cell:SetTextColor(r, g, b, 1.0)
+            OneWoW_GUI:BindThemeColor(cell, "text", colorKey)
             cell:Show()
         else
             cell:SetText("")

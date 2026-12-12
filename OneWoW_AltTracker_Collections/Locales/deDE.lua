@@ -2,7 +2,5 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "deDE", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: Sammlungsdaten-Erfassung aktiviert",
-    ["DATA_COLLECTED"] = "Sammlungsdaten erfasst",
-    ["DATA_COLLECTION_FAILED"] = "Sammlungsdaten konnten nicht erfasst werden",
+    ["DB_KEYS_MERGED"] = "%d doppelte Charakterschlüssel in Sammlungsdaten zusammengefasst.",
 })

@@ -106,3 +106,47 @@ Reg("confirms", 40, function() return L["EDITOR_CTX_DELETE_CATEGORY"] end, funct
         },
     })
 end)
+
+Reg("confirms", 50, function() return L["BTN_CLEAR"] .. " - " .. L["TAB_ERRORS"] end, function()
+    OneWoW_GUI:ShowPreviewConfirm({
+        title = L["ADDON_TITLE"],
+        message = L["DEVTOOL_CONFIRM_CLEAR_ERRORS"],
+        buttons = {
+            { text = L["BTN_CLEAR"], danger = true },
+            { text = CANCEL },
+        },
+    })
+end)
+
+Reg("confirms", 60, function() return L["BTN_CLEAR"] .. " - " .. L["TAB_EVENTS"] end, function()
+    OneWoW_GUI:ShowPreviewConfirm({
+        title = L["ADDON_TITLE"],
+        message = L["DEVTOOL_CONFIRM_CLEAR_EVENTS"],
+        buttons = {
+            { text = L["BTN_CLEAR"], danger = true },
+            { text = CANCEL },
+        },
+    })
+end)
+
+Reg("confirms", 70, function() return RESET .. " - " .. L["TAB_MONITOR"] end, function()
+    OneWoW_GUI:ShowPreviewConfirm({
+        title = L["ADDON_TITLE"],
+        message = L["DEVTOOL_CONFIRM_RESET_MONITOR"],
+        buttons = {
+            { text = RESET, danger = true },
+            { text = CANCEL },
+        },
+    })
+end)
+
+Reg("confirms", 80, function() return L["CLEAR"] .. " - " .. L["TAB_TEXTURES"] end, function()
+    OneWoW_GUI:ShowPreviewConfirm({
+        title = L["ADDON_TITLE"],
+        message = L["DEVTOOL_CONFIRM_CLEAR_COLLECTED"],
+        buttons = {
+            { text = L["CLEAR"], danger = true },
+            { text = CANCEL },
+        },
+    })
+end)

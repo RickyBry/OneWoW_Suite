@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["UITEST_TOAST_INSTANCE"] = "Instance toast",
     ["POPUP_TRIM"] = "Accent trim on popups",
     ["DROP_SHADOW"] = "Drop shadows",
+    ["HUB_NAV"] = "Hub navigation",
+    ["HUB_NAV_DESC"] = "Dropdowns or tabs along the top of the window.",
+    ["HUB_NAV_DROPDOWNS"] = "Dropdowns",
+    ["HUB_NAV_TABS"] = "Tabs",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Can't load that addon during combat - try again after combat ends.",
@@ -416,7 +420,7 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["HOME_UTILITIES"] = "Utilities",
     ["HOME_SPECIAL_THANKS"] = "Special Thanks",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, and all Beta testers",
-    ["SUBNAV_FAVORITE_TIP"] = "Click to pin or unpin the current page. Drag pins to reorder. Pins that don't fit appear at the top of the sub-nav menu.",
+    ["SUBNAV_FAVORITE_TIP"] = "Click to pin or unpin the current page. Pinned pages stay on this row in every section. Drag pins to reorder. Pins that do not fit appear at the top of the page menu.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -478,6 +482,9 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["SEARCH_HINT_HOUSING"] = "Click: housing.",
     ["SEARCH_HINT_MOUNTS"] = "Click: mounts.",
     ["SEARCH_HINT_PETS"] = "Click: pets.",
+    ["SEARCH_KNOWN"] = "Known",
+    ["SEARCH_NOT_KNOWN"] = "Not Known",
+    ["SEARCH_ALT_COLLECTED"] = "Alt Collected",
     ["SEARCH_DRAG"] = "Drag to move.",
     ["SEARCH_GRIP_MENU"] = "Right-click to choose when this bar stays up.",
     ["SEARCH_IDLE_SHOW"] = "Always show",

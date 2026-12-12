@@ -124,6 +124,10 @@ OneWoW.Locale:RegisterShared("ptBR", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Item",
     ["RENAME"] = "Renomear",
+    ["COL_RESET_COLUMN"] = "Redefinir coluna %s",
+    ["COL_RESET_ALL"] = "Redefinir aba %s",
+    ["COL_RESET_ALL_CONFIRM"] = "Restaurar as colunas desta aba para o padrão? Os nomes de cabeçalho personalizados desta aba são apagados.",
+    ["COL_RENAME_HINT"] = "Nome do cabeçalho. A coluna continua mostrando os mesmos dados.",
     ["EXPANSION"] = "Expansão",
     ["SEARCH"] = "Buscar...",
     ["MAIL"] = "Correio",

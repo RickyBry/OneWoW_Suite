@@ -10,10 +10,6 @@ OneWoW:BootStore(ns, {
             ns.AHReplicateScanner:Initialize()
         end
 
-        if ns.AHPricesPanel then
-            ns.AHPricesPanel:Initialize()
-        end
-
         if ns.DataManager then
             ns.DataManager:Initialize()
             ns.DataManager:RegisterEvents()

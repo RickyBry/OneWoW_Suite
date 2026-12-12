@@ -421,7 +421,7 @@ OneWoW.Locale:Register("OneWoW", "esMX", {
     ["HOME_UTILITIES"] = "Utilidades",
     ["HOME_SPECIAL_THANKS"] = "Agradecimientos especiales",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, y todos los probadores Beta",
-    ["SUBNAV_FAVORITE_TIP"] = "Haz clic para fijar o soltar la página actual. Arrastra los pines para reordenarlos. Los que no quepan aparecen arriba en el menú de subnavegación.",
+    ["SUBNAV_FAVORITE_TIP"] = "Haz clic para fijar o soltar la página actual. Las páginas fijadas permanecen en esta fila en cada sección. Arrastra los pines para reordenarlos. Los que no quepan aparecen arriba en el menú de páginas.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 

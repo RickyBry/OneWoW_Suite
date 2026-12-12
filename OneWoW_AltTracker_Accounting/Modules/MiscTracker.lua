@@ -164,7 +164,7 @@ local function ParsePlayerLootMoney(text)
 end
 
 local function RecordLootedGold(amount)
-    ns.Transactions:RecordIncome("loot_money", amount, "Loot", nil, "Looted Gold", nil, nil)
+    ns.Transactions:RecordIncome("loot_money", amount, ns.Ledger.SRC_LOOT, nil, ns.Ledger.ITEM_LOOTED_GOLD, nil, nil)
 end
 
 --- Record looted gold unless a specialist already claimed this copper (e.g. quest
@@ -218,8 +218,8 @@ function Module:Initialize()
         if event == "QUEST_TURNED_IN" then
             local questID, _, moneyReward = ...
             if moneyReward and moneyReward > 0 then
-                local title = C_QuestLog.GetTitleForQuestID(questID) or "Quest Reward"
-                ns.Transactions:RecordIncome("quest_reward", moneyReward, "Quest", tostring(questID), title, nil, nil)
+                local title = C_QuestLog.GetTitleForQuestID(questID) or ns.Ledger.ITEM_QUEST_REWARD
+                ns.Transactions:RecordIncome("quest_reward", moneyReward, ns.Ledger.SRC_QUEST, tostring(questID), title, nil, nil)
             end
 
         elseif event == "CHALLENGE_MODE_COMPLETED" then
@@ -261,7 +261,7 @@ function Module:Initialize()
             if private.deathPending then
                 local cost = private.goldBeforeDeath - GetMoney()
                 if cost > 0 then
-                    ns.Transactions:RecordExpense("death_cost", cost, "Graveyard", nil, "Death Cost", nil, nil)
+                    ns.Transactions:RecordExpense("death_cost", cost, ns.Ledger.SRC_GRAVEYARD, nil, ns.Ledger.ITEM_DEATH_COST, nil, nil)
                 end
             end
             private.deathPending = false
@@ -279,7 +279,7 @@ function Module:Initialize()
         elseif event == "CRAFTINGORDERS_DISPLAY_CRAFTER_FULFILLED_MSG" then
             local _, _, playerName, tipAmount = ...
             if tipAmount and tipAmount > 0 then
-                ns.Transactions:RecordIncome("crafting_order", tipAmount, playerName or "Customer", nil, "Crafting Order", nil, nil)
+                ns.Transactions:RecordIncome("crafting_order", tipAmount, playerName or ns.Ledger.SRC_CUSTOMER, nil, ns.Ledger.ITEM_CRAFTING_ORDER, nil, nil)
             end
 
         elseif event == "PLAYER_MONEY" then
@@ -289,7 +289,7 @@ function Module:Initialize()
                 else
                     local gained = GetMoney() - private.goldBeforeMythic
                     if gained > 0 then
-                        ns.Transactions:RecordIncome("mythicplus_reward", gained, "Mythic+", nil, "Mythic+ Completion", nil, nil)
+                        ns.Transactions:RecordIncome("mythicplus_reward", gained, ns.Ledger.SRC_MYTHICPLUS, nil, ns.Ledger.ITEM_MYTHICPLUS, nil, nil)
                         private.mythicPending = false
                     end
                 end
@@ -298,7 +298,7 @@ function Module:Initialize()
                 private.bmahPending = false
                 local cost = private.goldBeforeBMAH - GetMoney()
                 if cost > 0 then
-                    ns.Transactions:RecordExpense("bmah_purchase", cost, "Black Market", nil, private.bmahItemName or "BMAH Purchase", nil, nil)
+                    ns.Transactions:RecordExpense("bmah_purchase", cost, ns.Ledger.SRC_BLACK_MARKET, nil, private.bmahItemName or ns.Ledger.ITEM_BMAH, nil, nil)
                 end
                 private.goldBeforeBMAH = 0
                 private.bmahItemName = nil

@@ -122,6 +122,10 @@ ns.Locale:RegisterShared("esMX", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Objeto",
     ["RENAME"] = "Renombrar",
+    ["COL_RESET_COLUMN"] = "Restablecer columna %s",
+    ["COL_RESET_ALL"] = "Restablecer pestaña %s",
+    ["COL_RESET_ALL_CONFIRM"] = "Restaurar las columnas de esta pestaña a sus valores predeterminados? Se borran los nombres de encabezado personalizados de esta pestaña.",
+    ["COL_RENAME_HINT"] = "Nombre del encabezado. La columna sigue mostrando los mismos datos.",
     ["EXPANSION"] = "Expansión",
     ["SEARCH"] = "Buscar...",
     ["MAIL"] = "Correo",

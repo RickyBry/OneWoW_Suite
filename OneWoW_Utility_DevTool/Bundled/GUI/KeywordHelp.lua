@@ -194,7 +194,7 @@ local function ApplyChipEntry(chip, entry)
 
     if aliasLabel then
         if not chip.sub then
-            local sub = chip:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            local sub = OneWoW_GUI:CreateFS(chip, 10)
             sub:SetPoint("LEFT", chip.label, "RIGHT", 6, 0)
             chip.sub = sub
         end
@@ -234,7 +234,7 @@ local function MakeKeywordChip(parent, entry)
     OneWoW_GUI:BindThemeColor(chip, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(chip, "border", "BORDER_SUBTLE")
 
-    local label = chip:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local label = OneWoW_GUI:CreateFS(chip, 12)
     label:SetPoint("LEFT", chip, "LEFT", 6, 0)
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
     chip.label = label
@@ -369,7 +369,7 @@ local function LayoutChips()
             if chipsInCat and #chipsInCat > 0 then
                 local header = categoryHeaders[catDef.id]
                 if not header then
-                    header = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                    header = OneWoW_GUI:CreateFS(content, 12)
                     OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
                     categoryHeaders[catDef.id] = header
                 end
@@ -443,7 +443,7 @@ local function BuildKeywordFrame()
     titleBar:SetScript("OnDragStart", function() keywordFrame:StartMoving() end)
     titleBar:SetScript("OnDragStop", function() keywordFrame:StopMovingOrSizing() end)
 
-    local title = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local title = OneWoW_GUI:CreateFS(titleBar, 12)
     title:SetPoint("LEFT", titleBar, "LEFT", 10, 0)
     title:SetText("Search Keywords & Syntax")
     OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
@@ -463,7 +463,7 @@ local function BuildKeywordFrame()
     grammarFrame:SetHeight(2000)
 
     local gy = -8
-    local gHeaderFS = grammarFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local gHeaderFS = OneWoW_GUI:CreateFS(grammarFrame, 12)
     gHeaderFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 10, gy)
     gHeaderFS:SetText("Syntax & Operators")
     OneWoW_GUI:BindThemeColor(gHeaderFS, "text", "ACCENT_PRIMARY")
@@ -473,7 +473,7 @@ local function BuildKeywordFrame()
     for _, row in ipairs(GRAMMAR_ROWS) do
         local rightColW = math.max(1, grammarFrame:GetWidth() - 260)
 
-        local leftFS = grammarFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        local leftFS = OneWoW_GUI:CreateFS(grammarFrame, 10)
         leftFS:SetHeight(0)
         leftFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 12, gy)
         leftFS:SetWidth(230)
@@ -482,7 +482,7 @@ local function BuildKeywordFrame()
         leftFS:SetText(row.left)
         OneWoW_GUI:BindThemeColor(leftFS, "text", "TEXT_PRIMARY")
 
-        local rightFS = grammarFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local rightFS = OneWoW_GUI:CreateFS(grammarFrame, 10)
         rightFS:SetHeight(0)
         rightFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 250, gy)
         rightFS:SetWidth(rightColW)
@@ -514,7 +514,7 @@ local function BuildKeywordFrame()
     scroll:SetPoint("BOTTOMRIGHT", keywordFrame, "BOTTOMRIGHT", -10, 36)
     keywordContent = content
 
-    local footer = keywordFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local footer = OneWoW_GUI:CreateFS(keywordFrame, 10)
     footer:SetPoint("BOTTOMLEFT", keywordFrame, "BOTTOMLEFT", 12, 10)
     footer:SetPoint("BOTTOMRIGHT", keywordFrame, "BOTTOMRIGHT", -12, 10)
     footer:SetJustifyH("LEFT")
@@ -544,6 +544,7 @@ local function BuildKeywordFrame()
 
     content:HookScript("OnSizeChanged", LayoutChips)
     keywordFrame:HookScript("OnShow", LayoutChips)
+    OneWoW_GUI:RegisterFontRoot(keywordFrame, LayoutChips)
     LayoutChips()
 
     return keywordFrame
@@ -596,7 +597,7 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
 
-    local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local label = OneWoW_GUI:CreateFS(btn, 16)
     label:SetPoint("CENTER", btn, "CENTER", 0, 0)
     label:SetText("?")
     OneWoW_GUI:BindThemeColor(label, "text", "ACCENT_PRIMARY")

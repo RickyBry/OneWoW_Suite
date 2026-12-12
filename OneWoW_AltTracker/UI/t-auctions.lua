@@ -22,7 +22,7 @@ local AUC_DETAIL_HEIGHT = 110
 local AUC_TX_STRIDE = AUC_ROW_HEIGHT + AUC_ROW_GAP
 local AUC_DETAIL_STRIDE = AUC_DETAIL_HEIGHT + AUC_ROW_GAP
 
-local columnsConfig = {
+local auctionColumnCatalog = {
     {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
     {key = "item", label = L["ITEM"], width = 150, fixed = false, align = "left", ttTitle = L["ITEM"], ttDesc = L["TT_COL_ITEM_DESC"]},
     {key = "qty", label = L["AUCTIONS_COL_QTY"], width = 40, fixed = true, align = "center", ttTitle = L["TT_COL_QTY"], ttDesc = L["TT_COL_QTY_DESC"]},
@@ -36,6 +36,198 @@ local columnsConfig = {
     {key = "status", label = STATUS, width = 60, fixed = false, align = "left", ttTitle = STATUS, ttDesc = L["TT_COL_AUCTION_STATUS_DESC"]},
     {key = "delete", label = L["AUCTIONS_COL_DELETE"], width = 50, fixed = true, align = "center", sortable = false, ttTitle = DELETE, ttDesc = L["TT_COL_DELETE_DESC"]}
 }
+
+local AUCTION_TABLE_ID = "AltTracker.auctions"
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function ColumnsFromKeys(catalog, keys)
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = keys
+    if type(source) ~= "table" or #source == 0 then
+        source = ColumnKeys(catalog)
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local key = source[i]
+        local def = byKey[key]
+        if def and not seen[key] then
+            out[#out + 1] = def
+            seen[key] = true
+        end
+    end
+    if byKey.expand and not seen.expand then
+        tinsert(out, 1, byKey.expand)
+    end
+    return out
+end
+
+local function SavedColumnKeys(tableId)
+    local store = ns.db.global.viewColumns
+    if type(store) ~= "table" then
+        return nil
+    end
+    local keys = store[tableId]
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveColumnKeys(tableId, keys)
+    if type(ns.db.global.viewColumns) ~= "table" then
+        ns.db.global.viewColumns = {}
+    end
+    ns.db.global.viewColumns[tableId] = keys
+end
+
+local function OwnColumnMenu(col, menu, catalog, getKeys, setKeys)
+    local fieldId = col and col.key
+    if fieldId == "expand" then
+        fieldId = nil
+    end
+    local function indexOf(ids, id)
+        for i = 1, #ids do
+            if ids[i] == id then
+                return i
+            end
+        end
+    end
+    local function menuLabel(def)
+        if def.ttTitle and def.ttTitle ~= "" then
+            return def.ttTitle
+        end
+        if def.label and def.label ~= "" then
+            return def.label
+        end
+        return def.key
+    end
+    local function listEntries(mode)
+        local ids = getKeys()
+        local entries = {}
+        for i = 1, #catalog do
+            local def = catalog[i]
+            if def.key ~= "expand" then
+                local id = def.key
+                local entry = {
+                    label = menuLabel(def),
+                    action = function()
+                        local current = getKeys()
+                        if mode == "change" then
+                            local at = indexOf(current, fieldId)
+                            if not at or id == fieldId then
+                                return
+                            end
+                            local other = indexOf(current, id)
+                            if other then
+                                current[at], current[other] = current[other], current[at]
+                            else
+                                current[at] = id
+                            end
+                        else
+                            if indexOf(current, id) then
+                                return
+                            end
+                            local at = fieldId and indexOf(current, fieldId) or #current
+                            tinsert(current, (at or #current) + 1, id)
+                        end
+                        setKeys(current)
+                    end,
+                }
+                if mode == "add" and indexOf(ids, id) then
+                    entry.kind = "check"
+                    entry.checked = true
+                end
+                entries[#entries + 1] = entry
+            end
+        end
+        return entries
+    end
+    local remove
+    local change
+    if fieldId then
+        remove = function()
+            local ids = getKeys()
+            local at = indexOf(ids, fieldId)
+            if at then
+                tremove(ids, at)
+                setKeys(ids)
+            end
+        end
+        change = {
+            kind = "submenu",
+            label = L["COL_MENU_CHANGE"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("change"))
+            end,
+        }
+    end
+    return {
+        remove = remove,
+        change = change,
+        add = {
+            kind = "submenu",
+            label = L["COL_MENU_ADD"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("add"))
+            end,
+        },
+    }
+end
+
+local columnsConfig = ColumnsFromKeys(auctionColumnCatalog, nil)
+
+local function ShowTip(owner, title, body, anchor)
+    local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+    local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+    GameTooltip:SetOwner(owner, anchor or "ANCHOR_TOP")
+    GameTooltip:SetText(title or "", tr, tg, tb)
+    if body and body ~= "" then
+        GameTooltip:AddLine(body, dr, dg, db, true)
+    end
+    GameTooltip:Show()
+end
+
+local function FormatAgo(seconds)
+    local amount, unit
+    if seconds < 3600 then
+        amount = math.floor(seconds / 60)
+        unit = L["FMT_MINUTE_SHORT"]
+    elseif seconds < 86400 then
+        amount = math.floor(seconds / 3600)
+        unit = L["FMT_HOUR_SHORT"]
+    else
+        amount = math.floor(seconds / 86400)
+        unit = L["FMT_DAY_SHORT"]
+    end
+    return amount .. unit .. " " .. L["PROF_TIME_AGO"]
+end
+
+local function SetRowBg(row, key, alpha)
+    row._bgKey = key
+    row._bgAlpha = alpha
+    local r, g, b = OneWoW_GUI:GetThemeColor(key)
+    row.bg:SetColorTexture(r, g, b, alpha)
+end
+
+local function PaintItemName(fs, rarity)
+    if rarity and ITEM_QUALITY_COLORS[rarity] then
+        local color = ITEM_QUALITY_COLORS[rarity]
+        OneWoW_GUI:UnbindThemeSubtree(fs)
+        fs:SetTextColor(color.r, color.g, color.b)
+    else
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+    end
+end
 
 local onHeaderCreate = function(btn, col, _)
     if col.key == "expand" then
@@ -80,29 +272,38 @@ local function BuildAuctionListEntries(auctions)
 end
 
 local function LayoutAuctionCells(row, dt)
-    if not (dt and dt.headerRow and dt.headerRow.columnButtons and row.cells) then
+    local header = dt and dt.headerRow
+    if not (header and header.columnButtons and header.columns and row.cellsByKey) then
         return
     end
-    for ci, cell in ipairs(row.cells) do
-        local btn = dt.headerRow.columnButtons[ci]
-        if btn and btn.columnWidth and btn.columnX then
+    local shown = {}
+    for ci, col in ipairs(header.columns) do
+        local btn = header.columnButtons[ci]
+        local cell = row.cellsByKey[col.key]
+        if cell and btn and not btn._columnHidden and btn.columnWidth and btn.columnX then
+            shown[col.key] = true
+            cell:Show()
             local width = btn.columnWidth
             local x = btn.columnX
-            local col = columnsConfig[ci]
             cell:ClearAllPoints()
-            if col and col.align == "icon" then
+            if col.align == "icon" then
                 cell:SetSize(width, AUC_ROW_HEIGHT)
                 cell:SetPoint("LEFT", row, "LEFT", x, 0)
-            elseif col and col.align == "center" then
+            elseif col.align == "center" then
                 cell:SetWidth(width - 6)
                 cell:SetPoint("CENTER", row, "LEFT", x + width / 2, 0)
-            elseif col and col.align == "right" then
+            elseif col.align == "right" then
                 cell:SetWidth(width - 6)
                 cell:SetPoint("RIGHT", row, "LEFT", x + width - 3, 0)
             else
                 cell:SetWidth(width - 6)
                 cell:SetPoint("LEFT", row, "LEFT", x + 3, 0)
             end
+        end
+    end
+    for key, cell in pairs(row.cellsByKey) do
+        if not shown[key] then
+            cell:Hide()
         end
     end
 end
@@ -197,7 +398,7 @@ end
 local function GetMarketPriceText(itemID, itemLink)
     local info = OneWoW_AltTracker_Auctions_API.GetPrice(itemID, itemLink)
     if info and info.price and info.price > 0 then
-        return L["AUCTIONS_EXP_MARKET"] .. " " .. ns.AltTrackerFormatters:FormatGold(info.price)
+        return L["AUCTIONS_EXP_MARKET"] .. " " .. OneWoW.Format.FormatGold(info.price)
     end
     return nil
 end
@@ -581,7 +782,7 @@ local function ShowDetailLines(row, lines)
                 fs:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -6)
             end
             fs:SetText(text)
-            fs:SetTextColor(OneWoW_GUI:GetThemeColor(i == 1 and "TEXT_SECONDARY" or "TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(fs, "text", i == 1 and "TEXT_SECONDARY" or "TEXT_MUTED")
             fs:Show()
             prev = fs
         else
@@ -596,7 +797,6 @@ local function BuildExpandDetailLines(entry)
     local auction = entry.auction
     local bid = entry.bid
     local item = AuctionItemData(entry)
-    local fmt = ns.AltTrackerFormatters
 
     if history then
         lines[1] = L["ID"] .. " " .. tostring(history.auctionID or "?")
@@ -608,15 +808,15 @@ local function BuildExpandDetailLines(entry)
         local listPrice = history.listPrice or 0
         local salePrice = history.salePrice or 0
         local delta = salePrice - listPrice
-        local deltaText = fmt:FormatGold(math.abs(delta))
+        local deltaText = OneWoW.Format.FormatGold(math.abs(delta))
         if delta > 0 then
             deltaText = "+" .. deltaText
         elseif delta < 0 then
             deltaText = "-" .. deltaText
         end
         lines[3] = table.concat({
-            L["AUCTIONS_EXP_LIST"] .. " " .. fmt:FormatGold(listPrice),
-            L["AUCTIONS_EXP_SALE"] .. " " .. (salePrice > 0 and fmt:FormatGold(salePrice) or "-"),
+            L["AUCTIONS_EXP_LIST"] .. " " .. OneWoW.Format.FormatGold(listPrice),
+            L["AUCTIONS_EXP_SALE"] .. " " .. (salePrice > 0 and OneWoW.Format.FormatGold(salePrice) or "-"),
             L["AUCTIONS_EXP_DELTA"] .. " " .. deltaText,
         }, "  |  ")
 
@@ -631,7 +831,7 @@ local function BuildExpandDetailLines(entry)
         end
         local mailGold = GetAHMailGoldForItem(entry.charKey, history.itemName)
         if mailGold > 0 then
-            tinsert(parts, L["AUCTIONS_EXP_MAIL_GOLD"] .. " " .. fmt:FormatGold(mailGold))
+            tinsert(parts, L["AUCTIONS_EXP_MAIL_GOLD"] .. " " .. OneWoW.Format.FormatGold(mailGold))
         end
         local market = GetMarketPriceText(history.itemID, history.itemLink)
         if market then
@@ -648,9 +848,9 @@ local function BuildExpandDetailLines(entry)
         local qty = auction.quantity or 1
         local each = qty > 0 and math.floor((auction.buyoutAmount or 0) / qty) or 0
         lines[3] = table.concat({
-            BID .. ": " .. fmt:FormatGold(auction.bidAmount or 0),
-            BUYOUT .. ": " .. fmt:FormatGold(auction.buyoutAmount or 0),
-            L["TT_COL_EACH"] .. ": " .. fmt:FormatGold(each),
+            BID .. ": " .. OneWoW.Format.FormatGold(auction.bidAmount or 0),
+            BUYOUT .. ": " .. OneWoW.Format.FormatGold(auction.buyoutAmount or 0),
+            L["TT_COL_EACH"] .. ": " .. OneWoW.Format.FormatGold(each),
         }, "  |  ")
         local parts = {
             L["AUCTIONS_EXP_BIDDER"] .. " " .. (auction.bidder or "-"),
@@ -669,9 +869,9 @@ local function BuildExpandDetailLines(entry)
     elseif bid then
         lines[1] = L["ID"] .. " " .. tostring(bid.auctionID or "?")
         lines[2] = table.concat({
-            L["AUCTIONS_EXP_MIN_BID"] .. " " .. fmt:FormatGold(bid.minBid or 0),
-            BID .. ": " .. fmt:FormatGold(bid.bidAmount or 0),
-            BUYOUT .. ": " .. fmt:FormatGold(bid.buyoutAmount or 0),
+            L["AUCTIONS_EXP_MIN_BID"] .. " " .. OneWoW.Format.FormatGold(bid.minBid or 0),
+            BID .. ": " .. OneWoW.Format.FormatGold(bid.bidAmount or 0),
+            BUYOUT .. ": " .. OneWoW.Format.FormatGold(bid.buyoutAmount or 0),
         }, "  |  ")
         lines[3] = L["TT_COL_TIME"] .. ": " .. BidTimeLeftLabel(bid.timeLeft)
         local parts = {
@@ -700,24 +900,30 @@ local function CreateAuctionListRow(parent, _)
 
     local bg = row:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(row)
-    bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    bg:SetAlpha(0.6)
     row.bg = bg
+    row._bgKey = "BG_TERTIARY"
+    row._bgAlpha = 0.6
+    OneWoW_GUI:BindThemePainter(bg, function(region)
+        local r, g, b = OneWoW_GUI:GetThemeColor(row._bgKey or "BG_TERTIARY")
+        region:SetColorTexture(r, g, b, row._bgAlpha or 0.6)
+    end)
 
-    local expandBtn = CreateFrame("Button", nil, row)
-    expandBtn:SetSize(25, AUC_ROW_HEIGHT)
+    local expandBtn = OneWoW_GUI:CreateChromeButton(row, {
+        chrome = false,
+        width = 25,
+        height = AUC_ROW_HEIGHT,
+        onClick = function()
+            if row.entry and row.entry.type == "row" then
+                ToggleAuctionExpand(row.entry.entry)
+            end
+        end,
+    })
     local expandIcon = expandBtn:CreateTexture(nil, "ARTWORK")
     expandIcon:SetSize(14, 14)
     expandIcon:SetPoint("CENTER")
     expandIcon:SetAtlas("Gamepad_Rev_Plus_64")
     expandBtn.icon = expandIcon
     row.expandBtn = expandBtn
-
-    expandBtn:SetScript("OnClick", function()
-        if row.entry and row.entry.type == "row" then
-            ToggleAuctionExpand(row.entry.entry)
-        end
-    end)
 
     local itemContainer = CreateFrame("Frame", nil, row)
     itemContainer:SetHeight(AUC_ROW_HEIGHT - 4)
@@ -732,7 +938,7 @@ local function CreateAuctionListRow(parent, _)
     iconFrame:SetPoint("LEFT", itemContainer, "LEFT", 2, 0)
     row.iconFrame = iconFrame
 
-    local itemLinkFrame = CreateFrame("Button", nil, itemContainer)
+    local itemLinkFrame = OneWoW_GUI:CreateChromeButton(itemContainer, { chrome = false })
     itemLinkFrame:SetPoint("LEFT", iconFrame, "RIGHT", 4, 0)
     itemLinkFrame:SetPoint("RIGHT", itemContainer, "RIGHT", -4, 0)
     itemLinkFrame:SetHeight(AUC_ROW_HEIGHT - 4)
@@ -745,37 +951,34 @@ local function CreateAuctionListRow(parent, _)
     itemNameText:SetWordWrap(false)
     row.itemNameText = itemNameText
 
-    itemLinkFrame:SetScript("OnEnter", function(myself)
-        local entry = row.entry and row.entry.entry
-        local itemData = AuctionItemData(entry)
-        if not itemData then
-            return
-        end
-        itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        if itemData.itemLink then
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(itemData.itemLink)
-            GameTooltip:Show()
-        end
-    end)
-    itemLinkFrame:SetScript("OnLeave", function()
-        local entry = row.entry and row.entry.entry
-        local itemData = AuctionItemData(entry)
-        if itemData and itemData.itemRarity and ITEM_QUALITY_COLORS[itemData.itemRarity] then
-            local color = ITEM_QUALITY_COLORS[itemData.itemRarity]
-            itemNameText:SetTextColor(color.r, color.g, color.b)
-        else
-            itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-        GameTooltip:Hide()
-    end)
-    itemLinkFrame:SetScript("OnClick", function()
-        local entry = row.entry and row.entry.entry
-        local itemData = AuctionItemData(entry)
-        if itemData and itemData.itemLink and IsModifiedClick("CHATLINK") then
-            ChatEdit_InsertLink(itemData.itemLink)
-        end
-    end)
+    OneWoW_GUI:HandleButton(itemLinkFrame, {
+        onEnter = function(myself)
+            local entry = row.entry and row.entry.entry
+            local itemData = AuctionItemData(entry)
+            if not itemData then
+                return
+            end
+            OneWoW_GUI:BindThemeColor(itemNameText, "text", "ACCENT_PRIMARY")
+            if itemData.itemLink then
+                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+                GameTooltip:SetHyperlink(itemData.itemLink)
+                GameTooltip:Show()
+            end
+        end,
+        onLeave = function()
+            local entry = row.entry and row.entry.entry
+            local itemData = AuctionItemData(entry)
+            PaintItemName(itemNameText, itemData and itemData.itemRarity)
+            GameTooltip:Hide()
+        end,
+        onClick = function()
+            local entry = row.entry and row.entry.entry
+            local itemData = AuctionItemData(entry)
+            if itemData and itemData.itemLink and IsModifiedClick("CHATLINK") then
+                ChatEdit_InsertLink(itemData.itemLink)
+            end
+        end,
+    })
 
     local qtyText = OneWoW_GUI:CreateFS(row, 12)
     row.qtyText = qtyText
@@ -812,12 +1015,15 @@ local function CreateAuctionListRow(parent, _)
         local entry = row.entry and row.entry.entry
         local auction = entry and entry.auction
         if auction and auction.endsAt then
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText("Expires At", 1, 1, 1)
-            GameTooltip:AddLine(date("%Y-%m-%d %H:%M:%S", auction.endsAt), 1, 1, 1)
+            GameTooltip:SetText(L["AUCTIONS_TT_EXPIRES_AT"], tr, tg, tb)
+            GameTooltip:AddLine(date("%Y-%m-%d %H:%M:%S", auction.endsAt), dr, dg, db)
             local remainingSecs = auction.endsAt - GetServerTime()
             if remainingSecs > 0 then
-                GameTooltip:AddLine("Time Remaining: " .. math.floor(remainingSecs / 3600) .. "h " .. math.floor((remainingSecs % 3600) / 60) .. "m", 0.7, 0.7, 0.7)
+                local remain = math.floor(remainingSecs / 3600) .. L["FMT_HOUR_SHORT"] .. " " .. math.floor((remainingSecs % 3600) / 60) .. L["FMT_MINUTE_SHORT"]
+                GameTooltip:AddLine(string.format(L["AUCTIONS_TT_TIME_LEFT"], remain), dr, dg, db)
             end
             GameTooltip:Show()
         end
@@ -841,14 +1047,29 @@ local function CreateAuctionListRow(parent, _)
     statusText:SetJustifyH("LEFT")
     row.statusText = statusText
 
-    local deleteBtn = OneWoW_GUI:CreateFitTextButton(row, { text = L["PLACEHOLDER_DELETE"], height = 22 })
-    deleteBtn:SetScript("OnClick", function()
-        if row.entry and row.entry.entry then
-            DeleteAuctionEntry(row.entry.entry)
-        end
-    end)
+    local deleteBtn = OneWoW_GUI:CreateFitTextButton(row, {
+        text = L["PLACEHOLDER_DELETE"],
+        height = 22,
+        onClick = function()
+            if row.entry and row.entry.entry then
+                DeleteAuctionEntry(row.entry.entry)
+            end
+        end,
+    })
     row.deleteBtn = deleteBtn
 
+    expandBtn.columnKey = "expand"
+    itemContainer.columnKey = "item"
+    qtyText.columnKey = "qty"
+    eachText.columnKey = "each"
+    totalText.columnKey = "total"
+    bidText.columnKey = "bid"
+    timeContainer.columnKey = "time"
+    charNameText.columnKey = "character"
+    serverText.columnKey = "server"
+    factionCell.columnKey = "faction"
+    statusText.columnKey = "status"
+    deleteBtn.columnKey = "delete"
     row.cells = {
         expandBtn,
         itemContainer,
@@ -863,6 +1084,20 @@ local function CreateAuctionListRow(parent, _)
         statusText,
         deleteBtn,
     }
+    row.cellsByKey = {
+        expand = expandBtn,
+        item = itemContainer,
+        qty = qtyText,
+        each = eachText,
+        total = totalText,
+        bid = bidText,
+        time = timeContainer,
+        character = charNameText,
+        server = serverText,
+        faction = factionCell,
+        status = statusText,
+        delete = deleteBtn,
+    }
 
     for i = 1, 4 do
         local detailLine = OneWoW_GUI:CreateFS(row, 10)
@@ -874,20 +1109,11 @@ local function CreateAuctionListRow(parent, _)
 
     row:SetScript("OnEnter", function(myself)
         if myself.entry and myself.entry.type == "row" then
-            local hR, hG, hB = OneWoW_GUI:GetThemeColor("BG_HOVER")
-            myself.bg:SetColorTexture(hR, hG, hB, 0.8)
+            SetRowBg(myself, "BG_HOVER", 0.8)
         end
     end)
     row:SetScript("OnLeave", function(myself)
-        if myself.normalBgColor then
-            myself.bg:SetColorTexture(unpack(myself.normalBgColor))
-        elseif myself.entry and myself.entry.type == "detail" then
-            myself.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            myself.bg:SetAlpha(0.7)
-        else
-            myself.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            myself.bg:SetAlpha(0.6)
-        end
+        SetRowBg(myself, myself._bgRestKey or "BG_TERTIARY", myself._bgRestAlpha or 0.6)
     end)
     row:SetScript("OnMouseDown", function(myself, button)
         if button == "LeftButton" and myself.entry and myself.entry.type == "row" then
@@ -908,17 +1134,14 @@ local function BindAuctionListRow(row, _, listEntry, _)
         for _, cell in ipairs(row.cells) do
             cell:Hide()
         end
-        row.normalBgColor = nil
-        row.bg:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row.bg:SetAlpha(0.7)
+        row._bgRestKey = "BG_SECONDARY"
+        row._bgRestAlpha = 0.7
+        SetRowBg(row, "BG_SECONDARY", 0.7)
         ShowDetailLines(row, BuildExpandDetailLines(entry))
         return
     end
 
     HideDetailLines(row)
-    for _, cell in ipairs(row.cells) do
-        cell:Show()
-    end
 
     local charKey = entry.charKey
     local charData = entry.charData
@@ -933,19 +1156,21 @@ local function BindAuctionListRow(row, _, listEntry, _)
         row.expandBtn.icon:SetAtlas(expandedByKey[key] and "Gamepad_Rev_Minus_64" or "Gamepad_Rev_Plus_64")
     end
 
-    row.normalBgColor = nil
-    local bgR, bgG, bgB = OneWoW_GUI:GetThemeColor("BG_TERTIARY")
-    row.bg:SetColorTexture(bgR, bgG, bgB, 0.6)
+    row._bgRestKey = "BG_TERTIARY"
+    row._bgRestAlpha = 0.6
     if not isHistory and auction and auction.endsAt then
         local timeLeft = auction.endsAt - GetServerTime()
         if timeLeft > 0 and timeLeft < 1800 then
-            local dr, dg, db = OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL")
-            row.bg:SetColorTexture(dr, dg, db, 1)
-            row.normalBgColor = { dr, dg, db, 1 }
+            row._bgRestKey = "BTN_DANGER_NORMAL"
+            row._bgRestAlpha = 1
         elseif timeLeft > 0 and timeLeft < 3600 then
-            row.bg:SetColorTexture(bgR, bgG, bgB, 1)
-            row.normalBgColor = { bgR, bgG, bgB, 1 }
+            row._bgRestAlpha = 1
         end
+    end
+    if row:IsMouseOver() then
+        SetRowBg(row, "BG_HOVER", 0.8)
+    else
+        SetRowBg(row, row._bgRestKey, row._bgRestAlpha)
     end
 
     OneWoW_GUI:UpdateIconTexture(row.iconFrame, itemData.itemIcon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -959,131 +1184,121 @@ local function BindAuctionListRow(row, _, listEntry, _)
     end
 
     row.itemNameText:SetText(itemData.itemName or L["AUCTION_UNKNOWN_ITEM"])
-    if itemData.itemRarity and ITEM_QUALITY_COLORS[itemData.itemRarity] then
-        local color = ITEM_QUALITY_COLORS[itemData.itemRarity]
-        row.itemNameText:SetTextColor(color.r, color.g, color.b)
-    else
-        row.itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
+    PaintItemName(row.itemNameText, itemData.itemRarity)
     row.itemLinkFrame:EnableMouse(itemData.itemLink and true or false)
 
     row.qtyText:SetText(tostring(itemData.quantity or 1))
-    row.qtyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(row.qtyText, "text", "TEXT_PRIMARY")
 
     if isHistory then
         local each = history.quantity > 0 and math.floor(history.listPrice / history.quantity) or 0
-        row.eachText:SetText(ns.AltTrackerFormatters:FormatGold(each))
+        row.eachText:SetText(OneWoW.Format.FormatGold(each))
     elseif auction then
         local each = auction.quantity > 0 and math.floor(auction.buyoutAmount / auction.quantity) or 0
-        row.eachText:SetText(ns.AltTrackerFormatters:FormatGold(each))
+        row.eachText:SetText(OneWoW.Format.FormatGold(each))
     else
         local each = bid.quantity > 0 and math.floor(bid.bidAmount / bid.quantity) or 0
-        row.eachText:SetText(ns.AltTrackerFormatters:FormatGold(each))
+        row.eachText:SetText(OneWoW.Format.FormatGold(each))
     end
-    row.eachText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(row.eachText, "text", "TEXT_PRIMARY")
 
     if isHistory then
-        row.totalText:SetText(ns.AltTrackerFormatters:FormatGold(history.listPrice or 0))
+        row.totalText:SetText(OneWoW.Format.FormatGold(history.listPrice or 0))
     else
         local totalAmount = auction and auction.buyoutAmount or (bid and bid.bidAmount or 0)
-        row.totalText:SetText(ns.AltTrackerFormatters:FormatGold(totalAmount))
+        row.totalText:SetText(OneWoW.Format.FormatGold(totalAmount))
     end
-    row.totalText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(row.totalText, "text", "TEXT_PRIMARY")
 
     if isHistory then
         if history.salePrice and history.salePrice > 0 then
-            row.bidText:SetText(ns.AltTrackerFormatters:FormatGold(history.salePrice))
-            row.bidText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            row.bidText:SetText(OneWoW.Format.FormatGold(history.salePrice))
+            OneWoW_GUI:BindThemeColor(row.bidText, "text", "TEXT_FEATURES_ENABLED")
         else
             row.bidText:SetText("-")
-            row.bidText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(row.bidText, "text", "TEXT_SECONDARY")
         end
     elseif auction then
         if auction.bidAmount > 0 then
-            row.bidText:SetText(ns.AltTrackerFormatters:FormatGold(auction.bidAmount))
-            row.bidText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            row.bidText:SetText(OneWoW.Format.FormatGold(auction.bidAmount))
+            OneWoW_GUI:BindThemeColor(row.bidText, "text", "ACCENT_PRIMARY")
         else
             row.bidText:SetText("-")
-            row.bidText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(row.bidText, "text", "TEXT_SECONDARY")
         end
     else
-        row.bidText:SetText(ns.AltTrackerFormatters:FormatGold(bid.bidAmount))
-        row.bidText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        row.bidText:SetText(OneWoW.Format.FormatGold(bid.bidAmount))
+        OneWoW_GUI:BindThemeColor(row.bidText, "text", "ACCENT_PRIMARY")
     end
 
     row.warningIcon:Hide()
     row.timeContainer:EnableMouse(false)
     if isHistory then
         local timeSince = GetServerTime() - (history.timestamp or GetServerTime())
-        if timeSince < 3600 then
-            row.timeText:SetText(math.floor(timeSince / 60) .. "m ago")
-        elseif timeSince < 86400 then
-            row.timeText:SetText(math.floor(timeSince / 3600) .. "h ago")
-        else
-            row.timeText:SetText(math.floor(timeSince / 86400) .. "d ago")
-        end
-        row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        row.timeText:SetText(FormatAgo(timeSince))
+        OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_SECONDARY")
     elseif auction then
         local timeLeft = auction.endsAt - GetServerTime()
         row.timeContainer:EnableMouse(true)
         if timeLeft > 0 then
             if timeLeft < 1800 then
-                row.timeText:SetText(math.floor(timeLeft / 60) .. "m")
-                row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-                row.warningIcon:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+                row.timeText:SetText(math.floor(timeLeft / 60) .. L["FMT_MINUTE_SHORT"])
+                OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_FEATURES_DISABLED")
+                OneWoW_GUI:BindThemeColor(row.warningIcon, "vertex", "TEXT_FEATURES_DISABLED")
                 row.warningIcon:Show()
             elseif timeLeft < 3600 then
-                row.timeText:SetText(math.floor(timeLeft / 60) .. "m")
-                row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+                row.timeText:SetText(math.floor(timeLeft / 60) .. L["FMT_MINUTE_SHORT"])
+                OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_FEATURES_DISABLED")
             elseif timeLeft < 7200 then
-                row.timeText:SetText(math.floor(timeLeft / 3600) .. "h")
-                row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+                row.timeText:SetText(math.floor(timeLeft / 3600) .. L["FMT_HOUR_SHORT"])
+                OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_WARNING")
             else
-                row.timeText:SetText(math.floor(timeLeft / 3600) .. "h")
-                row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+                row.timeText:SetText(math.floor(timeLeft / 3600) .. L["FMT_HOUR_SHORT"])
+                OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_FEATURES_ENABLED")
             end
         else
             row.timeText:SetText(L["AUCTION_TIME_ENDED"])
-            row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_MUTED")
         end
     else
         row.timeText:SetText("-")
-        row.timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(row.timeText, "text", "TEXT_SECONDARY")
     end
 
     row.charNameText:SetText(charData.name or charKey)
     local classColor = RAID_CLASS_COLORS[charData.class]
     if classColor then
+        OneWoW_GUI:UnbindThemeSubtree(row.charNameText)
         row.charNameText:SetTextColor(classColor.r, classColor.g, classColor.b)
     else
-        row.charNameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.charNameText, "text", "TEXT_PRIMARY")
     end
 
     row.serverText:SetText(charData.realm or "")
-    row.serverText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(row.serverText, "text", "TEXT_SECONDARY")
 
     SetFactionIcon(row.factionCell, charData.faction)
 
     if isHistory then
         if history.outcome == "sold" then
             row.statusText:SetText(L["OUTCOME_SOLD"])
-            row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            OneWoW_GUI:BindThemeColor(row.statusText, "text", "TEXT_FEATURES_ENABLED")
         elseif history.outcome == "expired" then
             row.statusText:SetText(L["OUTCOME_EXPIRED"])
-            row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(row.statusText, "text", "TEXT_WARNING")
         elseif history.outcome == "canceled" then
             row.statusText:SetText(L["OUTCOME_CANCELED"])
-            row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(row.statusText, "text", "TEXT_MUTED")
         else
             row.statusText:SetText(history.outcome or "-")
-            row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(row.statusText, "text", "TEXT_SECONDARY")
         end
     elseif auction then
         row.statusText:SetText(L["STATUS_ACTIVE"])
-        row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+        OneWoW_GUI:BindThemeColor(row.statusText, "text", "TEXT_FEATURES_ENABLED")
     else
         row.statusText:SetText(L["STATUS_BIDDING"])
-        row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.statusText, "text", "ACCENT_PRIMARY")
     end
 
     LayoutAuctionCells(row, dt)
@@ -1111,12 +1326,6 @@ local function FinishAuctionsList(auctionsTab, allAuctions)
     end
 
     OneWoW_GUI:ApplyFontToFrame(auctionsTab)
-
-    C_Timer.After(0.1, function()
-        if auctionsTab.headerRow then
-            auctionsTab.headerRow:GetScript("OnSizeChanged")(auctionsTab.headerRow)
-        end
-    end)
 end
 
 function ns.UI.CreateAuctionsTab(parent)
@@ -1128,12 +1337,12 @@ function ns.UI.CreateAuctionsTab(parent)
             { label = L["AUCTIONS_TOTAL"], value = "0", ttTitle = L["AUCTIONS_TOTAL"], ttDesc = L["TT_AUCTIONS_TOTAL_DESC"] },
             { label = L["AUCTIONS_ACTIVE"], value = "0", ttTitle = L["TT_AUCTIONS_ACTIVE"], ttDesc = L["TT_AUCTIONS_ACTIVE_DESC"] },
             { label = L["AUCTIONS_LIKELY_SOLD"], value = "0", ttTitle = L["AUCTIONS_LIKELY_SOLD"], ttDesc = L["TT_AUCTIONS_LIKELY_SOLD_DESC"] },
-            { label = L["AUCTIONS_VALUE"], value = "0g", ttTitle = L["AUCTIONS_VALUE"], ttDesc = L["TT_AUCTIONS_VALUE_DESC"] },
+            { label = L["AUCTIONS_VALUE"], value = OneWoW.Format.FormatGold(0), ttTitle = L["AUCTIONS_VALUE"], ttDesc = L["TT_AUCTIONS_VALUE_DESC"] },
             { label = L["CHARACTERS"], value = "0", ttTitle = L["CHARACTERS"], ttDesc = L["TT_AUCTIONS_CHARACTERS_DESC"] },
             { label = L["AUCTIONS_EXPIRING"], value = "0", ttTitle = L["AUCTIONS_EXPIRING"], ttDesc = L["TT_AUCTIONS_EXPIRING_DESC"] },
             { label = L["AUCTIONS_EXPIRED"], value = "0", ttTitle = L["TT_AUCTIONS_EXPIRED"], ttDesc = L["TT_AUCTIONS_EXPIRED_DESC"] },
-            { label = L["MAIL_GOLD_WAITING"], value = "Closed", ttTitle = L["TT_MAIL_GOLD_WAITING"], ttDesc = L["TT_MAIL_GOLD_WAITING_DESC"] },
-            { label = L["HISTORY_GOLD_EARNED"], value = "0", ttTitle = L["TT_HISTORY_GOLD_EARNED"], ttDesc = L["TT_HISTORY_GOLD_EARNED_DESC"] },
+            { label = L["MAIL_GOLD_WAITING"], value = OneWoW.Format.FormatGold(0), ttTitle = L["TT_MAIL_GOLD_WAITING"], ttDesc = L["TT_MAIL_GOLD_WAITING_DESC"] },
+            { label = L["HISTORY_GOLD_EARNED"], value = OneWoW.Format.FormatGold(0), ttTitle = L["TT_HISTORY_GOLD_EARNED"], ttDesc = L["TT_HISTORY_GOLD_EARNED_DESC"] },
         },
     })
 
@@ -1175,6 +1384,15 @@ function ns.UI.CreateAuctionsTab(parent)
     mailIcon:SetPoint("CENTER")
     mailIcon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
 
+    local function PaintMailIcon()
+        local key = mailIconButton._hasMail and "ACCENT_PRIMARY" or "TEXT_MUTED"
+        local r, g, b = OneWoW_GUI:GetThemeColor(key)
+        mailIcon:SetVertexColor(r, g, b, mailIconButton._hasMail and 1 or 0.5)
+    end
+    OneWoW_GUI:BindThemePainter(mailIcon, function()
+        PaintMailIcon()
+    end)
+
     local function UpdateMailIcon()
         if not OneWoW_AltTracker_Storage_API then return end
 
@@ -1189,24 +1407,18 @@ function ns.UI.CreateAuctionsTab(parent)
             end
         end
 
-        if totalGold > 0 then
-            local mr, mg, mb = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-            mailIcon:SetVertexColor(mr, mg, mb, 1)
-        else
-            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-            mailIcon:SetVertexColor(mr, mg, mb, 0.5)
-        end
+        mailIconButton._hasMail = totalGold > 0
+        PaintMailIcon()
     end
 
-    mailIconButton:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-
+    mailIconButton:HookScript("OnEnter", function(myself)
         if not OneWoW_AltTracker_Storage_API then return end
 
         local hasAnyMail = false
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["MAIL_PENDING_PICKUP"], 1, 1, 1)
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+        GameTooltip:SetText(L["MAIL_PENDING_PICKUP"], tr, tg, tb)
 
         for charKey, storageData in pairs(OneWoW_AltTracker_Storage_API.GetCharacters()) do
             if storageData.mail and storageData.mail.mails then
@@ -1231,28 +1443,26 @@ function ns.UI.CreateAuctionsTab(parent)
                 if auctionGold > 0 then
                     hasAnyMail = true
                     local charName = charKey:match("^([^%-]+)")
-                    local goldFormatted = ns.AltTrackerFormatters:FormatGold(auctionGold)
+                    local goldFormatted = OneWoW.Format.FormatGold(auctionGold)
                     GameTooltip:AddLine(" ")
-                    GameTooltip:AddLine(charName .. " - " .. goldFormatted, 1, 0.84, 0)
+                    GameTooltip:AddLine(charName .. " - " .. goldFormatted, tr, tg, tb)
 
                     for _, item in ipairs(auctionItems) do
-                        local itemGold = ns.AltTrackerFormatters:FormatGold(item.gold)
-                        GameTooltip:AddLine("  " .. item.name .. " - " .. itemGold, 0.7, 0.7, 0.7)
+                        local itemGold = OneWoW.Format.FormatGold(item.gold)
+                        GameTooltip:AddLine("  " .. item.name .. " - " .. itemGold, dr, dg, db)
                     end
                 end
             end
         end
 
         if not hasAnyMail then
-            GameTooltip:AddLine(L["NO_AUCTION_MAIL"], 0.5, 0.5, 0.5)
+            GameTooltip:AddLine(L["NO_AUCTION_MAIL"], dr, dg, db)
         end
 
         GameTooltip:Show()
     end)
 
-    mailIconButton:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    mailIconButton:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
 
@@ -1279,58 +1489,38 @@ function ns.UI.CreateAuctionsTab(parent)
     }
 
     for i, option in ipairs(filterOptions) do
-        local btn = OneWoW_GUI:CreateFitTextButton(filterPanel, { text = option.label, height = 24 })
+        local filterKey = option.key
+        local filterLabel = option.label
+        local filterTip = option.tooltip
+        local btn = OneWoW_GUI:CreateFitTextButton(filterPanel, {
+            text = filterLabel,
+            height = 24,
+            toggleable = true,
+            onClick = function(myself)
+                parent.auctionFilter = myself.filterKey
+                for _, other in ipairs(filterButtons) do
+                    other:SetActive(other.filterKey == parent.auctionFilter)
+                end
+                if ns.UI.RefreshAuctionsTab then
+                    ns.UI.RefreshAuctionsTab(parent)
+                end
+            end,
+        })
         if i == 1 then
             btn:SetPoint("LEFT", realmDropdown, "RIGHT", 4, 0)
         else
             btn:SetPoint("LEFT", filterButtons[i - 1], "RIGHT", 4, 0)
         end
-
-        btn.filterKey = option.key
-
-        btn:SetScript("OnClick", function(self)
-            parent.auctionFilter = self.filterKey
-            for _, b in ipairs(filterButtons) do
-                if b.filterKey == parent.auctionFilter then
-                    b:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                    b.text:SetTextColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-                else
-                    b:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                    b.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                end
-            end
-            if ns.UI.RefreshAuctionsTab then
-                ns.UI.RefreshAuctionsTab(parent)
-            end
+        btn.filterKey = filterKey
+        btn:HookScript("OnEnter", function(myself)
+            ShowTip(myself, filterLabel, filterTip)
         end)
-
-        btn:SetScript("OnEnter", function(self)
-            if self.filterKey ~= parent.auctionFilter then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-            end
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(option.label, 1, 1, 1)
-            GameTooltip:AddLine(option.tooltip, nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-
-        btn:SetScript("OnLeave", function(self)
-            if self.filterKey ~= parent.auctionFilter then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
+        btn:HookScript("OnLeave", function()
             GameTooltip:Hide()
         end)
-
-        if option.key == "all" then
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        else
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        if filterKey == "all" then
+            btn:SetActive(true)
         end
-
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
         tinsert(filterButtons, btn)
     end
 
@@ -1463,15 +1653,53 @@ function ns.UI.CreateAuctionsTab(parent)
     parent.realmDropdown = realmDropdown
     parent.searchBox = searchBox
 
-    local rosterPanel = OneWoW_GUI:CreateFrame(parent, {})
-    rosterPanel:SetPoint("TOPLEFT", filterPanel, "BOTTOMLEFT", 0, -5)
-    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, filterPanel)
+
+    columnsConfig = ColumnsFromKeys(auctionColumnCatalog, SavedColumnKeys(AUCTION_TABLE_ID))
+    local function SetAuctionColumns(keys)
+        columnsConfig = ColumnsFromKeys(auctionColumnCatalog, keys)
+        parent.columnsConfig = columnsConfig
+        SaveColumnKeys(AUCTION_TABLE_ID, ColumnKeys(columnsConfig))
+        if parent.dataTable then
+            parent.dataTable:SetColumns(columnsConfig)
+        end
+        if ns.UI.RefreshAuctionsTab then
+            ns.UI.RefreshAuctionsTab(parent)
+        end
+    end
 
     local dt
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columnsConfig,
         headerHeight = 26,
+        tableId = AUCTION_TABLE_ID,
+        tabName = AUCTIONS,
+        reorderColumns = true,
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
         onHeaderCreate = onHeaderCreate,
+        onColumnsReordered = function(cols)
+            columnsConfig = cols
+            parent.columnsConfig = cols
+            SaveColumnKeys(AUCTION_TABLE_ID, ColumnKeys(cols))
+        end,
+        buildColumnMenu = function(col, menu)
+            return OwnColumnMenu(col, menu, auctionColumnCatalog, function()
+                return ColumnKeys(columnsConfig)
+            end, SetAuctionColumns)
+        end,
+        onResetColumns = function()
+            SaveColumnKeys(AUCTION_TABLE_ID, nil)
+            columnsConfig = ColumnsFromKeys(auctionColumnCatalog, nil)
+            parent.columnsConfig = columnsConfig
+            dt:SetColumns(columnsConfig)
+            if ns.UI.RefreshAuctionsTab then
+                ns.UI.RefreshAuctionsTab(parent)
+            end
+        end,
         onSort = function(sortColumn, sortAscending)
             currentSortColumn = sortColumn
             currentSortAscending = sortAscending
@@ -1518,6 +1746,7 @@ function ns.UI.CreateAuctionsTab(parent)
     })
 
     parent.dataTable = dt
+    parent.columnsConfig = columnsConfig
     parent.headerRow = dt.headerRow
     parent.scrollContent = dt.scrollContent
     parent.scrollFrame = dt.scrollFrame
@@ -1719,23 +1948,23 @@ function ns.UI.RefreshAuctionsStats(auctionsTab)
             statBoxes[4].value:SetText(displayText)
         end
         if statBoxes[5] then
-            local goldFormatted = ns.AltTrackerFormatters:FormatGold(stats.value)
+            local goldFormatted = OneWoW.Format.FormatGold(stats.value)
             statBoxes[5].value:SetText(goldFormatted)
         end
         if statBoxes[6] then statBoxes[6].value:SetText(tostring(stats.characters)) end
         if statBoxes[7] then statBoxes[7].value:SetText(tostring(stats.expiring)) end
         if statBoxes[8] then statBoxes[8].value:SetText(tostring(stats.expired)) end
         if statBoxes[9] then
-            local goldWaitingFormatted = ns.AltTrackerFormatters:FormatGold(stats.goldWaiting)
+            local goldWaitingFormatted = OneWoW.Format.FormatGold(stats.goldWaiting)
             statBoxes[9].value:SetText(goldWaitingFormatted)
             if stats.goldWaiting > 0 then
-                statBoxes[9].value:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+                OneWoW_GUI:BindThemeColor(statBoxes[9].value, "text", "ACCENT_PRIMARY")
             else
-                statBoxes[9].value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+                OneWoW_GUI:BindThemeColor(statBoxes[9].value, "text", "TEXT_PRIMARY")
             end
         end
         if statBoxes[10] then
-            local goldEarnedFormatted = ns.AltTrackerFormatters:FormatGold(stats.goldEarned)
+            local goldEarnedFormatted = OneWoW.Format.FormatGold(stats.goldEarned)
             statBoxes[10].value:SetText(goldEarnedFormatted)
         end
     end

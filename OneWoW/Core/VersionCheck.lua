@@ -212,11 +212,11 @@ local function ShowPopup(remote)
             text = L["VERSION_CHECK_DOWNLOAD_BTN"],
             height = 28,
             minWidth = 80,
+            onClick = function()
+                OneWoW_GUI:ShowCopyURLDialog(L["VERSION_CHECK_DOWNLOAD_BTN"], DOWNLOAD_URL)
+            end,
         })
         downloadBtn:SetPoint("BOTTOMLEFT", result.frame, "BOTTOMLEFT", 10, 10)
-        downloadBtn:SetScript("OnClick", function()
-            OneWoW_GUI:ShowCopyURLDialog(L["VERSION_CHECK_DOWNLOAD_BTN"], DOWNLOAD_URL)
-        end)
 
         result.frame:HookScript("OnHide", function()
             FinishDialog()

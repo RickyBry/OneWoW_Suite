@@ -641,12 +641,17 @@ on the left (Home → always-show hub modules by `tabOrder` → Settings), then 
 mirrored breadcrumb chevron and **context sub-nav dropdown** (L2) for the active
 section’s tabs, a **favorite star** that pins the current sub-tab, and **search**
 on the right (live index; see §5.3). Selecting a section calls `UI:SelectModuleTab`. Unloaded modules
-still appear (placeholders unchanged). L2 + star hide when the section has ≤1
-sub-tab (e.g. Home). Row 2 shows **favorites-only** pins for the active section
-(shorter strip; empty when none); drag-reorder via `CreateReorderDrag`; pins that
-do not fit (rightmost overflow) stay favorited and appear under a Favorites group
-at the top of the L2 menu. Order persists in `ns.db.global.subTabFavorites`
-(`[moduleName] = { subTabName, ... }`). Last section/sub-tab selection persists in
+still appear (placeholders unchanged). The star and L2 hide when the section has ≤1
+sub-tab (e.g. Home); L2 still opens when overflow pins need the menu. Row 2 is one
+shared favorites strip for every loaded section, including Home: a pin saved
+in Settings stays visible in AltTracker. A pin whose addon is not loaded
+stays in the saved order and stays hidden. Drag-reorder via
+`CreateReorderDrag` moves the visible pins and leaves hidden ones in their
+slots. Pins that do not fit stay favorited and appear under a Favorites
+group at the top of the L2 menu; that menu also opens when a section has no
+sub-nav and something spilled. Order persists in `ns.db.global.subTabFavorites`
+(`{ { module, tab }, ... }`). `MigrateSubTabFavorites` flattens the old
+per-section map once. Last section/sub-tab selection persists in
 `ns.db.global.lastModuleTab` / `lastSubTabs`.
 
 The title bar has session-only **Back** and **Forward** (cap 8).

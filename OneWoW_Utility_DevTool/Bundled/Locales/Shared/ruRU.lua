@@ -124,6 +124,10 @@ OneWoW.Locale:RegisterShared("ruRU", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Предмет",
     ["RENAME"] = "Переименовать",
+    ["COL_RESET_COLUMN"] = "Сбросить столбец %s",
+    ["COL_RESET_ALL"] = "Сбросить вкладку %s",
+    ["COL_RESET_ALL_CONFIRM"] = "Вернуть столбцы этой вкладки к значениям по умолчанию? Пользовательские названия на этой вкладке будут удалены.",
+    ["COL_RENAME_HINT"] = "Название заголовка. Столбец по-прежнему показывает те же данные.",
     ["EXPANSION"] = "Дополнение",
     ["SEARCH"] = "Поиск...",
     ["MAIL"] = "Почта",

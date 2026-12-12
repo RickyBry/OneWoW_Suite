@@ -60,6 +60,7 @@ function ns.UI:CreateColorToolsTab(parent)
     }
 
     local pickerPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,
@@ -77,6 +78,7 @@ function ns.UI:CreateColorToolsTab(parent)
     OneWoW_GUI:BindThemeColor(pickerTitle, "text", "TEXT_PRIMARY")
 
     local preview = OneWoW_GUI:CreateFrame(pickerPanel, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,
@@ -123,6 +125,7 @@ function ns.UI:CreateColorToolsTab(parent)
     tab.copyHexBtn = copyBtn
 
     local classPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,

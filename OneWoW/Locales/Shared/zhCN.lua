@@ -121,6 +121,10 @@ ns.Locale:RegisterShared("zhCN", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "物品",
     ["RENAME"] = "重命名",
+    ["COL_RESET_COLUMN"] = "重置%s列",
+    ["COL_RESET_ALL"] = "重置%s标签页",
+    ["COL_RESET_ALL_CONFIRM"] = "将此标签页的列恢复为默认？此标签页的自定义列名会被清除。",
+    ["COL_RENAME_HINT"] = "列标题。该列仍显示相同的数据。",
     ["EXPANSION"] = "资料片",
     ["SEARCH"] = "搜索...",
     ["MAIL"] = "邮件",

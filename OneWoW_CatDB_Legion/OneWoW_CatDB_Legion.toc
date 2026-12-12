@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFLegion|r
 ## Notes: OneWoW Catalog data for Legion.
 ## Author: Ignored Society LLC

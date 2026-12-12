@@ -69,6 +69,39 @@ function OneWoW_GUI:ShowPreviewConfirm(config)
     result.frame:Raise()
 end
 
+local function WalkPreview(root, popup, seen)
+    if not root or seen[root] then return end
+    seen[root] = true
+    if root.IsObjectType and root:IsObjectType("EditBox") then
+        root:SetScript("OnEnterPressed", function(myself) myself:ClearFocus() end)
+    end
+    if root.IsObjectType and root:IsObjectType("Button")
+        and not root:IsObjectType("CheckButton")
+        and not root._arrow then
+        root:SetScript("OnClick", function() popup:Hide() end)
+    end
+    for _, child in ipairs({ root:GetChildren() }) do
+        WalkPreview(child, popup, seen)
+    end
+end
+
+--- Buttons on a dialog opened from the UI Test list only close it.
+--- Checkboxes and dropdowns stay usable. Edit boxes do not submit.
+---@param popup Frame
+function OneWoW_GUI:DisarmPreviewPopup(popup)
+    if not popup then return end
+    WalkPreview(popup, popup, {})
+end
+
+--- Run `fn` while dialogs it creates are disarmed.
+--- The real window is what opens, so theme, language, font, and size still apply.
+---@param fn fun()
+function OneWoW_GUI:Preview(fn)
+    self._uiTestPreview = true
+    fn()
+    self._uiTestPreview = false
+end
+
 local function Header(parent, text)
     local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(22)
@@ -248,6 +281,20 @@ function OneWoW_GUI:CreateUITestBrowser(parent)
     end
 
     browser:HookScript("OnShow", function(self)
+        local names = {
+            "OneWoW_AltTracker",
+            "OneWoW_QoL",
+            "OneWoW_Bags",
+            "OneWoW_Mail",
+            "OneWoW_ShoppingList",
+            "OneWoW_DirectDeposit",
+            "OneWoW_Notes",
+            "OneWoW_Catalog",
+            "OneWoW_Trackers",
+        }
+        for i = 1, #names do
+            OneWoW:EnsureLoaded(names[i])
+        end
         self:Refresh()
     end)
     browser:Refresh()

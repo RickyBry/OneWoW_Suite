@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFClassic|r
 ## Notes: OneWoW Catalog data for Classic.
 ## Author: Ignored Society LLC

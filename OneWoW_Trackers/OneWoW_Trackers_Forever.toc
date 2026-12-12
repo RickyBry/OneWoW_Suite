@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Trackers|r
 ## Notes: OneWoW Addon that: provides tracker lists, guides, dailies, weeklies, and todo tracking.
 ## Author: Ignored Society LLC
@@ -72,4 +72,5 @@ UI\ui-tracker-pinned.lua
 UI\t-settings.lua
 UI\ui-tracker-map.lua
 UI\ui-tracker-farmvalue.lua
+UI\ui-test.lua
 SelfTest.lua

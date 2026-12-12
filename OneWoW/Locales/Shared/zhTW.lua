@@ -121,6 +121,10 @@ ns.Locale:RegisterShared("zhTW", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "物品",
     ["RENAME"] = "重新命名",
+    ["COL_RESET_COLUMN"] = "重置%s欄",
+    ["COL_RESET_ALL"] = "重置%s分頁",
+    ["COL_RESET_ALL_CONFIRM"] = "要將此分頁的欄位恢復為預設嗎？此分頁的自訂欄名會被清除。",
+    ["COL_RENAME_HINT"] = "欄標題。該欄仍顯示相同的資料。",
     ["EXPANSION"] = "資料片",
     ["SEARCH"] = "搜尋...",
     ["MAIL"] = "郵件",

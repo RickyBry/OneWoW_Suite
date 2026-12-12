@@ -2,10 +2,6 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "koKR", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: 보관 데이터 추적 활성화됨",
-    ["DATA_COLLECTED"] = "보관 데이터 수집됨",
-    ["DATA_COLLECTION_FAILED"] = "보관 데이터 수집 실패",
-    ["BANK_OPENED"] = "개인 은행이 열렸습니다 - 데이터 수집 중",
-    ["GUILD_BANK_OPENED"] = "길드 은행이 열렸습니다 - 데이터 수집 중",
-    ["MAIL_OPENED"] = "우편함이 열렸습니다 - 데이터 수집 중",
+    ["DB_KEYS_MERGED"] = "보관 데이터에서 중복 캐릭터 키 %d개를 합쳤습니다.",
+    ["DB_MAIL_CLEANED"] = "손상되었거나 오래된 우편 %d개를 정리했습니다.",
 })

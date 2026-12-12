@@ -5,34 +5,211 @@ local OneWoW_GUI = OneWoW_GUI
 
 ns.UI = ns.UI or {}
 
+local TABLE_ID = "AltTracker.professions"
+local HEADER_H = 26
+local ROW_H = 32
+local ROW_GAP = 2
+
 local currentSortColumn = nil
 local currentSortAscending = true
 local characterRows = {}
 
--- Placeholder for numeric fields that require the LoD catalog data unit (not a
--- translatable string; an em dash for "unavailable").
-local DASH = "\226\128\148"
-
-local columnsConfig
-columnsConfig = {
-    {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
-    {key = "star", label = "", width = 30, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_STAR"], ttDesc = L["TT_COL_STAR_DESC"]},
-    {key = "faction", label = L["COL_FACTION"], width = 25, fixed = true, align = "icon", sortable = false, ttTitle = FACTION, ttDesc = L["PROF_TT_FACTION_DESC"]},
-    {key = "mail", label = L["COL_MAIL"], width = 35, fixed = true, align = "icon", sortable = false, ttTitle = L["MAIL"], ttDesc = L["PROF_TT_MAIL_DESC"]},
-    {key = "name", label = CHARACTER, width = 135, fixed = false, align = "left", ttTitle = CHARACTER, ttDesc = L["PROF_TT_CHAR_NAME_DESC"]},
-    {key = "level", label = L["COL_LEVEL"], width = 40, fixed = true, align = "center", ttTitle = LEVEL, ttDesc = L["PROF_TT_CHAR_LEVEL_DESC"]},
-    {key = "primary1", label = L["PROF_COL_PRIMARY_1"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_1"], ttDesc = L["PROF_TT_PRIMARY_1_DESC"]},
-    {key = "conc1", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
-    {key = "primary2", label = L["PROF_COL_PRIMARY_2"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_2"], ttDesc = L["PROF_TT_PRIMARY_2_DESC"]},
-    {key = "conc2", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
-    {key = "cooking", label = L["PROF_COL_COOKING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_COOKING"], ttDesc = L["PROF_TT_COOKING_DESC"]},
-    {key = "fishing", label = L["PROF_COL_FISHING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_FISHING"], ttDesc = L["PROF_TT_FISHING_DESC"]},
-    {key = "archeology", games = { "retail" }, label = L["PROF_COL_ARCHEOLOGY"], width = 80, fixed = false, align = "center", ttTitle = L["PROF_COL_ARCHEOLOGY"], ttDesc = L["PROF_TT_ARCHAEOLOGY_DESC"]},
-    {key = "gear", games = { "retail" }, label = L["PROF_COL_GEAR"], width = 50, fixed = false, align = "left", ttTitle = L["PROF_COL_GEAR"], ttDesc = L["PROF_TT_GEAR_DESC"]}
+local GEAR_SLOTS = {
+    { slot = "Primary1", accessories = 2 },
+    { slot = "Primary2", accessories = 2 },
+    { slot = "Cooking", accessories = 1 },
+    { slot = "Fishing", accessories = 0 },
 }
-columnsConfig = ns.UI.ColumnsForFlavor(columnsConfig)
 
-local onHeaderCreate = function(btn, col, _)
+local SKILL_SLOT = {
+    primary1 = "Primary1",
+    primary2 = "Primary2",
+    cooking = "Cooking",
+    fishing = "Fishing",
+    archeology = "Archaeology",
+}
+
+local CONC_SLOT = {
+    conc1 = "Primary1",
+    conc2 = "Primary2",
+}
+
+local CONCENTRATION_RATE = 1 / 360
+
+local function SavedColumnKeys()
+    local keys = ns.db and ns.db.global and ns.db.global.professionColumns
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveColumnKeys(tab, keys)
+    tab.columnKeys = keys
+    if ns.db and ns.db.global then
+        ns.db.global.professionColumns = keys
+    end
+end
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function CopyCol(col)
+    return {
+        key = col.key,
+        label = col.label,
+        width = col.width,
+        minWidth = col.minWidth or col.width,
+        fixed = col.fixed,
+        align = col.align,
+        sortable = col.sortable,
+        flexWeight = col.flexWeight,
+        ttTitle = col.ttTitle,
+        ttDesc = col.ttDesc,
+        headerIcon = col.headerIcon,
+        headerIconAtlas = col.headerIconAtlas,
+        headerIconSize = col.headerIconSize,
+        dungData = col.dungData,
+        raidData = col.raidData,
+        currencyData = col.currencyData,
+    }
+end
+
+local function DefForKey(key, byKey)
+    if byKey[key] then
+        return byKey[key]
+    end
+    if key == "expand" then
+        return ns.Fields:ColumnDef("expand")
+    end
+    local def = ns.Fields:Get(key)
+    if def and ns.Fields:Runs(def) then
+        return ns.Fields:ColumnDef(key)
+    end
+end
+
+local function ResolveColumns(catalog, savedKeys)
+    ns.Fields:RegisterRosterColumns()
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = savedKeys
+    if type(source) ~= "table" or #source == 0 then
+        source = {}
+        for i = 1, #catalog do
+            source[i] = catalog[i].key
+        end
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local def = DefForKey(source[i], byKey)
+        if def and not seen[def.key] then
+            out[#out + 1] = CopyCol(def)
+            seen[def.key] = true
+        end
+    end
+    if not seen.expand then
+        local expandDef = DefForKey("expand", byKey)
+        if expandDef then
+            tinsert(out, 1, CopyCol(expandDef))
+            seen.expand = true
+        end
+    end
+    if not seen.name then
+        local nameDef = DefForKey("name", byKey)
+        if nameDef then
+            local at = 1
+            for i = 1, #out do
+                if out[i].key == "expand" or out[i].align == "icon" then
+                    at = i + 1
+                end
+            end
+            tinsert(out, at, CopyCol(nameDef))
+        end
+    end
+    if #out == 0 and savedKeys ~= nil then
+        return ResolveColumns(catalog, nil)
+    end
+    return out
+end
+
+local function IdsWithoutExpand(tab)
+    local keys = {}
+    local cols = tab.columnsConfig or {}
+    for i = 1, #cols do
+        if cols[i].key ~= "expand" then
+            keys[#keys + 1] = cols[i].key
+        end
+    end
+    return keys
+end
+
+local function ExpandIndex(tab)
+    local cols = tab.columnsConfig or {}
+    for i = 1, #cols do
+        if cols[i].key == "expand" then
+            return i
+        end
+    end
+    return 1
+end
+
+local function KeysFromMenu(tab, ids)
+    local expandAt = ExpandIndex(tab)
+    local keys = {}
+    for i = 1, #ids do
+        keys[i] = ids[i]
+    end
+    if expandAt < 1 then
+        expandAt = 1
+    end
+    if expandAt > #keys + 1 then
+        expandAt = #keys + 1
+    end
+    tinsert(keys, expandAt, "expand")
+    local hasName = false
+    for i = 1, #keys do
+        if keys[i] == "name" then
+            hasName = true
+            break
+        end
+    end
+    if not hasName then
+        local at = expandAt + 1
+        if at > #keys + 1 then
+            at = #keys + 1
+        end
+        tinsert(keys, at, "name")
+    end
+    return keys
+end
+
+local function DefaultColumns()
+    return ns.UI.ColumnsForFlavor({
+        {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
+        {key = "star", label = "", width = 30, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_STAR"], ttDesc = L["TT_COL_STAR_DESC"]},
+        {key = "faction", label = L["COL_FACTION"], width = 25, fixed = true, align = "icon", sortable = false, ttTitle = FACTION, ttDesc = L["PROF_TT_FACTION_DESC"]},
+        {key = "mail", label = L["COL_MAIL"], width = 35, fixed = true, align = "icon", sortable = false, ttTitle = L["MAIL"], ttDesc = L["PROF_TT_MAIL_DESC"]},
+        {key = "name", label = CHARACTER, width = 135, fixed = false, align = "left", ttTitle = CHARACTER, ttDesc = L["PROF_TT_CHAR_NAME_DESC"]},
+        {key = "level", label = L["COL_LEVEL"], width = 40, fixed = true, align = "center", ttTitle = LEVEL, ttDesc = L["PROF_TT_CHAR_LEVEL_DESC"]},
+        {key = "primary1", label = L["PROF_COL_PRIMARY_1"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_1"], ttDesc = L["PROF_TT_PRIMARY_1_DESC"]},
+        {key = "conc1", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
+        {key = "primary2", label = L["PROF_COL_PRIMARY_2"], width = 90, fixed = false, align = "left", ttTitle = L["PROF_COL_PRIMARY_2"], ttDesc = L["PROF_TT_PRIMARY_2_DESC"]},
+        {key = "conc2", games = { "retail" }, label = L["PROF_COL_CONC"], width = 40, fixed = true, align = "center", ttTitle = L["PROF_COL_CONC"], ttDesc = L["PROF_TT_CONC_DESC"]},
+        {key = "cooking", label = L["PROF_COL_COOKING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_COOKING"], ttDesc = L["PROF_TT_COOKING_DESC"]},
+        {key = "fishing", label = L["PROF_COL_FISHING"], width = 60, fixed = false, align = "center", ttTitle = L["PROF_COL_FISHING"], ttDesc = L["PROF_TT_FISHING_DESC"]},
+        {key = "archeology", games = { "retail" }, label = L["PROF_COL_ARCHEOLOGY"], width = 80, fixed = false, align = "center", ttTitle = L["PROF_COL_ARCHEOLOGY"], ttDesc = L["PROF_TT_ARCHAEOLOGY_DESC"]},
+        {key = "gear", games = { "retail" }, label = L["PROF_COL_GEAR"], width = 50, fixed = false, align = "left", ttTitle = L["PROF_COL_GEAR"], ttDesc = L["PROF_TT_GEAR_DESC"]},
+    })
+end
+
+local function OnHeaderCreate(btn, col)
     if col.key == "expand" then
         local icon = btn:CreateTexture(nil, "ARTWORK")
         icon:SetSize(14, 14)
@@ -43,11 +220,9 @@ local onHeaderCreate = function(btn, col, _)
     elseif col.key == "faction" then
         if btn.text then btn.text:SetText("") end
     elseif col.key == "mail" then
-        local icon = btn:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(12, 12)
-        icon:SetPoint("CENTER")
-        icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-        btn.icon = icon
+        local mail = OneWoW_GUI:CreateMailIcon(btn, { size = 12, plain = true })
+        mail:SetPoint("CENTER")
+        btn.icon = mail
         if btn.text then btn.text:SetText("") end
     elseif col.key == "star" then
         local icon = btn:CreateTexture(nil, "ARTWORK")
@@ -57,97 +232,71 @@ local onHeaderCreate = function(btn, col, _)
         btn.icon = icon
         if btn.text then btn.text:SetText("") end
     end
+    local custom = col.key and OneWoW_GUI:ColumnTitle(TABLE_ID, col.key)
+    if custom and custom ~= "" then
+        if btn.text then
+            btn.text:SetText(custom)
+        end
+        if btn.icon then
+            btn.icon:Hide()
+        end
+    end
 end
 
-function ns.UI.CreateProfessionsTab(parent)
-    local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
-        height = 110,
-        columns = 5,
-        stats = {
-            { label = L["ATTENTION"], value = "0", ttTitle = L["ATTENTION"], ttDesc = L["TT_PROF_ATTENTION_DESC"] },
-            { label = L["CHARACTERS"], value = "0", ttTitle = L["CHARACTERS"], ttDesc = L["TT_PROF_CHARACTERS_DESC"] },
-            { label = L["PROF_PRIMARY_PROFS"], value = "0/11", ttTitle = L["PRIMARY_PROFESSIONS"], ttDesc = L["TT_PROF_PRIMARY_PROFS_DESC"] },
-            { label = L["PROF_SECONDARY_PROFS"], value = "0/3", ttTitle = L["TT_PROF_SECONDARY_PROFS"], ttDesc = L["TT_PROF_SECONDARY_PROFS_DESC"] },
-            { label = L["PROF_MAX_LEVEL"], value = "0", ttTitle = L["PROF_MAX_LEVEL"], ttDesc = L["TT_PROF_MAX_LEVEL_DESC"] },
-            { label = L["PROF_NO_PROFESSIONS"], value = "0", ttTitle = L["PROF_NO_PROFESSIONS"], ttDesc = L["TT_PROF_NO_PROFESSIONS_DESC"] },
-            { label = L["PROF_INCOMPLETE_SECONDARY"], value = "0", ttTitle = L["PROF_INCOMPLETE_SECONDARY"], ttDesc = L["TT_PROF_INCOMPLETE_SECONDARY_DESC"] },
-            { label = L["PROF_MISSING_EQUIPMENT"], value = "0", ttTitle = L["PROF_MISSING_EQUIPMENT"], ttDesc = L["TT_PROF_MISSING_EQUIPMENT_DESC"] },
-            { label = L["PROF_RECIPES"], value = "0/0", ttTitle = L["TT_PROF_RECIPES"], ttDesc = L["TT_PROF_RECIPES_DESC"] },
-            { label = L["PROF_TOOLS_MISSING"], value = "0", ttTitle = L["PROF_TOOLS_MISSING"], ttDesc = L["TT_PROF_TOOLS_MISSING_DESC"] },
-        },
-    })
-
-    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, overview.panel)
-
-    local dt
-    dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
-        columns = columnsConfig,
-        headerHeight = 26,
-        onHeaderCreate = onHeaderCreate,
-        onSort = function(sortColumn, sortAscending)
-            currentSortColumn = sortColumn
-            currentSortAscending = sortAscending
-            ns.UI.RefreshProfessionsTab(parent)
-            C_Timer.After(0.1, function() dt.UpdateSortIndicators() end)
-        end,
-    })
-
-    local statusBar = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
-        text = ns.UI.CharactersTrackedText(0),
-    })
-
-    parent.dataTable = dt
-    parent.headerRow = dt.headerRow
-    parent.scrollContent = dt.scrollContent
-    parent.rosterPanel = rosterPanel
-    parent.statBoxes = overview.statBoxes
-    parent.statusText = statusBar.text
-    parent.statusBar = statusBar.bar
-
-    OneWoW_GUI:ApplyFontToFrame(parent)
-
-    if ns.UI.RegisterRosterTabFrame then
-        ns.UI.RegisterRosterTabFrame("professions", parent)
+local function ApplyNameLabel(tab)
+    local cols = tab.columnsConfig
+    if not cols then
+        return
     end
-
-    -- Live refresh: when the core funnel delivers a scan (the player opened or
-    -- updated a profession), rebuild the tab so Known counts update without a
-    -- /reload. Only when the tab is actually visible to avoid wasted work.
-    OneWoW.ProfessionRecipe.RegisterScanCallback("AltTracker_ProfessionsTab", function()
-        if parent:IsShown() and ns.UI.RefreshProfessionsTab then
-            ns.UI.RefreshProfessionsTab(parent)
+    local label = (ns.Fields:NameStyle() == "nameSmall") and L["COL_NAME_SMALL"] or CHARACTER
+    for i = 1, #cols do
+        if cols[i].key == "name" then
+            cols[i].label = label
         end
-    end)
-
-    -- Recipe totals/Missing need the LoD catalog data unit. If it loads after this
-    -- tab was rendered in degraded (em-dash) mode, refresh once its data is
-    -- queryable so the dashes become real numbers. Catch-up fires immediately if
-    -- it is already loaded, which is a harmless no-op re-render.
-    OneWoW:RegisterDataReadyWatcher(OneWoW:ResolveCatalogPack("tradeskills"), function()
-        if ns.UI.RefreshProfessionsTab then
-            ns.UI.RefreshProfessionsTab(parent)
-        end
-    end)
-    -- Roster keys come from Character; skill/recipe rows need the Professions store.
-    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Character", function()
-        if ns.UI.RefreshProfessionsTab then
-            ns.UI.RefreshProfessionsTab(parent)
-        end
-    end)
-    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Professions", function()
-        if ns.UI.RefreshProfessionsTab then
-            ns.UI.RefreshProfessionsTab(parent)
-        end
-    end)
+    end
+    if tab.dataTable then
+        tab.dataTable:ApplyColumnTitles()
+    end
 end
 
-local ProfessionsModule = nil
-
-local function GetProfessionsModule()
-    if not ProfessionsModule then
-        ProfessionsModule = ns.ProfessionsModule
+local function MeasureColumns(tab, allChars)
+    local cols = tab.columnsConfig
+    if not cols then
+        return
     end
-    return ProfessionsModule
+    local nameCol, serverCol
+    for i = 1, #cols do
+        if cols[i].key == "name" then
+            nameCol = cols[i]
+        elseif cols[i].key == "server" then
+            serverCol = cols[i]
+        end
+    end
+    local maxName = nameCol and (nameCol.width or 135) or 0
+    local maxServer = serverCol and (serverCol.width or 90) or 0
+    for i = 1, #allChars do
+        local info = allChars[i]
+        if nameCol then
+            local text = ns.Fields:Text("name", info.key, info.data)
+            local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 16
+            if w > maxName then
+                maxName = w
+            end
+        end
+        if serverCol then
+            local text = ns.Fields:Text("server", info.key, info.data)
+            local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 12
+            if w > maxServer then
+                maxServer = w
+            end
+        end
+    end
+    if nameCol then
+        nameCol.minWidth = maxName
+    end
+    if serverCol then
+        serverCol.minWidth = maxServer
+    end
 end
 
 local function GetSkillColor(current, max)
@@ -158,52 +307,74 @@ local function GetSkillColor(current, max)
         return 0, 0.74, 0.83
     elseif percent >= 50 then
         return 1, 0.84, 0
-    else
-        return 1, 0.34, 0.13
     end
+    return 1, 0.34, 0.13
 end
 
-local CONCENTRATION_RATE = 1 / 360
-
 local function GetEstimatedConcentration(concData)
-    if not concData or not concData.value then return nil end
+    if not concData or not concData.value then
+        return nil
+    end
     local timeSince = time() - (concData.ts or time())
     local estimated = math.min(concData.max or 0, math.floor(concData.value + (timeSince * CONCENTRATION_RATE)))
     return estimated, concData.max or 0, concData.value, concData.ts or time()
 end
 
+local function AttachTooltip(region, fill)
+    region:EnableMouse(true)
+    region:SetScript("OnEnter", function(self)
+        fill(self)
+    end)
+    region:SetScript("OnLeave", GameTooltip_Hide)
+end
+
+local function CreateHitButton(parent, anchor, options)
+    local btn = OneWoW_GUI:CreateChromeButton(parent, {
+        chrome = false,
+        clicks = options.onClick and { "AnyUp" } or nil,
+        onClick = options.onClick,
+        onEnter = options.onEnter,
+        onLeave = options.onLeave,
+    })
+    btn:SetAllPoints(anchor)
+    return btn
+end
+
 local function AddConcentrationTooltip(frame, concData, profName)
-    frame:EnableMouse(true)
-    frame:SetScript("OnEnter", function(self)
+    AttachTooltip(frame, function(self)
+        local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(profName or L["PROF_COL_CONC"], 1, 1, 1)
+        GameTooltip:SetText(profName or L["PROF_COL_CONC"], pr, pg, pb)
         if concData and concData.value then
             local current, max = GetEstimatedConcentration(concData)
             local r, g, b = GetSkillColor(current, max)
-            GameTooltip:AddDoubleLine(L["SEASON_CURRENT"], string.format("%d / %d", current, max), 1, 1, 1, r, g, b)
+            GameTooltip:AddDoubleLine(L["SEASON_CURRENT"], string.format("%d / %d", current, max), pr, pg, pb, r, g, b)
             if current < max then
                 local remaining = (max - current) / CONCENTRATION_RATE
-                GameTooltip:AddDoubleLine(L["PROF_TT_CONC_TIME_TO_FULL"], SecondsToTime(remaining), 1, 1, 1, 0.8, 0.8, 0.8)
+                GameTooltip:AddDoubleLine(L["PROF_TT_CONC_TIME_TO_FULL"], SecondsToTime(remaining), pr, pg, pb, sr, sg, sb)
             else
-                GameTooltip:AddDoubleLine(L["PROF_TT_CONC_TIME_TO_FULL"], L["PROF_TT_CONC_FULL"], 1, 1, 1, 0.30, 0.69, 0.31)
+                GameTooltip:AddDoubleLine(L["PROF_TT_CONC_TIME_TO_FULL"], L["PROF_TT_CONC_FULL"], pr, pg, pb, r, g, b)
             end
         else
-            GameTooltip:AddLine(L["PROF_TT_CONC_NO_DATA"], 0.7, 0.7, 0.7, true)
+            GameTooltip:AddLine(L["PROF_TT_CONC_NO_DATA"], mr, mg, mb, true)
         end
         GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function()
-        GameTooltip:Hide()
     end)
 end
 
 local function AddProfessionTooltip(frame, profData, profRecipes)
-    if not profData or not profData.name then return end
-
-    frame:EnableMouse(true)
-    frame:SetScript("OnEnter", function(self)
+    if not profData or not profData.name then
+        return
+    end
+    AttachTooltip(frame, function(self)
+        local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(profData.name, 1, 1, 1)
+        GameTooltip:SetText(profData.name, pr, pg, pb)
 
         local totalCurrent = profData.currentSkill or 0
         local totalMax = profData.maxSkill or 0
@@ -220,11 +391,11 @@ local function AddProfessionTooltip(frame, profData, profRecipes)
 
         local r, g, b = GetSkillColor(totalCurrent, totalMax)
         GameTooltip:AddLine(" ")
-        GameTooltip:AddDoubleLine(L["PROF_LABEL_TOTAL_SKILL"], string.format("%d / %d", totalCurrent, totalMax), 1, 1, 1, r, g, b)
+        GameTooltip:AddDoubleLine(L["PROF_LABEL_TOTAL_SKILL"], string.format("%d / %d", totalCurrent, totalMax), pr, pg, pb, r, g, b)
 
         if #expansionData > 0 then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(L["PROF_LABEL_BY_EXPANSION"], 1, 0.82, 0)
+            GameTooltip:AddLine(L["PROF_LABEL_BY_EXPANSION"], ar, ag, ab)
 
             for _, expansion in ipairs(expansionData) do
                 local curSkill = expansion.currentSkill or 0
@@ -233,7 +404,7 @@ local function AddProfessionTooltip(frame, profData, profRecipes)
                 GameTooltip:AddDoubleLine(
                     expansion.name or UNKNOWN,
                     string.format("%d / %d", curSkill, maxSkill),
-                    1, 1, 1,
+                    pr, pg, pb,
                     expR, expG, expB
                 )
             end
@@ -251,36 +422,44 @@ local function AddProfessionTooltip(frame, profData, profRecipes)
 
             if totalRecipes > 0 then
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(string.format(L["PROF_RECIPES_FORMAT"], totalLearned, totalRecipes), 0.8, 0.8, 0.8)
+                GameTooltip:AddLine(string.format(L["PROF_RECIPES_FORMAT"], totalLearned, totalRecipes), sr, sg, sb)
             end
         end
 
         if #expansionData == 0 and (not profRecipes or not next(profRecipes)) then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(L["PROF_NO_EXPANSION_DATA"], 0.7, 0.7, 0.7)
-            GameTooltip:AddLine(L["PROF_OPEN_TO_SCAN"], 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(L["PROF_NO_EXPANSION_DATA"], sr, sg, sb)
+            GameTooltip:AddLine(L["PROF_OPEN_TO_SCAN"], mr, mg, mb)
         end
 
         GameTooltip:Show()
     end)
-    frame:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
 end
 
 local function GetTotalSkill(profData)
-    if not profData or not profData.name then return 0, 0 end
-    local totalCurrent = profData.currentSkill or 0
-    local totalMax = profData.maxSkill or 0
-    if profData.expansions and #profData.expansions > 0 then
-        totalCurrent = 0
-        totalMax = 0
-        for _, exp in ipairs(profData.expansions) do
-            totalCurrent = totalCurrent + (exp.currentSkill or 0)
-            totalMax = totalMax + (exp.maxSkill or 0)
+    return ns.Fields.ProfessionSkill(profData)
+end
+
+local function GearCounts(professions, equipment)
+    local equipped, total = 0, 0
+    for i = 1, #GEAR_SLOTS do
+        local spec = GEAR_SLOTS[i]
+        local prof = professions and professions[spec.slot]
+        if prof and prof.name then
+            local row = equipment and equipment[prof.name]
+            total = total + 1 + spec.accessories
+            if row and row.tool then
+                equipped = equipped + 1
+            end
+            if spec.accessories >= 1 and row and row.accessory1 then
+                equipped = equipped + 1
+            end
+            if spec.accessories >= 2 and row and row.accessory2 then
+                equipped = equipped + 1
+            end
         end
     end
-    return totalCurrent, totalMax
+    return equipped, total
 end
 
 local function BuildExpandedPanels(ef, data, row)
@@ -289,15 +468,19 @@ local function BuildExpandedPanels(ef, data, row)
     local shiftHeld = IsShiftKeyDown()
     ef._renderedShift = shiftHeld
 
-    -- Re-render this row's detail in place when SHIFT is pressed/released so the
-    -- per-expansion skill breakdown can be toggled without collapsing the row.
     if row and not ef._shiftWatcherHooked then
         ef._shiftWatcherHooked = true
         ef:RegisterEvent("MODIFIER_STATE_CHANGED")
         ef:SetScript("OnEvent", function(self, event, key)
-            if event ~= "MODIFIER_STATE_CHANGED" then return end
-            if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
-            if not self:IsShown() then return end
+            if event ~= "MODIFIER_STATE_CHANGED" then
+                return
+            end
+            if key ~= "LSHIFT" and key ~= "RSHIFT" then
+                return
+            end
+            if not self:IsShown() then
+                return
+            end
             if IsShiftKeyDown() ~= self._renderedShift then
                 row:RefreshDetails()
             end
@@ -320,7 +503,7 @@ local function BuildExpandedPanels(ef, data, row)
 
     if not hasProfessions then
         local p1 = grid:AddPanel(L["PROF_EXPANDED_PROFESSIONS"])
-        grid:AddLine(p1, L["PROF_NO_PROFESSIONS_LEARNED"], {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+        grid:AddLine(p1, L["PROF_NO_PROFESSIONS_LEARNED"], "TEXT_SECONDARY")
         grid:Finish()
         return
     end
@@ -331,29 +514,33 @@ local function BuildExpandedPanels(ef, data, row)
 
     local isCurrentPlayer = (data.charKey == OneWoW_GUI:GetCharacterKey())
 
-    -- Overlay a click target on a profession name line that opens that
-    -- profession's window. Only the current character's own professions can be
-    -- opened, so other alts' rows stay non-interactive.
     local function MakeProfClickable(fs, panel, profData)
-        if not fs or not isCurrentPlayer or not profData or not profData.skillLine then return end
-        local btn = CreateFrame("Button", nil, panel)
-        btn:SetAllPoints(fs)
-        btn:RegisterForClicks("AnyUp")
-        btn:SetScript("OnClick", function()
-            if OneWoW.Restriction.IsProtectedActionBlocked() then return end
-            C_TradeSkillUI.OpenTradeSkill(profData.skillLine)
-        end)
-        btn:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-            GameTooltip:SetText(profData.name, 1, 1, 1)
-            GameTooltip:AddLine(L["PROF_CLICK_TO_OPEN"], 0.4, 0.8, 1)
-            GameTooltip:Show()
-        end)
-        btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        if not fs or not isCurrentPlayer or not profData or not profData.skillLine then
+            return
+        end
+        CreateHitButton(panel, fs, {
+            onClick = function()
+                if OneWoW.Restriction.IsProtectedActionBlocked() then
+                    return
+                end
+                C_TradeSkillUI.OpenTradeSkill(profData.skillLine)
+            end,
+            onEnter = function(self)
+                local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+                GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+                GameTooltip:SetText(profData.name, pr, pg, pb)
+                GameTooltip:AddLine(L["PROF_CLICK_TO_OPEN"], ar, ag, ab)
+                GameTooltip:Show()
+            end,
+            onLeave = GameTooltip_Hide,
+        })
     end
 
     local function AddSkillLines(profData)
-        if not profData or not profData.name then return end
+        if not profData or not profData.name then
+            return
+        end
         local iconMarkup = ns.ProfessionData:GetProfIconMarkup(profData, 16, 16)
         local nameFS = grid:AddLine(pSkills, iconMarkup .. " " .. profData.name)
         MakeProfClickable(nameFS, pSkills, profData)
@@ -369,7 +556,7 @@ local function BuildExpandedPanels(ef, data, row)
                 grid:AddLine(pSkills, "    " .. (expansion.name or UNKNOWN) .. ": " .. string.format("%d / %d", curSkill, maxSkill), {er, eg, eb})
             end
         elseif hasExpansions then
-            grid:AddLine(pSkills, "  " .. L["PROF_SHIFT_FOR_EXPANSION"], {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+            grid:AddLine(pSkills, "  " .. L["PROF_SHIFT_FOR_EXPANSION"], "TEXT_SECONDARY")
         end
         grid:AddLine(pSkills, " ")
     end
@@ -378,19 +565,21 @@ local function BuildExpandedPanels(ef, data, row)
         local display = itemData.itemLink or itemData.itemName or UNKNOWN
         local fs = grid:AddLine(panel, "  " .. label .. " " .. display)
         if itemData.itemLink then
-            local btn = CreateFrame("Button", nil, panel)
-            btn:SetAllPoints(fs)
-            btn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-                GameTooltip:SetHyperlink(itemData.itemLink)
-                GameTooltip:Show()
-            end)
-            btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            CreateHitButton(panel, fs, {
+                onEnter = function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+                    GameTooltip:SetHyperlink(itemData.itemLink)
+                    GameTooltip:Show()
+                end,
+                onLeave = GameTooltip_Hide,
+            })
         end
     end
 
     local function AddEquipmentLines(profData)
-        if not profData or not profData.name then return end
+        if not profData or not profData.name then
+            return
+        end
         local iconMarkup = ns.ProfessionData:GetProfIconMarkup(profData, 16, 16)
         local nameFS = grid:AddLine(pEquip, iconMarkup .. " " .. profData.name)
         MakeProfClickable(nameFS, pEquip, profData)
@@ -402,14 +591,14 @@ local function BuildExpandedPanels(ef, data, row)
             if profEquipData and profEquipData.accessory1 then
                 AddEquipLink(pEquip, accLabelText, profEquipData.accessory1)
             else
-                grid:AddLine(pEquip, "  " .. accLabelText .. " " .. NONE, {1, 0.34, 0.13})
+                grid:AddLine(pEquip, "  " .. accLabelText .. " " .. NONE, "TEXT_WARNING")
             end
 
             if profData.name ~= "Cooking" then
                 if profEquipData and profEquipData.accessory2 then
                     AddEquipLink(pEquip, L["PROF_LABEL_ACC_2"], profEquipData.accessory2)
                 else
-                    grid:AddLine(pEquip, "  " .. L["PROF_LABEL_ACC_2"] .. " " .. NONE, {1, 0.34, 0.13})
+                    grid:AddLine(pEquip, "  " .. L["PROF_LABEL_ACC_2"] .. " " .. NONE, "TEXT_WARNING")
                 end
             end
         end
@@ -417,29 +606,26 @@ local function BuildExpandedPanels(ef, data, row)
         if profEquipData and profEquipData.tool then
             AddEquipLink(pEquip, L["PROF_LABEL_TOOL"], profEquipData.tool)
         else
-            grid:AddLine(pEquip, "  " .. L["PROF_LABEL_TOOL"] .. " " .. NONE, {1, 0.34, 0.13})
+            grid:AddLine(pEquip, "  " .. L["PROF_LABEL_TOOL"] .. " " .. NONE, "TEXT_WARNING")
         end
         grid:AddLine(pEquip, " ")
     end
 
     local function AddRecipeLines(profData)
-        if not profData or not profData.name then return end
+        if not profData or not profData.name then
+            return
+        end
         local iconMarkup = ns.ProfessionData:GetProfIconMarkup(profData, 16, 16)
         local nameFS = grid:AddLine(pRecipes, iconMarkup .. " " .. profData.name)
         MakeProfClickable(nameFS, pRecipes, profData)
 
         local progress = recipeProgress[profData.name]
 
-        -- Degraded contract: without the catalog data unit loaded there is no
-        -- authoritative total, so show only the stored Known count and dash out
-        -- Total/Missing rather than rendering a misleading "Total 0 / Known 0".
         if not progress or not progress.catalogLoaded then
             local stored = (progress and progress.stored) or 0
-            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_TOTAL"] .. " " .. DASH)
-            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_KNOWN"] .. " " .. tostring(stored),
-                {OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")})
-            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_MISSING"] .. " " .. DASH,
-                {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_TOTAL"] .. " -", "TEXT_SECONDARY")
+            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_KNOWN"] .. " " .. tostring(stored), "TEXT_PRIMARY")
+            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_MISSING"] .. " -", "TEXT_SECONDARY")
             grid:AddLine(pRecipes, " ")
             return
         end
@@ -453,11 +639,8 @@ local function BuildExpandedPanels(ef, data, row)
         grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_KNOWN"] .. " " .. tostring(totalLearned), {r, g, b})
 
         local missing = totalRecipes - totalLearned
-        if missing > 0 then
-            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_MISSING"] .. " " .. tostring(missing), {1, 0.34, 0.13})
-        else
-            grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_MISSING"] .. " " .. tostring(missing), {0.30, 0.69, 0.31})
-        end
+        local missKey = (missing > 0) and "TEXT_WARNING" or "TEXT_FEATURES_ENABLED"
+        grid:AddLine(pRecipes, "  " .. L["PROF_LABEL_MISSING"] .. " " .. tostring(missing), missKey)
         grid:AddLine(pRecipes, " ")
     end
 
@@ -492,78 +675,324 @@ local function BuildExpandedPanels(ef, data, row)
     grid:Finish()
 end
 
-function ns.UI.RefreshProfessionsTab(professionsTab)
-    if not professionsTab then return end
+local function Justify(fs, align)
+    fs:SetWordWrap(false)
+    if align == "right" then
+        fs:SetJustifyH("RIGHT")
+    elseif align == "center" then
+        fs:SetJustifyH("CENTER")
+    else
+        fs:SetJustifyH("LEFT")
+    end
+end
 
-    if not OneWoW_AltTracker_Character_API then return end
+local function AnchorLabel(fs, parent, align)
+    Justify(fs, align)
+    if align == "right" then
+        fs:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    elseif align == "center" then
+        fs:SetPoint("CENTER", parent, "CENTER", 0, 0)
+    else
+        fs:SetPoint("LEFT", parent, "LEFT", 0, 0)
+    end
+end
 
-    local ProfModule = GetProfessionsModule()
-    if not ProfModule then return end
-
-    local allChars = ns.UI.GetSortedCharacters(function(charKey, charData, col)
-        if col == "name" then
-            return charData.name or ""
-        elseif col == "level" then
-            return charData.level or 0
-        elseif col == "primary1" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local prof = profData.professions and profData.professions.Primary1
-            return (prof and prof.currentSkill) or 0
-        elseif col == "primary2" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local prof = profData.professions and profData.professions.Primary2
-            return (prof and prof.currentSkill) or 0
-        elseif col == "cooking" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local prof = profData.professions and profData.professions.Cooking
-            return (prof and prof.currentSkill) or 0
-        elseif col == "fishing" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local prof = profData.professions and profData.professions.Fishing
-            return (prof and prof.currentSkill) or 0
-        elseif col == "archeology" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local prof = profData.professions and profData.professions.Archaeology
-            return (prof and prof.currentSkill) or 0
-        elseif col == "conc1" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local conc = profData.concentration and profData.concentration.Primary1
-            return (conc and conc.value) or 0
-        elseif col == "conc2" then
-            local profData = ProfModule:GetCharacterProfessions(charKey)
-            local conc = profData.concentration and profData.concentration.Primary2
-            return (conc and conc.value) or 0
-        elseif col == "gear" then
-            return 0
-        else
-            return charData.name or ""
+local function PaintRosterText(fs, key, charData)
+    if key == "itemLevel" and charData.itemLevelColor then
+        local c = charData.itemLevelColor
+        fs:SetTextColor(c.r, c.g, c.b)
+        return
+    end
+    if key == "class" or (key == "name" and ns.Fields:NameUsesClassColor()) then
+        local classColor = RAID_CLASS_COLORS[charData.class]
+        if classColor then
+            fs:SetTextColor(classColor.r, classColor.g, classColor.b)
+            return
         end
-    end, currentSortColumn, currentSortAscending)
+    end
+    if key == "server" or key == "lastSeen" then
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+        return
+    end
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+end
+
+local function Tag(cell, key)
+    if cell then
+        cell.columnKey = key
+    end
+    return cell
+end
+
+local function CreateSkillCell(charRow, slot, col, ctx)
+    local frame = CreateFrame("Frame", nil, charRow)
+    frame:SetHeight(ROW_H)
+    local text = OneWoW_GUI:CreateFS(frame, 12)
+    AnchorLabel(text, frame, col.align)
+    local prof = ctx.professions[slot]
+    if prof and prof.name then
+        local current, maxSkill = GetTotalSkill(prof)
+        local icon = ns.ProfessionData:GetProfIconMarkup(prof, 14, 14)
+        text:SetText(icon .. " " .. string.format("%d/%d", current, maxSkill))
+        OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
+        local recipes = ctx.recipes and ctx.recipes[prof.name]
+        AddProfessionTooltip(frame, prof, recipes)
+    else
+        text:SetText("-")
+        OneWoW_GUI:BindThemeColor(text, "text", "TEXT_SECONDARY")
+    end
+    return frame
+end
+
+local function CreateConcCell(charRow, slot, col, ctx)
+    local frame = CreateFrame("Frame", nil, charRow)
+    frame:SetHeight(ROW_H)
+    local text = OneWoW_GUI:CreateFS(frame, 12)
+    AnchorLabel(text, frame, col.align)
+    local prof = ctx.professions[slot]
+    local conc = ctx.concentration and ctx.concentration[slot]
+    if prof and prof.name and conc and conc.value then
+        local current, maxConc = GetEstimatedConcentration(conc)
+        text:SetText(tostring(current))
+        text:SetTextColor(GetSkillColor(current, maxConc))
+        AddConcentrationTooltip(frame, conc, prof.name)
+    else
+        text:SetText("-")
+        OneWoW_GUI:BindThemeColor(text, "text", "TEXT_SECONDARY")
+    end
+    return frame
+end
+
+local function CreateGearCell(charRow, col, ctx)
+    local text = OneWoW_GUI:CreateFS(charRow, 12)
+    Justify(text, col.align)
+    local equipped, total = GearCounts(ctx.professions, ctx.equipment)
+    if total > 0 then
+        text:SetText(string.format("%d/%d", equipped, total))
+        local key = (equipped == total) and "TEXT_FEATURES_ENABLED" or "ACCENT_PRIMARY"
+        OneWoW_GUI:BindThemeColor(text, "text", key)
+    else
+        text:SetText("-")
+        OneWoW_GUI:BindThemeColor(text, "text", "TEXT_SECONDARY")
+    end
+    return text
+end
+
+local function CreateTextCell(charRow, col, text)
+    local fs = OneWoW_GUI:CreateFS(charRow, 12)
+    fs:SetText(text)
+    Justify(fs, col.align)
+    return fs
+end
+
+local function CreateCell(charRow, col, ctx)
+    local key = col.key
+    if key == "expand" then
+        return Tag(charRow.cells[1], "expand")
+    end
+    if key == "star" then
+        return Tag(ns.UI.CreateFavoriteStarButton(charRow, ctx.charKey), key)
+    end
+    if key == "faction" then
+        return Tag(OneWoW_GUI:CreateFactionIcon(charRow, { faction = ctx.charData.faction }), key)
+    end
+    if key == "mail" then
+        local hasMail = ns.UI.GetHasMailForChar(ctx.charKey)
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        charRow.mailCell = mailCell
+        ns.UI.RegisterMailIconCell(mailCell, ctx.charKey)
+        return Tag(mailCell, key)
+    end
+    if SKILL_SLOT[key] then
+        return Tag(CreateSkillCell(charRow, SKILL_SLOT[key], col, ctx), key)
+    end
+    if CONC_SLOT[key] then
+        return Tag(CreateConcCell(charRow, CONC_SLOT[key], col, ctx), key)
+    end
+    if key == "gear" then
+        return Tag(CreateGearCell(charRow, col, ctx), key)
+    end
+    if key == "money" then
+        local copper = ctx.charData.money or 0
+        local fs = CreateTextCell(charRow, col, OneWoW.Format.FormatGold(copper))
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+        return Tag(fs, key)
+    end
+    local fs = CreateTextCell(charRow, col, ns.Fields:Text(key, ctx.charKey, ctx.charData))
+    PaintRosterText(fs, key, ctx.charData)
+    return Tag(fs, key)
+end
+
+local function SortValue(charKey, charData, col)
+    if col == "conc1" or col == "conc2" then
+        local bundle = ns.ProfessionsModule:GetCharacterProfessions(charKey)
+        local slot = CONC_SLOT[col]
+        local conc = bundle.concentration and bundle.concentration[slot]
+        return GetEstimatedConcentration(conc) or 0
+    end
+    if col == "gear" then
+        local bundle = ns.ProfessionsModule:GetCharacterProfessions(charKey)
+        local equipped, total = GearCounts(bundle.professions, bundle.professionEquipment)
+        if total > 0 then
+            return equipped / total
+        end
+        return 0
+    end
+    if ns.Fields:Get(col) then
+        return ns.Fields:SortValue(col, charKey, charData)
+    end
+    return charData.name or ""
+end
+
+function ns.UI.CreateProfessionsTab(parent)
+    local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
+        height = 110,
+        columns = 5,
+        stats = {
+            { label = L["ATTENTION"], value = "0", ttTitle = L["ATTENTION"], ttDesc = L["TT_PROF_ATTENTION_DESC"] },
+            { label = L["CHARACTERS"], value = "0", ttTitle = L["CHARACTERS"], ttDesc = L["TT_PROF_CHARACTERS_DESC"] },
+            { label = L["PROF_PRIMARY_PROFS"], value = "0/11", ttTitle = L["PRIMARY_PROFESSIONS"], ttDesc = L["TT_PROF_PRIMARY_PROFS_DESC"] },
+            { label = L["PROF_SECONDARY_PROFS"], value = "0/3", ttTitle = L["TT_PROF_SECONDARY_PROFS"], ttDesc = L["TT_PROF_SECONDARY_PROFS_DESC"] },
+            { label = L["PROF_MAX_LEVEL"], value = "0", ttTitle = L["PROF_MAX_LEVEL"], ttDesc = L["TT_PROF_MAX_LEVEL_DESC"] },
+            { label = L["PROF_NO_PROFESSIONS"], value = "0", ttTitle = L["PROF_NO_PROFESSIONS"], ttDesc = L["TT_PROF_NO_PROFESSIONS_DESC"] },
+            { label = L["PROF_INCOMPLETE_SECONDARY"], value = "0", ttTitle = L["PROF_INCOMPLETE_SECONDARY"], ttDesc = L["TT_PROF_INCOMPLETE_SECONDARY_DESC"] },
+            { label = L["PROF_MISSING_EQUIPMENT"], value = "0", ttTitle = L["PROF_MISSING_EQUIPMENT"], ttDesc = L["TT_PROF_MISSING_EQUIPMENT_DESC"] },
+            { label = L["PROF_RECIPES"], value = "0/0", ttTitle = L["TT_PROF_RECIPES"], ttDesc = L["TT_PROF_RECIPES_DESC"] },
+            { label = L["PROF_TOOLS_MISSING"], value = "0", ttTitle = L["PROF_TOOLS_MISSING"], ttDesc = L["TT_PROF_TOOLS_MISSING_DESC"] },
+        },
+    })
+
+    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, overview.panel)
+    local catalog = DefaultColumns()
+    parent.columnCatalog = catalog
+    parent.columnKeys = SavedColumnKeys()
+    local columns = ResolveColumns(catalog, parent.columnKeys)
+    parent.columnsConfig = columns
+
+    local dt
+    dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
+        columns = columns,
+        headerHeight = HEADER_H,
+        rowHeight = ROW_H,
+        reorderColumns = true,
+        tableId = TABLE_ID,
+        tabName = L["SUBTAB_PROFESSIONS"],
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
+        onHeaderCreate = OnHeaderCreate,
+        buildColumnMenu = function(col, menu)
+            return ns.UI.RosterColumnMenuEntries(col.key, menu, {
+                getIds = function()
+                    return IdsWithoutExpand(parent)
+                end,
+                setIds = function(ids)
+                    local keys = KeysFromMenu(parent, ids)
+                    SaveColumnKeys(parent, keys)
+                    local cols = ResolveColumns(parent.columnCatalog, keys)
+                    parent.columnsConfig = cols
+                    dt:SetColumns(cols)
+                end,
+                refresh = function()
+                    ns.UI.RefreshProfessionsTab(parent)
+                end,
+            })
+        end,
+        onColumnsReordered = function(cols)
+            parent.columnsConfig = cols
+            SaveColumnKeys(parent, ColumnKeys(cols))
+        end,
+        onResetColumns = function()
+            SaveColumnKeys(parent, nil)
+            local fresh = ResolveColumns(parent.columnCatalog, nil)
+            parent.columnsConfig = fresh
+            dt:SetColumns(fresh)
+            ns.UI.RefreshProfessionsTab(parent)
+        end,
+        onSort = function(sortColumn, sortAscending)
+            currentSortColumn = sortColumn
+            currentSortAscending = sortAscending
+            ns.UI.RefreshProfessionsTab(parent)
+        end,
+    })
+
+    local statusBar = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
+        text = ns.UI.CharactersTrackedText(0),
+    })
+
+    parent.dataTable = dt
+    parent.headerRow = dt.headerRow
+    parent.scrollContent = dt.scrollContent
+    parent.rosterPanel = rosterPanel
+    parent.statBoxes = overview.statBoxes
+    parent.statusText = statusBar.text
+    parent.statusBar = statusBar.bar
+
+    OneWoW_GUI:ApplyFontToFrame(parent)
+
+    ns.UI.RegisterRosterTabFrame("professions", parent)
+
+    OneWoW.ProfessionRecipe.RegisterScanCallback("AltTracker_ProfessionsTab", function()
+        if parent:IsShown() then
+            ns.UI.RefreshProfessionsTab(parent)
+        end
+    end)
+
+    OneWoW:RegisterDataReadyWatcher(OneWoW:ResolveCatalogPack("tradeskills"), function()
+        ns.UI.RefreshProfessionsTab(parent)
+    end)
+    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Character", function()
+        ns.UI.RefreshProfessionsTab(parent)
+    end)
+    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Professions", function()
+        ns.UI.RefreshProfessionsTab(parent)
+    end)
+end
+
+function ns.UI.RefreshProfessionsTab(professionsTab)
+    if not professionsTab then
+        return
+    end
+    if not OneWoW_AltTracker_Character_API then
+        return
+    end
+    local columns = professionsTab.columnsConfig
+    if not columns then
+        return
+    end
+
+    ApplyNameLabel(professionsTab)
+
+    local allChars = ns.UI.GetSortedCharacters(SortValue, currentSortColumn, currentSortAscending)
     if professionsTab.statusText then
         professionsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
-    end
-    if #allChars == 0 then
-        if professionsTab.scrollContent then
-            OneWoW_GUI:ClearDataRows(professionsTab.scrollContent)
-            wipe(characterRows)
-            if professionsTab.dataTable then professionsTab.dataTable:ClearRows() end
-        end
-        return
     end
 
     local scrollContent = professionsTab.scrollContent
     local dt = professionsTab.dataTable
-    if not scrollContent then return end
+    if not scrollContent then
+        return
+    end
 
     OneWoW_GUI:ClearDataRows(scrollContent)
     wipe(characterRows)
-    if dt then dt:ClearRows() end
+    if dt then
+        dt:ClearRows()
+    end
+
+    if #allChars == 0 then
+        ns.UI.RefreshProfessionsStats(professionsTab)
+        return
+    end
+
+    MeasureColumns(professionsTab, allChars)
 
     for _, charInfo in ipairs(allChars) do
         local charKey = charInfo.key
         local charData = charInfo.data
-
-        local professionData = ProfModule:GetCharacterProfessions(charKey)
+        local professionData = ns.ProfessionsModule:GetCharacterProfessions(charKey)
         local professions = professionData.professions or {}
         local professionEquipment = professionData.professionEquipment or {}
         local recipesByExpansion = professionData.recipesByExpansion or {}
@@ -571,6 +1000,8 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         local concentration = professionData.concentration or {}
 
         local charRow = OneWoW_GUI:CreateDataRow(scrollContent, {
+            rowHeight = ROW_H,
+            rowGap = ROW_GAP,
             data = {
                 charKey = charKey,
                 charData = charData,
@@ -588,238 +1019,55 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         charRow.charKey = charKey
         charRow.professionData = professionData
 
-        ns.UI.AddCommonCells(charRow, charKey, charData)
-        ns.UI.AddLevelCell(charRow, charData)
-
-        local prof1 = professions.Primary1
-        local primary1Frame = CreateFrame("Frame", nil, charRow)
-        primary1Frame:SetSize(90, 32)
-        local primary1Text = OneWoW_GUI:CreateFS(primary1Frame, 12)
-        primary1Text:SetPoint("LEFT", primary1Frame, "LEFT", 0, 0)
-        primary1Text:SetJustifyH("LEFT")
-        if prof1 and prof1.name then
-            local totalCurrent, totalMax = GetTotalSkill(prof1)
-            local iconMarkup = ns.ProfessionData:GetProfIconMarkup(prof1, 14, 14)
-            primary1Text:SetText(iconMarkup .. " " .. string.format("%d/%d", totalCurrent, totalMax))
-            AddProfessionTooltip(primary1Frame, prof1, recipesByExpansion[prof1.name])
-        else
-            primary1Text:SetText("--")
-        end
-        primary1Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(charRow.cells, primary1Frame)
-
-        if ns.UI.RunsOn({ "retail" }) then
-        local conc1Frame = CreateFrame("Frame", nil, charRow)
-        conc1Frame:SetSize(40, 32)
-        local conc1Text = OneWoW_GUI:CreateFS(conc1Frame, 12)
-        conc1Text:SetPoint("CENTER", conc1Frame, "CENTER", 0, 0)
-        conc1Text:SetJustifyH("CENTER")
-        local conc1Data = concentration.Primary1
-        if prof1 and prof1.name and conc1Data and conc1Data.value then
-            local current = GetEstimatedConcentration(conc1Data)
-            conc1Text:SetText(tostring(current))
-            local r, g, b = GetSkillColor(current, conc1Data.max or 0)
-            conc1Text:SetTextColor(r, g, b)
-            AddConcentrationTooltip(conc1Frame, conc1Data, prof1.name)
-        else
-            conc1Text:SetText("--")
-            conc1Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        end
-        table.insert(charRow.cells, conc1Frame)
-        end
-
-        local prof2 = professions.Primary2
-        local primary2Frame = CreateFrame("Frame", nil, charRow)
-        primary2Frame:SetSize(90, 32)
-        local primary2Text = OneWoW_GUI:CreateFS(primary2Frame, 12)
-        primary2Text:SetPoint("LEFT", primary2Frame, "LEFT", 0, 0)
-        primary2Text:SetJustifyH("LEFT")
-        if prof2 and prof2.name then
-            local totalCurrent, totalMax = GetTotalSkill(prof2)
-            local iconMarkup = ns.ProfessionData:GetProfIconMarkup(prof2, 14, 14)
-            primary2Text:SetText(iconMarkup .. " " .. string.format("%d/%d", totalCurrent, totalMax))
-            AddProfessionTooltip(primary2Frame, prof2, recipesByExpansion[prof2.name])
-        else
-            primary2Text:SetText("--")
-        end
-        primary2Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(charRow.cells, primary2Frame)
-
-        if ns.UI.RunsOn({ "retail" }) then
-        local conc2Frame = CreateFrame("Frame", nil, charRow)
-        conc2Frame:SetSize(40, 32)
-        local conc2Text = OneWoW_GUI:CreateFS(conc2Frame, 12)
-        conc2Text:SetPoint("CENTER", conc2Frame, "CENTER", 0, 0)
-        conc2Text:SetJustifyH("CENTER")
-        local conc2Data = concentration.Primary2
-        if prof2 and prof2.name and conc2Data and conc2Data.value then
-            local current = GetEstimatedConcentration(conc2Data)
-            conc2Text:SetText(tostring(current))
-            local r, g, b = GetSkillColor(current, conc2Data.max or 0)
-            conc2Text:SetTextColor(r, g, b)
-            AddConcentrationTooltip(conc2Frame, conc2Data, prof2.name)
-        else
-            conc2Text:SetText("--")
-            conc2Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        end
-        table.insert(charRow.cells, conc2Frame)
-        end
-
-        local cookingFrame = CreateFrame("Frame", nil, charRow)
-        cookingFrame:SetSize(60, 32)
-        local cookingText = OneWoW_GUI:CreateFS(cookingFrame, 12)
-        cookingText:SetPoint("CENTER", cookingFrame, "CENTER", 0, 0)
-        cookingText:SetJustifyH("CENTER")
-        local cooking = professions.Cooking
-        if cooking and cooking.name then
-            local totalCurrent, totalMax = GetTotalSkill(cooking)
-            local iconMarkup = ns.ProfessionData:GetProfIconMarkup(cooking, 14, 14)
-            cookingText:SetText(iconMarkup .. " " .. string.format("%d/%d", totalCurrent, totalMax))
-            AddProfessionTooltip(cookingFrame, cooking, recipesByExpansion["Cooking"])
-        else
-            cookingText:SetText("--")
-        end
-        cookingText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(charRow.cells, cookingFrame)
-
-        local fishingFrame = CreateFrame("Frame", nil, charRow)
-        fishingFrame:SetSize(60, 32)
-        local fishingText = OneWoW_GUI:CreateFS(fishingFrame, 12)
-        fishingText:SetPoint("CENTER", fishingFrame, "CENTER", 0, 0)
-        fishingText:SetJustifyH("CENTER")
-        local fishing = professions.Fishing
-        if fishing and fishing.name then
-            local totalCurrent, totalMax = GetTotalSkill(fishing)
-            local iconMarkup = ns.ProfessionData:GetProfIconMarkup(fishing, 14, 14)
-            fishingText:SetText(iconMarkup .. " " .. string.format("%d/%d", totalCurrent, totalMax))
-            AddProfessionTooltip(fishingFrame, fishing, recipesByExpansion["Fishing"])
-        else
-            fishingText:SetText("--")
-        end
-        fishingText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(charRow.cells, fishingFrame)
-
-        if ns.UI.RunsOn({ "retail" }) then
-        local archeologyFrame = CreateFrame("Frame", nil, charRow)
-        archeologyFrame:SetSize(80, 32)
-        local archeologyText = OneWoW_GUI:CreateFS(archeologyFrame, 12)
-        archeologyText:SetPoint("CENTER", archeologyFrame, "CENTER", 0, 0)
-        archeologyText:SetJustifyH("CENTER")
-        local archaeology = professions.Archaeology
-        if archaeology and archaeology.name then
-            local totalCurrent, totalMax = GetTotalSkill(archaeology)
-            local iconMarkup = ns.ProfessionData:GetProfIconMarkup(archaeology, 14, 14)
-            archeologyText:SetText(iconMarkup .. " " .. string.format("%d/%d", totalCurrent, totalMax))
-            AddProfessionTooltip(archeologyFrame, archaeology, recipesByExpansion["Archaeology"])
-        else
-            archeologyText:SetText("--")
-        end
-        archeologyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(charRow.cells, archeologyFrame)
-
-        local gearText = OneWoW_GUI:CreateFS(charRow, 12)
-        local gearEquipped = 0
-        local gearTotal = 0
-
-        local gearProfessions = {"Primary1", "Primary2", "Cooking", "Fishing"}
-        for _, slotName in ipairs(gearProfessions) do
-            if professions[slotName] and professions[slotName].name then
-                local profName = professions[slotName].name
-                gearTotal = gearTotal + 1
-                if professionEquipment[profName] and professionEquipment[profName].tool then
-                    gearEquipped = gearEquipped + 1
-                end
-                if slotName == "Primary1" or slotName == "Primary2" then
-                    gearTotal = gearTotal + 2
-                    if professionEquipment[profName] then
-                        if professionEquipment[profName].accessory1 then gearEquipped = gearEquipped + 1 end
-                        if professionEquipment[profName].accessory2 then gearEquipped = gearEquipped + 1 end
-                    end
-                elseif slotName == "Cooking" then
-                    gearTotal = gearTotal + 1
-                    if professionEquipment[profName] and professionEquipment[profName].accessory1 then
-                        gearEquipped = gearEquipped + 1
-                    end
-                end
+        local ctx = {
+            charKey = charKey,
+            charData = charData,
+            professions = professions,
+            equipment = professionEquipment,
+            recipes = recipesByExpansion,
+            concentration = concentration,
+        }
+        local ordered = {}
+        for i = 1, #columns do
+            local cell = CreateCell(charRow, columns[i], ctx)
+            if cell then
+                ordered[#ordered + 1] = cell
             end
         end
+        charRow.cells = ordered
 
-        if gearTotal > 0 then
-            gearText:SetText(string.format("%d/%d", gearEquipped, gearTotal))
-            if gearEquipped == gearTotal then
-                gearText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-            else
-                gearText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            end
-        else
-            gearText:SetText("--")
-            gearText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        tinsert(characterRows, charRow)
+        if dt then
+            dt:RegisterRow(charRow)
         end
-        gearText:SetJustifyH("LEFT")
-        table.insert(charRow.cells, gearText)
-        end
-
-        if dt and dt.headerRow and dt.headerRow.columnButtons and columnsConfig then
-            for i, cell in ipairs(charRow.cells) do
-                local btn = dt.headerRow.columnButtons[i]
-                if btn and btn.columnWidth and btn.columnX then
-                    local width = btn.columnWidth
-                    local x = btn.columnX
-                    local col = columnsConfig[i]
-                    cell:ClearAllPoints()
-                    if col and col.align == "icon" then
-                        cell:SetSize(width, 32)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x, 0)
-                    elseif col and col.align == "center" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("CENTER", charRow, "LEFT", x + width / 2, 0)
-                    elseif col and col.align == "right" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("RIGHT", charRow, "LEFT", x + width - 3, 0)
-                    else
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x + 3, 0)
-                    end
-                end
-            end
-        end
-
-        table.insert(characterRows, charRow)
-        if dt then dt:RegisterRow(charRow) end
     end
 
-    OneWoW_GUI:LayoutDataRows(scrollContent)
+    OneWoW_GUI:LayoutDataRows(scrollContent, { rowHeight = ROW_H, rowGap = ROW_GAP })
 
-    -- First-open hint: auto-expand row 1 the first time this tab renders rows
-    -- in the current session so users discover the per-character expand panel.
-    -- Per-session only (flag lives on the tab frame, resets on /reload).
     if not professionsTab._didInitialExpand and characterRows[1] then
         characterRows[1]:Expand()
         professionsTab._didInitialExpand = true
     end
 
     if professionsTab.statusText then
-        professionsTab.statusText:SetText(string.format(L["CHARACTERS_TRACKED"], #allChars, ""))
+        professionsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
     end
 
     ns.UI.RefreshProfessionsStats(professionsTab)
-
     OneWoW_GUI:ApplyFontToFrame(professionsTab)
-
-    C_Timer.After(0.1, function()
-        if professionsTab.headerRow then
-            professionsTab.headerRow:GetScript("OnSizeChanged")(professionsTab.headerRow)
-        end
-    end)
+    if dt then
+        dt.UpdateColumnLayout()
+        dt.UpdateSortIndicators()
+    end
 end
 
 function ns.UI.RefreshProfessionsStats(professionsTab)
-    if not professionsTab or not professionsTab.statBoxes then return end
-
-    if not OneWoW_AltTracker_Character_API then return end
-
-    local ProfModule = GetProfessionsModule()
-    if not ProfModule then return end
+    if not professionsTab or not professionsTab.statBoxes then
+        return
+    end
+    if not OneWoW_AltTracker_Character_API then
+        return
+    end
 
     local stats = {
         attention = 0,
@@ -837,7 +1085,7 @@ function ns.UI.RefreshProfessionsStats(professionsTab)
 
     local allChars = {}
     for charKey, charData in pairs(OneWoW_AltTracker_Character_API.GetAllCharacters()) do
-        table.insert(allChars, {
+        tinsert(allChars, {
             key = charKey,
             data = charData
         })
@@ -849,16 +1097,16 @@ function ns.UI.RefreshProfessionsStats(professionsTab)
 
     for _, charInfo in ipairs(allChars) do
         local charKey = charInfo.key
-        local professionData = ProfModule:GetCharacterProfessions(charKey)
+        local professionData = ns.ProfessionsModule:GetCharacterProfessions(charKey)
         local professions = professionData.professions or {}
         local professionEquipment = professionData.professionEquipment or {}
         local charRecipeProgress = professionData.recipeProgress or {}
 
-        -- Catalog totals only count when the catalog data unit is loaded; without
-        -- it, contribute the stored Known count and leave the total untouched.
         local function AccumulateRecipes(profName)
             local progress = charRecipeProgress[profName]
-            if not progress then return end
+            if not progress then
+                return
+            end
             if progress.catalogLoaded then
                 stats.recipesKnown = stats.recipesKnown + (progress.known or 0)
                 stats.recipesTotal = stats.recipesTotal + (progress.total or 0)
@@ -899,14 +1147,12 @@ function ns.UI.RefreshProfessionsStats(professionsTab)
         if professions.Cooking and professions.Cooking.name then
             hasCooking = true
             uniqueSecondaryProfs["Cooking"] = true
-
             AccumulateRecipes("Cooking")
         end
 
         if professions.Fishing and professions.Fishing.name then
             hasFishing = true
             uniqueSecondaryProfs["Fishing"] = true
-
             AccumulateRecipes("Fishing")
         end
 
@@ -922,6 +1168,9 @@ function ns.UI.RefreshProfessionsStats(professionsTab)
         if not hasCooking or not hasFishing then
             stats.incompleteSecondary = stats.incompleteSecondary + 1
         end
+
+        local gearEquipped, gearTotal = GearCounts(professions, professionEquipment)
+        stats.missingEquipment = stats.missingEquipment + (gearTotal - gearEquipped)
 
         local gatheringProfs = {
             ["Herbalism"] = true,

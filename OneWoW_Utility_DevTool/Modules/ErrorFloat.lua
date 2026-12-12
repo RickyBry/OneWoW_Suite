@@ -31,7 +31,7 @@ local function formatTimeDisplay(err)
     if type(err.time) == "number" then
         return date("%H:%M:%S", err.time)
     end
-    return tostring(err.time or "?")
+    return tostring(err.time or "-")
 end
 
 local function collectUniqueErrors()
@@ -73,12 +73,8 @@ function ErrorFloat:_applyChrome(warning)
     if not frame then
         return
     end
-    if warning then
-        frame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-    else
-        frame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        frame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-    end
+    OneWoW_GUI:BindThemeColor(frame, "bg", warning and "BG_TERTIARY" or "BG_PRIMARY")
+    OneWoW_GUI:BindThemeColor(frame, "border", "TEXT_WARNING")
 end
 
 function ErrorFloat:_flashRow(row)
@@ -99,9 +95,8 @@ function ErrorFloat:_flashRow(row)
             return
         end
         if step % 2 == 1 then
-            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
-            row:SetBackdropColor(r, g, b, 0.45)
-            row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(row, "bg", "TEXT_WARNING")
+            OneWoW_GUI:BindThemeColor(row, "border", "TEXT_WARNING")
             ErrorFloat:_applyChrome(true)
         else
             row:SetActive(true)
@@ -120,6 +115,7 @@ function ErrorFloat:_ensure()
     local C = OneWoW_GUI.Constants
     local titleH = C.GUI.TITLEBAR_HEIGHT
     local frame = OneWoW_GUI:CreateFrame(UIParent, {
+        shadow = true,
         width = WIDTH,
         height = 140,
         backdrop = C.BACKDROP_INNER_NO_INSETS,
@@ -163,30 +159,30 @@ function ErrorFloat:_ensure()
         height = 18,
         minWidth = 40,
         paddingX = 12,
+        onClick = function()
+            ns.ErrorLogger:CopyAllErrors()
+        end,
     })
     copyAllBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -4, 0)
-    copyAllBtn:SetScript("OnClick", function()
-        ns.ErrorLogger:CopyAllErrors()
-    end)
 
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 0, 0)
     content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
 
-    local emptyLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local emptyLabel = OneWoW_GUI:CreateFS(content, 12)
     emptyLabel:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -PAD)
     emptyLabel:SetPoint("TOPRIGHT", content, "TOPRIGHT", -PAD, -PAD)
     emptyLabel:SetJustifyH("LEFT")
     emptyLabel:SetWordWrap(false)
     emptyLabel:SetText(L["ERR_DEVMODE_EMPTY"])
-    emptyLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(emptyLabel, "text", "TEXT_SECONDARY")
 
-    local detailText = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local detailText = OneWoW_GUI:CreateFS(content, 12)
     detailText:SetJustifyH("LEFT")
     detailText:SetJustifyV("TOP")
     detailText:SetWordWrap(true)
     detailText:SetNonSpaceWrap(false)
-    detailText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(detailText, "text", "TEXT_PRIMARY")
     detailText:Hide()
 
     self.frame = frame
@@ -201,22 +197,25 @@ function ErrorFloat:_ensure()
         local row = OneWoW_GUI:CreateListRowBasic(content, {
             height = ROW_HEIGHT,
             label = "",
+            onClick = function(myself)
+                local err = myself.errorData
+                if not err then
+                    return
+                end
+                local button = myself._clickButton
+                ErrorFloat.selected = err
+                ErrorFloat:Refresh(err, false)
+                if button == "RightButton" then
+                    GameTooltip:Hide()
+                    ns:OpenDevToolErrorsTab()
+                    ns.ErrorLogger:ShowErrorDetails(err.source or err)
+                end
+            end,
         })
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        row:SetScript("OnClick", function(myself, button)
-            local err = myself.errorData
-            if not err then
-                return
-            end
-            ErrorFloat.selected = err
-            ErrorFloat:Refresh(err, false)
-            if button == "RightButton" then
-                GameTooltip:Hide()
-                ns:OpenDevToolErrorsTab()
-                ns.ErrorLogger:ShowErrorDetails(err.source or err)
-            end
+        row:HookScript("OnMouseDown", function(myself, button)
+            myself._clickButton = button
         end)
-        row.label:SetFontObject(GameFontNormalSmall)
         row.label:SetWordWrap(false)
         row.label:SetMaxLines(1)
         row:HookScript("OnEnter", function(myself)

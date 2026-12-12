@@ -2,7 +2,5 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "koKR", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: 엔드게임 데이터 추적 활성화됨",
-    ["DATA_COLLECTED"] = "엔드게임 데이터 수집됨",
-    ["DATA_COLLECTION_FAILED"] = "엔드게임 데이터 수집 실패",
+    ["DB_KEYS_MERGED"] = "엔드게임 데이터에서 중복 캐릭터 키 %d개를 합쳤습니다.",
 })

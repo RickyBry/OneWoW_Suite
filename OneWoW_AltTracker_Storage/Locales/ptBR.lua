@@ -2,10 +2,6 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: rastreamento de dados de armazenamento ativado",
-    ["DATA_COLLECTED"] = "Dados de armazenamento coletados",
-    ["DATA_COLLECTION_FAILED"] = "Falha ao coletar dados de armazenamento",
-    ["BANK_OPENED"] = "Banco pessoal aberto - coletando dados",
-    ["GUILD_BANK_OPENED"] = "Banco da guilda aberto - coletando dados",
-    ["MAIL_OPENED"] = "Caixa de correio aberta - coletando dados",
+    ["DB_KEYS_MERGED"] = "%d chave(s) de personagem duplicadas unificadas em os dados de armazenamento.",
+    ["DB_MAIL_CLEANED"] = "Limpas %d entradas de correio corrompidas ou antigas.",
 })

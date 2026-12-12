@@ -3,13 +3,16 @@
 - **Status**: Draft
 
 #### Hub menu
+- Hub navigation sits under Language on Display, and those two panels together match the height of Theme beside them. It switches the top of the window between dropdowns and tabs. The addon row, the page row, and favorite pins fill the width and split it across however many are showing. The choice is remembered.
 - The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
+- Favorite pages stay on one row for every section. A page you pin in Settings is still there in AltTracker. Pins from an addon that is not loaded stay hidden until that addon is back. Drag a pin to move it.
 
 #### Settings
 - Font size drags without rebuilding the page. The new size applies when you release the slider, and it runs from -10 to +32. Zero stays marked on the track.
-- Display uses two columns. Language sits beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
+- Display uses two columns. Language and hub navigation stack beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
 - Value display switches move when you click them.
 - Korean, Chinese, and Russian show their own names in the language list.
+- Switching language shows that language's letters in panels, menus, buttons, and search. A font that does not include those letters falls back to one that does.
 - Display setting panels have a soft shadow.
 - Display has a Drop shadows switch under Theme - Color. Turning it off removes the shadow from windows, menus, panels, and sliders.
 - Dropdowns use the hub navigation arrow, smaller and pointing down.
@@ -34,6 +37,8 @@
 - Title bars sit at the top of the window, on the main window and on dialogs.
 - Pages keep the same width when a scrollbar is showing. The bar sits on the right edge, and the page runs closer to the bottom of the window. Long lists do the same.
 - Hub search sits in the main window title bar, to the left of Back and Forward.
+- Search results for collectibles show Collected or Not Collected on the right. A recipe an alt knows shows Alt Collected. Titles show Known or Not Known.
+- The line under a search result is what it is, then where it comes from. A mount from the Trading Post reads Mount - Trading Post. Housing decor does the same. Extra source lines stay on the hover tip.
 
 #### Popups
 - Popups use an accent-colored edge. Turn it off under Settings, Color Theme.
@@ -46,11 +51,39 @@
 
 ---
 
-*No user-facing changes this release for Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+### DevTool
+- UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
+- The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.
+- DevTool tabs use the same text-width buttons as the hub favorite row.
+- The Events tab, event picker, and import window use the shared panels, buttons, and scrollbar.
+- Errors, Monitor, Globals, Textures, and Fonts use the shared panels, buttons, and scrollbar. Their lists and labels follow the font size.
+- The Errors tab keeps an even gap between the options, the error list, the details, and the analysis.
+- Monitor Play stays lit while it is running, and Stop ends it. The list shows addon icons, includes addons that are off, and the tooltip lists what the addon does.
+- Addon names stop before the numbers. The memory graphs scale from the low value to the high value. On Show Enabled, on by default, hides addons that are off. CPU profiling asks with the shared confirm.
+- Monitor this addon opens in a shared window, with a live memory graph. The Monitor tab shows the same kind of graph for the whole session.
+- That window puts memory, its share, and the change since you opened it in one bubble. Live and the memory graph sit in the next. CPU now, average, and peak have their own bubble and graph. Spike score has a graph under the other numbers.
+- Frame Inspector uses the shared panels and buttons. The hierarchy and the frame details follow the font size and the language.
+- UI Test adds a DevTool tab next to Core. Each button opens that DevTool screen, or the window that screen uses, so you can check the real layout.
+- The UI Test tab lists those sections on the tab itself.
+- DevTool runs with OneWoW turned off. It keeps a copy of the shared windows, and `refresh_bundled_gui.py` updates that copy before a release.
+- With OneWoW off, DevTool loads when it is enabled and puts its own button on the minimap. Open it with /1wdt.
 
 ---
 
-- **Last Updated**: Dec 11, 2026
+### AltTracker
+- The auction house price panel uses the same window, font, and colors as the rest of OneWoW, and its text follows your language.
+- Gold entries for repairs, mail, vendors, and the other tracked sources follow your language, including ones already saved.
+- Action bar save and restore messages follow your language.
+- AltTracker settings can keep the character you are playing at the top of character lists. Pin current character is on by default, after favorites. Turn it off to sort only by the column you choose.
+- Those settings list each saved database in two columns.
+
+---
+
+*No user-facing changes this release for Direct Deposit, Mail, Shopping List, or Bags.*
+
+---
+
+- **Last Updated**: Dec 12, 2026
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

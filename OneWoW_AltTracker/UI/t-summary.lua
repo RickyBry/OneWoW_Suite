@@ -26,7 +26,7 @@ local function ScheduleSummaryStorageRefresh()
     C_Timer.After(0.3, function()
         summaryRefreshPending = false
         local tab = summaryTabRef
-        if tab and tab:IsVisible() and ns.UI.RefreshSummaryTab then
+        if tab and tab:IsVisible() then
             ns.UI.RefreshSummaryTab(tab)
         end
     end)
@@ -46,18 +46,8 @@ local function GetInTransitGold(charKey)
 end
 
 local function FormatGoldAmount(copper)
-    local fmt = ns.AltTrackerFormatters
-    if fmt and fmt.FormatGold then
-        return fmt:FormatGold(copper or 0)
-    end
-    return tostring(copper or 0)
+    return OneWoW.Format.FormatGold(copper or 0)
 end
-
--- "\255" sorts after every guild name when the Guild column is sorted A to Z.
--- Rank index 0 is the guild leader. A missing index still sorts after real ranks.
-local UNGUILDED_NAME_SORT = "\255"
-local UNGUILDED_RANK_SORT = 999
-local MISSING_RANK_SORT = 100
 
 local function GuildFields(charData)
     local guild = charData.guild
@@ -71,6 +61,457 @@ local function GuildFields(charData)
     return guild.name, rank, guild.rankIndex
 end
 
+
+local function PaintSummaryCellColor(fs, key, charData)
+    if key == "itemLevel" and charData.itemLevelColor then
+        fs:SetTextColor(charData.itemLevelColor.r, charData.itemLevelColor.g, charData.itemLevelColor.b)
+    elseif key == "class" or (key == "name" and ns.Fields:NameUsesClassColor()) then
+        local classColor = RAID_CLASS_COLORS[charData.class]
+        if classColor then
+            fs:SetTextColor(classColor.r, classColor.g, classColor.b)
+        else
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+        end
+    elseif key == "server" or key == "lastSeen" then
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+    elseif key == "guild" or key == "rank" then
+        local name, rank = GuildFields(charData)
+        if (key == "guild" and name) or (key == "rank" and rank) then
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+        else
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_MUTED")
+        end
+    elseif key == "bags" then
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_FEATURES_ENABLED")
+    else
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+    end
+end
+
+local function RestedColorKey(percent)
+    if percent >= 150 then
+        return "TEXT_FEATURES_ENABLED"
+    elseif percent >= 60 then
+        return "ACCENT_SECONDARY"
+    elseif percent >= 30 then
+        return "ACCENT_PRIMARY"
+    end
+    return "TEXT_WARNING"
+end
+
+local function PaintRestedColor(fs, percent)
+    OneWoW_GUI:BindThemeColor(fs, "text", RestedColorKey(percent))
+end
+
+local function RestedPercent(charKey, charData)
+    if not charData.xp or not charData.xp.maxXP or charData.xp.maxXP <= 0 then
+        return 0
+    end
+    local pct = math.floor((ns.AltTrackerFormatters:EstimateRestedXP(charData, charKey) / charData.xp.maxXP) * 100)
+    local race = charData.race or charData.raceName or ""
+    local cap = (race == "Pandaren") and 300 or 150
+    if pct > cap then
+        pct = cap
+    end
+    return pct
+end
+
+--- One cell for the active Summary column set. Special keys keep widgets;
+--- everything else is Fields:Text.
+local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, currentCharKey)
+    local key = col.key
+    if key == "expand" then
+        local cell = charRow.cells[1]
+        if cell then
+            cell.columnKey = "expand"
+        end
+        return cell
+    end
+    if key == "star" then
+        local starBtn = ns.UI.CreateFavoriteStarButton(charRow, charKey)
+        starBtn.columnKey = "star"
+        return starBtn
+    end
+    if key == "faction" then
+        local factionCell = OneWoW_GUI:CreateFactionIcon(charRow, { faction = charData.faction })
+        factionCell.columnKey = "faction"
+        return factionCell
+    end
+    if key == "mail" then
+        local hasMail = ns.UI.GetHasMailForChar(charKey)
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        mailCell.columnKey = "mail"
+        charRow.mailCell = mailCell
+        ns.UI.RegisterMailIconCell(mailCell, charKey)
+        return mailCell
+    end
+    if key == "name" then
+        local nameText = OneWoW_GUI:CreateFS(charRow, 12)
+        nameText:SetText(ns.Fields:Text("name", charKey, charData))
+        PaintSummaryCellColor(nameText, "name", charData)
+        nameText:SetJustifyH("LEFT")
+        nameText:SetWordWrap(false)
+        nameText.columnKey = "name"
+        local nameFrame = CreateFrame("Frame", nil, charRow)
+        nameFrame:SetAllPoints(nameText)
+        nameFrame:EnableMouse(true)
+        nameFrame:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+            GameTooltip:SetText(charData.name or charKey, pr, pg, pb)
+            if charData.guid then
+                GameTooltip:AddLine(L["TT_CHAR_GUID"] .. " " .. charData.guid, sr, sg, sb, true)
+            end
+            if charData.sex == 2 then
+                GameTooltip:AddLine(L["TT_CHAR_GENDER_MALE"], sr, sg, sb)
+            elseif charData.sex == 3 then
+                GameTooltip:AddLine(L["TT_CHAR_GENDER_FEMALE"], sr, sg, sb)
+            end
+            if charData.title then
+                GameTooltip:AddLine(L["TT_CHAR_TITLE"] .. " " .. charData.title, sr, sg, sb, true)
+            else
+                GameTooltip:AddLine(L["TT_CHAR_NO_TITLE"], mr, mg, mb)
+            end
+            GameTooltip:Show()
+        end)
+        nameFrame:SetScript("OnLeave", GameTooltip_Hide)
+        return nameText
+    end
+    if key == "level" then
+        local levelContainer = CreateFrame("Frame", nil, charRow)
+        levelContainer:SetSize(40, rowHeight)
+        local level = charData.level or 0
+        local isMaxLevel = (level >= 90)
+        local xpDisabled = charData.xp and charData.xp.isXPDisabled
+        if isMaxLevel then
+            local levelText = OneWoW_GUI:CreateFS(levelContainer, 12)
+            levelText:SetPoint("CENTER")
+            levelText:SetText(ns.Fields:Text("level", charKey, charData))
+            OneWoW_GUI:BindThemeColor(levelText, "text", "ACCENT_PRIMARY")
+        else
+            local iconTexture = levelContainer:CreateTexture(nil, "ARTWORK")
+            iconTexture:SetSize(10, 10)
+            iconTexture:SetPoint("LEFT", levelContainer, "LEFT", 3, 0)
+            if xpDisabled then
+                iconTexture:SetAtlas("transmog-icon-invalid")
+                OneWoW_GUI:BindThemeColor(iconTexture, "vertex", "TEXT_WARNING")
+            else
+                iconTexture:SetAtlas("common-icon-checkmark")
+                OneWoW_GUI:BindThemeColor(iconTexture, "vertex", "TEXT_FEATURES_ENABLED")
+            end
+            local levelText = OneWoW_GUI:CreateFS(levelContainer, 12)
+            levelText:SetPoint("LEFT", iconTexture, "RIGHT", 2, 0)
+            levelText:SetText(ns.Fields:Text("level", charKey, charData))
+            OneWoW_GUI:BindThemeColor(levelText, "text", "TEXT_PRIMARY")
+        end
+        levelContainer:EnableMouse(true)
+        levelContainer:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local er, eg, eb = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")
+            local wr, wg, wb = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+            GameTooltip:SetText(L["COL_LEVEL"], pr, pg, pb)
+            if isMaxLevel then
+                GameTooltip:AddLine(L["TT_LEVEL_XP_ENABLED"], er, eg, eb)
+            elseif xpDisabled then
+                GameTooltip:AddLine(L["TT_LEVEL_XP_DISABLED"], wr, wg, wb)
+            else
+                GameTooltip:AddLine(L["TT_LEVEL_XP_ENABLED"], er, eg, eb)
+            end
+            GameTooltip:Show()
+        end)
+        levelContainer:SetScript("OnLeave", GameTooltip_Hide)
+        levelContainer.columnKey = "level"
+        return levelContainer
+    end
+    if key == "money" then
+        local goldContainer = CreateFrame("Frame", nil, charRow)
+        goldContainer:SetHeight(rowHeight)
+        goldContainer:EnableMouse(true)
+        local wallet = charData.money or 0
+        local transit = GetInTransitGold(charKey)
+        local virtual = wallet + transit
+        local goldDot = OneWoW_GUI:CreateStatusDot(goldContainer, {
+            size = 6,
+            colorKey = "ACCENT_PRIMARY",
+        })
+        goldDot:SetPoint("RIGHT", goldContainer, "RIGHT", -1, 0)
+        goldDot:SetShown(transit > 0)
+        local goldText = OneWoW_GUI:CreateFS(goldContainer, 12)
+        OneWoW_GUI:ApplyFontCapped(goldText, 12, 2)
+        goldText:SetText(FormatGoldAmount(wallet))
+        goldText:SetJustifyH("RIGHT")
+        goldText:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(goldText, "text", "TEXT_PRIMARY")
+        goldText:SetPoint("LEFT", goldContainer, "LEFT", 0, 0)
+        if transit > 0 then
+            goldText:SetPoint("RIGHT", goldDot, "LEFT", -4, 0)
+        else
+            goldText:SetPoint("RIGHT", goldContainer, "RIGHT", -1, 0)
+        end
+        goldContainer:SetScript("OnEnter", function(self)
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["TT_COL_GOLD"], pr, pg, pb)
+            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_WALLET"], FormatGoldAmount(wallet), sr, sg, sb, pr, pg, pb)
+            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_IN_TRANSIT"], FormatGoldAmount(transit), sr, sg, sb, pr, pg, pb)
+            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_VIRTUAL"], FormatGoldAmount(virtual), sr, sg, sb, pr, pg, pb)
+            GameTooltip:Show()
+        end)
+        goldContainer:SetScript("OnLeave", GameTooltip_Hide)
+        goldContainer.columnKey = "money"
+        return goldContainer
+    end
+    if key == "hearth" then
+        local hearthContainer = CreateFrame("Frame", nil, charRow)
+        hearthContainer:SetSize(80, rowHeight)
+        local hearthText = OneWoW_GUI:CreateFS(hearthContainer, 12)
+        hearthText:SetPoint("LEFT", hearthContainer, "LEFT", 0, 0)
+        hearthText:SetPoint("RIGHT", hearthContainer, "RIGHT", 0, 0)
+        hearthText:SetJustifyH("LEFT")
+        hearthText:SetWordWrap(false)
+        local hearthLocation = ns.Fields:Text("hearth", charKey, charData)
+        if hearthLocation == "-" then
+            hearthLocation = ""
+        end
+        hearthText:SetText(hearthLocation)
+        local hearthMapID = charData.location and charData.location.hearthMapID
+        if hearthMapID then
+            OneWoW_GUI:BindThemeColor(hearthText, "text", "TEXT_ACCENT")
+            local hearthX = charData.location.hearthX
+            local hearthY = charData.location.hearthY
+            hearthContainer:EnableMouse(true)
+            hearthContainer:SetScript("OnMouseUp", function()
+                Location.SetWaypoint(hearthMapID, hearthX, hearthY, {
+                    format = "fraction",
+                    openMap = true,
+                    title = hearthLocation,
+                })
+            end)
+            hearthContainer:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(hearthLocation, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+                local mapInfo = C_Map.GetMapInfo(hearthMapID)
+                if mapInfo then
+                    GameTooltip:AddLine(mapInfo.name, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+                end
+                GameTooltip:AddLine(L["TT_HEARTH_CLICK_MAP"], OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
+                GameTooltip:Show()
+            end)
+            hearthContainer:SetScript("OnLeave", GameTooltip_Hide)
+        else
+            OneWoW_GUI:BindThemeColor(hearthText, "text", "TEXT_PRIMARY")
+        end
+        hearthContainer.columnKey = "hearth"
+        return hearthContainer
+    end
+    if key == "rested" then
+        local restedText = OneWoW_GUI:CreateFS(charRow, 12)
+        local percent = RestedPercent(charKey, charData)
+        restedText:SetText(ns.Fields:Text("rested", charKey, charData))
+        PaintRestedColor(restedText, percent)
+        local restedFrame = CreateFrame("Frame", nil, charRow)
+        restedFrame:SetAllPoints(restedText)
+        restedFrame:EnableMouse(true)
+        restedFrame:SetScript("OnEnter", function(self)
+            local ttLevel = charData.level or 0
+            local ttIsMaxLevel = (ttLevel >= 90)
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+            local er, eg, eb = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["COL_RESTED_XP"], pr, pg, pb)
+            if not ttIsMaxLevel and charData.xp and charData.xp.currentXP ~= nil and charData.xp.maxXP and charData.xp.maxXP > 0 then
+                local currentXP = charData.xp.currentXP or 0
+                local xpPercent = (currentXP / charData.xp.maxXP) * 100
+                local xpNeeded = charData.xp.maxXP - currentXP
+                local needed = string.format(L["TT_RESTED_XP_NEEDED"], BreakUpLargeNumbers(xpNeeded))
+                GameTooltip:AddLine(L["TT_RESTED_XP_TO_LEVEL"] .. " " .. string.format("%.1f%% %s", xpPercent, needed), pr, pg, pb)
+            end
+            if charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
+                local estimatedRested = ns.AltTrackerFormatters:EstimateRestedXP(charData, charKey)
+                local savedRested = charData.xp.restedXP or 0
+                local race = charData.race or charData.raceName or ""
+                local maxRestedXP = charData.xp.maxXP * ((race == "Pandaren") and 3 or 1.5)
+                GameTooltip:AddLine(L["TT_RESTED_AMOUNT"] .. " " .. BreakUpLargeNumbers(math.floor(estimatedRested)) .. " / " .. BreakUpLargeNumbers(math.floor(maxRestedXP)), ar, ag, ab)
+                if math.floor(estimatedRested) > math.floor(savedRested) then
+                    local gained = math.floor(estimatedRested - savedRested)
+                    GameTooltip:AddLine(string.format(L["TT_RESTED_XP_OFFLINE"], BreakUpLargeNumbers(gained)), ar, ag, ab)
+                end
+                if estimatedRested >= maxRestedXP then
+                    GameTooltip:AddLine(L["TT_RESTED_FULL"], er, eg, eb)
+                else
+                    local xpRemaining = maxRestedXP - estimatedRested
+                    local oneXPBubble = charData.xp.maxXP / 20
+                    local bubblesNeeded = xpRemaining / oneXPBubble
+                    local secondsRemaining
+                    if charData.xp.isResting then
+                        secondsRemaining = bubblesNeeded * 28800
+                    else
+                        secondsRemaining = bubblesNeeded * 28800 * 4
+                    end
+                    local daysLeft = math.floor(secondsRemaining / 86400)
+                    local hoursLeft = math.floor((secondsRemaining % 86400) / 3600)
+                    local remain = string.format("%d%s %d%s", daysLeft, L["FMT_DAY_SHORT"], hoursLeft, L["FMT_HOUR_SHORT"])
+                    GameTooltip:AddLine(string.format(L["TT_RESTED_FULL_IN"], remain), sr, sg, sb)
+                end
+            elseif charData.xp and charData.xp.restedXP then
+                GameTooltip:AddLine(L["TT_RESTED_AMOUNT"] .. " " .. tostring(charData.xp.restedXP), ar, ag, ab)
+            end
+            if charData.xp and charData.xp.restState then
+                if charData.xp.restState == 1 then
+                    GameTooltip:AddLine(L["TT_RESTED_STATE_RESTED"], er, eg, eb)
+                else
+                    GameTooltip:AddLine(L["TT_RESTED_STATE_NORMAL"], sr, sg, sb)
+                end
+            end
+            if charData.xp and charData.xp.isResting then
+                GameTooltip:AddLine(L["TT_RESTED_IN_REST_AREA"], er, eg, eb)
+            else
+                GameTooltip:AddLine(L["TT_RESTED_NOT_IN_REST_AREA"], sr, sg, sb)
+            end
+            GameTooltip:Show()
+        end)
+        restedFrame:SetScript("OnLeave", GameTooltip_Hide)
+        restedText.columnKey = "rested"
+        return restedText
+    end
+    if key == "spec" then
+        local specText = OneWoW_GUI:CreateFS(charRow, 12)
+        local specName = ns.Fields:Text("spec", charKey, charData)
+        if specName == "-" then
+            specName = ""
+        end
+        specText:SetText(specName)
+        OneWoW_GUI:BindThemeColor(specText, "text", "TEXT_PRIMARY")
+        specText:SetJustifyH("LEFT")
+        local specFrame = CreateFrame("Frame", nil, charRow)
+        specFrame:SetAllPoints(specText)
+        specFrame:EnableMouse(true)
+        specFrame:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+            local er, eg, eb = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")
+            local wr, wg, wb = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+            local hr, hg, hb = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+            GameTooltip:SetText(tostring(specName or ""), pr, pg, pb)
+            if charData.stats and charData.stats.specRole then
+                local roleText = charData.stats.specRole
+                if roleText == "TANK" then
+                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. TANK, ar, ag, ab)
+                elseif roleText == "HEALER" then
+                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. HEALER, er, eg, eb)
+                elseif roleText == "DAMAGER" then
+                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. L["TT_SPEC_ROLE_DAMAGER"], wr, wg, wb)
+                end
+            end
+            if charData.stats and charData.stats.heroSpecName then
+                GameTooltip:AddLine(L["TT_SPEC_HERO_SPEC"] .. " " .. charData.stats.heroSpecName, hr, hg, hb)
+            else
+                GameTooltip:AddLine(L["TT_SPEC_NO_HERO"], mr, mg, mb)
+            end
+            GameTooltip:Show()
+        end)
+        specFrame:SetScript("OnLeave", GameTooltip_Hide)
+        specText.columnKey = "spec"
+        return specText
+    end
+    if key == "lastSeen" then
+        local lastSeenContainer = CreateFrame("Frame", nil, charRow)
+        lastSeenContainer:SetSize(80, rowHeight)
+        local lastSeenText = OneWoW_GUI:CreateFS(lastSeenContainer, 12)
+        lastSeenText:SetPoint("LEFT", lastSeenContainer, "LEFT", 0, 0)
+        lastSeenText:SetPoint("RIGHT", lastSeenContainer, "RIGHT", 0, 0)
+        lastSeenText:SetJustifyH("CENTER")
+        lastSeenText:SetWordWrap(false)
+        lastSeenText:SetText(ns.Fields:Text("lastSeen", charKey, charData))
+        if charKey == currentCharKey then
+            OneWoW_GUI:BindThemeColor(lastSeenText, "text", "TEXT_FEATURES_ENABLED")
+        else
+            PaintSummaryCellColor(lastSeenText, "lastSeen", charData)
+        end
+        local lastLogin = charData.lastLogin or 0
+        lastSeenContainer:EnableMouse(true)
+        lastSeenContainer:SetScript("OnEnter", function(self)
+            if lastLogin > 0 then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                GameTooltip:SetText(date("%Y-%m-%d %H:%M", lastLogin), sr, sg, sb)
+                GameTooltip:Show()
+            end
+        end)
+        lastSeenContainer:SetScript("OnLeave", GameTooltip_Hide)
+        lastSeenContainer.columnKey = "lastSeen"
+        return lastSeenContainer
+    end
+
+    local fs = OneWoW_GUI:CreateFS(charRow, 12)
+    fs:SetText(ns.Fields:Text(key, charKey, charData))
+    PaintSummaryCellColor(fs, key, charData)
+    fs:SetJustifyH(col.align == "right" and "RIGHT" or (col.align == "center" and "CENTER" or "LEFT"))
+    fs:SetWordWrap(false)
+    fs.columnKey = key
+    return fs
+end
+
+local function CloseBlizzardPanel(frame)
+    HideUIPanel(frame)
+    if frame:IsShown() then
+        frame:Hide()
+    end
+end
+
+local function ToggleCollectionsTab(tabIndex)
+    CollectionsJournal_LoadUI()
+    if CollectionsJournal:IsShown() then
+        local selected = PanelTemplates_GetSelectedTab(CollectionsJournal) or CollectionsJournal.selectedTab
+        if not selected or selected == tabIndex then
+            CloseBlizzardPanel(CollectionsJournal)
+            return
+        end
+    end
+    SetCollectionsJournalShown(true, tabIndex)
+end
+
+local function ToggleAchievements()
+    AchievementFrame_LoadUI()
+    if AchievementFrame:IsShown() then
+        CloseBlizzardPanel(AchievementFrame)
+    else
+        ShowUIPanel(AchievementFrame)
+    end
+end
+
+local function MountCounts()
+    local shown, total = 0, 0
+    local ids = C_MountJournal.GetMountIDs()
+    for i = 1, #ids do
+        local _, _, _, _, _, _, _, _, _, hide, collected = C_MountJournal.GetMountInfoByID(ids[i])
+        if collected then
+            total = total + 1
+            if not hide then
+                shown = shown + 1
+            end
+        end
+    end
+    return shown, total
+end
+
+local function OwnedPetCount()
+    local ids = C_PetJournal.GetOwnedPetIDs()
+    local count = 0
+    for _ in pairs(ids) do
+        count = count + 1
+    end
+    return count
+end
+
 function ns.UI.CreateSummaryTab(parent)
     local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
         height = 110,
@@ -81,37 +522,41 @@ function ns.UI.CreateSummaryTab(parent)
             {label = L["TOTAL_GOLD"],           value = "0g",   ttTitle = L["GOLD_TOTAL"],           ttDesc = L["TT_TOTAL_GOLD_DESC"]},
             {label = L["FACTIONS"],             value = "0/0",  ttTitle = L["FACTIONS"],             ttDesc = L["TT_FACTIONS_DESC"]},
             {label = L["RESTED"],               value = "0",    ttTitle = L["TT_RESTED"],               ttDesc = L["TT_RESTED_DESC"]},
-            {label = L["PLAYTIME"],             value = "0h",   ttTitle = L["PLAYTIME"],             ttDesc = L["TT_PLAYTIME_DESC"]},
-            {label = MOUNTS,               value = "0/0",  ttTitle = MOUNTS,               ttDesc = L["TT_MOUNTS_DESC"]},
-            {label = PETS,                 value = "0/0",  ttTitle = PETS,                 ttDesc = L["TT_PETS_DESC"]},
+            {label = L["PLAYTIME"],             value = "0h",   ttTitle = L["PLAYTIME"],             ttDesc = L["TT_PLAYTIME_DESC"],
+                onClick = function() ns.UI.ShowPlaytimeDialog() end,
+                extraTooltipLines = {
+                    { text = L["TT_PLAYTIME_CLICK"], colorKey = "TEXT_ACCENT", wrap = true },
+                },
+            },
+            {label = MOUNTS,               value = "0/0",  ttTitle = MOUNTS,               ttDesc = L["TT_MOUNTS_DESC"],
+                onClick = function()
+                    ToggleCollectionsTab(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
+                end,
+                extraTooltipLines = {
+                    { text = L["TT_CLICK_OPEN"], colorKey = "TEXT_ACCENT", wrap = true },
+                },
+            },
+            {label = PETS,                 value = "0/0",  ttTitle = PETS,                 ttDesc = L["TT_PETS_DESC"],
+                onClick = function()
+                    ToggleCollectionsTab(COLLECTIONS_JOURNAL_TAB_INDEX_PETS)
+                end,
+                extraTooltipLines = {
+                    { text = L["TT_CLICK_OPEN"], colorKey = "TEXT_ACCENT", wrap = true },
+                },
+            },
             {label = L["PRIMARY_PROFESSIONS"],  value = "0/11", ttTitle = L["PRIMARY_PROFESSIONS"],  ttDesc = L["TT_PRIMARY_PROFESSIONS_DESC"]},
-            {label = ACHIEVEMENTS,         value = "0",    ttTitle = ACHIEVEMENTS,         ttDesc = L["TT_ACHIEVEMENTS_DESC"]},
+            {label = ACHIEVEMENTS,         value = "0",    ttTitle = ACHIEVEMENTS,         ttDesc = L["TT_ACHIEVEMENTS_DESC"],
+                onClick = ToggleAchievements,
+                extraTooltipLines = {
+                    { text = L["TT_CLICK_OPEN"], colorKey = "TEXT_ACCENT", wrap = true },
+                },
+            },
         },
     })
 
-    local rosterPanel = CreateFrame("Frame", nil, parent)
-    rosterPanel:SetPoint("TOPLEFT", overview.panel, "BOTTOMLEFT", 0, -8)
-    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, overview.panel)
 
-    local columns = {
-        {key = "expand",    label = "",                  width = 25,  fixed = true,  align = "icon",   sortable = false, ttTitle = L["TT_COL_EXPAND"],     ttDesc = L["TT_COL_EXPAND_DESC"]},
-        {key = "star",      label = "",                  width = 30,  fixed = true,  align = "icon",   sortable = false, ttTitle = L["TT_COL_STAR"],       ttDesc = L["TT_COL_STAR_DESC"]},
-        {key = "faction",   label = L["COL_FACTION"],    width = 25,  fixed = true,  align = "center", sortable = false, ttTitle = FACTION,    ttDesc = L["TT_COL_FACTION_DESC"]},
-        {key = "mail",      label = L["COL_MAIL"],       width = 35,  fixed = true,  align = "center", sortable = false, ttTitle = L["MAIL"],       ttDesc = L["TT_COL_MAIL_DESC"]},
-        {key = "name",      label = CHARACTER,  width = 101, fixed = false, align = "left",                     ttTitle = CHARACTER,  ttDesc = L["TT_COL_CHARACTER_DESC"]},
-        {key = "server",    label = L["COL_SERVER"],     width = 50,  fixed = false, align = "left",                     ttTitle = L["COL_SERVER"],     ttDesc = L["TT_COL_SERVER_DESC"]},
-        {key = "level",     label = L["COL_LEVEL"],      width = 40,  fixed = true,  align = "center",                   ttTitle = LEVEL,      ttDesc = L["TT_COL_LEVEL_DESC"]},
-        {key = "class",     label = CLASS,      width = 60,  fixed = false, align = "left",                     ttTitle = CLASS,      ttDesc = L["TT_COL_CLASS_DESC"]},
-        {key = "spec",      label = L["COL_SPEC"],       width = 70,  fixed = false, align = "left",                     ttTitle = SPECIALIZATION,       ttDesc = L["TT_COL_SPEC_DESC"]},
-        {key = "guild",     label = GUILD,              width = 110, fixed = false, flexWeight = 2, align = "left",    ttTitle = GUILD,                ttDesc = L["TT_COL_GUILD_DESC"]},
-        {key = "rank",      label = RANK,               width = 90,  fixed = false, align = "left",                     ttTitle = RANK,                 ttDesc = L["TT_COL_RANK_DESC"]},
-        {key = "rested",    label = L["COL_RESTED_XP"],  width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_RESTED_XP"],  ttDesc = L["TT_COL_RESTED_XP_DESC"]},
-        {key = "itemLevel", label = L["COL_ITEM_LEVEL"], width = 50,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_ITEM_LEVEL"], ttDesc = L["TT_COL_ITEM_LEVEL_DESC"]},
-        {key = "bags",      label = L["COL_BAGS"],       width = 40,  fixed = true,  align = "center",                   ttTitle = L["TT_COL_BAGS"],       ttDesc = L["TT_COL_BAGS_DESC"]},
-        {key = "money",     label = L["COL_GOLD"],       width = 102, fixed = false, align = "right",                    ttTitle = L["TT_COL_GOLD"],       ttDesc = L["TT_COL_GOLD_DESC"]},
-        {key = "hearth",    label = L["COL_HEARTH"],     width = 80,  fixed = false, align = "left",                     ttTitle = L["TT_COL_HEARTH"],     ttDesc = L["TT_COL_HEARTH_DESC"]},
-        {key = "lastSeen",  label = L["COL_LAST_SEEN"],  width = 80,  fixed = false, align = "left",                     ttTitle = L["COL_LAST_SEEN"],  ttDesc = L["TT_COL_LAST_SEEN_DESC"]},
-    }
+    local columns = ns.Fields:SummaryColumnDefs()
 
     local function onHeaderCreate(btn, col, _)
         if col.key == "expand" then
@@ -120,36 +565,67 @@ function ns.UI.CreateSummaryTab(parent)
             icon:SetPoint("CENTER")
             icon:SetAtlas("Gamepad_Rev_Plus_64")
             btn.icon = icon
-            if btn.text then btn.text:SetText("") end
+            btn.text:SetText("")
         elseif col.key == "mail" then
-            local icon = btn:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(12, 12)
-            icon:SetPoint("CENTER")
-            icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-            btn.icon = icon
-            if btn.text then btn.text:SetText("") end
+            local mail = OneWoW_GUI:CreateMailIcon(btn, { size = 12, plain = true })
+            mail:SetPoint("CENTER")
+            btn.icon = mail
+            btn.text:SetText("")
         elseif col.key == "star" then
             local icon = btn:CreateTexture(nil, "ARTWORK")
             icon:SetSize(12, 12)
             icon:SetPoint("CENTER")
             OneWoW_GUI:SetFavoriteAtlasTexture(icon)
             btn.icon = icon
-            if btn.text then btn.text:SetText("") end
+            btn.text:SetText("")
+        end
+        local custom = col.key and OneWoW_GUI:ColumnTitle("AltTracker.summary", col.key)
+        if custom and custom ~= "" then
+            btn.text:SetText(custom)
+            if btn.icon then
+                btn.icon:Hide()
+            end
         end
     end
 
     local dt
-    columns = ns.UI.ColumnsForFlavor(columns)
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columns,
         headerHeight = 26,
         rowHeight = 32,
+        tableId = "AltTracker.summary",
+        tabName = L["SUMMARY"],
+        reorderColumns = true,
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
+        onColumnsReordered = function(cols)
+            local ids = {}
+            for i = 1, #cols do
+                if cols[i].key ~= "expand" then
+                    ids[#ids + 1] = cols[i].key
+                end
+            end
+            ns.Fields:SetSummaryIds(ids)
+            parent.columnsConfig = cols
+        end,
         onHeaderCreate = onHeaderCreate,
+        buildColumnMenu = function(col, menu)
+            return ns.UI.SummaryColumnMenuEntries(col and col.key, menu)
+        end,
+        onResetColumns = function()
+            ns.Fields:SetSummaryIds(ns.Fields:DefaultSummaryIds())
+            local cols = ns.Fields:SummaryColumnDefs()
+            parent.columnsConfig = cols
+            dt:SetColumns(cols)
+            ns.UI.RefreshSummaryTab(parent)
+        end,
         onSort = function(sortColumn, sortAscending)
             currentSortColumn = sortColumn
             currentSortAscending = sortAscending
             ns.UI.RefreshSummaryTab(parent)
-            C_Timer.After(0.1, function() dt.UpdateSortIndicators() end)
         end,
     })
 
@@ -173,10 +649,9 @@ function ns.UI.CreateSummaryTab(parent)
 
     summaryTabRef = parent
     local function RefreshSummary()
-        if ns.UI.RefreshSummaryTab then
-            ns.UI.RefreshSummaryTab(parent)
-        end
+        ns.UI.RefreshSummaryTab(parent)
     end
+    parent.Activate = RefreshSummary
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Character", RefreshSummary)
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
         if not summaryStorageSubscribed and OneWoW_AltTracker_Storage_API
@@ -188,10 +663,10 @@ function ns.UI.CreateSummaryTab(parent)
     end)
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Collections", RefreshSummary)
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Professions", RefreshSummary)
+    OneWoW_GUI:RegisterSettingsCallback("OnMoneyDisplayChanged", parent, RefreshSummary)
+    parent:HookScript("OnShow", RefreshSummary)
 
-    if ns.UI.RegisterRosterTabFrame then
-        ns.UI.RegisterRosterTabFrame("summary", parent)
-    end
+    ns.UI.RegisterRosterTabFrame("summary", parent)
 end
 
 function ns.UI.RefreshSummaryTab(summaryTab)
@@ -217,65 +692,7 @@ function ns.UI.RefreshSummaryTab(summaryTab)
     end
 
     local allChars = ns.UI.GetSortedCharacters(function(charKey, charData, col)
-        if col == "name" then
-            return charData.name or ""
-        elseif col == "server" then
-            return charData.realm or ""
-        elseif col == "level" then
-            return charData.level or 0
-        elseif col == "class" then
-            return charData.className or ""
-        elseif col == "spec" then
-            local spec = charData.stats and charData.stats.specName
-            return type(spec) == "string" and spec or (type(spec) == "table" and (spec.name or "") or "")
-        elseif col == "guild" then
-            local name = GuildFields(charData)
-            return name or UNGUILDED_NAME_SORT
-        elseif col == "rank" then
-            local name, _, rankIndex = GuildFields(charData)
-            if not name then
-                return UNGUILDED_RANK_SORT
-            end
-            if rankIndex == nil then
-                return MISSING_RANK_SORT
-            end
-            return rankIndex
-        elseif col == "rested" then
-            local Fmt = ns.AltTrackerFormatters
-            if Fmt and charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
-                return (Fmt:EstimateRestedXP(charData, charKey) / charData.xp.maxXP) * 100
-            end
-            return 0
-        elseif col == "itemLevel" then
-            return charData.itemLevel or 0
-        elseif col == "bags" then
-            local free = 0
-            if OneWoW_AltTracker_Storage_API then
-                local bags = OneWoW_AltTracker_Storage_API.GetBags(charKey)
-                if bags then
-                    for bagID = 0, 4 do
-                        if bags[bagID] then
-                            local numSlots = bags[bagID].numSlots or 0
-                            local usedSlots = 0
-                            if bags[bagID].slots then
-                                for _, itemData in pairs(bags[bagID].slots) do
-                                    if itemData then usedSlots = usedSlots + 1 end
-                                end
-                            end
-                            free = free + (numSlots - usedSlots)
-                        end
-                    end
-                end
-            end
-            return free
-        elseif col == "money" then
-            return (charData.money or 0) + GetInTransitGold(charKey)
-        elseif col == "hearth" then
-            return (charData.location and charData.location.bindLocation) or ""
-        elseif col == "lastSeen" then
-            return charData.lastLogin or 0
-        end
-        return charData.name or ""
+        return ns.Fields:SortValue(col, charKey, charData)
     end, currentSortColumn, currentSortAscending)
 
     if #allChars == 0 then
@@ -320,36 +737,29 @@ function ns.UI.RefreshSummaryTab(summaryTab)
                 local grid = OneWoW_GUI:CreateExpandedPanelGrid(ef)
 
                 local p1 = grid:AddPanel(L["EXPANDED_BASIC_INFO"])
-                local playTimeColor = {OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")}
                 local totalTime = (cData.playTime and cData.playTime.total) or 0
-                grid:AddLine(p1, L["EXPANDED_TOTAL_PLAYTIME"], ns.UI.FormatPlaytimeCompact(totalTime), playTimeColor)
+                grid:AddLine(p1, L["EXPANDED_TOTAL_PLAYTIME"], ns.UI.FormatPlaytimeCompact(totalTime), "ACCENT_PRIMARY")
 
                 if cData.playTime and cData.playTime.thisLevel ~= nil then
-                    grid:AddLine(p1, L["EXPANDED_LEVEL_PLAYTIME"], ns.UI.FormatPlaytimeCompact(cData.playTime.thisLevel), playTimeColor)
+                    grid:AddLine(p1, L["EXPANDED_LEVEL_PLAYTIME"], ns.UI.FormatPlaytimeCompact(cData.playTime.thisLevel), "ACCENT_PRIMARY")
                 end
 
                 local restedPercent = 0
-                local eFmt = ns.AltTrackerFormatters
-                if eFmt and cData.xp and cData.xp.maxXP and cData.xp.maxXP > 0 then
-                    local estimatedRested = eFmt:EstimateRestedXP(cData, cKey)
+                if cData.xp and cData.xp.maxXP and cData.xp.maxXP > 0 then
+                    local estimatedRested = ns.AltTrackerFormatters:EstimateRestedXP(cData, cKey)
                     restedPercent = math.floor((estimatedRested / cData.xp.maxXP) * 100)
                     local race = cData.race or cData.raceName or ""
                     local maxPercent = (race == "Pandaren") and 300 or 150
                     restedPercent = math.min(restedPercent, maxPercent)
                 end
-                local restedColor = {OneWoW_GUI:GetThemeColor("TEXT_WARNING")}
-                if restedPercent >= 150 then restedColor = {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")}
-                elseif restedPercent >= 60 then restedColor = {OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY")}
-                elseif restedPercent >= 30 then restedColor = {OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")}
-                end
-                grid:AddLine(p1, L["TT_RESTED_AMOUNT"], restedPercent .. "%", restedColor)
+                grid:AddLine(p1, L["TT_RESTED_AMOUNT"], restedPercent .. "%", RestedColorKey(restedPercent))
 
                 if cData.location and cData.location.bindLocation then
                     grid:AddLine(p1, L["EXPANDED_HEARTH"], cData.location.bindLocation)
                 end
 
                 if cData.location and cData.location.zone then
-                    grid:AddLine(p1, L["EXPANDED_LAST_SEEN"], cData.location.zone, {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+                    grid:AddLine(p1, L["EXPANDED_LAST_SEEN"], cData.location.zone, "TEXT_SECONDARY")
                 end
 
                 local p2 = grid:AddPanel(L["EXPANDED_COMMUNITY_INFO"])
@@ -359,13 +769,13 @@ function ns.UI.RefreshSummaryTab(summaryTab)
                     guildName = cData.guild.name
                     guildRank = cData.guild.rank or ""
                 end
-                grid:AddLine(p2, L["GUILD"], guildName, {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")})
+                grid:AddLine(p2, L["GUILD"], guildName, "TEXT_FEATURES_ENABLED")
                 if guildRank ~= "" then
-                    grid:AddLine(p2, L["EXPANDED_GUILD_RANK"], guildRank, {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+                    grid:AddLine(p2, L["EXPANDED_GUILD_RANK"], guildRank, "TEXT_SECONDARY")
                 end
 
                 if cData.race or cData.raceName then
-                    grid:AddLine(p2, L["RACE"], cData.race or cData.raceName, {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+                    grid:AddLine(p2, L["RACE"], cData.race or cData.raceName, "TEXT_SECONDARY")
                 end
 
                 grid:Finish()
@@ -373,482 +783,27 @@ function ns.UI.RefreshSummaryTab(summaryTab)
             end,
         })
         charRow.charKey = charKey
-
-        if ns.UI.CreateFavoriteStarButton then
-            table.insert(charRow.cells, 2, ns.UI.CreateFavoriteStarButton(charRow, charKey))
-        end
-
-        local factionCell = OneWoW_GUI:CreateFactionIcon(charRow, { faction = charData.faction })
-        table.insert(charRow.cells, factionCell)
-
-        local hasMail = ns.UI.GetHasMailForChar and ns.UI.GetHasMailForChar(charKey) or false
-        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
-        table.insert(charRow.cells, mailCell)
-        charRow.mailCell = mailCell
-        if ns.UI.RegisterMailIconCell then
-            ns.UI.RegisterMailIconCell(mailCell, charKey)
-        end
-
-        local nameText = OneWoW_GUI:CreateFS(charRow, 12)
-        nameText:SetText(charData.name or charKey)
-        local classColor = RAID_CLASS_COLORS[charData.class]
-        if classColor then
-            nameText:SetTextColor(classColor.r, classColor.g, classColor.b)
-        else
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-        nameText:SetJustifyH("LEFT")
-
-        local nameFrame = CreateFrame("Frame", nil, charRow)
-        nameFrame:SetAllPoints(nameText)
-        nameFrame:EnableMouse(true)
-        nameFrame:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(charData.name or charKey, 1, 1, 1)
-
-            if charData.guid then
-                GameTooltip:AddLine(L["TT_CHAR_GUID"] .. " " .. charData.guid, 0.7, 0.7, 0.7, true)
+        local orderedCells = {}
+        for _, col in ipairs(columnsConfig) do
+            local cell = CreateSummaryCell(charRow, col, charKey, charData, rowHeight, currentCharKey)
+            if cell then
+                orderedCells[#orderedCells + 1] = cell
             end
-
-            if charData.sex then
-                if charData.sex == 2 then
-                    GameTooltip:AddLine(L["TT_CHAR_GENDER_MALE"], 0.7, 0.7, 0.7)
-                elseif charData.sex == 3 then
-                    GameTooltip:AddLine(L["TT_CHAR_GENDER_FEMALE"], 0.7, 0.7, 0.7)
+        end
+        for i = #charRow.cells, 1, -1 do
+            local cell = charRow.cells[i]
+            local keep = false
+            for j = 1, #orderedCells do
+                if orderedCells[j] == cell then
+                    keep = true
+                    break
                 end
             end
-
-            if charData.title then
-                GameTooltip:AddLine(L["TT_CHAR_TITLE"] .. " " .. charData.title, 0.7, 0.7, 0.7, true)
-            else
-                GameTooltip:AddLine(L["TT_CHAR_NO_TITLE"], 0.5, 0.5, 0.5)
-            end
-
-            GameTooltip:Show()
-        end)
-        nameFrame:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        table.insert(charRow.cells, nameText)
-
-        local realmText = OneWoW_GUI:CreateFS(charRow, 12)
-        realmText:SetText(charData.realm or "")
-        realmText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        realmText:SetJustifyH("LEFT")
-        table.insert(charRow.cells, realmText)
-
-        local levelContainer = CreateFrame("Frame", nil, charRow)
-        levelContainer:SetSize(40, rowHeight)
-
-        local level = charData.level or 0
-        local isMaxLevel = (level >= 90)
-        local xpDisabled = charData.xp and charData.xp.isXPDisabled
-
-        if isMaxLevel then
-            local levelText = OneWoW_GUI:CreateFS(levelContainer, 16)
-            levelText:SetPoint("CENTER")
-            levelText:SetText(L["LEVEL_MAX"])
-            levelText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        else
-            local iconTexture = levelContainer:CreateTexture(nil, "ARTWORK")
-            iconTexture:SetSize(10, 10)
-            iconTexture:SetPoint("LEFT", levelContainer, "LEFT", 3, 0)
-
-            if xpDisabled then
-                iconTexture:SetAtlas("transmog-icon-invalid")
-                iconTexture:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-            else
-                iconTexture:SetAtlas("common-icon-checkmark")
-                iconTexture:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-            end
-
-            local levelText = OneWoW_GUI:CreateFS(levelContainer, 12)
-            levelText:SetPoint("LEFT", iconTexture, "RIGHT", 2, 0)
-            levelText:SetText(tostring(level))
-            levelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-
-        levelContainer:EnableMouse(true)
-        levelContainer:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["COL_LEVEL"], 1, 1, 1)
-
-            if isMaxLevel then
-                GameTooltip:AddLine(L["TT_LEVEL_XP_ENABLED"], 0.5, 1, 0.5)
-            elseif xpDisabled then
-                GameTooltip:AddLine(L["TT_LEVEL_XP_DISABLED"], 1, 0.5, 0.5)
-            else
-                GameTooltip:AddLine(L["TT_LEVEL_XP_ENABLED"], 0.5, 1, 0.5)
-            end
-
-            GameTooltip:Show()
-        end)
-        levelContainer:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        table.insert(charRow.cells, levelContainer)
-
-        local classText = OneWoW_GUI:CreateFS(charRow, 12)
-        classText:SetText(ns.AltTrackerFormatters:GetCompactClassName(charData.class or charData.className or ""))
-        classText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        classText:SetJustifyH("LEFT")
-        table.insert(charRow.cells, classText)
-
-        local specText = OneWoW_GUI:CreateFS(charRow, 12)
-        local specName = (charData.stats and charData.stats.specName) or ""
-        specText:SetText(tostring(specName or ""))
-        specText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        specText:SetJustifyH("LEFT")
-
-        local specFrame = CreateFrame("Frame", nil, charRow)
-        specFrame:SetAllPoints(specText)
-        specFrame:EnableMouse(true)
-        specFrame:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(tostring(specName or ""), 1, 1, 1)
-
-            if charData.stats and charData.stats.specRole then
-                local roleText = charData.stats.specRole
-                if roleText == "TANK" then
-                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. TANK, 0.5, 0.8, 1)
-                elseif roleText == "HEALER" then
-                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. HEALER, 0.3, 1, 0.3)
-                elseif roleText == "DAMAGER" then
-                    GameTooltip:AddLine(L["TT_SPEC_ROLE"] .. " " .. L["TT_SPEC_ROLE_DAMAGER"], 1, 0.5, 0.5)
-                end
-            end
-
-            if charData.stats and charData.stats.heroSpecName then
-                GameTooltip:AddLine(L["TT_SPEC_HERO_SPEC"] .. " " .. charData.stats.heroSpecName, 0.9, 0.8, 0.5)
-            else
-                GameTooltip:AddLine(L["TT_SPEC_NO_HERO"], 0.5, 0.5, 0.5)
-            end
-
-            GameTooltip:Show()
-        end)
-        specFrame:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        table.insert(charRow.cells, specText)
-
-        local guildName, guildRank = GuildFields(charData)
-
-        local guildText = OneWoW_GUI:CreateFS(charRow, 12)
-        guildText:SetText(guildName or "-")
-        guildText:SetJustifyH("LEFT")
-        guildText:SetWordWrap(false)
-        if guildName then
-            guildText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        else
-            guildText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-        table.insert(charRow.cells, guildText)
-
-        local rankText = OneWoW_GUI:CreateFS(charRow, 12)
-        rankText:SetText(guildRank or "-")
-        rankText:SetJustifyH("LEFT")
-        rankText:SetWordWrap(false)
-        if guildRank then
-            rankText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        else
-            rankText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-        table.insert(charRow.cells, rankText)
-
-        local restedText = OneWoW_GUI:CreateFS(charRow, 12)
-        local restedPercent = 0
-        local Fmt = ns.AltTrackerFormatters
-        if Fmt and charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
-            local estimatedRested = Fmt:EstimateRestedXP(charData, charKey)
-            restedPercent = math.floor((estimatedRested / charData.xp.maxXP) * 100)
-            local race = charData.race or charData.raceName or ""
-            local maxPercent = (race == "Pandaren") and 300 or 150
-            restedPercent = math.min(restedPercent, maxPercent)
-        end
-        restedText:SetText(restedPercent .. "%")
-        if restedPercent >= 150 then
-            restedText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        elseif restedPercent >= 60 then
-            restedText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
-        elseif restedPercent >= 30 then
-            restedText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        else
-            restedText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-        end
-
-        local restedFrame = CreateFrame("Frame", nil, charRow)
-        restedFrame:SetAllPoints(restedText)
-        restedFrame:EnableMouse(true)
-        restedFrame:SetScript("OnEnter", function(self)
-            local ttLevel = charData.level or 0
-            local ttIsMaxLevel = (ttLevel >= 90)
-            local ttFmt = ns.AltTrackerFormatters
-
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["COL_RESTED_XP"], 1, 1, 1)
-
-            if not ttIsMaxLevel and charData.xp and charData.xp.currentXP ~= nil and charData.xp.maxXP and charData.xp.maxXP > 0 then
-                local currentXP = charData.xp.currentXP or 0
-                local xpPercent = (currentXP / charData.xp.maxXP) * 100
-                local xpNeeded = charData.xp.maxXP - currentXP
-                GameTooltip:AddLine(L["TT_RESTED_XP_TO_LEVEL"] .. " " .. string.format("%.1f%%  (%s XP needed)", xpPercent, BreakUpLargeNumbers(xpNeeded)), 1, 1, 1)
-            end
-
-            if ttFmt and charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
-                local estimatedRested = ttFmt:EstimateRestedXP(charData, charKey)
-                local savedRested = charData.xp.restedXP or 0
-                local race = charData.race or charData.raceName or ""
-                local maxRestedXP = charData.xp.maxXP * ((race == "Pandaren") and 3 or 1.5)
-
-                GameTooltip:AddLine(L["TT_RESTED_AMOUNT"] .. " " .. BreakUpLargeNumbers(math.floor(estimatedRested)) .. " / " .. BreakUpLargeNumbers(math.floor(maxRestedXP)), 0, 0.74, 0.83)
-
-                if math.floor(estimatedRested) > math.floor(savedRested) then
-                    local gained = math.floor(estimatedRested - savedRested)
-                    GameTooltip:AddLine("+" .. BreakUpLargeNumbers(gained) .. " XP earned while offline", 0.5, 0.8, 1)
-                end
-
-                if estimatedRested >= maxRestedXP then
-                    GameTooltip:AddLine("Fully Rested", 0.3, 1, 0.3)
-                else
-                    local xpRemaining = maxRestedXP - estimatedRested
-                    local oneXPBubble = charData.xp.maxXP / 20
-                    local bubblesNeeded = xpRemaining / oneXPBubble
-                    local secondsRemaining
-                    if charData.xp.isResting then
-                        secondsRemaining = bubblesNeeded * 28800
-                    else
-                        secondsRemaining = bubblesNeeded * 28800 * 4
-                    end
-                    local daysLeft = math.floor(secondsRemaining / 86400)
-                    local hoursLeft = math.floor((secondsRemaining % 86400) / 3600)
-                    GameTooltip:AddLine("Fully rested in: " .. daysLeft .. "d " .. hoursLeft .. "h", 0.8, 0.8, 0.8)
-                end
-            elseif charData.xp and charData.xp.restedXP then
-                GameTooltip:AddLine(L["TT_RESTED_AMOUNT"] .. " " .. tostring(charData.xp.restedXP), 0, 0.74, 0.83)
-            end
-
-            if charData.xp and charData.xp.restState then
-                if charData.xp.restState == 1 then
-                    GameTooltip:AddLine(L["TT_RESTED_STATE_RESTED"], 0.5, 1, 0.5)
-                else
-                    GameTooltip:AddLine(L["TT_RESTED_STATE_NORMAL"], 0.7, 0.7, 0.7)
-                end
-            end
-
-            if charData.xp and charData.xp.isResting then
-                GameTooltip:AddLine(L["TT_RESTED_IN_REST_AREA"], 0.5, 1, 0.5)
-            else
-                GameTooltip:AddLine(L["TT_RESTED_NOT_IN_REST_AREA"], 0.7, 0.7, 0.7)
-            end
-
-            GameTooltip:Show()
-        end)
-        restedFrame:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        table.insert(charRow.cells, restedText)
-
-        local ilvlText = OneWoW_GUI:CreateFS(charRow, 12)
-        local ilvl = charData.itemLevel or 0
-        ilvlText:SetText(tostring(ilvl))
-        if charData.itemLevelColor then
-            ilvlText:SetTextColor(charData.itemLevelColor.r, charData.itemLevelColor.g, charData.itemLevelColor.b)
-        else
-            ilvlText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-        table.insert(charRow.cells, ilvlText)
-
-        local bagsText = OneWoW_GUI:CreateFS(charRow, 12)
-        local bagsFree, bagsTotal = 0, 0
-        if OneWoW_AltTracker_Storage_API then
-            local bagsData = OneWoW_AltTracker_Storage_API.GetBags(charKey)
-            if bagsData then
-                for bagID = 0, 4 do
-                    if bagsData[bagID] then
-                        local numSlots = bagsData[bagID].numSlots or 0
-                        bagsTotal = bagsTotal + numSlots
-
-                        local usedSlots = 0
-                        if bagsData[bagID].slots then
-                            for _, itemData in pairs(bagsData[bagID].slots) do
-                                if itemData then
-                                    usedSlots = usedSlots + 1
-                                end
-                            end
-                        end
-                        bagsFree = bagsFree + (numSlots - usedSlots)
-                    end
-                end
+            if not keep then
+                OneWoW_GUI:RetireFrame(cell)
             end
         end
-        bagsText:SetText(bagsFree)
-        bagsText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        table.insert(charRow.cells, bagsText)
-
-        local goldContainer = CreateFrame("Frame", nil, charRow)
-        goldContainer:SetHeight(rowHeight)
-        goldContainer:EnableMouse(true)
-
-        local wallet = charData.money or 0
-        local transit = GetInTransitGold(charKey)
-        local virtual = wallet + transit
-
-        local goldDot = goldContainer:CreateTexture(nil, "ARTWORK")
-        goldDot:SetSize(6, 6)
-        goldDot:SetPoint("RIGHT", goldContainer, "RIGHT", -1, 0)
-        goldDot:SetTexture("Interface\\Buttons\\WHITE8x8")
-        goldDot:SetVertexColor(1.00, 0.82, 0.10, 1)
-        if transit > 0 then
-            goldDot:Show()
-        else
-            goldDot:Hide()
-        end
-
-        local goldText = OneWoW_GUI:CreateFS(goldContainer, 12)
-        OneWoW_GUI:ApplyFontCapped(goldText, 12, 2)
-        goldText:SetText(FormatGoldAmount(wallet))
-        goldText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        goldText:SetJustifyH("RIGHT")
-        if transit > 0 then
-            goldText:SetPoint("RIGHT", goldDot, "LEFT", -4, 0)
-        else
-            goldText:SetPoint("RIGHT", goldContainer, "RIGHT", -1, 0)
-        end
-
-        goldContainer:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["TT_COL_GOLD"], 1, 0.82, 0)
-            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_WALLET"], FormatGoldAmount(wallet), 0.8, 0.8, 0.8, 1, 0.82, 0)
-            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_IN_TRANSIT"], FormatGoldAmount(transit), 0.8, 0.8, 0.8, 1, 0.82, 0)
-            GameTooltip:AddDoubleLine(L["TT_COL_GOLD_VIRTUAL"], FormatGoldAmount(virtual), 0.8, 0.8, 0.8, 1, 0.82, 0)
-            GameTooltip:Show()
-        end)
-        goldContainer:SetScript("OnLeave", GameTooltip_Hide)
-
-        table.insert(charRow.cells, goldContainer)
-
-        local hearthContainer = CreateFrame("Frame", nil, charRow)
-        hearthContainer:SetSize(80, rowHeight)
-
-        local hearthText = OneWoW_GUI:CreateFS(hearthContainer, 12)
-        hearthText:SetPoint("LEFT")
-        hearthText:SetJustifyH("LEFT")
-        local hearthLocation = (charData.location and charData.location.bindLocation) or ""
-        hearthText:SetText(hearthLocation)
-
-        local hearthMapID = charData.location and charData.location.hearthMapID
-        if hearthMapID then
-            hearthText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-
-            local hearthX = charData.location.hearthX
-            local hearthY = charData.location.hearthY
-
-            hearthContainer:EnableMouse(true)
-            hearthContainer:SetScript("OnMouseUp", function()
-                Location.SetWaypoint(hearthMapID, hearthX, hearthY, {
-                    format = "fraction",
-                    openMap = true,
-                    title = hearthLocation,
-                })
-            end)
-            hearthContainer:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(hearthLocation, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                local mapInfo = C_Map.GetMapInfo(hearthMapID)
-                if mapInfo then
-                    GameTooltip:AddLine(mapInfo.name, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-                end
-                GameTooltip:AddLine(L["TT_HEARTH_CLICK_MAP"], OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-                GameTooltip:Show()
-            end)
-            hearthContainer:SetScript("OnLeave", function()
-                GameTooltip:Hide()
-            end)
-        else
-            hearthText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-
-        table.insert(charRow.cells, hearthContainer)
-
-        local lastSeenContainer = CreateFrame("Frame", nil, charRow)
-        lastSeenContainer:SetSize(80, rowHeight)
-
-        local lastSeenText = OneWoW_GUI:CreateFS(lastSeenContainer, 12)
-        lastSeenText:SetPoint("CENTER")
-
-        local lastLogin = charData.lastLogin or 0
-        local currentTime = time()
-        local timeDiff = currentTime - lastLogin
-        local lastSeenFormatted = ""
-
-        if charKey == currentCharKey then
-            lastSeenFormatted = L["FMT_NOW"]
-            lastSeenText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        elseif timeDiff < 60 then
-            lastSeenFormatted = "1" .. L["FMT_MINUTE_SHORT"]
-            lastSeenText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        elseif timeDiff < 3600 then
-            local minutes = math.floor(timeDiff / 60)
-            lastSeenFormatted = tostring(minutes) .. L["FMT_MINUTE_SHORT"]
-            lastSeenText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        else
-            local years = math.floor(timeDiff / 31536000)
-            local days = math.floor((timeDiff % 31536000) / 86400)
-            local hours = math.floor((timeDiff % 86400) / 3600)
-            local minutes = math.floor((timeDiff % 3600) / 60)
-
-            if years > 0 then
-                lastSeenFormatted = tostring(years) .. L["FMT_YEAR_SHORT"] .. " " .. tostring(days) .. L["FMT_DAY_SHORT"] .. " " .. tostring(hours) .. L["FMT_HOUR_SHORT"] .. " " .. tostring(minutes) .. L["FMT_MINUTE_SHORT"]
-            else
-                lastSeenFormatted = tostring(days) .. L["FMT_DAY_SHORT"] .. " " .. tostring(hours) .. L["FMT_HOUR_SHORT"] .. " " .. tostring(minutes) .. L["FMT_MINUTE_SHORT"]
-            end
-            lastSeenText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        end
-
-        lastSeenText:SetText(lastSeenFormatted)
-
-        lastSeenContainer:EnableMouse(true)
-        lastSeenContainer:SetScript("OnEnter", function(self)
-            if lastLogin > 0 then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(date("%Y-%m-%d %H:%M", lastLogin), 0.7, 0.7, 0.7)
-                GameTooltip:Show()
-            end
-        end)
-        lastSeenContainer:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        table.insert(charRow.cells, lastSeenContainer)
-
-        if dt and dt.headerRow and dt.headerRow.columnButtons and columnsConfig then
-            for i, cell in ipairs(charRow.cells) do
-                local btn = dt.headerRow.columnButtons[i]
-                if btn and btn.columnWidth and btn.columnX then
-                    local width = btn.columnWidth
-                    local x = btn.columnX
-                    local col = columnsConfig[i]
-                    cell:ClearAllPoints()
-                    if col and col.align == "icon" then
-                        cell:SetSize(width, rowHeight)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x, 0)
-                    elseif col and col.align == "center" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("CENTER", charRow, "LEFT", x + width / 2, 0)
-                    elseif col and col.align == "right" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("RIGHT", charRow, "LEFT", x + width - 3, 0)
-                    else
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x + 3, 0)
-                    end
-                end
-            end
-        end
+        charRow.cells = orderedCells
 
         table.insert(characterRows, charRow)
         if dt then dt:RegisterRow(charRow) end
@@ -873,9 +828,9 @@ function ns.UI.RefreshSummaryTab(summaryTab)
 
     OneWoW_GUI:ApplyFontToFrame(summaryTab)
 
-    C_Timer.After(0.1, function()
-        if dt then dt.UpdateColumnLayout() end
-    end)
+    if dt then
+        dt.UpdateColumnLayout()
+    end
 end
 
 function ns.UI.FormatPlaytimeCompact(seconds)
@@ -895,140 +850,211 @@ function ns.UI.FormatPlaytimeCompact(seconds)
     end
 end
 
-function ns.UI.ShowPlaytimeDialog(_)
-    if not OneWoW_AltTracker_Character_API then
-        return
-    end
+local playtimeDialog
 
-    local existingFrame = _G["OneWoWPlaytimeDialog"]
-    if existingFrame and existingFrame:IsShown() then
-        existingFrame:Hide()
-        return
-    end
-
-    if existingFrame then
-        OneWoW_GUI:ApplyFontToFrame(existingFrame)
-        existingFrame:Show()
-        return
-    end
-
+local function CollectPlaytime()
     local classTotals = {}
+    local byClass = {}
     local accountTotal = 0
-
     for _, charData in pairs(OneWoW_AltTracker_Character_API.GetAllCharacters()) do
-        if charData.class and charData.playTime and charData.playTime.total then
-            local class = charData.class
-            classTotals[class] = (classTotals[class] or 0) + charData.playTime.total
-            accountTotal = accountTotal + charData.playTime.total
+        local class = charData.class
+        if class then
+            local list = byClass[class]
+            if not list then
+                list = {}
+                byClass[class] = list
+            end
+            list[#list + 1] = charData
+            if charData.playTime and charData.playTime.total then
+                classTotals[class] = (classTotals[class] or 0) + charData.playTime.total
+                accountTotal = accountTotal + charData.playTime.total
+            end
         end
     end
-
-    local sortedClasses = {}
+    local sorted = {}
     for class, time in pairs(classTotals) do
-        table.insert(sortedClasses, {class = class, time = time})
+        local chars = byClass[class] or {}
+        table.sort(chars, function(a, b)
+            local at = (a.playTime and a.playTime.total) or 0
+            local bt = (b.playTime and b.playTime.total) or 0
+            return at > bt
+        end)
+        sorted[#sorted + 1] = { class = class, time = time, chars = chars }
     end
-    table.sort(sortedClasses, function(a, b) return a.time > b.time end)
+    table.sort(sorted, function(a, b) return a.time > b.time end)
+    return sorted, accountTotal
+end
 
-    local result = OneWoW_GUI:CreateDialog({
+local function EnsurePlaytimeDialog()
+    if playtimeDialog then
+        return playtimeDialog
+    end
+    local dialog
+    dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoWPlaytimeDialog",
         showBrand = true,
         title = L["PLAYTIME_BY_CLASS"],
-        width = 500,
-        height = 400,
+        width = 520,
+        height = 220,
+        relayout = function()
+            if dialog and dialog.Refresh then
+                dialog:Refresh()
+            end
+        end,
     })
-
-    local cf = result.contentFrame
-
-    local totalFrame = CreateFrame("Frame", nil, cf)
-    totalFrame:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", 0, 0)
-    totalFrame:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", 0, 0)
-    totalFrame:SetHeight(30)
-
-    local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(cf, { width = 480 })
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local cf = dialog.contentFrame
+    local totalText = OneWoW_GUI:CreateFS(cf, 14)
+    totalText:SetJustifyH("LEFT")
+    totalText:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(totalText, "text", "ACCENT_PRIMARY")
+    totalText:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", pad, pad)
+    totalText:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -pad, pad)
+    local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(cf, {})
     scrollFrame:ClearAllPoints()
-    scrollFrame:SetPoint("TOPLEFT", cf, "TOPLEFT", 4, -4)
-    scrollFrame:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -4, 30)
+    scrollFrame:SetPoint("TOPLEFT", cf, "TOPLEFT", pad, -pad)
+    scrollFrame:SetPoint("TOPRIGHT", cf, "TOPRIGHT", -pad, -pad)
+    scrollFrame:SetPoint("BOTTOMLEFT", totalText, "TOPLEFT", 0, pad)
+    scrollFrame:SetPoint("BOTTOMRIGHT", totalText, "TOPRIGHT", 0, pad)
+    dialog.totalText = totalText
+    dialog.scrollContent = scrollContent
+    dialog.rows = {}
 
-    local rowHeight = 24
-    local highestTime = sortedClasses[1] and sortedClasses[1].time or 1
-
-    local yOffset = 0
-    for _, classInfo in ipairs(sortedClasses) do
-        local classColor = RAID_CLASS_COLORS[classInfo.class] or {r = 1, g = 1, b = 1}
-        local barPercent = classInfo.time / highestTime
-        local accountPercent = classInfo.time / accountTotal
-
-        local rowFrame = CreateFrame("Frame", nil, scrollContent)
-        rowFrame:SetSize(scrollContent:GetWidth() - 20, rowHeight)
-        rowFrame:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 10, yOffset)
-
-        local classText = OneWoW_GUI:CreateFS(rowFrame, 12)
-        classText:SetPoint("LEFT", 0, 0)
-        classText:SetWidth(100)
-        classText:SetText(ns.AltTrackerFormatters:GetCompactClassName(classInfo.class))
-        classText:SetTextColor(classColor.r, classColor.g, classColor.b)
+    local function MakeRow()
+        local row = CreateFrame("Frame", nil, scrollContent)
+        row:EnableMouse(true)
+        local classText = OneWoW_GUI:CreateFS(row, 12)
         classText:SetJustifyH("LEFT")
-
-        local bar = OneWoW_GUI:CreateProgressBar(rowFrame, {
+        classText:SetWordWrap(false)
+        classText:SetPoint("LEFT", row, "LEFT", 0, 0)
+        row.classText = classText
+        local timeText = OneWoW_GUI:CreateFS(row, 12)
+        timeText:SetJustifyH("RIGHT")
+        timeText:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(timeText, "text", "TEXT_PRIMARY")
+        timeText:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+        row.timeText = timeText
+        local bar = OneWoW_GUI:CreateProgressBar(row, {
             min = 0,
             max = 1,
-            value = barPercent,
-            height = rowHeight - 6,
+            value = 0,
+            height = 12,
         })
-        bar:SetPoint("LEFT", classText, "RIGHT", 8, 0)
-        bar:SetPoint("RIGHT", rowFrame, "RIGHT", -160, 0)
-        bar:SetStatusBarColor(classColor.r, classColor.g, classColor.b)
         bar._text:SetText("")
-
-        local timeText = OneWoW_GUI:CreateFS(rowFrame, 12)
-        timeText:SetPoint("LEFT", bar, "RIGHT", 8, 0)
-        timeText:SetWidth(150)
-        timeText:SetText(string.format("%5.1f%% - %s", accountPercent * 100, ns.UI.FormatPlaytimeCompact(classInfo.time)))
-        timeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        timeText:SetJustifyH("LEFT")
-
-        rowFrame:EnableMouse(true)
-        rowFrame:SetScript("OnEnter", function(self)
-            local classChars = {}
-            for _, charData in pairs(OneWoW_AltTracker_Character_API.GetAllCharacters()) do
-                if charData.class == classInfo.class then
-                    table.insert(classChars, charData)
-                end
-            end
-            table.sort(classChars, function(a, b)
-                local at = (a.playTime and a.playTime.total) or 0
-                local bt = (b.playTime and b.playTime.total) or 0
-                return at > bt
-            end)
-            local className = LOCALIZED_CLASS_NAMES_MALE[classInfo.class] or classInfo.class
+        bar:SetPoint("LEFT", classText, "RIGHT", pad, 0)
+        bar:SetPoint("RIGHT", timeText, "LEFT", -pad, 0)
+        row.bar = bar
+        row:SetScript("OnEnter", function(self)
+            local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(className .. " - " .. #classChars, classColor.r, classColor.g, classColor.b)
-            for rank, charData in ipairs(classChars) do
-                local t = (charData.playTime and charData.playTime.total) or 0
-                local timeStr = t > 0 and ns.UI.FormatPlaytimeCompact(t) or "-"
-                local name = charData.name or charData.realm or "?"
-                GameTooltip:AddDoubleLine("#" .. rank .. "  " .. name, timeStr, 1, 1, 1, 0.8, 0.8, 0.8)
+            GameTooltip:SetText(self.className .. " - " .. #self.chars, self.cr, self.cg, self.cb)
+            for rank = 1, #self.chars do
+                local charData = self.chars[rank]
+                local played = (charData.playTime and charData.playTime.total) or 0
+                local timeStr = played > 0 and ns.UI.FormatPlaytimeCompact(played) or "-"
+                local name = charData.name
+                if not name or name == "" then
+                    name = "-"
+                end
+                GameTooltip:AddDoubleLine("#" .. rank .. "  " .. name, timeStr, pr, pg, pb, sr, sg, sb)
             end
             GameTooltip:Show()
         end)
-        rowFrame:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        yOffset = yOffset - rowHeight
+        row:SetScript("OnLeave", GameTooltip_Hide)
+        return row
     end
 
-    local totalHeight = math.abs(yOffset) + 10
-    scrollContent:SetHeight(totalHeight)
+    function dialog:Refresh()
+        local sorted, accountTotal = CollectPlaytime()
+        local highest = (sorted[1] and sorted[1].time) or 1
+        if highest <= 0 then
+            highest = 1
+        end
+        local classW, timeW = 48, 48
+        for i = 1, #sorted do
+            local info = sorted[i]
+            local row = self.rows[i]
+            if not row then
+                row = MakeRow()
+                self.rows[i] = row
+            end
+            local color = RAID_CLASS_COLORS[info.class]
+            local cr, cg, cb
+            if color then
+                cr, cg, cb = color.r, color.g, color.b
+                row.classText:SetTextColor(cr, cg, cb)
+            else
+                cr, cg, cb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                OneWoW_GUI:BindThemeColor(row.classText, "text", "TEXT_PRIMARY")
+            end
+            local share = 0
+            if accountTotal > 0 then
+                share = (info.time / accountTotal) * 100
+            end
+            row.classText:SetText(ns.AltTrackerFormatters:GetCompactClassName(info.class))
+            row.timeText:SetText(string.format("%.1f%% - %s", share, ns.UI.FormatPlaytimeCompact(info.time)))
+            row.bar:SetValue(info.time / highest)
+            row.bar:SetStatusBarColor(cr, cg, cb)
+            row.chars = info.chars
+            row.className = LOCALIZED_CLASS_NAMES_MALE[info.class] or info.class
+            row.cr, row.cg, row.cb = cr, cg, cb
+            local cw = (row.classText:GetStringWidth() or 0) + 4
+            local tw = (row.timeText:GetStringWidth() or 0) + 4
+            if cw > classW then
+                classW = cw
+            end
+            if tw > timeW then
+                timeW = tw
+            end
+            row:Show()
+        end
+        for i = #sorted + 1, #self.rows do
+            self.rows[i]:Hide()
+        end
+        local gap = OneWoW_GUI:GetSpacing("SM")
+        local y = 0
+        for i = 1, #sorted do
+            local row = self.rows[i]
+            row.classText:SetWidth(classW)
+            row.timeText:SetWidth(timeW)
+            local h = math.max(row.classText:GetStringHeight() or 12, row.timeText:GetStringHeight() or 12, 14) + gap
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, -y)
+            row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -y)
+            row:SetHeight(h)
+            y = y + h
+        end
+        scrollContent:SetHeight(math.max(1, y))
+        self.totalText:SetText(TOTAL .. ": " .. ns.UI.FormatPlaytimeCompact(accountTotal))
+        local footer = (self.totalText:GetStringHeight() or 16) + pad * 3
+        local titleH = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
+        local maxH = (UIParent:GetHeight() or 0) - 48
+        local want = titleH + y + footer + pad * 2
+        if want < titleH + 96 then
+            want = titleH + 96
+        end
+        if maxH > titleH and want > maxH then
+            want = maxH
+        end
+        self.frame:SetHeight(want)
+    end
 
-    local totalText = OneWoW_GUI:CreateFS(totalFrame, 16)
-    totalText:SetPoint("LEFT", totalFrame, "LEFT", 10, 0)
-    totalText:SetText(TOTAL .. ": " .. ns.UI.FormatPlaytimeCompact(accountTotal))
-    totalText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    playtimeDialog = dialog
+    return dialog
+end
 
-    OneWoW_GUI:ApplyFontToFrame(result.frame)
-
-    result.frame:Show()
+function ns.UI.ShowPlaytimeDialog()
+    if not OneWoW_AltTracker_Character_API then
+        return
+    end
+    local dialog = EnsurePlaytimeDialog()
+    if dialog.frame:IsShown() then
+        dialog.frame:Hide()
+        return
+    end
+    dialog:Refresh()
+    dialog.frame:Show()
 end
 
 function ns.UI.RefreshSummaryStats(summaryTab)
@@ -1079,9 +1105,8 @@ function ns.UI.RefreshSummaryStats(summaryTab)
             end
         end
 
-        local sFmt = ns.AltTrackerFormatters
-        if sFmt and charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
-            local estRested = sFmt:EstimateRestedXP(charData, charKey)
+        if charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
+            local estRested = ns.AltTrackerFormatters:EstimateRestedXP(charData, charKey)
             if estRested > 0 then
                 stats.rested = stats.rested + 1
             end
@@ -1094,38 +1119,17 @@ function ns.UI.RefreshSummaryStats(summaryTab)
         end
     end
 
-    local uniquePets = {}
-    local uniqueMounts = {}
+    local mountShown, mountAll = MountCounts()
+    stats.mounts = mountShown
+    stats.mountsAll = mountAll
+    stats.pets = OwnedPetCount()
+
     if OneWoW_AltTracker_Collections_API then
         for _, collData in pairs(OneWoW_AltTracker_Collections_API.GetAllCharacters()) do
-            if collData.petsMounts then
-                if collData.petsMounts.pets and collData.petsMounts.pets.collection then
-                    for _, pet in ipairs(collData.petsMounts.pets.collection) do
-                        if pet.petID then
-                            uniquePets[pet.petID] = true
-                        end
-                    end
-                end
-                if collData.petsMounts.mounts and collData.petsMounts.mounts.collection then
-                    for _, mount in ipairs(collData.petsMounts.mounts.collection) do
-                        if mount.mountID then
-                            uniqueMounts[mount.mountID] = true
-                        end
-                    end
-                end
-            end
-
             if collData.achievements and collData.achievements.totalPoints then
                 stats.achievements = math.max(stats.achievements, collData.achievements.totalPoints)
             end
         end
-    end
-
-    for _ in pairs(uniquePets) do
-        stats.pets = stats.pets + 1
-    end
-    for _ in pairs(uniqueMounts) do
-        stats.mounts = stats.mounts + 1
     end
 
     if OneWoW_AltTracker_Professions_API then
@@ -1151,61 +1155,47 @@ function ns.UI.RefreshSummaryStats(summaryTab)
         if statBoxes[1] then statBoxes[1].value:SetText(stats.attention or "-") end
         if statBoxes[2] then statBoxes[2].value:SetText(tostring(stats.characters)) end
         if statBoxes[3] then
-            local goldFormatted = FormatGoldAmount(stats.totalGold)
-            statBoxes[3].value:SetText(goldFormatted)
-
-            statBoxes[3]:SetScript("OnEnter", function(self)
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+            statBoxes[3].value:SetText(FormatGoldAmount(stats.totalGold))
+            statBoxes[3].fillTooltip = function(tip)
                 local warbandGold = 0
                 if OneWoW_AltTracker_Storage_API then
                     warbandGold = OneWoW_AltTracker_Storage_API.GetWarbandBankGold() or 0
                 end
-                local grandTotal = stats.totalGold + warbandGold
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["GOLD_TOTAL"] .. ": " .. FormatGoldAmount(grandTotal), 1, 0.82, 0)
-                GameTooltip:AddLine("----------------------------", 0.4, 0.4, 0.4)
-                GameTooltip:AddDoubleLine(L["TT_GOLD_CHARS_LABEL"], FormatGoldAmount(stats.walletGold), 0.8, 0.8, 0.8, 1, 0.82, 0)
-                GameTooltip:AddDoubleLine(L["TT_GOLD_WARBAND_LABEL"], FormatGoldAmount(warbandGold), 0.8, 0.8, 0.8, 1, 0.82, 0)
-                GameTooltip:AddDoubleLine(L["TT_GOLD_IN_TRANSIT_LABEL"], FormatGoldAmount(stats.transitGold), 0.8, 0.8, 0.8, 1, 0.82, 0)
-                GameTooltip:Show()
-            end)
-            statBoxes[3]:SetScript("OnLeave", function(self)
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                GameTooltip:Hide()
-            end)
+                local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                tip:SetText(L["GOLD_TOTAL"], pr, pg, pb)
+                tip:AddDoubleLine(L["TT_GOLD_CHARS_LABEL"], FormatGoldAmount(stats.walletGold), sr, sg, sb, pr, pg, pb)
+                tip:AddDoubleLine(L["TT_GOLD_WARBAND_LABEL"], FormatGoldAmount(warbandGold), sr, sg, sb, pr, pg, pb)
+                tip:AddDoubleLine(L["TT_GOLD_IN_TRANSIT_LABEL"], FormatGoldAmount(stats.transitGold), sr, sg, sb, pr, pg, pb)
+                tip:AddLine(" ")
+                tip:AddDoubleLine(L["GOLD_TOTAL"], FormatGoldAmount(stats.totalGold + warbandGold), sr, sg, sb, pr, pg, pb)
+            end
         end
         if statBoxes[4] then
-            local allianceTexture = ns.AltTrackerFormatters and ns.AltTrackerFormatters:GetFactionTexture("Alliance", 14) or ""
-            local hordeTexture = ns.AltTrackerFormatters and ns.AltTrackerFormatters:GetFactionTexture("Horde", 14) or ""
+            local allianceTexture = ns.AltTrackerFormatters:GetFactionTexture("Alliance", 14)
+            local hordeTexture = ns.AltTrackerFormatters:GetFactionTexture("Horde", 14)
             statBoxes[4].value:SetText(stats.factions.Alliance .. allianceTexture .. " - " .. hordeTexture .. stats.factions.Horde)
         end
         if statBoxes[5] then statBoxes[5].value:SetText(tostring(stats.rested)) end
         if statBoxes[6] then
-            local playtimeFormatted = ns.UI.FormatPlaytimeCompact(stats.playtime)
-            statBoxes[6].value:SetText(playtimeFormatted)
-            statBoxes[6]:EnableMouse(true)
-            statBoxes[6]:SetScript("OnEnter", function(self)
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["PLAYTIME"], 1, 1, 1)
-                GameTooltip:AddLine(L["TT_PLAYTIME_DESC"], nil, nil, nil, true)
-                GameTooltip:AddLine(L["TT_PLAYTIME_CLICK"], 0.5, 0.8, 1, true)
-                GameTooltip:Show()
-            end)
-            statBoxes[6]:SetScript("OnLeave", function(self)
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                GameTooltip:Hide()
-            end)
-            statBoxes[6]:SetScript("OnMouseUp", function()
-                if ns.UI.ShowPlaytimeDialog then
-                    ns.UI.ShowPlaytimeDialog(stats)
-                end
-            end)
+            statBoxes[6].value:SetText(ns.UI.FormatPlaytimeCompact(stats.playtime))
         end
-        if statBoxes[7] then statBoxes[7].value:SetText(tostring(stats.mounts)) end
+        if statBoxes[7] then
+            statBoxes[7].value:SetText(string.format("%d(%d)", stats.mountsAll, stats.mounts))
+            statBoxes[7].fillTooltip = function(tip)
+                local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+                tip:SetText(MOUNTS, pr, pg, pb)
+                tip:AddDoubleLine(L["TT_MOUNTS_ALL"], tostring(stats.mountsAll), sr, sg, sb, pr, pg, pb)
+                tip:AddDoubleLine(L["TT_MOUNTS_JOURNAL"], tostring(stats.mounts), sr, sg, sb, pr, pg, pb)
+                tip:AddLine(" ")
+                tip:AddLine(L["TT_CLICK_OPEN"], ar, ag, ab, true)
+            end
+        end
         if statBoxes[8] then statBoxes[8].value:SetText(tostring(stats.pets)) end
         if statBoxes[9] then
-            local primaryTotal = (ns.ProfessionData and ns.ProfessionData.PRIMARY_PROFESSIONS and #ns.ProfessionData.PRIMARY_PROFESSIONS) or 11
+            local primaryTotal = #ns.ProfessionData.PRIMARY_PROFESSIONS
             statBoxes[9].value:SetText(stats.professions .. "/" .. primaryTotal)
         end
         if statBoxes[10] then statBoxes[10].value:SetText(tostring(stats.achievements)) end

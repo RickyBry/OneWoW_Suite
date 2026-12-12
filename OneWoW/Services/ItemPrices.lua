@@ -146,7 +146,7 @@ function IP:AttachAHSourceControl(parent, opts)
     label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
     label:SetJustifyH("LEFT")
     label:SetText(L["SHARED_AH_SOURCE_LABEL"])
-    label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
     yOffset = yOffset - label:GetStringHeight() - 4
 
     local valSettings = GetValueCfg()
@@ -190,7 +190,7 @@ function IP:AttachAHSourceControl(parent, opts)
     desc:SetWordWrap(true)
     desc:SetSpacing(2)
     desc:SetText(L["SHARED_AH_SOURCE_DESC"])
-    desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_SECONDARY")
     yOffset = yOffset - desc:GetStringHeight() - 8
 
     return {

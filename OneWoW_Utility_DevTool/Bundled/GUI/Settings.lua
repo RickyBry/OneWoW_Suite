@@ -53,6 +53,42 @@ local function FireCallbacks(event, value)
     end
 end
 
+--- Custom header for one data-table column. Nil when the column uses its default label.
+---@param tableId string
+---@param key string
+---@return string|nil
+function OneWoW_GUI:ColumnTitle(tableId, key)
+    local titles = self._settingsDB.columnTitles[tableId]
+    local title = titles and titles[key]
+    if type(title) == "string" and title ~= "" then
+        return title
+    end
+end
+
+--- Store or clear one column header. An empty title restores the default label.
+---@param tableId string
+---@param key string
+---@param title string|nil
+function OneWoW_GUI:SetColumnTitle(tableId, key, title)
+    local all = self._settingsDB.columnTitles
+    local titles = all[tableId]
+    if not titles then
+        titles = {}
+        all[tableId] = titles
+    end
+    if type(title) ~= "string" or title == "" then
+        titles[key] = nil
+    else
+        titles[key] = title
+    end
+end
+
+--- Drop every custom header for one data table.
+---@param tableId string
+function OneWoW_GUI:ResetColumnTitles(tableId)
+    self._settingsDB.columnTitles[tableId] = nil
+end
+
 function OneWoW_GUI:GetSetting(key)
     local db = self._settingsDB
 
@@ -98,8 +134,8 @@ function OneWoW_GUI:SetSetting(key, value)
         FireCallbacks("OnFontChanged", value)
     elseif key == "fontSizeOffset" then
         db.fontSizeOffset = value
+        -- Size reflows the open page. OnFontChanged rebuilds hub tabs.
         FireCallbacks("OnFontSizeChanged", value)
-        FireCallbacks("OnFontChanged", db.font)
     elseif key == "minimap.hide" then
         if not db.minimap then db.minimap = {} end
         db.minimap.hide = value

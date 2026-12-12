@@ -233,7 +233,7 @@ end
 `GetScanMeta`, `StartTargetedScan`, and `GetCharacters` live on the same `_API`
 table (see `Core/API.lua`).
 
-- **Population:** The AH Prices sidebar panel (`UI/AHPricesPanel.lua`) on
+- **Population:** The AH Prices sidebar panel (`OneWoW_AltTracker/UI/ah-prices.lua`) on
   `AuctionHouseFrameTabSideBar` calls `StartFullScan` (`AHReplicateScanner`
   replicate scan). Optional auto-scan on AH open is controlled by
   `autoScanOnOpen` (default off). Results are written to the realm-scoped
@@ -286,15 +286,13 @@ OneWoW_AltTracker_Auctions/
 │   ├── AHPriceCache.lua (realm-scoped OneWoW_AHPrices v2)
 │   ├── AHScanCoordinator.lua (scan lock, cooldown, AH close hooks)
 │   ├── API.lua (Public API — global OneWoW_AltTracker_Auctions_API)
-│   └── Core.lua (Addon initialization, scanner/panel wiring)
-├── UI/
-│   └── AHPricesPanel.lua (AH sidebar tab + scan controls)
+│   └── Core.lua (Addon initialization, scanner wiring)
 └── Modules/
     ├── AHReplicateScanner.lua (full replicate scan)
     ├── AHTargetedScanner.lua (SearchForItemKeys queue, phase 2)
     ├── ActiveAuctions.lua (Auction data collection)
     ├── ActiveBids.lua (Bid data collection)
-    └── DataManager.lua (Event orchestration, auto-scan hook)
+    └── DataManager.lua (Event orchestration)
 ```
 
 ## Dependencies

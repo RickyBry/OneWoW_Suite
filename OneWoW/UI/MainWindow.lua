@@ -25,6 +25,8 @@ local settingsPanel = nil
 local placeholderData = {}
 local sectionNavDropdown = nil
 local sectionNavText = nil
+local sectionTabBar = nil
+local partTabBar = nil
 local subNavDropdown = nil
 local subNavText = nil
 local subNavChevron = nil
@@ -34,7 +36,7 @@ local UpdateWindowTitle
 local pinReorder = nil
 local pinSink = nil             -- hidden host so retired pins never orphan onto UIParent
 local allPinFrames = {}        -- every pin created this refresh (visible + spilled)
-local spilledFavoriteNames = {}
+local spilledFavorites = {}
 local pinLayoutPending = false
 local refreshingSubNav = false
 local sectionModuleNames = {}  -- hub module names between home and settings (refresh detection)
@@ -96,31 +98,109 @@ local function FindSectionTab(moduleName, subTabName)
     return nil
 end
 
-local function GetFavoritesList(moduleName)
-    local root = ns.db.global.subTabFavorites
-    if not root[moduleName] then
-        root[moduleName] = {}
-    end
-    return root[moduleName]
+-- One shared pin order for every hub section. Each entry is { module, tab }.
+-- A pin whose addon is not loaded stays in the list and is not drawn.
+local FAV_SEP = "\31"
+
+-- Core settings pages. An absent name here is an addon settings page and
+-- stays saved while that addon is unloaded. Names match t-settings.lua.
+local CORE_SETTINGS_TABS = {
+    settings = true,
+    rolesandalts = true,
+    searchshortcuts = true,
+    profiles = true,
+    managefeatures = true,
+}
+
+local function GetFavoritesList()
+    ns:MigrateSubTabFavorites()
+    return ns.db.global.subTabFavorites
 end
 
-local function PruneFavorites(moduleName)
-    local list = GetFavoritesList(moduleName)
-    local valid = {}
-    for _, tabInfo in ipairs(GetSectionTabs(moduleName)) do
-        valid[tabInfo.name] = true
+local function FavoriteKey(moduleName, subTabName)
+    return moduleName .. FAV_SEP .. subTabName
+end
+
+local function FavoriteMenuValue(moduleName, subTabName)
+    return FAV_SEP .. moduleName .. FAV_SEP .. subTabName
+end
+
+local function ParseFavoriteMenuValue(value)
+    if type(value) ~= "string" or value:sub(1, 1) ~= FAV_SEP then
+        return nil
     end
+    local moduleName, subTabName = value:match("^\31([^\31]+)\31(.+)$")
+    if not moduleName or not subTabName or subTabName == "" then
+        return nil
+    end
+    return moduleName, subTabName
+end
+
+local function ModuleDeclaresTab(moduleName, subTabName)
+    local mod = ns.ModuleRegistry:GetModule(moduleName)
+    if not mod or not mod.tabs then
+        return false
+    end
+    for _, tabInfo in ipairs(mod.tabs) do
+        if tabInfo.name == subTabName then
+            return true
+        end
+    end
+    return false
+end
+
+-- Drop tabs a loaded module no longer has. Keep pins for addons that are
+-- not loaded so they return with that addon.
+local function ShouldKeepFavorite(entry)
+    local moduleName = entry.module
+    local subTabName = entry.tab
+    if moduleName == "settings" then
+        if not UI.settingsTabs then
+            return true
+        end
+        if FindSectionTab("settings", subTabName) then
+            return true
+        end
+        if CORE_SETTINGS_TABS[subTabName] then
+            return false
+        end
+        if ns.ModuleRegistry:IsRegistered(subTabName) then
+            return false
+        end
+        return true
+    end
+    if not ns.ModuleRegistry:IsRegistered(moduleName) then
+        return true
+    end
+    return ModuleDeclaresTab(moduleName, subTabName)
+end
+
+local function PruneFavorites()
+    local list = GetFavoritesList()
+    local seen = {}
     for i = #list, 1, -1 do
-        if not valid[list[i]] then
+        local entry = list[i]
+        local keep = type(entry) == "table"
+            and type(entry.module) == "string"
+            and type(entry.tab) == "string"
+        if keep then
+            local key = FavoriteKey(entry.module, entry.tab)
+            if seen[key] or not ShouldKeepFavorite(entry) then
+                keep = false
+            else
+                seen[key] = true
+            end
+        end
+        if not keep then
             tremove(list, i)
         end
     end
-    return list
 end
 
 local function IsFavorited(moduleName, subTabName)
-    for _, name in ipairs(GetFavoritesList(moduleName)) do
-        if name == subTabName then
+    local key = FavoriteKey(moduleName, subTabName)
+    for _, entry in ipairs(GetFavoritesList()) do
+        if type(entry) == "table" and FavoriteKey(entry.module, entry.tab) == key then
             return true
         end
     end
@@ -128,9 +208,10 @@ local function IsFavorited(moduleName, subTabName)
 end
 
 local function SetFavorited(moduleName, subTabName, on)
-    local list = GetFavoritesList(moduleName)
-    for i, name in ipairs(list) do
-        if name == subTabName then
+    local list = GetFavoritesList()
+    local key = FavoriteKey(moduleName, subTabName)
+    for i, entry in ipairs(list) do
+        if type(entry) == "table" and FavoriteKey(entry.module, entry.tab) == key then
             if not on then
                 tremove(list, i)
             end
@@ -138,34 +219,60 @@ local function SetFavorited(moduleName, subTabName, on)
         end
     end
     if on then
-        tinsert(list, subTabName)
+        tinsert(list, { module = moduleName, tab = subTabName })
     end
 end
 
-local function MoveFavoriteEntry(moduleName, fromIndex, toIndex)
-    local list = GetFavoritesList(moduleName)
-    local n = #list
-    if fromIndex < 1 or fromIndex > n or toIndex < 1 or toIndex > n or fromIndex == toIndex then
+local function FavoriteIsVisible(entry)
+    local info = FindSectionTab(entry.module, entry.tab)
+    return info and not info.disabled
+end
+
+-- Reorder the pins on the row. Hidden entries stay in their saved slots.
+local function MoveVisibleFavorite(fromVisible, toVisible)
+    local list = GetFavoritesList()
+    local slots = {}
+    local shown = {}
+    for i, entry in ipairs(list) do
+        if FavoriteIsVisible(entry) then
+            slots[#slots + 1] = i
+            shown[#shown + 1] = entry
+        end
+    end
+    local n = #shown
+    if fromVisible < 1 or fromVisible > n or toVisible < 1 or toVisible > n or fromVisible == toVisible then
         return
     end
-    local entry = tremove(list, fromIndex)
-    tinsert(list, toIndex, entry)
+    local moved = tremove(shown, fromVisible)
+    tinsert(shown, toVisible, moved)
+    for index, slot in ipairs(slots) do
+        list[slot] = shown[index]
+    end
 end
 
-local function StyleToolbarDropdown(dropdown)
-    dropdown.round:SetFillKey("BTN_NORMAL")
-    dropdown:SetScript("OnEnter", function(myself)
-        myself.round:SetFillKey("BTN_HOVER")
-    end)
-    dropdown:SetScript("OnLeave", function(myself)
-        myself.round:SetFillKey("BTN_NORMAL")
-    end)
+local function OpenFavorite(moduleName, subTabName)
+    if moduleName == currentModuleTab then
+        UI:SelectSubTab(moduleName, subTabName)
+    else
+        UI:SelectModuleTab(moduleName, subTabName)
+    end
+end
+
+-- Favorite overflow rows use module .. sep .. tab. A plain tab id returns false.
+local function TryOpenFavorite(value)
+    local favModule, favTab = ParseFavoriteMenuValue(value)
+    if not favModule then return false end
+    local tabInfo = FindSectionTab(favModule, favTab)
+    if not (tabInfo and tabInfo.disabled) then
+        OpenFavorite(favModule, favTab)
+    end
+    return true
 end
 
 local function UpdateRow2Styling()
     for _, btn in ipairs(row2Buttons) do
         if btn.SetActive then
-            btn:SetActive(btn.subTabName == currentSubTab)
+            btn:SetActive(btn.moduleName == currentModuleTab and btn.subTabName == currentSubTab)
         end
     end
 end
@@ -216,7 +323,7 @@ local function ClearPinRow()
     end
     wipe(allPinFrames)
     wipe(row2Buttons)
-    wipe(spilledFavoriteNames)
+    wipe(spilledFavorites)
 end
 
 local function EnsurePinReorder()
@@ -226,19 +333,8 @@ local function EnsurePinReorder()
             return row2Buttons
         end,
         onReorder = function(from, to)
-            local fromBtn = row2Buttons[from]
-            local toBtn = row2Buttons[to]
-            if not fromBtn or not toBtn then return end
-            local list = GetFavoritesList(currentModuleTab)
-            local fromIdx, toIdx
-            for i, name in ipairs(list) do
-                if name == fromBtn.subTabName then fromIdx = i end
-                if name == toBtn.subTabName then toIdx = i end
-            end
-            if fromIdx and toIdx then
-                MoveFavoriteEntry(currentModuleTab, fromIdx, toIdx)
-                UI:RefreshSubNav()
-            end
+            MoveVisibleFavorite(from, to)
+            UI:RefreshSubNav()
         end,
         onPickup = function(btn)
             OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_FOCUS")
@@ -260,14 +356,11 @@ local function ResolvePinRowWidth()
     if not row2Container then return 0 end
     local w = row2Container:GetWidth() or 0
     if w > 1 then return w end
-    if sectionNavDropdown and row1Container then
-        local left = sectionNavDropdown:GetLeft()
-        local right = row1Container:GetRight()
-        if left and right then
-            right = right - OneWoW_GUI:GetSpacing("SM")
-            if right > left then
-                return right - left
-            end
+    if row1Container then
+        local sm = OneWoW_GUI:GetSpacing("SM")
+        local rowW = row1Container:GetWidth() or 0
+        if rowW > 1 then
+            return math.max(1, rowW - sm * 2)
         end
     end
     if MainWindow then
@@ -280,7 +373,7 @@ local function ResolvePinRowWidth()
 end
 
 local function LayoutFavoritePins(allPins)
-    wipe(spilledFavoriteNames)
+    wipe(spilledFavorites)
     wipe(row2Buttons)
 
     if not row2Container or not allPins or #allPins == 0 then
@@ -316,6 +409,7 @@ local function LayoutFavoritePins(allPins)
     local reorder = EnsurePinReorder()
     local placed, spilled = OneWoW_GUI:LayoutPackedButtons(row2Container, allPins, {
         width = containerWidth,
+        fill = true,
     })
     for i, btn in ipairs(placed) do
         btn:SetParent(row2Container)
@@ -328,7 +422,10 @@ local function LayoutFavoritePins(allPins)
     end
     for _, spilledBtn in ipairs(spilled) do
         RetirePin(spilledBtn)
-        spilledFavoriteNames[#spilledFavoriteNames + 1] = spilledBtn.subTabName
+        spilledFavorites[#spilledFavorites + 1] = {
+            module = spilledBtn.moduleName,
+            tab = spilledBtn.subTabName,
+        }
     end
 
     if #placed > 0 then
@@ -339,42 +436,102 @@ local function LayoutFavoritePins(allPins)
     UpdateContentAreaAnchors()
 end
 
-local function SetSubNavVisible(visible)
+local function SectionLabelFor(moduleName)
+    local known = sectionLabels[moduleName]
+    if known then
+        return known
+    end
+    if moduleName == "settings" then
+        return SETTINGS
+    end
+    if moduleName == "home" then
+        return L["HOME_TAB"]
+    end
+    local mod = ns.ModuleRegistry:GetModule(moduleName)
+    if mod then
+        local displayText = type(mod.displayName) == "function" and mod.displayName() or mod.displayName
+        if type(displayText) == "string" and displayText ~= "" then
+            return displayText
+        end
+    end
+    return moduleName
+end
+
+local function SetSubNavChrome(showDropdown, showStar)
     if subNavChevron then
-        if visible then subNavChevron:Show() else subNavChevron:Hide() end
+        if showDropdown then subNavChevron:Show() else subNavChevron:Hide() end
     end
     if subNavDropdown then
-        if visible then subNavDropdown:Show() else subNavDropdown:Hide() end
+        if showDropdown then subNavDropdown:Show() else subNavDropdown:Hide() end
     end
     if favoriteStar then
-        if visible then favoriteStar:Show() else favoriteStar:Hide() end
+        if showStar then favoriteStar:Show() else favoriteStar:Hide() end
     end
+end
+
+local function FavoritePinText(page, section, disambiguate)
+    if disambiguate and section ~= "" and section ~= page then
+        return section .. " - " .. page
+    end
+    return page
+end
+
+local function BuildSpilledFavoriteItems()
+    local rows = {}
+    local moduleName = currentModuleTab
+    for _, entry in ipairs(spilledFavorites) do
+        local tabInfo = FindSectionTab(entry.module, entry.tab)
+        if tabInfo and not tabInfo.disabled then
+            local page = GetTabDisplayName(tabInfo)
+            local text = page
+            if entry.module ~= moduleName then
+                text = FavoritePinText(page, SectionLabelFor(entry.module), true)
+            end
+            local value = entry.tab
+            if entry.module ~= moduleName then
+                value = FavoriteMenuValue(entry.module, entry.tab)
+            end
+            rows[#rows + 1] = {
+                value = value,
+                text = text,
+                filterKey = text,
+                iconAtlas = "CampCollection-icon-star",
+                iconSize = 11,
+            }
+        end
+    end
+    if #rows == 0 then
+        return {}
+    end
+    local items = { { type = "header", text = FAVORITES } }
+    for _, row in ipairs(rows) do
+        items[#items + 1] = row
+    end
+    return items
 end
 
 local function BuildSubNavItems()
     local items = {}
     local moduleName = currentModuleTab
     local tabs = GetSectionTabs(moduleName)
+    local showSectionTabs = moduleName ~= "home" and #tabs > 1
     local favSet = {}
-    for _, name in ipairs(GetFavoritesList(moduleName)) do
-        favSet[name] = true
+    for _, entry in ipairs(GetFavoritesList()) do
+        if type(entry) == "table" and entry.module == moduleName then
+            favSet[entry.tab] = true
+        end
     end
 
-    if #spilledFavoriteNames > 0 then
-        items[#items + 1] = { type = "header", text = FAVORITES }
-        for _, name in ipairs(spilledFavoriteNames) do
-            local tabInfo = FindSectionTab(moduleName, name)
-            if tabInfo and not tabInfo.disabled then
-                items[#items + 1] = {
-                    value = name,
-                    text = GetTabDisplayName(tabInfo),
-                    filterKey = GetTabDisplayName(tabInfo),
-                    iconAtlas = "CampCollection-icon-star",
-                    iconSize = 11,
-                }
-            end
-        end
+    local favItems = BuildSpilledFavoriteItems()
+    for _, item in ipairs(favItems) do
+        items[#items + 1] = item
+    end
+    if #favItems > 0 and showSectionTabs then
         items[#items + 1] = { type = "divider" }
+    end
+
+    if not showSectionTabs then
+        return items
     end
 
     for _, tabInfo in ipairs(tabs) do
@@ -392,6 +549,100 @@ local function BuildSubNavItems()
     return items
 end
 
+local function LiveSectionLabel(moduleName)
+    if moduleName == "home" then return L["HOME_TAB"] end
+    if moduleName == "settings" then return SETTINGS end
+    local mod = ns.ModuleRegistry:GetModule(moduleName)
+    if mod then
+        local displayText = type(mod.displayName) == "function" and mod.displayName() or mod.displayName
+        if type(displayText) == "string" and displayText ~= "" then
+            return displayText
+        end
+    end
+    return SectionLabelFor(moduleName)
+end
+
+local function ApplyHubNavChrome(showDropdown, showStar)
+    local useTabs = OneWoW_GUI:GetSetting("hubNav") == "tabs"
+    local sm = OneWoW_GUI:GetSpacing("SM")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local tabH = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT
+
+    if not useTabs or not sectionTabBar or not partTabBar then
+        if sectionTabBar then sectionTabBar:Hide() end
+        if partTabBar then partTabBar:Hide() end
+        if row1Container then
+            row1Container:SetHeight(OneWoW_GUI.Constants.GUI.ROW1_HEIGHT)
+        end
+        if sectionNavDropdown then sectionNavDropdown:Show() end
+        if favoriteStar and subNavDropdown then
+            favoriteStar:ClearAllPoints()
+            favoriteStar:SetPoint("LEFT", subNavDropdown, "RIGHT", sm, 0)
+        end
+        SetSubNavChrome(showDropdown, showStar)
+        return
+    end
+
+    if sectionNavDropdown then sectionNavDropdown:Hide() end
+    if subNavChevron then subNavChevron:Hide() end
+    if subNavDropdown then subNavDropdown:Hide() end
+
+    local favItems = BuildSpilledFavoriteItems()
+    local sectionTabs = {
+        { id = "home", label = LiveSectionLabel("home") },
+    }
+    for _, name in ipairs(sectionModuleNames) do
+        sectionTabs[#sectionTabs + 1] = { id = name, label = LiveSectionLabel(name) }
+    end
+    sectionTabs[#sectionTabs + 1] = { id = "settings", label = LiveSectionLabel("settings") }
+
+    sectionTabBar:Show()
+    local rowH = xs + tabH + xs
+    if showStar then
+        partTabBar:Show()
+        rowH = xs + tabH + xs + tabH + xs
+        row1Container:SetHeight(rowH)
+        local partTabs = {}
+        for _, tabInfo in ipairs(GetSectionTabs(currentModuleTab)) do
+            partTabs[#partTabs + 1] = {
+                id = tabInfo.name,
+                label = GetTabDisplayName(tabInfo),
+                disabled = tabInfo.disabled and true or false,
+            }
+        end
+        local reserve = 0
+        if favoriteStar then
+            favoriteStar:ClearAllPoints()
+            favoriteStar:SetPoint("RIGHT", partTabBar, "RIGHT", 0, 0)
+            favoriteStar:SetFrameLevel((partTabBar:GetFrameLevel() or 0) + 10)
+            favoriteStar:Show()
+            reserve = (favoriteStar:GetWidth() or 16) + xs
+        end
+        sectionTabBar:SetState({
+            tabs = sectionTabs,
+            selected = currentModuleTab,
+            extra = {},
+            reserveRight = 0,
+        })
+        partTabBar:SetState({
+            tabs = partTabs,
+            selected = currentSubTab,
+            extra = favItems,
+            reserveRight = reserve,
+        })
+    else
+        partTabBar:Hide()
+        row1Container:SetHeight(rowH)
+        if favoriteStar then favoriteStar:Hide() end
+        sectionTabBar:SetState({
+            tabs = sectionTabs,
+            selected = currentModuleTab,
+            extra = favItems,
+            reserveRight = 0,
+        })
+    end
+end
+
 function UI:RefreshSubNav()
     if not isInitialized or refreshingSubNav then return end
     refreshingSubNav = true
@@ -403,52 +654,76 @@ function UI:RefreshSubNav()
 
     local moduleName = currentModuleTab
     local tabs = GetSectionTabs(moduleName)
-    local showSubNav = moduleName ~= "home" and #tabs > 1
+    local showStar = moduleName ~= "home" and #tabs > 1
 
-    SetSubNavVisible(showSubNav)
+    PruneFavorites()
 
-    if not showSubNav then
-        ClearPinRow()
-        if row2Container then
-            row2Container:Hide()
-            UpdateContentAreaAnchors()
+    if showStar then
+        local tabInfo = FindSectionTab(moduleName, currentSubTab)
+        local label = tabInfo and GetTabDisplayName(tabInfo) or (currentSubTab or "")
+        if subNavText then
+            subNavText:SetText(label)
         end
-        finish()
-        return
-    end
-
-    PruneFavorites(moduleName)
-
-    local tabInfo = FindSectionTab(moduleName, currentSubTab)
-    local label = tabInfo and GetTabDisplayName(tabInfo) or (currentSubTab or "")
-    if subNavText then
-        subNavText:SetText(label)
-    end
-    if subNavDropdown then
-        subNavDropdown._activeValue = currentSubTab
-    end
-
-    if favoriteStar then
-        favoriteStar:SetFavorite(currentSubTab and IsFavorited(moduleName, currentSubTab) or false)
+        if subNavDropdown then
+            subNavDropdown._activeValue = currentSubTab
+        end
+        if favoriteStar then
+            favoriteStar:SetFavorite(currentSubTab and IsFavorited(moduleName, currentSubTab) or false)
+        end
     end
 
     ClearPinRow()
-    local allPins = {}
-    for _, name in ipairs(GetFavoritesList(moduleName)) do
-        local info = FindSectionTab(moduleName, name)
+    local shown = {}
+    for _, entry in ipairs(GetFavoritesList()) do
+        local info = FindSectionTab(entry.module, entry.tab)
         if info and not info.disabled then
-            local pin = OneWoW_GUI:CreateFitTextButton(row2Container, {
-                text = GetTabDisplayName(info),
-                height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
-                toggleable = true,
-                onClick = function()
-                    UI:SelectSubTab(currentModuleTab, name)
-                end,
-            })
-            pin.subTabName = name
-            allPins[#allPins + 1] = pin
-            allPinFrames[#allPinFrames + 1] = pin
+            shown[#shown + 1] = {
+                module = entry.module,
+                tab = entry.tab,
+                page = GetTabDisplayName(info),
+                section = SectionLabelFor(entry.module),
+            }
         end
+    end
+    local pageCount = {}
+    for _, item in ipairs(shown) do
+        pageCount[item.page] = (pageCount[item.page] or 0) + 1
+    end
+
+    local allPins = {}
+    for _, item in ipairs(shown) do
+        local text = FavoritePinText(item.page, item.section, (pageCount[item.page] or 0) > 1)
+        local pin = OneWoW_GUI:CreateFitTextButton(row2Container, {
+            text = text,
+            height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
+            toggleable = true,
+            onClick = function(myself)
+                if pinReorder and pinReorder:ShouldSuppressClick() then
+                    return
+                end
+                OpenFavorite(myself.moduleName, myself.subTabName)
+            end,
+        })
+        pin.moduleName = item.module
+        pin.subTabName = item.tab
+        pin._pinPage = item.page
+        pin._pinSection = item.section
+        pin:HookScript("OnEnter", function(myself)
+            if pinReorder and pinReorder:IsActive() then
+                return
+            end
+            GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(myself._pinPage or "")
+            if myself._pinSection and myself._pinSection ~= "" then
+                GameTooltip:AddLine(myself._pinSection, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            end
+            GameTooltip:Show()
+        end)
+        pin:HookScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        allPins[#allPins + 1] = pin
+        allPinFrames[#allPinFrames + 1] = pin
     end
 
     -- Font before measure/fit so pin widths match what players actually see.
@@ -458,10 +733,20 @@ function UI:RefreshSubNav()
         end
     end
     LayoutFavoritePins(allPins)
+
+    local showDropdown = showStar or #spilledFavorites > 0
+    if not showStar and showDropdown then
+        if subNavText then
+            subNavText:SetText(FAVORITES)
+        end
+        if subNavDropdown then
+            subNavDropdown._activeValue = nil
+        end
+    end
+    ApplyHubNavChrome(showDropdown, showStar)
     UpdateRow2Styling()
     finish()
 end
-
 local activeContentFrame = nil
 
 -- Retired tab content parks here, hidden and outside MainWindow, so a stray
@@ -580,10 +865,6 @@ local function BuildSectionList()
     tinsert(sections, { value = "settings", text = SETTINGS })
     sectionLabels.settings = SETTINGS
     return sections
-end
-
-local function SectionLabelFor(moduleName)
-    return sectionLabels[moduleName] or moduleName
 end
 
 UpdateWindowTitle = function()
@@ -1170,23 +1451,23 @@ function UI:InitMainWindow()
         atlas = "common-icon-forwardarrow",
         width = 20,
         height = 20,
+        onClick = function()
+            UI:GoForward()
+        end,
     })
     navForwardBtn:SetPoint("RIGHT", closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
-    navForwardBtn:SetScript("OnClick", function()
-        UI:GoForward()
-    end)
     AttachNavTooltip(navForwardBtn, BROWSER_FORWARD_TOOLTIP, BROWSER_FORWARD_TOOLTIP, UI.NavHistory.PeekForward)
 
     navBackBtn = OneWoW_GUI:CreateAtlasIconButton(titleBar, {
         atlas = "common-icon-forwardarrow",
         width = 20,
         height = 20,
+        onClick = function()
+            UI:GoBack()
+        end,
     })
     navBackBtn:SetPoint("RIGHT", navForwardBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
     navBackBtn.icon:SetTexCoord(1, 0, 0, 1)
-    navBackBtn:SetScript("OnClick", function()
-        UI:GoBack()
-    end)
     AttachNavTooltip(navBackBtn, BACK, BROWSER_BACK_TOOLTIP, UI.NavHistory.PeekBack)
 
     UI:RefreshNavButtons()
@@ -1220,7 +1501,6 @@ function UI:InitMainWindow()
         text = SectionLabelFor(currentModuleTab),
     })
     sectionNavDropdown:SetPoint("LEFT", row1Container, "LEFT", OneWoW_GUI:GetSpacing("SM"), 0)
-    StyleToolbarDropdown(sectionNavDropdown)
     OneWoW_GUI:AttachFilterMenu(sectionNavDropdown, {
         searchable = false,
         menuWidth = 180,
@@ -1250,7 +1530,6 @@ function UI:InitMainWindow()
         text = "",
     })
     subNavDropdown:SetPoint("LEFT", subNavChevron, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
-    StyleToolbarDropdown(subNavDropdown)
     OneWoW_GUI:AttachFilterMenu(subNavDropdown, {
         searchable = false,
         menuWidth = 220,
@@ -1258,6 +1537,7 @@ function UI:InitMainWindow()
             return BuildSubNavItems()
         end,
         onSelect = function(value, displayText)
+            if TryOpenFavorite(value) then return end
             local tabInfo = FindSectionTab(currentModuleTab, value)
             if tabInfo and tabInfo.disabled then
                 return
@@ -1270,6 +1550,39 @@ function UI:InitMainWindow()
         end,
     })
     subNavDropdown:Hide()
+
+    local tabH = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT
+    local tabPad = OneWoW_GUI:GetSpacing("SM")
+    sectionTabBar = OneWoW_GUI:CreatePackedTabBar(row1Container, {
+        height = tabH,
+        menuWidth = 180,
+        fill = true,
+        onSelect = function(id)
+            if TryOpenFavorite(id) then return end
+            UI:SelectModuleTab(id)
+        end,
+    })
+    sectionTabBar:SetPoint("TOPLEFT", row1Container, "TOPLEFT", tabPad, -OneWoW_GUI:GetSpacing("XS"))
+    sectionTabBar:SetPoint("TOPRIGHT", row1Container, "TOPRIGHT", -tabPad, -OneWoW_GUI:GetSpacing("XS"))
+    sectionTabBar:Hide()
+
+    partTabBar = OneWoW_GUI:CreatePackedTabBar(row1Container, {
+        height = tabH,
+        menuWidth = 220,
+        fill = true,
+        onSelect = function(id, label)
+            if TryOpenFavorite(id) then return end
+            local tabInfo = FindSectionTab(currentModuleTab, id)
+            if tabInfo and tabInfo.disabled then return end
+            if subNavText then
+                subNavText:SetText(label or id)
+            end
+            UI:SelectSubTab(currentModuleTab, id)
+        end,
+    })
+    partTabBar:SetPoint("TOPLEFT", sectionTabBar, "BOTTOMLEFT", 0, -OneWoW_GUI:GetSpacing("XS"))
+    partTabBar:SetPoint("TOPRIGHT", sectionTabBar, "BOTTOMRIGHT", 0, -OneWoW_GUI:GetSpacing("XS"))
+    partTabBar:Hide()
 
     favoriteStar = OneWoW_GUI:CreateFavoriteToggleButton(row1Container, {
         size = 16,
@@ -1288,7 +1601,7 @@ function UI:InitMainWindow()
     local row2Gap = OneWoW_GUI:GetSpacing("XS")
     row2Container:ClearAllPoints()
     row2Container:SetPoint("TOP", row1Container, "BOTTOM", 0, -row2Gap)
-    row2Container:SetPoint("LEFT", sectionNavDropdown, "LEFT", 0, 0)
+    row2Container:SetPoint("LEFT", row1Container, "LEFT", OneWoW_GUI:GetSpacing("SM"), 0)
     row2Container:SetPoint("RIGHT", row1Container, "RIGHT", -OneWoW_GUI:GetSpacing("SM"), 0)
 
     local refreshingPinRow = false
@@ -1315,7 +1628,15 @@ function UI:InitMainWindow()
     isInitialized = true
 
     OneWoW_GUI:ApplyFontToFrame(MainWindow)
-    OneWoW_GUI:RegisterFontRoot(MainWindow)
+    OneWoW_GUI:RegisterFontRoot(MainWindow, function()
+        if isInitialized and not refreshingSubNav then
+            UI:RefreshSubNav()
+        end
+    end)
+    OneWoW_GUI:RegisterSettingsCallback("OnHubNavChanged", MainWindow, function()
+        if not isInitialized or refreshingSubNav then return end
+        UI:RefreshSubNav()
+    end)
 
     local lastTab = ns.db.global.lastModuleTab
     if not IsValidSection(lastTab) then
@@ -1531,6 +1852,14 @@ end
 
 EventRegistry:RegisterCallback("ns.ModuleRegistered", function()
     UI:RefreshRow1ModuleTabs()
+    if not isInitialized then return end
+    -- RegisterModule fires before that addon's settings page is registered.
+    C_Timer.After(0, function()
+        if not isInitialized then return end
+        UI:BuildSettingsTabs()
+        BuildSectionList()
+        UI:RefreshSubNav()
+    end)
 end)
 
 EventRegistry:RegisterCallback("ns.FeatureStateChanged", function(_, name)

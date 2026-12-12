@@ -84,7 +84,7 @@ function VendorTracker:HandleEvent(event)
         if private.pendingJunkSale and (GetTime() - private.pendingJunkSale.time) <= JUNK_SALE_WINDOW then
             if delta > 0 then
                 ns.Transactions:RecordIncome(
-                    "vendor_sale", delta, "Vendor", nil, "Junk Sale", nil, "Sell all junk")
+                    "vendor_sale", delta, ns.Ledger.SRC_VENDOR, nil, ns.Ledger.ITEM_JUNK_SALE, nil, ns.Ledger.NOTE_SELL_JUNK)
                 private.pendingJunkSale = nil
                 return
             end
@@ -96,7 +96,7 @@ function VendorTracker:HandleEvent(event)
                 if not OneWoW.Merchant.IsMerchantOpen() then return end
                 if ns.Transactions:HasClaimForAmount(absDelta) then return end
                 ns.Transactions:RecordIncome(
-                    "vendor_sale", absDelta, "Vendor", nil, "Vendor Sale", nil, nil)
+                    "vendor_sale", absDelta, ns.Ledger.SRC_VENDOR, nil, ns.Ledger.ITEM_VENDOR_SALE, nil, nil)
             end)
         end
     end
@@ -106,7 +106,7 @@ function VendorTracker:CheckRepairCost()
     local goldAfter = GetMoney()
     local repairCost = private.goldBeforeRepair - goldAfter
     if repairCost > 0 then
-        ns.Transactions:RecordExpense("repair", repairCost, "Vendor", nil, "Armor Repair", nil, nil)
+        ns.Transactions:RecordExpense("repair", repairCost, ns.Ledger.SRC_VENDOR, nil, ns.Ledger.ITEM_REPAIR, nil, nil)
     end
     private.goldBeforeRepair = goldAfter
 end
@@ -117,7 +117,7 @@ function VendorTracker:OnBuyMerchantItem(index, quantity)
     local itemLink = GetMerchantItemLink(index)
     if itemInfo and itemInfo.name and itemInfo.price and itemInfo.price > 0 then
         quantity = quantity or 1
-        ns.Transactions:RecordExpense("vendor_purchase", itemInfo.price * quantity, "Vendor", itemLink, itemInfo.name, quantity, nil)
+        ns.Transactions:RecordExpense("vendor_purchase", itemInfo.price * quantity, ns.Ledger.SRC_VENDOR, itemLink, itemInfo.name, quantity, nil)
     end
 end
 
@@ -125,7 +125,7 @@ function VendorTracker:OnBuybackItem(index)
     local itemLink = GetBuybackItemLink(index)
     local name, _, count, price = GetBuybackItemInfo(index)
     if name and price and price > 0 then
-        ns.Transactions:RecordExpense("vendor_buyback", price, "Vendor", itemLink, name, count or 1, nil)
+        ns.Transactions:RecordExpense("vendor_buyback", price, ns.Ledger.SRC_VENDOR, itemLink, name, count or 1, nil)
     end
 end
 
@@ -139,7 +139,7 @@ function VendorTracker:OnUseContainerItem(bag, slot)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     local count = (info and info.stackCount) or stackCount or 1
     if sellPrice and sellPrice > 0 then
-        ns.Transactions:RecordIncome("vendor_sale", sellPrice * count, "Vendor", itemLink, name or "Item", count, nil)
+        ns.Transactions:RecordIncome("vendor_sale", sellPrice * count, ns.Ledger.SRC_VENDOR, itemLink, name or ns.Ledger.ITEM_ITEM, count, nil)
     end
 end
 
@@ -165,7 +165,7 @@ function VendorTracker:OnPickupContainerItem(bag, slot)
         private.pendingCursorSell = {
             amount = sellPrice * count,
             itemLink = itemLink,
-            name = name or "Item",
+            name = name or ns.Ledger.ITEM_ITEM,
             count = count,
             time = GetTime(),
         }
@@ -184,7 +184,7 @@ function VendorTracker:OnSellCursorItem()
     if not pending or not pending.amount or pending.amount <= 0 then return end
     if (GetTime() - pending.time) > 10 then return end
     ns.Transactions:RecordIncome(
-        "vendor_sale", pending.amount, "Vendor", pending.itemLink, pending.name, pending.count, nil)
+        "vendor_sale", pending.amount, ns.Ledger.SRC_VENDOR, pending.itemLink, pending.name, pending.count, nil)
 end
 
 function VendorTracker:OnSellAllJunkItems()

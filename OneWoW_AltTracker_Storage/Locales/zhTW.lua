@@ -1,11 +1,7 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
+-- Machine-drafted — zhTW, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: 已啟用儲存資料追蹤",
-    ["DATA_COLLECTED"] = "已收集儲存資料",
-    ["DATA_COLLECTION_FAILED"] = "收集儲存資料失敗",
-    ["BANK_OPENED"] = "個人銀行已開啟 - 正在收集資料",
-    ["GUILD_BANK_OPENED"] = "公會銀行已開啟 - 正在收集資料",
-    ["MAIL_OPENED"] = "信箱已開啟 - 正在收集資料",
+    ["DB_KEYS_MERGED"] = "已合併 儲存資料 中的 %d 個重複角色鍵。",
+    ["DB_MAIL_CLEANED"] = "已清理 %d 封損壞或過期的郵件。",
 })

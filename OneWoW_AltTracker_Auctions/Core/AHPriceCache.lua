@@ -28,7 +28,8 @@ local function EnsureStore()
         OneWoW_AHPrices = { version = CACHE_VERSION, realms = {} }
         if hadV1 then
             C_Timer.After(5, function()
-                print("|cFFFFD100OneWoW:|r Previous AH price cache format was discarded. Run a full AH scan to rebuild prices.")
+                local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+                print(hub["ADDON_CHAT_PREFIX"] .. " " .. ns.L["AH_CACHE_RESET"])
             end)
         end
     end
@@ -78,7 +79,8 @@ function Cache:PurgeExpiredEntries()
     end
     if purged > 0 then
         C_Timer.After(5, function()
-            print("|cFFFFD100OneWoW:|r Cleaned " .. purged .. " expired AH price entries (>" .. AH_PRICE_MAX_AGE_DAYS .. " days old).")
+            local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+            print(hub["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["AH_CACHE_PURGED"], purged, AH_PRICE_MAX_AGE_DAYS))
         end)
     end
 end

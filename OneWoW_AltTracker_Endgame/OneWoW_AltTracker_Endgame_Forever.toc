@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFEndgame|r
 ## Notes: OneWoW Data Addon that: tracks Mythic+, Raids, Great Vault, PVP, and endgame progression for all your characters.
 ## Author: Ignored Society LLC

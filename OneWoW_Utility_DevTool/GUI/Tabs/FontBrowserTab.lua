@@ -10,7 +10,6 @@ local floor = math.floor
 local ceil = math.ceil
 local max = math.max
 local tinsert = tinsert
-local pcall = pcall
 local tonumber = tonumber
 local tostring = tostring
 
@@ -40,7 +39,17 @@ local function getEffectivePreviewBg()
     return OneWoW_GUI:GetThemeColor("BG_TERTIARY")
 end
 
-local SAMPLE_TEXT_DEFAULT = "The quick brown fox jumps over the lazy dog\nABCDEFGHIJKLMNOPQRSTUVWXYZ\n0123456789 !@#$%^&*()"
+local function samplePangram()
+    return L["FONT_SAMPLE_PANGRAM"]
+end
+
+local function sampleLatin()
+    return L["FONT_SAMPLE_LATIN_BODY"]
+end
+
+local function sampleDigits()
+    return L["FONT_SAMPLE_DIGITS"]
+end
 
 local function scheduleFilterRefresh(tab)
     if tab._filterTicker then
@@ -191,17 +200,17 @@ local function applyFontStringVisualState(fs, info, ov)
 
     local tc = ov.textColor or info.textColor
     if tc then
-        pcall(fs.SetTextColor, fs, tc.r or 1, tc.g or 1, tc.b or 1, tc.a or 1)
+        OneWoW_GUI:SetFontStringColor(fs, tc.r or 1, tc.g or 1, tc.b or 1, tc.a or 1)
     end
 
     local sc = ov.shadowColor or info.shadowColor
     if sc then
-        pcall(fs.SetShadowColor, fs, sc.r or 0, sc.g or 0, sc.b or 0, sc.a or 1)
+        fs:SetShadowColor(sc.r or 0, sc.g or 0, sc.b or 0, sc.a or 1)
     end
 
     local so = ov.shadowOffset or info.shadowOffset
     if so then
-        pcall(fs.SetShadowOffset, fs, so.x or 0, so.y or 0)
+        fs:SetShadowOffset(so.x or 0, so.y or 0)
     end
 
     local sp
@@ -210,7 +219,7 @@ local function applyFontStringVisualState(fs, info, ov)
     else
         sp = info.spacing
     end
-    if sp ~= nil then pcall(fs.SetSpacing, fs, sp) end
+    if sp ~= nil then fs:SetSpacing(sp) end
 
     local al
     if ov.alpha ~= nil then
@@ -218,10 +227,10 @@ local function applyFontStringVisualState(fs, info, ov)
     else
         al = info.alpha
     end
-    if al ~= nil then pcall(fs.SetAlpha, fs, al) end
+    if al ~= nil then fs:SetAlpha(al) end
 
-    if info.indentedWordWrap ~= nil and fs.SetIndentedWordWrap then
-        pcall(fs.SetIndentedWordWrap, fs, info.indentedWordWrap)
+    if info.indentedWordWrap ~= nil then
+        fs:SetIndentedWordWrap(info.indentedWordWrap)
     end
 end
 
@@ -231,7 +240,7 @@ local function recreateFontString(tab, key, fresh)
     local fs = tab[key]
     if fs and not fresh then return fs end
     if fs then fs:Hide() end
-    fs = tab.previewClip:CreateFontString(nil, "ARTWORK")
+    fs = OneWoW_GUI:CreateFixedFS(tab.previewClip)
     fs:SetWordWrap(true)
     tab[key] = fs
     return fs
@@ -253,7 +262,7 @@ function ns.UI.FontTab_UpdatePreview(tab)
     local fontObj = _G[tab.selectedFontName]
     if not fontObj then return end
 
-    local sampleText = tab.sampleText or SAMPLE_TEXT_DEFAULT
+    local sampleText = tab.sampleText or samplePangram()
     local ov = tab.overrides or {}
     local info = FB:GetFontInfo(tab.selectedFontName)
 
@@ -269,7 +278,7 @@ function ns.UI.FontTab_UpdatePreview(tab)
         local path = (info and info.path) or "Fonts\\FRIZQT__.TTF"
         local h = ov.height or (info and info.height) or 12
         local f = ov.flags or (info and info.flags) or ""
-        pcall(fs.SetFont, fs, path, h, f)
+        fs:SetFont(path, h, f)
     end
 
     fs:SetText(sampleText)
@@ -328,8 +337,8 @@ function ns.UI.FontTab_UpdateDetails(tab)
     tinsert(lines, themeWrap("TEXT_WARNING", L["SUMMARY"]))
     tinsert(lines, (L["FONT_LABEL_FONT_NAME"]) .. " " .. name)
     if info then
-        tinsert(lines, (L["FILE"]) .. " " .. (info.path or "?"))
-        tinsert(lines, (L["LABEL_HEIGHT"]) .. " " .. tostring(info.height or "?"))
+        tinsert(lines, (L["FILE"]) .. " " .. (info.path or "-"))
+        tinsert(lines, (L["LABEL_HEIGHT"]) .. " " .. tostring(info.height or "-"))
         tinsert(lines, (L["FONT_LABEL_FLAGS"]) .. " " .. (info.flags ~= "" and info.flags or (NONE)))
     end
 
@@ -358,8 +367,8 @@ function ns.UI.FontTab_UpdateDetails(tab)
         -- Layout
         tinsert(lines, "")
         tinsert(lines, themeWrap("TEXT_WARNING", L["FONT_SECTION_LAYOUT"]))
-        tinsert(lines, (L["FONT_LABEL_JUSTIFY_H"]) .. " " .. (info.justifyH or "?"))
-        tinsert(lines, (L["FONT_LABEL_JUSTIFY_V"]) .. " " .. (info.justifyV or "?"))
+        tinsert(lines, (L["FONT_LABEL_JUSTIFY_H"]) .. " " .. (info.justifyH or "-"))
+        tinsert(lines, (L["FONT_LABEL_JUSTIFY_V"]) .. " " .. (info.justifyV or "-"))
         if info.spacing and info.spacing ~= 0 then
             tinsert(lines, (L["FONT_LABEL_SPACING"]) .. " " .. tostring(info.spacing))
         end
@@ -618,7 +627,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     tab.compareMode = false
     tab.overrides = {}
     tab.widgetPresetActiveValue = "none"
-    tab.sampleText = SAMPLE_TEXT_DEFAULT
+    tab.sampleText = samplePangram()
     tab.listRowHeight = ROW_H
 
     local listProbe = OneWoW_GUI:CreateFS(tab, 12)
@@ -727,6 +736,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     end
 
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -789,6 +799,7 @@ function ns.UI:CreateFontBrowserTab(parent)
 
     -- Right panel
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -817,6 +828,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     -- The swatch keeps right-click reset and opacity cancel, which CreateColorSwatch does not.
     local swatchSize = DU.FONT_BROWSER_PREVIEW_SWATCH_SIZE
     local swatchHost = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_SUBTLE",
@@ -829,7 +841,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     swatchFill:SetPoint("TOPLEFT", swatchHost, "TOPLEFT", 1, -1)
     swatchFill:SetPoint("BOTTOMRIGHT", swatchHost, "BOTTOMRIGHT", -1, 1)
 
-    local previewBgSwatch = CreateFrame("Button", nil, swatchHost)
+    local previewBgSwatch = OneWoW_GUI:CreateChromeButton(swatchHost, { chrome = false })
     previewBgSwatch:SetAllPoints(swatchHost)
 
     tab.nameText = OneWoW_GUI:CreateFS(rightPanel, 16)
@@ -843,6 +855,7 @@ function ns.UI:CreateFontBrowserTab(parent)
 
     -- Preview well. The clip is a layout host so the sample can scroll inside a fixed viewport.
     local previewWell = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_SUBTLE",
@@ -870,7 +883,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     previewBgSwatch.UpdateColor = paintPreviewBg
     OneWoW_GUI:BindThemePainter(swatchFill, paintPreviewBg)
 
-    previewBgSwatch:SetScript("OnClick", function()
+    OneWoW_GUI:HandleButton(previewBgSwatch, { onClick = function()
         local pr, pg, pb, pa = getEffectivePreviewBg()
         local prev = ns.db.global.fontBrowserPreviewBg
         ColorPickerFrame:SetupColorPickerAndShow({
@@ -892,20 +905,21 @@ function ns.UI:CreateFontBrowserTab(parent)
                 paintPreviewBg()
             end,
         })
-    end)
-    previewBgSwatch:SetScript("OnMouseDown", function(_, button)
+    end,
+    onMouseDown = function(_, button)
         if button == "RightButton" then
             ns.db.global.fontBrowserPreviewBg = nil
             paintPreviewBg()
         end
-    end)
-    previewBgSwatch:SetScript("OnEnter", function(myself)
+    end,
+    onEnter = function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
         GameTooltip:SetText(L["FONT_PREVIEW_BG_SWATCH"], tr, tg, tb, nil, true)
         GameTooltip:Show()
-    end)
-    previewBgSwatch:SetScript("OnLeave", GameTooltip_Hide)
+    end,
+    onLeave = function() GameTooltip:Hide() end,
+    })
 
     tab.templateLabel = OneWoW_GUI:CreateFS(previewClip, 12)
     tab.templateLabel:SetText(L["FONT_COMPARE_TEMPLATE"])
@@ -983,7 +997,7 @@ function ns.UI:CreateFontBrowserTab(parent)
         text = L["FONT_SAMPLE_NUMBERS"],
         height = 20,
         onClick = function()
-            tab.sampleText = "0123456789\n1,234,567.89\n$99.99  100%"
+            tab.sampleText = sampleDigits()
             sampleEdit:SetText(tab.sampleText)
             OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
             ns.UI.FontTab_UpdatePreview(tab)
@@ -995,7 +1009,7 @@ function ns.UI:CreateFontBrowserTab(parent)
         text = L["FONT_SAMPLE_LONG"],
         height = 20,
         onClick = function()
-            tab.sampleText = SAMPLE_TEXT_DEFAULT
+            tab.sampleText = samplePangram()
             sampleEdit:SetText(tab.sampleText)
             OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
             ns.UI.FontTab_UpdatePreview(tab)
@@ -1007,7 +1021,7 @@ function ns.UI:CreateFontBrowserTab(parent)
         text = L["FONT_SAMPLE_LATIN"],
         height = 20,
         onClick = function()
-            tab.sampleText = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789"
+            tab.sampleText = sampleLatin()
             sampleEdit:SetText(tab.sampleText)
             OneWoW_GUI:BindThemeColor(sampleEdit, "text", "TEXT_PRIMARY")
             ns.UI.FontTab_UpdatePreview(tab)
@@ -1024,7 +1038,7 @@ function ns.UI:CreateFontBrowserTab(parent)
             if text ~= "" then
                 tab.sampleText = text
             else
-                tab.sampleText = SAMPLE_TEXT_DEFAULT
+                tab.sampleText = samplePangram()
             end
             ns.UI.FontTab_UpdatePreview(tab)
         end,
@@ -1248,6 +1262,7 @@ function ns.UI:CreateFontBrowserTab(parent)
     refreshWidgetSizeDropdownLabel(tab)
 
     local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",

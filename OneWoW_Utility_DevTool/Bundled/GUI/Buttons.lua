@@ -124,6 +124,66 @@ function OneWoW_GUI:CreateButton(parent, options)
     return btn
 end
 
+--- Equal-width tab strip. The selected tab stays on the active fill.
+--- options.tabs = { { id = string, label = string }, ... }
+--- options.onSelect(id) runs after the fill updates.
+--- options.height defaults to 28.
+---@param parent Frame
+---@param options table
+---@return Frame bar bar:Select(id) switches the fill and calls onSelect
+function OneWoW_GUI:CreateSubTabBar(parent, options)
+    options = options or {}
+    local tabs = options.tabs or {}
+    local height = options.height or 28
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(height)
+    local buttons = {}
+    local selected
+
+    local function Layout()
+        local width = bar:GetWidth()
+        local count = #tabs
+        if count == 0 or not width or width <= 0 then
+            return
+        end
+        local each = width / count
+        for i = 1, count do
+            local btn = buttons[tabs[i].id]
+            btn:SetWidth(each)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * each, 0)
+            btn:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", (i - 1) * each, 0)
+        end
+    end
+
+    for i = 1, #tabs do
+        local tab = tabs[i]
+        local id = tab.id
+        buttons[id] = self:CreateButton(bar, {
+            text = tab.label,
+            height = height,
+            onClick = function()
+                bar:Select(id)
+            end,
+        })
+    end
+
+    function bar:Select(id)
+        selected = id
+        for key, btn in pairs(buttons) do
+            btn:SetActive(key == id)
+        end
+        if options.onSelect then
+            options.onSelect(id)
+        end
+    end
+
+    bar:SetScript("OnSizeChanged", Layout)
+    bar.buttons = buttons
+    C_Timer.After(0, Layout)
+    return bar
+end
+
 --- One row in a round menu. Hover fill, label, optional alert icon.
 ---@param parent Frame
 ---@param options table|nil height
@@ -168,13 +228,78 @@ function OneWoW_GUI:CreateAtlasIconButton(parent, options)
     local height = options.height or 20
     local inset = options.iconInset or 2
     local name = options.name
-    local btn = self:CreateButton(parent, { name = name, text = " ", width = width, height = height })
+    local btn = self:CreateButton(parent, {
+        name = name,
+        text = " ",
+        width = width,
+        height = height,
+        onClick = options.onClick,
+    })
     btn.text:Hide()
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
     icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
     icon:SetAtlas(atlas)
     btn.icon = icon
+    return btn
+end
+
+--- Button scripts live here. Feature files pass onClick / onEnter / onLeave
+--- / onMouseDown. They do not SetScript those handlers themselves.
+---@param btn Button
+---@param options table|nil
+function OneWoW_GUI:HandleButton(btn, options)
+    options = options or {}
+    if options.clicks then
+        btn:RegisterForClicks(unpack(options.clicks))
+    end
+    if options.onClick then
+        btn:SetScript("OnClick", function(myself, button)
+            options.onClick(myself, button)
+        end)
+    end
+    if options.onEnter then
+        btn:SetScript("OnEnter", function(myself)
+            options.onEnter(myself)
+        end)
+    end
+    if options.onLeave then
+        btn:SetScript("OnLeave", function(myself)
+            options.onLeave(myself)
+        end)
+    end
+    if options.onMouseDown then
+        btn:SetScript("OnMouseDown", function(myself, button)
+            options.onMouseDown(myself, button)
+        end)
+    end
+end
+
+--- Round or bare button. Pass chrome = false for a hit target that does not paint.
+---@param parent Frame
+---@param options table|nil
+---@return Button
+function OneWoW_GUI:CreateChromeButton(parent, options)
+    options = options or {}
+    local btn = CreateFrame("Button", options.name, parent)
+    if options.chrome ~= false then
+        local backdrop = options.backdrop or Constants.BACKDROP_INNER_NO_INSETS
+        if options.shadow ~= nil then
+            btn._roundShadow = options.shadow and true or false
+        end
+        OneWoW_GUI:ApplyRoundChrome(btn, backdrop)
+    end
+    if options.width and options.height then
+        btn:SetSize(options.width, options.height)
+    elseif options.height then
+        btn:SetHeight(options.height)
+    elseif options.width then
+        btn:SetWidth(options.width)
+    end
+    if options.clips then
+        btn:SetClipsChildren(true)
+    end
+    self:HandleButton(btn, options)
     return btn
 end
 
@@ -190,7 +315,13 @@ function OneWoW_GUI:CreateTextureIconButton(parent, options)
     local height = options.height or 20
     local inset = options.iconInset or 2
     local name = options.name
-    local btn = self:CreateButton(parent, { name = name, text = " ", width = width, height = height })
+    local btn = self:CreateButton(parent, {
+        name = name,
+        text = " ",
+        width = width,
+        height = height,
+        onClick = options.onClick,
+    })
     btn.text:Hide()
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
@@ -611,17 +742,25 @@ function OneWoW_GUI:CreateTextLink(parent, options)
     local function PaintLink()
         local state = btn._linkState
         if state == "disabled" then
-            local r, g, b, a = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-            label:SetTextColor(r, g, b, a)
-            if chevron then chevron:SetTextColor(r, g, b, a) end
+            OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+            if chevron then
+                OneWoW_GUI:BindThemeColor(chevron, "text", "TEXT_MUTED")
+            end
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
             underline:SetColorTexture(r, g, b, 0.25)
             return
         end
         local textKey = state == "hover" and "LINK_HOVER" or "LINK_IDLE"
-        label:SetTextColor(OneWoW_GUI:GetThemeColor(textKey))
-        if chevron then chevron:SetTextColor(OneWoW_GUI:GetThemeColor(textKey)) end
-        underline:SetColorTexture(OneWoW_GUI:GetThemeColor("LINK_UNDERLINE"))
+        OneWoW_GUI:BindThemeColor(label, "text", textKey)
+        if chevron then
+            OneWoW_GUI:BindThemeColor(chevron, "text", textKey)
+        end
+        OneWoW_GUI:BindThemeColor(underline, "texture", "LINK_UNDERLINE")
     end
+
+    OneWoW_GUI:BindThemePainter(label, function()
+        PaintLink()
+    end)
 
     local function ApplyLinkColors(state)
         btn._linkState = state
@@ -719,8 +858,7 @@ function OneWoW_GUI:CreateFitFrameButtons(parent, options)
         measure:SetText(item.text or "")
         minTextWidth = math.max(minTextWidth, measure:GetStringWidth())
     end
-    measure:Hide()
-    measure:SetParent(nil)
+    OneWoW_GUI:RetireFrame(measure)
 
     local bw = math.max(30, ceil(minTextWidth + paddingX), math.floor((availWidth - gap * (n - 1)) / n))
 
@@ -939,19 +1077,30 @@ function OneWoW_GUI:SetFavoriteAtlasTexture(tex)
     tex:SetAtlas(self:GetFavoriteAtlas())
 end
 
---- Small icon-only favorite toggle (auction house star). options: size, favorite (bool), onClick(btn, isFavorite), tooltipTitle, tooltipText
+--- Small icon-only favorite toggle (auction house star).
+--- options: size, hitWidth, hitHeight, iconSize, favorite (bool),
+--- onClick(btn, isFavorite), tooltipTitle, tooltipText.
+--- iconSize keeps the star at a fixed size when the button is the cell hit area.
 function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
     options = options or {}
     local size = options.size or 22
+    local hitWidth = options.hitWidth or size
+    local hitHeight = options.hitHeight or size
+    local iconSize = options.iconSize
     local atlasOn = options.atlasOn or self:GetFavoriteAtlas()
     local atlasOff = options.atlasOff or "auctionhouse-icon-favorite-off"
     local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(size, size)
+    btn:SetSize(hitWidth, hitHeight)
     btn:EnableMouse(true)
     btn:RegisterForClicks("LeftButtonUp")
 
     local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
+    if iconSize then
+        tex:SetSize(iconSize, iconSize)
+        tex:SetPoint("CENTER")
+    else
+        tex:SetAllPoints()
+    end
 
     local function applyVisual(on)
         btn._favorite = on and true or false
@@ -990,10 +1139,12 @@ function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
         if not (title or tip) then return end
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         if title then
-            GameTooltip:SetText(title, 1, 1, 1)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(title, r, g, b)
         end
         if tip then
-            GameTooltip:AddLine(tip, 0.8, 0.8, 0.8, true)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(tip, r, g, b, true)
         end
         GameTooltip:Show()
     end)

@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local OneWoW_GUI = OneWoW_GUI
+
 local FrameInspector = {}
 ns.FrameInspector = FrameInspector
 
@@ -63,8 +65,13 @@ function FrameInspector:HighlightFrame(frame)
         self.highlightFrame.border = {}
         for i = 1, 4 do
             self.highlightFrame.border[i] = self.highlightFrame:CreateTexture(nil, "OVERLAY")
-            self.highlightFrame.border[i]:SetColorTexture(0, 1, 0, 0.8)
         end
+        OneWoW_GUI:BindThemePainter(self.highlightFrame, function()
+            local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+            for n = 1, 4 do
+                self.highlightFrame.border[n]:SetColorTexture(r, g, b, 0.8)
+            end
+        end)
 
         self.highlightFrame.border[1]:SetPoint("TOPLEFT")
         self.highlightFrame.border[1]:SetPoint("TOPRIGHT")

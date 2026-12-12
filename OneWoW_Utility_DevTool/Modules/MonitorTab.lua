@@ -3,8 +3,6 @@ local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
-
 local MonitorTab = {}
 ns.MonitorTab = MonitorTab
 
@@ -75,12 +73,7 @@ function MonitorTab:CreateSparkline(parent)
     return line
 end
 
-local function ProfilerNamespaceAvailable()
-    return true
-end
-
 function MonitorTab:ProfilerEnabled()
-    if not ProfilerNamespaceAvailable() then return false end
     local ok, enabled = pcall(function()
         return C_AddOnProfiler.IsEnabled()
     end)
@@ -487,11 +480,10 @@ function MonitorTab:FormatAPCount(value)
 end
 
 function MonitorTab:GetViewPreset()
-    local C = ns.Constants and ns.Constants.MONITOR_PRESET
-    local defaultId = C and C.BALANCED or "balanced"
+    local C = ns.Constants.MONITOR_PRESET
+    local defaultId = C.BALANCED
     local db = ns.db.global.monitor
     local id = db.viewPreset or defaultId
-    if not C then return id end
     if id ~= C.BALANCED and id ~= C.MEMORY_DIG and id ~= C.CPU_SPIKES and id ~= C.MINIMAL and id ~= C.ENGINE_PROFILER then
         return defaultId
     end
@@ -501,20 +493,16 @@ end
 function MonitorTab:SetViewPreset(presetId)
     local db = ns.db.global.monitor
     local Const = ns.Constants
-    local C = Const and Const.MONITOR_PRESET
-    local DS = Const and Const.MONITOR_PRESET_DEFAULT_SORT
-    if not C then return end
+    local C = Const.MONITOR_PRESET
+    local DS = Const.MONITOR_PRESET_DEFAULT_SORT
     if presetId ~= C.BALANCED and presetId ~= C.MEMORY_DIG and presetId ~= C.CPU_SPIKES and presetId ~= C.MINIMAL and presetId ~= C.ENGINE_PROFILER then
         return
     end
     db.viewPreset = presetId
-    if not DS then
-        DS = { balanced = -2, memory_dig = -4, cpu_spikes = -6, minimal = -2, engine_profiler = -20 }
-    end
     local so = DS[presetId]
     if presetId == C.CPU_SPIKES then
         if GetCVar("scriptProfile") ~= "1" then
-            so = -(Const.MONITOR_SORT_AP_SPIKE or 20)
+            so = -Const.MONITOR_SORT_AP_SPIKE
         end
     end
     if so then
@@ -889,17 +877,12 @@ function MonitorTab:CreatePinnedPopup(addonName, addonTitle, existingDbEntry)
     local existingSlot = findPinnedSlotByAddon(addonName)
     if existingSlot and existingSlot.popup then
         existingSlot.popup:Show()
-        pcall(function()
-            if existingSlot.popup.Raise then
-                existingSlot.popup:Raise()
-            end
-        end)
+        existingSlot.popup:Raise()
         return
     end
 
     if #pinnedSlots >= maxPins then
-        local msg = L["MON_MSG_PIN_MAX"]
-        ns:Print(msg and string.format(msg, maxPins) or ("You can pin up to " .. tostring(maxPins) .. " addon monitors at once."))
+        ns:Print(string.format(L["MON_MSG_PIN_MAX"], maxPins))
         return
     end
 
@@ -1001,32 +984,31 @@ function MonitorTab:UpdatePinnedSlot(slot)
 
     popup.memTickValue:SetText(self:FormatMemoryDelta(tickMemDelta))
     do
-        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local tickKey = "TEXT_PRIMARY"
         if tickMemDelta > 10 then
-            r, g, b = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED")
+            tickKey = "TEXT_FEATURES_DISABLED"
         elseif tickMemDelta > 2 then
-            r, g, b = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+            tickKey = "TEXT_WARNING"
         elseif tickMemDelta < -2 then
-            r, g, b = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")
+            tickKey = "TEXT_FEATURES_ENABLED"
         end
-        popup.memTickValue:SetTextColor(r, g, b, 1)
+        OneWoW_GUI:BindThemeColor(popup.memTickValue, "text", tickKey)
     end
 
     local delta = mem - slot.baselineMemory
     local deltaStr = FormatKB(math.abs(delta))
+    local deltaKey = "TEXT_FEATURES_ENABLED"
     if delta >= 0 then
         deltaStr = "+" .. deltaStr
         if delta > 100 then
-            popup.deltaValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+            deltaKey = "TEXT_FEATURES_DISABLED"
         elseif delta > 50 then
-            popup.deltaValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-        else
-            popup.deltaValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            deltaKey = "TEXT_WARNING"
         end
     else
         deltaStr = "-" .. deltaStr
-        popup.deltaValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
     end
+    OneWoW_GUI:BindThemeColor(popup.deltaValue, "text", deltaKey)
     popup.deltaValue:SetText(deltaStr)
 
     local avgRate = 0
@@ -1041,13 +1023,13 @@ function MonitorTab:UpdatePinnedSlot(slot)
     else
         rateStr = "-" .. rateStr
     end
+    local rateKey = "TEXT_FEATURES_ENABLED"
     if avgRate > 5 then
-        popup.rateValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+        rateKey = "TEXT_FEATURES_DISABLED"
     elseif avgRate > 1 then
-        popup.rateValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-    else
-        popup.rateValue:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+        rateKey = "TEXT_WARNING"
     end
+    OneWoW_GUI:BindThemeColor(popup.rateValue, "text", rateKey)
     popup.rateValue:SetText(rateStr)
 
     popup.peakValue:SetText(FormatKB(slot.peakMemory))

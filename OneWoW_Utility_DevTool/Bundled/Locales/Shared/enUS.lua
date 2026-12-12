@@ -124,6 +124,10 @@ OneWoW.Locale:RegisterShared("enUS", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Item",
     ["RENAME"] = "Rename",
+    ["COL_RESET_COLUMN"] = "Reset %s Column",
+    ["COL_RESET_ALL"] = "Reset %s Tab",
+    ["COL_RESET_ALL_CONFIRM"] = "Restore this tab's columns to their defaults? Custom header names on this tab are cleared.",
+    ["COL_RENAME_HINT"] = "Header name. The column still shows the same data.",
     ["EXPANSION"] = "Expansion",
     ["SEARCH"] = "Search...",
     ["MAIL"] = "Mail",

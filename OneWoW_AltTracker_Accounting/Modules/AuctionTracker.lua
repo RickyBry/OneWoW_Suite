@@ -24,8 +24,6 @@ function Module:Initialize()
     if self.initialized then return end
     self.initialized = true
 
-    if not C_AuctionHouse then return end
-
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED")
     frame:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
@@ -94,7 +92,7 @@ function private.OnPlaceBid(auctionId, bidAmount)
     local quantity = private.auctionIdToQuantity[auctionId] or 1
     if not name or bidAmount ~= buyout then return end
 
-    ns.Transactions:RecordExpense("auction_purchase", bidAmount, "Auction House", link, name, quantity, "Auction purchase")
+    ns.Transactions:RecordExpense("auction_purchase", bidAmount, ns.Ledger.SRC_AUCTION_HOUSE, link, name, quantity, ns.Ledger.NOTE_AUCTION_PURCHASE)
 end
 
 function private.OnConfirmCommodityPurchase(itemId, quantity)
@@ -102,7 +100,7 @@ function private.OnConfirmCommodityPurchase(itemId, quantity)
 
     private.pendingCommodity = {
         itemId = itemId,
-        name = name or "Commodity",
+        name = name or ns.Ledger.ITEM_COMMODITY,
         quantity = quantity,
         goldBefore = GetMoney(),
         time = GetTime(),
@@ -149,7 +147,7 @@ function private.OnPlayerMoney()
         local cost = private.pendingCancel.goldBefore - GetMoney()
         if cost > 0 then
             ns.Transactions:RecordExpense(
-                "auction_cancel_fee", cost, "Auction House", nil, "Cancel Fee", nil, "Auction cancellation")
+                "auction_cancel_fee", cost, ns.Ledger.SRC_AUCTION_HOUSE, nil, ns.Ledger.ITEM_CANCEL_FEE, nil, ns.Ledger.NOTE_CANCEL)
         end
         private.pendingCancel = nil
         return
@@ -159,8 +157,8 @@ function private.OnPlayerMoney()
     if private.pendingCommodity and (GetTime() - private.pendingCommodity.time) < 10 then
         local cost = private.pendingCommodity.goldBefore - GetMoney()
         if cost > 0 then
-            ns.Transactions:RecordExpense("auction_purchase", cost, "Auction House", nil,
-                private.pendingCommodity.name, private.pendingCommodity.quantity, "Commodity purchase")
+            ns.Transactions:RecordExpense("auction_purchase", cost, ns.Ledger.SRC_AUCTION_HOUSE, nil,
+                private.pendingCommodity.name, private.pendingCommodity.quantity, ns.Ledger.NOTE_COMMODITY)
         end
         private.pendingCommodity = nil
         return
@@ -175,8 +173,8 @@ function private.OnPlayerMoney()
 
     local deposit = private.pendingPost.goldBefore - GetMoney()
     if deposit > 0 then
-        local name = private.pendingPost.itemLink and select(1, C_Item.GetItemInfo(private.pendingPost.itemLink)) or "Item"
-        ns.Transactions:RecordExpense("auction_deposit", deposit, "Auction House", private.pendingPost.itemLink, name, private.pendingPost.quantity, "Posting deposit")
+        local name = private.pendingPost.itemLink and select(1, C_Item.GetItemInfo(private.pendingPost.itemLink)) or ns.Ledger.ITEM_ITEM
+        ns.Transactions:RecordExpense("auction_deposit", deposit, ns.Ledger.SRC_AUCTION_HOUSE, private.pendingPost.itemLink, name, private.pendingPost.quantity, ns.Ledger.NOTE_POSTING)
     end
 
     wipe(private.pendingPost)

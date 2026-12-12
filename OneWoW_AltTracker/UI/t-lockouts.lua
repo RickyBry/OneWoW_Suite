@@ -5,25 +5,193 @@ local OneWoW_GUI = OneWoW_GUI
 
 ns.UI = ns.UI or {}
 
+local TABLE_ID = "AltTracker.lockouts"
+local HEADER_H = 26
+local ROW_H = 32
+local ROW_GAP = 2
+
 local currentSortColumn = nil
 local currentSortAscending = true
 local characterRows = {}
 
-local columnsConfig = {
-    {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
-    {key = "star", label = "", width = 30, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_STAR"], ttDesc = L["TT_COL_STAR_DESC"]},
-    {key = "faction", label = L["COL_FACTION"], width = 25, fixed = true, align = "icon", sortable = false, ttTitle = FACTION, ttDesc = L["TT_COL_FACTION_DESC"]},
-    {key = "mail", label = L["COL_MAIL"], width = 35, fixed = true, align = "icon", sortable = false, ttTitle = L["MAIL"], ttDesc = L["TT_COL_MAIL_DESC"]},
-    {key = "name", label = CHARACTER, width = 135, fixed = false, align = "left", ttTitle = CHARACTER, ttDesc = L["TT_COL_CHARACTER_DESC"]},
-    {key = "level", label = L["COL_LEVEL"], width = 40, fixed = true, align = "center", ttTitle = LEVEL, ttDesc = L["TT_COL_LEVEL_DESC"]},
-    {key = "lockout1", label = L["LOCKOUTS_COL_LOCKOUT_1"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_1"], ttDesc = L["TT_COL_LOCKOUT_1_DESC"]},
-    {key = "lockout2", label = L["LOCKOUTS_COL_LOCKOUT_2"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_2"], ttDesc = L["TT_COL_LOCKOUT_2_DESC"]},
-    {key = "lockout3", label = L["TT_COL_LOCKOUT_3"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_3"], ttDesc = L["TT_COL_LOCKOUT_3_DESC"]},
-    {key = "lockout4", label = L["TT_COL_LOCKOUT_4"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_4"], ttDesc = L["TT_COL_LOCKOUT_4_DESC"]},
-    {key = "expires", label = L["TT_COL_EXPIRES"], width = 80, fixed = false, align = "left", ttTitle = L["TT_COL_EXPIRES"], ttDesc = L["TT_COL_EXPIRES_DESC"]}
+local LOCKOUT_INDEX = {
+    lockout1 = 1,
+    lockout2 = 2,
+    lockout3 = 3,
+    lockout4 = 4,
 }
 
-local onHeaderCreate = function(btn, col, _)
+local function SavedColumnKeys()
+    local keys = ns.db and ns.db.global and ns.db.global.lockoutColumns
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveColumnKeys(tab, keys)
+    tab.columnKeys = keys
+    if ns.db and ns.db.global then
+        ns.db.global.lockoutColumns = keys
+    end
+end
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function CopyCol(col)
+    return {
+        key = col.key,
+        label = col.label,
+        width = col.width,
+        minWidth = col.minWidth or col.width,
+        fixed = col.fixed,
+        align = col.align,
+        sortable = col.sortable,
+        flexWeight = col.flexWeight,
+        ttTitle = col.ttTitle,
+        ttDesc = col.ttDesc,
+        headerIcon = col.headerIcon,
+        headerIconAtlas = col.headerIconAtlas,
+        headerIconSize = col.headerIconSize,
+        dungData = col.dungData,
+        raidData = col.raidData,
+        currencyData = col.currencyData,
+    }
+end
+
+local function DefForKey(key, byKey)
+    if byKey[key] then
+        return byKey[key]
+    end
+    if key == "expand" then
+        return ns.Fields:ColumnDef("expand")
+    end
+    local def = ns.Fields:Get(key)
+    if def and ns.Fields:Runs(def) then
+        return ns.Fields:ColumnDef(key)
+    end
+end
+
+local function ResolveColumns(catalog, savedKeys)
+    ns.Fields:RegisterRosterColumns()
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = savedKeys
+    if type(source) ~= "table" or #source == 0 then
+        source = {}
+        for i = 1, #catalog do
+            source[i] = catalog[i].key
+        end
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local def = DefForKey(source[i], byKey)
+        if def and not seen[def.key] then
+            out[#out + 1] = CopyCol(def)
+            seen[def.key] = true
+        end
+    end
+    if not seen.expand then
+        local expandDef = DefForKey("expand", byKey)
+        if expandDef then
+            tinsert(out, 1, CopyCol(expandDef))
+            seen.expand = true
+        end
+    end
+    if not seen.name then
+        local nameDef = DefForKey("name", byKey)
+        if nameDef then
+            local at = 1
+            for i = 1, #out do
+                if out[i].key == "expand" or out[i].align == "icon" then
+                    at = i + 1
+                end
+            end
+            tinsert(out, at, CopyCol(nameDef))
+        end
+    end
+    if #out == 0 and savedKeys ~= nil then
+        return ResolveColumns(catalog, nil)
+    end
+    return out
+end
+
+local function IdsWithoutExpand(tab)
+    local keys = {}
+    local cols = tab.columnsConfig or {}
+    for i = 1, #cols do
+        if cols[i].key ~= "expand" then
+            keys[#keys + 1] = cols[i].key
+        end
+    end
+    return keys
+end
+
+local function ExpandIndex(tab)
+    local cols = tab.columnsConfig or {}
+    for i = 1, #cols do
+        if cols[i].key == "expand" then
+            return i
+        end
+    end
+    return 1
+end
+
+local function KeysFromMenu(tab, ids)
+    local expandAt = ExpandIndex(tab)
+    local keys = {}
+    for i = 1, #ids do
+        keys[i] = ids[i]
+    end
+    if expandAt < 1 then
+        expandAt = 1
+    end
+    if expandAt > #keys + 1 then
+        expandAt = #keys + 1
+    end
+    tinsert(keys, expandAt, "expand")
+    local hasName = false
+    for i = 1, #keys do
+        if keys[i] == "name" then
+            hasName = true
+            break
+        end
+    end
+    if not hasName then
+        local at = expandAt + 1
+        if at > #keys + 1 then
+            at = #keys + 1
+        end
+        tinsert(keys, at, "name")
+    end
+    return keys
+end
+
+local function DefaultColumns()
+    return {
+        {key = "expand", label = "", width = 25, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_EXPAND"], ttDesc = L["TT_COL_EXPAND_DESC"]},
+        {key = "star", label = "", width = 30, fixed = true, align = "icon", sortable = false, ttTitle = L["TT_COL_STAR"], ttDesc = L["TT_COL_STAR_DESC"]},
+        {key = "faction", label = L["COL_FACTION"], width = 25, fixed = true, align = "icon", sortable = false, ttTitle = FACTION, ttDesc = L["TT_COL_FACTION_DESC"]},
+        {key = "mail", label = L["COL_MAIL"], width = 35, fixed = true, align = "icon", sortable = false, ttTitle = L["MAIL"], ttDesc = L["TT_COL_MAIL_DESC"]},
+        {key = "name", label = CHARACTER, width = 135, fixed = false, align = "left", ttTitle = CHARACTER, ttDesc = L["TT_COL_CHARACTER_DESC"]},
+        {key = "level", label = L["COL_LEVEL"], width = 40, fixed = true, align = "center", ttTitle = LEVEL, ttDesc = L["TT_COL_LEVEL_DESC"]},
+        {key = "lockout1", label = L["LOCKOUTS_COL_LOCKOUT_1"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_1"], ttDesc = L["TT_COL_LOCKOUT_1_DESC"]},
+        {key = "lockout2", label = L["LOCKOUTS_COL_LOCKOUT_2"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_2"], ttDesc = L["TT_COL_LOCKOUT_2_DESC"]},
+        {key = "lockout3", label = L["TT_COL_LOCKOUT_3"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_3"], ttDesc = L["TT_COL_LOCKOUT_3_DESC"]},
+        {key = "lockout4", label = L["TT_COL_LOCKOUT_4"], width = 120, fixed = false, align = "left", ttTitle = L["TT_COL_LOCKOUT_4"], ttDesc = L["TT_COL_LOCKOUT_4_DESC"]},
+        {key = "expires", label = L["TT_COL_EXPIRES"], width = 80, fixed = false, align = "left", ttTitle = L["TT_COL_EXPIRES"], ttDesc = L["TT_COL_EXPIRES_DESC"]},
+    }
+end
+
+local function OnHeaderCreate(btn, col)
     if col.key == "expand" then
         local icon = btn:CreateTexture(nil, "ARTWORK")
         icon:SetSize(14, 14)
@@ -34,11 +202,9 @@ local onHeaderCreate = function(btn, col, _)
     elseif col.key == "faction" then
         if btn.text then btn.text:SetText("") end
     elseif col.key == "mail" then
-        local icon = btn:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(12, 12)
-        icon:SetPoint("CENTER")
-        icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-        btn.icon = icon
+        local mail = OneWoW_GUI:CreateMailIcon(btn, { size = 12, plain = true })
+        mail:SetPoint("CENTER")
+        btn.icon = mail
         if btn.text then btn.text:SetText("") end
     elseif col.key == "star" then
         local icon = btn:CreateTexture(nil, "ARTWORK")
@@ -48,6 +214,311 @@ local onHeaderCreate = function(btn, col, _)
         btn.icon = icon
         if btn.text then btn.text:SetText("") end
     end
+    local custom = col.key and OneWoW_GUI:ColumnTitle(TABLE_ID, col.key)
+    if custom and custom ~= "" then
+        if btn.text then
+            btn.text:SetText(custom)
+        end
+        if btn.icon then
+            btn.icon:Hide()
+        end
+    end
+end
+
+local function ApplyNameLabel(tab)
+    local cols = tab.columnsConfig
+    if not cols then
+        return
+    end
+    local label = (ns.Fields:NameStyle() == "nameSmall") and L["COL_NAME_SMALL"] or CHARACTER
+    for i = 1, #cols do
+        if cols[i].key == "name" then
+            cols[i].label = label
+        end
+    end
+    if tab.dataTable then
+        tab.dataTable:ApplyColumnTitles()
+    end
+end
+
+local function MeasureColumns(tab, allChars)
+    local cols = tab.columnsConfig
+    if not cols then
+        return
+    end
+    local nameCol, serverCol
+    for i = 1, #cols do
+        if cols[i].key == "name" then
+            nameCol = cols[i]
+        elseif cols[i].key == "server" then
+            serverCol = cols[i]
+        end
+    end
+    local maxName = nameCol and (nameCol.width or 135) or 0
+    local maxServer = serverCol and (serverCol.width or 90) or 0
+    for i = 1, #allChars do
+        local info = allChars[i]
+        if nameCol then
+            local text = ns.Fields:Text("name", info.key, info.data)
+            local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 16
+            if w > maxName then
+                maxName = w
+            end
+        end
+        if serverCol then
+            local text = ns.Fields:Text("server", info.key, info.data)
+            local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 12
+            if w > maxServer then
+                maxServer = w
+            end
+        end
+    end
+    if nameCol then
+        nameCol.minWidth = maxName
+    end
+    if serverCol then
+        serverCol.minWidth = maxServer
+    end
+    for i = 1, #cols do
+        local col = cols[i]
+        if LOCKOUT_INDEX[col.key] or col.key == "expires" then
+            local maxW = col.width or 80
+            for j = 1, #allChars do
+                local info = allChars[j]
+                local text = ns.Fields:Text(col.key, info.key, info.data)
+                local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 12
+                if w > maxW then
+                    maxW = w
+                end
+            end
+            col.minWidth = maxW
+        end
+    end
+end
+
+local function ActiveLockouts(charKey)
+    local data = ns.Fields:Endgame(charKey)
+    local list = data and data.raids and data.raids.lockouts
+    local out = {}
+    if type(list) ~= "table" then
+        return out
+    end
+    local now = time()
+    for i = 1, #list do
+        local lock = list[i]
+        if lock and lock.reset and lock.reset > 0 then
+            out[#out + 1] = {
+                name = lock.name or "",
+                difficulty = lock.difficultyName,
+                progress = lock.encounterProgress or 0,
+                total = lock.numEncounters or 0,
+                left = lock.reset,
+                expires = now + lock.reset,
+                isRaid = lock.isRaid ~= false,
+            }
+        end
+    end
+    sort(out, function(a, b)
+        return a.left < b.left
+    end)
+    return out
+end
+
+local function FormatRemain(seconds)
+    seconds = seconds or 0
+    if seconds < 0 then
+        seconds = 0
+    end
+    local days = math.floor(seconds / 86400)
+    local hours = math.floor((seconds % 86400) / 3600)
+    local minutes = math.floor((seconds % 3600) / 60)
+    if days > 0 then
+        return string.format("%dd %dh", days, hours)
+    elseif hours > 0 then
+        return string.format("%dh %dm", hours, minutes)
+    end
+    return string.format("%dm", minutes)
+end
+
+local function FormatRemainHours(seconds)
+    seconds = seconds or 0
+    if seconds < 0 then
+        seconds = 0
+    end
+    local days = math.floor(seconds / 86400)
+    local hours = math.floor((seconds % 86400) / 3600)
+    if days > 0 then
+        return string.format("%dd %dh", days, hours)
+    end
+    return string.format("%dh", hours)
+end
+
+local function Justify(fs, align)
+    fs:SetWordWrap(false)
+    if align == "right" then
+        fs:SetJustifyH("RIGHT")
+    elseif align == "center" then
+        fs:SetJustifyH("CENTER")
+    else
+        fs:SetJustifyH("LEFT")
+    end
+end
+
+local function PaintRosterText(fs, key, charData)
+    if key == "itemLevel" and charData.itemLevelColor then
+        local c = charData.itemLevelColor
+        fs:SetTextColor(c.r, c.g, c.b)
+        return
+    end
+    if key == "class" or (key == "name" and ns.Fields:NameUsesClassColor()) then
+        local classColor = RAID_CLASS_COLORS[charData.class]
+        if classColor then
+            fs:SetTextColor(classColor.r, classColor.g, classColor.b)
+            return
+        end
+    end
+    if key == "server" or key == "lastSeen" then
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+        return
+    end
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+end
+
+local function Tag(cell, key)
+    if cell then
+        cell.columnKey = key
+    end
+    return cell
+end
+
+local function AttachTooltip(region, fill)
+    region:EnableMouse(true)
+    region:SetScript("OnEnter", function(self)
+        fill(self)
+    end)
+    region:SetScript("OnLeave", GameTooltip_Hide)
+end
+
+local function AddLockoutTooltip(fs, lock)
+    AttachTooltip(fs, function(self)
+        local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(lock.name or "", pr, pg, pb)
+        GameTooltip:AddLine(string.format("%s: %s", L["LOCKOUTS_DIFFICULTY"], lock.difficulty or ""), sr, sg, sb)
+        if lock.total and lock.total > 0 then
+            GameTooltip:AddLine(string.format("%s: %d/%d", L["PROGRESS"], lock.progress or 0, lock.total), ar, ag, ab)
+        end
+        GameTooltip:AddLine(string.format("%s: %s", L["LOCKOUTS_UNLOCKS_IN"], FormatRemain(lock.left)), tr, tg, tb)
+        GameTooltip:Show()
+    end)
+end
+
+local function CreateTextCell(charRow, col, text)
+    local fs = OneWoW_GUI:CreateFS(charRow, 12)
+    fs:SetText(text)
+    Justify(fs, col.align)
+    return fs
+end
+
+local function CreateCell(charRow, col, ctx)
+    local key = col.key
+    if key == "expand" then
+        return Tag(charRow.cells[1], "expand")
+    end
+    if key == "star" then
+        return Tag(ns.UI.CreateFavoriteStarButton(charRow, ctx.charKey), key)
+    end
+    if key == "faction" then
+        return Tag(OneWoW_GUI:CreateFactionIcon(charRow, { faction = ctx.charData.faction }), key)
+    end
+    if key == "mail" then
+        local hasMail = ns.UI.GetHasMailForChar(ctx.charKey)
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        charRow.mailCell = mailCell
+        ns.UI.RegisterMailIconCell(mailCell, ctx.charKey)
+        return Tag(mailCell, key)
+    end
+    local index = LOCKOUT_INDEX[key]
+    if index then
+        local lock = ctx.lockouts[index]
+        local fs = CreateTextCell(charRow, col, lock and ns.Fields:Text(key, ctx.charKey, ctx.charData) or "-")
+        if lock then
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+            AddLockoutTooltip(fs, lock)
+        else
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+        end
+        return Tag(fs, key)
+    end
+    if key == "expires" then
+        local fs
+        if #ctx.lockouts > 0 then
+            fs = CreateTextCell(charRow, col, ns.Fields:Text("expires", ctx.charKey, ctx.charData))
+            OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_SECONDARY")
+        else
+            fs = CreateTextCell(charRow, col, "-")
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+        end
+        return Tag(fs, key)
+    end
+    if key == "money" then
+        local copper = ctx.charData.money or 0
+        local fs = CreateTextCell(charRow, col, OneWoW.Format.FormatGold(copper))
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+        return Tag(fs, key)
+    end
+    local fs = CreateTextCell(charRow, col, ns.Fields:Text(key, ctx.charKey, ctx.charData))
+    PaintRosterText(fs, key, ctx.charData)
+    return Tag(fs, key)
+end
+
+local function SortValue(charKey, charData, col)
+    if ns.Fields:Get(col) then
+        return ns.Fields:SortValue(col, charKey, charData)
+    end
+    return charData.name or ""
+end
+
+local function BuildExpandedPanels(ef, data)
+    local grid = OneWoW_GUI:CreateExpandedPanelGrid(ef)
+    local raidList = {}
+    local dungeonList = {}
+    for _, lockout in ipairs(data.lockouts) do
+        if lockout.isRaid then
+            tinsert(raidList, lockout)
+        else
+            tinsert(dungeonList, lockout)
+        end
+    end
+
+    local pRaids = grid:AddPanel(RAIDS)
+    local pDungeons = grid:AddPanel(DUNGEONS)
+
+    if #raidList > 0 then
+        for _, lockout in ipairs(raidList) do
+            local timeLeftText = FormatRemainHours(lockout.left)
+            local progressText = string.format("(%d/%d)", lockout.progress, lockout.total)
+            grid:AddLine(pRaids, string.format("%s %s", lockout.difficulty or "", lockout.name or ""))
+            grid:AddLine(pRaids, "  " .. progressText .. " - " .. timeLeftText, "ACCENT_SECONDARY")
+        end
+    else
+        grid:AddLine(pRaids, L["LOCKOUTS_NO_RAID"], "TEXT_SECONDARY")
+    end
+
+    if #dungeonList > 0 then
+        for _, lockout in ipairs(dungeonList) do
+            local timeLeftText = FormatRemainHours(lockout.left)
+            grid:AddLine(pDungeons, string.format("%s %s", lockout.difficulty or "", lockout.name or ""))
+            grid:AddLine(pDungeons, "  " .. timeLeftText, "ACCENT_SECONDARY")
+        end
+    else
+        grid:AddLine(pDungeons, L["LOCKOUTS_NO_DUNGEON"], "TEXT_SECONDARY")
+    end
+
+    grid:Finish()
 end
 
 function ns.UI.CreateLockoutsTab(parent)
@@ -64,17 +535,58 @@ function ns.UI.CreateLockoutsTab(parent)
     })
 
     local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, overview.panel)
+    local catalog = DefaultColumns()
+    parent.columnCatalog = catalog
+    parent.columnKeys = SavedColumnKeys()
+    local columns = ResolveColumns(catalog, parent.columnKeys)
+    parent.columnsConfig = columns
 
     local dt
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
-        columns = columnsConfig,
-        headerHeight = 26,
-        onHeaderCreate = onHeaderCreate,
+        columns = columns,
+        headerHeight = HEADER_H,
+        rowHeight = ROW_H,
+        reorderColumns = true,
+        tableId = TABLE_ID,
+        tabName = L["LOCKOUTS"],
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
+        onHeaderCreate = OnHeaderCreate,
+        buildColumnMenu = function(col, menu)
+            return ns.UI.RosterColumnMenuEntries(col.key, menu, {
+                getIds = function()
+                    return IdsWithoutExpand(parent)
+                end,
+                setIds = function(ids)
+                    local keys = KeysFromMenu(parent, ids)
+                    SaveColumnKeys(parent, keys)
+                    local cols = ResolveColumns(parent.columnCatalog, keys)
+                    parent.columnsConfig = cols
+                    dt:SetColumns(cols)
+                end,
+                refresh = function()
+                    ns.UI.RefreshLockoutsTab(parent)
+                end,
+            })
+        end,
+        onColumnsReordered = function(cols)
+            parent.columnsConfig = cols
+            SaveColumnKeys(parent, ColumnKeys(cols))
+        end,
+        onResetColumns = function()
+            SaveColumnKeys(parent, nil)
+            local fresh = ResolveColumns(parent.columnCatalog, nil)
+            parent.columnsConfig = fresh
+            dt:SetColumns(fresh)
+            ns.UI.RefreshLockoutsTab(parent)
+        end,
         onSort = function(sortColumn, sortAscending)
             currentSortColumn = sortColumn
             currentSortAscending = sortAscending
             ns.UI.RefreshLockoutsTab(parent)
-            C_Timer.After(0.1, function() dt.UpdateSortIndicators() end)
         end,
     })
 
@@ -93,279 +605,97 @@ function ns.UI.CreateLockoutsTab(parent)
     OneWoW_GUI:ApplyFontToFrame(parent)
 
     local function RefreshLockouts()
-        if ns.UI.RefreshLockoutsTab then
-            ns.UI.RefreshLockoutsTab(parent)
-        end
+        ns.UI.RefreshLockoutsTab(parent)
     end
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Character", RefreshLockouts)
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Endgame", RefreshLockouts)
 
-    if ns.UI.RegisterRosterTabFrame then
-        ns.UI.RegisterRosterTabFrame("lockouts", parent)
-    end
+    ns.UI.RegisterRosterTabFrame("lockouts", parent)
 end
 
 function ns.UI.RefreshLockoutsTab(lockoutsTab)
-    if not lockoutsTab then return end
-    if not OneWoW_AltTracker_Character_API then return end
-    if not OneWoW_AltTracker_Endgame_API then return end
+    if not lockoutsTab then
+        return
+    end
+    if not OneWoW_AltTracker_Character_API then
+        return
+    end
+    if not OneWoW_AltTracker_Endgame_API then
+        return
+    end
+    local columns = lockoutsTab.columnsConfig
+    if not columns then
+        return
+    end
 
-    local allChars = ns.UI.GetSortedCharacters(function(charKey, charData, col)
-        if col == "name" then
-            return charData.name or ""
-        elseif col == "level" then
-            return charData.level or 0
-        elseif col == "lockout1" or col == "lockout2" or col == "lockout3" or col == "lockout4" then
-            local lockoutIndex = tonumber(string.match(col, "%d+"))
-            local endgame = OneWoW_AltTracker_Endgame_API and OneWoW_AltTracker_Endgame_API.GetCharacterData(charKey)
-            return (endgame and endgame.raids and endgame.raids.lockouts and endgame.raids.lockouts[lockoutIndex] and endgame.raids.lockouts[lockoutIndex].name) or ""
-        elseif col == "expires" then
-            local endgame = OneWoW_AltTracker_Endgame_API and OneWoW_AltTracker_Endgame_API.GetCharacterData(charKey)
-            local currentTime = time()
-            local soonest = 999999999
-            if endgame and endgame.raids and endgame.raids.lockouts then
-                for _, lockout in ipairs(endgame.raids.lockouts) do
-                    if lockout.reset and lockout.reset > 0 then
-                        local expiresAt = currentTime + lockout.reset
-                        if expiresAt < soonest then
-                            soonest = expiresAt
-                        end
-                    end
-                end
-            end
-            return soonest
-        else
-            return charData.name or ""
-        end
-    end, currentSortColumn, currentSortAscending)
+    ApplyNameLabel(lockoutsTab)
+
+    local allChars = ns.UI.GetSortedCharacters(SortValue, currentSortColumn, currentSortAscending)
     if lockoutsTab.statusText then
         lockoutsTab.statusText:SetText(ns.UI.CharactersTrackedText(#allChars))
-    end
-    if #allChars == 0 then
-        if lockoutsTab.scrollContent then
-            OneWoW_GUI:ClearDataRows(lockoutsTab.scrollContent)
-            wipe(characterRows)
-            if lockoutsTab.dataTable then lockoutsTab.dataTable:ClearRows() end
-        end
-        return
     end
 
     local scrollContent = lockoutsTab.scrollContent
     local dt = lockoutsTab.dataTable
-    if not scrollContent then return end
+    if not scrollContent then
+        return
+    end
 
     OneWoW_GUI:ClearDataRows(scrollContent)
     wipe(characterRows)
-    if dt then dt:ClearRows() end
+    if dt then
+        dt:ClearRows()
+    end
 
-    local rowHeight = 32
-    local rowGap = 2
+    if #allChars == 0 then
+        ns.UI.RefreshLockoutsStats(lockoutsTab)
+        return
+    end
+
+    MeasureColumns(lockoutsTab, allChars)
 
     for _, charInfo in ipairs(allChars) do
         local charKey = charInfo.key
         local charData = charInfo.data
-
-        local endgameData = OneWoW_AltTracker_Endgame_API.GetCharacterData(charKey)
-        local lockouts = {}
-        local currentTime = time()
-
-        if endgameData and endgameData.raids and endgameData.raids.lockouts then
-            for _, lockout in ipairs(endgameData.raids.lockouts) do
-                local expiresAt = currentTime + (lockout.reset or 0)
-                if lockout.reset and lockout.reset > 0 then
-                    table.insert(lockouts, {
-                        name = lockout.name,
-                        id = lockout.id,
-                        difficulty = lockout.difficultyName,
-                        expiresAt = expiresAt,
-                        isRaid = true,
-                        encounterProgress = lockout.encounterProgress or 0,
-                        totalEncounters = lockout.numEncounters or 0,
-                    })
-                end
-            end
-        end
-
-        table.sort(lockouts, function(a, b)
-            if a.isRaid ~= b.isRaid then
-                return a.isRaid
-            end
-            return (a.expiresAt or 0) < (b.expiresAt or 0)
-        end)
+        local lockouts = ActiveLockouts(charKey)
 
         local charRow = OneWoW_GUI:CreateDataRow(scrollContent, {
-            rowHeight = rowHeight,
-            expandedHeight = 160,
-            rowGap = rowGap,
+            rowHeight = ROW_H,
+            rowGap = ROW_GAP,
             data = {
                 charKey = charKey,
                 charData = charData,
                 lockouts = lockouts,
-                currentTime = currentTime,
             },
             createDetails = function(ef, d)
-                local grid = OneWoW_GUI:CreateExpandedPanelGrid(ef)
-
-                local raidList = {}
-                local dungeonList = {}
-
-                for _, lockout in ipairs(d.lockouts) do
-                    if lockout.isRaid then
-                        table.insert(raidList, lockout)
-                    else
-                        table.insert(dungeonList, lockout)
-                    end
-                end
-
-                local pRaids = grid:AddPanel(RAIDS)
-                local pDungeons = grid:AddPanel(DUNGEONS)
-
-                if #raidList > 0 then
-                    for _, lockout in ipairs(raidList) do
-                        local timeLeft = lockout.expiresAt - d.currentTime
-                        local daysLeft = math.floor(timeLeft / 86400)
-                        local hoursLeft = math.floor((timeLeft % 86400) / 3600)
-                        local timeLeftText = daysLeft > 0 and string.format("%dd %dh", daysLeft, hoursLeft) or string.format("%dh", hoursLeft)
-                        local progressText = string.format("(%d/%d)", lockout.encounterProgress, lockout.totalEncounters)
-                        grid:AddLine(pRaids, string.format("%s %s", lockout.difficulty or "", lockout.name or ""))
-                        grid:AddLine(pRaids, "  " .. progressText .. " - " .. timeLeftText, {OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY")})
-                    end
-                else
-                    grid:AddLine(pRaids, L["LOCKOUTS_NO_RAID"], {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-                end
-
-                if #dungeonList > 0 then
-                    for _, lockout in ipairs(dungeonList) do
-                        local timeLeft = lockout.expiresAt - d.currentTime
-                        local daysLeft = math.floor(timeLeft / 86400)
-                        local hoursLeft = math.floor((timeLeft % 86400) / 3600)
-                        local timeLeftText = daysLeft > 0 and string.format("%dd %dh", daysLeft, hoursLeft) or string.format("%dh", hoursLeft)
-                        grid:AddLine(pDungeons, string.format("%s %s", lockout.difficulty or "", lockout.name or ""))
-                        grid:AddLine(pDungeons, "  " .. timeLeftText, {OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY")})
-                    end
-                else
-                    grid:AddLine(pDungeons, L["LOCKOUTS_NO_DUNGEON"], {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-                end
-
-                grid:Finish()
+                BuildExpandedPanels(ef, d)
                 OneWoW_GUI:ApplyFontToFrame(ef)
             end,
         })
         charRow.charKey = charKey
 
-        ns.UI.AddCommonCells(charRow, charKey, charData)
-        ns.UI.AddLevelCell(charRow, charData)
-
-        local lockoutTexts = {}
-        for i = 1, 4 do
-            local lockout = lockouts[i]
-            local lockoutText = OneWoW_GUI:CreateFS(charRow, 10)
-            lockoutText:SetJustifyH("LEFT")
-
-            if lockout then
-                local displayText = lockout.name or ""
-                if lockout.isRaid and lockout.totalEncounters and lockout.totalEncounters > 0 then
-                    displayText = string.format("%s (%d/%d)", displayText, lockout.encounterProgress or 0, lockout.totalEncounters)
-                end
-
-                lockoutText:SetText(displayText)
-                lockoutText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-                lockoutText:EnableMouse(true)
-                lockoutText:SetScript("OnEnter", function(self)
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(lockout.name or "", 1, 1, 1)
-                    GameTooltip:AddLine(string.format("%s: %s", L["LOCKOUTS_DIFFICULTY"], lockout.difficulty or ""), 0.7, 0.7, 0.7)
-                    if lockout.isRaid and lockout.totalEncounters and lockout.totalEncounters > 0 then
-                        GameTooltip:AddLine(string.format("%s: %d/%d", L["PROGRESS"], lockout.encounterProgress or 0, lockout.totalEncounters), 1, 0.82, 0)
-                    end
-                    if lockout.expiresAt then
-                        local timeLeft = lockout.expiresAt - currentTime
-                        local daysLeft = math.floor(timeLeft / 86400)
-                        local hoursLeft = math.floor((timeLeft % 86400) / 3600)
-                        local minutesLeft = math.floor((timeLeft % 3600) / 60)
-                        local timeLeftText = ""
-                        if daysLeft > 0 then
-                            timeLeftText = string.format("%dd %dh", daysLeft, hoursLeft)
-                        elseif hoursLeft > 0 then
-                            timeLeftText = string.format("%dh %dm", hoursLeft, minutesLeft)
-                        else
-                            timeLeftText = string.format("%dm", minutesLeft)
-                        end
-                        GameTooltip:AddLine(string.format("%s: %s", L["LOCKOUTS_UNLOCKS_IN"], timeLeftText), 0.5, 0.9, 1)
-                    end
-                    GameTooltip:Show()
-                end)
-                lockoutText:SetScript("OnLeave", function()
-                    GameTooltip:Hide()
-                end)
-            else
-                lockoutText:SetText("-")
-                lockoutText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            end
-
-            table.insert(charRow.cells, lockoutText)
-            table.insert(lockoutTexts, lockoutText)
-        end
-
-        local expiresText = OneWoW_GUI:CreateFS(charRow, 10)
-        expiresText:SetJustifyH("LEFT")
-        if #lockouts > 0 then
-            local soonestLockout = lockouts[1]
-            if soonestLockout and soonestLockout.expiresAt then
-                local timeLeft = soonestLockout.expiresAt - currentTime
-                local daysLeft = math.floor(timeLeft / 86400)
-                local hoursLeft = math.floor((timeLeft % 86400) / 3600)
-                if daysLeft > 0 then
-                    expiresText:SetText(string.format("%dd %dh", daysLeft, hoursLeft))
-                else
-                    expiresText:SetText(string.format("%dh", hoursLeft))
-                end
-                expiresText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
-            else
-                expiresText:SetText("-")
-                expiresText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            end
-        else
-            expiresText:SetText("-")
-            expiresText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        end
-        table.insert(charRow.cells, expiresText)
-
-        if dt and dt.headerRow and dt.headerRow.columnButtons and columnsConfig then
-            for i, cell in ipairs(charRow.cells) do
-                local btn = dt.headerRow.columnButtons[i]
-                if btn and btn.columnWidth and btn.columnX then
-                    local width = btn.columnWidth
-                    local x = btn.columnX
-                    local col = columnsConfig[i]
-                    cell:ClearAllPoints()
-                    if col and col.align == "icon" then
-                        cell:SetSize(width, rowHeight)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x, 0)
-                    elseif col and col.align == "center" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("CENTER", charRow, "LEFT", x + width / 2, 0)
-                    elseif col and col.align == "right" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("RIGHT", charRow, "LEFT", x + width - 3, 0)
-                    else
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("LEFT", charRow, "LEFT", x + 3, 0)
-                    end
-                end
+        local ctx = {
+            charKey = charKey,
+            charData = charData,
+            lockouts = lockouts,
+        }
+        local ordered = {}
+        for i = 1, #columns do
+            local cell = CreateCell(charRow, columns[i], ctx)
+            if cell then
+                ordered[#ordered + 1] = cell
             end
         end
+        charRow.cells = ordered
 
-        table.insert(characterRows, charRow)
-        if dt then dt:RegisterRow(charRow) end
+        tinsert(characterRows, charRow)
+        if dt then
+            dt:RegisterRow(charRow)
+        end
     end
 
-    OneWoW_GUI:LayoutDataRows(scrollContent)
+    OneWoW_GUI:LayoutDataRows(scrollContent, { rowHeight = ROW_H, rowGap = ROW_GAP })
 
-    -- First-open hint: auto-expand row 1 the first time this tab renders rows
-    -- in the current session so users discover the per-character expand panel.
-    -- Per-session only (flag lives on the tab frame, resets on /reload).
     if not lockoutsTab._didInitialExpand and characterRows[1] then
         characterRows[1]:Expand()
         lockoutsTab._didInitialExpand = true
@@ -376,80 +706,70 @@ function ns.UI.RefreshLockoutsTab(lockoutsTab)
     end
 
     ns.UI.RefreshLockoutsStats(lockoutsTab)
-
     OneWoW_GUI:ApplyFontToFrame(lockoutsTab)
-
-    C_Timer.After(0.1, function()
-        if lockoutsTab.headerRow then
-            lockoutsTab.headerRow:GetScript("OnSizeChanged")(lockoutsTab.headerRow)
-        end
-    end)
+    if dt then
+        dt.UpdateColumnLayout()
+        dt.UpdateSortIndicators()
+    end
 end
 
 function ns.UI.RefreshLockoutsStats(lockoutsTab)
-    if not lockoutsTab or not lockoutsTab.statBoxes then return end
-    if not OneWoW_AltTracker_Character_API then return end
-    if not OneWoW_AltTracker_Endgame_API then return end
+    if not lockoutsTab or not lockoutsTab.statBoxes then
+        return
+    end
+    if not OneWoW_AltTracker_Character_API then
+        return
+    end
+    if not OneWoW_AltTracker_Endgame_API then
+        return
+    end
 
-    local stats = {
-        attention = 0,
-        active = 0,
-        dungeons = 0,
-        raids = 0,
-        nextReset = nil
-    }
+    local attention = 0
+    local active = 0
+    local dungeons = 0
+    local raids = 0
+    local soonestLeft = nil
 
-    local currentTime = time()
-    local soonestReset = nil
-
-    for charKey, _ in pairs(OneWoW_AltTracker_Character_API.GetAllCharacters()) do
-        local endgameData = OneWoW_AltTracker_Endgame_API.GetCharacterData(charKey)
-
-        local hasLockouts = false
-        if endgameData and endgameData.raids and endgameData.raids.lockouts then
-            for _, lockout in ipairs(endgameData.raids.lockouts) do
-                if lockout.reset and lockout.reset > 0 then
-                    local expiresAt = currentTime + lockout.reset
-                    stats.active = stats.active + 1
-                    hasLockouts = true
-
-                    stats.raids = stats.raids + 1
-
-                    if not soonestReset or expiresAt < soonestReset then
-                        soonestReset = expiresAt
-                    end
-                end
-            end
+    for charKey in pairs(OneWoW_AltTracker_Character_API.GetAllCharacters()) do
+        local list = ActiveLockouts(charKey)
+        if #list == 0 then
+            attention = attention + 1
         end
-
-        if not hasLockouts then
-            stats.attention = stats.attention + 1
+        for i = 1, #list do
+            local lock = list[i]
+            active = active + 1
+            if lock.isRaid then
+                raids = raids + 1
+            else
+                dungeons = dungeons + 1
+            end
+            if not soonestLeft or lock.left < soonestLeft then
+                soonestLeft = lock.left
+            end
         end
     end
 
     local statBoxes = lockoutsTab.statBoxes
-    if statBoxes then
-        if statBoxes[1] then statBoxes[1].value:SetText(tostring(stats.attention)) end
-        if statBoxes[2] then statBoxes[2].value:SetText(tostring(stats.active)) end
-        if statBoxes[3] then statBoxes[3].value:SetText(tostring(stats.dungeons)) end
-        if statBoxes[4] then statBoxes[4].value:SetText(tostring(stats.raids)) end
-        if statBoxes[5] then
-            if soonestReset then
-                local timeLeft = soonestReset - currentTime
-                local daysLeft = math.floor(timeLeft / 86400)
-                local hoursLeft = math.floor((timeLeft % 86400) / 3600)
-                local minutesLeft = math.floor((timeLeft % 3600) / 60)
-
-                if daysLeft > 0 then
-                    statBoxes[5].value:SetText(string.format("%dd %dh", daysLeft, hoursLeft))
-                elseif hoursLeft > 0 then
-                    statBoxes[5].value:SetText(string.format("%dh %dm", hoursLeft, minutesLeft))
-                else
-                    statBoxes[5].value:SetText(string.format("%dm", minutesLeft))
-                end
-            else
-                statBoxes[5].value:SetText("-")
-            end
+    if not statBoxes then
+        return
+    end
+    if statBoxes[1] then
+        statBoxes[1].value:SetText(tostring(attention))
+    end
+    if statBoxes[2] then
+        statBoxes[2].value:SetText(tostring(active))
+    end
+    if statBoxes[3] then
+        statBoxes[3].value:SetText(tostring(dungeons))
+    end
+    if statBoxes[4] then
+        statBoxes[4].value:SetText(tostring(raids))
+    end
+    if statBoxes[5] then
+        if soonestLeft then
+            statBoxes[5].value:SetText(FormatRemain(soonestLeft))
+        else
+            statBoxes[5].value:SetText("-")
         end
     end
 end

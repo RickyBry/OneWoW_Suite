@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "ruRU", {
     ["UITEST_TOAST_INSTANCE"] = "Оповещение подземелья",
     ["POPUP_TRIM"] = "Цветная кромка на всплывающих окнах",
     ["DROP_SHADOW"] = "Тени",
+    ["HUB_NAV"] = "Навигация",
+    ["HUB_NAV_DESC"] = "Списки или вкладки вверху окна.",
+    ["HUB_NAV_DROPDOWNS"] = "Списки",
+    ["HUB_NAV_TABS"] = "Вкладки",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Невозможно загрузить этот аддон в бою - попробуйте снова после окончания боя.",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "ruRU", {
     ["HOME_UTILITIES"] = "Утилиты",
     ["HOME_SPECIAL_THANKS"] = "Особая благодарность",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla и всем бета-тестерам",
-    ["SUBNAV_FAVORITE_TIP"] = "Нажмите, чтобы закрепить или открепить текущую страницу. Перетаскивайте значки, чтобы менять порядок. Те, что не помещаются, появляются вверху меню подразделов.",
+    ["SUBNAV_FAVORITE_TIP"] = "Нажмите, чтобы закрепить или открепить текущую страницу. Закрепленные страницы остаются в этой строке в каждом разделе. Перетаскивайте значки, чтобы менять порядок. Те, что не помещаются, появляются вверху меню страниц.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "ruRU", {
     ["SEARCH_HINT_HOUSING"] = "Щелчок: жилье.",
     ["SEARCH_HINT_MOUNTS"] = "Щелчок: транспорт.",
     ["SEARCH_HINT_PETS"] = "Щелчок: питомец.",
+    ["SEARCH_KNOWN"] = "Известно",
+    ["SEARCH_NOT_KNOWN"] = "Неизвестно",
+    ["SEARCH_ALT_COLLECTED"] = "Собрано на альте",
     ["SEARCH_DRAG"] = "Перетащите, чтобы переместить.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Правый щелчок: когда панель остается на экране.",

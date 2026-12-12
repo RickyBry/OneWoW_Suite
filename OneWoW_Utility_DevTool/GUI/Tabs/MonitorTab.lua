@@ -70,44 +70,36 @@ function ns.UI:CreateMonitorTab(parent)
     tab:Hide()
 
     local Monitor = ns.MonitorTab
-    local Const = ns.Constants or {}
-    local MP = Const.MONITOR_PRESET
-    if not MP or not MP.BALANCED then
-        MP = {
-            BALANCED = "balanced", MEMORY_DIG = "memory_dig", CPU_SPIKES = "cpu_spikes",
-            MINIMAL = "minimal", ENGINE_PROFILER = "engine_profiler",
-        }
-    end
+    local C = ns.Constants
+    local MP = C.MONITOR_PRESET
     local MS = {
-        NAME = Const.MONITOR_SORT_NAME or 1,
-        MEMORY = Const.MONITOR_SORT_MEMORY or 2,
-        CPU_SESSION = Const.MONITOR_SORT_CPU_SESSION or 3,
-        MEM_DELTA = Const.MONITOR_SORT_MEM_DELTA or 4,
-        MEM_PEAK = Const.MONITOR_SORT_MEM_PEAK or 5,
-        CPU_RECENT = Const.MONITOR_SORT_CPU_RECENT or 6,
-        CPU_MS = Const.MONITOR_SORT_CPU_MS or 7,
-        MEM_PCT = Const.MONITOR_SORT_MEM_PCT or 8,
-        CPU_PCT = Const.MONITOR_SORT_CPU_PCT or 9,
-        AP_SESSION = Const.MONITOR_SORT_AP_SESSION or 10,
-        AP_RECENT = Const.MONITOR_SORT_AP_RECENT or 11,
-        AP_PEAK = Const.MONITOR_SORT_AP_PEAK or 12,
-        AP_OVER1 = Const.MONITOR_SORT_AP_OVER1 or 13,
-        AP_OVER5 = Const.MONITOR_SORT_AP_OVER5 or 14,
-        AP_OVER10 = Const.MONITOR_SORT_AP_OVER10 or 15,
-        AP_OVER50 = Const.MONITOR_SORT_AP_OVER50 or 16,
-        AP_OVER100 = Const.MONITOR_SORT_AP_OVER100 or 17,
-        AP_OVER500 = Const.MONITOR_SORT_AP_OVER500 or 18,
-        AP_OVER1000 = Const.MONITOR_SORT_AP_OVER1000 or 19,
-        AP_SPIKE = Const.MONITOR_SORT_AP_SPIKE or 20,
+        NAME = C.MONITOR_SORT_NAME,
+        MEMORY = C.MONITOR_SORT_MEMORY,
+        CPU_SESSION = C.MONITOR_SORT_CPU_SESSION,
+        MEM_DELTA = C.MONITOR_SORT_MEM_DELTA,
+        MEM_PEAK = C.MONITOR_SORT_MEM_PEAK,
+        CPU_RECENT = C.MONITOR_SORT_CPU_RECENT,
+        CPU_MS = C.MONITOR_SORT_CPU_MS,
+        MEM_PCT = C.MONITOR_SORT_MEM_PCT,
+        CPU_PCT = C.MONITOR_SORT_CPU_PCT,
+        AP_SESSION = C.MONITOR_SORT_AP_SESSION,
+        AP_RECENT = C.MONITOR_SORT_AP_RECENT,
+        AP_PEAK = C.MONITOR_SORT_AP_PEAK,
+        AP_OVER1 = C.MONITOR_SORT_AP_OVER1,
+        AP_OVER5 = C.MONITOR_SORT_AP_OVER5,
+        AP_OVER10 = C.MONITOR_SORT_AP_OVER10,
+        AP_OVER50 = C.MONITOR_SORT_AP_OVER50,
+        AP_OVER100 = C.MONITOR_SORT_AP_OVER100,
+        AP_OVER500 = C.MONITOR_SORT_AP_OVER500,
+        AP_OVER1000 = C.MONITOR_SORT_AP_OVER1000,
+        AP_SPIKE = C.MONITOR_SORT_AP_SPIKE,
     }
 
-    if Monitor then
-        Monitor:Initialize()
-    end
+    Monitor:Initialize()
 
-    local DUm = Const.DEVTOOL_UI or {}
-    local ROW_HEIGHT = DUm.MONITOR_LIST_ROW_HEIGHT or 20
-    local MAX_ROWS = DUm.MONITOR_MAX_ROWS or 60
+    local DUm = C.DEVTOOL_UI
+    local ROW_HEIGHT = DUm.MONITOR_LIST_ROW_HEIGHT
+    local MAX_ROWS = DUm.MONITOR_MAX_ROWS
 
     local W_MEM = 76
     local W_MEMD = 64
@@ -115,8 +107,8 @@ function ns.UI:CreateMonitorTab(parent)
     local W_PCT = 50
     local W_CPU = 78
     local W_CPUMS = 56
-    local W_AP_N = DUm.MONITOR_COL_AP_NARROW or 40
-    local W_AP_M = DUm.MONITOR_COL_AP_MED or 48
+    local W_AP_N = DUm.MONITOR_COL_AP_NARROW
+    local W_AP_M = DUm.MONITOR_COL_AP_MED
     local W_AP_S = 52
 
     local playBtn
@@ -179,11 +171,29 @@ function ns.UI:CreateMonitorTab(parent)
         text = RESET,
         height = btnH,
         onClick = function()
-            if Monitor then
-                Monitor:Reset()
-                DoUpdate()
-                ns:Print(L["MON_MSG_RESET"])
+            if not tab._resetConfirm then
+                tab._resetConfirm = OneWoW_GUI:CreateConfirmDialog({
+                    name = "OneWoW_DevTool_ResetMonitor",
+                    title = L["ADDON_TITLE"],
+                    message = L["DEVTOOL_CONFIRM_RESET_MONITOR"],
+                    buttons = {
+                        {
+                            text = RESET,
+                            danger = true,
+                            onClick = function(d)
+                                d:Hide()
+                                if Monitor then
+                                    Monitor:Reset()
+                                    DoUpdate()
+                                    ns:Print(L["MON_MSG_RESET"])
+                                end
+                            end,
+                        },
+                        { text = CANCEL, onClick = function(d) d:Hide() end },
+                    },
+                })
             end
+            tab._resetConfirm.frame:Show()
         end,
     })
     resetBtn:SetPoint("LEFT", updateBtn, "RIGHT", xs, 0)
@@ -289,31 +299,31 @@ function ns.UI:CreateMonitorTab(parent)
             MenuUtil.CreateContextMenu(viewBtn, function(_, rootDescription)
                 rootDescription:CreateTitle(L["MON_VIEW_MENU_TITLE"])
                 rootDescription:CreateButton(L["MON_PRESET_BALANCED"], function()
-                    Monitor:SetViewPreset(MP.BALANCED or "balanced")
+                    Monitor:SetViewPreset(MP.BALANCED)
                     UpdateViewButtonLabel()
                     tab:ApplyMonitorColumnLayout()
                     Monitor:RefreshDisplayedList()
                 end)
                 rootDescription:CreateButton(L["MON_PRESET_MEMORY_DIG"], function()
-                    Monitor:SetViewPreset(MP.MEMORY_DIG or "memory_dig")
+                    Monitor:SetViewPreset(MP.MEMORY_DIG)
                     UpdateViewButtonLabel()
                     tab:ApplyMonitorColumnLayout()
                     Monitor:RefreshDisplayedList()
                 end)
                 rootDescription:CreateButton(L["MON_PRESET_CPU_SPIKES"], function()
-                    Monitor:SetViewPreset(MP.CPU_SPIKES or "cpu_spikes")
+                    Monitor:SetViewPreset(MP.CPU_SPIKES)
                     UpdateViewButtonLabel()
                     tab:ApplyMonitorColumnLayout()
                     Monitor:RefreshDisplayedList()
                 end)
                 rootDescription:CreateButton(L["MON_PRESET_MINIMAL"], function()
-                    Monitor:SetViewPreset(MP.MINIMAL or "minimal")
+                    Monitor:SetViewPreset(MP.MINIMAL)
                     UpdateViewButtonLabel()
                     tab:ApplyMonitorColumnLayout()
                     Monitor:RefreshDisplayedList()
                 end)
                 rootDescription:CreateButton(L["MON_PRESET_ENGINE_PROFILER"], function()
-                    Monitor:SetViewPreset(MP.ENGINE_PROFILER or "engine_profiler")
+                    Monitor:SetViewPreset(MP.ENGINE_PROFILER)
                     UpdateViewButtonLabel()
                     tab:ApplyMonitorColumnLayout()
                     Monitor:RefreshDisplayedList()
@@ -333,6 +343,7 @@ function ns.UI:CreateMonitorTab(parent)
 
     local graphH = 52
     local graphHost = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -353,6 +364,7 @@ function ns.UI:CreateMonitorTab(parent)
     tab.sessionSpark = sessionSpark
 
     local headerFrame = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_SIMPLE,
         bgColor = "BG_TERTIARY",
         width = 100,
@@ -364,8 +376,13 @@ function ns.UI:CreateMonitorTab(parent)
 
     local function MakeHeader(headerParent, text, sortCol, titleKey, bodyKey, justifyH)
         justifyH = justifyH or "CENTER"
-        local h = CreateFrame("Button", nil, headerParent)
-        h:SetHeight(btnH)
+        local h = OneWoW_GUI:CreateChromeButton(headerParent, {
+            chrome = false,
+            height = btnH,
+            onClick = function()
+                if Monitor then Monitor:ToggleSort(sortCol); Monitor:RefreshDisplayedList() end
+            end,
+        })
         h.text = OneWoW_GUI:CreateFS(h, 12)
         h.text:SetPoint("TOPLEFT", h, "TOPLEFT", 2, 0)
         h.text:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", -2, 0)
@@ -375,9 +392,6 @@ function ns.UI:CreateMonitorTab(parent)
         h.text:SetText(text)
         OneWoW_GUI:BindThemeColor(h.text, "text", "ACCENT_PRIMARY")
         h.sortCol = sortCol
-        h:SetScript("OnClick", function()
-            if Monitor then Monitor:ToggleSort(sortCol); Monitor:RefreshDisplayedList() end
-        end)
         if titleKey and bodyKey then
             BindHeaderTooltip(h, titleKey, bodyKey)
         end
@@ -594,6 +608,7 @@ function ns.UI:CreateMonitorTab(parent)
     end
 
     local listPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -630,15 +645,18 @@ function ns.UI:CreateMonitorTab(parent)
 
     tab.rows = {}
     for i = 1, MAX_ROWS do
-        local row = CreateFrame("Button", nil, listContent)
-        row:SetHeight(ROW_HEIGHT)
+        local row = OneWoW_GUI:CreateChromeButton(listContent, {
+            chrome = false,
+            height = ROW_HEIGHT,
+            clicks = { "LeftButtonUp", "RightButtonUp" },
+        })
         row:SetPoint("TOPLEFT", listContent, "TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
         row:SetPoint("RIGHT", listContent, "RIGHT", -barW, 0)
-        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(16, 16)
         row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-        row:SetScript("OnEnter", function(myself)
+        OneWoW_GUI:HandleButton(row, {
+        onEnter = function(myself)
             local info = myself.addonInfo
             if not info then return end
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
@@ -662,10 +680,9 @@ function ns.UI:CreateMonitorTab(parent)
                 GameTooltip:AddLine(OFF, mr, mg, mb)
             end
             GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", GameTooltip_Hide)
-
-        row:SetScript("OnClick", function(myself, button)
+        end,
+        onLeave = function() GameTooltip:Hide() end,
+        onClick = function(myself, button)
             if button == "RightButton" and myself.addonInfo and myself.addonInfo.loaded and Monitor then
                 local info = myself.addonInfo
                 MenuUtil.CreateContextMenu(myself, function(_, rootDescription)
@@ -680,15 +697,16 @@ function ns.UI:CreateMonitorTab(parent)
                     end)
                 end)
             end
-        end)
+        end,
+        })
 
         row.stripe = row:CreateTexture(nil, "BACKGROUND")
         row.stripe:SetAllPoints()
-        if i % 2 == 0 then
-            row.stripe:SetColorTexture(1, 1, 1, 0.03)
-        else
-            row.stripe:SetColorTexture(0, 0, 0, 0)
-        end
+        local stripeKey = OneWoW_GUI:GetZebraThemeKey(i)
+        OneWoW_GUI:BindThemePainter(row.stripe, function(tex)
+            local r, g, b = OneWoW_GUI:GetThemeColor(stripeKey)
+            tex:SetColorTexture(r, g, b, 1)
+        end)
 
         row.highlight = row:CreateTexture(nil, "HIGHLIGHT")
         row.highlight:SetAllPoints()
@@ -754,6 +772,7 @@ function ns.UI:CreateMonitorTab(parent)
     tab:ApplyMonitorColumnLayout()
 
     local totalsBar = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_SIMPLE,
         bgColor = "BG_TERTIARY",
         width = 100,

@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: OneWoW - Data: |cFFFFFFFFAccounting|r
 ## Notes: OneWoW Data Addon that: tracks all gold income and expenses for all your characters.
 ## Author: Ignored Society LLC
@@ -24,6 +24,16 @@
 # Localization
 Flavor/Retail/Load.lua
 Locales\enUS.lua
+Locales\koKR.lua
+Locales\frFR.lua
+Locales\deDE.lua
+Locales\zhCN.lua
+Locales\esES.lua
+Locales\zhTW.lua
+Locales\esMX.lua
+Locales\ruRU.lua
+Locales\ptBR.lua
+Locales\itIT.lua
 
 # Core
 Core\Database.lua

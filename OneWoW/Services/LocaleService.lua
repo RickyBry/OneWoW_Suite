@@ -39,22 +39,23 @@ Locale._activeLang = DEFAULT_LOCALE
 
 -- Supported locales (ordered) — the single source for the language picker and for
 -- normalization. `native` is each language in its own script (the picker shows the
--- native name regardless of the active UI language). `font` is set when the UI
--- font has no glyphs for that script. WenQuanYi Zen Hei covers Hangul, both
--- Chinese sets, and Cyrillic, and it already ships with the suite.
+-- native name regardless of the active UI language). `script` tells the font
+-- catalog which alphabet that language needs. `font` is the face for names the
+-- selected UI font cannot draw (Hangul, both Chinese sets, Cyrillic). WenQuanYi
+-- Zen Hei covers those, plus Latin accents, and it already ships with the suite.
 local SCRIPT_FONT = OneWoW_GUI.Constants.FONT_BASE .. "wqy-zenhei.ttf"
 Locale.SUPPORTED = {
-    { code = "enUS", native = "English"      },
-    { code = "koKR", native = "한국어",     font = SCRIPT_FONT },
-    { code = "frFR", native = "Français"     },
-    { code = "deDE", native = "Deutsch"      },
-    { code = "zhCN", native = "简体中文",   font = SCRIPT_FONT },
-    { code = "esES", native = "Español (EU)" },
-    { code = "zhTW", native = "繁體中文",   font = SCRIPT_FONT },
-    { code = "esMX", native = "Español (AL)" },
-    { code = "ruRU", native = "Русский",    font = SCRIPT_FONT },
-    { code = "ptBR", native = "Português"    },
-    { code = "itIT", native = "Italiano"     },
+    { code = "enUS", native = "English" },
+    { code = "koKR", native = "한국어",       font = SCRIPT_FONT, script = "hangul" },
+    { code = "frFR", native = "Français",      script = "latinext" },
+    { code = "deDE", native = "Deutsch",       script = "latinext" },
+    { code = "zhCN", native = "简体中文",     font = SCRIPT_FONT, script = "hans" },
+    { code = "esES", native = "Español (EU)",  script = "latinext" },
+    { code = "zhTW", native = "繁體中文",     font = SCRIPT_FONT, script = "hant" },
+    { code = "esMX", native = "Español (AL)",  script = "latinext" },
+    { code = "ruRU", native = "Русский",      font = SCRIPT_FONT, script = "cyrillic" },
+    { code = "ptBR", native = "Português",     script = "latinext" },
+    { code = "itIT", native = "Italiano",      script = "latinext" },
 }
 
 -- Client-locale aliases resolved by NormalizeLocale (WoW client locale -> our locale).

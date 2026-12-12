@@ -2,10 +2,6 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: 已启用存储数据追踪",
-    ["DATA_COLLECTED"] = "已收集存储数据",
-    ["DATA_COLLECTION_FAILED"] = "收集存储数据失败",
-    ["BANK_OPENED"] = "个人银行已打开 - 正在收集数据",
-    ["GUILD_BANK_OPENED"] = "公会银行已打开 - 正在收集数据",
-    ["MAIL_OPENED"] = "邮箱已打开 - 正在收集数据",
+    ["DB_KEYS_MERGED"] = "已合并 存储数据 中的 %d 个重复角色键。",
+    ["DB_MAIL_CLEANED"] = "已清理 %d 封损坏或过期的邮件。",
 })

@@ -13,7 +13,7 @@ local function formatTime(err)
     if type(err.time) == "number" then
         return date("%Y-%m-%d %H:%M:%S", err.time)
     end
-    return tostring(err.time or "?")
+    return tostring(err.time or "-")
 end
 
 --- Remove WoW inline color codes for paste targets that do not understand them.
@@ -56,7 +56,7 @@ function ns.ErrorExport.BuildPlainText(err, L, includeAnalysis)
     if includeAnalysis == nil then includeAnalysis = true end
     local lines = {}
     tinsert(lines, (L["ERR_DETAIL_TIME"]) .. " " .. formatTime(err))
-    tinsert(lines, (L["ERR_DETAIL_SESSION"]) .. " " .. tostring(err.session or "?"))
+    tinsert(lines, (L["ERR_DETAIL_SESSION"]) .. " " .. tostring(err.session or "-"))
     if err.counter and err.counter > 1 then
         tinsert(lines, (L["ERR_DETAIL_COUNT"]) .. " " .. tostring(err.counter))
     end
@@ -80,8 +80,8 @@ end
 local function buildHeaderLines()
     local version, _, _, interfaceVersion = GetBuildInfo()
     local lines = {
-        format("WoW: %s (%s)", tostring(version or "?"), tostring(interfaceVersion or "?")),
-        format("Locale: %s", GetLocale() or "?"),
+        format(ns.L["ERR_EXPORT_WOW"], tostring(version or "-"), tostring(interfaceVersion or "-")),
+        format(ns.L["ERR_EXPORT_LOCALE"], GetLocale() or "-"),
         "",
     }
     return lines
@@ -101,16 +101,16 @@ function ns.ErrorExport.BuildCurseForgeText(err, L)
     tinsert(lines, ns.ErrorExport.StripWoWColorCodes(tostring(err.stack or "")))
     if err.locals and err.locals ~= "" then
         tinsert(lines, "")
-        tinsert(lines, "--- locals ---")
+        tinsert(lines, L["ERR_EXPORT_LOCALS_RULE"])
         tinsert(lines, ns.ErrorExport.StripWoWColorCodes(tostring(err.locals)))
     end
     tinsert(lines, "```")
     appendAnalysisLines(lines, err._analysis, L)
     tinsert(lines, "")
-    tinsert(lines, format("Session: %s  |  Count: %s  |  Time: %s",
-        tostring(err.session or "?"),
-        tostring(err.counter or 1),
-        formatTime(err)))
+    tinsert(lines, format("%s %s  |  %s %s  |  %s %s",
+        L["ERR_DETAIL_SESSION"], tostring(err.session or "-"),
+        L["ERR_DETAIL_COUNT"], tostring(err.counter or 1),
+        L["ERR_DETAIL_TIME"], formatTime(err)))
     return table.concat(lines, "\n")
 end
 
@@ -138,8 +138,8 @@ function ns.ErrorExport.BuildDiscordText(err, L)
     end
     appendAnalysisLines(lines, err._analysis, L, "**", "**")
     tinsert(lines, "")
-    tinsert(lines, format("*session %s · x%s · %s*",
-        tostring(err.session or "?"),
+    tinsert(lines, format("*%s %s | x%s | %s*",
+        L["ERR_DETAIL_SESSION"], tostring(err.session or "-"),
         tostring(err.counter or 1),
         formatTime(err)))
     return table.concat(lines, "\n")

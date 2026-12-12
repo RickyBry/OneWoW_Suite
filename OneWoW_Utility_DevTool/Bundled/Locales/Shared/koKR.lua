@@ -124,6 +124,10 @@ OneWoW.Locale:RegisterShared("koKR", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "아이템",
     ["RENAME"] = "이름 변경",
+    ["COL_RESET_COLUMN"] = "%s 열 초기화",
+    ["COL_RESET_ALL"] = "%s 탭 초기화",
+    ["COL_RESET_ALL_CONFIRM"] = "이 탭의 열을 기본값으로 되돌릴까요? 이 탭의 사용자 머리글 이름이 지워집니다.",
+    ["COL_RENAME_HINT"] = "머리글 이름. 열의 데이터는 그대로입니다.",
     ["EXPANSION"] = "확장팩",
     ["SEARCH"] = "검색...",
     ["MAIL"] = "우편",

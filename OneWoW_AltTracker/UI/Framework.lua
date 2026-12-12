@@ -233,8 +233,8 @@ end
 ---@return string
 function ns.UI.CharactersTrackedText(count)
     local n = count or 0
-    local plural = (n == 1) and "" or "s"
-    return string.format(ns.L["CHARACTERS_TRACKED"], n, plural)
+    local key = (n == 1) and "CHARACTERS_TRACKED_ONE" or "CHARACTERS_TRACKED"
+    return string.format(ns.L[key], n)
 end
 
 function ns.UI.GetSortedCharacters(getSortValue, sortColumn, sortAscending)
@@ -244,16 +244,20 @@ function ns.UI.GetSortedCharacters(getSortValue, sortColumn, sortAscending)
         allChars[#allChars + 1] = { key = charKey, data = charData }
     end
     if #allChars == 0 then return allChars end
-    local currentCharKey = OneWoW_GUI:GetCharacterKey()
+    -- Missing stays on. Only an explicit false sorts the logged-in character with the column.
+    local pinCurrent = ns.db.global.altTrackerSettings.pinCurrentCharacter ~= false
+    local currentCharKey = pinCurrent and OneWoW_GUI:GetCharacterKey() or nil
     table.sort(allChars, function(a, b)
         local aFav = ns.IsFavoriteChar(a.key)
         local bFav = ns.IsFavoriteChar(b.key)
         if aFav and not bFav then return true end
         if bFav and not aFav then return false end
-        local aIsCurrent = (a.key == currentCharKey)
-        local bIsCurrent = (b.key == currentCharKey)
-        if aIsCurrent and not bIsCurrent then return true end
-        if bIsCurrent and not aIsCurrent then return false end
+        if pinCurrent then
+            local aIsCurrent = (a.key == currentCharKey)
+            local bIsCurrent = (b.key == currentCharKey)
+            if aIsCurrent and not bIsCurrent then return true end
+            if bIsCurrent and not aIsCurrent then return false end
+        end
         if sortColumn and getSortValue then
             local aVal = getSortValue(a.key, a.data, sortColumn)
             local bVal = getSortValue(b.key, b.data, sortColumn)
@@ -264,38 +268,6 @@ function ns.UI.GetSortedCharacters(getSortValue, sortColumn, sortAscending)
         return (a.data.name or "") < (b.data.name or "")
     end)
     return allChars
-end
-
-function ns.UI.AddCommonCells(charRow, charKey, charData)
-    if ns.UI.CreateFavoriteStarButton then
-        table.insert(charRow.cells, 2, ns.UI.CreateFavoriteStarButton(charRow, charKey))
-    end
-    local factionCell = OneWoW_GUI:CreateFactionIcon(charRow, { faction = charData.faction })
-    table.insert(charRow.cells, factionCell)
-    local hasMail = ns.UI.GetHasMailForChar(charKey)
-    local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
-    table.insert(charRow.cells, mailCell)
-    charRow.mailCell = mailCell
-    ns.UI.RegisterMailIconCell(mailCell, charKey)
-    local nameText = OneWoW_GUI:CreateFS(charRow, 12)
-    nameText:SetText(charData.name or charKey)
-    local classColor = RAID_CLASS_COLORS[charData.class]
-    if classColor then
-        nameText:SetTextColor(classColor.r, classColor.g, classColor.b)
-    else
-        nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
-    nameText:SetJustifyH("LEFT")
-    table.insert(charRow.cells, nameText)
-    return nameText
-end
-
-function ns.UI.AddLevelCell(charRow, charData)
-    local levelText = OneWoW_GUI:CreateFS(charRow, 12)
-    levelText:SetText(tostring(charData.level or 0))
-    levelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    table.insert(charRow.cells, levelText)
-    return levelText
 end
 
 function ns.IsFavoriteChar(charKey)
@@ -390,51 +362,30 @@ end
 function ns.UI.ResizeOverviewPanels()
     local t = GetRosterTabFrames()
     if not t then return end
-    local offset = OneWoW_GUI:GetFontSizeOffset() or 0
-    local extraHeight = math.max(0, offset) * 8
     for _, tabFrame in pairs(t) do
-        if tabFrame.overviewPanel and tabFrame.overviewPanel._baseHeight then
-            tabFrame.overviewPanel:SetHeight(tabFrame.overviewPanel._baseHeight + extraHeight)
+        local panel = tabFrame.overviewPanel
+        if panel and panel._relayout then
+            panel._relayout()
         end
     end
 end
 
 function ns.UI.CreateFavoriteStarButton(charRow, charKey)
     local L = ns.L
-    local starBtn = CreateFrame("Button", nil, charRow)
-    starBtn:SetSize(30, 32)
-    starBtn:EnableMouse(true)
-    starBtn:RegisterForClicks("LeftButtonUp")
-    local starIcon = starBtn:CreateTexture(nil, "ARTWORK")
-    starIcon:SetSize(14, 14)
-    starIcon:SetPoint("CENTER")
-    OneWoW_GUI:SetFavoriteAtlasTexture(starIcon)
-    local function applyStarColor()
-        if ns.IsFavoriteChar(charKey) then
-            starIcon:SetDesaturated(false)
-            starIcon:SetAlpha(1)
-        else
-            starIcon:SetDesaturated(true)
-            starIcon:SetAlpha(0.4)
-        end
-    end
-    applyStarColor()
+    local starBtn = OneWoW_GUI:CreateFavoriteToggleButton(charRow, {
+        iconSize = 14,
+        hitWidth = 30,
+        hitHeight = 32,
+        favorite = ns.IsFavoriteChar(charKey),
+        tooltipTitle = L["TT_COL_STAR"],
+        tooltipText = L["TT_COL_STAR_DESC"],
+        onClick = function(_, isFavorite)
+            ns.SetFavoriteChar(charKey, isFavorite)
+            if ns.UI.RefreshAllFavoriteRosters then
+                ns.UI.RefreshAllFavoriteRosters()
+            end
+        end,
+    })
     starBtn:SetFrameLevel((charRow:GetFrameLevel() or 0) + 10)
-    starBtn:SetScript("OnClick", function()
-        ns.SetFavoriteChar(charKey, not ns.IsFavoriteChar(charKey))
-        applyStarColor()
-        if ns.UI.RefreshAllFavoriteRosters then
-            ns.UI.RefreshAllFavoriteRosters()
-        end
-    end)
-    starBtn:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(starBtn, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TT_COL_STAR"], 1, 1, 1)
-        GameTooltip:AddLine(L["TT_COL_STAR_DESC"], nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    starBtn:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
     return starBtn
 end

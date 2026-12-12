@@ -7,6 +7,12 @@ local Inventory = OneWoW.Inventory
 
 local INVENTORY_OWNER = "AltTracker_BankTab"
 
+local function FitStatusBar(bar, text)
+    local h = (text:GetStringHeight() or 10) + 10
+    if h < 25 then h = 25 end
+    bar:SetHeight(h)
+end
+
 ns.UI = ns.UI or {}
 
 local selectedCharacterKey = nil
@@ -32,14 +38,19 @@ function ns.UI.CreateBankTab(parent)
     local currentChar = UnitName("player")
     selectedCharacterKey = OneWoW_GUI:GetCharacterKey()
 
-    local controlPanel = OneWoW_GUI:CreateFrame(parent, { height = 85, bgColor = "BG_SECONDARY" })
-    controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, -5)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, -5)
+    local gap = OneWoW_GUI:SettingsPageGap()
+    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
+        height = 85,
+        bgColor = "BG_SECONDARY",
+        shadow = true,
+    })
+    controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, -gap)
+    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, -gap)
 
     local controlTitle = OneWoW_GUI:CreateFS(controlPanel, 12)
     controlTitle:SetPoint("TOP", controlPanel, "TOP", 0, -8)
     controlTitle:SetText(currentChar .. " - " .. L["BANK_PERSONAL"])
-    controlTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(controlTitle, "text", "ACCENT_PRIMARY")
 
     local charDropdown, charDropdownText = OneWoW_GUI:CreateDropdown(controlPanel, {
         width = 170, height = 28, text = ""
@@ -52,96 +63,45 @@ function ns.UI.CreateBankTab(parent)
     guildDropdown:SetPoint("LEFT", charDropdown, "RIGHT", 6, 0)
     guildDropdown:Hide()
 
-    local buttonContainer = CreateFrame("Frame", nil, controlPanel)
-    buttonContainer:SetPoint("LEFT", charDropdown, "RIGHT", 8, 0)
-    buttonContainer:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
-    buttonContainer:SetHeight(30)
-
-    local function CreateBankTypeButton(btnText, bankTypeKey, index)
-        local btn = OneWoW_GUI:CreateFitTextButton(buttonContainer, { text = btnText, height = 28 })
-        btn.label = btn.text
-        btn.bankType = bankTypeKey
-        btn.index = index
-
-        btn:SetScript("OnEnter", function(self)
-            if currentBankType ~= self.bankType then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-                self.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            end
-        end)
-
-        btn:SetScript("OnLeave", function(self)
-            if currentBankType ~= self.bankType then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                self.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            end
-        end)
-
-        btn:SetScript("OnClick", function(self)
-            currentBankType = self.bankType
-
-            for _, button in ipairs(parent.bankTypeButtons) do
-                if button.bankType == currentBankType then
-                    button:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                    button:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                    button.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                else
-                    button:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                    button:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-                    button.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-                end
-            end
-
-            if currentBankType == "guild" then
-                guildDropdown:Show()
-                buttonContainer:ClearAllPoints()
-                buttonContainer:SetPoint("LEFT", guildDropdown, "RIGHT", 8, 0)
-                buttonContainer:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
-            else
-                guildDropdown:Hide()
-                buttonContainer:ClearAllPoints()
-                buttonContainer:SetPoint("LEFT", charDropdown, "RIGHT", 8, 0)
-                buttonContainer:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
-            end
-
-            if ns.UI.RefreshBankDisplay then
-                ns.UI.RefreshBankDisplay(parent)
-            end
-        end)
-
-        return btn
-    end
-
-    local personalBtn = CreateBankTypeButton(L["BANK_PERSONAL"], "personal", 1)
-    local warbandBtn = CreateBankTypeButton(L["BANK_WARBAND"], "warband", 2)
-    local guildBtn = CreateBankTypeButton(GUILD, "guild", 3)
-    local bagsBtn = CreateBankTypeButton(L["BANK_BAGS"], "bags", 4)
-
-    parent.bankTypeButtons = { personalBtn, warbandBtn, guildBtn, bagsBtn }
-
-    local function LayoutBankButtons()
-        local containerWidth = buttonContainer:GetWidth()
-        local numButtons = #parent.bankTypeButtons
-        local totalGap = 8 * (numButtons - 1)
-        local buttonWidth = (containerWidth - totalGap) / numButtons
-
-        for i, btn in ipairs(parent.bankTypeButtons) do
-            btn:SetWidth(buttonWidth)
-            btn:ClearAllPoints()
-            if i == 1 then
-                btn:SetPoint("LEFT", buttonContainer, "LEFT", 0, 0)
-            else
-                btn:SetPoint("LEFT", parent.bankTypeButtons[i-1], "RIGHT", 8, 0)
-            end
+    local typeTabs = {
+        { id = "personal", label = L["BANK_PERSONAL"] },
+        { id = "warband", label = L["BANK_WARBAND"] },
+        { id = "guild", label = GUILD },
+        { id = "bags", label = L["BANK_BAGS"] },
+    }
+    local typeBar
+    local function PlaceTypeBar()
+        typeBar:ClearAllPoints()
+        typeBar:SetHeight(28)
+        if currentBankType == "guild" then
+            guildDropdown:Show()
+            typeBar:SetPoint("TOPLEFT", guildDropdown, "TOPRIGHT", 8, 0)
+            typeBar:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
+        else
+            guildDropdown:Hide()
+            typeBar:SetPoint("TOPLEFT", charDropdown, "TOPRIGHT", 8, 0)
+            typeBar:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
         end
     end
-
-    buttonContainer:SetScript("OnSizeChanged", LayoutBankButtons)
-    C_Timer.After(0.1, LayoutBankButtons)
-
-    personalBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    personalBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    personalBtn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    typeBar = OneWoW_GUI:CreateSubTabBar(controlPanel, {
+        height = 28,
+        tabs = typeTabs,
+        onSelect = function(id)
+            currentBankType = id
+            PlaceTypeBar()
+            ns.UI.RefreshBankDisplay(parent)
+        end,
+    })
+    local bankButtons = {}
+    for i = 1, #typeTabs do
+        local id = typeTabs[i].id
+        local btn = typeBar.buttons[id]
+        btn.bankType = id
+        bankButtons[i] = btn
+    end
+    parent.bankTypeButtons = bankButtons
+    typeBar.buttons.personal:SetActive(true)
+    PlaceTypeBar()
 
     local searchBox = OneWoW_GUI:CreateEditBox(controlPanel, {
         placeholderText = L["SEARCH"],
@@ -149,20 +109,49 @@ function ns.UI.CreateBankTab(parent)
             ns.UI.FilterBankItems(parent, text)
         end,
     })
-    searchBox:SetPoint("BOTTOMLEFT",  controlPanel, "BOTTOMLEFT",  10, 6)
-    searchBox:SetPoint("BOTTOMRIGHT", controlPanel, "BOTTOMRIGHT", -38, 6)
 
-    if OneWoW_GUI.AttachSearchTooltip then
-        OneWoW_GUI:AttachSearchTooltip(searchBox)
-    end
-    if OneWoW_GUI.CreateKeywordHelpButton then
-        local bankHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(controlPanel, { editBox = searchBox, size = 22 })
-        bankHelpBtn:SetPoint("LEFT", searchBox, "RIGHT", 4, 0)
-    end
+    OneWoW_GUI:AttachSearchTooltip(searchBox)
+    local bankHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(controlPanel, { editBox = searchBox, size = 22 })
+    bankHelpBtn:SetPoint("LEFT", searchBox, "RIGHT", 4, 0)
 
-    local bankViewPanel = OneWoW_GUI:CreateFrame(parent)
-    bankViewPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -8)
-    bankViewPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+    local layingOutControl = false
+    local function LayoutControl()
+        if layingOutControl then return end
+        layingOutControl = true
+        controlTitle:ClearAllPoints()
+        controlTitle:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -8)
+        controlTitle:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -8)
+        local titleCopy = controlTitle:GetText()
+        if titleCopy then controlTitle:SetText(titleCopy) end
+        local y = -8 - (controlTitle:GetStringHeight() or 14) - 6
+        charDropdown:ClearAllPoints()
+        charDropdown:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, y)
+        guildDropdown:ClearAllPoints()
+        guildDropdown:SetPoint("LEFT", charDropdown, "RIGHT", 6, 0)
+        PlaceTypeBar()
+        y = y - 28 - 6
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, y)
+        searchBox:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -38, y)
+        y = y - (searchBox:GetHeight() or 22) - 8
+        controlPanel:SetHeight(math.abs(y))
+        layingOutControl = false
+    end
+    LayoutControl()
+    controlPanel:HookScript("OnSizeChanged", LayoutControl)
+
+    local statusBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 25,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
+    statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", gap, gap)
+    statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -gap, gap)
+
+    local bankViewPanel = OneWoW_GUI:CreateFrame(parent, { shadow = true })
+    bankViewPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -gap)
+    bankViewPanel:SetPoint("BOTTOMRIGHT", statusBar, "TOPRIGHT", 0, gap)
 
     local bagScrollFrame, bagScrollContent = OneWoW_GUI:CreateScrollFrame(bankViewPanel)
     bagScrollFrame:ClearAllPoints()
@@ -171,14 +160,12 @@ function ns.UI.CreateBankTab(parent)
     bagScrollFrame:Hide()
     local bagScrollBar = bagScrollFrame.ScrollBar
 
-    local statusBar = OneWoW_GUI:CreateFrame(parent, { height = 25, bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE" })
-    statusBar:SetPoint("TOPLEFT", bankViewPanel, "BOTTOMLEFT", 0, -5)
-    statusBar:SetPoint("TOPRIGHT", bankViewPanel, "BOTTOMRIGHT", 0, -5)
-
     local statusText = OneWoW_GUI:CreateFS(statusBar, 10)
     statusText:SetPoint("LEFT", statusBar, "LEFT", 10, 0)
-    statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    statusText:SetPoint("RIGHT", statusBar, "RIGHT", -10, 0)
+    OneWoW_GUI:BindThemeColor(statusText, "text", "TEXT_SECONDARY")
     statusText:SetText(L["BANK_VIEWING"] .. ": " .. currentChar .. " - " .. L["BANK_PERSONAL"])
+    FitStatusBar(statusBar, statusText)
 
     parent.controlPanel = controlPanel
     parent.controlTitle = controlTitle
@@ -187,7 +174,6 @@ function ns.UI.CreateBankTab(parent)
     parent.statusText = statusText
     parent.charDropdown = charDropdown
     parent.guildDropdown = guildDropdown
-    parent.buttonContainer = buttonContainer
     parent.searchBox = searchBox
     parent.bagScrollFrame = bagScrollFrame
     parent.bagScrollContent = bagScrollContent
@@ -240,9 +226,7 @@ function ns.UI.CreateBankTab(parent)
             onSelect = function(value, text)
                 selectedCharacterKey = value
                 charDropdown._text:SetText(text)
-                if ns.UI.RefreshBankDisplay then
-                    ns.UI.RefreshBankDisplay(parent)
-                end
+                ns.UI.RefreshBankDisplay(parent)
             end,
         })
     end
@@ -306,9 +290,7 @@ function ns.UI.CreateBankTab(parent)
                 onSelect = function(value, text)
                     selectedGuildName = value
                     guildDropdown._text:SetText(text)
-                    if ns.UI.RefreshBankDisplay then
-                        ns.UI.RefreshBankDisplay(parent)
-                    end
+                    ns.UI.RefreshBankDisplay(parent)
                 end,
             })
         else
@@ -330,7 +312,7 @@ function ns.UI.CreateBankTab(parent)
         if (now - parent.lastGuildBankUpdate) <= 2 then return end
         parent.lastGuildBankUpdate = now
         C_Timer.After(1.5, function()
-            if ns.UI.RefreshBankDisplay and parent:IsVisible() then
+            if parent:IsVisible() then
                 ns.UI.RefreshBankDisplay(parent)
             end
         end)
@@ -346,28 +328,20 @@ function ns.UI.CreateBankTab(parent)
         end
         self._bagResizeTimer = C_Timer.NewTimer(1, function()
             self._bagResizeTimer = nil
-            if ns.UI.RefreshBankDisplay then
-                ns.UI.RefreshBankDisplay(self)
-            end
+            ns.UI.RefreshBankDisplay(self)
         end)
     end)
 
     parent.RefreshData = function()
-        if ns.UI.RefreshBankDisplay then
-            ns.UI.RefreshBankDisplay(parent)
-        end
+        ns.UI.RefreshBankDisplay(parent)
     end
 
     parent.Activate = function()
-        if ns.UI.RefreshBankDisplay then
-            ns.UI.RefreshBankDisplay(parent)
-        end
+        ns.UI.RefreshBankDisplay(parent)
     end
 
     parent:SetScript("OnShow", function(self)
-        if ns.UI.RefreshBankDisplay then
-            ns.UI.RefreshBankDisplay(self)
-        end
+        ns.UI.RefreshBankDisplay(self)
     end)
 
     if not ns.UI.BankTabReference then
@@ -380,12 +354,8 @@ function ns.UI.CreateBankTab(parent)
     OneWoW_AltTracker.UI.BankTab = parent
 
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
-        if parent.RebuildGuildDropdown then
-            parent.RebuildGuildDropdown()
-        end
-        if ns.UI.RefreshBankDisplay then
-            ns.UI.RefreshBankDisplay(parent)
-        end
+        parent.RebuildGuildDropdown()
+        ns.UI.RefreshBankDisplay(parent)
     end)
 end
 
@@ -428,7 +398,7 @@ function ns.UI.RefreshBankDisplay(parent)
     if parent.bagScrollFrame then parent.bagScrollFrame:Show() end
     if parent.bagScrollBar then parent.bagScrollBar:Show() end
 
-    if parent.RebuildGuildDropdown and currentBankType == "guild" then
+    if currentBankType == "guild" then
         parent.RebuildGuildDropdown()
     end
 
@@ -477,6 +447,7 @@ function ns.UI.RefreshBankDisplay(parent)
 
     if parent.statusText then
         parent.statusText:SetText(L["BANK_VIEWING"] .. ": " .. charName .. " - " .. bankTypeName .. " - " .. #sortedItems .. " " .. ITEMS)
+        FitStatusBar(parent.statusBar, parent.statusText)
     end
 end
 
@@ -501,6 +472,7 @@ function ns.UI.FilterBankItems(parent, searchText)
     local bankTypeName = OneWoW.Locale:GetOptional(ADDON_NAME, "BANK_" .. currentBankType:upper()) or currentBankType
     if parent.statusText then
         parent.statusText:SetText(L["BANK_VIEWING"] .. ": " .. charName .. " - " .. bankTypeName .. " - " .. #items .. " " .. ITEMS)
+        FitStatusBar(parent.statusBar, parent.statusText)
     end
 end
 
@@ -570,7 +542,7 @@ local function SetupItemTooltipScripts(frame)
         if self._skinBorder then
             local q = self._skinQuality
             if not (q and q > 1) then
-                self._skinBorder:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
+                OneWoW_GUI:BindThemeColor(self._skinBorder, "border", "BORDER_ACCENT")
             end
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -582,8 +554,10 @@ local function SetupItemTooltipScripts(frame)
                 GameTooltip:SetItemByID(info.itemID)
             end
         else
-            GameTooltip:SetText(L["BANK_EMPTY_SLOT"], 1, 1, 1)
-            GameTooltip:AddLine(L["SLOT"] .. " " .. (self._slotIndex or 0), 0.7, 0.7, 0.7, true)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(L["BANK_EMPTY_SLOT"], r, g, b)
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(L["SLOT"] .. " " .. (self._slotIndex or 0), sr, sg, sb, true)
         end
         GameTooltip:Show()
     end)
@@ -593,7 +567,7 @@ local function SetupItemTooltipScripts(frame)
             if q and q > 1 then
                 self._skinBorder:SetBackdropBorderColor(OneWoW_GUI:GetItemQualityColor(q))
             else
-                self._skinBorder:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+                OneWoW_GUI:BindThemeColor(self._skinBorder, "border", "BORDER_DEFAULT")
             end
         end
         GameTooltip:Hide()

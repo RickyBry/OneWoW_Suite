@@ -28,7 +28,8 @@ function ns:InitializeDatabase()
     local migrated = DB:ConsolidateCharacterKeys(OneWoW_AltTracker_Storage_DB.characters)
     if migrated > 0 then
         C_Timer.After(5, function()
-            print("|cFFFFD100OneWoW AltTracker:|r consolidated " .. migrated .. " duplicate character key(s) in storage data.")
+            local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+            print(hub["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["DB_KEYS_MERGED"], migrated))
         end)
     end
 
@@ -59,7 +60,8 @@ function ns:InitializeDatabase()
         OneWoW_AltTracker_Storage_DB.mailDataCleaned = true
         if cleaned > 0 then
             C_Timer.After(5, function()
-                print("|cFFFFD100OneWoW AltTracker:|r Cleaned " .. cleaned .. " corrupted or stale mail entries.")
+                local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+                print(hub["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["DB_MAIL_CLEANED"], cleaned))
             end)
         end
     end

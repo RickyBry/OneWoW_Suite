@@ -811,6 +811,8 @@ function Shell:ApplyTheme()
     OneWoW_GUI:ApplyFontToFrame(shellFrame)
 end
 
+ns.Shell.SelectTab = SelectTab
+
 function Shell:Initialize()
     if self._wired then
         return

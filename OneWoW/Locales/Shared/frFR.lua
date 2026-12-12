@@ -121,6 +121,10 @@ ns.Locale:RegisterShared("frFR", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Objet",
     ["RENAME"] = "Renommer",
+    ["COL_RESET_COLUMN"] = "Réinitialiser la colonne %s",
+    ["COL_RESET_ALL"] = "Réinitialiser l'onglet %s",
+    ["COL_RESET_ALL_CONFIRM"] = "Rétablir les colonnes de cet onglet à leurs valeurs par défaut ? Les noms d'en-tête personnalisés de cet onglet sont effacés.",
+    ["COL_RENAME_HINT"] = "Nom d'en-tête. La colonne affiche toujours les mêmes données.",
     ["EXPANSION"] = "Extension",
     ["SEARCH"] = "Rechercher...",
     ["MAIL"] = "Courrier",

@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["UITEST_TOAST_INSTANCE"] = "Avviso istanza",
     ["POPUP_TRIM"] = "Bordo in risalto sui popup",
     ["DROP_SHADOW"] = "Ombre",
+    ["HUB_NAV"] = "Navigazione",
+    ["HUB_NAV_DESC"] = "Menu o schede in cima alla finestra.",
+    ["HUB_NAV_DROPDOWNS"] = "Menu",
+    ["HUB_NAV_TABS"] = "Schede",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Impossibile caricare quell'addon durante il combattimento - riprova al termine del combattimento.",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["HOME_UTILITIES"] = "Utilità",
     ["HOME_SPECIAL_THANKS"] = "Ringraziamenti speciali",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, e tutti i beta tester",
-    ["SUBNAV_FAVORITE_TIP"] = "Fai clic per fissare o rimuovere la pagina corrente. Trascina i pin per riordinarli. Quelli che non entrano compaiono in cima al menu di sotto-navigazione.",
+    ["SUBNAV_FAVORITE_TIP"] = "Fai clic per fissare o rimuovere la pagina corrente. Le pagine fissate restano su questa riga in ogni sezione. Trascina i pin per riordinarli. Quelli che non entrano compaiono in cima al menu delle pagine.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["SEARCH_HINT_HOUSING"] = "Clic: alloggio.",
     ["SEARCH_HINT_MOUNTS"] = "Clic: cavalcature.",
     ["SEARCH_HINT_PETS"] = "Clic: mascotte.",
+    ["SEARCH_KNOWN"] = "Conosciuto",
+    ["SEARCH_NOT_KNOWN"] = "Non conosciuto",
+    ["SEARCH_ALT_COLLECTED"] = "Collezionato su alt",
     ["SEARCH_DRAG"] = "Trascina per spostare.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Clic destro per scegliere quando la barra resta visibile.",

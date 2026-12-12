@@ -121,6 +121,10 @@ ns.Locale:RegisterShared("deDE", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Gegenstand",
     ["RENAME"] = "Umbenennen",
+    ["COL_RESET_COLUMN"] = "%s-Spalte zurücksetzen",
+    ["COL_RESET_ALL"] = "%s-Tab zurücksetzen",
+    ["COL_RESET_ALL_CONFIRM"] = "Die Spalten dieses Tabs auf die Standardwerte zurücksetzen? Eigene Spaltennamen auf diesem Tab werden gelöscht.",
+    ["COL_RENAME_HINT"] = "Spaltenname. Die Spalte zeigt weiterhin dieselben Daten.",
     ["EXPANSION"] = "Erweiterung",
     ["SEARCH"] = "Suchen...",
     ["MAIL"] = "Post",

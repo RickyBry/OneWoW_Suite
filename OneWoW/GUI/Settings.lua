@@ -50,12 +50,51 @@ local function FireCallbacks(event, value)
     end
 end
 
+--- Custom header for one data-table column. Nil when the column uses its default label.
+---@param tableId string
+---@param key string
+---@return string|nil
+function OneWoW_GUI:ColumnTitle(tableId, key)
+    local titles = self._settingsDB.columnTitles[tableId]
+    local title = titles and titles[key]
+    if type(title) == "string" and title ~= "" then
+        return title
+    end
+end
+
+--- Store or clear one column header. An empty title restores the default label.
+---@param tableId string
+---@param key string
+---@param title string|nil
+function OneWoW_GUI:SetColumnTitle(tableId, key, title)
+    local all = self._settingsDB.columnTitles
+    local titles = all[tableId]
+    if not titles then
+        titles = {}
+        all[tableId] = titles
+    end
+    if type(title) ~= "string" or title == "" then
+        titles[key] = nil
+    else
+        titles[key] = title
+    end
+end
+
+--- Drop every custom header for one data table.
+---@param tableId string
+function OneWoW_GUI:ResetColumnTitles(tableId)
+    self._settingsDB.columnTitles[tableId] = nil
+end
+
 function OneWoW_GUI:GetSetting(key)
     local db = self._settingsDB
 
     if key == "theme" then return db.theme
     elseif key == "popupTrim" then return db.popupTrim ~= false
     elseif key == "dropShadow" then return db.dropShadow ~= false
+    elseif key == "hubNav" then
+        if db.hubNav == "tabs" then return "tabs" end
+        return "dropdown"
     elseif key == "language" then return db.language
     elseif key == "font" then return db.font
     elseif key == "fontSizeOffset" then return db.fontSizeOffset
@@ -87,6 +126,11 @@ function OneWoW_GUI:SetSetting(key, value)
         db.dropShadow = value and true or false
         self:ApplyDropShadows()
         FireCallbacks("OnDropShadowChanged", db.dropShadow)
+    elseif key == "hubNav" then
+        if value ~= "tabs" then value = "dropdown" end
+        if db.hubNav == value then return end
+        db.hubNav = value
+        FireCallbacks("OnHubNavChanged", value)
     elseif key == "language" then
         db.language = value
         FireCallbacks("OnLanguageChanged", value)

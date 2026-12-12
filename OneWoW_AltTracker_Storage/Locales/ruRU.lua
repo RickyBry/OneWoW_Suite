@@ -2,10 +2,6 @@ local ADDON_NAME = ...
 
 -- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: отслеживание данных хранилища включено",
-    ["DATA_COLLECTED"] = "Данные хранилища собраны",
-    ["DATA_COLLECTION_FAILED"] = "Не удалось собрать данные хранилища",
-    ["BANK_OPENED"] = "Личный банк открыт - сбор данных",
-    ["GUILD_BANK_OPENED"] = "Банк гильдии открыт - сбор данных",
-    ["MAIL_OPENED"] = "Почтовый ящик открыт - сбор данных",
+    ["DB_KEYS_MERGED"] = "объединено %d дублирующихся ключей персонажа в данных хранилища.",
+    ["DB_MAIL_CLEANED"] = "Очищено %d поврежденных или устаревших писем.",
 })

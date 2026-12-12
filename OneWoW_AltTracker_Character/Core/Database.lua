@@ -36,7 +36,8 @@ function ns:InitializeDatabase()
     local migrated = DB:ConsolidateCharacterKeys(OneWoW_AltTracker_Character_DB.characters)
     if migrated > 0 then
         C_Timer.After(5, function()
-            print("|cFFFFD100OneWoW AltTracker:|r consolidated " .. migrated .. " duplicate character key(s) in character data.")
+            local hub = OneWoW.Locale:GetTable("OneWoW_AltTracker")
+            print(hub["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["DB_KEYS_MERGED"], migrated))
         end)
     end
     ConsolidateActionBarSetSourceChars()

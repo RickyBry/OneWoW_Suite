@@ -16,11 +16,11 @@ local TAB_PURCHASE_WINDOW = 10
 
 local function bankTypeLabel(bankType)
     if bankType == Enum.BankType.Account then
-        return "Warband Bank"
+        return ns.Ledger.SRC_WARBAND_BANK
     elseif bankType == Enum.BankType.Guild then
-        return "Guild Bank"
+        return ns.Ledger.SRC_GUILD_BANK
     end
-    return "Character Bank"
+    return ns.Ledger.SRC_CHARACTER_BANK
 end
 
 function BankTracker:Initialize()
@@ -75,9 +75,9 @@ function BankTracker:OnPurchaseBankTab(bankType)
             immediateCost,
             bankTypeLabel(bankType),
             nil,
-            "Bank Tab",
+            ns.Ledger.ITEM_BANK_TAB,
             nil,
-            "Purchased bank tab")
+            ns.Ledger.NOTE_BANK_TAB)
         pendingTabPurchase.recorded = true
         goldBeforeBank = goldNow
     end
@@ -118,9 +118,9 @@ function BankTracker:HandleEvent(event)
                     cost,
                     bankTypeLabel(pendingTabPurchase.bankType),
                     nil,
-                    "Bank Tab",
+                    ns.Ledger.ITEM_BANK_TAB,
                     nil,
-                    "Purchased bank tab")
+                    ns.Ledger.NOTE_BANK_TAB)
                 pendingTabPurchase.recorded = true
                 goldBeforeBank = goldAfter
                 pendingTabPurchase = nil
@@ -159,13 +159,13 @@ function BankTracker:CheckGuildBankTransaction()
         if difference ~= 0 then
             ns.Transactions:RecordTransfer(
                 difference > 0 and "guild_bank_withdraw" or "guild_bank_deposit",
-                math.abs(difference), "Guild Bank", nil, "Gold Transfer", nil, nil)
+                math.abs(difference), ns.Ledger.SRC_GUILD_BANK, nil, ns.Ledger.ITEM_GOLD_TRANSFER, nil, nil)
         end
     else
         if difference > 0 then
-            ns.Transactions:RecordIncome("guild_bank_withdraw", difference, "Guild Bank", nil, "Gold Withdrawal", nil, nil)
+            ns.Transactions:RecordIncome("guild_bank_withdraw", difference, ns.Ledger.SRC_GUILD_BANK, nil, ns.Ledger.ITEM_GOLD_WITHDRAWAL, nil, nil)
         elseif difference < 0 then
-            ns.Transactions:RecordExpense("guild_bank_deposit", math.abs(difference), "Guild Bank", nil, "Gold Deposit", nil, nil)
+            ns.Transactions:RecordExpense("guild_bank_deposit", math.abs(difference), ns.Ledger.SRC_GUILD_BANK, nil, ns.Ledger.ITEM_GOLD_DEPOSIT, nil, nil)
         end
     end
 
@@ -179,7 +179,7 @@ function BankTracker:CheckWarbandBankTransaction()
     if difference ~= 0 then
         ns.Transactions:RecordTransfer(
             difference > 0 and "warband_bank_withdraw" or "warband_bank_deposit",
-            math.abs(difference), "Warband Bank", nil, "Gold Transfer", nil, nil)
+            math.abs(difference), ns.Ledger.SRC_WARBAND_BANK, nil, ns.Ledger.ITEM_GOLD_TRANSFER, nil, nil)
     end
 
     goldBeforeBank = goldAfter

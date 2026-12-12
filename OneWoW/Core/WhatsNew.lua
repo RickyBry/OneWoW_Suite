@@ -139,11 +139,11 @@ function WhatsNew:Show(force)
             text = L["WHATS_NEW_RELEASE_NOTES_BTN"],
             height = 28,
             minWidth = 80,
+            onClick = function()
+                OneWoW_GUI:ShowCopyURLDialog(L["WHATS_NEW_RELEASE_NOTES_BTN"], L["WHATS_NEW_URL"])
+            end,
         })
         releaseBtn:SetPoint("BOTTOMLEFT", result.frame, "BOTTOMLEFT", 10, 10)
-        releaseBtn:SetScript("OnClick", function()
-            OneWoW_GUI:ShowCopyURLDialog(L["WHATS_NEW_RELEASE_NOTES_BTN"], L["WHATS_NEW_URL"])
-        end)
         result.releaseNotesButton = releaseBtn
 
         -- ESC (UISpecialFrames) only Hides — apply preference there too.

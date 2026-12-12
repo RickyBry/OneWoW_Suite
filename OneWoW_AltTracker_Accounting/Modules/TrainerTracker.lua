@@ -39,7 +39,7 @@ function Module:OnRecipeLearned(spellID)
     if not spellID then return end
     if private.currentRecipes then
         local spellName = C_Spell.GetSpellName(spellID)
-        table.insert(private.currentRecipes, spellName or ("Spell " .. tostring(spellID)))
+        table.insert(private.currentRecipes, spellName or ns.LedgerNote(ns.Ledger.ITEM_SPELL, tostring(spellID)))
     end
     if private.currentConfirmation then
         private.currentConfirmation.confirmed = true
@@ -49,8 +49,10 @@ end
 function Module:HandleEvent(event, ...)
     if event == "CHAT_MSG_SKILL" then
         local msg = ...
-        local extracted = msg:match("You have gained the (.+)%.$")
-            or msg:match("You have gained the (.+)")
+        local pattern = ERR_SKILL_GAINED_S
+        pattern = pattern:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+        pattern = pattern:gsub("%%s", "(.+)")
+        local extracted = msg:match(pattern)
         if extracted then
             private.pendingSkillName = extracted
             private.pendingSkillTime = GetServerTime()
@@ -81,8 +83,6 @@ function Module:HandleEvent(event, ...)
         private.currentRecipes = myRecipes
 
         C_Timer.After(0.3, function()
-            -- NEW_RECIPE_LEARNED is locale-independent confirmation.
-            -- CHAT_MSG_SYSTEM "You have learned/gained" is English-only fallback.
             if #myRecipes > 0 then
                 myConfirmation.confirmed = true
             end
@@ -110,20 +110,16 @@ function Module:HandleEvent(event, ...)
             else
                 -- Confirmed trainer spend (CHAT_MSG_SYSTEM matched) but no recipe name
                 local ts = tostring(GetServerTime())
-                finalName = "Loss Detected"
+                finalName = ns.Ledger.ITEM_LOSS_DETECTED
                 itemKey = "loss_" .. ts
             end
 
             local notes = nil
             if #myRecipes > 1 then
-                local lines = {"Includes:"}
-                for _, name in ipairs(myRecipes) do
-                    table.insert(lines, "- " .. name)
-                end
-                notes = table.concat(lines, "\n")
+                notes = ns.LedgerNote(ns.Ledger.NOTE_INCLUDES, table.concat(myRecipes, "\n"))
             end
 
-            ns.Transactions:RecordExpense("trainer_purchase", cost, "Trainer", itemKey, finalName, nil, notes)
+            ns.Transactions:RecordExpense("trainer_purchase", cost, ns.Ledger.SRC_TRAINER, itemKey, finalName, nil, notes)
         end)
     end
 end

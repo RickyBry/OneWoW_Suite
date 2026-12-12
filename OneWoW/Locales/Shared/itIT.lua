@@ -121,6 +121,10 @@ ns.Locale:RegisterShared("itIT", {
     -- consolidated (cross-scope bare-word terms)
     ["ITEM"] = "Oggetto",
     ["RENAME"] = "Rinomina",
+    ["COL_RESET_COLUMN"] = "Reimposta colonna %s",
+    ["COL_RESET_ALL"] = "Reimposta scheda %s",
+    ["COL_RESET_ALL_CONFIRM"] = "Ripristinare le colonne di questa scheda ai valori predefiniti? I nomi personalizzati di questa scheda vengono cancellati.",
+    ["COL_RENAME_HINT"] = "Nome intestazione. La colonna mostra ancora gli stessi dati.",
     ["EXPANSION"] = "Espansione",
     ["SEARCH"] = "Cerca...",
     ["MAIL"] = "Posta",

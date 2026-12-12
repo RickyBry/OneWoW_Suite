@@ -121,6 +121,347 @@ function OneWoW_GUI:CreateButton(parent, options)
     return btn
 end
 
+--- Equal-width tab strip. The selected tab stays on the active fill.
+--- options.tabs = { { id = string, label = string }, ... }
+--- options.onSelect(id) runs after the fill updates.
+--- options.height defaults to 28.
+---@param parent Frame
+---@param options table
+---@return Frame bar bar:Select(id) switches the fill and calls onSelect
+function OneWoW_GUI:CreateSubTabBar(parent, options)
+    options = options or {}
+    local tabs = options.tabs or {}
+    local height = options.height or 28
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(height)
+    local buttons = {}
+    local selected
+
+    local function Layout()
+        local width = bar:GetWidth()
+        local count = #tabs
+        if count == 0 or not width or width <= 0 then
+            return
+        end
+        local each = width / count
+        for i = 1, count do
+            local btn = buttons[tabs[i].id]
+            btn:SetWidth(each)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * each, 0)
+            btn:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", (i - 1) * each, 0)
+        end
+    end
+
+    for i = 1, #tabs do
+        local tab = tabs[i]
+        local id = tab.id
+        buttons[id] = self:CreateButton(bar, {
+            text = tab.label,
+            height = height,
+            onClick = function()
+                bar:Select(id)
+            end,
+        })
+    end
+
+    function bar:Select(id)
+        selected = id
+        for key, btn in pairs(buttons) do
+            btn:SetActive(key == id)
+        end
+        if options.onSelect then
+            options.onSelect(id)
+        end
+    end
+
+    bar:SetScript("OnSizeChanged", Layout)
+    bar.buttons = buttons
+    C_Timer.After(0, Layout)
+    return bar
+end
+
+--- Fit-text tabs on one row. Tabs that do not fit, and any extra menu rows,
+--- open from a More button through AttachFilterMenu.
+--- SetState does not run onSelect, so a refresh can move the highlight
+--- without navigating again.
+--- info.tabs = { { id, label, disabled? }, ... }
+--- info.extra = menu rows (header, divider, item) appended after spilled tabs.
+--- info.reserveRight keeps the right edge clear for a sibling control.
+--- info.selected is the active id.
+---@param parent Frame
+---@param options { height?: number, paddingX?: number, menuWidth?: number, fill?: boolean, onSelect?: fun(id: string, label: string|nil) }|nil
+---@return Frame bar bar:SetState(info) replaces tabs, selection, extra rows, and the right reserve
+function OneWoW_GUI:CreatePackedTabBar(parent, options)
+    options = options or {}
+    local height = options.height or Constants.GUI.TAB_BUTTON_HEIGHT
+    local paddingX = options.paddingX or Constants.SPACING.LG
+    local menuWidth = options.menuWidth or 180
+    local fill = options.fill and true or false
+    local onSelect = options.onSelect
+
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(height)
+    bar:SetClipsChildren(true)
+
+    local tabList = {}
+    local extraItems = {}
+    local spilledItems = {}
+    local pool = {}
+    local selected
+    local reserveRight = 0
+    local layingOut = false
+
+    local function MoreLabel()
+        return CONTEXT_ACTION_LABEL_MORE_ACTIONS
+    end
+
+    local function ExtraLabel()
+        return FAVORITES
+    end
+
+    local function Emit(id, label)
+        if not onSelect or id == nil then return end
+        for _, tab in ipairs(tabList) do
+            if tab.id == id and tab.disabled then
+                return
+            end
+        end
+        onSelect(id, label)
+    end
+
+    local more = self:CreateFitTextButton(bar, {
+        text = MoreLabel(),
+        height = height,
+        paddingX = paddingX,
+        toggleable = true,
+    })
+    more:Hide()
+    self:AttachFilterMenu(more, {
+        searchable = false,
+        menuWidth = menuWidth,
+        buildItems = function()
+            local items = {}
+            for _, item in ipairs(spilledItems) do
+                items[#items + 1] = item
+            end
+            if #items > 0 and #extraItems > 0 then
+                items[#items + 1] = { type = "divider" }
+            end
+            for _, item in ipairs(extraItems) do
+                items[#items + 1] = item
+            end
+            return items
+        end,
+        onSelect = function(value, text)
+            Emit(value, text)
+        end,
+        getActiveValue = function()
+            return selected
+        end,
+    })
+
+    local function Acquire(index)
+        local btn = pool[index]
+        if btn then return btn end
+        btn = self:CreateFitTextButton(bar, {
+            text = "",
+            height = height,
+            paddingX = paddingX,
+            toggleable = true,
+            onClick = function(myself)
+                if myself._tabDisabled then return end
+                Emit(myself._tabId, myself._tabLabel)
+            end,
+        })
+        pool[index] = btn
+        return btn
+    end
+
+    local function PlaceMore(placed)
+        local spacing = OneWoW_GUI:GetSpacing("XS")
+        local x = 0
+        for i, btn in ipairs(placed) do
+            if i > 1 then x = x + spacing end
+            x = x + (btn:GetWidth() or 0)
+        end
+        if #placed > 0 then x = x + spacing end
+        more:ClearAllPoints()
+        more:SetPoint("TOPLEFT", bar, "TOPLEFT", x, 0)
+        more:SetFrameLevel((bar:GetFrameLevel() or 0) + 5)
+    end
+
+    local function Layout()
+        if layingOut then return end
+        layingOut = true
+        local width = bar:GetWidth() or 0
+        if width <= 1 then
+            layingOut = false
+            if bar:IsShown() and not bar._layoutWait then
+                bar._layoutWait = true
+                C_Timer.After(0, function()
+                    bar._layoutWait = false
+                    if bar:IsShown() then Layout() end
+                end)
+            end
+            return
+        end
+
+        local spacing = OneWoW_GUI:GetSpacing("XS")
+        local limit = width - reserveRight
+        if limit < 1 then limit = 1 end
+
+        local live = {}
+        for i, tab in ipairs(tabList) do
+            local btn = Acquire(i)
+            btn:SetParent(bar)
+            btn:EnableMouse(true)
+            btn._tabId = tab.id
+            btn._tabLabel = tab.label
+            btn._tabDisabled = tab.disabled and true or false
+            btn:SetFitText(tab.label)
+            btn:SetActive(tab.id == selected)
+            live[i] = btn
+        end
+        for i = #tabList + 1, #pool do
+            local btn = pool[i]
+            btn:Hide()
+            btn:EnableMouse(false)
+        end
+
+        more:Hide()
+        if fill then
+            local count = #live
+            local spacing = OneWoW_GUI:GetSpacing("XS")
+            local moreW = 0
+            if #extraItems > 0 then
+                more:SetFitText(ExtraLabel())
+                more:Show()
+                moreW = (more:GetWidth() or 40) + spacing
+            end
+            local usable = limit - moreW
+            if usable < 1 then usable = 1 end
+            if count > 0 then
+                local gaps = spacing * math.max(0, count - 1)
+                local inner = usable - gaps
+                if inner < count then inner = count end
+                local each = math.floor(inner / count)
+                local leftover = inner - each * count
+                local x = 0
+                for i, btn in ipairs(live) do
+                    local w = each
+                    if i <= leftover then w = w + 1 end
+                    btn:SetWidth(w)
+                    btn:ClearAllPoints()
+                    btn:SetPoint("TOPLEFT", bar, "TOPLEFT", x, 0)
+                    btn:Show()
+                    btn.text:ClearAllPoints()
+                    btn.text:SetPoint("LEFT", btn, "LEFT", 8, 0)
+                    btn.text:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
+                    btn.text:SetJustifyH("CENTER")
+                    btn.text:SetJustifyV("MIDDLE")
+                    btn.text:SetWordWrap(false)
+                    x = x + w + spacing
+                end
+            end
+            if more:IsShown() then
+                more:ClearAllPoints()
+                more:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -reserveRight, 0)
+                more:SetFrameLevel((bar:GetFrameLevel() or 0) + 5)
+                more:SetActive(false)
+            end
+            wipe(spilledItems)
+            layingOut = false
+            return
+        end
+        local placed, spilled = OneWoW_GUI:LayoutPackedButtons(bar, live, { width = limit })
+        local needMore = #spilled > 0 or #extraItems > 0
+        if needMore then
+            local function labelFor(spilledNow)
+                if #spilledNow > 0 then return MoreLabel() end
+                return ExtraLabel()
+            end
+            more:Show()
+            more:SetFitText(labelFor(spilled))
+            local function packWithMore()
+                local moreW = more:GetWidth() or 40
+                local tighter = limit - moreW - spacing
+                if tighter < 1 then tighter = 1 end
+                placed, spilled = OneWoW_GUI:LayoutPackedButtons(bar, live, { width = tighter })
+                local label = labelFor(spilled)
+                if more.text:GetText() ~= label then
+                    more:SetFitText(label)
+                    return false
+                end
+                return true
+            end
+            if not packWithMore() then
+                packWithMore()
+            end
+            PlaceMore(placed)
+            local placedSet = {}
+            for _, btn in ipairs(placed) do
+                if btn._tabId ~= nil then
+                    placedSet[btn._tabId] = true
+                end
+            end
+            local overflowActive = false
+            for _, btn in ipairs(spilled) do
+                if btn._tabId == selected then
+                    overflowActive = true
+                    break
+                end
+            end
+            if not overflowActive and selected ~= nil and not placedSet[selected] then
+                for _, item in ipairs(extraItems) do
+                    if item.value == selected then
+                        overflowActive = true
+                        break
+                    end
+                end
+            end
+            more:SetActive(overflowActive)
+        end
+
+        wipe(spilledItems)
+        for _, btn in ipairs(spilled) do
+            spilledItems[#spilledItems + 1] = {
+                value = btn._tabId,
+                text = btn._tabLabel,
+                filterKey = btn._tabLabel,
+            }
+        end
+        layingOut = false
+    end
+
+    bar:SetScript("OnSizeChanged", function()
+        if layingOut then return end
+        Layout()
+    end)
+
+    ---@param info { tabs?: table, selected?: string|nil, extra?: table, reserveRight?: number }
+    function bar:SetState(info)
+        info = info or {}
+        wipe(tabList)
+        for i, tab in ipairs(info.tabs or {}) do
+            tabList[i] = {
+                id = tab.id,
+                label = tab.label or "",
+                disabled = tab.disabled and true or false,
+            }
+        end
+        wipe(extraItems)
+        for i, item in ipairs(info.extra or {}) do
+            extraItems[i] = item
+        end
+        selected = info.selected
+        reserveRight = info.reserveRight or 0
+        Layout()
+    end
+
+    return bar
+end
+
 --- One row in a round menu. Hover fill, label, optional alert icon.
 ---@param parent Frame
 ---@param options table|nil height
@@ -165,13 +506,78 @@ function OneWoW_GUI:CreateAtlasIconButton(parent, options)
     local height = options.height or 20
     local inset = options.iconInset or 2
     local name = options.name
-    local btn = self:CreateButton(parent, { name = name, text = " ", width = width, height = height })
+    local btn = self:CreateButton(parent, {
+        name = name,
+        text = " ",
+        width = width,
+        height = height,
+        onClick = options.onClick,
+    })
     btn.text:Hide()
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
     icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
     icon:SetAtlas(atlas)
     btn.icon = icon
+    return btn
+end
+
+--- Button scripts live here. Feature files pass onClick / onEnter / onLeave
+--- / onMouseDown. They do not SetScript those handlers themselves.
+---@param btn Button
+---@param options table|nil
+function OneWoW_GUI:HandleButton(btn, options)
+    options = options or {}
+    if options.clicks then
+        btn:RegisterForClicks(unpack(options.clicks))
+    end
+    if options.onClick then
+        btn:SetScript("OnClick", function(myself, button)
+            options.onClick(myself, button)
+        end)
+    end
+    if options.onEnter then
+        btn:SetScript("OnEnter", function(myself)
+            options.onEnter(myself)
+        end)
+    end
+    if options.onLeave then
+        btn:SetScript("OnLeave", function(myself)
+            options.onLeave(myself)
+        end)
+    end
+    if options.onMouseDown then
+        btn:SetScript("OnMouseDown", function(myself, button)
+            options.onMouseDown(myself, button)
+        end)
+    end
+end
+
+--- Round or bare button. Pass chrome = false for a hit target that does not paint.
+---@param parent Frame
+---@param options table|nil
+---@return Button
+function OneWoW_GUI:CreateChromeButton(parent, options)
+    options = options or {}
+    local btn = CreateFrame("Button", options.name, parent)
+    if options.chrome ~= false then
+        local backdrop = options.backdrop or Constants.BACKDROP_INNER_NO_INSETS
+        if options.shadow ~= nil then
+            btn._roundShadow = options.shadow and true or false
+        end
+        OneWoW_GUI:ApplyRoundChrome(btn, backdrop)
+    end
+    if options.width and options.height then
+        btn:SetSize(options.width, options.height)
+    elseif options.height then
+        btn:SetHeight(options.height)
+    elseif options.width then
+        btn:SetWidth(options.width)
+    end
+    if options.clips then
+        btn:SetClipsChildren(true)
+    end
+    self:HandleButton(btn, options)
     return btn
 end
 
@@ -187,7 +593,13 @@ function OneWoW_GUI:CreateTextureIconButton(parent, options)
     local height = options.height or 20
     local inset = options.iconInset or 2
     local name = options.name
-    local btn = self:CreateButton(parent, { name = name, text = " ", width = width, height = height })
+    local btn = self:CreateButton(parent, {
+        name = name,
+        text = " ",
+        width = width,
+        height = height,
+        onClick = options.onClick,
+    })
     btn.text:Hide()
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
@@ -490,9 +902,10 @@ end
 --- Pack fit-text buttons from the left. Same row as the hub favorite pins:
 --- remeasure, `XS` gaps, top-left. Buttons that do not fit are hidden.
 --- `mustFit` tightens padding so every button stays on the row.
+--- `fill` gives every button an equal share of `width` and hides none.
 ---@param parent Frame
 ---@param buttons table
----@param options table|nil width, mustFit
+---@param options table|nil width, mustFit, fill
 ---@return table placed
 ---@return table spilled
 function OneWoW_GUI:LayoutPackedButtons(parent, buttons, options)
@@ -522,6 +935,33 @@ function OneWoW_GUI:LayoutPackedButtons(parent, buttons, options)
 
     local count = #buttons
     local gaps = spacing * math.max(0, count - 1)
+    if options.fill and count > 0 and limit > 1 then
+        local inner = limit - gaps
+        if inner < count then inner = count end
+        local each = math.floor(inner / count)
+        local leftover = inner - each * count
+        local placed = {}
+        local x = 0
+        for i, btn in ipairs(buttons) do
+            local w = each
+            if i <= leftover then w = w + 1 end
+            btn:SetWidth(w)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", parent, "TOPLEFT", x, 0)
+            btn:Show()
+            if btn.text then
+                btn.text:ClearAllPoints()
+                btn.text:SetPoint("LEFT", btn, "LEFT", 8, 0)
+                btn.text:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
+                btn.text:SetJustifyH("CENTER")
+                btn.text:SetJustifyV("MIDDLE")
+                btn.text:SetWordWrap(false)
+            end
+            x = x + w + (i < count and spacing or 0)
+            placed[#placed + 1] = btn
+        end
+        return placed, {}
+    end
     if options.mustFit and limit > 1 and count > 0 and sum + gaps > limit then
         local spare = limit - gaps
         for i, btn in ipairs(buttons) do
@@ -608,17 +1048,25 @@ function OneWoW_GUI:CreateTextLink(parent, options)
     local function PaintLink()
         local state = btn._linkState
         if state == "disabled" then
-            local r, g, b, a = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-            label:SetTextColor(r, g, b, a)
-            if chevron then chevron:SetTextColor(r, g, b, a) end
+            OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
+            if chevron then
+                OneWoW_GUI:BindThemeColor(chevron, "text", "TEXT_MUTED")
+            end
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
             underline:SetColorTexture(r, g, b, 0.25)
             return
         end
         local textKey = state == "hover" and "LINK_HOVER" or "LINK_IDLE"
-        label:SetTextColor(OneWoW_GUI:GetThemeColor(textKey))
-        if chevron then chevron:SetTextColor(OneWoW_GUI:GetThemeColor(textKey)) end
-        underline:SetColorTexture(OneWoW_GUI:GetThemeColor("LINK_UNDERLINE"))
+        OneWoW_GUI:BindThemeColor(label, "text", textKey)
+        if chevron then
+            OneWoW_GUI:BindThemeColor(chevron, "text", textKey)
+        end
+        OneWoW_GUI:BindThemeColor(underline, "texture", "LINK_UNDERLINE")
     end
+
+    OneWoW_GUI:BindThemePainter(label, function()
+        PaintLink()
+    end)
 
     local function ApplyLinkColors(state)
         btn._linkState = state
@@ -716,8 +1164,7 @@ function OneWoW_GUI:CreateFitFrameButtons(parent, options)
         measure:SetText(item.text or "")
         minTextWidth = math.max(minTextWidth, measure:GetStringWidth())
     end
-    measure:Hide()
-    measure:SetParent(nil)
+    OneWoW_GUI:RetireFrame(measure)
 
     local bw = math.max(30, ceil(minTextWidth + paddingX), math.floor((availWidth - gap * (n - 1)) / n))
 
@@ -936,19 +1383,30 @@ function OneWoW_GUI:SetFavoriteAtlasTexture(tex)
     tex:SetAtlas(self:GetFavoriteAtlas())
 end
 
---- Small icon-only favorite toggle (auction house star). options: size, favorite (bool), onClick(btn, isFavorite), tooltipTitle, tooltipText
+--- Small icon-only favorite toggle (auction house star).
+--- options: size, hitWidth, hitHeight, iconSize, favorite (bool),
+--- onClick(btn, isFavorite), tooltipTitle, tooltipText.
+--- iconSize keeps the star at a fixed size when the button is the cell hit area.
 function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
     options = options or {}
     local size = options.size or 22
+    local hitWidth = options.hitWidth or size
+    local hitHeight = options.hitHeight or size
+    local iconSize = options.iconSize
     local atlasOn = options.atlasOn or self:GetFavoriteAtlas()
     local atlasOff = options.atlasOff or "auctionhouse-icon-favorite-off"
     local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(size, size)
+    btn:SetSize(hitWidth, hitHeight)
     btn:EnableMouse(true)
     btn:RegisterForClicks("LeftButtonUp")
 
     local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
+    if iconSize then
+        tex:SetSize(iconSize, iconSize)
+        tex:SetPoint("CENTER")
+    else
+        tex:SetAllPoints()
+    end
 
     local function applyVisual(on)
         btn._favorite = on and true or false
@@ -987,10 +1445,12 @@ function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
         if not (title or tip) then return end
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         if title then
-            GameTooltip:SetText(title, 1, 1, 1)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(title, r, g, b)
         end
         if tip then
-            GameTooltip:AddLine(tip, 0.8, 0.8, 0.8, true)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(tip, r, g, b, true)
         end
         GameTooltip:Show()
     end)

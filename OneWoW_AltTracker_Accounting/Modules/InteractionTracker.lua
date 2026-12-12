@@ -13,13 +13,13 @@ local MONEY_WINDOW = 10
 local INTERACTION_CATEGORIES = {
     [Enum.PlayerInteractionType.TaxiNode] = {
         category = "taxi",
-        source = "Flight Master",
-        itemName = "Taxi Fare",
+        source = ns.Ledger.SRC_FLIGHT_MASTER,
+        itemName = ns.Ledger.ITEM_TAXI,
     },
     [Enum.PlayerInteractionType.BarbersChoice] = {
         category = "barber",
-        source = "Barber Shop",
-        itemName = "Appearance Change",
+        source = ns.Ledger.SRC_BARBER,
+        itemName = ns.Ledger.ITEM_APPEARANCE,
     },
 }
 

@@ -39,6 +39,7 @@ Even with no optional modules, **OneWoW** includes:
 * **Eleven locales** — in-game text follows your WoW client language
 * **Update notice** — if someone near you has a newer OneWoW, chat, a popup, and Home Needs attention tell you. Update via [CurseForge](Install) or [onewow.net](https://onewow.net/).
 * **Back and Forward** — title-bar arrows remember the last few sections and tabs you opened this session, plus the quest, NPC, or vendor you were on. Closing the window starts a fresh trail.
+* **Favorite pages** — the star next to the page menu pins that page. Pinned pages stay on one row in every section. Drag a pin to change the order. Pins from an addon that is not loaded stay hidden until you turn that addon back on.
 
 ## Suggested first session
 

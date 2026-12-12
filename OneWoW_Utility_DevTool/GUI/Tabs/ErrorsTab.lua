@@ -98,9 +98,25 @@ function ns.UI:CreateErrorsTab(parent)
         text = L["BTN_CLEAR"],
         height = btnH,
         onClick = function()
-            if ns.ErrorLogger then
-                ns.ErrorLogger:ClearErrors()
+            if not tab._clearConfirm then
+                tab._clearConfirm = OneWoW_GUI:CreateConfirmDialog({
+                    name = "OneWoW_DevTool_ClearErrors",
+                    title = L["ADDON_TITLE"],
+                    message = L["DEVTOOL_CONFIRM_CLEAR_ERRORS"],
+                    buttons = {
+                        {
+                            text = L["BTN_CLEAR"],
+                            danger = true,
+                            onClick = function(d)
+                                d:Hide()
+                                ns.ErrorLogger:ClearErrors()
+                            end,
+                        },
+                        { text = CANCEL, onClick = function(d) d:Hide() end },
+                    },
+                })
             end
+            tab._clearConfirm.frame:Show()
         end,
     })
     clearBtn:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
@@ -267,6 +283,7 @@ function ns.UI:CreateErrorsTab(parent)
     tab.LayoutErrorRowAnchors = layoutLuaErrorRowAnchors
 
     local listPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -307,6 +324,7 @@ function ns.UI:CreateErrorsTab(parent)
     end
 
     local analysisPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -339,6 +357,7 @@ function ns.UI:CreateErrorsTab(parent)
     tab.analysisScroll = analysisScroll
 
     local detailsPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",

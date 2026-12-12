@@ -1,7 +1,13 @@
 """Refresh DevTool's bundled copy of the OneWoW GUI.
 
-Run this before a DevTool release when you want that copy to match current OneWoW.
-Skipping it leaves the previous copy in place. DevTool still loads.
+Dev Tools is the only addon that runs without OneWoW installed. This script
+is how its GUI ships: the copy under Bundled/ must match OneWoW/GUI so
+standalone Dev Tools still loads. Do not hand-edit Bundled/. Every other
+OneWoW addon requires OneWoW and does not get its own GUI.
+
+Run this before a DevTool release, and after a GUI change Dev Tools calls.
+Skipping it leaves the previous copy in place. DevTool still loads on that
+older GUI until this is run.
 
 From the DevTool folder:
     python refresh_bundled_gui.py

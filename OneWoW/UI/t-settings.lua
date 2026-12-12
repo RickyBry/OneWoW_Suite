@@ -5,13 +5,11 @@ local UI = ns.UI
 local OneWoW_GUI = OneWoW_GUI
 
 function UI:CreateSettingsMainTab(parent)
-    local L = ns.L or {}
+    local L = ns.L
 
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_SettingsScroll")
-    content:SetHeight(800)
 
-    local yOffset = -10
-    UI:BuildSharedSettingsPanel(content, yOffset)
+    UI:BuildSharedSettingsPanel(content)
 
     local resetContainer = OneWoW_GUI:CreateFrame(content, {
         backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
@@ -29,10 +27,13 @@ function UI:CreateSettingsMainTab(parent)
     resetDesc:SetText(L["RESET_UI_DESC"])
     OneWoW_GUI:BindThemeColor(resetDesc, "text", "TEXT_SECONDARY")
 
-    local resetBtn = OneWoW_GUI:CreateFitTextButton(resetContainer, { text = L["RESET_UI_BTN"], height = 28 })
-    resetBtn:SetScript("OnClick", function()
-        UI:ResetUIToDefaults()
-    end)
+    local resetBtn = OneWoW_GUI:CreateFitTextButton(resetContainer, {
+        text = L["RESET_UI_BTN"],
+        height = 28,
+        onClick = function()
+            UI:ResetUIToDefaults()
+        end,
+    })
 
     function resetContainer:Measure()
         local y = -14

@@ -65,3 +65,11 @@ end
 function OneWoW_AltTracker_Auctions_API.GetCharacters()
     return OneWoW_AltTracker_Auctions_DB.characters
 end
+
+function OneWoW_AltTracker_Auctions_API.GetAutoScanOnOpen()
+    return OneWoW_AltTracker_Auctions_DB.settings.autoScanOnOpen
+end
+
+function OneWoW_AltTracker_Auctions_API.SetAutoScanOnOpen(enabled)
+    OneWoW_AltTracker_Auctions_DB.settings.autoScanOnOpen = enabled and true or false
+end

@@ -233,10 +233,12 @@ function OneWoW_GUI:CreateMailIcon(parent, options)
     icon:SetSize(size, size)
     icon:SetPoint("CENTER")
     icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-    if hasMail then
-        icon:SetVertexColor(1, 1, 0, 1)
-    else
-        icon:SetVertexColor(0.3, 0.3, 0.3, 0.5)
+    if not options.plain then
+        if hasMail then
+            icon:SetVertexColor(1, 1, 0, 1)
+        else
+            icon:SetVertexColor(0.3, 0.3, 0.3, 0.5)
+        end
     end
     frame.icon = icon
     return frame

@@ -12,18 +12,20 @@ function OneWoW_GUI:CreateStatusDot(parent, options)
     dot:SetSize(size, size)
     dot:SetTexture(Constants.BACKDROP_SIMPLE.bgFile)
 
-    if options.enabled == true then
-        OneWoW_GUI:BindThemeColor(dot, "vertex", "DOT_FEATURES_ENABLED")
-    elseif options.enabled == false then
-        OneWoW_GUI:BindThemeColor(dot, "vertex", "DOT_FEATURES_DISABLED")
+    local function paint(colorKey, enabled)
+        if colorKey then
+            OneWoW_GUI:BindThemeColor(dot, "vertex", colorKey)
+        elseif enabled == true then
+            OneWoW_GUI:BindThemeColor(dot, "vertex", "DOT_FEATURES_ENABLED")
+        elseif enabled == false then
+            OneWoW_GUI:BindThemeColor(dot, "vertex", "DOT_FEATURES_DISABLED")
+        end
     end
 
+    paint(options.colorKey, options.enabled)
+
     function dot:SetStatus(enabled)
-        if enabled then
-            OneWoW_GUI:BindThemeColor(self, "vertex", "DOT_FEATURES_ENABLED")
-        else
-            OneWoW_GUI:BindThemeColor(self, "vertex", "DOT_FEATURES_DISABLED")
-        end
+        paint(nil, enabled)
     end
 
     return dot
@@ -169,6 +171,8 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
 
     if showValueText then
         row.valueText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        OneWoW_GUI:SetFontBaseSize(row.valueText, 10)
+        OneWoW_GUI:SafeSetFont(row.valueText, OneWoW_GUI:GetFont(), 10)
         OneWoW_GUI:BindThemeColor(row.valueText, "text", "TEXT_MUTED")
         row.valueText:SetJustifyH("RIGHT")
         row.valueText:SetText(valueText)
@@ -188,6 +192,8 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
     end
 
     row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    OneWoW_GUI:SetFontBaseSize(row.label, 12)
+    OneWoW_GUI:SafeSetFont(row.label, OneWoW_GUI:GetFont(), 12)
     row.label:SetPoint("LEFT", row, "LEFT", 10, 0)
     if row.valueText then
         row.label:SetPoint("RIGHT", row.valueText, "LEFT", -4, 0)
@@ -239,7 +245,9 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
     end)
 
     if onClick then
-        row:SetScript("OnClick", function(myself) onClick(myself) end)
+        row:SetScript("OnClick", function(myself, button)
+            onClick(myself, button)
+        end)
     end
 
     return row

@@ -63,10 +63,6 @@ function DataManager:HandleEvent(event, ...)
     if event == "AUCTION_HOUSE_SHOW" then
         auctionHouseOpen = true
         self:ScheduleScan(60)
-        if ns.AHPricesPanel then
-            ns.AHPricesPanel:OnAuctionHouseOpen()
-            ns.AHPricesPanel:TryAutoScan()
-        end
 
     elseif event == "AUCTION_HOUSE_CLOSED" then
         auctionHouseOpen = false
@@ -98,10 +94,6 @@ function DataManager:HandleEvent(event, ...)
             auctionHouseOpen = true
             C_AuctionHouse.QueryOwnedAuctions({})
             self:ScheduleScan(60)
-            if ns.AHPricesPanel then
-                ns.AHPricesPanel:OnAuctionHouseOpen()
-                ns.AHPricesPanel:TryAutoScan()
-            end
         end
 
     elseif event == "AUCTION_HOUSE_SHOW_NOTIFICATION" then
@@ -151,7 +143,6 @@ function DataManager:RecordNotificationSale(charData, itemName, serverTime)
                 if ns.ActiveAuctions and ns.ActiveAuctions.RecordHistoryEvent then
                     local salePrice = auction.bidAmount > 0 and auction.bidAmount or auction.buyoutAmount
                     ns.ActiveAuctions:RecordHistoryEvent(charData, auction, "sold", salePrice, serverTime, "notification")
-                    --print("|cFF00FF00SUCCESS:|r Recorded sale for " .. auction.itemName)
                 end
                 found = true
                 break
@@ -206,7 +197,6 @@ end
 
 function DataManager:ExecuteScan()
     if not auctionHouseOpen then return false end
-    if not C_AuctionHouse then return false end
 
     local charKey = ns:GetCharacterKey()
     if not charKey then return false end

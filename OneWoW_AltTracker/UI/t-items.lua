@@ -80,6 +80,173 @@ local dupeColumnsConfig = {
     {key = "lastseen",  label = L["COL_LAST_SEEN"],     width = 85,  fixed = true,  align = "center", sortable = false, ttTitle = L["COL_LAST_SEEN"],     ttDesc = L["TT_ITEMS_COL_LAST_SEEN_DESC"]},
 }
 
+local ITEM_TABLE_ID = "AltTracker.items"
+local DUPE_TABLE_KEY = "AltTracker.items.dupes"
+local itemColumnCatalog = columnsConfig
+local dupeColumnCatalog = dupeColumnsConfig
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function ColumnsFromKeys(catalog, keys)
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = keys
+    if type(source) ~= "table" or #source == 0 then
+        source = ColumnKeys(catalog)
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local key = source[i]
+        local def = byKey[key]
+        if def and not seen[key] then
+            out[#out + 1] = def
+            seen[key] = true
+        end
+    end
+    if byKey.expand and not seen.expand then
+        tinsert(out, 1, byKey.expand)
+    end
+    return out
+end
+
+local function SavedColumnKeys(tableId)
+    local store = ns.db.global.viewColumns
+    if type(store) ~= "table" then
+        return nil
+    end
+    local keys = store[tableId]
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveColumnKeys(tableId, keys)
+    if type(ns.db.global.viewColumns) ~= "table" then
+        ns.db.global.viewColumns = {}
+    end
+    ns.db.global.viewColumns[tableId] = keys
+end
+
+local function OwnColumnMenu(col, menu, catalog, getKeys, setKeys)
+    local fieldId = col and col.key
+    if fieldId == "expand" then
+        fieldId = nil
+    end
+    local function indexOf(ids, id)
+        for i = 1, #ids do
+            if ids[i] == id then
+                return i
+            end
+        end
+    end
+    local function menuLabel(def)
+        if def.ttTitle and def.ttTitle ~= "" then
+            return def.ttTitle
+        end
+        if def.label and def.label ~= "" then
+            return def.label
+        end
+        return def.key
+    end
+    local function listEntries(mode)
+        local ids = getKeys()
+        local entries = {}
+        for i = 1, #catalog do
+            local def = catalog[i]
+            if def.key ~= "expand" then
+                local id = def.key
+                local entry = {
+                    label = menuLabel(def),
+                    action = function()
+                        local current = getKeys()
+                        if mode == "change" then
+                            local at = indexOf(current, fieldId)
+                            if not at or id == fieldId then
+                                return
+                            end
+                            local other = indexOf(current, id)
+                            if other then
+                                current[at], current[other] = current[other], current[at]
+                            else
+                                current[at] = id
+                            end
+                        else
+                            if indexOf(current, id) then
+                                return
+                            end
+                            local at = fieldId and indexOf(current, fieldId) or #current
+                            tinsert(current, (at or #current) + 1, id)
+                        end
+                        setKeys(current)
+                    end,
+                }
+                if mode == "add" and indexOf(ids, id) then
+                    entry.kind = "check"
+                    entry.checked = true
+                end
+                entries[#entries + 1] = entry
+            end
+        end
+        return entries
+    end
+    local remove
+    local change
+    if fieldId then
+        remove = function()
+            local ids = getKeys()
+            local at = indexOf(ids, fieldId)
+            if at then
+                tremove(ids, at)
+                setKeys(ids)
+            end
+        end
+        change = {
+            kind = "submenu",
+            label = L["COL_MENU_CHANGE"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("change"))
+            end,
+        }
+    end
+    return {
+        remove = remove,
+        change = change,
+        add = {
+            kind = "submenu",
+            label = L["COL_MENU_ADD"],
+            openSub = function(row)
+                menu:ShowFlyout(1, row, listEntries("add"))
+            end,
+        },
+    }
+end
+
+columnsConfig = ColumnsFromKeys(itemColumnCatalog, nil)
+dupeColumnsConfig = ColumnsFromKeys(dupeColumnCatalog, nil)
+
+local function ActiveColumnCatalog()
+    if dupeMode then
+        return dupeColumnCatalog
+    end
+    return itemColumnCatalog
+end
+
+local function ActiveColumnKeys()
+    if dupeMode then
+        return ColumnKeys(dupeColumnsConfig)
+    end
+    return ColumnKeys(columnsConfig)
+end
+
 local DUPE_PRESETS = {
     {value = "same_item",      key = "DUPE_PRESET_SAME_ITEM",      descKey = "TT_DUPE_PRESET_SAME_ITEM_DESC"},
     {value = "same_item_ilvl", key = "DUPE_PRESET_SAME_ITEM_ILVL", descKey = "TT_DUPE_PRESET_SAME_ITEM_ILVL_DESC"},
@@ -92,8 +259,10 @@ local DUPE_PRESETS = {
 local function AttachTooltip(frame, title, desc)
     frame:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(title or "", 1, 1, 1)
-        if desc and desc ~= "" then GameTooltip:AddLine(desc, nil, nil, nil, true) end
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:SetText(title or "", tr, tg, tb)
+        if desc and desc ~= "" then GameTooltip:AddLine(desc, dr, dg, db, true) end
         GameTooltip:Show()
     end)
     frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -125,7 +294,7 @@ end
 
 local function PresetLabelForSpec(spec)
     local api = OneWoW_AltTracker_Storage_API
-    local presets = api and api.GetDupePresets and api.GetDupePresets()
+    local presets = api and api.GetDupePresets()
     if presets then
         for _, def in ipairs(DUPE_PRESETS) do
             local p = presets[def.value]
@@ -141,7 +310,7 @@ end
 local function EnsureDupeSpec()
     if dupeSpec then return dupeSpec end
     local api = OneWoW_AltTracker_Storage_API
-    local defaults = (api and api.GetDefaultDupeSpec and api.GetDefaultDupeSpec()) or {}
+    local defaults = (api and api.GetDefaultDupeSpec()) or {}
     local stored = ns.db.global.dupeSpec
     for k, v in pairs(defaults) do
         if stored[k] == nil then stored[k] = v end
@@ -176,7 +345,7 @@ function ns.UI.BuildDupeControls(parent, anchorBar, onChanged)
 
     -- descKey of the preset the spec currently matches, or nil when "Custom".
     local function ActivePresetDescKey()
-        local presets = api and api.GetDupePresets and api.GetDupePresets()
+        local presets = api and api.GetDupePresets()
         if presets then
             for _, def in ipairs(DUPE_PRESETS) do
                 local p = presets[def.value]
@@ -203,8 +372,10 @@ function ns.UI.BuildDupeControls(parent, anchorBar, onChanged)
                     text = L[def.key], value = def.value,
                     onEnter = function(b)
                         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-                        GameTooltip:SetText(L[def.key], 1, 1, 1)
-                        GameTooltip:AddLine(L[def.descKey], nil, nil, nil, true)
+                        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                        local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                        GameTooltip:SetText(L[def.key], tr, tg, tb)
+                        GameTooltip:AddLine(L[def.descKey], dr, dg, db, true)
                         GameTooltip:Show()
                     end,
                     onLeave = function() GameTooltip:Hide() end,
@@ -213,7 +384,7 @@ function ns.UI.BuildDupeControls(parent, anchorBar, onChanged)
             return items
         end,
         onSelect = function(value)
-            local presets = api and api.GetDupePresets and api.GetDupePresets()
+            local presets = api and api.GetDupePresets()
             local preset = presets and presets[value]
             if preset then
                 for k, v in pairs(preset) do dupeSpec[k] = v end
@@ -227,8 +398,10 @@ function ns.UI.BuildDupeControls(parent, anchorBar, onChanged)
     presetDropdown:HookScript("OnEnter", function(self)
         local descKey = ActivePresetDescKey()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["DUPE_TOGGLE"], 1, 1, 1)
-        GameTooltip:AddLine(descKey and L[descKey] or L["TT_DUPE_TOGGLE_DESC"], nil, nil, nil, true)
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:SetText(L["DUPE_TOGGLE"], tr, tg, tb)
+        GameTooltip:AddLine(descKey and L[descKey] or L["TT_DUPE_TOGGLE_DESC"], dr, dg, db, true)
         GameTooltip:Show()
     end)
     presetDropdown:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -254,29 +427,59 @@ function ns.UI.BuildDupeControls(parent, anchorBar, onChanged)
     })
     AttachTooltip(ilvlDropdown, ITEM_LEVEL_ABBR, L["TT_DUPE_ILVL_DESC"])
 
-    cbPrimary = OneWoW_GUI:CreateCheckbox(bar, { label = PRIMARY, checked = dupeSpec.matchPrimary })
+    cbPrimary = OneWoW_GUI:CreateCheckbox(bar, {
+        label = PRIMARY,
+        checked = dupeSpec.matchPrimary,
+        onClick = function(myself)
+            dupeSpec.matchPrimary = myself:GetChecked() and true or false
+            OnToggleChanged()
+        end,
+    })
     cbPrimary:SetPoint("LEFT", ilvlDropdown, "RIGHT", 10, 0)
-    cbPrimary:SetScript("OnClick", function(self) dupeSpec.matchPrimary = self:GetChecked() and true or false OnToggleChanged() end)
     AttachTooltip(cbPrimary, PRIMARY, L["TT_ITEMS_COL_PRIMARY_DESC"])
 
-    cbSecondary = OneWoW_GUI:CreateCheckbox(bar, { label = SECONDARY, checked = dupeSpec.matchSecondary })
+    cbSecondary = OneWoW_GUI:CreateCheckbox(bar, {
+        label = SECONDARY,
+        checked = dupeSpec.matchSecondary,
+        onClick = function(myself)
+            dupeSpec.matchSecondary = myself:GetChecked() and true or false
+            OnToggleChanged()
+        end,
+    })
     cbSecondary:SetPoint("LEFT", cbPrimary.label, "RIGHT", 10, 0)
-    cbSecondary:SetScript("OnClick", function(self) dupeSpec.matchSecondary = self:GetChecked() and true or false OnToggleChanged() end)
     AttachTooltip(cbSecondary, SECONDARY, L["TT_ITEMS_COL_SECONDARY_DESC"])
 
-    cbSocket = OneWoW_GUI:CreateCheckbox(bar, { label = L["DUPE_OPT_SOCKET"], checked = dupeSpec.matchSocket })
+    cbSocket = OneWoW_GUI:CreateCheckbox(bar, {
+        label = L["DUPE_OPT_SOCKET"],
+        checked = dupeSpec.matchSocket,
+        onClick = function(myself)
+            dupeSpec.matchSocket = myself:GetChecked() and true or false
+            OnToggleChanged()
+        end,
+    })
     cbSocket:SetPoint("LEFT", cbSecondary.label, "RIGHT", 10, 0)
-    cbSocket:SetScript("OnClick", function(self) dupeSpec.matchSocket = self:GetChecked() and true or false OnToggleChanged() end)
     AttachTooltip(cbSocket, L["DUPE_OPT_SOCKET"], L["TT_ITEMS_COL_SOCKET_DESC"])
 
-    cbTrack = OneWoW_GUI:CreateCheckbox(bar, { label = L["DUPE_OPT_TRACK"], checked = dupeSpec.matchTrack })
+    cbTrack = OneWoW_GUI:CreateCheckbox(bar, {
+        label = L["DUPE_OPT_TRACK"],
+        checked = dupeSpec.matchTrack,
+        onClick = function(myself)
+            dupeSpec.matchTrack = myself:GetChecked() and true or false
+            OnToggleChanged()
+        end,
+    })
     cbTrack:SetPoint("LEFT", cbSocket.label, "RIGHT", 10, 0)
-    cbTrack:SetScript("OnClick", function(self) dupeSpec.matchTrack = self:GetChecked() and true or false OnToggleChanged() end)
     AttachTooltip(cbTrack, L["DUPE_OPT_TRACK"], L["TT_ITEMS_COL_TRACK_DESC"])
 
-    cbSimilar = OneWoW_GUI:CreateCheckbox(bar, { label = L["DUPE_OPT_SIMILAR"], checked = dupeSpec.mode == "similar" })
+    cbSimilar = OneWoW_GUI:CreateCheckbox(bar, {
+        label = L["DUPE_OPT_SIMILAR"],
+        checked = dupeSpec.mode == "similar",
+        onClick = function(myself)
+            dupeSpec.mode = myself:GetChecked() and "similar" or "item"
+            OnToggleChanged()
+        end,
+    })
     cbSimilar:SetPoint("LEFT", cbTrack.label, "RIGHT", 10, 0)
-    cbSimilar:SetScript("OnClick", function(self) dupeSpec.mode = self:GetChecked() and "similar" or "item" OnToggleChanged() end)
     AttachTooltip(cbSimilar, L["DUPE_OPT_SIMILAR"], L["TT_DUPE_OPT_SIMILAR_DESC"])
 
     return bar
@@ -327,13 +530,8 @@ function ns.UI.CreateItemsTab(parent)
             end
         end,
     })
-    if OneWoW_GUI.AttachSearchTooltip then
-        OneWoW_GUI:AttachSearchTooltip(searchBox)
-    end
-    local searchHelpBtn
-    if OneWoW_GUI.CreateKeywordHelpButton then
-        searchHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(filterBar, { editBox = searchBox, size = 20 })
-    end
+    OneWoW_GUI:AttachSearchTooltip(searchBox)
+    local searchHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(filterBar, { editBox = searchBox, size = 20 })
 
     -- Filter checkboxes sit at the far right; the search box flexes to fill the
     -- space to their left.
@@ -341,36 +539,36 @@ function ns.UI.CreateItemsTab(parent)
     filterCluster:SetHeight(20)
     filterCluster:SetPoint("RIGHT", filterBar, "RIGHT", -8, 0)
 
-    local checkBound = OneWoW_GUI:CreateCheckbox(filterCluster, { label = L["ITEMS_FILTER_BOUND"] })
+    local checkBound = OneWoW_GUI:CreateCheckbox(filterCluster, {
+        label = L["ITEMS_FILTER_BOUND"],
+        onClick = function(myself)
+            hidebound = myself:GetChecked()
+            if ns.UI.RefreshItemsTab then
+                ns.UI.RefreshItemsTab(parent)
+            end
+        end,
+    })
     checkBound:SetPoint("LEFT", filterCluster, "LEFT", 0, 0)
-    checkBound:SetScript("OnClick", function(self)
-        hidebound = self:GetChecked()
-        if ns.UI.RefreshItemsTab then
-            ns.UI.RefreshItemsTab(parent)
-        end
-    end)
 
-    local checkVendor = OneWoW_GUI:CreateCheckbox(filterCluster, { label = L["ITEMS_FILTER_NO_VENDOR"] })
+    local checkVendor = OneWoW_GUI:CreateCheckbox(filterCluster, {
+        label = L["ITEMS_FILTER_NO_VENDOR"],
+        onClick = function(myself)
+            hideNoVendor = myself:GetChecked()
+            if ns.UI.RefreshItemsTab then
+                ns.UI.RefreshItemsTab(parent)
+            end
+        end,
+    })
     checkVendor:SetPoint("LEFT", checkBound.label, "RIGHT", 15, 0)
-    checkVendor:SetScript("OnClick", function(self)
-        hideNoVendor = self:GetChecked()
-        if ns.UI.RefreshItemsTab then
-            ns.UI.RefreshItemsTab(parent)
-        end
-    end)
 
-    local checkDupes = OneWoW_GUI:CreateCheckbox(filterCluster, { label = L["DUPE_TOGGLE"] })
+    local checkDupes = OneWoW_GUI:CreateCheckbox(filterCluster, {
+        label = L["DUPE_TOGGLE"],
+        onClick = function(myself)
+            SetDupeMode(myself:GetChecked() and true or false)
+        end,
+    })
     checkDupes:SetPoint("LEFT", checkVendor.label, "RIGHT", 15, 0)
-    checkDupes:SetScript("OnClick", function(self)
-        SetDupeMode(self:GetChecked() and true or false)
-    end)
-    checkDupes:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TT_DUPE_TOGGLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["TT_DUPE_TOGGLE_DESC"], nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    checkDupes:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    AttachTooltip(checkDupes, L["TT_DUPE_TOGGLE"], L["TT_DUPE_TOGGLE_DESC"])
     parent.checkDupes = checkDupes
 
     -- Size the cluster to its checkboxes so the right anchor lines up; re-measure
@@ -383,13 +581,14 @@ function ns.UI.CreateItemsTab(parent)
 
     -- Search box (+ keyword help) flex to fill the space left of the cluster.
     searchBox:SetPoint("LEFT", filterBar, "LEFT", 8, 0)
-    if searchHelpBtn then
-        searchHelpBtn:SetPoint("RIGHT", filterCluster, "LEFT", -8, 0)
-        searchBox:SetPoint("RIGHT", searchHelpBtn, "LEFT", -4, 0)
-    else
-        searchBox:SetPoint("RIGHT", filterCluster, "LEFT", -8, 0)
-    end
-    local noticeBar = OneWoW_GUI:CreateFrame(parent, { height = 28, bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE" })
+    searchHelpBtn:SetPoint("RIGHT", filterCluster, "LEFT", -8, 0)
+    searchBox:SetPoint("RIGHT", searchHelpBtn, "LEFT", -4, 0)
+    local noticeBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 28,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     noticeBar:SetPoint("TOPLEFT", filterBar, "BOTTOMLEFT", 0, -5)
     noticeBar:SetPoint("TOPRIGHT", filterBar, "BOTTOMRIGHT", 0, -5)
     parent.noticeBar = noticeBar
@@ -400,7 +599,7 @@ function ns.UI.CreateItemsTab(parent)
     noticeText:SetJustifyH("LEFT")
     noticeText:SetWordWrap(true)
     noticeText:SetText(L["ITEMS_NOTICE"])
-    noticeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+    OneWoW_GUI:BindThemeColor(noticeText, "text", "TEXT_WARNING")
     parent.noticeText = noticeText
 
     dupeControls = ns.UI.BuildDupeControls(parent, filterBar, function()
@@ -419,11 +618,72 @@ function ns.UI.CreateItemsTab(parent)
         rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
     end
 
+    columnsConfig = ColumnsFromKeys(itemColumnCatalog, SavedColumnKeys(ITEM_TABLE_ID))
+    dupeColumnsConfig = ColumnsFromKeys(dupeColumnCatalog, SavedColumnKeys(DUPE_TABLE_KEY))
+
     local dt
+    local function SetActiveColumns(keys)
+        if dupeMode then
+            dupeColumnsConfig = ColumnsFromKeys(dupeColumnCatalog, keys)
+            parent.columnsConfig = dupeColumnsConfig
+            SaveColumnKeys(DUPE_TABLE_KEY, ColumnKeys(dupeColumnsConfig))
+            if dt then
+                dt:SetColumns(dupeColumnsConfig)
+            end
+        else
+            columnsConfig = ColumnsFromKeys(itemColumnCatalog, keys)
+            parent.columnsConfig = columnsConfig
+            SaveColumnKeys(ITEM_TABLE_ID, ColumnKeys(columnsConfig))
+            if dt then
+                dt:SetColumns(columnsConfig)
+            end
+        end
+        if ns.UI.RefreshItemsTab then
+            ns.UI.RefreshItemsTab(parent)
+        end
+    end
+
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columnsConfig,
         headerHeight = 26,
+        tableId = ITEM_TABLE_ID,
+        tabName = ITEMS,
+        reorderColumns = true,
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
         onHeaderCreate = onHeaderCreate,
+        onColumnsReordered = function(cols)
+            if dupeMode then
+                dupeColumnsConfig = cols
+                SaveColumnKeys(DUPE_TABLE_KEY, ColumnKeys(cols))
+            else
+                columnsConfig = cols
+                SaveColumnKeys(ITEM_TABLE_ID, ColumnKeys(cols))
+            end
+            parent.columnsConfig = cols
+        end,
+        buildColumnMenu = function(col, menu)
+            return OwnColumnMenu(col, menu, ActiveColumnCatalog(), ActiveColumnKeys, SetActiveColumns)
+        end,
+        onResetColumns = function()
+            if dupeMode then
+                SaveColumnKeys(DUPE_TABLE_KEY, nil)
+                dupeColumnsConfig = ColumnsFromKeys(dupeColumnCatalog, nil)
+                parent.columnsConfig = dupeColumnsConfig
+                dt:SetColumns(dupeColumnsConfig)
+            else
+                SaveColumnKeys(ITEM_TABLE_ID, nil)
+                columnsConfig = ColumnsFromKeys(itemColumnCatalog, nil)
+                parent.columnsConfig = columnsConfig
+                dt:SetColumns(columnsConfig)
+            end
+            if ns.UI.RefreshItemsTab then
+                ns.UI.RefreshItemsTab(parent)
+            end
+        end,
         onSort = function(sortColumn, sortAscending)
             currentSortColumn = sortColumn
             currentSortAscending = sortAscending
@@ -460,11 +720,13 @@ function ns.UI.CreateItemsTab(parent)
             noticeBar:Hide()
             dupeControls:Show()
             AnchorRoster(dupeControls)
+            parent.columnsConfig = dupeColumnsConfig
             dt:SetColumns(dupeColumnsConfig)
         else
             dupeControls:Hide()
             noticeBar:Show()
             AnchorRoster(noticeBar)
+            parent.columnsConfig = columnsConfig
             dt:SetColumns(columnsConfig)
         end
         ns.UI.RefreshItemsTab(parent)
@@ -490,13 +752,13 @@ local function FormatLastSeen(timestamp)
     if not timestamp or timestamp == 0 then return NEVER end
     local hours = (time() - timestamp) / 3600
     if hours < 24 then
-        return math.max(1, math.floor(hours)) .. " hr"
+        return math.max(1, math.floor(hours)) .. L["FMT_HOUR_SHORT"]
     else
         local days = math.floor(hours / 24)
         if days <= 365 then
-            return days .. "d"
+            return days .. L["FMT_DAY_SHORT"]
         else
-            return "Over 1yr"
+            return L["ITEMS_OVER_ONE_YEAR"]
         end
     end
 end
@@ -543,13 +805,15 @@ end
 -- is untouched).
 -- ---------------------------------------------------------------------------
 
--- Position a dupe row's cells against the data table's resolved column layout.
--- Same math as the default view's inline block, parameterized by column set.
+-- Position a row's cells against the data table's resolved column layout.
 local function PositionRowCells(itemRow, dt, columns, rowHeight)
     if not (dt and dt.headerRow and dt.headerRow.columnButtons and columns) then return end
     for i, cell in ipairs(itemRow.cells) do
         local btn = dt.headerRow.columnButtons[i]
-        if btn and btn.columnWidth and btn.columnX then
+        if btn and btn._columnHidden then
+            cell:Hide()
+        elseif btn and btn.columnWidth and btn.columnX then
+            cell:Show()
             local width = btn.columnWidth
             local x = btn.columnX
             local col = columns[i]
@@ -574,7 +838,7 @@ end
 local function MakeTextCell(row, text, justify)
     local fs = OneWoW_GUI:CreateFS(row, 12)
     fs:SetText(text or "")
-    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
     if justify then fs:SetJustifyH(justify) end
     return fs
 end
@@ -589,7 +853,7 @@ local function BuildItemCell(itemRow, name, texture, quality, itemLink, rowHeigh
     })
     iconFrame:SetPoint("LEFT", itemContainer, "LEFT", 2, 0)
 
-    local linkBtn = CreateFrame("Button", nil, itemContainer)
+    local linkBtn = OneWoW_GUI:CreateChromeButton(itemContainer, { chrome = false })
     linkBtn:SetPoint("LEFT", iconFrame, "RIGHT", 4, 0)
     linkBtn:SetPoint("RIGHT", itemContainer, "RIGHT", -4, 0)
     linkBtn:SetHeight(rowHeight - 4)
@@ -599,35 +863,38 @@ local function BuildItemCell(itemRow, name, texture, quality, itemLink, rowHeigh
     nameText:SetPoint("RIGHT", linkBtn, "RIGHT", 0, 0)
     nameText:SetJustifyH("LEFT")
     nameText:SetWordWrap(false)
-    nameText:SetText(name or "Unknown")
+    nameText:SetText(name or L["Unknown"])
 
     local function Paint()
         if quality and ITEM_QUALITY_COLORS[quality] then
             local c = ITEM_QUALITY_COLORS[quality]
+            OneWoW_GUI:UnbindThemeSubtree(nameText)
             nameText:SetTextColor(c.r, c.g, c.b)
         else
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameText, "text", "TEXT_PRIMARY")
         end
     end
     Paint()
 
     if itemLink then
         linkBtn:EnableMouse(true)
-        linkBtn:SetScript("OnEnter", function(self)
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(itemLink)
-            GameTooltip:Show()
-        end)
-        linkBtn:SetScript("OnLeave", function()
-            Paint()
-            GameTooltip:Hide()
-        end)
-        linkBtn:SetScript("OnClick", function()
-            if IsModifiedClick("CHATLINK") then
-                ChatEdit_InsertLink(itemLink)
-            end
-        end)
+        OneWoW_GUI:HandleButton(linkBtn, {
+            onEnter = function(self)
+                OneWoW_GUI:BindThemeColor(nameText, "text", "ACCENT_PRIMARY")
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetHyperlink(itemLink)
+                GameTooltip:Show()
+            end,
+            onLeave = function()
+                Paint()
+                GameTooltip:Hide()
+            end,
+            onClick = function()
+                if IsModifiedClick("CHATLINK") then
+                    ChatEdit_InsertLink(itemLink)
+                end
+            end,
+        })
     end
 
     return itemContainer
@@ -714,7 +981,7 @@ local function LocationSignature(m)
     local w = m.where or {}
     if w.type == "warband" then return "warband" end
     if w.type == "guild" then return "guild|" .. (w.guildName or "?") end
-    return (w.charName or w.guildName or "Account") .. "|" .. (w.type or "")
+    return (w.charName or w.guildName or "account") .. "|" .. (w.type or "")
 end
 
 -- Display label for a rolled-up location line, matching how the place is owned:
@@ -728,7 +995,7 @@ local function LocationLabel(m)
     elseif w.type == "guild" then
         return (w.guildName or "?") .. " - " .. loc
     end
-    return (w.charName or "Account") .. " - " .. loc
+    return (w.charName or L["ITEMS_ACCOUNT"]) .. " - " .. loc
 end
 
 -- Order rolled-up location lines: character-owned places first (grouped by
@@ -842,7 +1109,7 @@ function ns.UI.RefreshDupeView(itemsTab)
     wipe(itemRows)
     if dt then dt:ClearRows() end
 
-    if not (storageAPI and storageAPI.FindDuplicates) then
+    if not storageAPI then
         if itemsTab.statusText then itemsTab.statusText:SetText(L["DUPE_NONE"]) end
         return
     end
@@ -896,29 +1163,26 @@ function ns.UI.RefreshDupeView(itemsTab)
                     -- Invisible hover region over the line so the copy's item
                     -- tooltip shows on mouseover (and shift-click links it).
                     if fs and entry.link then
-                        local hover = CreateFrame("Button", nil, panel)
+                        local hover = OneWoW_GUI:CreateChromeButton(panel, {
+                            chrome = false,
+                            onEnter = function(self)
+                                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                                GameTooltip:SetHyperlink(entry.link)
+                                GameTooltip:Show()
+                            end,
+                            onLeave = function() GameTooltip:Hide() end,
+                            onClick = function()
+                                if IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(entry.link) end
+                            end,
+                        })
                         hover:SetAllPoints(fs)
                         hover:EnableMouse(true)
-                        hover:SetScript("OnEnter", function(self)
-                            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                            GameTooltip:SetHyperlink(entry.link)
-                            GameTooltip:Show()
-                        end)
-                        hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
-                        hover:SetScript("OnClick", function()
-                            if IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(entry.link) end
-                        end)
                     end
                 end
                 grid:Finish()
                 OneWoW_GUI:ApplyFontToFrame(ef)
             end,
         })
-
-        local itemContainer = BuildItemCell(itemRow, name, texture, quality, link, rowHeight)
-        table.insert(itemRow.cells, itemContainer)
-
-        table.insert(itemRow.cells, MakeTextCell(itemRow, tostring(rep.itemID)))
 
         local ilvlStr
         local spread = group.ilvlSpread
@@ -929,14 +1193,34 @@ function ns.UI.RefreshDupeView(itemsTab)
         else
             ilvlStr = "-"
         end
-        table.insert(itemRow.cells, MakeTextCell(itemRow, ilvlStr))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, tostring(CountLocations(group))))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, tostring(group.totalCount or group.slotCount)))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, PrimaryDisplay(props)))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, SecondaryDisplay(props), "LEFT"))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, props.hasSocket and YES or NO))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, TrackDisplay(props)))
-        table.insert(itemRow.cells, MakeTextCell(itemRow, FormatLastSeen(maxLastSeen)))
+        local built = {
+            item = BuildItemCell(itemRow, name, texture, quality, link, rowHeight),
+            itemid = MakeTextCell(itemRow, tostring(rep.itemID)),
+            ilvl = MakeTextCell(itemRow, ilvlStr),
+            copies = MakeTextCell(itemRow, tostring(CountLocations(group))),
+            total = MakeTextCell(itemRow, tostring(group.totalCount or group.slotCount)),
+            primary = MakeTextCell(itemRow, PrimaryDisplay(props)),
+            secondary = MakeTextCell(itemRow, SecondaryDisplay(props), "LEFT"),
+            socket = MakeTextCell(itemRow, props.hasSocket and YES or NO),
+            track = MakeTextCell(itemRow, TrackDisplay(props)),
+            lastseen = MakeTextCell(itemRow, FormatLastSeen(maxLastSeen)),
+        }
+        built.expand = itemRow.cells[1]
+        wipe(itemRow.cells)
+        local used = {}
+        for _, col in ipairs(dupeColumnsConfig) do
+            local cell = built[col.key]
+            if cell then
+                cell.columnKey = col.key
+                tinsert(itemRow.cells, cell)
+                used[col.key] = true
+            end
+        end
+        for key, cell in pairs(built) do
+            if not used[key] then
+                cell:Hide()
+            end
+        end
 
         PositionRowCells(itemRow, dt, dupeColumnsConfig, rowHeight)
 
@@ -1011,7 +1295,7 @@ function ns.UI.RefreshItemsTab(itemsTab)
             })
             rec = {
                 itemID = itemID,
-                itemName = iName or inst.name or "Unknown",
+                itemName = iName or inst.name or L["Unknown"],
                 texture = iTex or inst.texture,
                 quality = inst.quality,
                 itemLink = iLink or inst.itemLink,
@@ -1030,7 +1314,7 @@ function ns.UI.RefreshItemsTab(itemsTab)
         if inst.isBound then rec.isBound = true end
         if inst.isWarbound then rec.isWarbound = true end
         local w = inst.where or {}
-        local who = w.charName or w.guildName or "Account"
+        local who = w.charName or w.guildName or L["ITEMS_ACCOUNT"]
         AddToLocation(rec, who, LOC_LABEL[w.type] or (w.type or ""), qty)
     end
 
@@ -1096,10 +1380,10 @@ function ns.UI.RefreshItemsTab(itemsTab)
             itemsTab.statBoxes[2].value:SetText(tostring(totalQuantity))
         end
         if itemsTab.statBoxes[3] then
-            itemsTab.statBoxes[3].value:SetText(ns.AltTrackerFormatters:FormatGold(totalVendorValue))
+            itemsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(totalVendorValue))
         end
         if itemsTab.statBoxes[4] then
-            itemsTab.statBoxes[4].value:SetText(ns.AltTrackerFormatters:FormatGold(totalAHValue))
+            itemsTab.statBoxes[4].value:SetText(OneWoW.Format.FormatGold(totalAHValue))
         end
         if itemsTab.statBoxes[5] then
             itemsTab.statBoxes[5].value:SetText(tostring(totalBoundItems))
@@ -1190,7 +1474,6 @@ function ns.UI.RefreshItemsTab(itemsTab)
                 ns.UI.RefreshItemsTab(itemsTab)
             end,
         })
-        table.insert(itemRow.cells, 2, favBtn)
 
         local itemContainer = CreateFrame("Frame", nil, itemRow)
         itemContainer:SetHeight(rowHeight - 4)
@@ -1203,7 +1486,7 @@ function ns.UI.RefreshItemsTab(itemsTab)
         })
         iconFrame:SetPoint("LEFT", itemContainer, "LEFT", 2, 0)
 
-        local itemLinkFrame = CreateFrame("Button", nil, itemContainer)
+        local itemLinkFrame = OneWoW_GUI:CreateChromeButton(itemContainer, { chrome = false })
         itemLinkFrame:SetPoint("LEFT", iconFrame, "RIGHT", 4, 0)
         itemLinkFrame:SetPoint("RIGHT", itemContainer, "RIGHT", -4, 0)
         itemLinkFrame:SetHeight(rowHeight - 4)
@@ -1213,94 +1496,94 @@ function ns.UI.RefreshItemsTab(itemsTab)
         itemNameText:SetPoint("RIGHT", itemLinkFrame, "RIGHT", 0, 0)
         itemNameText:SetJustifyH("LEFT")
         itemNameText:SetWordWrap(false)
-        itemNameText:SetText(itemData.itemName or "Unknown")
+        itemNameText:SetText(itemData.itemName or L["Unknown"])
         if itemData.quality and ITEM_QUALITY_COLORS[itemData.quality] then
             local color = ITEM_QUALITY_COLORS[itemData.quality]
+            OneWoW_GUI:UnbindThemeSubtree(itemNameText)
             itemNameText:SetTextColor(color.r, color.g, color.b)
         else
-            itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(itemNameText, "text", "TEXT_PRIMARY")
         end
 
         if itemData.itemLink then
             itemLinkFrame:EnableMouse(true)
-            itemLinkFrame:SetScript("OnEnter", function(self)
-                itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink(itemData.itemLink)
-                GameTooltip:Show()
-            end)
-            itemLinkFrame:SetScript("OnLeave", function()
-                if itemData.quality and ITEM_QUALITY_COLORS[itemData.quality] then
-                    local color = ITEM_QUALITY_COLORS[itemData.quality]
-                    itemNameText:SetTextColor(color.r, color.g, color.b)
-                else
-                    itemNameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                end
-                GameTooltip:Hide()
-            end)
-            itemLinkFrame:SetScript("OnClick", function()
-                if IsModifiedClick("CHATLINK") then
-                    ChatEdit_InsertLink(itemData.itemLink)
-                end
-            end)
+            OneWoW_GUI:HandleButton(itemLinkFrame, {
+                onEnter = function(self)
+                    OneWoW_GUI:BindThemeColor(itemNameText, "text", "ACCENT_PRIMARY")
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetHyperlink(itemData.itemLink)
+                    GameTooltip:Show()
+                end,
+                onLeave = function()
+                    if itemData.quality and ITEM_QUALITY_COLORS[itemData.quality] then
+                        local color = ITEM_QUALITY_COLORS[itemData.quality]
+                        OneWoW_GUI:UnbindThemeSubtree(itemNameText)
+                        itemNameText:SetTextColor(color.r, color.g, color.b)
+                    else
+                        OneWoW_GUI:BindThemeColor(itemNameText, "text", "TEXT_PRIMARY")
+                    end
+                    GameTooltip:Hide()
+                end,
+                onClick = function()
+                    if IsModifiedClick("CHATLINK") then
+                        ChatEdit_InsertLink(itemData.itemLink)
+                    end
+                end,
+            })
         end
-
-        table.insert(itemRow.cells, itemContainer)
 
         local totalText = OneWoW_GUI:CreateFS(itemRow, 12)
         totalText:SetText(tostring(itemData.totalQty))
-        totalText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(itemRow.cells, totalText)
+        OneWoW_GUI:BindThemeColor(totalText, "text", "TEXT_PRIMARY")
 
         local vendorText = OneWoW_GUI:CreateFS(itemRow, 12)
         if itemData.vendorPrice and itemData.vendorPrice > 0 then
-            vendorText:SetText(ns.AltTrackerFormatters:FormatGold(itemData.vendorPrice))
-            vendorText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            vendorText:SetText(OneWoW.Format.FormatGold(itemData.vendorPrice))
+            OneWoW_GUI:BindThemeColor(vendorText, "text", "TEXT_PRIMARY")
         else
             vendorText:SetText(L["ITEMS_NO_VALUE"])
-            vendorText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(vendorText, "text", "TEXT_SECONDARY")
         end
-        table.insert(itemRow.cells, vendorText)
 
         local ahText = OneWoW_GUI:CreateFS(itemRow, 12)
         if itemData.ahPrice and itemData.ahPrice > 0 then
-            ahText:SetText(ns.AltTrackerFormatters:FormatGold(itemData.ahPrice))
-            ahText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            ahText:SetText(OneWoW.Format.FormatGold(itemData.ahPrice))
+            OneWoW_GUI:BindThemeColor(ahText, "text", "TEXT_PRIMARY")
         else
             ahText:SetText(L["ITEMS_NO_VALUE"])
-            ahText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(ahText, "text", "TEXT_SECONDARY")
         end
-        table.insert(itemRow.cells, ahText)
 
         local lastSeenText = OneWoW_GUI:CreateFS(itemRow, 12)
         lastSeenText:SetText(FormatLastSeen(itemData.lastSeenTime))
-        lastSeenText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        table.insert(itemRow.cells, lastSeenText)
+        OneWoW_GUI:BindThemeColor(lastSeenText, "text", "TEXT_PRIMARY")
 
-        if dt and dt.headerRow and dt.headerRow.columnButtons and columnsConfig then
-            for i, cell in ipairs(itemRow.cells) do
-                local btn = dt.headerRow.columnButtons[i]
-                if btn and btn.columnWidth and btn.columnX then
-                    local width = btn.columnWidth
-                    local x = btn.columnX
-                    local col = columnsConfig[i]
-                    cell:ClearAllPoints()
-                    if col and col.align == "icon" then
-                        cell:SetSize(width, rowHeight)
-                        cell:SetPoint("LEFT", itemRow, "LEFT", x, 0)
-                    elseif col and col.align == "center" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("CENTER", itemRow, "LEFT", x + width / 2, 0)
-                    elseif col and col.align == "right" then
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("RIGHT", itemRow, "LEFT", x + width - 3, 0)
-                    else
-                        cell:SetWidth(width - 6)
-                        cell:SetPoint("LEFT", itemRow, "LEFT", x + 3, 0)
-                    end
-                end
+        local built = {
+            favorite = favBtn,
+            item = itemContainer,
+            total = totalText,
+            vendor = vendorText,
+            ah = ahText,
+            lastseen = lastSeenText,
+        }
+        built.expand = itemRow.cells[1]
+        wipe(itemRow.cells)
+        local used = {}
+        for _, col in ipairs(columnsConfig) do
+            local cell = built[col.key]
+            if cell then
+                cell.columnKey = col.key
+                tinsert(itemRow.cells, cell)
+                used[col.key] = true
             end
         end
+        for key, cell in pairs(built) do
+            if not used[key] then
+                cell:Hide()
+            end
+        end
+
+        PositionRowCells(itemRow, dt, columnsConfig, rowHeight)
 
         table.insert(itemRows, itemRow)
         if dt then dt:RegisterRow(itemRow) end
@@ -1312,17 +1595,18 @@ function ns.UI.RefreshItemsTab(itemsTab)
 
     if itemsTab.statusText then
         local filterState = ""
-        if hidebound or hideNoVendor then
-            if hidebound and hideNoVendor then
-                filterState = " (Bound & No Vendor hidden)"
-            elseif hidebound then
-                filterState = " (Bound hidden)"
-            else
-                filterState = " (No Vendor hidden)"
-            end
+        local hidden = {}
+        if hidebound then
+            tinsert(hidden, L["ITEMS_FILTER_BOUND"])
+        end
+        if hideNoVendor then
+            tinsert(hidden, L["ITEMS_FILTER_NO_VENDOR"])
+        end
+        if #hidden > 0 then
+            filterState = " (" .. table.concat(hidden, " | ") .. ")"
         end
         if filterText and filterText ~= "" then
-            filterState = filterState .. " - Search: '" .. filterText .. "'"
+            filterState = filterState .. " - " .. L["SEARCH_ITEMS"] .. ": " .. filterText
         end
         local totalCount = 0
         for _ in pairs(items) do

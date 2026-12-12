@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["UITEST_TOAST_INSTANCE"] = "副本提示",
     ["POPUP_TRIM"] = "彈出視窗強調色描邊",
     ["DROP_SHADOW"] = "投影",
+    ["HUB_NAV"] = "導覽方式",
+    ["HUB_NAV_DESC"] = "在視窗頂端使用下拉選單或標籤。",
+    ["HUB_NAV_DROPDOWNS"] = "下拉選單",
+    ["HUB_NAV_TABS"] = "標籤",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "戰鬥中無法載入該插件 - 請在戰鬥結束後重試。",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["HOME_UTILITIES"] = "實用工具",
     ["HOME_SPECIAL_THANKS"] = "特別鳴謝",
     ["HOME_THANKS_NAMES"] = "MacMode、SnerkDevil、tiradox、kellzilla，以及所有的 Beta 測試者",
-    ["SUBNAV_FAVORITE_TIP"] = "點擊以釘選或取消釘選目前頁面。拖曳圖釘可調整順序。放不下的圖釘會出現在子導覽選單頂部。",
+    ["SUBNAV_FAVORITE_TIP"] = "點擊以釘選或取消釘選目前頁面。釘選的頁面會留在每個區段的這一列。拖曳圖釘可調整順序。放不下的圖釘會出現在頁面選單頂部。",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["SEARCH_HINT_HOUSING"] = "點擊: 住宅.",
     ["SEARCH_HINT_MOUNTS"] = "點擊: 坐騎.",
     ["SEARCH_HINT_PETS"] = "點擊: 寵物.",
+    ["SEARCH_KNOWN"] = "已知",
+    ["SEARCH_NOT_KNOWN"] = "未知",
+    ["SEARCH_ALT_COLLECTED"] = "小號已收集",
     ["SEARCH_DRAG"] = "拖曳即可移動.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "右鍵選擇搜尋列保持顯示, 變淡或隱藏.",

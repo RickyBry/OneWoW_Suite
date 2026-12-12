@@ -3,9 +3,6 @@ local ADDON_NAME, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local floor = math.floor
-local max = math.max
 local ipairs = ipairs
 local pairs = pairs
 local sort = sort
@@ -17,57 +14,6 @@ local UI = {
     settingsUnloadCheckboxes = {},
 }
 ns.UI = UI
-
--- Texture, Sound, Font, and the other tabs still call this. Each of those
--- screens drops the call when it moves onto CreateFrame's own fill.
-function UI:StyleContentPanel(panel)
-    panel:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    panel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    panel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-end
-
-function UI:PaintToolbarBarButton(btn, activeKey)
-    if not btn or not btn.text or not activeKey then return end
-    local active = btn[activeKey]
-    local over = btn:IsMouseOver()
-    if active then
-        if over then
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        end
-    else
-        if over then
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-    end
-end
-
-function UI:BindToolbarBarButtonMouse(btn, activeKey)
-    if not btn or not activeKey then return end
-    btn:SetScript("OnEnter", function(myself)
-        UI:PaintToolbarBarButton(myself, activeKey)
-    end)
-    btn:SetScript("OnLeave", function(myself)
-        UI:PaintToolbarBarButton(myself, activeKey)
-    end)
-    btn:SetScript("OnMouseDown", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
-    end)
-    btn:SetScript("OnMouseUp", function(myself)
-        UI:PaintToolbarBarButton(myself, activeKey)
-    end)
-end
 
 -- Retired frames stay on a hidden sink. SetParent(nil) lets them keep painting.
 local retireSink
@@ -293,14 +239,10 @@ function UI:UpdateUnloadCheckboxEnableState(tabKey)
     local parentOn = self:IsTabEnabled(tabKey)
     if parentOn then
         cb:Disable()
-        if cb.label then
-            cb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
+        OneWoW_GUI:BindThemeColor(cb.label, "text", "TEXT_MUTED")
     else
         cb:Enable()
-        if cb.label then
-            cb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        OneWoW_GUI:BindThemeColor(cb.label, "text", "TEXT_PRIMARY")
     end
 end
 

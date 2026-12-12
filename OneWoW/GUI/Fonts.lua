@@ -101,17 +101,13 @@ local function FetchLSMFont(name)
     return LSM:Fetch("font", name, true)
 end
 
+-- Assigned after GetStockFontPath. GetFont runs later, so the forward
+-- declaration is enough for the method to close over them.
+local SelectedFontPath
+local FontForLanguage
+
 function OneWoW_GUI:GetFont()
-    local fontKey = self:GetSetting("font") or "default"
-    local fontData = FONT_LOOKUP[fontKey]
-    if fontData and fontData.file then
-        return fontData.file
-    end
-    if fontKey ~= "default" then
-        local path = FetchLSMFont(fontKey)
-        if path then return path end
-    end
-    return nil
+    return FontForLanguage(SelectedFontPath())
 end
 
 -- Returns the unified font list:
@@ -202,6 +198,129 @@ local function GetStockFontPath()
     return STOCK_FONT_PATH
 end
 
+function OneWoW_GUI:GetStockFontPath()
+    return GetStockFontPath()
+end
+
+-- The selected face is what the font picker previews. Suite text uses that
+-- face only when it can draw the active language. WenQuanYi Zen Hei is the
+-- shipped face that covers Hangul, both Chinese sets, Cyrillic, and Latin
+-- accents. WoW Default keeps the client font when that client already ships
+-- the same script (a Korean client already draws Hangul).
+local SCRIPT_FONT = FONT_BASE .. "wqy-zenhei.ttf"
+
+local CYRILLIC_FILES = {
+    ["celestiamediumredux1.55.ttf"] = true,
+    ["dejavulgcsans.ttf"] = true,
+    ["dejavulgcserif.ttf"] = true,
+    ["enigmau_2.ttf"] = true,
+    ["expressway.ttf"] = true,
+    ["gentiumplus-regular.ttf"] = true,
+    ["hack-regular.ttf"] = true,
+    ["homespun.ttf"] = true,
+    ["liberationmono-regular.ttf"] = true,
+    ["liberationsans-regular.ttf"] = true,
+    ["liberationserif-regular.ttf"] = true,
+    ["ptsansnarrow.ttf"] = true,
+    ["robotocondensed-bold.ttf"] = true,
+    ["swfit.ttf"] = true,
+}
+
+-- Display faces that omit Latin accents used by French, German, Spanish,
+-- Portuguese, and Italian. Every other shipped file has those letters.
+local NO_LATINEXT_FILES = {
+    ["adventure.ttf"] = true,
+    ["diedidie.ttf"] = true,
+    ["sfatariansystem.ttf"] = true,
+    ["sfmovieposter-bold.ttf"] = true,
+    ["sfwondercomic.ttf"] = true,
+}
+
+local LATIN_CLIENT = {
+    enUS = true, enGB = true,
+    frFR = true, deDE = true,
+    esES = true, esMX = true,
+    ptBR = true, itIT = true,
+}
+
+local function FontFileName(path)
+    if not path then return nil end
+    local name = path:match("([^\\/]+)$")
+    if name then return name:lower() end
+end
+
+local function ClientCovers(script)
+    local loc = GetLocale()
+    if script == "latinext" then return LATIN_CLIENT[loc] == true end
+    if script == "cyrillic" then return loc == "ruRU" end
+    if script == "hangul" then return loc == "koKR" end
+    if script == "hans" then return loc == "zhCN" end
+    if script == "hant" then return loc == "zhTW" end
+    return false
+end
+
+local function FileCovers(path, script)
+    local name = FontFileName(path)
+    if not name then return false end
+    if name == "wqy-zenhei.ttf" then return true end
+    if script == "cyrillic" then return CYRILLIC_FILES[name] == true end
+    if script == "latinext" then return not NO_LATINEXT_FILES[name] end
+    return false
+end
+
+local function SelectionCovers(path, script)
+    if not path then return ClientCovers(script) end
+    return FileCovers(path, script)
+end
+
+local function FallbackFile(script)
+    if script == "latinext" and ClientCovers("latinext") then
+        return nil
+    end
+    return SCRIPT_FONT
+end
+
+local function ActiveScript()
+    local locale = OneWoW.Locale
+    local lang = locale:GetLanguage()
+    for _, entry in ipairs(locale.SUPPORTED) do
+        if entry.code == lang then
+            return entry.script
+        end
+    end
+end
+
+function SelectedFontPath()
+    local fontKey = OneWoW_GUI:GetSetting("font") or "default"
+    local fontData = FONT_LOOKUP[fontKey]
+    if fontData and fontData.file then
+        return fontData.file
+    end
+    if fontKey ~= "default" then
+        return FetchLSMFont(fontKey)
+    end
+end
+
+function FontForLanguage(path)
+    local script = ActiveScript()
+    if not script or SelectionCovers(path, script) then
+        return path
+    end
+    return FallbackFile(script)
+end
+
+--- A file that can draw `script` when the selected face cannot.
+--- Nil means GetFont() already can. Used for language names in the picker,
+--- which have to render even while the UI language is a different script.
+---@param script string|nil "hangul" | "hans" | "hant" | "cyrillic" | "latinext"
+---@return string|nil path
+function OneWoW_GUI:GetFallbackFace(script)
+    if not script then return nil end
+    local path = SelectedFontPath()
+    if SelectionCovers(path, script) then return nil end
+    return FallbackFile(script) or GetStockFontPath()
+end
+
 local function TrySetFont(fontString, path, size, flags)
     local ok, success = pcall(fontString.SetFont, fontString, path, size, flags)
     return ok, success
@@ -280,6 +399,7 @@ end
 -- the old warm-up left the first real labels blank. The string stays shown at
 -- alpha 0, gets the same two-call apply as live text, then is discarded.
 function OneWoW_GUI:PrewarmFonts()
+    self:_HookLanguageFont()
     local f = UIParent:CreateFontString(nil, "BACKGROUND")
     f:SetAlpha(0)
     local function warm(path)
@@ -299,8 +419,41 @@ function OneWoW_GUI:PrewarmFonts()
     end
     warm(self:GetFont())
     f:SetText("")
-    f:Hide()
-    f:SetParent(nil)
+    OneWoW_GUI:RetireFrame(f)
+end
+
+local _measureFS
+
+function OneWoW_GUI:MeasureStringWidth(text, fontSize)
+    if not text or text == "" then
+        return 0
+    end
+    if not _measureFS then
+        _measureFS = UIParent:CreateFontString(nil, "OVERLAY")
+        _measureFS:SetAlpha(0)
+        _measureFS:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+    end
+    self:SafeSetFont(_measureFS, self:GetFont(), fontSize or 12)
+    _measureFS:SetText(text)
+    return math.ceil(_measureFS:GetStringWidth() or 0)
+end
+
+--- Font string that keeps a caller-chosen face and size. Suite chrome uses CreateFS.
+--- The editor gutter and a font preview pass their own face so the sample is not
+--- replaced by the suite font.
+function OneWoW_GUI:SetFontStringColor(fs, r, g, b, a)
+    fs:SetTextColor(r or 1, g or 1, b or 1, a or 1)
+end
+
+function OneWoW_GUI:CreateFixedFS(parent, font, size, flags, color)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    if font and size then
+        fs:SetFont(font, size, flags or "")
+    end
+    if color then
+        fs:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+    end
+    return fs
 end
 
 function OneWoW_GUI:CreateFS(parent, size, layer)
@@ -344,8 +497,7 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
     if not frame then return end
     local fontPath = self:GetFont()
     for _, region in ipairs({frame:GetRegions()}) do
-        -- _keepFontObject stays on the font object it was given (money preview).
-        if region.GetFont and region.SetFont and not region._keepFontObject then
+        if region.GetFont and region.SetFont then
             local metadata = self:GetFontMetadata(region)
             if not metadata then
                 local _, sz = region:GetFont()
@@ -354,10 +506,17 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
                 end
             end
             if metadata and metadata.baseSize then
-                if metadata.maxOffset then
+                -- _sampleFont keeps a preview on the face it was given.
+                -- false means the client stock face. Nil follows GetFont().
+                local sample = region._sampleFont
+                local face = fontPath
+                if sample ~= nil then
+                    face = sample or nil
+                end
+                if metadata.maxOffset and sample == nil then
                     self:ApplyFontCapped(region, metadata.baseSize, metadata.maxOffset)
                 else
-                    self:SafeSetFont(region, fontPath, metadata.baseSize)
+                    self:SafeSetFont(region, face, metadata.baseSize)
                 end
             end
         end
@@ -435,6 +594,16 @@ end
 -- Both re-apply every registered root.
 OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", OneWoW_GUI, RefreshFontRoots)
 OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", OneWoW_GUI, RefreshFontRoots)
+
+-- Language is applied through Locale:SetLanguage, which runs OnApply before
+-- the hub rebuilds. Refreshing here updates title bars, search, and open
+-- dialogs to a face that can draw the new language. Tab content is rebuilt
+-- after that and picks up GetFont on its own.
+function OneWoW_GUI:_HookLanguageFont()
+    if self._languageFontHooked then return end
+    self._languageFontHooked = true
+    OneWoW.Locale:OnApply(RefreshFontRoots)
+end
 
 function OneWoW_GUI:MigrateLSMFontName(lsmName)
     if not lsmName then return nil end

@@ -22,29 +22,29 @@ local INDENT_SIZES = { 2, 3, 4 }
 local FONT_SIZES = { 10, 12, 14, 16, 18 }
 
 function ns.UI:CreateEditorTab(parent)
-    local DU = ns.Constants and ns.Constants.DEVTOOL_UI or {}
+    local DU = ns.Constants.DEVTOOL_UI
     local ES = ns.EditorSyntax
     local EE = ns.EditorEngine
     local D = ns.EditorSyntaxData
 
-    local LEFT_DEFAULT = DU.EDITOR_LEFT_PANE_DEFAULT_WIDTH or 220
-    local LEFT_MIN = DU.EDITOR_LEFT_PANE_MIN_WIDTH or 160
-    local RIGHT_MIN = DU.EDITOR_RIGHT_PANE_MIN_WIDTH or 400
-    local DIVIDER_W = DU.EDITOR_DIVIDER_WIDTH or 6
-    local OUTPUT_DEFAULT_H = DU.EDITOR_OUTPUT_DEFAULT_HEIGHT or 120
-    local OUTPUT_MIN_H = DU.EDITOR_OUTPUT_MIN_HEIGHT or 60
-    local EDITOR_MIN_H = DU.EDITOR_EDITOR_MIN_HEIGHT or 100
-    local GUTTER_MIN_W = DU.EDITOR_GUTTER_MIN_WIDTH or 36
-    local DEFAULT_FONT_SIZE = DU.EDITOR_DEFAULT_FONT_SIZE or 12
-    local DEFAULT_INDENT = DU.EDITOR_DEFAULT_INDENT or 3
-    local COLORIZE_DEBOUNCE = DU.EDITOR_COLORIZE_DEBOUNCE or 0.2
-    local UNDO_DEBOUNCE = DU.EDITOR_UNDO_DEBOUNCE or 0.5
-    local STATUS_BAR_H = DU.EDITOR_STATUS_BAR_HEIGHT or 18
-    local SYNTAX_CHECK_DEBOUNCE = DU.EDITOR_SYNTAX_CHECK_DEBOUNCE or 5
-    local STATUS_CLEAR_DELAY = DU.EDITOR_STATUS_CLEAR_DELAY or 5
+    local LEFT_DEFAULT = DU.EDITOR_LEFT_PANE_DEFAULT_WIDTH
+    local LEFT_MIN = DU.EDITOR_LEFT_PANE_MIN_WIDTH
+    local RIGHT_MIN = DU.EDITOR_RIGHT_PANE_MIN_WIDTH
+    local DIVIDER_W = DU.EDITOR_DIVIDER_WIDTH
+    local OUTPUT_DEFAULT_H = DU.EDITOR_OUTPUT_DEFAULT_HEIGHT
+    local OUTPUT_MIN_H = DU.EDITOR_OUTPUT_MIN_HEIGHT
+    local EDITOR_MIN_H = DU.EDITOR_EDITOR_MIN_HEIGHT
+    local GUTTER_MIN_W = DU.EDITOR_GUTTER_MIN_WIDTH
+    local DEFAULT_FONT_SIZE = DU.EDITOR_DEFAULT_FONT_SIZE
+    local DEFAULT_INDENT = DU.EDITOR_DEFAULT_INDENT
+    local COLORIZE_DEBOUNCE = DU.EDITOR_COLORIZE_DEBOUNCE
+    local UNDO_DEBOUNCE = DU.EDITOR_UNDO_DEBOUNCE
+    local STATUS_BAR_H = DU.EDITOR_STATUS_BAR_HEIGHT
+    local SYNTAX_CHECK_DEBOUNCE = DU.EDITOR_SYNTAX_CHECK_DEBOUNCE
+    local STATUS_CLEAR_DELAY = DU.EDITOR_STATUS_CLEAR_DELAY
 
-    local MONOKAI_BG = D and D.MONOKAI and D.MONOKAI.BACKGROUND or { 39 / 255, 40 / 255, 34 / 255, 1 }
-    local GUTTER_BG = D and D.MONOKAI and D.MONOKAI.GUTTER_BG or { 30 / 255, 31 / 255, 27 / 255, 1 }
+    local MONOKAI_BG = D.MONOKAI.BACKGROUND
+    local GUTTER_BG = D.MONOKAI.GUTTER_BG
     local EDITOR_TEXT_COLOR = { 0.97, 0.97, 0.95, 1 }
 
     local pad = OneWoW_GUI:GetSpacing("SM")
@@ -406,6 +406,7 @@ function ns.UI:CreateEditorTab(parent)
 
     local statusMsgFS, lnColFS, syntaxErrFS
     local statusBar = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = PANEL_BACKDROP.backdrop,
         bgColor = PANEL_BACKDROP.bgColor,
         borderColor = PANEL_BACKDROP.borderColor,
@@ -449,6 +450,7 @@ function ns.UI:CreateEditorTab(parent)
 
     local db = getDB()
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = PANEL_BACKDROP.backdrop,
         bgColor = PANEL_BACKDROP.bgColor,
         borderColor = PANEL_BACKDROP.borderColor,
@@ -461,6 +463,7 @@ function ns.UI:CreateEditorTab(parent)
     leftPanel:SetWidth(db and db.leftPaneWidth or LEFT_DEFAULT)
 
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = PANEL_BACKDROP.backdrop,
         bgColor = PANEL_BACKDROP.bgColor,
         borderColor = PANEL_BACKDROP.borderColor,
@@ -501,6 +504,7 @@ function ns.UI:CreateEditorTab(parent)
     end)
 
     local outputPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = PANEL_BACKDROP.backdrop,
         bgColor = PANEL_BACKDROP.bgColor,
         borderColor = PANEL_BACKDROP.borderColor,
@@ -533,11 +537,15 @@ function ns.UI:CreateEditorTab(parent)
     paintSurface(gutterFrame, GUTTER_BG)
 
     -- Line numbers track the editor font size, so this string is not a chrome label.
-    local gutterFS = gutterFrame:CreateFontString(nil, "OVERLAY")
-    gutterFS:SetFont(getFont(), getFontSize(), "")
+    local gutterHex = tonumber(D.MONOKAI.GUTTER_TEXT, 16)
+    local gutterFS = OneWoW_GUI:CreateFixedFS(gutterFrame, getFont(), getFontSize(), "", {
+        math.floor(gutterHex / 65536) % 256 / 255,
+        math.floor(gutterHex / 256) % 256 / 255,
+        gutterHex % 256 / 255,
+        1,
+    })
     gutterFS:SetJustifyH("LEFT")
     gutterFS:SetJustifyV("TOP")
-    gutterFS:SetTextColor(0.52, 0.52, 0.46, 1)
     gutterFS:SetPoint("TOPRIGHT", gutterFrame, "TOPRIGHT", -xs, -pad)
     gutterFS:SetPoint("LEFT", gutterFrame, "LEFT", xs, 0)
 
@@ -545,6 +553,7 @@ function ns.UI:CreateEditorTab(parent)
     paintSurface(editorBg, MONOKAI_BG)
 
     local findBar = OneWoW_GUI:CreateFrame(editorPanel, {
+        shadow = true,
         backdrop = PANEL_BACKDROP.backdrop,
         bgColor = PANEL_BACKDROP.bgColor,
         borderColor = PANEL_BACKDROP.borderColor,
@@ -915,8 +924,8 @@ function ns.UI:CreateEditorTab(parent)
         local text = ES and ES.getPlainTextForSearch(editBox) or editBox:GetText()
         local lines = {}
         local count = 1
-        local gutterColor = D and D.MONOKAI and D.MONOKAI.GUTTER_TEXT or "858575"
-        local errColor = D and D.MONOKAI and D.MONOKAI.ERROR_LINE or "FF1111"
+        local gutterColor = D.MONOKAI.GUTTER_TEXT
+        local errColor = D.MONOKAI.ERROR_LINE
 
         for _ in text:gmatch("([^\n]*)\n") do
             if count == errorLine then
@@ -1056,9 +1065,8 @@ function ns.UI:CreateEditorTab(parent)
     newCatBtn:SetPoint("TOPLEFT", leftPanel, "TOPLEFT", pad, -pad)
 
     local helpBtn = OneWoW_GUI:CreateFitTextButton(leftPanel, {
-        text = "?",
+        text = HELP_LABEL,
         height = btnH,
-        minWidth = btnH,
         onClick = function()
             tab:ShowShortcutsDialog()
         end,
@@ -1081,9 +1089,11 @@ function ns.UI:CreateEditorTab(parent)
             return listEntries[index]
         end,
         createRow = function(content)
-            local row = CreateFrame("Button", nil, content)
-            row:SetHeight(listRowH)
-            row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            local row = OneWoW_GUI:CreateChromeButton(content, {
+                chrome = false,
+                height = listRowH,
+                clicks = { "LeftButtonUp", "RightButtonUp" },
+            })
             row.bg = row:CreateTexture(nil, "BACKGROUND")
             row.bg:SetAllPoints()
             row.indicator = row:CreateTexture(nil, "ARTWORK")
@@ -1107,7 +1117,8 @@ function ns.UI:CreateEditorTab(parent)
             row.nameLabel:SetPoint("RIGHT", row, "RIGHT", -xs, 0)
             row.nameLabel:SetJustifyH("LEFT")
             row.nameLabel:SetWordWrap(false)
-            row:SetScript("OnClick", function(myself, button)
+            OneWoW_GUI:HandleButton(row, {
+            onClick = function(myself, button)
                 local entry = myself.entry
                 if not entry then return end
                 if entry.kind == "category" then
@@ -1166,18 +1177,19 @@ function ns.UI:CreateEditorTab(parent)
                     return
                 end
                 tab:SwitchToSnippet(snippetId)
-            end)
-            row:SetScript("OnEnter", function(myself)
+            end,
+            onEnter = function(myself)
                 local entry = myself.entry
                 if not entry or entry.kind ~= "snippet" then return end
                 if entry.snippet.id == activeSnippetId then return end
                 OneWoW_GUI:BindThemeColor(myself.bg, "texture", "BG_HOVER")
-            end)
-            row:SetScript("OnLeave", function(myself)
+            end,
+            onLeave = function(myself)
                 if myself.entry then
                     paintListRow(myself, myself.entry)
                 end
-            end)
+            end,
+            })
             return row
         end,
         bindRow = function(row, _, entry)

@@ -43,7 +43,7 @@ local IDLE_DIM = 0.45
 local VISIBLE_ROWS = 6
 local TEXT_PAD = 6
 local TEXT_GAP = 2
-local ICON_SIZE = OneWoW_GUI.Constants.GUI.ENTRY_LIST_ICON_SIZE
+local ICON_SIZE = 28
 local ROW_H = 36
 local PAD = 4
 local DEBOUNCE = 0.05
@@ -247,17 +247,318 @@ local function FirstLine(text)
     return text:sub(1, nl - 1)
 end
 
+local function PlainLine(text)
+    return (text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+end
+
+local function DescLines(text)
+    local lines = {}
+    if not text or text == "" then
+        return lines
+    end
+    local rest = text
+    while rest ~= "" do
+        local nl = rest:find("\n", 1, true)
+        local line = nl and rest:sub(1, nl - 1) or rest
+        rest = nl and rest:sub(nl + 1) or ""
+        if line ~= "" then
+            lines[#lines + 1] = line
+        end
+    end
+    return lines
+end
+
+--- Type word for the second line. Nil for settings and other prose results.
+local function KindLabel(entry, itemID)
+    local id = entry and entry.id or ""
+    if id:sub(1, 6) == "mount:" then
+        return MOUNT
+    end
+    if id:sub(1, 8) == "housing:" then
+        return ns.L["SEARCH_LINE_HOUSING"]
+    end
+    if id:sub(1, 4) == "toy:" then
+        return ns.L["SEARCH_LINE_TOY"]
+    end
+    if id:sub(1, 4) == "pet:" then
+        return ns.L["SEARCH_LINE_PET"]
+    end
+    if id:sub(1, 6) == "spell:" then
+        return ns.L["SEARCH_LINE_SPELL"]
+    end
+    if id:sub(1, 6) == "title:" then
+        return ns.L["SEARCH_LINE_TITLE"]
+    end
+    if id:sub(1, 4) == "ach:" then
+        return ns.L["SEARCH_LINE_ACHIEVEMENT"]
+    end
+    if id:sub(1, 7) == "recipe:" then
+        return ns.L["SEARCH_LINE_RECIPE"]
+    end
+    if type(itemID) == "number" and itemID > 0 then
+        local _, itemType, itemSubType = C_Item.GetItemInfoInstant(itemID)
+        if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
+            return itemSubType
+        end
+        if itemType and itemType ~= "" then
+            return itemType
+        end
+    end
+end
+
+--- One vendor from Catalog, when that addon is enabled.
+local function VendorLine(itemID)
+    local npcs = OneWoW_CatDB_NPCDB_API
+    if not npcs or type(itemID) ~= "number" then
+        return nil
+    end
+    local vendors = npcs.GetVendorsByItem(itemID)
+    local vendor = vendors and vendors[1]
+    if vendor and vendor.name and vendor.name ~= "" then
+        return format(ns.L["SEARCH_LINE_VENDOR"], vendor.name)
+    end
+end
+
+--- One line: type, then where it comes from. Extra lines stay on the tooltip.
+local function RowSubtitle(entry, full, itemID)
+    local kind = KindLabel(entry, itemID)
+    if not kind then
+        return FirstLine(full)
+    end
+    local source
+    local lines = DescLines(full)
+    for i = 1, #lines do
+        if PlainLine(lines[i]) ~= kind then
+            source = lines[i]
+            break
+        end
+    end
+    if not source then
+        source = VendorLine(itemID)
+    end
+    if source and source ~= "" then
+        return kind .. " - " .. source
+    end
+    return kind
+end
+
+--- One storage place: the same character (or guild, or warband) and locationType.
+--- Bag slots of one character are one place. The name is that character, the
+--- guild, or the warband bank title.
+local function PlaceOf(loc)
+    local kind = loc.locationType
+    if kind == "warband" then
+        return "warband", ACCOUNT_BANK_PANEL_TITLE
+    end
+    if kind == "guild" then
+        local guild = loc.guildName
+        if type(guild) ~= "string" or guild == "" then
+            return "guild", GUILD_BANK
+        end
+        return "guild:" .. guild, guild
+    end
+    local who = loc.name
+    if type(who) ~= "string" or who == "" then
+        who = loc.charKey
+    end
+    if type(who) ~= "string" or who == "" then
+        return nil
+    end
+    return (loc.charKey or who) .. ":" .. (kind or ""), who
+end
+
+--- Short right-hand fact. Nil when Storage is not loaded or the item is not owned.
+--- One place is its name. Several places is the count.
+local function ItemPlaceFact(itemID)
+    if not itemID or itemID <= 0 then
+        return nil
+    end
+    if not OneWoW_AltTracker_Storage_API then
+        return nil
+    end
+    local locs = OneWoW_AltTracker_Storage_API.GetItemIndex():GetFamilyLocations(itemID)
+    if not locs then
+        return nil
+    end
+
+    local seen = {}
+    local count = 0
+    local firstName
+    for i = 1, #locs do
+        local loc = locs[i]
+        if (loc.count or 1) > 0 then
+            local key, name = PlaceOf(loc)
+            if key and not seen[key] then
+                seen[key] = true
+                count = count + 1
+                if not firstName and type(name) == "string" and name ~= "" then
+                    firstName = name
+                end
+            end
+        end
+    end
+    if count == 0 or not firstName then
+        return nil
+    end
+    if count == 1 then
+        return firstName
+    end
+    return firstName .. " +" .. tostring(count - 1)
+end
+
+local function QualityFromLink(link)
+    local q = C_Item.GetItemQualityByID(link)
+    if type(q) == "number" then
+        return q
+    end
+    -- Retail item links use |cnIQn| (optional colon). Older links use |cAARRGGBB.
+    local fromPrefix = link:match("|cnIQ(%d+):?|")
+    if fromPrefix then
+        return tonumber(fromPrefix)
+    end
+    local hex = link:lower():match("|c%x%x(%x%x%x%x%x%x)")
+    if not hex then
+        return nil
+    end
+    local i = 0
+    local color = ITEM_QUALITY_COLORS[i]
+    while color do
+        if type(color.hex) == "string" and color.hex:sub(-6):lower() == hex then
+            return i
+        end
+        i = i + 1
+        color = ITEM_QUALITY_COLORS[i]
+    end
+    return nil
+end
+
+local function ResolveQuality(quality, itemID)
+    if type(quality) == "number" then
+        return quality
+    end
+    if type(quality) == "string" and quality ~= "" then
+        local fromLink = QualityFromLink(quality)
+        if type(fromLink) == "number" then
+            return fromLink
+        end
+    end
+    if type(itemID) == "number" and itemID > 0 then
+        return C_Item.GetItemQualityByID(itemID)
+    end
+    return nil
+end
+
+--- Quality color for an item name. Returns false when this row stays on the theme.
+local function PaintItemName(fs, itemID, quality)
+    if not itemID then
+        return false
+    end
+    local q = ResolveQuality(quality, itemID)
+    if type(q) ~= "number" or not ITEM_QUALITY_COLORS[q] then
+        return false
+    end
+    OneWoW_GUI:UnbindThemeSubtree(fs)
+    fs:SetTextColor(OneWoW_GUI:GetItemQualityColor(q))
+    return true
+end
+
+--- Right-side collection word. Nil for settings, spells, achievements, and ordinary items.
+--- Spells in the spell book are already known, so a Known badge would not say anything.
+local function CollectionBadge(entry)
+    if not entry then
+        return nil
+    end
+    local id = entry.id or ""
+    if id:sub(1, 6) == "spell:" or id:sub(1, 4) == "ach:" then
+        return nil
+    end
+    if id:sub(1, 6) == "title:" then
+        local titleID = tonumber(id:match("^title:(%d+)"))
+        if not titleID then
+            return nil
+        end
+        if IsTitleKnown(titleID) then
+            return ns.L["SEARCH_KNOWN"], "TEXT_FEATURES_ENABLED"
+        end
+        return ns.L["SEARCH_NOT_KNOWN"], "TEXT_FEATURES_DISABLED"
+    end
+    if id:sub(1, 6) == "mount:" then
+        if entry.owned then
+            return COLLECTED, "TEXT_FEATURES_ENABLED"
+        end
+        return NOT_COLLECTED, "TEXT_FEATURES_DISABLED"
+    end
+    if entry.tipKind == "battlepet" and type(entry.tipID) == "number" then
+        local num = C_PetJournal.GetNumCollectedInfo(entry.tipID) or 0
+        if num > 0 then
+            return COLLECTED, "TEXT_FEATURES_ENABLED"
+        end
+        return NOT_COLLECTED, "TEXT_FEATURES_DISABLED"
+    end
+    if entry.tipKind == "item" and type(entry.tipID) == "number" and entry.tipID > 0 then
+        local status = OneWoW.Collectibles.GetItemCollectionStatus(entry.tipID)
+        if status and status.applicable then
+            if status.collected then
+                return COLLECTED, "TEXT_FEATURES_ENABLED"
+            end
+            if status.type == "recipe" and status.collectedByAlt then
+                return ns.L["SEARCH_ALT_COLLECTED"], "TEXT_WARNING"
+            end
+            return NOT_COLLECTED, "TEXT_FEATURES_DISABLED"
+        end
+    end
+    return nil
+end
+
+--- Item id and optional quality (number or item link) from the hit.
+local function HitItem(data)
+    local entry = data.entry
+    local itemID = data.itemID
+    if (type(itemID) ~= "number" or itemID <= 0) and entry and entry.tipKind == "item" then
+        itemID = entry.tipID
+    end
+    if type(itemID) ~= "number" or itemID <= 0 then
+        itemID = nil
+    end
+    local quality = data.quality
+    if quality == nil and entry then
+        quality = entry.quality
+    end
+    if quality == nil then
+        local link = data.itemLink
+        if type(link) ~= "string" and entry then
+            link = entry.itemLink
+        end
+        quality = link
+    end
+    return itemID, quality
+end
+
 ---@param row Frame
 ---@param path string
 ---@param desc string|nil
 ---@param installed boolean
 ---@param state string|nil
 ---@param icon number|nil file id
-local function FitRow(row, path, desc, installed, state, icon)
+---@param statusText string|nil
+---@param statusKey string|nil
+local function FitRow(row, path, desc, installed, state, icon, itemID, statusText, statusKey)
+    local fact
+    if itemID and installed and (not state or state == "") and not statusText then
+        fact = ItemPlaceFact(itemID)
+    end
     if state and state ~= "" then
         row.badge:SetText(state)
         row.badge:Show()
         OneWoW_GUI:BindThemeColor(row.badge, "text", "TEXT_ACCENT")
+    elseif statusText then
+        row.badge:SetText(statusText)
+        row.badge:Show()
+        OneWoW_GUI:BindThemeColor(row.badge, "text", statusKey or "TEXT_SECONDARY")
+    elseif fact then
+        row.badge:SetText(fact)
+        row.badge:Show()
+        OneWoW_GUI:BindThemeColor(row.badge, "text", "TEXT_SECONDARY")
     elseif installed then
         row.badge:SetText("")
         row.badge:Hide()
@@ -281,7 +582,7 @@ local function FitRow(row, path, desc, installed, state, icon)
     end
 
     local innerW = resultsContent:GetWidth() - textLeft - TEXT_PAD
-    if not installed or (state and state ~= "") then
+    if row.badge:IsShown() then
         innerW = innerW - (row.badge:GetStringWidth() or 0) - TEXT_PAD
     end
     if innerW < 12 then
@@ -607,13 +908,16 @@ local function ShowResults(hits)
 
         local hint = HintText(entry)
         local full = data.desc
-        local desc = FirstLine(full)
+        local itemID, quality = HitItem(data)
+        local desc = RowSubtitle(entry, full, itemID)
         if (not desc or desc == "") and hint then
             desc = hint
         end
-        local cut = FitRow(row, data.path, desc, installed, CheckState(entry), data.icon)
+        local statusText, statusKey = CollectionBadge(entry)
+        local cut = FitRow(row, data.path, desc, installed, CheckState(entry), data.icon, itemID, statusText, statusKey)
         local tip = nil
-        if cut then
+        local more = full and full ~= "" and PlainLine(full) ~= PlainLine(desc)
+        if cut or more then
             tip = data.path or ""
             if full and full ~= "" and full ~= data.path then
                 tip = tip .. "\n" .. full
@@ -625,7 +929,9 @@ local function ShowResults(hits)
             tip = hint
         end
         if installed then
-            OneWoW_GUI:BindThemeColor(row.pathText, "text", "ACCENT_PRIMARY")
+            if not PaintItemName(row.pathText, itemID, quality) then
+                OneWoW_GUI:BindThemeColor(row.pathText, "text", "ACCENT_PRIMARY")
+            end
             OneWoW_GUI:BindThemeColor(row.descText, "text", "TEXT_SECONDARY")
         else
             PaintMuted(row.pathText)
@@ -707,6 +1013,7 @@ local function EnsureResults()
     scroll:SetFrameLevel(drop:GetFrameLevel() + 4)
 
     resultsScroll = scroll
+    OneWoW_GUI:RegisterFontRoot(drop)
     resultsContent = content
     resultsFrame = drop
     OneWoW_GUI:BindThemeColor(resultsFrame, "bg", "BG_PRIMARY")
@@ -1182,7 +1489,6 @@ end
 local function Build(parent)
     local box = CreateFrame("EditBox", "OneWoWSearchBox", parent)
     box:SetSize(200, 22)
-    box._roundShadow = false
     OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
     box:SetTextInsets(6, 6, 0, 0)
     box:SetAutoFocus(false)
@@ -1326,12 +1632,32 @@ local function EnsurePalette()
     palette:SetSize(PALETTE_W, PALETTE_H)
     palette:Hide()
 
-    local grip = CreateFrame("Button", nil, palette)
+    local grip = OneWoW_GUI:CreateChromeButton(palette, {
+        chrome = false,
+        clicks = { "LeftButtonUp", "RightButtonUp" },
+        onClick = function(myself, button)
+            if button == "RightButton" then
+                OpenIdleMenu(myself)
+                return
+            end
+            paletteBox:SetFocus()
+        end,
+        onEnter = function(myself)
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:SetText(ns.L["SEARCH_DRAG"], tr, tg, tb)
+            GameTooltip:AddLine(ns.L["SEARCH_GRIP_MENU"], sr, sg, sb, true)
+            GameTooltip:Show()
+        end,
+        onLeave = function()
+            GameTooltip:Hide()
+        end,
+    })
     grip:SetPoint("TOPLEFT", palette, "TOPLEFT", 8, 0)
     grip:SetPoint("BOTTOMLEFT", palette, "BOTTOMLEFT", 8, 0)
     grip:SetWidth(PALETTE_H)
     grip:SetFrameLevel(palette:GetFrameLevel() + 6)
-    grip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     grip:RegisterForDrag("LeftButton")
     local gripTex = grip:CreateTexture(nil, "OVERLAY")
     gripTex:SetSize(18, 18)
@@ -1347,22 +1673,6 @@ local function EnsurePalette()
     grip:SetScript("OnDragStop", function()
         palette:StopMovingOrSizing()
         OneWoW_GUI:SaveWindowPosition(palette, ns.db.global.searchBar)
-    end)
-    grip:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then
-            OpenIdleMenu(grip)
-            return
-        end
-        paletteBox:SetFocus()
-    end)
-    grip:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(ns.L["SEARCH_DRAG"], 1, 1, 1)
-        GameTooltip:AddLine(ns.L["SEARCH_GRIP_MENU"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    grip:SetScript("OnLeave", function()
-        GameTooltip:Hide()
     end)
 
     local filterBtn = CreateFrame("Button", nil, palette)
@@ -1478,6 +1788,7 @@ local function EnsurePalette()
     OneWoW_GUI:BindThemePainter(palette, function()
         PaintPill(paletteBox:HasFocus())
     end)
+    OneWoW_GUI:RegisterFontRoot(palette)
 end
 
 --- Open the search palette, or hide it when it is already focused in hide mode.

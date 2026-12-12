@@ -41,7 +41,7 @@ function private.RecordCost()
     local cost = private.goldOnOpen - GetMoney()
 
     if cost > 0 then
-        ns.Transactions:RecordExpense("transmog", cost, "Transmogrifier", nil, "Transmog Applied", nil, nil)
+        ns.Transactions:RecordExpense("transmog", cost, ns.Ledger.SRC_TRANSMOG, nil, ns.Ledger.ITEM_TRANSMOG, nil, nil)
     end
 
     private.goldOnOpen = GetMoney()

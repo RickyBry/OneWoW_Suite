@@ -33,13 +33,9 @@ local BAR_NAMES = {
 }
 local BAR_DISPLAY_ORDER = {1, 2, 6, 5, 4, 3, 13, 14, 15, 7, 8, 9, 10, 11, 12}
 
-local CLASS_DISPLAY_NAMES = {
-    WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter",
-    ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight",
-    SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock",
-    MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter",
-    EVOKER = "Evoker",
-}
+local function ClassLabel(className)
+    return ns.AltTrackerFormatters:GetCompactClassName(className)
+end
 
 local function ShowRestoreBarDialog(setName, sourceBarNumber)
     local barName = L[BAR_NAMES[sourceBarNumber]] or string.format(L["AB_LABEL_BAR"], sourceBarNumber)
@@ -53,7 +49,7 @@ local function ShowRestoreBarDialog(setName, sourceBarNumber)
         height = 220,
         movable = false,
         buttons = {
-            { text = L["AB_LABEL_RESTORE"], color = {OneWoW_GUI:GetThemeColor("BTN_NORMAL")}, onClick = function(dialog)
+            { text = L["AB_LABEL_RESTORE"], onClick = function(dialog)
                 if ns.ActionBarsModule and ns.ActionBarsModule.RestoreSingleBarFromSet then
                     ns.ActionBarsModule:RestoreSingleBarFromSet(setName, sourceBarNumber, selectedTargetBar)
                 end
@@ -67,7 +63,7 @@ local function ShowRestoreBarDialog(setName, sourceBarNumber)
     local instructionText = OneWoW_GUI:CreateFS(cf, 12)
     instructionText:SetPoint("TOP", cf, "TOP", 0, -10)
     instructionText:SetText(L["AB_SELECT_TARGET_BAR"])
-    instructionText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(instructionText, "text", "TEXT_PRIMARY")
 
     local dropdown = OneWoW_GUI:CreateDropdown(cf, {
         width = 200,
@@ -106,7 +102,7 @@ local function ShowRestoreAllDialog(setName)
         title = L["AB_DIALOG_RESTORE_ALL_TITLE"],
         message = string.format(L["AB_DIALOG_RESTORE_ALL"], setName),
         buttons = {
-            { text = L["AB_BUTTON_RESTORE_ALL"], color = {OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL")}, onClick = function(dialog)
+            { text = L["AB_BUTTON_RESTORE_ALL"], danger = true, onClick = function(dialog)
                 if ns.ActionBarsModule and ns.ActionBarsModule.RestoreAllBarsFromSet then
                     ns.ActionBarsModule:RestoreAllBarsFromSet(setName)
                 end
@@ -139,7 +135,7 @@ local function ShowRestoreSelectedDialog(setName, barList, split)
         title = L["AB_DIALOG_RESTORE_SELECTED_TITLE"],
         message = string.format(L["AB_DIALOG_RESTORE_SELECTED"], setName, table.concat(nameLines, "\n")),
         buttons = {
-            { text = L["AB_RESTORE_SELECTED"], color = {OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL")}, onClick = function(dialog)
+            { text = L["AB_RESTORE_SELECTED"], danger = true, onClick = function(dialog)
                 if ns.ActionBarsModule and ns.ActionBarsModule.RestoreSelectedBarsFromSet then
                     ns.ActionBarsModule:RestoreSelectedBarsFromSet(setName, barList)
                 end
@@ -167,6 +163,7 @@ local function ShowRestoreMacrosDialog(setName, setData)
         end
     end
 
+    local layoutMacros
     local result = OneWoW_GUI:CreateDialog({
         name = "OneWoW_AT_RestoreMacrosDialog",
         showBrand = true,
@@ -175,60 +172,65 @@ local function ShowRestoreMacrosDialog(setName, setData)
         height = 240,
         movable = false,
         buttons = {},
+        relayout = function()
+            if layoutMacros then layoutMacros() end
+        end,
     })
 
     local cf = result.contentFrame
     local infoText = OneWoW_GUI:CreateFS(cf, 12)
-    infoText:SetPoint("TOP", cf, "TOP", 0, -10)
-    infoText:SetWidth(380)
-    infoText:SetText(string.format(L["AB_DIALOG_RESTORE_MACROS"], setName))
-    infoText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     infoText:SetJustifyH("CENTER")
+    infoText:SetWordWrap(true)
+    infoText:SetText(string.format(L["AB_DIALOG_RESTORE_MACROS"], setName))
+    OneWoW_GUI:BindThemeColor(infoText, "text", "TEXT_PRIMARY")
 
-    local accountBtn = OneWoW_GUI:CreateFitTextButton(cf, { text = string.format(L["AB_BUTTON_ACCOUNT_ONLY"], accountCount), height = 30 })
-    accountBtn:SetPoint("TOP", infoText, "BOTTOM", -95, -20)
-    accountBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    accountBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    accountBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    accountBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER")) end)
-    accountBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL")) end)
-    accountBtn:SetScript("OnClick", function()
-        if ns.ActionBarsModule then ns.ActionBarsModule:RestoreMacrosFromSet(setName, "account") end
+    local function RestoreMacros(scope)
+        if ns.ActionBarsModule then
+            ns.ActionBarsModule:RestoreMacrosFromSet(setName, scope)
+        end
         result.frame:Hide()
-    end)
+    end
 
-    local charBtn = OneWoW_GUI:CreateFitTextButton(cf, { text = string.format(L["AB_BUTTON_CHARACTER_ONLY"], charCount), height = 30 })
-    charBtn:SetPoint("TOP", infoText, "BOTTOM", 95, -20)
-    charBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    charBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    charBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    charBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER")) end)
-    charBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL")) end)
-    charBtn:SetScript("OnClick", function()
-        if ns.ActionBarsModule then ns.ActionBarsModule:RestoreMacrosFromSet(setName, "character") end
-        result.frame:Hide()
-    end)
+    local accountBtn = OneWoW_GUI:CreateFitTextButton(cf, {
+        text = string.format(L["AB_BUTTON_ACCOUNT_ONLY"], accountCount),
+        height = 28,
+        onClick = function() RestoreMacros("account") end,
+    })
+    local charBtn = OneWoW_GUI:CreateFitTextButton(cf, {
+        text = string.format(L["AB_BUTTON_CHARACTER_ONLY"], charCount),
+        height = 28,
+        onClick = function() RestoreMacros("character") end,
+    })
+    local bothBtn = OneWoW_GUI:CreateFitTextButton(cf, {
+        text = L["AB_BUTTON_BOTH"],
+        height = 28,
+        onClick = function() RestoreMacros("both") end,
+    })
+    local cancelBtn = OneWoW_GUI:CreateFitTextButton(cf, {
+        text = CANCEL,
+        height = 28,
+        onClick = function() result.frame:Hide() end,
+    })
 
-    local bothBtn = OneWoW_GUI:CreateFitTextButton(cf, { text = L["AB_BUTTON_BOTH"], height = 30 })
-    bothBtn:SetPoint("TOP", accountBtn, "BOTTOM", 0, -8)
-    bothBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    bothBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    bothBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    bothBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER")) end)
-    bothBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL")) end)
-    bothBtn:SetScript("OnClick", function()
-        if ns.ActionBarsModule then ns.ActionBarsModule:RestoreMacrosFromSet(setName, "both") end
-        result.frame:Hide()
-    end)
-
-    local cancelBtn = OneWoW_GUI:CreateFitTextButton(cf, { text = CANCEL, height = 30 })
-    cancelBtn:SetPoint("TOP", charBtn, "BOTTOM", 0, -8)
-    cancelBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    cancelBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    cancelBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    cancelBtn:SetScript("OnEnter", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER")) end)
-    cancelBtn:SetScript("OnLeave", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY")) end)
-    cancelBtn:SetScript("OnClick", function() result.frame:Hide() end)
+    layoutMacros = function()
+        local width = (cf:GetWidth() or 0) - 24
+        if width < 80 then width = 360 end
+        infoText:ClearAllPoints()
+        infoText:SetPoint("TOPLEFT", cf, "TOPLEFT", 12, -12)
+        infoText:SetWidth(width)
+        local text = infoText:GetText()
+        if text then infoText:SetText(text) end
+        local y = -12 - (infoText:GetStringHeight() or 14) - 12
+        local buttons = { accountBtn, charBtn, bothBtn, cancelBtn }
+        for i = 1, #buttons do
+            local btn = buttons[i]
+            btn:ClearAllPoints()
+            btn:SetPoint("TOP", cf, "TOP", 0, y)
+            y = y - (btn:GetHeight() or 28) - 8
+        end
+        result.frame:SetHeight(26 + math.abs(y) + 16)
+    end
+    layoutMacros()
 
     OneWoW_GUI:ApplyFontToFrame(result.frame)
     result.frame:Show()
@@ -248,7 +250,7 @@ local function ShowBackupDialog(split)
         height = 200,
         movable = false,
         buttons = {
-            { text = SAVE, color = {OneWoW_GUI:GetThemeColor("BTN_NORMAL")}, onClick = function(dialog)
+            { text = SAVE, onClick = function(dialog)
                 local nameBox = dialog.nameEditBox
                 if nameBox then
                     local setName = strtrim(nameBox:GetText())
@@ -278,7 +280,7 @@ local function ShowBackupDialog(split)
     msgText:SetPoint("TOP", cf, "TOP", 0, -10)
     msgText:SetWidth(380)
     msgText:SetText(L["AB_BACKUP_SET_MESSAGE"])
-    msgText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(msgText, "text", "TEXT_PRIMARY")
     msgText:SetJustifyH("CENTER")
 
     local nameBox = OneWoW_GUI:CreateEditBox(cf, {
@@ -306,7 +308,7 @@ local function ShowRenameDialog(split, oldName)
         height = 200,
         movable = false,
         buttons = {
-            { text = L["RENAME"], color = {OneWoW_GUI:GetThemeColor("BTN_NORMAL")}, onClick = function(dialog)
+            { text = L["RENAME"], onClick = function(dialog)
                 local nameBox = dialog.nameEditBox
                 if nameBox then
                     local newName = strtrim(nameBox:GetText())
@@ -345,7 +347,7 @@ local function ShowRenameDialog(split, oldName)
     msgText:SetPoint("TOP", cf, "TOP", 0, -10)
     msgText:SetWidth(380)
     msgText:SetText(string.format(L["AB_RENAME_SET_MESSAGE"], oldName))
-    msgText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(msgText, "text", "TEXT_PRIMARY")
     msgText:SetJustifyH("CENTER")
 
     local nameBox = OneWoW_GUI:CreateEditBox(cf, {
@@ -371,7 +373,7 @@ local function ShowDeleteDialog(split, setName)
         title = L["AB_DELETE_SET_TITLE"],
         message = string.format(L["AB_DELETE_SET_MESSAGE"], setName),
         buttons = {
-            { text = DELETE, color = {OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL")}, onClick = function(dialog)
+            { text = DELETE, danger = true, onClick = function(dialog)
                 if ns.ActionBarsModule then
                     ns.ActionBarsModule:DeleteActionBarSet(setName)
                     selectedSetName = nil
@@ -401,7 +403,7 @@ local function ShowDetailPlaceholder(detailScrollChild, message)
     placeholder:SetPoint("TOP", detailScrollChild, "TOP", 0, -40)
     placeholder:SetWidth(detailScrollChild:GetWidth() - 20)
     placeholder:SetText(message)
-    placeholder:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(placeholder, "text", "TEXT_MUTED")
     placeholder:SetJustifyH("CENTER")
     detailScrollChild:SetHeight(math.max(100, placeholder:GetStringHeight() + 60))
 end
@@ -440,96 +442,85 @@ function ns.UI.ShowSetDetails(split, setName)
 
     local yOffset = -10
 
-    local headerBox = OneWoW_GUI:CreateFrame(detailScrollChild, { height = 96, bgColor = "BG_SECONDARY" })
+    local headerBox = OneWoW_GUI:CreateFrame(detailScrollChild, {
+        bgColor = "BG_SECONDARY",
+        shadow = true,
+    })
     headerBox:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 0, yOffset)
     headerBox:SetPoint("TOPRIGHT", detailScrollChild, "TOPRIGHT", 0, yOffset)
 
-    local TITLE_ROW_H = 18
-
     local headerTitle = OneWoW_GUI:CreateFS(headerBox, 16)
-    headerTitle:SetPoint("TOPLEFT", headerBox, "TOPLEFT", 10, -8)
-    headerTitle:SetHeight(TITLE_ROW_H)
     headerTitle:SetJustifyH("LEFT")
     headerTitle:SetJustifyV("MIDDLE")
+    headerTitle:SetWordWrap(false)
     headerTitle:SetText(setName)
-    headerTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(headerTitle, "text", "ACCENT_PRIMARY")
 
     local sourceText = OneWoW_GUI:CreateFS(headerBox, 10)
-    sourceText:SetPoint("TOPLEFT", headerTitle, "BOTTOMLEFT", 0, -8)
+    sourceText:SetJustifyH("LEFT")
+    sourceText:SetWordWrap(true)
     local charName = setData.sourceChar and setData.sourceChar:match("^([^%-]+)") or "?"
     sourceText:SetText(string.format(L["AB_SET_SOURCE"], charName, setData.sourceSpec or "?"))
-    sourceText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(sourceText, "text", "TEXT_SECONDARY")
 
+    local updatedText
     if setData.lastUpdate then
-        local updatedText = OneWoW_GUI:CreateFS(headerBox, 10)
-        updatedText:SetPoint("TOPLEFT", sourceText, "BOTTOMLEFT", 0, -2)
+        updatedText = OneWoW_GUI:CreateFS(headerBox, 10)
+        updatedText:SetJustifyH("LEFT")
+        updatedText:SetWordWrap(true)
         updatedText:SetText(string.format(L["AB_SET_UPDATED"], date("%Y-%m-%d %H:%M", setData.lastUpdate)))
-        updatedText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(updatedText, "text", "TEXT_SECONDARY")
     end
 
     local renameBtn = OneWoW_GUI:CreateFitTextButton(headerBox, {
         text = L["RENAME"],
-        height = TITLE_ROW_H,
+        height = 24,
         paddingX = 12,
+        onClick = function()
+            ShowRenameDialog(split, setName)
+        end,
     })
-    renameBtn:SetPoint("TOPRIGHT", headerBox, "TOPRIGHT", -10, -8)
-    renameBtn:SetScript("OnClick", function()
-        ShowRenameDialog(split, setName)
-    end)
 
     local deleteBtn = OneWoW_GUI:CreateFitTextButton(headerBox, {
         text = DELETE,
-        height = TITLE_ROW_H,
+        height = 24,
         paddingX = 12,
+        danger = true,
+        onClick = function()
+            ShowDeleteDialog(split, setName)
+        end,
     })
-    deleteBtn:SetPoint("RIGHT", renameBtn, "LEFT", -6, 0)
-    deleteBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
-    deleteBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
-    deleteBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    deleteBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_HOVER"))
-    end)
-    deleteBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
-    end)
-    deleteBtn:SetScript("OnClick", function()
-        ShowDeleteDialog(split, setName)
-    end)
 
     local restoreLabel = OneWoW_GUI:CreateFS(headerBox, 12)
-    restoreLabel:SetPoint("BOTTOMLEFT", headerBox, "BOTTOMLEFT", 10, 6)
-    restoreLabel:SetHeight(24)
     restoreLabel:SetJustifyH("LEFT")
     restoreLabel:SetJustifyV("MIDDLE")
     restoreLabel:SetText(L["AB_LABEL_RESTORE"])
-    restoreLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(restoreLabel, "text", "TEXT_PRIMARY")
 
     local restoreAllBtn = OneWoW_GUI:CreateFitTextButton(headerBox, {
         text = L["AB_BTN_ALL_BARS"],
         height = 24,
         paddingX = 12,
         danger = true,
+        onClick = function()
+            ShowRestoreAllDialog(setName)
+        end,
     })
-    restoreAllBtn:SetPoint("LEFT", restoreLabel, "RIGHT", 8, 0)
-    restoreAllBtn:SetScript("OnClick", function()
-        ShowRestoreAllDialog(setName)
-    end)
 
     local restoreSelectedBtn = OneWoW_GUI:CreateFitTextButton(headerBox, {
         text = L["AB_BTN_SELECTED"],
         height = 24,
         paddingX = 12,
         danger = true,
+        onClick = function()
+            local barList = BuildSelectedBarList()
+            if #barList == 0 then
+                return
+            end
+            ShowRestoreSelectedDialog(setName, barList, split)
+        end,
     })
-    restoreSelectedBtn:SetPoint("LEFT", restoreAllBtn, "RIGHT", 8, 0)
     restoreSelectedBtn:SetEnabled(false)
-    restoreSelectedBtn:SetScript("OnClick", function()
-        local barList = BuildSelectedBarList()
-        if #barList == 0 then
-            return
-        end
-        ShowRestoreSelectedDialog(setName, barList, split)
-    end)
 
     local function refreshRestoreSelectedEnabled()
         restoreSelectedBtn:SetEnabled(next(selectedBars) ~= nil)
@@ -546,27 +537,13 @@ function ns.UI.ShowSetDetails(split, setName)
         text = L["AB_BTN_KEYBINDS"],
         height = 24,
         paddingX = 12,
-    })
-    restoreKeybindsBtn:SetPoint("LEFT", restoreSelectedBtn, "RIGHT", 8, 0)
-
-    if keybindCount > 0 then
-        restoreKeybindsBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        restoreKeybindsBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        restoreKeybindsBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        restoreKeybindsBtn:SetScript("OnEnter", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        end)
-        restoreKeybindsBtn:SetScript("OnLeave", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        end)
-        restoreKeybindsBtn:SetScript("OnClick", function()
+        onClick = function()
             if ns.ActionBarsModule then
                 ns.ActionBarsModule:RestoreKeybindsFromSet(setName)
             end
-        end)
-    else
+        end,
+    })
+    if keybindCount == 0 then
         restoreKeybindsBtn:SetEnabled(false)
     end
 
@@ -586,44 +563,79 @@ function ns.UI.ShowSetDetails(split, setName)
         text = MACROS,
         height = 24,
         paddingX = 12,
-    })
-    restoreMacrosBtn:SetPoint("LEFT", restoreKeybindsBtn, "RIGHT", 8, 0)
-
-    if macroCount > 0 then
-        restoreMacrosBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        restoreMacrosBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        restoreMacrosBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        restoreMacrosBtn:SetScript("OnEnter", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        end)
-        restoreMacrosBtn:SetScript("OnLeave", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        end)
-        restoreMacrosBtn:SetScript("OnClick", function()
+        onClick = function()
             ShowRestoreMacrosDialog(setName, setData)
-        end)
-    else
+        end,
+    })
+    if macroCount == 0 then
         restoreMacrosBtn:SetEnabled(false)
     end
 
-    yOffset = yOffset - 96 - 10
-
-    local showAllCheckbox = OneWoW_GUI:CreateCheckbox(detailScrollChild, { label = L["AB_SHOW_ALL_BARS"] })
-    showAllCheckbox:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, yOffset)
-    showAllCheckbox:SetChecked(showAllBars)
-    showAllCheckbox:SetScript("OnClick", function(self)
-        showAllBars = self:GetChecked()
-        if selectedSetName then
-            ns.UI.ShowSetDetails(split, selectedSetName)
+    local function LayoutHeader()
+        local pad = 10
+        local y = -8
+        renameBtn:ClearAllPoints()
+        renameBtn:SetPoint("TOPRIGHT", headerBox, "TOPRIGHT", -pad, y)
+        deleteBtn:ClearAllPoints()
+        deleteBtn:SetPoint("RIGHT", renameBtn, "LEFT", -6, 0)
+        local titleH = headerTitle:GetStringHeight() or 18
+        local btnH = renameBtn:GetHeight() or 24
+        if btnH > titleH then titleH = btnH end
+        headerTitle:ClearAllPoints()
+        headerTitle:SetPoint("TOPLEFT", headerBox, "TOPLEFT", pad, y)
+        headerTitle:SetPoint("TOPRIGHT", deleteBtn, "TOPLEFT", -8, 0)
+        headerTitle:SetHeight(titleH)
+        y = y - titleH - 8
+        sourceText:ClearAllPoints()
+        sourceText:SetPoint("TOPLEFT", headerBox, "TOPLEFT", pad, y)
+        sourceText:SetPoint("TOPRIGHT", headerBox, "TOPRIGHT", -pad, y)
+        local sourceCopy = sourceText:GetText()
+        if sourceCopy then sourceText:SetText(sourceCopy) end
+        y = y - (sourceText:GetStringHeight() or 12) - 2
+        if updatedText then
+            updatedText:ClearAllPoints()
+            updatedText:SetPoint("TOPLEFT", headerBox, "TOPLEFT", pad, y)
+            updatedText:SetPoint("TOPRIGHT", headerBox, "TOPRIGHT", -pad, y)
+            local updatedCopy = updatedText:GetText()
+            if updatedCopy then updatedText:SetText(updatedCopy) end
+            y = y - (updatedText:GetStringHeight() or 12) - 2
         end
-    end)
+        y = y - 6
+        local rowH = restoreAllBtn:GetHeight() or 24
+        restoreLabel:ClearAllPoints()
+        restoreLabel:SetPoint("TOPLEFT", headerBox, "TOPLEFT", pad, y)
+        restoreLabel:SetHeight(rowH)
+        restoreAllBtn:ClearAllPoints()
+        restoreAllBtn:SetPoint("LEFT", restoreLabel, "RIGHT", 8, 0)
+        restoreSelectedBtn:ClearAllPoints()
+        restoreSelectedBtn:SetPoint("LEFT", restoreAllBtn, "RIGHT", 8, 0)
+        restoreKeybindsBtn:ClearAllPoints()
+        restoreKeybindsBtn:SetPoint("LEFT", restoreSelectedBtn, "RIGHT", 8, 0)
+        restoreMacrosBtn:ClearAllPoints()
+        restoreMacrosBtn:SetPoint("LEFT", restoreKeybindsBtn, "RIGHT", 8, 0)
+        y = y - rowH - 8
+        headerBox:SetHeight(math.abs(y))
+    end
+    LayoutHeader()
 
-    yOffset = yOffset - 36
+    yOffset = yOffset - headerBox:GetHeight() - 10
+
+    local showAllCheckbox = OneWoW_GUI:CreateCheckbox(detailScrollChild, {
+        label = L["AB_SHOW_ALL_BARS"],
+        checked = showAllBars,
+        onClick = function(myself)
+            showAllBars = myself:GetChecked() and true or false
+            if selectedSetName then
+                ns.UI.ShowSetDetails(split, selectedSetName)
+            end
+        end,
+    })
+    showAllCheckbox:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, yOffset)
+    yOffset = yOffset - showAllCheckbox:GetMeasuredHeight() - 8
 
     local barOrder = BAR_DISPLAY_ORDER
-    local CHECKBOX_SIZE = OneWoW_GUI.Constants.GUI.CHECKBOX_SIZE
+    local SWITCH_W = 32
+    local SWITCH_H = 19
     local CHECK_GAP = 4
 
     for _, barNumber in ipairs(barOrder) do
@@ -634,47 +646,44 @@ function ns.UI.ShowSetDetails(split, setName)
             local slotGap = 6
             local SLOT_SIZE = 32
             local SLOT_STEP = 36
-            local slotXStart = 10 + CHECKBOX_SIZE + CHECK_GAP
+            local slotXStart = 10 + SWITCH_W + CHECK_GAP
             local iconRowRight = slotXStart + ((12 - 1) * SLOT_STEP) + SLOT_SIZE
 
-            if barData and barData.slots then
-                local restoreBarBtn = OneWoW_GUI:CreateFitTextButton(detailScrollChild, {
-                    text = L["AB_LABEL_RESTORE"],
-                    height = BAR_HEADER_H,
-                    paddingX = 12,
-                    minWidth = 30,
-                })
-                restoreBarBtn:SetPoint("TOPRIGHT", detailScrollChild, "TOPLEFT", iconRowRight, yOffset)
-                restoreBarBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                restoreBarBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                restoreBarBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-                restoreBarBtn:SetScript("OnEnter", function(self)
-                    self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-                    self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-                end)
-                restoreBarBtn:SetScript("OnLeave", function(self)
-                    self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                    self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                end)
-                local capturedBarNumber = barNumber
-                restoreBarBtn:SetScript("OnClick", function()
-                    ShowRestoreBarDialog(setName, capturedBarNumber)
-                end)
-            end
-
+            local capturedBarNumber = barNumber
             local barLabel = OneWoW_GUI:CreateFS(detailScrollChild, 13)
-            barLabel:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, yOffset)
-            barLabel:SetHeight(BAR_HEADER_H)
             barLabel:SetJustifyH("LEFT")
             barLabel:SetJustifyV("MIDDLE")
-            barLabel:SetText(L[BAR_NAMES[barNumber]] or string.format(L["AB_LABEL_BAR"], barNumber))
-            barLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            barLabel:SetWordWrap(false)
+            barLabel:SetText(L[BAR_NAMES[capturedBarNumber]] or string.format(L["AB_LABEL_BAR"], capturedBarNumber))
+            OneWoW_GUI:BindThemeColor(barLabel, "text", "TEXT_PRIMARY")
+            local headerH = barLabel:GetStringHeight() or BAR_HEADER_H
+            if headerH < BAR_HEADER_H then headerH = BAR_HEADER_H end
 
-            local slotYOffset = yOffset - BAR_HEADER_H - slotGap
+            local restoreBarBtn
+            if barData and barData.slots then
+                restoreBarBtn = OneWoW_GUI:CreateFitTextButton(detailScrollChild, {
+                    text = L["AB_LABEL_RESTORE"],
+                    height = headerH,
+                    paddingX = 12,
+                    minWidth = 30,
+                    onClick = function()
+                        ShowRestoreBarDialog(setName, capturedBarNumber)
+                    end,
+                })
+                restoreBarBtn:SetPoint("TOPRIGHT", detailScrollChild, "TOPLEFT", iconRowRight, yOffset)
+            end
+
+            barLabel:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, yOffset)
+            if restoreBarBtn then
+                barLabel:SetPoint("TOPRIGHT", restoreBarBtn, "TOPLEFT", -8, 0)
+            else
+                barLabel:SetPoint("RIGHT", detailScrollChild, "RIGHT", -10, 0)
+            end
+            barLabel:SetHeight(headerH)
+
+            local slotYOffset = yOffset - headerH - slotGap
 
             if barData and barData.slots then
-                local capturedBarNumber = barNumber
                 local barCheck = OneWoW_GUI:CreateCheckbox(detailScrollChild, {
                     label = "",
                     checked = selectedBars[capturedBarNumber],
@@ -687,23 +696,35 @@ function ns.UI.ShowSetDetails(split, setName)
                         refreshRestoreSelectedEnabled()
                     end,
                 })
-                barCheck:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, slotYOffset - ((SLOT_SIZE - CHECKBOX_SIZE) / 2))
+                barCheck:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, slotYOffset - ((SLOT_SIZE - SWITCH_H) / 2))
             end
 
             for slotIndex = 1, 12 do
-                local slotData = barData and barData.slots and barData.slots[slotIndex]
-                local xPos = slotXStart + ((slotIndex - 1) * SLOT_STEP)
+                local capturedSlot = slotIndex
+                local slotData = barData and barData.slots and barData.slots[capturedSlot]
+                local xPos = slotXStart + ((capturedSlot - 1) * SLOT_STEP)
 
-                local slotFrame = OneWoW_GUI:CreateButton(detailScrollChild, { width = SLOT_SIZE, height = SLOT_SIZE })
+                local fillColor, edgeColor
+                if slotData then
+                    local r, g, b = unpack(ns.ActionBarsModule:GetActionColor(slotData))
+                    fillColor = { r * 0.3, g * 0.3, b * 0.3, 1 }
+                    edgeColor = { r, g, b, 1 }
+                end
+                local slotFrame = OneWoW_GUI:CreateFrame(detailScrollChild, {
+                    width = SLOT_SIZE,
+                    height = SLOT_SIZE,
+                    bgColor = "BG_SECONDARY",
+                    borderColor = "BORDER_SUBTLE",
+                    fillColor = fillColor,
+                    edgeColor = edgeColor,
+                })
                 slotFrame:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", xPos, slotYOffset)
 
                 if slotData then
-                    local r, g, b = unpack(ns.ActionBarsModule:GetActionColor(slotData))
-                    slotFrame:SetBackdropColor(r * 0.3, g * 0.3, b * 0.3, 1.0)
-                    slotFrame:SetBackdropBorderColor(r, g, b, 1.0)
 
                     local slotIcon = slotFrame:CreateTexture(nil, "ARTWORK")
-                    slotIcon:SetAllPoints()
+                    slotIcon:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", 2, -2)
+                    slotIcon:SetPoint("BOTTOMRIGHT", slotFrame, "BOTTOMRIGHT", -2, 2)
                     slotIcon:SetTexture(slotData.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
                     slotIcon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
 
@@ -711,47 +732,50 @@ function ns.UI.ShowSetDetails(split, setName)
                         local assistOverlay = OneWoW_GUI:CreateFS(slotFrame, 10)
                         assistOverlay:SetAllPoints()
                         assistOverlay:SetText("AC")
-                        assistOverlay:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
                         assistOverlay:SetJustifyH("CENTER")
                         assistOverlay:SetJustifyV("MIDDLE")
+                        OneWoW_GUI:BindThemeColor(assistOverlay, "text", "ACCENT_PRIMARY")
                     end
 
+                    local slotLabel = L[BAR_NAMES[capturedBarNumber]] or string.format(L["AB_LABEL_BAR"], capturedBarNumber)
+                    slotFrame:EnableMouse(true)
                     slotFrame:SetScript("OnEnter", function(self)
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         local displayName = ns.ActionBarsModule:GetDisplayText(slotData)
                         GameTooltip:SetText(displayName or L["Unknown"], r, g, b, 1)
 
+                        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
                         if slotData.actionType == "spell" and slotData.spellID == 1229376 then
-                            GameTooltip:AddLine("Assisted Combat", 1, 1, 0)
+                            local wr, wg, wb = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+                            GameTooltip:AddLine(L["AB_ASSISTED_COMBAT"], wr, wg, wb)
                         elseif slotData.actionType == "spell" and slotData.spellID then
-                            GameTooltip:AddLine(string.format(L["AB_SPELL_ID"], slotData.spellID), 0.6, 0.6, 0.6)
+                            GameTooltip:AddLine(string.format(L["AB_SPELL_ID"], slotData.spellID), mr, mg, mb)
                         elseif slotData.actionType == "item" and slotData.itemID then
-                            GameTooltip:AddLine(string.format(L["AB_ITEM_ID"], slotData.itemID), 0.6, 0.6, 0.6)
+                            GameTooltip:AddLine(string.format(L["AB_ITEM_ID"], slotData.itemID), mr, mg, mb)
                         elseif slotData.actionType == "macro" and slotData.macroBody then
                             local firstLine = slotData.macroBody:match("([^\r\n]+)")
                             if firstLine and #firstLine > 0 then
                                 if #firstLine > 40 then
                                     firstLine = firstLine:sub(1, 37) .. "..."
                                 end
-                                GameTooltip:AddLine(firstLine, 0.9, 0.9, 0.9)
+                                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                                GameTooltip:AddLine(firstLine, sr, sg, sb)
                             end
                         end
 
-                        GameTooltip:AddLine((L[BAR_NAMES[barNumber]] or string.format(L["AB_LABEL_BAR"], barNumber)) .. ", " .. string.format(L["AB_LABEL_SLOT"], slotIndex), 0.8, 0.8, 0.8)
+                        local lr, lg, lb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                        GameTooltip:AddLine(slotLabel .. ", " .. string.format(L["AB_LABEL_SLOT"], capturedSlot), lr, lg, lb)
                         GameTooltip:Show()
                     end)
                     slotFrame:SetScript("OnLeave", function()
                         GameTooltip:Hide()
                     end)
-                else
-                    slotFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                    slotFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
                 end
 
                 slotFrame:Show()
             end
 
-            yOffset = yOffset - BAR_HEADER_H - slotGap - SLOT_SIZE - 14
+            yOffset = yOffset - headerH - slotGap - SLOT_SIZE - 14
         end
     end
 
@@ -818,7 +842,7 @@ function ns.UI.BuildActionBarSetsList(split, filterText)
         favLabel:SetPoint("TOPRIGHT", listScrollChild, "TOPRIGHT", -8, yOffset)
         favLabel:SetJustifyH("LEFT")
         favLabel:SetText(FAVORITES)
-        favLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(favLabel, "text", "ACCENT_SECONDARY")
         yOffset = yOffset - favLabel:GetStringHeight() - 4
 
         for _, entry in ipairs(favEntries) do
@@ -878,7 +902,7 @@ function ns.UI.BuildActionBarSetsList(split, filterText)
     end
 
     table.sort(classOrder, function(a, b)
-        return (CLASS_DISPLAY_NAMES[a] or a) < (CLASS_DISPLAY_NAMES[b] or b)
+        return ClassLabel(a) < ClassLabel(b)
     end)
 
     for _, className in ipairs(classOrder) do
@@ -900,11 +924,11 @@ function ns.UI.BuildActionBarSetsList(split, filterText)
                 catLabel:SetPoint("TOPLEFT", listScrollChild, "TOPLEFT", 8, yOffset)
                 catLabel:SetPoint("TOPRIGHT", listScrollChild, "TOPRIGHT", -8, yOffset)
                 catLabel:SetJustifyH("LEFT")
-                catLabel:SetText(ns.AltTrackerFormatters and ns.AltTrackerFormatters:GetCompactClassName(className) or CLASS_DISPLAY_NAMES[className] or className)
+                catLabel:SetText(ClassLabel(className))
                 if classColor then
                     catLabel:SetTextColor(classColor.r, classColor.g, classColor.b)
                 else
-                    catLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
+                    OneWoW_GUI:BindThemeColor(catLabel, "text", "ACCENT_SECONDARY")
                 end
                 yOffset = yOffset - catLabel:GetStringHeight() - 4
 
@@ -974,23 +998,33 @@ function ns.UI.BuildActionBarSetsList(split, filterText)
 end
 
 function ns.UI.CreateActionBarsTab(parent)
-    local contentPanel = OneWoW_GUI:CreateFrame(parent, {})
+    local gap = OneWoW_GUI:SettingsPageGap()
+    local contentPanel = OneWoW_GUI:CreateLayoutFrame(parent)
     contentPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     contentPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
 
     parent.contentPanel = contentPanel
 
-    local controlPanel = OneWoW_GUI:CreateFilterBar(contentPanel, { height = 50 })
+    local controlPanel = OneWoW_GUI:CreateFrame(contentPanel, {
+        height = 50,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
+    controlPanel:SetPoint("TOPLEFT", contentPanel, "TOPLEFT", gap, -gap)
+    controlPanel:SetPoint("TOPRIGHT", contentPanel, "TOPRIGHT", -gap, -gap)
 
     local controlTitle = OneWoW_GUI:CreateFS(controlPanel, 12)
     controlTitle:SetPoint("LEFT", controlPanel, "LEFT", 10, 0)
+    controlTitle:SetJustifyH("LEFT")
+    controlTitle:SetWordWrap(false)
     local currentSpec = select(2, C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())) or UNKNOWN
     controlTitle:SetText(UnitName("player") .. " - " .. currentSpec)
-    controlTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(controlTitle, "text", "ACCENT_PRIMARY")
 
-    local splitContainer = CreateFrame("Frame", nil, contentPanel)
-    splitContainer:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -5)
-    splitContainer:SetPoint("BOTTOMRIGHT", contentPanel, "BOTTOMRIGHT", -5, 5)
+    local splitContainer = OneWoW_GUI:CreateLayoutFrame(contentPanel)
+    splitContainer:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -gap)
+    splitContainer:SetPoint("BOTTOMRIGHT", contentPanel, "BOTTOMRIGHT", 0, gap)
 
     local split = OneWoW_GUI:CreateSplitPanel(splitContainer, {
         showSearch = true,
@@ -1000,20 +1034,14 @@ function ns.UI.CreateActionBarsTab(parent)
     split.listTitle:SetText(L["AB_SETS_LIST"])
     split.detailTitle:SetText(L["AB_SET_DETAILS"])
 
-    local backupBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["AB_BACKUP_SET"], height = 28 })
+    local backupBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["AB_BACKUP_SET"],
+        height = 28,
+        onClick = function()
+            ShowBackupDialog(split)
+        end,
+    })
     backupBtn:SetPoint("RIGHT", controlPanel, "RIGHT", -10, 0)
-    backupBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    backupBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    backupBtn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    backupBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-    end)
-    backupBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    end)
-    backupBtn:SetScript("OnClick", function()
-        ShowBackupDialog(split)
-    end)
 
     local filterDropdown = OneWoW_GUI:CreateDropdown(controlPanel, {
         width = 160,
@@ -1021,6 +1049,25 @@ function ns.UI.CreateActionBarsTab(parent)
         text = ALL_CLASSES,
     })
     filterDropdown:SetPoint("RIGHT", backupBtn, "LEFT", -10, 0)
+    controlTitle:SetPoint("RIGHT", filterDropdown, "LEFT", -10, 0)
+
+    local fittingBar = false
+    local function FitControlBar()
+        if fittingBar then return end
+        fittingBar = true
+        local textH = controlTitle:GetStringHeight() or 14
+        local btnH = backupBtn:GetHeight() or 28
+        local dropH = filterDropdown:GetHeight() or 28
+        local h = textH
+        if btnH > h then h = btnH end
+        if dropH > h then h = dropH end
+        h = h + 16
+        if h < 50 then h = 50 end
+        controlPanel:SetHeight(h)
+        fittingBar = false
+    end
+    FitControlBar()
+    controlPanel:HookScript("OnSizeChanged", FitControlBar)
 
     OneWoW_GUI:AttachFilterMenu(filterDropdown, {
         searchable = false,
@@ -1034,7 +1081,7 @@ function ns.UI.CreateActionBarsTab(parent)
                     classesFound[cls] = true
                     table.insert(items, {
                         value = cls,
-                        text = ns.AltTrackerFormatters and ns.AltTrackerFormatters:GetCompactClassName(cls) or CLASS_DISPLAY_NAMES[cls] or cls,
+                        text = ClassLabel(cls),
                     })
                 end
             end
@@ -1048,17 +1095,15 @@ function ns.UI.CreateActionBarsTab(parent)
         onSelect = function(value, displayText)
             activeFilterClass = value
             filterDropdown._text:SetText(displayText)
-            local searchText = split.searchBox and split.searchBox:GetSearchText() or ""
+            local searchText = split.searchBox:GetSearchText()
             ns.UI.BuildActionBarSetsList(split, searchText)
         end,
         getActiveValue = function() return activeFilterClass end,
     })
 
-    if split.searchBox then
-        split.searchBox:SetScript("OnTextChanged", function(self)
-            ns.UI.BuildActionBarSetsList(split, self:GetSearchText())
-        end)
-    end
+    split.searchBox:HookScript("OnTextChanged", function(myself)
+        ns.UI.BuildActionBarSetsList(split, myself:GetSearchText())
+    end)
 
     parent.split = split
     parent.controlPanel = controlPanel
@@ -1083,3 +1128,11 @@ function ns.UI.ShowActionBarDetails(actionBarsTab, _, _)
         ns.UI.ShowSetDetails(actionBarsTab.split, selectedSetName)
     end
 end
+
+ns.UI.ShowRestoreBarDialog = ShowRestoreBarDialog
+ns.UI.ShowRestoreAllDialog = ShowRestoreAllDialog
+ns.UI.ShowRestoreSelectedDialog = ShowRestoreSelectedDialog
+ns.UI.ShowRestoreMacrosDialog = ShowRestoreMacrosDialog
+ns.UI.ShowBackupDialog = ShowBackupDialog
+ns.UI.ShowRenameDialog = ShowRenameDialog
+ns.UI.ShowDeleteDialog = ShowDeleteDialog

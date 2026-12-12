@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Bags|r
 ## Notes: Unified bag interface for World of Warcraft. Part of the OneWoW Suite.
 ## Author: Ignored Society LLC
@@ -124,6 +124,7 @@ GUI\CategoryManager.lua
 GUI\Settings.lua
 Search.lua
 GUI\MainWindow.lua
+GUI\ui-test.lua
 
 # Main
 OneWoW_Bags.lua

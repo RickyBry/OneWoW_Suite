@@ -8,13 +8,6 @@ ns.UI = ns.UI or {}
 local HEADER_HEIGHT = 30
 local DUNGEON_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_Map01"
 local CURRENCY_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
-local DOT_TEXTURE = "Interface\\Buttons\\WHITE8x8"
-local DOT_COLOR_ALL  = {0.20, 0.90, 0.20, 1}
-local DOT_COLOR_SOME = {0.94, 0.78, 0.20, 1}
-local DOT_COLOR_NONE = {0.70, 0.20, 0.20, 1}
-local DOT_COLOR_EMPTY = {0.25, 0.25, 0.25, 1}
-local BOX_COLOR_MET  = {0.15, 0.55, 0.15, 0.85}
-local BOX_COLOR_UNMET = {0.55, 0.15, 0.15, 0.85}
 
 local function GetSeasonData()
     return ns.SeasonData
@@ -171,22 +164,31 @@ local function GetBestRunFullString(endgameData)
     return "+" .. level
 end
 
+local function ThemeWrap(key, text)
+    local r, g, b = OneWoW_GUI:GetThemeColor(key)
+    return string.format("|cFF%02x%02x%02x%s|r", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), text)
+end
+
 local function VaultTypeStr(grid, panel, list, label)
     if not list or #list == 0 then
-        grid:AddLine(panel, label .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+        grid:AddLine(panel, label .. ": --", "TEXT_SECONDARY")
         return
     end
-    local parts = {}
-    for _, act in ipairs(list) do
-        local prog = act.progress or 0
-        local thresh = act.threshold or 0
-        if prog >= thresh and thresh > 0 then
-            table.insert(parts, "|cFF00FF00" .. prog .. "/" .. thresh .. "|r")
-        else
-            table.insert(parts, prog .. "/" .. thresh)
+    local fs = grid:AddLine(panel, "", "TEXT_PRIMARY")
+    local function Paint()
+        local painted = {}
+        for _, act in ipairs(list) do
+            local prog = act.progress or 0
+            local thresh = act.threshold or 0
+            if prog >= thresh and thresh > 0 then
+                painted[#painted + 1] = ThemeWrap("TEXT_FEATURES_ENABLED", prog .. "/" .. thresh)
+            else
+                painted[#painted + 1] = prog .. "/" .. thresh
+            end
         end
+        fs:SetText(label .. ": " .. table.concat(painted, "  "))
     end
-    grid:AddLine(panel, label .. ": " .. table.concat(parts, "  "))
+    OneWoW_GUI:BindThemePainter(fs, Paint)
 end
 
 local function GetVaultTrackTotal(list)
@@ -264,21 +266,11 @@ local function GetVaultTypeString(endgameData, vaultType)
     return completed .. "/" .. total
 end
 
-local KNOWN_BOSS_NAMES = {
-    [92123] = "Cragpine",
-    [92560] = "Lu'ashal",
-    [92636] = "Predaxas",
-    [92034] = "Thorm'belan",
-    [96472] = "Nexus-Captain Leth'ir",
-    [96473] = "Imperator Pertinax",
-    [97128] = "Nymrissa Wavecaller",
-}
-
 local function GetWorldBossKilled(endgameData)
     if not endgameData or not endgameData.worldBoss then return false, nil end
     local wb = endgameData.worldBoss
     if wb.questCompleted then
-        return true, wb.questBossName or (wb.questBossID and KNOWN_BOSS_NAMES[wb.questBossID])
+        return true, wb.questBossName
     end
     if wb.killedBosses and #wb.killedBosses > 0 then
         return true, wb.killedBosses[1].name
@@ -342,6 +334,9 @@ local function GetProgressSortValue(charKey, charData, sortColumn)
                 return 0
             end
         end
+        if ns.Fields:Get(sortColumn) then
+            return ns.Fields:SortValue(sortColumn, charKey, charData)
+        end
     end
     return charData.name or ""
 end
@@ -350,18 +345,6 @@ local function GetSortedCharacters(subTabKey)
     if not OneWoW_AltTracker_Endgame_API then return {} end
     local state = subTabState[subTabKey]
     return ns.UI.GetSortedCharacters(GetProgressSortValue, state.sortColumn, state.sortAscending)
-end
-
-local _measureFS = nil
-local function MeasureTextWidth(text, fontSize)
-    if not text or text == "" then return 0 end
-    if not _measureFS then
-        _measureFS = UIParent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        _measureFS:Hide()
-    end
-    OneWoW_GUI:SafeSetFont(_measureFS, OneWoW_GUI:GetFont(), fontSize or 12)
-    _measureFS:SetText(text)
-    return math.ceil(_measureFS:GetStringWidth() or 0)
 end
 
 local function UpdateCharServerMinWidths(contentFrame, allChars)
@@ -378,9 +361,9 @@ local function UpdateCharServerMinWidths(contentFrame, allChars)
     local maxServer = 0
     for _, charInfo in ipairs(allChars) do
         local charData = charInfo.data or {}
-        local nameW = MeasureTextWidth(charData.name or "", 12)
+        local nameW = OneWoW_GUI:MeasureStringWidth(charData.name or "", 12)
         if nameW > maxName then maxName = nameW end
-        local serverW = MeasureTextWidth(charData.realm or "", 12)
+        local serverW = OneWoW_GUI:MeasureStringWidth(charData.realm or "", 12)
         if serverW > maxServer then maxServer = serverW end
     end
 
@@ -392,9 +375,107 @@ local function UpdateCharServerMinWidths(contentFrame, allChars)
     end
 end
 
-local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
+local function ProgressTableId(subTabKey)
+    return "AltTracker.progress." .. subTabKey
+end
+
+local function ColumnKeys(cols)
+    local keys = {}
+    for i = 1, #cols do
+        keys[i] = cols[i].key
+    end
+    return keys
+end
+
+local function SavedProgressKeys(subTabKey)
+    local all = ns.db and ns.db.global and ns.db.global.progressColumns
+    if type(all) ~= "table" then
+        return nil
+    end
+    local keys = all[subTabKey]
+    if type(keys) == "table" and #keys > 0 then
+        return keys
+    end
+end
+
+local function SaveProgressKeys(subTabKey, keys)
+    if not ns.db or not ns.db.global then
+        return
+    end
+    if type(ns.db.global.progressColumns) ~= "table" then
+        ns.db.global.progressColumns = {}
+    end
+    ns.db.global.progressColumns[subTabKey] = keys
+end
+
+local function DefForKey(key, byKey)
+    if byKey[key] then
+        return byKey[key]
+    end
+    if key == "expand" or (ns.Fields:Get(key)) then
+        return ns.Fields:ColumnDef(key)
+    end
+end
+
+local function ResolveColumns(catalog, savedKeys)
+    if ns.Fields.RegisterRosterColumns then
+        ns.Fields:RegisterRosterColumns()
+    end
+    local byKey = {}
+    for i = 1, #catalog do
+        byKey[catalog[i].key] = catalog[i]
+    end
+    local source = savedKeys
+    if type(source) ~= "table" or #source == 0 then
+        source = {}
+        for i = 1, #catalog do
+            source[i] = catalog[i].key
+        end
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #source do
+        local def = DefForKey(source[i], byKey)
+        if def and not seen[def.key] then
+            out[#out + 1] = def
+            seen[def.key] = true
+        end
+    end
+    if not seen.expand then
+        local expandDef = DefForKey("expand", byKey)
+        if expandDef then
+            table.insert(out, 1, expandDef)
+            seen.expand = true
+        end
+    end
+    if not seen.name then
+        local nameDef = DefForKey("name", byKey)
+        if nameDef then
+            local at = 1
+            for i = 1, #out do
+                if out[i].key == "expand" or out[i].align == "icon" then
+                    at = i + 1
+                end
+            end
+            table.insert(out, at, nameDef)
+        end
+    end
+    if #out == 0 then
+        return ResolveColumns(catalog, nil)
+    end
+    return out
+end
+
+
+local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey, tabName)
     columnsConfig = ns.UI.ColumnsForFlavor(columnsConfig)
     local state = subTabState[subTabKey]
+    local catalog = {}
+    for i = 1, #columnsConfig do
+        catalog[i] = columnsConfig[i]
+    end
+    state.catalog = catalog
+    columnsConfig = ResolveColumns(catalog, SavedProgressKeys(subTabKey))
     state.columns = columnsConfig
 
     local function onHeaderCreate(btn, col, _)
@@ -405,11 +486,9 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
             icon:SetAtlas("Gamepad_Rev_Plus_64")
             btn.icon = icon
         elseif col.key == "mail" then
-            local icon = btn:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(12, 12)
-            icon:SetPoint("CENTER")
-            icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-            btn.icon = icon
+            local mail = OneWoW_GUI:CreateMailIcon(btn, { size = 12, plain = true })
+            mail:SetPoint("CENTER")
+            btn.icon = mail
         elseif col.key == "star" then
             local icon = btn:CreateTexture(nil, "ARTWORK")
             icon:SetSize(12, 12)
@@ -466,6 +545,15 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
             btn.icon = icon
             if btn.text then btn.text:SetText("") end
         end
+        local custom = col.key and OneWoW_GUI:ColumnTitle(ProgressTableId(subTabKey), col.key)
+        if custom and custom ~= "" then
+            if btn.text then
+                btn.text:SetText(custom)
+            end
+            if btn.icon then
+                btn.icon:Hide()
+            end
+        end
     end
 
     local dt
@@ -473,7 +561,90 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
         columns = columnsConfig,
         headerHeight = HEADER_HEIGHT,
         rowHeight = 32,
+        reorderColumns = true,
+        tableId = ProgressTableId(subTabKey),
+        tabName = tabName,
+        hiddenColumnChip = {
+            format = L["EQUIPMENT_HIDDEN_COLS"],
+            title = L["TT_HIDDEN_COLS_TITLE"],
+            desc = L["TT_HIDDEN_COLS_DESC"],
+        },
         onHeaderCreate = onHeaderCreate,
+        buildColumnMenu = function(col, menu)
+            local function IdsWithoutExpand()
+                local keys = {}
+                local cols = state.columns or {}
+                for i = 1, #cols do
+                    if cols[i].key ~= "expand" then
+                        keys[#keys + 1] = cols[i].key
+                    end
+                end
+                return keys
+            end
+            local function ExpandIndex()
+                local cols = state.columns or {}
+                for i = 1, #cols do
+                    if cols[i].key == "expand" then
+                        return i
+                    end
+                end
+                return 1
+            end
+            return ns.UI.RosterColumnMenuEntries(col and col.key, menu, {
+                getIds = IdsWithoutExpand,
+                setIds = function(ids)
+                    local expandAt = ExpandIndex()
+                    local keys = {}
+                    for i = 1, #ids do
+                        keys[i] = ids[i]
+                    end
+                    if expandAt < 1 then
+                        expandAt = 1
+                    end
+                    if expandAt > #keys + 1 then
+                        expandAt = #keys + 1
+                    end
+                    table.insert(keys, expandAt, "expand")
+                    local hasName = false
+                    for i = 1, #keys do
+                        if keys[i] == "name" then
+                            hasName = true
+                            break
+                        end
+                    end
+                    if not hasName then
+                        local at = expandAt + 1
+                        if at > #keys + 1 then
+                            at = #keys + 1
+                        end
+                        table.insert(keys, at, "name")
+                    end
+                    SaveProgressKeys(subTabKey, keys)
+                    local cols = ResolveColumns(state.catalog, keys)
+                    state.columns = cols
+                    dt:SetColumns(cols)
+                end,
+                refresh = function()
+                    if contentFrame.refreshFunc then
+                        contentFrame.refreshFunc(contentFrame)
+                    end
+                end,
+            })
+        end,
+        onColumnsReordered = function(cols)
+            state.columns = cols
+            SaveProgressKeys(subTabKey, ColumnKeys(cols))
+        end,
+        onResetColumns = function()
+            SaveProgressKeys(subTabKey, nil)
+            local fresh = ResolveColumns(state.catalog, nil)
+            state.columns = fresh
+            dt:SetColumns(fresh)
+            local refreshFunc = contentFrame.refreshFunc
+            if refreshFunc then
+                refreshFunc(contentFrame)
+            end
+        end,
         onSort = function(sortColumn, sortAscending)
             state.sortColumn = sortColumn
             state.sortAscending = sortAscending
@@ -492,33 +663,6 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey)
     contentFrame.UpdateSortIndicators = dt.UpdateSortIndicators
 
     return contentFrame
-end
-
-local function CreateCommonCells(charRow, charData, charKey, endgameData, _)
-    ns.UI.AddCommonCells(charRow, charKey, charData)
-
-    local realmText = OneWoW_GUI:CreateFS(charRow, 12)
-    realmText:SetText(charData.realm or "")
-    realmText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    realmText:SetJustifyH("LEFT")
-    table.insert(charRow.cells, realmText)
-
-    ns.UI.AddLevelCell(charRow, charData)
-
-    local ilvlText = OneWoW_GUI:CreateFS(charRow, 12)
-    local ilvl = charData.itemLevel or 0
-    ilvlText:SetText(ilvl > 0 and tostring(ilvl) or "--")
-    ilvlText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    if charData.itemLevelColor then
-        ilvlText:SetTextColor(charData.itemLevelColor.r, charData.itemLevelColor.g, charData.itemLevelColor.b)
-    end
-    table.insert(charRow.cells, ilvlText)
-
-    local ratingText = OneWoW_GUI:CreateFS(charRow, 12)
-    local rating = (endgameData and endgameData.mythicPlus and endgameData.mythicPlus.overallScore) or 0
-    ratingText:SetText(tostring(rating))
-    ratingText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    table.insert(charRow.cells, ratingText)
 end
 
 local EXPAND_LINE_H = 14
@@ -544,42 +688,40 @@ local function ExpandVaultTotalRightOffset()
     return EXPAND_PAD + VAULT_EXPAND_SLOTS * VAULT_EXPAND_SLOT_COL + VAULT_EXPAND_TOTAL_COL
 end
 
+local function ExpandFS(panel)
+    local fs = OneWoW_GUI:CreateFS(panel, 10)
+    fs:SetWordWrap(false)
+    return fs
+end
+
 local function AddExpandMutedLine(panel, text)
-    local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), 10)
+    local fs = ExpandFS(panel)
     fs:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
     fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, panel.dy)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
-    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_MUTED")
     panel.dy = panel.dy - EXPAND_LINE_H
 end
 
 local function AddExpandLabelValueRow(panel, label, value, color, valueColWidth)
     local valueWidth = valueColWidth or EXPAND_VALUE_COL
-    local labelFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(labelFS, OneWoW_GUI:GetFont(), 10)
+    local labelFS = ExpandFS(panel)
     labelFS:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
     labelFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -(EXPAND_PAD + valueWidth), panel.dy)
     labelFS:SetJustifyH("LEFT")
-    labelFS:SetWordWrap(false)
     labelFS:SetText(label)
-    labelFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(labelFS, "text", "TEXT_PRIMARY")
 
-    local valueFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(valueFS, OneWoW_GUI:GetFont(), 10)
+    local valueFS = ExpandFS(panel)
     valueFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -EXPAND_PAD, panel.dy)
     valueFS:SetWidth(valueWidth)
     valueFS:SetJustifyH("RIGHT")
     valueFS:SetText(value)
-    if color then
-        if type(color) == "table" then
-            valueFS:SetTextColor(unpack(color))
-        else
-            valueFS:SetTextColor(color)
-        end
+    if type(color) == "string" then
+        OneWoW_GUI:BindThemeColor(valueFS, "text", color)
     else
-        valueFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(valueFS, "text", "TEXT_PRIMARY")
     end
     panel.dy = panel.dy - EXPAND_LINE_H
 end
@@ -607,61 +749,51 @@ local function AddExpandVaultTrackHeader(panel)
         {text = "3", offset = ExpandVaultSlotRightOffset(3), width = VAULT_EXPAND_SLOT_COL},
     }
     for _, hdr in ipairs(headers) do
-        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), 10)
+        local fs = ExpandFS(panel)
         fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -hdr.offset, panel.dy)
         fs:SetWidth(hdr.width)
         fs:SetJustifyH("CENTER")
         fs:SetText(hdr.text)
-        fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
     end
     panel.dy = panel.dy - EXPAND_LINE_H
 end
 
 local function AddExpandVaultTrackRow(panel, label, list)
     local reserved = ExpandVaultReservedWidth()
-    local labelFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(labelFS, OneWoW_GUI:GetFont(), 10)
+    local labelFS = ExpandFS(panel)
     labelFS:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
     labelFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -reserved, panel.dy)
     labelFS:SetJustifyH("LEFT")
-    labelFS:SetWordWrap(false)
     labelFS:SetText(label)
-    labelFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(labelFS, "text", "TEXT_PRIMARY")
 
     if not list or not (list[1] or list[2] or list[3]) then
-        local emptyFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(emptyFS, OneWoW_GUI:GetFont(), 10)
+        local emptyFS = ExpandFS(panel)
         emptyFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -EXPAND_PAD, panel.dy)
         emptyFS:SetWidth(reserved - EXPAND_PAD)
         emptyFS:SetJustifyH("RIGHT")
         emptyFS:SetText("--")
-        emptyFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(emptyFS, "text", "TEXT_MUTED")
         panel.dy = panel.dy - EXPAND_LINE_H
         return
     end
 
-    local totalFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(totalFS, OneWoW_GUI:GetFont(), 10)
+    local totalFS = ExpandFS(panel)
     totalFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ExpandVaultTotalRightOffset(), panel.dy)
     totalFS:SetWidth(VAULT_EXPAND_TOTAL_COL)
     totalFS:SetJustifyH("CENTER")
     totalFS:SetText(tostring(GetVaultTrackTotal(list)))
-    totalFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(totalFS, "text", "TEXT_SECONDARY")
 
     for j = 1, VAULT_EXPAND_SLOTS do
         local text, met = FormatVaultSlotDisplay(list[j])
-        local slotFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(slotFS, OneWoW_GUI:GetFont(), 10)
+        local slotFS = ExpandFS(panel)
         slotFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ExpandVaultSlotRightOffset(j), panel.dy)
         slotFS:SetWidth(VAULT_EXPAND_SLOT_COL)
         slotFS:SetJustifyH("CENTER")
         slotFS:SetText(text)
-        if met then
-            slotFS:SetTextColor(DOT_COLOR_ALL[1], DOT_COLOR_ALL[2], DOT_COLOR_ALL[3], DOT_COLOR_ALL[4] or 1)
-        else
-            slotFS:SetTextColor(DOT_COLOR_NONE[1], DOT_COLOR_NONE[2], DOT_COLOR_NONE[3], DOT_COLOR_NONE[4] or 1)
-        end
+        OneWoW_GUI:BindThemeColor(slotFS, "text", met and "TEXT_FEATURES_ENABLED" or "TEXT_WARNING")
     end
     panel.dy = panel.dy - EXPAND_LINE_H
 end
@@ -673,41 +805,37 @@ end
 local function AddRaidExpandDifficultyHeader(panel, difficulties)
     local numDiffs = #difficulties
     for i, diff in ipairs(difficulties) do
-        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), 10)
+        local fs = ExpandFS(panel)
         fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -RaidExpandDiffRightOffset(i, numDiffs), panel.dy)
         fs:SetWidth(RAID_EXPAND_DIFF_COL)
         fs:SetJustifyH("CENTER")
         fs:SetText(diff.label)
-        fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
     end
     panel.dy = panel.dy - EXPAND_LINE_H
 end
 
 local function AddRaidExpandBossRow(panel, enc, difficulties)
     local numDiffs = #difficulties
-    local nameFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(nameFS, OneWoW_GUI:GetFont(), 10)
+    local nameFS = ExpandFS(panel)
     nameFS:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
     nameFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -(EXPAND_PAD + numDiffs * RAID_EXPAND_DIFF_COL), panel.dy)
     nameFS:SetJustifyH("LEFT")
-    nameFS:SetWordWrap(false)
     nameFS:SetText(enc.name or UNKNOWN)
-    nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
 
     for i, diff in ipairs(difficulties) do
         local killed = enc.killed and enc.killed[diff.id]
-        local markFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(markFS, OneWoW_GUI:GetFont(), 10)
+        local markFS = ExpandFS(panel)
         markFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -RaidExpandDiffRightOffset(i, numDiffs), panel.dy)
         markFS:SetWidth(RAID_EXPAND_DIFF_COL)
         markFS:SetJustifyH("CENTER")
         if killed then
             markFS:SetText("X")
-            markFS:SetTextColor(DOT_COLOR_ALL[1], DOT_COLOR_ALL[2], DOT_COLOR_ALL[3], DOT_COLOR_ALL[4] or 1)
+            OneWoW_GUI:BindThemeColor(markFS, "text", "TEXT_FEATURES_ENABLED")
         else
             markFS:SetText("-")
-            markFS:SetTextColor(DOT_COLOR_EMPTY[1], DOT_COLOR_EMPTY[2], DOT_COLOR_EMPTY[3], DOT_COLOR_EMPTY[4] or 1)
+            OneWoW_GUI:BindThemeColor(markFS, "text", "TEXT_MUTED")
         end
     end
     panel.dy = panel.dy - EXPAND_LINE_H
@@ -724,9 +852,9 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
             VaultTypeStr(grid, p1, acts.dungeon, L["PROGRESS_VAULT_DUNGEON"])
             VaultTypeStr(grid, p1, acts.world, WORLD)
         else
-            grid:AddLine(p1, RAID .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-            grid:AddLine(p1, L["PROGRESS_VAULT_DUNGEON"] .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-            grid:AddLine(p1, WORLD .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+            grid:AddLine(p1, RAID .. ": --", "TEXT_SECONDARY")
+            grid:AddLine(p1, L["PROGRESS_VAULT_DUNGEON"] .. ": --", "TEXT_SECONDARY")
+            grid:AddLine(p1, WORLD .. ": --", "TEXT_SECONDARY")
         end
 
         local p2 = grid:AddPanel(L["PROGRESS_MPLUS_SEASON_BEST"])
@@ -742,12 +870,12 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
                 if ksName ~= "" then ksStr = ksStr .. " " .. ksName end
                 grid:AddLine(p2, L["PROGRESS_CURRENT_KEY"] .. " " .. ksStr)
             else
-                grid:AddLine(p2, L["PROGRESS_CURRENT_KEY"] .. " --", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
+                grid:AddLine(p2, L["PROGRESS_CURRENT_KEY"] .. " --", "TEXT_MUTED")
             end
         else
-            grid:AddLine(p2, L["PROGRESS_BEST_RUN"] .. " --", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
-            grid:AddLine(p2, L["PROGRESS_SCORE"] .. " --", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
-            grid:AddLine(p2, L["PROGRESS_CURRENT_KEY"] .. " --", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
+            grid:AddLine(p2, L["PROGRESS_BEST_RUN"] .. " --", "TEXT_MUTED")
+            grid:AddLine(p2, L["PROGRESS_SCORE"] .. " --", "TEXT_MUTED")
+            grid:AddLine(p2, L["PROGRESS_CURRENT_KEY"] .. " --", "TEXT_MUTED")
         end
 
         local p3 = grid:AddPanel(L["PROGRESS_CURRENCY_TRACKER"])
@@ -755,14 +883,14 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
         if #currLines > 0 then
             for _, cl in ipairs(currLines) do
                 local capPct = (cl.cap and cl.cap > 0) and (cl.qty / cl.cap) or nil
-                local color = {OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")}
-                if capPct and capPct >= 1 then color = {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")}
-                elseif capPct and capPct >= 0.7 then color = {OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")}
+                local color = "TEXT_PRIMARY"
+                if capPct and capPct >= 1 then color = "TEXT_FEATURES_ENABLED"
+                elseif capPct and capPct >= 0.7 then color = "ACCENT_PRIMARY"
                 end
                 grid:AddLine(p3, cl.name .. ": " .. cl.text, color)
             end
         else
-            grid:AddLine(p3, "--", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
+            grid:AddLine(p3, "--", "TEXT_MUTED")
         end
 
     elseif subTabKey == "raids" then
@@ -818,7 +946,7 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
             local hours = math.floor((resetSec % 86400) / 3600)
             local mins = math.floor((resetSec % 3600) / 60)
             local resetStr = string.format("%dd %dh %dm", days, hours, mins)
-            grid:AddLine(p1, (L["PROGRESS_WEEKLY_RESET"]) .. " " .. resetStr, {OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")})
+            grid:AddLine(p1, (L["PROGRESS_WEEKLY_RESET"]) .. " " .. resetStr, "ACCENT_PRIMARY")
         end
 
         local p2 = grid:AddPanel(L["PROGRESS_WEEKLY_ACTIVITIES"])
@@ -829,8 +957,8 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
                 local label = GetWeeklyActivityLabel(entry)
                 local value = done and DONE or L["PROGRESS_WEEKLY_NOT_DONE"]
                 local color = done
-                    and {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")}
-                    or  {OneWoW_GUI:GetThemeColor("TEXT_MUTED")}
+                    and "TEXT_FEATURES_ENABLED"
+                    or  "TEXT_MUTED"
                 AddExpandLabelValueRow(p2, label, value, color)
             end
         else
@@ -838,9 +966,9 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
         end
         local bossKilled, bossName = GetWorldBossKilled(endgameData)
         if bossKilled then
-            AddExpandLabelValueRow(p2, L["TT_COL_WORLD_BOSS"], bossName or L["PROGRESS_BOSS_KILLED"], {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")}, 120)
+            AddExpandLabelValueRow(p2, L["TT_COL_WORLD_BOSS"], bossName or L["PROGRESS_BOSS_KILLED"], "TEXT_FEATURES_ENABLED", 120)
         else
-            AddExpandLabelValueRow(p2, L["TT_COL_WORLD_BOSS"], NONE, {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
+            AddExpandLabelValueRow(p2, L["TT_COL_WORLD_BOSS"], NONE, "TEXT_MUTED")
         end
 
     elseif subTabKey == "currencies" then
@@ -849,14 +977,14 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
         if #currLines > 0 then
             for _, cl in ipairs(currLines) do
                 local capPct = (cl.cap and cl.cap > 0) and (cl.qty / cl.cap) or nil
-                local color = {OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")}
-                if capPct and capPct >= 1 then color = {OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED")}
-                elseif capPct and capPct >= 0.7 then color = {OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")}
+                local color = "TEXT_PRIMARY"
+                if capPct and capPct >= 1 then color = "TEXT_FEATURES_ENABLED"
+                elseif capPct and capPct >= 0.7 then color = "ACCENT_PRIMARY"
                 end
                 grid:AddLine(p1, cl.name .. ": " .. cl.text, color)
             end
         else
-            grid:AddLine(p1, "--", {OneWoW_GUI:GetThemeColor("TEXT_MUTED")})
+            grid:AddLine(p1, "--", "TEXT_MUTED")
         end
 
         local p2 = grid:AddPanel(L["PROGRESS_GREAT_VAULT_DETAIL"])
@@ -866,16 +994,18 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
             VaultTypeStr(grid, p2, acts.dungeon, L["PROGRESS_VAULT_DUNGEON"])
             VaultTypeStr(grid, p2, acts.world, WORLD)
         else
-            grid:AddLine(p2, RAID .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-            grid:AddLine(p2, L["PROGRESS_VAULT_DUNGEON"] .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
-            grid:AddLine(p2, WORLD .. ": --", {OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")})
+            grid:AddLine(p2, RAID .. ": --", "TEXT_SECONDARY")
+            grid:AddLine(p2, L["PROGRESS_VAULT_DUNGEON"] .. ": --", "TEXT_SECONDARY")
+            grid:AddLine(p2, WORLD .. ": --", "TEXT_SECONDARY")
         end
     end
 
     grid:Finish()
 end
 
-local function RefreshSubTabContent(contentFrame, subTabKey, progressTab, buildCellsFunc, buildTooltipFunc)
+local CreateCellForColumn
+
+local function RefreshSubTabContent(contentFrame, subTabKey, progressTab, buildTooltipFunc)
     local state = subTabState[subTabKey]
     local scrollContent = contentFrame.scrollContent
     if not scrollContent then return end
@@ -926,23 +1056,34 @@ local function RefreshSubTabContent(contentFrame, subTabKey, progressTab, buildC
         })
         charRow.charKey = charKey
 
-        CreateCommonCells(charRow, charData, charKey, endgameData, rowHeight)
-
-        buildCellsFunc(charRow, charData, charKey, endgameData, progressTab)
+        if charRow.cells[1] then
+            charRow.cells[1].columnKey = "expand"
+        end
+        for _, col in ipairs(columnsConfig) do
+            CreateCellForColumn(charRow, col, charKey, charData, endgameData)
+        end
 
         local hdrRow = contentFrame.headerRow
+        local byKey = {}
+        for _, cell in ipairs(charRow.cells) do
+            if cell.columnKey then
+                byKey[cell.columnKey] = cell
+                cell:Hide()
+            end
+        end
         if hdrRow and hdrRow.columnButtons then
-            for i, cell in ipairs(charRow.cells) do
+            for i, col in ipairs(columnsConfig) do
+                local cell = byKey[col.key]
                 local btn = hdrRow.columnButtons[i]
-                if btn and btn.columnWidth and btn.columnX then
+                if cell and btn and btn.columnWidth and btn.columnX then
                     local width = btn.columnWidth
                     local x = btn.columnX
-                    local col = columnsConfig[i]
+                    cell:Show()
                     cell:ClearAllPoints()
-                    if col and col.align == "icon" then
+                    if col.align == "icon" then
                         cell:SetSize(width, rowHeight)
                         cell:SetPoint("LEFT", charRow, "LEFT", x, 0)
-                    elseif col and col.align == "center" then
+                    elseif col.align == "center" then
                         cell:SetWidth(width - 6)
                         cell:SetPoint("CENTER", charRow, "LEFT", x + width / 2, 0)
                     else
@@ -1036,8 +1177,7 @@ local function CreateRaidsColumns()
 end
 
 local function CreateRaidDotCell(parent, raidBlock, difficulties)
-    local cell = CreateFrame("Frame", nil, parent)
-    cell:SetSize(80, 18)
+    local cell = OneWoW_GUI:CreateLayoutFrame(parent, { width = 80, height = 18 })
     cell.dots = {}
     local dotSize = 10
     local spacing = 4
@@ -1046,18 +1186,19 @@ local function CreateRaidDotCell(parent, raidBlock, difficulties)
     local totalWidth = numDiffs * dotSize + (numDiffs - 1) * spacing
     local startX = -totalWidth / 2
     for i, diff in ipairs(difficulties) do
-        local dot = cell:CreateTexture(nil, "ARTWORK")
-        dot:SetTexture(DOT_TEXTURE)
-        dot:SetSize(dotSize, dotSize)
-        dot:SetPoint("CENTER", cell, "CENTER", startX + (i - 1) * (dotSize + spacing) + dotSize / 2, 0)
-        local color = DOT_COLOR_EMPTY
+        local colorKey = "TEXT_MUTED"
         if raidBlock and raidBlock.progress and total > 0 then
             local killed = raidBlock.progress[diff.id] or 0
-            if killed >= total then color = DOT_COLOR_ALL
-            elseif killed > 0 then color = DOT_COLOR_SOME
-            else color = DOT_COLOR_NONE end
+            if killed >= total then
+                colorKey = "TEXT_FEATURES_ENABLED"
+            elseif killed > 0 then
+                colorKey = "ACCENT_PRIMARY"
+            else
+                colorKey = "TEXT_WARNING"
+            end
         end
-        dot:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+        local dot = OneWoW_GUI:CreateStatusDot(cell, { size = dotSize, colorKey = colorKey })
+        dot:SetPoint("CENTER", cell, "CENTER", startX + (i - 1) * (dotSize + spacing) + dotSize / 2, 0)
         cell.dots[i] = dot
     end
     return cell
@@ -1071,15 +1212,14 @@ local function GetVaultActivities(endgameData, vaultType)
 end
 
 local function CreateVaultTrackCell(parent, list)
-    local cell = CreateFrame("Frame", nil, parent)
-    cell:SetSize(110, 18)
+    local cell = OneWoW_GUI:CreateLayoutFrame(parent, { width = 110, height = 18 })
 
     local total = GetVaultTrackTotal(list)
     local tPrefix = (L["PROGRESS_VAULT_TOTAL"]) .. total
-    local tText = cell:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local tText = OneWoW_GUI:CreateFS(cell, 12)
     tText:SetPoint("LEFT", cell, "LEFT", 2, 0)
     tText:SetText(tPrefix)
-    tText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(tText, "text", "TEXT_PRIMARY")
 
     local boxWidth, boxHeight = 22, 14
     local spacing = 2
@@ -1091,22 +1231,16 @@ local function CreateVaultTrackCell(parent, list)
         local itemLevel = act and act.itemLevel
         local met = thresh > 0 and prog >= thresh
 
-        local box = CreateFrame("Frame", nil, cell)
-        box:SetSize(boxWidth, boxHeight)
+        local box = OneWoW_GUI:CreateLayoutFrame(cell, { width = boxWidth, height = boxHeight })
         box:SetPoint("LEFT", cell, "LEFT", startX + (i - 1) * (boxWidth + spacing), 0)
 
-        local bg = box:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetTexture(DOT_TEXTURE)
-        if thresh <= 0 then
-            bg:SetVertexColor(0.15, 0.15, 0.15, 0.85)
-        elseif met then
-            bg:SetVertexColor(BOX_COLOR_MET[1], BOX_COLOR_MET[2], BOX_COLOR_MET[3], BOX_COLOR_MET[4])
-        else
-            bg:SetVertexColor(BOX_COLOR_UNMET[1], BOX_COLOR_UNMET[2], BOX_COLOR_UNMET[3], BOX_COLOR_UNMET[4])
+        local boxKey = "TEXT_MUTED"
+        if thresh > 0 then
+            boxKey = met and "TEXT_FEATURES_ENABLED" or "TEXT_WARNING"
         end
+        OneWoW_GUI:PaintRoundBox(box, 4, boxKey, 1, "BACKGROUND", -6)
 
-        local label = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local label = OneWoW_GUI:CreateFS(box, 10)
         label:SetPoint("CENTER")
         if thresh <= 0 then
             label:SetText("-")
@@ -1115,10 +1249,121 @@ local function CreateVaultTrackCell(parent, list)
         else
             label:SetText(tostring(thresh))
         end
-        label:SetTextColor(1, 1, 1)
+        OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
     end
 
     return cell
+end
+
+local function RestedThemeKey(charKey, charData)
+    local fmt = ns.AltTrackerFormatters
+    local percent = 0
+    if fmt and charData and charData.xp and charData.xp.maxXP and charData.xp.maxXP > 0 then
+        percent = math.floor((fmt:EstimateRestedXP(charData, charKey) / charData.xp.maxXP) * 100)
+        local race = charData.race or charData.raceName or ""
+        local cap = (race == "Pandaren") and 300 or 150
+        if percent > cap then
+            percent = cap
+        end
+    end
+    if percent >= 150 then
+        return "TEXT_FEATURES_ENABLED"
+    elseif percent >= 60 then
+        return "ACCENT_SECONDARY"
+    elseif percent >= 30 then
+        return "ACCENT_PRIMARY"
+    end
+    return "TEXT_WARNING"
+end
+
+local function PaintFieldCell(fs, key, charKey, charData)
+    if key == "itemLevel" and charData.itemLevelColor then
+        fs:SetTextColor(charData.itemLevelColor.r, charData.itemLevelColor.g, charData.itemLevelColor.b)
+        return
+    end
+    if key == "class" or (key == "name" and ns.Fields:NameUsesClassColor()) then
+        local classColor = RAID_CLASS_COLORS[charData.class]
+        if classColor then
+            fs:SetTextColor(classColor.r, classColor.g, classColor.b)
+            return
+        end
+    end
+    local colorKey = "TEXT_PRIMARY"
+    if key == "server" or key == "lastSeen" then
+        colorKey = "TEXT_SECONDARY"
+    elseif key == "guild" or key == "rank" then
+        local guild = charData.guild
+        local has = guild and ((key == "guild" and guild.name and guild.name ~= "") or (key == "rank" and guild.rank and guild.rank ~= ""))
+        colorKey = has and "TEXT_PRIMARY" or "TEXT_MUTED"
+    elseif key == "bags" then
+        colorKey = "TEXT_FEATURES_ENABLED"
+    elseif key == "rested" then
+        colorKey = RestedThemeKey(charKey, charData)
+    end
+    OneWoW_GUI:BindThemeColor(fs, "text", colorKey)
+end
+
+CreateCellForColumn = function(charRow, col, charKey, charData, endgameData)
+    local key = col.key
+    if key == "expand" then
+        local cell = charRow.cells[1]
+        if cell then
+            cell.columnKey = "expand"
+        end
+        return
+    end
+    if key == "star" then
+        local starBtn = ns.UI.CreateFavoriteStarButton(charRow, charKey)
+        starBtn.columnKey = "star"
+        table.insert(charRow.cells, starBtn)
+        return
+    end
+    if key == "faction" then
+        local factionCell = OneWoW_GUI:CreateFactionIcon(charRow, { faction = charData.faction })
+        factionCell.columnKey = "faction"
+        table.insert(charRow.cells, factionCell)
+        return
+    end
+    if key == "mail" then
+        local hasMail = ns.UI.GetHasMailForChar(charKey)
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        mailCell.columnKey = "mail"
+        table.insert(charRow.cells, mailCell)
+        charRow.mailCell = mailCell
+        if ns.UI.RegisterMailIconCell then
+            ns.UI.RegisterMailIconCell(mailCell, charKey)
+        end
+        return
+    end
+    if key == "vaultRaid" or key == "vaultDungeon" or key == "vaultWorld" then
+        local kind = (key == "vaultRaid" and "raid") or (key == "vaultDungeon" and "dungeon") or "world"
+        local cell = CreateVaultTrackCell(charRow, GetVaultActivities(endgameData, kind))
+        cell.columnKey = key
+        table.insert(charRow.cells, cell)
+        return
+    end
+    if type(key) == "string" and key:sub(1, 5) == "raid_" then
+        local raidKey = key:sub(6)
+        local raid
+        for _, entry in ipairs(GetSeasonRaids()) do
+            if entry.key == raidKey then
+                raid = entry
+                break
+            end
+        end
+        local cell = CreateRaidDotCell(charRow, GetRaidProgressSummary(endgameData, raidKey), raid and GetRaidDifficulties(raid) or {})
+        cell.columnKey = key
+        table.insert(charRow.cells, cell)
+        return
+    end
+    local fs = OneWoW_GUI:CreateFS(charRow, 12)
+    fs.columnKey = key
+    fs:SetText(ns.Fields:Text(key, charKey, charData))
+    PaintFieldCell(fs, key, charKey, charData)
+    local align = col.align
+    fs:SetJustifyH(align == "right" and "RIGHT" or (align == "center" and "CENTER" or "LEFT"))
+    fs:SetWordWrap(false)
+    table.insert(charRow.cells, fs)
 end
 
 local function CreateWeeklyColumns()
@@ -1168,8 +1413,10 @@ function ns.UI.NotifyTrackedCurrenciesChanged()
     local progressTab = ns.UI.progressTabFrame
     if not progressTab then return end
 
-    local newCols = CreateCurrenciesColumns()
+    local catalog = ns.UI.ColumnsForFlavor(CreateCurrenciesColumns())
     local state = subTabState.currencies
+    state.catalog = catalog
+    local newCols = ResolveColumns(catalog, SavedProgressKeys("currencies"))
     state.columns = newCols
     local sortCol = state.sortColumn
     if sortCol and sortCol:sub(1, 4) == "cur_" then
@@ -1198,41 +1445,6 @@ function ns.UI.NotifyTrackedCurrenciesChanged()
     ns.UI.RefreshTrackingBar(progressTab)
 end
 
-local function BuildMythicPlusCells(charRow, _, _, endgameData, _)
-    local bestTimeText = OneWoW_GUI:CreateFS(charRow, 12)
-    bestTimeText:SetText(GetBestRunString(endgameData))
-    bestTimeText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    bestTimeText:SetJustifyH("LEFT")
-    table.insert(charRow.cells, bestTimeText)
-
-    local keystoneText = OneWoW_GUI:CreateFS(charRow, 12)
-    local keystoneLevel = (endgameData and endgameData.mythicPlus and endgameData.mythicPlus.currentKeystone and endgameData.mythicPlus.currentKeystone.level) or 0
-    local keystoneName = (endgameData and endgameData.mythicPlus and endgameData.mythicPlus.currentKeystone and endgameData.mythicPlus.currentKeystone.mapName) or ""
-    if keystoneLevel > 0 and keystoneName ~= "" then
-        keystoneText:SetText("+" .. keystoneLevel .. " " .. ns.ShortNames:GetShortName(keystoneName, 10))
-    elseif keystoneLevel > 0 then
-        keystoneText:SetText("+" .. keystoneLevel)
-    else
-        keystoneText:SetText("--")
-    end
-    keystoneText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    keystoneText:SetJustifyH("LEFT")
-    table.insert(charRow.cells, keystoneText)
-
-    for _, dung in ipairs(GetSeasonDungeons()) do
-        local dungText = OneWoW_GUI:CreateFS(charRow, 12)
-        local dungLevel = nil
-        if dung.mapID and dung.mapID > 0 and endgameData and endgameData.mythicPlus and endgameData.mythicPlus.seasonBest then
-            local best = endgameData.mythicPlus.seasonBest[dung.mapID]
-            if best and best.intime then dungLevel = best.intime.level end
-        end
-        dungText:SetText(dungLevel and ("+" .. dungLevel) or "--")
-        dungText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        dungText:SetJustifyH("CENTER")
-        table.insert(charRow.cells, dungText)
-    end
-end
-
 local function BuildMythicPlusTooltip(self, edg, chd, chk, contentFrame)
     local cols = subTabState["mythicplus"].columns
     local colKey = GetHoveredColumnKey(self, cols, contentFrame)
@@ -1242,22 +1454,22 @@ local function BuildMythicPlusTooltip(self, edg, chd, chk, contentFrame)
     end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     if colKey == "name" then
-        GameTooltip:SetText(chd.name or chk, 1, 1, 1)
-        if chd.class then GameTooltip:AddLine(chd.class, 1, 1, 1) end
-        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", 0.8, 0.8, 0.8) end
+        GameTooltip:SetText(chd.name or chk, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        if chd.class then GameTooltip:AddLine(chd.class, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
+        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")) end
     elseif colKey == "level" then
-        GameTooltip:SetText(L["COL_LEVEL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.level or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["COL_LEVEL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.level or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "ilvl" then
-        GameTooltip:SetText(L["TT_COL_ILVL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.itemLevel or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["TT_COL_ILVL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.itemLevel or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "rating" then
-        GameTooltip:SetText(RATING, 1, 1, 1)
-        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(RATING, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "bestTime" then
-        GameTooltip:SetText(L["TT_COL_BEST_TIME"], 1, 1, 1)
+        GameTooltip:SetText(L["TT_COL_BEST_TIME"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         local full = GetBestRunFullString(edg)
-        if full then GameTooltip:AddLine(full, 1, 1, 0) end
+        if full then GameTooltip:AddLine(full, OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")) end
         if edg and edg.mythicPlus and edg.mythicPlus.seasonBest then
             local entries = {}
             for mapID, mapInfo in pairs(edg.mythicPlus.seasonBest) do
@@ -1269,17 +1481,17 @@ local function BuildMythicPlusTooltip(self, edg, chd, chk, contentFrame)
             table.sort(entries, function(a, b) return a.level > b.level end)
             if #entries > 0 then GameTooltip:AddLine(" ") end
             for j = 1, math.min(8, #entries) do
-                GameTooltip:AddLine("+" .. entries[j].level .. " " .. entries[j].name, 0.8, 0.8, 0.8)
+                GameTooltip:AddLine("+" .. entries[j].level .. " " .. entries[j].name, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
             end
         end
     elseif colKey == "keystone" then
-        GameTooltip:SetText(L["TT_COL_KEYSTONE"], 1, 1, 1)
+        GameTooltip:SetText(L["TT_COL_KEYSTONE"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         if edg and edg.mythicPlus and edg.mythicPlus.currentKeystone then
             local ks = edg.mythicPlus.currentKeystone
             if (ks.level or 0) > 0 then
-                GameTooltip:AddLine(L["PROGRESS_CURRENT_KEY"] .. " +" .. ks.level .. " " .. (ks.mapName or ""), 1, 1, 0)
+                GameTooltip:AddLine(L["PROGRESS_CURRENT_KEY"] .. " +" .. ks.level .. " " .. (ks.mapName or ""), OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
             else
-                GameTooltip:AddLine(L["PROGRESS_CURRENT_KEY"] .. " --", 0.5, 0.5, 0.5)
+                GameTooltip:AddLine(L["PROGRESS_CURRENT_KEY"] .. " --", OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
             end
         end
         local mapTable = C_ChallengeMode.GetMapTable()
@@ -1295,43 +1507,34 @@ local function BuildMythicPlusTooltip(self, edg, chd, chk, contentFrame)
                         local level = bestData.intime.level or 0
                         local hasOvertime = bestData.overtime ~= nil
                         local suffix = hasOvertime and " *" or ""
-                        GameTooltip:AddLine("  " .. mapName .. ": +" .. level .. suffix, 0.2, 0.9, 0.2)
+                        GameTooltip:AddLine("  " .. mapName .. ": +" .. level .. suffix, OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                     else
-                        GameTooltip:AddLine("  " .. mapName .. ": --", 0.5, 0.5, 0.5)
+                        GameTooltip:AddLine("  " .. mapName .. ": --", OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                     end
                 end
             end
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("* overtime (not timed)", 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(L["PROGRESS_OVERTIME"], OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     else
         for _, dung in ipairs(GetSeasonDungeons()) do
             if dung.key == colKey then
-                GameTooltip:SetText(dung.name, 1, 1, 1)
+                GameTooltip:SetText(dung.name, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
                 local dungLevel = nil
                 if dung.mapID and dung.mapID > 0 and edg and edg.mythicPlus and edg.mythicPlus.seasonBest then
                     local best = edg.mythicPlus.seasonBest[dung.mapID]
                     if best and best.intime then dungLevel = best.intime.level end
                 end
                 if dungLevel then
-                    GameTooltip:AddLine("Best: +" .. dungLevel, 0.2, 0.9, 0.2)
+                    GameTooltip:AddLine(string.format(L["PROGRESS_BEST_PLUS"], dungLevel), OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                 else
-                    GameTooltip:AddLine("Best: --", 0.5, 0.5, 0.5)
+                    GameTooltip:AddLine(L["PROGRESS_BEST_NONE"], OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                 end
                 break
             end
         end
     end
     GameTooltip:Show()
-end
-
-local function BuildRaidsCells(charRow, _, _, endgameData, _)
-    for _, raid in ipairs(GetSeasonRaids()) do
-        local difficulties = GetRaidDifficulties(raid)
-        local raidBlock = GetRaidProgressSummary(endgameData, raid.key)
-        local cell = CreateRaidDotCell(charRow, raidBlock, difficulties)
-        table.insert(charRow.cells, cell)
-    end
 end
 
 local function BuildRaidsTooltip(self, edg, chd, chk, contentFrame)
@@ -1343,18 +1546,18 @@ local function BuildRaidsTooltip(self, edg, chd, chk, contentFrame)
     end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     if colKey == "name" then
-        GameTooltip:SetText(chd.name or chk, 1, 1, 1)
-        if chd.class then GameTooltip:AddLine(chd.class, 1, 1, 1) end
-        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", 0.8, 0.8, 0.8) end
+        GameTooltip:SetText(chd.name or chk, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        if chd.class then GameTooltip:AddLine(chd.class, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
+        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")) end
     elseif colKey == "rating" then
-        GameTooltip:SetText(RATING, 1, 1, 1)
-        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(RATING, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "ilvl" then
-        GameTooltip:SetText(L["TT_COL_ILVL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.itemLevel or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["TT_COL_ILVL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.itemLevel or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "level" then
-        GameTooltip:SetText(L["COL_LEVEL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.level or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["COL_LEVEL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.level or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey:sub(1, 5) == "raid_" then
         local raidKey = colKey:sub(6)
         local raidEntry
@@ -1362,58 +1565,30 @@ local function BuildRaidsTooltip(self, edg, chd, chk, contentFrame)
             if r.key == raidKey then raidEntry = r; break end
         end
         if raidEntry then
-            GameTooltip:SetText(RaidDisplayName(raidEntry), 1, 1, 1)
+            GameTooltip:SetText(RaidDisplayName(raidEntry), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
             local raidBlock = GetRaidProgressSummary(edg, raidKey)
             local total = raidBlock and raidBlock.numEncounters or 0
-            GameTooltip:AddLine(total .. " bosses", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(string.format(L["PROGRESS_RAID_BOSSES"], total), OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
             GameTooltip:AddLine(" ")
             local difficulties = GetRaidDifficulties(raidEntry)
             for _, diff in ipairs(difficulties) do
                 local killed = (raidBlock and raidBlock.progress and raidBlock.progress[diff.id]) or 0
                 local line = DifficultyDisplayName(diff) .. ": " .. killed .. "/" .. total
                 if total > 0 and killed >= total then
-                    GameTooltip:AddLine(line, 0.2, 0.9, 0.2)
+                    GameTooltip:AddLine(line, OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                 elseif killed > 0 then
-                    GameTooltip:AddLine(line, 0.94, 0.78, 0.20)
+                    GameTooltip:AddLine(line, OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
                 else
-                    GameTooltip:AddLine(line, 0.5, 0.5, 0.5)
+                    GameTooltip:AddLine(line, OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                 end
             end
         else
-            GameTooltip:SetText(colKey, 1, 1, 1)
+            GameTooltip:SetText(colKey, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         end
     else
-        GameTooltip:SetText(colKey, 1, 1, 1)
+        GameTooltip:SetText(colKey, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
     GameTooltip:Show()
-end
-
-local function BuildCurrenciesCells(charRow, _, _, endgameData, _)
-    for _, cur in ipairs(GetCurrencyColumnDefs()) do
-        local curText = OneWoW_GUI:CreateFS(charRow, 12)
-        local qty = 0
-        local maxQty = 0
-        if endgameData and endgameData.currencies and endgameData.currencies.tracked then
-            local cData = endgameData.currencies.tracked[cur.currencyID]
-            if cData then
-                qty = cData.quantity or 0
-                maxQty = cData.maxQuantity or 0
-            end
-        end
-        if qty > 0 then
-            curText:SetText(tostring(qty))
-            if maxQty > 0 and qty >= maxQty then
-                curText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-            else
-                curText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-        else
-            curText:SetText("--")
-            curText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-        curText:SetJustifyH("CENTER")
-        table.insert(charRow.cells, curText)
-    end
 end
 
 local function BuildCurrenciesTooltip(self, edg, chd, chk, contentFrame)
@@ -1425,13 +1600,13 @@ local function BuildCurrenciesTooltip(self, edg, chd, chk, contentFrame)
     end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     if colKey == "name" then
-        GameTooltip:SetText(chd.name or chk, 1, 1, 1)
-        if chd.class then GameTooltip:AddLine(chd.class, 1, 1, 1) end
-        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", 0.8, 0.8, 0.8) end
+        GameTooltip:SetText(chd.name or chk, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        if chd.class then GameTooltip:AddLine(chd.class, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
+        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")) end
     elseif colKey:sub(1, 4) == "cur_" then
         local cid = tonumber(colKey:sub(5))
         local curName = cid and CurrencyDisplayName(cid) or colKey
-        GameTooltip:SetText(curName, 1, 1, 1)
+        GameTooltip:SetText(curName, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         if edg and edg.currencies and edg.currencies.tracked then
             local cData = edg.currencies.tracked[cid]
             if cData then
@@ -1439,59 +1614,23 @@ local function BuildCurrenciesTooltip(self, edg, chd, chk, contentFrame)
                 local maxQty = cData.maxQuantity or 0
                 local weeklyEarned = cData.quantityEarnedThisWeek
                 local weeklyCap = cData.maxWeeklyQuantity
-                GameTooltip:AddLine("Total: " .. qty, 0.9, 0.9, 0.9)
+                GameTooltip:AddLine(TOTAL .. ": " .. qty, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
                 if maxQty > 0 then
-                    GameTooltip:AddLine("Cap: " .. maxQty, 0.8, 0.8, 0.8)
+                    GameTooltip:AddLine(L["PROGRESS_CURRENCY_CAP"] .. " " .. maxQty, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
                 end
                 if weeklyCap and weeklyCap > 0 then
-                    GameTooltip:AddLine("Weekly: " .. (weeklyEarned or 0) .. "/" .. weeklyCap, 0.8, 0.8, 0.8)
+                    GameTooltip:AddLine(WEEKLY .. ": " .. (weeklyEarned or 0) .. "/" .. weeklyCap, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
                 end
             else
-                GameTooltip:AddLine("--", 0.5, 0.5, 0.5)
+                GameTooltip:AddLine("--", OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
             end
         else
-            GameTooltip:AddLine("--", 0.5, 0.5, 0.5)
+            GameTooltip:AddLine("--", OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     else
-        GameTooltip:SetText(colKey, 1, 1, 1)
+        GameTooltip:SetText(colKey, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
     GameTooltip:Show()
-end
-
-local function BuildWeeklyCells(charRow, _, _, endgameData, _)
-    local vaultRaidCell = CreateVaultTrackCell(charRow, GetVaultActivities(endgameData, "raid"))
-    table.insert(charRow.cells, vaultRaidCell)
-
-    local vaultDungeonCell = CreateVaultTrackCell(charRow, GetVaultActivities(endgameData, "dungeon"))
-    table.insert(charRow.cells, vaultDungeonCell)
-
-    local vaultWorldCell = CreateVaultTrackCell(charRow, GetVaultActivities(endgameData, "world"))
-    table.insert(charRow.cells, vaultWorldCell)
-
-    local worldBossText = OneWoW_GUI:CreateFS(charRow, 10)
-    local wbKilled, wbName = GetWorldBossKilled(endgameData)
-    if wbKilled then
-        worldBossText:SetText(ns.ShortNames:GetShortName(wbName or L["PROGRESS_BOSS_KILLED"], 9))
-        worldBossText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-    else
-        worldBossText:SetText("--")
-        worldBossText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-    end
-    worldBossText:SetJustifyH("LEFT")
-    table.insert(charRow.cells, worldBossText)
-
-    for _, entry in ipairs(GetWeeklyActivitiesList()) do
-        local cellText = OneWoW_GUI:CreateFS(charRow, 12)
-        local done = GetWeeklyActivityCompleted(endgameData, entry.key)
-        cellText:SetText(done and "1/1" or "0/1")
-        if done then
-            cellText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-        else
-            cellText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-        cellText:SetJustifyH("CENTER")
-        table.insert(charRow.cells, cellText)
-    end
 end
 
 local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
@@ -1503,34 +1642,34 @@ local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
     end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     if colKey == "name" then
-        GameTooltip:SetText(chd.name or chk, 1, 1, 1)
-        if chd.class then GameTooltip:AddLine(chd.class, 1, 1, 1) end
-        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", 0.8, 0.8, 0.8) end
+        GameTooltip:SetText(chd.name or chk, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        if chd.class then GameTooltip:AddLine(chd.class, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")) end
+        if chd.guild and chd.guild.name then GameTooltip:AddLine("<" .. chd.guild.name .. ">", OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")) end
     elseif colKey == "worldBoss" then
-        GameTooltip:SetText(L["TT_COL_WORLD_BOSS"], 1, 1, 1)
+        GameTooltip:SetText(L["TT_COL_WORLD_BOSS"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         local killed, bossName = GetWorldBossKilled(edg)
         if killed then
-            GameTooltip:AddLine(L["PROGRESS_BOSS_KILLED"] .. ": " .. (bossName or ""), 0.2, 0.9, 0.2)
+            GameTooltip:AddLine(L["PROGRESS_BOSS_KILLED"] .. ": " .. (bossName or ""), OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
         else
-            GameTooltip:AddLine(NONE, 0.5, 0.5, 0.5)
+            GameTooltip:AddLine(NONE, OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     elseif colKey == "vaultRaid" or colKey == "vaultDungeon" or colKey == "vaultWorld" then
         local vaultType = (colKey == "vaultRaid" and "raid") or (colKey == "vaultDungeon" and "dungeon") or "world"
         local headerL = (vaultType == "raid" and RAID) or (vaultType == "dungeon" and L["PROGRESS_VAULT_DUNGEON"]) or WORLD
-        GameTooltip:SetText(headerL, 1, 1, 1)
+        GameTooltip:SetText(headerL, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         local list = GetVaultActivities(edg, vaultType)
         if list and (list[1] or list[2] or list[3]) then
             local total = GetVaultTrackTotal(list)
-            GameTooltip:AddLine((L["PROGRESS_VAULT_TOTAL"]) .. total, 0.9, 0.9, 0.9)
+            GameTooltip:AddLine((L["PROGRESS_VAULT_TOTAL"]) .. total, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
             GameTooltip:AddLine(" ")
 
             local unlockVerb
             if vaultType == "raid" then
-                unlockVerb = "Defeat %d raid bosses this week to unlock this reward."
+                unlockVerb = L["PROGRESS_VAULT_UNLOCK_RAID"]
             elseif vaultType == "dungeon" then
-                unlockVerb = "Complete %d dungeons this week to unlock this reward."
+                unlockVerb = L["PROGRESS_VAULT_UNLOCK_DUNGEON"]
             else
-                unlockVerb = "Complete %d world activities this week to unlock this reward."
+                unlockVerb = L["PROGRESS_VAULT_UNLOCK_WORLD"]
             end
 
             for j = 1, 3 do
@@ -1543,34 +1682,34 @@ local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
                     local upgradeItemLevel = act.upgradeItemLevel
 
                     if met then
-                        local header = string.format("Slot %d - Unlocked", j)
-                        GameTooltip:AddLine(header, 0.20, 0.90, 0.20)
+                        local header = string.format(L["PROGRESS_VAULT_SLOT_OPEN"], j)
+                        GameTooltip:AddLine(header, OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                         if vaultType == "world" and act.level and act.level > 0 then
                             if itemLevel then
-                                GameTooltip:AddLine(string.format("  Item Level %d  (Tier %d)", itemLevel, act.level), 1, 1, 1)
+                                GameTooltip:AddLine(string.format(L["PROGRESS_VAULT_ILVL_TIER"], itemLevel, act.level), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
                             else
-                                GameTooltip:AddLine(string.format("  Tier %d", act.level), 1, 1, 1)
+                                GameTooltip:AddLine(string.format(L["PROGRESS_VAULT_TIER"], act.level), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
                             end
                         elseif itemLevel then
-                            GameTooltip:AddLine(string.format("  Item Level %d", itemLevel), 1, 1, 1)
+                            GameTooltip:AddLine(string.format(L["PROGRESS_VAULT_ILVL"], itemLevel), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
                         end
                         if upgradeItemLevel and itemLevel and upgradeItemLevel > itemLevel then
-                            GameTooltip:AddLine(string.format("  Upgrades to Item Level %d", upgradeItemLevel), 0.60, 0.85, 1.00)
+                            GameTooltip:AddLine(string.format(L["PROGRESS_VAULT_UPGRADE"], upgradeItemLevel), OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
                         elseif itemLevel then
-                            GameTooltip:AddLine("  Reward at Highest Item Level", 0.20, 0.90, 0.20)
+                            GameTooltip:AddLine(L["PROGRESS_VAULT_MAX"], OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                         end
                     else
-                        local header = string.format("Slot %d - %d/%d", j, prog, thresh)
-                        GameTooltip:AddLine(header, 0.80, 0.30, 0.30)
+                        local header = string.format(L["PROGRESS_VAULT_SLOT_PROGRESS"], j, prog, thresh)
+                        GameTooltip:AddLine(header, OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
                         if thresh > 0 then
                             local remaining = thresh - prog
-                            GameTooltip:AddLine(string.format("  " .. unlockVerb, thresh), 0.85, 0.85, 0.85)
+                            GameTooltip:AddLine(string.format("  " .. unlockVerb, thresh), OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
                             if remaining > 0 then
-                                GameTooltip:AddLine(string.format("  %d more to unlock", remaining), 1, 0.82, 0)
+                                GameTooltip:AddLine("  " .. string.format(L["PROGRESS_VAULT_REMAINING"], remaining), OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
                             end
                         end
                         if itemLevel then
-                            GameTooltip:AddLine(string.format("  Preview reward: Item Level %d", itemLevel), 0.55, 0.55, 0.55)
+                            GameTooltip:AddLine("  " .. string.format(L["PROGRESS_VAULT_PREVIEW"], itemLevel), OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                         end
                     end
 
@@ -1580,7 +1719,7 @@ local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
                 end
             end
         else
-            GameTooltip:AddLine("No vault data yet - log in to scan.", 0.5, 0.5, 0.5)
+            GameTooltip:AddLine(L["PROGRESS_NO_VAULT_YET"], OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     elseif colKey:sub(1, 3) == "wa_" then
         local activityKey = colKey:sub(4)
@@ -1589,30 +1728,56 @@ local function BuildWeeklyTooltip(self, edg, chd, chk, contentFrame)
             if e.key == activityKey then entry = e; break end
         end
         local label = entry and GetWeeklyActivityLabel(entry) or activityKey
-        GameTooltip:SetText(label, 1, 1, 1)
+        GameTooltip:SetText(label, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         local completed = GetWeeklyActivityCompleted(edg, activityKey)
         if completed then
-            GameTooltip:AddLine(DONE, 0.2, 0.9, 0.2)
+            GameTooltip:AddLine(DONE, OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
         else
-            GameTooltip:AddLine(L["PROGRESS_WEEKLY_NOT_DONE"], 0.5, 0.5, 0.5)
+            GameTooltip:AddLine(L["PROGRESS_WEEKLY_NOT_DONE"], OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
         local ids = entry and (entry.questIDs or (entry.questID and { entry.questID }))
         if ids and #ids > 0 then
-            GameTooltip:AddLine("Quest ID: " .. table.concat(ids, ", "), 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(string.format(L["PROGRESS_QUEST_IDS"], table.concat(ids, ", ")), OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     elseif colKey == "rating" then
-        GameTooltip:SetText(RATING, 1, 1, 1)
-        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(RATING, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring((edg and edg.mythicPlus and edg.mythicPlus.overallScore) or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "ilvl" then
-        GameTooltip:SetText(L["TT_COL_ILVL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.itemLevel or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["TT_COL_ILVL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.itemLevel or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     elseif colKey == "level" then
-        GameTooltip:SetText(L["COL_LEVEL"], 1, 1, 1)
-        GameTooltip:AddLine(tostring(chd.level or 0), 0.9, 0.9, 0.9)
+        GameTooltip:SetText(L["COL_LEVEL"], OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        GameTooltip:AddLine(tostring(chd.level or 0), OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     else
-        GameTooltip:SetText(colKey, 1, 1, 1)
+        GameTooltip:SetText(colKey, OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
     GameTooltip:Show()
+end
+
+function ns.UI.ApplyProgressNameStyle()
+    local text = ns.Fields:NameStyle() == "nameSmall" and L["COL_NAME_SMALL"] or CHARACTER
+    for _, state in pairs(subTabState) do
+        local cols = state.columns
+        if cols then
+            for i = 1, #cols do
+                if cols[i].key == "name" then
+                    cols[i].label = text
+                end
+            end
+        end
+    end
+    local parent = ns.UI.progressTabFrame
+    if not parent or not parent.subTabFrames then
+        return
+    end
+    for _, frame in pairs(parent.subTabFrames) do
+        if frame.dataTable then
+            frame.dataTable:ApplyColumnTitles()
+        end
+        if frame:IsShown() and frame.refreshFunc then
+            frame.refreshFunc(frame)
+        end
+    end
 end
 
 function ns.UI.CreateProgressTab(parent)
@@ -1631,27 +1796,34 @@ function ns.UI.CreateProgressTab(parent)
         stats = progressStats,
     })
 
-    local trackingBar = OneWoW_GUI:CreateFrame(parent, { bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE" })
+    local trackingBar = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     trackingBar:SetPoint("TOPLEFT", overview.panel, "BOTTOMLEFT", 0, -4)
     trackingBar:SetPoint("TOPRIGHT", overview.panel, "BOTTOMRIGHT", 0, -4)
     trackingBar:SetHeight(36)
 
     local trackingPad = OneWoW_GUI:GetSpacing("SM")
-    local trackingConfigBtn = OneWoW_GUI:CreateFitTextButton(trackingBar, { text = OPTIONS, height = 24 })
+    local trackingConfigBtn = OneWoW_GUI:CreateFitTextButton(trackingBar, {
+        text = OPTIONS,
+        height = 24,
+        onClick = function()
+            ns.UI.ShowProgressTrackingDialog()
+        end,
+    })
     trackingConfigBtn:SetPoint("RIGHT", trackingBar, "RIGHT", -trackingPad, 0)
-    trackingConfigBtn:SetScript("OnClick", function()
-        ns.UI.ShowProgressTrackingDialog()
-    end)
 
     local seasonTitle = OneWoW_GUI:CreateFS(trackingBar, 13)
     seasonTitle:SetJustifyH("LEFT")
     seasonTitle:SetWordWrap(false)
-    seasonTitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(seasonTitle, "text", "TEXT_PRIMARY")
 
     local seasonVersion = OneWoW_GUI:CreateFS(trackingBar, 11)
     seasonVersion:SetJustifyH("RIGHT")
     seasonVersion:SetWordWrap(false)
-    seasonVersion:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(seasonVersion, "text", "TEXT_MUTED")
 
     local function LayoutTrackingBar()
         local verW = math.max(seasonVersion:GetStringWidth() or 0, 1)
@@ -1672,11 +1844,6 @@ function ns.UI.CreateProgressTab(parent)
     parent.LayoutTrackingBar = LayoutTrackingBar
     ns.UI.RefreshTrackingBar(parent)
 
-    local subTabBar = OneWoW_GUI:CreateFrame(parent, { height = 28, bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE" })
-    subTabBar:SetPoint("TOPLEFT", trackingBar, "BOTTOMLEFT", 0, -4)
-    subTabBar:SetPoint("TOPRIGHT", trackingBar, "BOTTOMRIGHT", 0, -4)
-
-    local subTabButtons = {}
     local subTabFrames = {}
     local subTabGames = {
         mythicplus = { "retail" },
@@ -1696,111 +1863,70 @@ function ns.UI.CreateProgressTab(parent)
         weekly     = WEEKLY,
         currencies = L["SUBTAB_CURRENCIES"],
     }
+    local subTabs = {}
+    for i = 1, #subTabOrder do
+        local key = subTabOrder[i]
+        subTabs[i] = { id = key, label = subTabNames[key] }
+    end
 
-    local status = OneWoW_GUI:CreateStatusBar(parent, nil, {
-        anchorPoint = "BOTTOM",
+    local subTabBar = OneWoW_GUI:CreateSubTabBar(parent, {
+        height = 28,
+        tabs = subTabs,
+        onSelect = function(name)
+            currentSubTab = name
+            for n, frame in pairs(subTabFrames) do
+                if n == name then frame:Show() else frame:Hide() end
+            end
+            local frame = subTabFrames[name]
+            if frame and frame.refreshFunc then
+                frame.refreshFunc(frame)
+            end
+        end,
+    })
+    subTabBar:SetPoint("TOPLEFT", trackingBar, "BOTTOMLEFT", 0, -4)
+    subTabBar:SetPoint("TOPRIGHT", trackingBar, "BOTTOMRIGHT", 0, -4)
+
+    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, subTabBar)
+    local status = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
         text = ns.UI.CharactersTrackedText(0),
     })
 
-    local function SelectSubTab(name)
-        currentSubTab = name
-        for n, frame in pairs(subTabFrames) do
-            if n == name then frame:Show() else frame:Hide() end
-        end
-        for n, btn in pairs(subTabButtons) do
-            if n == name then
-                btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-                btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            else
-                btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-                btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-        end
-        if subTabFrames[name] and subTabFrames[name].refreshFunc then
-            subTabFrames[name].refreshFunc(subTabFrames[name])
-        end
-    end
-
     for _, tabKey in ipairs(subTabOrder) do
-        local btn = OneWoW_GUI:CreateButton(subTabBar, { text = subTabNames[tabKey], width = 100, height = 28 })
-        btn.label = btn.text
-        btn.tabKey = tabKey
-
-        btn:SetScript("OnEnter", function(self)
-            if currentSubTab ~= self.tabKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-                self.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            end
-        end)
-        btn:SetScript("OnLeave", function(self)
-            if currentSubTab ~= self.tabKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                self.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-        end)
-        btn:SetScript("OnClick", function() SelectSubTab(tabKey) end)
-
-        subTabButtons[tabKey] = btn
-
-        local contentFrame = CreateFrame("Frame", nil, parent)
-        contentFrame:SetPoint("TOPLEFT", subTabBar, "BOTTOMLEFT", 0, -4)
-        contentFrame:SetPoint("BOTTOMRIGHT", status.bar, "TOPRIGHT", 0, 5)
+        local contentFrame = CreateFrame("Frame", nil, rosterPanel)
+        contentFrame:SetAllPoints(rosterPanel)
         contentFrame:Hide()
         subTabFrames[tabKey] = contentFrame
     end
 
-    local function LayoutSubTabButtons()
-        local containerWidth = subTabBar:GetWidth()
-        local numButtons = #subTabOrder
-        if numButtons == 0 or containerWidth <= 0 then return end
-        local buttonWidth = containerWidth / numButtons
-        for i, name in ipairs(subTabOrder) do
-            local btn = subTabButtons[name]
-            btn:SetWidth(buttonWidth)
-            btn:ClearAllPoints()
-            if i == 1 then
-                btn:SetPoint("LEFT", subTabBar, "LEFT", 0, 0)
-            else
-                local prevBtn = subTabButtons[subTabOrder[i-1]]
-                btn:SetPoint("LEFT", prevBtn, "RIGHT", 0, 0)
-            end
-        end
-    end
-
-    subTabBar:SetScript("OnSizeChanged", LayoutSubTabButtons)
-    C_Timer.After(0.1, LayoutSubTabButtons)
-
     if subTabFrames["mythicplus"] then
         local mpCols = CreateMythicPlusColumns()
-        CreateSubTabContent(subTabFrames["mythicplus"], mpCols, "mythicplus")
+        CreateSubTabContent(subTabFrames["mythicplus"], mpCols, "mythicplus", subTabNames.mythicplus)
         subTabFrames["mythicplus"].refreshFunc = function(frame)
-            RefreshSubTabContent(frame, "mythicplus", parent, BuildMythicPlusCells, BuildMythicPlusTooltip)
+            RefreshSubTabContent(frame, "mythicplus", parent, BuildMythicPlusTooltip)
         end
     end
 
     if subTabFrames["raids"] then
         local raidCols = CreateRaidsColumns()
-        CreateSubTabContent(subTabFrames["raids"], raidCols, "raids")
+        CreateSubTabContent(subTabFrames["raids"], raidCols, "raids", subTabNames.raids)
         subTabFrames["raids"].refreshFunc = function(frame)
-            RefreshSubTabContent(frame, "raids", parent, BuildRaidsCells, BuildRaidsTooltip)
+            RefreshSubTabContent(frame, "raids", parent, BuildRaidsTooltip)
         end
     end
 
     if subTabFrames["weekly"] then
         local weeklyCols = CreateWeeklyColumns()
-        CreateSubTabContent(subTabFrames["weekly"], weeklyCols, "weekly")
+        CreateSubTabContent(subTabFrames["weekly"], weeklyCols, "weekly", subTabNames.weekly)
         subTabFrames["weekly"].refreshFunc = function(frame)
-            RefreshSubTabContent(frame, "weekly", parent, BuildWeeklyCells, BuildWeeklyTooltip)
+            RefreshSubTabContent(frame, "weekly", parent, BuildWeeklyTooltip)
         end
     end
 
     if subTabFrames["currencies"] then
         local curCols = CreateCurrenciesColumns()
-        CreateSubTabContent(subTabFrames["currencies"], curCols, "currencies")
+        CreateSubTabContent(subTabFrames["currencies"], curCols, "currencies", subTabNames.currencies)
         subTabFrames["currencies"].refreshFunc = function(frame)
-            RefreshSubTabContent(frame, "currencies", parent, BuildCurrenciesCells, BuildCurrenciesTooltip)
+            RefreshSubTabContent(frame, "currencies", parent, BuildCurrenciesTooltip)
         end
     end
 
@@ -1808,8 +1934,9 @@ function ns.UI.CreateProgressTab(parent)
     parent.statsContainer = overview.statsContainer
     parent.statBoxes = overview.statBoxes
     parent.trackingBar = trackingBar
+    parent.rosterPanel = rosterPanel
     parent.subTabBar = subTabBar
-    parent.subTabButtons = subTabButtons
+    parent.subTabButtons = subTabBar.buttons
     parent.subTabFrames = subTabFrames
     parent.statusBar = status.bar
     parent.statusText = status.text
@@ -1818,7 +1945,7 @@ function ns.UI.CreateProgressTab(parent)
 
     C_Timer.After(0.5, function()
         if subTabOrder[1] then
-            SelectSubTab(subTabOrder[1])
+            subTabBar:Select(subTabOrder[1])
         end
         if ns.UI.RefreshProgressStats then
             ns.UI.RefreshProgressStats(parent)
@@ -1837,6 +1964,7 @@ function ns.UI.CreateProgressTab(parent)
         ns.UI.RegisterRosterTabFrame("progress", parent)
     end
     ns.UI.progressTabFrame = parent
+    ns.UI.ApplyProgressNameStyle()
 end
 
 function ns.UI.RefreshProgressTab(progressTab)

@@ -14,37 +14,42 @@ function Module:CollectData(charKey, charData)
     local mountIDs = C_MountJournal.GetMountIDs()
     if mountIDs then
         for _, mountID in ipairs(mountIDs) do
-            local name, _, icon, _, _, _, _, _, _, _, isCollected = C_MountJournal.GetMountInfoByID(mountID)
+            local name, _, icon, _, _, _, _, _, _, shouldHide, isCollected = C_MountJournal.GetMountInfoByID(mountID)
 
             if isCollected then
                 table.insert(petsMounts.mounts.collection, {
                     mountID = mountID,
                     name = name,
                     icon = icon,
+                    hidden = shouldHide and true or false,
                 })
             end
         end
     end
+    local shown = 0
+    for i = 1, #petsMounts.mounts.collection do
+        if not petsMounts.mounts.collection[i].hidden then
+            shown = shown + 1
+        end
+    end
+    petsMounts.mounts.shown = shown
     petsMounts.mounts.collected = #petsMounts.mounts.collection
     petsMounts.mounts.total = mountIDs and #mountIDs or 0
 
-    local numPets = select(1, C_PetJournal.GetNumPets())
-    if numPets and numPets > 0 then
-        for i = 1, numPets do
-            local petID, speciesID, owned, _, _, _, _, speciesName, icon = C_PetJournal.GetPetInfoByIndex(i)
-
-            if owned and petID then
-                table.insert(petsMounts.pets.collection, {
-                    petID = petID,
-                    speciesID = speciesID,
-                    name = speciesName,
-                    icon = icon,
-                })
-            end
+    local ownedIDs = C_PetJournal.GetOwnedPetIDs()
+    for _, petID in pairs(ownedIDs) do
+        local info = C_PetJournal.GetPetInfoTableByPetID(petID)
+        if info then
+            table.insert(petsMounts.pets.collection, {
+                petID = petID,
+                speciesID = info.speciesID,
+                name = info.name,
+                icon = info.icon,
+            })
         end
     end
     petsMounts.pets.collected = #petsMounts.pets.collection
-    petsMounts.pets.total = numPets or 0
+    petsMounts.pets.total = petsMounts.pets.collected
 
     charData.petsMounts = petsMounts
     charData.lastUpdate = time()

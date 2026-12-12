@@ -63,14 +63,23 @@ function ns.UI:CreateLayoutTab(parent)
         region:SetPoint(point, relative, relativePoint, x, y)
     end
 
-    local gridLabel = OneWoW_GUI:CreateFS(tab, 16)
+    local card = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+    })
+    card:SetPoint("TOPLEFT", tab, "TOPLEFT", pad, -pad)
+    card:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -pad, pad)
+
+    local gridLabel = OneWoW_GUI:CreateFS(card, 16)
     gridLabel:SetJustifyH("LEFT")
     gridLabel:SetJustifyV("TOP")
     gridLabel:SetWordWrap(true)
     gridLabel:SetText(L["LABEL_GRID_OVERLAY"])
     OneWoW_GUI:BindThemeColor(gridLabel, "text", "TEXT_PRIMARY")
 
-    local sizeLabel = OneWoW_GUI:CreateFS(tab, 12)
+    local sizeLabel = OneWoW_GUI:CreateFS(card, 12)
     sizeLabel:SetJustifyH("LEFT")
     sizeLabel:SetJustifyV("BOTTOM")
     sizeLabel:SetWordWrap(true)
@@ -78,7 +87,7 @@ function ns.UI:CreateLayoutTab(parent)
     sizeLabel:SetText(gridSizeText(defaultSize))
     OneWoW_GUI:BindThemeColor(sizeLabel, "text", "TEXT_PRIMARY")
 
-    local opacityLabel = OneWoW_GUI:CreateFS(tab, 12)
+    local opacityLabel = OneWoW_GUI:CreateFS(card, 12)
     opacityLabel:SetJustifyH("LEFT")
     opacityLabel:SetJustifyV("BOTTOM")
     opacityLabel:SetWordWrap(true)
@@ -86,7 +95,7 @@ function ns.UI:CreateLayoutTab(parent)
     opacityLabel:SetText(opacityValueText(defaultOpacity))
     OneWoW_GUI:BindThemeColor(opacityLabel, "text", "TEXT_PRIMARY")
 
-    local sizeContainer = OneWoW_GUI:CreateSlider(tab, {
+    local sizeContainer = OneWoW_GUI:CreateSlider(card, {
         minVal = 10,
         maxVal = 200,
         step = 10,
@@ -103,7 +112,7 @@ function ns.UI:CreateLayoutTab(parent)
         end,
     })
 
-    local opacityContainer = OneWoW_GUI:CreateSlider(tab, {
+    local opacityContainer = OneWoW_GUI:CreateSlider(card, {
         minVal = 0.1,
         maxVal = 1.0,
         step = 0.1,
@@ -122,21 +131,23 @@ function ns.UI:CreateLayoutTab(parent)
     -- The label is narrower than the track, so the second slider shares the track row.
     opacityContainer:SetPoint("TOPLEFT", sizeContainer, "TOPRIGHT", colGap, 0)
 
-    local toggleBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+    local toggleBtn = OneWoW_GUI:CreateFitTextButton(card, {
         text = L["BTN_TOGGLE_GRID"],
-        minWidth = 120,
+        toggleable = true,
         onClick = function()
             ns.UI:ToggleGrid()
         end,
     })
+    tab.toggleBtn = toggleBtn
 
-    local centerBtn = OneWoW_GUI:CreateFitTextButton(tab, {
+    local centerBtn = OneWoW_GUI:CreateFitTextButton(card, {
         text = L["BTN_TOGGLE_CENTER"],
-        minWidth = 150,
+        toggleable = true,
         onClick = function()
             ns.UI:ToggleCenterLines()
         end,
     })
+    tab.centerBtn = centerBtn
 
     tab.gridSize = defaultSize
     tab.gridOpacity = defaultOpacity
@@ -150,7 +161,7 @@ function ns.UI:CreateLayoutTab(parent)
         toggleBtn:SetFitText(toggleBtn.text:GetText() or "")
         centerBtn:SetFitText(centerBtn.text:GetText() or "")
 
-        local tabW = self:GetWidth() or 0
+        local tabW = card:GetWidth() or 0
         local titleH = measuredHeight(gridLabel, tabW - pad * 2)
         local sizeH = measuredHeight(sizeLabel, sliderW)
         local opacityH = measuredHeight(opacityLabel, sliderW)
@@ -210,12 +221,12 @@ function ns.UI:CreateLayoutTab(parent)
             centerTop = toggleInkBottom + xs + centerPast
         end
 
-        place(gridLabel, "TOPLEFT", self, "TOPLEFT", pad, -titleTop)
-        place(sizeContainer, "TOPLEFT", self, "TOPLEFT", pad + toggleBtn:GetWidth() + colGap, -containerTop)
+        place(gridLabel, "TOPLEFT", card, "TOPLEFT", pad, -titleTop)
+        place(sizeContainer, "TOPLEFT", card, "TOPLEFT", pad + toggleBtn:GetWidth() + colGap, -containerTop)
         place(sizeLabel, "BOTTOMLEFT", sizeContainer, "TOPLEFT", 0, labelGap)
         place(opacityLabel, "BOTTOMLEFT", opacityContainer, "TOPLEFT", 0, labelGap)
-        place(toggleBtn, "TOPLEFT", self, "TOPLEFT", pad, -toggleTop)
-        place(centerBtn, "TOPLEFT", self, "TOPLEFT", pad, -centerTop)
+        place(toggleBtn, "TOPLEFT", card, "TOPLEFT", pad, -toggleTop)
+        place(centerBtn, "TOPLEFT", card, "TOPLEFT", pad, -centerTop)
 
         self._reflowing = false
     end
@@ -248,6 +259,7 @@ function ns.UI:ToggleGrid()
         self:UpdateGridOverlay()
         self.gridFrame:Show()
         tab.gridActive = true
+        tab.toggleBtn:SetActive(true)
         ns:Print(L["MSG_GRID_ENABLED"])
     else
         if self.gridFrame then
@@ -257,6 +269,7 @@ function ns.UI:ToggleGrid()
             self.gridFrame:Hide()
         end
         tab.gridActive = false
+        tab.toggleBtn:SetActive(false)
         ns:Print(L["MSG_GRID_DISABLED"])
     end
 end
@@ -323,24 +336,31 @@ function ns.UI:ToggleCenterLines()
             self.centerFrame:EnableMouse(false)
 
             self.centerV = self.centerFrame:CreateTexture(nil, "ARTWORK")
-            self.centerV:SetColorTexture(1, 0, 0, 0.5)
             self.centerV:SetSize(2, GetScreenHeight())
             self.centerV:SetPoint("CENTER", self.centerFrame, "CENTER", 0, 0)
 
             self.centerH = self.centerFrame:CreateTexture(nil, "ARTWORK")
-            self.centerH:SetColorTexture(1, 0, 0, 0.5)
             self.centerH:SetSize(GetScreenWidth(), 2)
             self.centerH:SetPoint("CENTER", self.centerFrame, "CENTER", 0, 0)
+
+            local function paintCross(tex)
+                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+                tex:SetColorTexture(r, g, b, 0.5)
+            end
+            OneWoW_GUI:BindThemePainter(self.centerV, paintCross)
+            OneWoW_GUI:BindThemePainter(self.centerH, paintCross)
         end
 
         self.centerFrame:Show()
         tab.centerActive = true
+        tab.centerBtn:SetActive(true)
         ns:Print(L["MSG_CENTER_LINES_ENABLED"])
     else
         if self.centerFrame then
             self.centerFrame:Hide()
         end
         tab.centerActive = false
+        tab.centerBtn:SetActive(false)
         ns:Print(L["MSG_CENTER_LINES_DISABLED"])
     end
 end

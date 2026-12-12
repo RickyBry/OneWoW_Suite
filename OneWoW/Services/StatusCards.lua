@@ -87,7 +87,6 @@ local function CreateThemedCard(parent, opts)
     local asButton = opts.interactive == true
     local panel = CreateFrame(asButton and "Button" or "Frame", opts.name, parent)
     panel:SetSize(opts.width or 350, opts.height or 140)
-    panel._roundShadow = false
     OneWoW_GUI:ApplyRoundChrome(panel, nil, "panel")
     OneWoW_GUI:SetRoundSideAccent(panel, "ACCENT_PRIMARY")
     PaintCard(panel, false)
@@ -95,43 +94,45 @@ local function CreateThemedCard(parent, opts)
     panel.interactive = asButton
 
     if asButton then
-        panel:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        panel:SetScript("OnClick", function(_, button)
-            if button == "RightButton" then
-                if panel.onCardRightClick then
-                    panel.onCardRightClick(panel)
-                end
-                return
-            end
-            if panel.onCardClick then
-                panel.onCardClick(panel)
-            end
-        end)
-        panel:SetScript("OnEnter", function(myself)
-            PaintCard(myself, true)
-            if myself.suppressCardTooltip then
-                return
-            end
-            if myself.clickTooltip then
-                GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
-                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-                GameTooltip:SetText(myself.clickTooltip, r, g, b)
-                local extra = myself.clickTooltipLines
-                if extra then
-                    for i = 1, #extra do
-                        GameTooltip:AddLine(extra[i], sr, sg, sb, true)
+        OneWoW_GUI:HandleButton(panel, {
+            clicks = { "LeftButtonUp", "RightButtonUp" },
+            onClick = function(_, button)
+                if button == "RightButton" then
+                    if panel.onCardRightClick then
+                        panel.onCardRightClick(panel)
                     end
+                    return
                 end
-                GameTooltip:Show()
-            end
-        end)
-        panel:SetScript("OnLeave", function(myself)
-            PaintCard(myself, false)
-            if not myself.suppressCardTooltip then
-                GameTooltip:Hide()
-            end
-        end)
+                if panel.onCardClick then
+                    panel.onCardClick(panel)
+                end
+            end,
+            onEnter = function(myself)
+                PaintCard(myself, true)
+                if myself.suppressCardTooltip then
+                    return
+                end
+                if myself.clickTooltip then
+                    GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
+                    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                    local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                    GameTooltip:SetText(myself.clickTooltip, r, g, b)
+                    local extra = myself.clickTooltipLines
+                    if extra then
+                        for i = 1, #extra do
+                            GameTooltip:AddLine(extra[i], sr, sg, sb, true)
+                        end
+                    end
+                    GameTooltip:Show()
+                end
+            end,
+            onLeave = function(myself)
+                PaintCard(myself, false)
+                if not myself.suppressCardTooltip then
+                    GameTooltip:Hide()
+                end
+            end,
+        })
     end
     return panel
 end
@@ -1116,14 +1117,14 @@ local function LayoutSectionHeader(panel, label, readyFS, y, ready)
     if ready then
         readyFS:ClearAllPoints()
         readyFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -y)
-        readyFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+        OneWoW_GUI:BindThemeColor(readyFS, "text", "TEXT_FEATURES_ENABLED")
         readyFS:Show()
         label:SetPoint("TOPRIGHT", readyFS, "TOPLEFT", -6, 0)
     else
         readyFS:Hide()
         label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -y)
     end
-    label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
     label:Show()
     return y + (label:GetStringHeight() or 10) + 3
 end
@@ -1220,26 +1221,28 @@ function StatusCards:CreateYou(parent, opts)
     panel.chips = chips
 
     local function WireYouChip(btn, buildTooltip, onClick)
-        btn:RegisterForClicks("LeftButtonUp")
-        btn:SetScript("OnEnter", function(myself)
-            panel.suppressCardTooltip = true
-            GameTooltip:Hide()
-            GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-            buildTooltip(myself)
-            GameTooltip:Show()
-        end)
-        btn:SetScript("OnLeave", function()
-            panel.suppressCardTooltip = false
-            GameTooltip:Hide()
-        end)
-        btn:SetScript("OnClick", function()
-            if not panel.interactive then
-                return
-            end
-            if onClick then
-                onClick(panel)
-            end
-        end)
+        OneWoW_GUI:HandleButton(btn, {
+            clicks = { "LeftButtonUp" },
+            onEnter = function(myself)
+                panel.suppressCardTooltip = true
+                GameTooltip:Hide()
+                GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
+                buildTooltip(myself)
+                GameTooltip:Show()
+            end,
+            onLeave = function()
+                panel.suppressCardTooltip = false
+                GameTooltip:Hide()
+            end,
+            onClick = function()
+                if not panel.interactive then
+                    return
+                end
+                if onClick then
+                    onClick(panel)
+                end
+            end,
+        })
     end
 
     local function ChipTooltipColors()
@@ -1343,7 +1346,7 @@ function StatusCards:CreateYou(parent, opts)
         local timerText = OneWoW_GUI:CreateFS(chips, 11)
         timerText:SetPoint("TOPRIGHT", duraBtn, "BOTTOMRIGHT", 0, -4)
         timerText:SetJustifyH("RIGHT")
-        timerText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
+        OneWoW_GUI:BindThemeColor(timerText, "text", "TEXT_ACCENT")
         panel.timerText = timerText
     end
 
@@ -1420,9 +1423,9 @@ function StatusCards:RefreshYou(panel, data)
     if panel.showDurability and data.durability then
         panel.duraText:SetFormattedText("%d%%", data.durability)
         if data.durability <= DURABILITY_ALERT_PCT then
-            panel.duraText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(panel.duraText, "text", "TEXT_WARNING")
         else
-            panel.duraText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(panel.duraText, "text", "TEXT_SECONDARY")
         end
         local duraW = math.max(CHIP_ICON, math.ceil(panel.duraText:GetStringWidth() or 28))
         panel.duraBtn:SetWidth(duraW)
@@ -1473,7 +1476,7 @@ function StatusCards:RefreshYou(panel, data)
         classPart = data.specName .. " " .. classPart
     end
     panel.specText:SetFormattedText(DUNGEON_SCORE_LINK_LEVEL_CLASS_FORMAT_STRING, data.level, classPart)
-    panel.specText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(panel.specText, "text", "TEXT_SECONDARY")
 
     if data.guild and data.guildRank then
         panel.guildText:SetFormattedText("<%s> - %s", data.guild, data.guildRank)
@@ -1482,7 +1485,7 @@ function StatusCards:RefreshYou(panel, data)
     else
         panel.guildText:SetText(L["STATUSCARD_NO_GUILD"])
     end
-    panel.guildText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(panel.guildText, "text", "TEXT_MUTED")
 
     panel.statStrip:SetItemValue(1, tostring(data.itemLevel))
     panel.statStrip:SetItemValue(2, tostring(data.mythicPlusRating))
@@ -1518,7 +1521,7 @@ function StatusCards:RefreshYou(panel, data)
             col:SetPoint("TOPLEFT", panel, "TOPLEFT", PANEL_PADDING + 4 + (i - 1) * (colW + VAULT_TRACK_GAP), -y)
             col:SetSize(colW, 28)
             col.label:SetText(track.name)
-            col.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(col.label, "text", "TEXT_SECONDARY")
             col.bar:UpdateProgress(track.current, track.maximum)
             col:Show()
             colH = math.max(colH, (col.label:GetStringHeight() or 10) + 3 + STAT_BAR_H)
@@ -1558,7 +1561,7 @@ function StatusCards:RefreshYou(panel, data)
         panel.endeavorLabel:ClearAllPoints()
         panel.endeavorLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", PANEL_PADDING + 4, -y)
         panel.endeavorLabel:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -y)
-        panel.endeavorLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(panel.endeavorLabel, "text", "TEXT_MUTED")
         panel.endeavorLabel:Show()
         y = y + (panel.endeavorLabel:GetStringHeight() or 10) + 3
         panel.endeavorBar:ClearAllPoints()
@@ -1600,14 +1603,14 @@ function StatusCards:CreateAlerts(parent, opts)
     header:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -PANEL_PADDING)
     header:SetJustifyH("LEFT")
     header:SetText(L["STATUSCARD_ALERTS"])
-    header:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
     panel.header = header
     local emptyText = OneWoW_GUI:CreateFS(panel, 11)
     emptyText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
     emptyText:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -8)
     emptyText:SetJustifyH("LEFT")
     emptyText:SetText(L["STATUSCARD_NO_ALERTS"])
-    emptyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyText, "text", "TEXT_MUTED")
     emptyText:Hide()
     panel.emptyText = emptyText
     panel.rows = {}
@@ -1654,7 +1657,7 @@ function StatusCards:RefreshAlerts(panel, rows)
         row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -y)
         row.icon:SetTexture(rows[i].icon)
         row.text:SetText(rows[i].text)
-        row.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
         row:Show()
         y = y + 24
     end
@@ -1738,7 +1741,7 @@ function StatusCards:CreateInfo(parent, opts)
     header:SetJustifyH("LEFT")
     header:SetWordWrap(false)
     header:SetText(INFO)
-    header:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
     panel.header = header
     local meta = OneWoW_GUI:CreateFS(panel, 11)
     meta:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
@@ -1775,10 +1778,10 @@ function StatusCards:RefreshInfo(panel, data)
     for i = 1, #panel.rows do
         panel.rows[i]:Hide()
     end
-    panel.header:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(panel.header, "text", "ACCENT_PRIMARY")
     if data.meta and data.meta ~= "" then
         panel.metaText:SetText(data.meta)
-        panel.metaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(panel.metaText, "text", "TEXT_SECONDARY")
         panel.metaText:Show()
     else
         panel.metaText:SetText("")
@@ -1841,7 +1844,7 @@ function StatusCards:RefreshInfo(panel, data)
         row.label:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
         row.label:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         row.label:SetText(alerts[i].text)
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor(alerts[i].colorKey or "TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", alerts[i].colorKey or "TEXT_PRIMARY")
         FinishRow(row, math.max(INFO_ROW_ICON, row.label:GetStringHeight() or 12))
     end
     if #alerts > 0 then
@@ -1862,9 +1865,9 @@ function StatusCards:RefreshInfo(panel, data)
         row.label:SetWidth(labelW)
         row.label:SetText(prof.name)
         if prof.total > 0 and prof.done >= prof.total then
-            row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_FEATURES_ENABLED")
         else
-            row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
         end
         if prof.total > 0 then
             row.value:Hide()
@@ -1882,7 +1885,7 @@ function StatusCards:RefreshInfo(panel, data)
             row.value:ClearAllPoints()
             row.value:SetPoint("RIGHT", row, "RIGHT", 0, 0)
             row.value:SetText(prof.status)
-            row.value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(row.value, "text", "TEXT_MUTED")
         end
         FinishRow(row, COLLECT_ROW_H)
     end
@@ -1894,14 +1897,14 @@ function StatusCards:RefreshInfo(panel, data)
         row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
         row.label:SetWidth(labelW)
         row.label:SetText(L["STATUSCARD_RESTED"])
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
         if data.rested.full then
             row.bar:Hide()
             row.value:Show()
             row.value:ClearAllPoints()
             row.value:SetPoint("RIGHT", row, "RIGHT", 0, 0)
             row.value:SetText(L["STATUSCARD_FULLY_RESTED"])
-            row.value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            OneWoW_GUI:BindThemeColor(row.value, "text", "TEXT_FEATURES_ENABLED")
         else
             row.value:Hide()
             row.bar:Show()
@@ -1926,9 +1929,9 @@ function StatusCards:RefreshInfo(panel, data)
         row.value:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         row.value:SetText(data.hearth.value)
         if data.hearth.ready then
-            row.value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            OneWoW_GUI:BindThemeColor(row.value, "text", "TEXT_FEATURES_ENABLED")
         else
-            row.value:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
+            OneWoW_GUI:BindThemeColor(row.value, "text", "TEXT_ACCENT")
         end
         row.label:ClearAllPoints()
         if row.icon:IsShown() then
@@ -1938,7 +1941,7 @@ function StatusCards:RefreshInfo(panel, data)
         end
         row.label:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
         row.label:SetText(data.hearth.name)
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
         FinishRow(row, COLLECT_ROW_H)
     end
 
@@ -1952,7 +1955,7 @@ function StatusCards:RefreshInfo(panel, data)
         row.label:SetWidth(width)
         row.label:SetWordWrap(true)
         row.label:SetText(data.idle)
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_MUTED")
         FinishRow(row, row.label:GetStringHeight() or 12)
     end
 
@@ -2085,12 +2088,16 @@ function StatusCards:CreateHere(parent, opts)
         scrollChild:SetWidth((opts.width or 350) - 40)
         panel.scrollFrame = scrollFrame
         panel.scrollChild = scrollChild
-        local actionBtn = OneWoW_GUI:CreateFitTextButton(panel, { text = L["OVR_CARD_MANAGE"], height = 22, minWidth = 100 })
-        actionBtn:SetScript("OnClick", function()
-            if panel.onManageZone then
-                panel.onManageZone(panel)
-            end
-        end)
+        local actionBtn = OneWoW_GUI:CreateFitTextButton(panel, {
+            text = L["OVR_CARD_MANAGE"],
+            height = 22,
+            minWidth = 100,
+            onClick = function()
+                if panel.onManageZone then
+                    panel.onManageZone(panel)
+                end
+            end,
+        })
         panel.actionBtn = actionBtn
     end
     return panel
@@ -2120,7 +2127,7 @@ local function FillZoneNotes(panel, zoneData, pins)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
             fs:SetText(zoneData.content)
-            fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
             fs:Show()
             contentY = contentY - fs:GetStringHeight() - 8
             fsIndex = fsIndex + 1
@@ -2140,7 +2147,7 @@ local function FillZoneNotes(panel, zoneData, pins)
             todosHeader:ClearAllPoints()
             todosHeader:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 5, contentY)
             todosHeader:SetText(L["STATUSCARD_ZONE_TODOS"])
-            todosHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(todosHeader, "text", "ACCENT_PRIMARY")
             todosHeader:Show()
             contentY = contentY - 18
             fsIndex = fsIndex + 1
@@ -2155,7 +2162,7 @@ local function FillZoneNotes(panel, zoneData, pins)
                     fs:SetWidth(width - 10)
                     fs:SetJustifyH("LEFT")
                     fs:SetText("  - " .. todo.text)
-                    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+                    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
                     fs:Show()
                     contentY = contentY - 18
                     fsIndex = fsIndex + 1
@@ -2173,7 +2180,7 @@ local function FillZoneNotes(panel, zoneData, pins)
         emptyText:SetWidth(width)
         emptyText:SetJustifyH("LEFT")
         emptyText:SetText(L["STATUSCARD_NO_ZONE_NOTES"])
-        emptyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(emptyText, "text", "TEXT_MUTED")
         emptyText:Show()
         contentY = contentY - 24
         fsIndex = 2
@@ -2187,7 +2194,7 @@ local function FillZoneNotes(panel, zoneData, pins)
         pinsHeader:ClearAllPoints()
         pinsHeader:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 5, contentY)
         pinsHeader:SetText(L["STATUSCARD_WAYPINS"])
-        pinsHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(pinsHeader, "text", "ACCENT_PRIMARY")
         pinsHeader:Show()
         contentY = contentY - 18
         for i, pin in ipairs(pins) do
@@ -2200,17 +2207,19 @@ local function FillZoneNotes(panel, zoneData, pins)
                 fs:SetJustifyH("LEFT")
                 fs:SetWordWrap(false)
                 btn.label = fs
-                btn:SetScript("OnClick", function(myself)
-                    if myself.pinID and OneWoW_Notes_API then
-                        OneWoW_Notes_API.TrackWayPin(myself.pinID)
-                    end
-                end)
-                btn:SetScript("OnEnter", function(myself)
-                    myself.label:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                end)
-                btn:SetScript("OnLeave", function(myself)
-                    myself.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                end)
+                OneWoW_GUI:HandleButton(btn, {
+                    onClick = function(myself)
+                        if myself.pinID and OneWoW_Notes_API then
+                            OneWoW_Notes_API.TrackWayPin(myself.pinID)
+                        end
+                    end,
+                    onEnter = function(myself)
+                        OneWoW_GUI:BindThemeColor(myself.label, "text", "ACCENT_PRIMARY")
+                    end,
+                    onLeave = function(myself)
+                        OneWoW_GUI:BindThemeColor(myself.label, "text", "TEXT_PRIMARY")
+                    end,
+                })
                 panel.waypinBtns[i] = btn
             end
             btn:ClearAllPoints()
@@ -2218,7 +2227,7 @@ local function FillZoneNotes(panel, zoneData, pins)
             btn:SetPoint("TOPRIGHT", panel.scrollChild, "TOPRIGHT", -5, contentY)
             btn.pinID = pin.id
             btn.label:SetText(pin.title or "")
-            btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(btn.label, "text", "TEXT_PRIMARY")
             btn:Show()
             contentY = contentY - 18
         end
@@ -2241,7 +2250,7 @@ function StatusCards:RefreshHere(panel, data)
         title = (data.displayZone ~= "" and data.displayZone) or L["STATUSCARD_INSTANCE"]
     end
     panel.headerText:SetText(title)
-    panel.headerText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(panel.headerText, "text", "ACCENT_PRIMARY")
     panel.currentNoteId = data.noteId
     panel.openSpec = nil
     if place then
@@ -2287,7 +2296,7 @@ function StatusCards:RefreshHere(panel, data)
         panel.metaText:SetText("")
         panel.metaText:Hide()
     end
-    panel.metaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(panel.metaText, "text", "TEXT_SECONDARY")
 
     local y = PANEL_PADDING + (panel.headerText:GetStringHeight() or 16)
     if panel.metaText:IsShown() then
@@ -2334,7 +2343,7 @@ function StatusCards:RefreshHere(panel, data)
         panel.countsText:SetWidth(innerW)
         panel.countsText:SetWordWrap(true)
         panel.countsText:SetText(table.concat(countParts, " | "))
-        panel.countsText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(panel.countsText, "text", "TEXT_PRIMARY")
         panel.countsText:Show()
         local countH = panel.countsText:GetStringHeight() or 12
         panel.countsText:SetHeight(countH)
@@ -2378,9 +2387,9 @@ function StatusCards:RefreshHere(panel, data)
             ApplyCollectIcon(row.icon, entry.def)
             row.label:SetFormattedText(L[entry.def.fmt], entry.current, entry.total)
             if entry.current >= entry.total then
-                row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+                OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_FEATURES_ENABLED")
             else
-                row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+                OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
             end
             row.bar:UpdateProgress(entry.current, entry.total)
             row:Show()
@@ -2416,7 +2425,7 @@ function StatusCards:RefreshHere(panel, data)
             panel.emptyText:SetWidth(innerW)
             panel.emptyText:SetWordWrap(true)
             panel.emptyText:SetText(L["STATUSCARD_NO_COLLECTIONS"])
-            panel.emptyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(panel.emptyText, "text", "TEXT_MUTED")
             local emptyH = panel.emptyText:GetStringHeight() or 12
             panel.emptyText:SetHeight(emptyH)
             y = y + 8 + emptyH
@@ -2431,7 +2440,7 @@ function StatusCards:RefreshHere(panel, data)
             else
                 panel.emptyText:SetText(L["CATALOG_NOT_ENABLED"])
             end
-            panel.emptyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(panel.emptyText, "text", "TEXT_MUTED")
             local emptyH = panel.emptyText:GetStringHeight() or 12
             panel.emptyText:SetHeight(emptyH)
             y = y + 8 + emptyH
@@ -2446,7 +2455,7 @@ function StatusCards:RefreshHere(panel, data)
         panel.notesHeader:ClearAllPoints()
         panel.notesHeader:SetPoint("TOPLEFT", panel, "TOPLEFT", PANEL_PADDING + 4, -notesTop)
         panel.notesHeader:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -notesTop)
-        panel.notesHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(panel.notesHeader, "text", "ACCENT_PRIMARY")
         panel.notesHeader:Show()
         local notesHeaderH = panel.notesHeader:GetStringHeight() or 12
         local scrollTop = notesTop + notesHeaderH + ZONE_NOTES_HEADER_GAP
@@ -2513,7 +2522,7 @@ function StatusCards:CreateTaskList(parent, opts)
     header:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -PANEL_PADDING)
     header:SetJustifyH("LEFT")
     header:SetText(opts.header or "")
-    header:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
     panel.header = header
     if not opts.header or opts.header == "" then
         header:Hide()
@@ -2539,7 +2548,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
         empty:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 5, y)
         empty:SetWidth(width)
         empty:SetText(L["STATUSCARD_NO_NOTES"])
-        empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_MUTED")
         empty:Show()
         return y - 22, fsIndex + 1
     end
@@ -2549,7 +2558,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
         title:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 5, y)
         title:SetWidth(width)
         title:SetText(note.title)
-        title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
         title:Show()
         y = y - 20
         fsIndex = fsIndex + 1
@@ -2559,7 +2568,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
             fs:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 15, y)
             fs:SetWidth(width - 10)
             fs:SetText("  - " .. task)
-            fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
             fs:Show()
             y = y - 18
             fsIndex = fsIndex + 1
@@ -2601,7 +2610,7 @@ function StatusCards:RefreshGroupedTaskList(panel, groups)
         header:SetPoint("TOPLEFT", panel.scrollChild, "TOPLEFT", 5, y)
         header:SetWidth(width)
         header:SetText(group.header)
-        header:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
         header:Show()
         y = y - 20
         fsIndex = fsIndex + 1

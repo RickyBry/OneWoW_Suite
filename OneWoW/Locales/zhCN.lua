@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["UITEST_TOAST_INSTANCE"] = "副本提示",
     ["POPUP_TRIM"] = "弹出窗口强调色描边",
     ["DROP_SHADOW"] = "投影",
+    ["HUB_NAV"] = "导航方式",
+    ["HUB_NAV_DESC"] = "在窗口顶部使用下拉菜单或标签。",
+    ["HUB_NAV_DROPDOWNS"] = "下拉菜单",
+    ["HUB_NAV_TABS"] = "标签",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "战斗中无法加载该插件 - 请在战斗结束后重试。",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["HOME_UTILITIES"] = "实用工具",
     ["HOME_SPECIAL_THANKS"] = "特别鸣谢",
     ["HOME_THANKS_NAMES"] = "MacMode、SnerkDevil、tiradox、kellzilla，以及所有的 Beta 测试者",
-    ["SUBNAV_FAVORITE_TIP"] = "点击以固定或取消固定当前页面。拖动图钉可调整顺序。放不下的图钉会出现在子导航菜单顶部。",
+    ["SUBNAV_FAVORITE_TIP"] = "点击以固定或取消固定当前页面。固定的页面会留在每个分区的这一行。拖动图钉可调整顺序。放不下的图钉会出现在页面菜单顶部。",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["SEARCH_HINT_HOUSING"] = "点击: 住宅.",
     ["SEARCH_HINT_MOUNTS"] = "点击: 坐骑.",
     ["SEARCH_HINT_PETS"] = "点击: 宠物.",
+    ["SEARCH_KNOWN"] = "已知",
+    ["SEARCH_NOT_KNOWN"] = "未知",
+    ["SEARCH_ALT_COLLECTED"] = "小号已收集",
     ["SEARCH_DRAG"] = "拖动即可移动.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "右键选择搜索条保持显示, 变淡或隐藏.",

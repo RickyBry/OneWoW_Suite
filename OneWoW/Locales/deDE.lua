@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["UITEST_TOAST_INSTANCE"] = "Instanz-Hinweis",
     ["POPUP_TRIM"] = "Akzentrand an Popups",
     ["DROP_SHADOW"] = "Schlagschatten",
+    ["HUB_NAV"] = "Navigation",
+    ["HUB_NAV_DESC"] = "Dropdowns oder Reiter oben im Fenster.",
+    ["HUB_NAV_DROPDOWNS"] = "Dropdowns",
+    ["HUB_NAV_TABS"] = "Reiter",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Dieses Addon kann im Kampf nicht geladen werden - versucht es nach dem Kampf erneut.",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["HOME_UTILITIES"] = "Werkzeuge",
     ["HOME_SPECIAL_THANKS"] = "Besonderer Dank",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla und alle Betatester",
-    ["SUBNAV_FAVORITE_TIP"] = "Klicken, um die aktuelle Seite anzuheften oder zu lösen. Pins per Ziehen neu anordnen. Pins, die nicht passen, erscheinen oben im Untermenü.",
+    ["SUBNAV_FAVORITE_TIP"] = "Klicken, um die aktuelle Seite anzuheften oder zu lösen. Angeheftete Seiten bleiben in jeder Sektion in dieser Reihe. Pins per Ziehen neu anordnen. Pins, die nicht passen, erscheinen oben im Seitenmenü.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["SEARCH_HINT_HOUSING"] = "Klick: Behausung.",
     ["SEARCH_HINT_MOUNTS"] = "Klick: Reittiere.",
     ["SEARCH_HINT_PETS"] = "Klick: Haustier.",
+    ["SEARCH_KNOWN"] = "Bekannt",
+    ["SEARCH_NOT_KNOWN"] = "Nicht bekannt",
+    ["SEARCH_ALT_COLLECTED"] = "Auf einem Twink gesammelt",
     ["SEARCH_DRAG"] = "Ziehen zum Verschieben.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Rechtsklick, um zu wählen, wann die Leiste bleibt.",

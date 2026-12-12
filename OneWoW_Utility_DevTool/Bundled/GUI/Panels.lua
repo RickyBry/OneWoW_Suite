@@ -15,6 +15,31 @@ local _splitPanelCount = 0
 local _dataTableCount = 0
 local _dataRowCount = 0
 
+-- Hidden parent for retired data-table widgets. Never SetParent(nil): orphaned
+-- rows and headers float on UIParent and look like they "left" the table.
+local retiredWidgetSink
+
+local function RetireWidget(frame)
+    if not frame then
+        return
+    end
+    OneWoW_GUI:UnbindThemeSubtree(frame)
+    frame:Hide()
+    frame:ClearAllPoints()
+    if not retiredWidgetSink then
+        retiredWidgetSink = CreateFrame("Frame", nil, UIParent)
+        retiredWidgetSink:Hide()
+    end
+    frame:SetParent(retiredWidgetSink)
+end
+
+--- Park a frame under a hidden sink. Prefer this over SetParent(nil), which
+--- leaves widgets floating on screen when the hub window moves.
+---@param frame Frame|nil
+function OneWoW_GUI:RetireFrame(frame)
+    RetireWidget(frame)
+end
+
 local popupFrames = setmetatable({}, { __mode = "k" })
 local trimCallbackReady = false
 
@@ -177,6 +202,9 @@ function OneWoW_GUI:CreateDialog(config)
     end)
     frame:HookScript("OnShow", function(self)
         OneWoW_GUI:FadeIn(self)
+        if OneWoW_GUI._uiTestPreview then
+            OneWoW_GUI:DisarmPreviewPopup(self)
+        end
     end)
 
     frame:Hide()
@@ -253,8 +281,7 @@ function OneWoW_GUI:CreateConfirmDialog(config)
         OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), baseSize)
         fs:SetText(text or "")
         local h = fs:GetStringHeight() or 0
-        fs:Hide()
-        fs:SetParent(nil)
+        OneWoW_GUI:RetireFrame(fs)
         return h
     end
 
@@ -554,6 +581,180 @@ function OneWoW_GUI:ShowCopyURLDialog(title, url)
     _urlDialog.frame:Show()
     _urlBox:SetFocus()
     _urlBox:HighlightText()
+end
+
+local _renameDialog
+local _renameBox
+local _renameHint
+
+local function TrimText(text)
+    return (text or ""):match("^%s*(.-)%s*$") or ""
+end
+
+--- Ask for a data-table header name. Empty text clears a custom name.
+---@param current string
+---@param onAccept fun(text: string)
+function OneWoW_GUI:ShowColumnRenameDialog(current, onAccept)
+    local L = OneWoW.Locale:GetTable("shared")
+    if not _renameDialog then
+        _renameDialog = self:CreateDialog({
+            name = "OneWoW_GUI_ColumnRename",
+            title = L["RENAME"],
+            width = 380,
+            height = 156,
+            movable = false,
+            escClose = true,
+            buttons = {
+                {
+                    text = OKAY,
+                    onClick = function(frame)
+                        local text = TrimText(_renameBox:GetText())
+                        frame:Hide()
+                        if _renameDialog._onAccept then
+                            _renameDialog._onAccept(text)
+                        end
+                    end,
+                },
+                { text = CANCEL, onClick = function(frame) frame:Hide() end },
+            },
+        })
+        _renameHint = self:CreateFS(_renameDialog.contentFrame, 12)
+        _renameHint:SetPoint("TOPLEFT", _renameDialog.contentFrame, "TOPLEFT", 15, -12)
+        _renameHint:SetPoint("TOPRIGHT", _renameDialog.contentFrame, "TOPRIGHT", -15, -12)
+        _renameHint:SetJustifyH("LEFT")
+        _renameHint:SetWordWrap(true)
+        OneWoW_GUI:BindThemeColor(_renameHint, "text", "TEXT_SECONDARY")
+        _renameBox = self:CreateEditBox(_renameDialog.contentFrame, { height = 24 })
+        _renameBox:SetPoint("TOPLEFT", _renameDialog.contentFrame, "TOPLEFT", 15, -48)
+        _renameBox:SetPoint("TOPRIGHT", _renameDialog.contentFrame, "TOPRIGHT", -15, -48)
+        _renameBox:SetAutoFocus(false)
+        _renameBox:SetScript("OnEnterPressed", function(myself)
+            myself:ClearFocus()
+            local text = TrimText(myself:GetText())
+            _renameDialog.frame:Hide()
+            if _renameDialog._onAccept then
+                _renameDialog._onAccept(text)
+            end
+        end)
+        _renameBox:SetScript("OnEscapePressed", function(myself)
+            myself:ClearFocus()
+            _renameDialog.frame:Hide()
+        end)
+    end
+    if _renameDialog.titleBar and _renameDialog.titleBar._titleText then
+        _renameDialog.titleBar._titleText:SetText(L["RENAME"])
+    end
+    _renameHint:SetText(L["COL_RENAME_HINT"])
+    _renameDialog._onAccept = onAccept
+    _renameBox:SetText(current or "")
+    _renameDialog.frame:Show()
+    _renameBox:SetFocus()
+    _renameBox:HighlightText()
+end
+
+local _dataColumnMenu
+
+--- Right-click menu for a data-table header. Rename and reset live here.
+--- buildEntries(column, menu) may prepend the table's own rows.
+---@param anchor Frame
+---@param options table tableId, column, buildEntries, onChanged, onResetColumns
+function OneWoW_GUI:ShowDataColumnMenu(anchor, options)
+    options = options or {}
+    local L = OneWoW.Locale:GetTable("shared")
+    if not _dataColumnMenu then
+        _dataColumnMenu = self:CreateTreeMenu()
+    end
+    local menu = _dataColumnMenu
+    local column = options.column or {}
+    local tableId = options.tableId
+    local parts = {}
+    if options.buildEntries then
+        parts = options.buildEntries(column, menu) or {}
+    end
+    local function Refresh()
+        if options.onChanged then
+            options.onChanged()
+        end
+    end
+    local shownText = anchor.text and anchor.text:GetText() or ""
+    local columnName = shownText
+    if columnName == "" then
+        columnName = column.ttTitle or column.label or ""
+    end
+    local renameText = shownText
+    if renameText == "" and tableId and column.key then
+        renameText = OneWoW_GUI:ColumnTitle(tableId, column.key) or column.ttTitle or column.label or ""
+    end
+    local entries = {}
+    local function Add(entry)
+        entries[#entries + 1] = entry
+    end
+    if columnName ~= "" then
+        Add({ kind = "title", label = columnName })
+    end
+    if parts.lead then
+        for i = 1, #parts.lead do
+            Add(parts.lead[i])
+        end
+    end
+    if renameText ~= "" and tableId and column.key and column.key ~= "expand" then
+        Add({
+            label = L["RENAME"],
+            action = function()
+                local current = OneWoW_GUI:ColumnTitle(tableId, column.key) or renameText
+                OneWoW_GUI:ShowColumnRenameDialog(current, function(text)
+                    OneWoW_GUI:SetColumnTitle(tableId, column.key, text)
+                    Refresh()
+                end)
+            end,
+        })
+    end
+    if parts.remove then
+        Add({
+            label = REMOVE,
+            action = parts.remove,
+        })
+    end
+    if parts.change or parts.add then
+        Add({ kind = "divider" })
+        if parts.change then
+            Add(parts.change)
+        end
+        if parts.add then
+            Add(parts.add)
+        end
+    end
+    if tableId then
+        Add({ kind = "divider" })
+        local tabName = options.tabName or ""
+        local resetTab = tabName ~= "" and string.format(L["COL_RESET_ALL"], tabName) or L["COL_RESET_ALL"]
+        Add({
+            label = resetTab,
+            action = function()
+                local dialog = OneWoW_GUI:CreateConfirmDialog({
+                    title = resetTab,
+                    message = L["COL_RESET_ALL_CONFIRM"],
+                    buttons = {
+                        {
+                            text = RESET,
+                            onClick = function(frame)
+                                frame:Hide()
+                                OneWoW_GUI:ResetColumnTitles(tableId)
+                                if options.onResetColumns then
+                                    options.onResetColumns()
+                                end
+                                Refresh()
+                            end,
+                        },
+                        { text = CANCEL, onClick = function(frame) frame:Hide() end },
+                    },
+                })
+                dialog.frame:Show()
+            end,
+        })
+    end
+    GameTooltip:Hide()
+    menu:Show(anchor, entries, false)
 end
 
 -- Shared dialog + reusable row pool for ShowCopyLinksDialog.
@@ -1081,33 +1282,81 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     local headerHeight = options.headerHeight or 30
     local rowHeight = options.rowHeight or 32
     local colGap = options.colGap or 4
-    local scrollBarWidth = options.scrollBarWidth or 10
     local padding = options.padding or 8
     local minFlexWidth = options.minFlexWidth or 20
     local onSort = options.onSort
     local onHeaderCreate = options.onHeaderCreate
+    local hiddenColumnChip = options.hiddenColumnChip
+    local tableId = options.tableId
+
+    local function DisplayLabel(col)
+        if tableId and col and col.key then
+            local custom = OneWoW_GUI:ColumnTitle(tableId, col.key)
+            if custom then
+                return custom
+            end
+        end
+        return (col and col.label) or ""
+    end
 
     _dataTableCount = _dataTableCount + 1
 
-    local container = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local reorderColumns = options.reorderColumns == true
+
+    local container = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     container:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     container:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-    container:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(container, "bg", "BG_PRIMARY")
-    OneWoW_GUI:BindThemeColor(container, "border", "BORDER_DEFAULT")
 
     local inner = CreateFrame("Frame", nil, container)
     inner:SetPoint("TOPLEFT", container, "TOPLEFT", padding, -padding)
     inner:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -padding, padding)
 
-    local headerRow = CreateFrame("Frame", nil, inner, "BackdropTemplate")
-    headerRow:SetClipsChildren(true)
+    local headerRow = CreateFrame("Frame", nil, inner)
     headerRow:SetPoint("TOPLEFT", inner, "TOPLEFT", 0, 0)
     headerRow:SetPoint("TOPRIGHT", inner, "TOPRIGHT", 0, 0)
     headerRow:SetHeight(headerHeight)
-    headerRow:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(headerRow, "bg", "BG_TERTIARY")
-    OneWoW_GUI:BindThemeColor(headerRow, "border", "BORDER_SUBTLE")
+    headerRow:SetClipsChildren(true)
+
+    local hiddenChip
+    if hiddenColumnChip and hiddenColumnChip.format then
+        hiddenChip = CreateFrame("Button", nil, headerRow)
+        hiddenChip:SetHeight(headerHeight - 4)
+        hiddenChip:SetWidth(36)
+        OneWoW_GUI:ApplyRoundChrome(hiddenChip, Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:BindThemeColor(hiddenChip, "bg", "BG_TERTIARY")
+        OneWoW_GUI:BindThemeColor(hiddenChip, "border", "BORDER_SUBTLE")
+        hiddenChip.text = OneWoW_GUI:CreateFS(hiddenChip, 10)
+        hiddenChip.text:SetPoint("CENTER")
+        OneWoW_GUI:BindThemeColor(hiddenChip.text, "text", "TEXT_ACCENT")
+        hiddenChip:Hide()
+        hiddenChip:SetScript("OnEnter", function(myself)
+            OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
+            local labels = myself._hiddenLabels
+            if not labels or #labels == 0 then
+                return
+            end
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+            GameTooltip:SetText(hiddenColumnChip.title or "", tr, tg, tb)
+            if hiddenColumnChip.desc then
+                GameTooltip:AddLine(hiddenColumnChip.desc, dr, dg, db, true)
+            end
+            for i = 1, #labels do
+                GameTooltip:AddLine(labels[i], dr, dg, db)
+            end
+            GameTooltip:Show()
+        end)
+        hiddenChip:SetScript("OnLeave", function(myself)
+            OneWoW_GUI:BindThemeColor(myself, "bg", "BG_TERTIARY")
+            GameTooltip:Hide()
+        end)
+    end
 
     headerRow.columnButtons = {}
     headerRow.columns = columns
@@ -1122,18 +1371,49 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     -- through this table so callers can wrap UpdateColumnLayout (e.g. virtualizer
     -- rebind) and still receive those callbacks.
     local dataTable = {}
+    local scrollFrame, scrollContent
+    local layoutWatch = CreateFrame("Frame", nil, container)
+    layoutWatch:Hide()
+
+    local function RowIsLive(row)
+        if not row or not row:IsShown() or not scrollContent then
+            return false
+        end
+        return row:GetParent() == scrollContent
+    end
+
+    local function FrameWidth(frame)
+        if not frame then
+            return 0
+        end
+        local w = frame:GetWidth() or 0
+        if w > 1 then
+            return w
+        end
+        local left, right = frame:GetLeft(), frame:GetRight()
+        if left and right then
+            w = right - left
+            if w > 1 then
+                return w
+            end
+        end
+        return 0
+    end
 
     local function UpdateAllRowCells()
         if not headerRow or not headerRow.columnButtons then return end
         if not state.rows then return end
         for _, row in ipairs(state.rows) do
-            if row.cells then
+            if RowIsLive(row) and row.cells then
                 for i, cell in ipairs(row.cells) do
                     local btn = headerRow.columnButtons[i]
-                    if btn and btn.columnWidth and btn.columnX then
+                    if btn and btn._columnHidden then
+                        cell:Hide()
+                    elseif btn and btn.columnWidth and btn.columnX then
                         local width = btn.columnWidth
                         local x = btn.columnX
                         local col = columns[i]
+                        cell:Show()
                         cell:ClearAllPoints()
                         if col and col.align == "icon" then
                             cell:SetSize(width, rowHeight)
@@ -1154,9 +1434,84 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         end
     end
 
-    local function UpdateColumnLayout()
-        local availableWidth = headerRow:GetWidth() - 10
-        if availableWidth <= 0 then return end
+    -- Place columns left to right. When the hub is too narrow, hide trailing
+    -- columns instead of letting headers float outside the table.
+    local function ApplyHeaderGeometry(resolvedWidths, availableWidth)
+        local visibleCount = #columns
+        if availableWidth and availableWidth > 0 then
+            local used = 0
+            visibleCount = 0
+            for i = 1, #columns do
+                local width = resolvedWidths[i] or minFlexWidth
+                local need = width + (visibleCount > 0 and colGap or 0)
+                if used + need > availableWidth then
+                    break
+                end
+                used = used + need
+                visibleCount = i
+            end
+            if visibleCount < 1 and #columns > 0 then
+                visibleCount = 1
+            end
+        end
+
+        local xOffset = 5
+        local lastVisibleRight = 5
+        for i = 1, #columns do
+            local btn = headerRow.columnButtons[i]
+            if btn then
+                local width = resolvedWidths[i] or minFlexWidth
+                if i <= visibleCount then
+                    btn._columnHidden = false
+                    btn:SetWidth(width)
+                    btn:ClearAllPoints()
+                    btn:SetPoint("BOTTOMLEFT", headerRow, "BOTTOMLEFT", xOffset, 2)
+                    btn:Show()
+                    btn.columnWidth = width
+                    btn.columnX = xOffset
+                    xOffset = xOffset + width + colGap
+                    lastVisibleRight = xOffset
+                else
+                    btn._columnHidden = true
+                    btn.columnWidth = nil
+                    btn.columnX = nil
+                    btn:Hide()
+                    btn:ClearAllPoints()
+                end
+            end
+        end
+        if hiddenChip then
+            local hiddenLabels = {}
+            for i = visibleCount + 1, #columns do
+                local col = columns[i]
+                if col then
+                    hiddenLabels[#hiddenLabels + 1] = DisplayLabel(col)
+                end
+            end
+            local hiddenCount = #hiddenLabels
+            if hiddenCount > 0 and availableWidth and availableWidth > 0 then
+                hiddenChip._hiddenLabels = hiddenLabels
+                hiddenChip.text:SetText(string.format(hiddenColumnChip.format, hiddenCount))
+                hiddenChip:ClearAllPoints()
+                hiddenChip:SetPoint("BOTTOMLEFT", headerRow, "BOTTOMLEFT", lastVisibleRight, 2)
+                hiddenChip:Show()
+            else
+                hiddenChip._hiddenLabels = nil
+                hiddenChip:Hide()
+            end
+        end
+        UpdateAllRowCells()
+    end
+
+    local function RunColumnLayout()
+        local headerWidth = FrameWidth(headerRow)
+        if headerWidth <= 1 then
+            headerWidth = FrameWidth(inner)
+        end
+        if headerWidth <= 1 then
+            headerWidth = FrameWidth(container)
+        end
+        local availableWidth = headerWidth - 10
 
         local resolvedWidths = {}
         local fixedWidth = 0
@@ -1166,7 +1521,7 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             if col.fixed then
                 local w = col.width or minFlexWidth
                 local btn = headerRow.columnButtons[i]
-                if btn and btn.text and btn.text.GetStringWidth then
+                if availableWidth > 0 and btn and btn.text and btn.text.GetStringWidth then
                     local textW = btn.text:GetStringWidth() + 14
                     if textW > w then w = math.ceil(textW) end
                 end
@@ -1182,37 +1537,61 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             end
         end
 
-        local totalGaps = (#columns - 1) * colGap
-        local remainingWidth = availableWidth - fixedWidth - flexMinTotal - totalGaps
-        if remainingWidth < 0 then remainingWidth = 0 end
+        if scrollFrame and scrollContent then
+            local scrollW = FrameWidth(scrollFrame)
+            if scrollW <= 1 then
+                scrollW = headerWidth
+            end
+            if scrollW > 1 then
+                scrollContent:SetWidth(scrollW)
+            end
+        end
 
-        if flexWeightTotal > 0 and remainingWidth > 0 then
-            for i, col in ipairs(columns) do
-                if not col.fixed then
-                    local weight = col.flexWeight or 1
-                    if weight < 0 then weight = 0 end
-                    local extra = math.floor(remainingWidth * (weight / flexWeightTotal))
-                    resolvedWidths[i] = resolvedWidths[i] + extra
+        local canCull = availableWidth >= 200 and container:IsVisible()
+        if canCull then
+            local totalGaps = (#columns - 1) * colGap
+            local remainingWidth = availableWidth - fixedWidth - flexMinTotal - totalGaps
+            if remainingWidth < 0 then remainingWidth = 0 end
+
+            if flexWeightTotal > 0 and remainingWidth > 0 then
+                for i, col in ipairs(columns) do
+                    if not col.fixed then
+                        local weight = col.flexWeight or 1
+                        if weight < 0 then weight = 0 end
+                        local extra = math.floor(remainingWidth * (weight / flexWeightTotal))
+                        resolvedWidths[i] = resolvedWidths[i] + extra
+                    end
                 end
             end
+            ApplyHeaderGeometry(resolvedWidths, availableWidth)
+        else
+            ApplyHeaderGeometry(resolvedWidths, nil)
         end
 
-        local xOffset = 5
-        for i, _ in ipairs(columns) do
-            local btn = headerRow.columnButtons[i]
-            if btn then
-                local width = resolvedWidths[i]
-                btn:SetWidth(width)
-                btn:ClearAllPoints()
-                btn:SetPoint("BOTTOMLEFT", headerRow, "BOTTOMLEFT", xOffset, 2)
-                btn.columnWidth = width
-                btn.columnX = xOffset
-                xOffset = xOffset + width + colGap
-            end
-        end
-
-        UpdateAllRowCells()
+        return availableWidth > 0
     end
+
+    local function UpdateColumnLayout()
+        if RunColumnLayout() then
+            layoutWatch:Hide()
+            return
+        end
+        if container:IsVisible() then
+            layoutWatch:Show()
+        else
+            layoutWatch:Hide()
+        end
+    end
+
+    layoutWatch:SetScript("OnUpdate", function(myself)
+        if not container:IsVisible() then
+            myself:Hide()
+            return
+        end
+        if RunColumnLayout() then
+            myself:Hide()
+        end
+    end)
 
     dataTable.UpdateColumnLayout = UpdateColumnLayout
 
@@ -1241,11 +1620,68 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     -- Factored so SetColumns can rebuild the header buttons for a new column
     -- set at runtime (adaptive columns / view-mode switching), not just at
     -- creation. Returns the button; the caller registers it.
+    local function ColumnLocked(index)
+        local col = columns[index]
+        return col and col.locked and true or false
+    end
+
+    local function ButtonIndex(button)
+        for i, candidate in ipairs(headerRow.columnButtons) do
+            if candidate == button then
+                return i
+            end
+        end
+    end
+
+    local function MoveColumn(fromIndex, toIndex)
+        if not fromIndex or not toIndex or fromIndex == toIndex then return end
+        if ColumnLocked(fromIndex) or ColumnLocked(toIndex) then return end
+        local dest = toIndex
+        if fromIndex < toIndex then
+            dest = toIndex - 1
+        end
+        if dest < 1 then dest = 1 end
+        local col = tremove(columns, fromIndex)
+        local button = tremove(headerRow.columnButtons, fromIndex)
+        tinsert(columns, dest, col)
+        tinsert(headerRow.columnButtons, dest, button)
+        for _, row in ipairs(state.rows) do
+            local cells = row.cells
+            if cells and cells[fromIndex] and cells[fromIndex].columnKey then
+                local tagged = true
+                for _, cell in ipairs(cells) do
+                    if not cell.columnKey then
+                        tagged = false
+                        break
+                    end
+                end
+                if tagged and #cells >= fromIndex then
+                    local cell = tremove(cells, fromIndex)
+                    tinsert(cells, dest, cell)
+                end
+            end
+        end
+        dataTable.UpdateColumnLayout()
+        if options.onColumnsReordered then
+            options.onColumnsReordered(columns)
+        end
+    end
+
+    local dragLine
+    local function EnsureDragLine()
+        if dragLine then return dragLine end
+        dragLine = headerRow:CreateTexture(nil, "OVERLAY", nil, 7)
+        dragLine:SetWidth(2)
+        OneWoW_GUI:BindThemeColor(dragLine, "texture", "ACCENT_PRIMARY")
+        dragLine:Hide()
+        return dragLine
+    end
+
     local function MakeHeaderButton(col, i)
         local btn = CreateFrame("Button", nil, headerRow, "BackdropTemplate")
-        btn:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:ApplyRoundChrome(btn, Constants.BACKDROP_INNER_NO_INSETS)
         OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
-        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_DEFAULT")
+        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
         btn:SetHeight(headerHeight - 4)
 
         if col.headerIcon then
@@ -1259,11 +1695,9 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             end
             btn.icon = icon
         else
-            local text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            OneWoW_GUI:SetFontBaseSize(text, 10)
-            OneWoW_GUI:SafeSetFont(text, OneWoW_GUI:GetFont(), 10)
+            local text = OneWoW_GUI:CreateFS(btn, 10)
             text:SetPoint("CENTER")
-            text:SetText(col.label or "")
+            text:SetText(DisplayLabel(col))
             OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
             btn.text = text
         end
@@ -1272,13 +1706,20 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
             if btn.text then OneWoW_GUI:BindThemeColor(btn.text, "text", "TEXT_ACCENT") end
             if col.ttTitle and col.ttDesc then
+                local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                local shown = DisplayLabel(col)
                 GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-                GameTooltip:SetText(col.ttTitle, 1, 1, 1)
-                GameTooltip:AddLine(col.ttDesc, nil, nil, nil, true)
+                GameTooltip:SetText(shown ~= "" and shown or col.ttTitle, tr, tg, tb)
+                if shown ~= "" and shown ~= col.ttTitle then
+                    GameTooltip:AddLine(col.ttTitle, dr, dg, db, true)
+                end
+                GameTooltip:AddLine(col.ttDesc, dr, dg, db, true)
                 GameTooltip:Show()
             elseif col.tooltip then
+                local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
                 GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-                GameTooltip:SetText(col.tooltip, 1, 1, 1)
+                GameTooltip:SetText(col.tooltip, tr, tg, tb)
                 GameTooltip:Show()
             end
         end)
@@ -1290,7 +1731,11 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         end)
 
         if col.sortable ~= false then
-            btn:SetScript("OnClick", function()
+            btn:SetScript("OnClick", function(myself)
+                if myself._suppressClick then
+                    myself._suppressClick = nil
+                    return
+                end
                 if state.sortColumn == col.key then
                     state.sortAscending = not state.sortAscending
                 else
@@ -1304,8 +1749,77 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             end)
         end
 
+        if reorderColumns and not col.locked then
+            btn:RegisterForDrag("LeftButton")
+            btn:SetScript("OnDragStart", function(myself)
+                myself._suppressClick = true
+                myself._dropIndex = nil
+                myself:SetScript("OnUpdate", function(self)
+                    if not IsMouseButtonDown("LeftButton") then
+                        self:SetScript("OnUpdate", nil)
+                        return
+                    end
+                    local scale = self:GetEffectiveScale()
+                    if not scale or scale <= 0 then return end
+                    local x = GetCursorPosition() / scale
+                    local line = EnsureDragLine()
+                    local hover
+                    local hoverIndex
+                    for index, other in ipairs(headerRow.columnButtons) do
+                        if other ~= self and not ColumnLocked(index) and other:GetLeft() and other:GetRight() then
+                            if x >= other:GetLeft() and x <= other:GetRight() then
+                                hover = other
+                                hoverIndex = index
+                                break
+                            end
+                        end
+                    end
+                    if not hover then
+                        line:Hide()
+                        self._dropIndex = nil
+                        return
+                    end
+                    local mid = (hover:GetLeft() + hover:GetRight()) / 2
+                    local before = x < mid
+                    line:ClearAllPoints()
+                    line:SetPoint("TOP", hover, before and "TOPLEFT" or "TOPRIGHT", 0, 0)
+                    line:SetPoint("BOTTOM", hover, before and "BOTTOMLEFT" or "BOTTOMRIGHT", 0, 0)
+                    line:Show()
+                    self._dropIndex = before and hoverIndex or (hoverIndex + 1)
+                end)
+            end)
+            btn:SetScript("OnDragStop", function(myself)
+                myself:SetScript("OnUpdate", nil)
+                if dragLine then dragLine:Hide() end
+                local fromIndex = ButtonIndex(myself)
+                local toIndex = myself._dropIndex
+                myself._dropIndex = nil
+                if fromIndex and toIndex then
+                    MoveColumn(fromIndex, toIndex)
+                end
+            end)
+        end
+
         if onHeaderCreate then
             onHeaderCreate(btn, col, i)
+        end
+
+        if tableId then
+            btn:HookScript("OnMouseUp", function(myself, button)
+                if button ~= "RightButton" or myself._suppressClick then
+                    return
+                end
+                OneWoW_GUI:ShowDataColumnMenu(myself, {
+                    tableId = tableId,
+                    tabName = options.tabName,
+                    column = col,
+                    buildEntries = options.buildColumnMenu,
+                    onChanged = function()
+                        dataTable:ApplyColumnTitles()
+                    end,
+                    onResetColumns = options.onResetColumns,
+                })
+            end)
         end
 
         return btn
@@ -1316,140 +1830,71 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     end
 
     headerRow:SetScript("OnSizeChanged", function()
-        C_Timer.After(0.1, function() dataTable.UpdateColumnLayout() end)
+        dataTable.UpdateColumnLayout()
     end)
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, inner)
+    scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(inner, {})
+    scrollFrame:ClearAllPoints()
     scrollFrame:SetPoint("TOPLEFT", headerRow, "BOTTOMLEFT", 0, -2)
     scrollFrame:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT", 0, 0)
-    scrollFrame:EnableMouseWheel(true)
-    scrollFrame:SetScript("OnMouseWheel", function(myself, delta)
-        local current = myself:GetVerticalScroll()
-        local maxScroll = myself:GetVerticalScrollRange()
-        if delta > 0 then
-            myself:SetVerticalScroll(math.max(0, current - 40))
-        else
-            myself:SetVerticalScroll(math.min(maxScroll, current + 40))
-        end
+    scrollFrame:HookScript("OnSizeChanged", function()
+        dataTable.UpdateColumnLayout()
     end)
 
-    local scrollTrack = CreateFrame("Frame", nil, inner, "BackdropTemplate")
-    scrollTrack:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -2, 0)
-    scrollTrack:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT", -2, 0)
-    scrollTrack:SetWidth(8)
-    scrollTrack:Hide()
-    scrollTrack:SetBackdrop(Constants.BACKDROP_SIMPLE)
-    OneWoW_GUI:BindThemeColor(scrollTrack, "bg", "BG_TERTIARY")
-
-    local scrollThumb = CreateFrame("Frame", nil, scrollTrack, "BackdropTemplate")
-    scrollThumb:SetWidth(6)
-    scrollThumb:SetHeight(30)
-    scrollThumb:SetPoint("TOP", scrollTrack, "TOP", 0, 0)
-    scrollThumb:SetBackdrop(Constants.BACKDROP_SIMPLE)
-    -- Bright theme-derived thumb so it stands out hard from the ACCENT_PRIMARY row selection.
-    scrollThumb:SetBackdropColor(OneWoW_GUI:GetScrollThumbColor(false))
-    scrollThumb:Hide()
-
-    local function UpdateScrollThumb()
-        local maxScroll = scrollFrame:GetVerticalScrollRange()
-        local needed = math.floor(maxScroll) > 0
-        local wasShown = scrollTrack:IsShown() and true or false
-        if not needed then
-            scrollThumb:Hide()
-            scrollTrack:Hide()
-            if wasShown then
-                local right = 0
-                headerRow:SetPoint("TOPRIGHT", inner, "TOPRIGHT", right, 0)
-                scrollFrame:ClearAllPoints()
-                scrollFrame:SetPoint("TOPLEFT", headerRow, "BOTTOMLEFT", 0, -2)
-                scrollFrame:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT", right, 0)
-                dataTable.UpdateColumnLayout()
-            end
-            return
-        end
-        scrollTrack:Show()
-        scrollThumb:Show()
-        if not wasShown then
-            headerRow:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -scrollBarWidth, 0)
-            scrollFrame:ClearAllPoints()
-            scrollFrame:SetPoint("TOPLEFT", headerRow, "BOTTOMLEFT", 0, -2)
-            scrollFrame:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT", -scrollBarWidth, 0)
-            dataTable.UpdateColumnLayout()
-        end
-        local viewHeight = scrollFrame:GetHeight()
-        local trackHeight = scrollTrack:GetHeight()
-        local thumbHeight = math.max(20, trackHeight * (viewHeight / (viewHeight + maxScroll)))
-        local thumbRange = trackHeight - thumbHeight
-        local thumbPos = (scrollFrame:GetVerticalScroll() / maxScroll) * thumbRange
-        scrollThumb:SetHeight(thumbHeight)
-        scrollThumb:ClearAllPoints()
-        scrollThumb:SetPoint("TOP", scrollTrack, "TOP", 0, -thumbPos)
+    container:HookScript("OnShow", function()
+        dataTable.UpdateColumnLayout()
+    end)
+    if container:IsVisible() then
+        dataTable.UpdateColumnLayout()
     end
-
-    scrollFrame:SetScript("OnVerticalScroll", function() UpdateScrollThumb() end)
-    scrollFrame:SetScript("OnScrollRangeChanged", function() UpdateScrollThumb() end)
-
-    scrollThumb:EnableMouse(true)
-    scrollThumb:RegisterForDrag("LeftButton")
-    local function OnThumbDragUpdate(myself)
-        local curY = select(2, GetCursorPosition()) / myself:GetEffectiveScale()
-        local delta = myself.dragStartY - curY
-        local trackHeight = scrollTrack:GetHeight()
-        local thumbRange = trackHeight - myself:GetHeight()
-        if thumbRange > 0 then
-            local maxScroll = scrollFrame:GetVerticalScrollRange()
-            local newScroll = myself.dragStartScroll + (delta / thumbRange) * maxScroll
-            scrollFrame:SetVerticalScroll(math.max(0, math.min(maxScroll, newScroll)))
-        end
-    end
-    -- OnUpdate runs only while the thumb is dragged.
-    scrollThumb:SetScript("OnDragStart", function(myself)
-        myself.dragStartY = select(2, GetCursorPosition()) / myself:GetEffectiveScale()
-        myself.dragStartScroll = scrollFrame:GetVerticalScroll()
-        myself:SetScript("OnUpdate", OnThumbDragUpdate)
-    end)
-    scrollThumb:SetScript("OnDragStop", function(myself)
-        myself:SetScript("OnUpdate", nil)
-    end)
-
-    local scrollContent = CreateFrame("Frame", nil, scrollFrame)
-    scrollContent:SetWidth(scrollFrame:GetWidth())
-    scrollContent:SetHeight(400)
-    scrollFrame:SetScrollChild(scrollContent)
-
-    scrollFrame:HookScript("OnSizeChanged", function(_, width)
-        scrollContent:SetWidth(width)
-        UpdateScrollThumb()
-    end)
-
-    C_Timer.After(0.2, function() dataTable.UpdateColumnLayout() end)
 
     dataTable.container = container
     dataTable.inner = inner
     dataTable.headerRow = headerRow
     dataTable.scrollFrame = scrollFrame
     dataTable.scrollContent = scrollContent
-    dataTable.scrollTrack = scrollTrack
-    dataTable.scrollThumb = scrollThumb
     dataTable.state = state
     dataTable.UpdateSortIndicators = UpdateSortIndicators
-    dataTable.UpdateScrollThumb = UpdateScrollThumb
+    dataTable.UpdateScrollThumb = function() end
+
+    function dataTable:ApplyColumnTitles()
+        for i, btn in ipairs(headerRow.columnButtons) do
+            local col = columns[i]
+            if btn.text and col then
+                local custom = tableId and col.key and OneWoW_GUI:ColumnTitle(tableId, col.key)
+                if custom and custom ~= "" then
+                    btn.text:SetText(custom)
+                    if btn.icon then
+                        btn.icon:Hide()
+                    end
+                elseif btn.icon then
+                    btn.text:SetText("")
+                    btn.icon:Show()
+                else
+                    btn.text:SetText(DisplayLabel(col))
+                end
+            end
+        end
+        dataTable.UpdateColumnLayout()
+    end
 
     function dataTable:SetColumns(newColumns)
         columns = newColumns
         headerRow.columns = newColumns
-        -- Rebuild the header buttons for the new set: tear down the old ones,
+        -- Rebuild the header buttons for the new set: retire the old ones,
         -- recreate from newColumns (re-running onHeaderCreate), then relayout.
         -- Callers clear and re-add their data rows separately.
         for _, oldBtn in ipairs(headerRow.columnButtons) do
-            oldBtn:Hide()
-            oldBtn:SetParent(nil)
+            RetireWidget(oldBtn)
         end
         wipe(headerRow.columnButtons)
         for i, col in ipairs(columns) do
             tinsert(headerRow.columnButtons, MakeHeaderButton(col, i))
         end
         dataTable.UpdateColumnLayout()
+        C_Timer.After(0.1, function()
+            dataTable.UpdateColumnLayout()
+        end)
     end
 
     function dataTable:GetSortState()
@@ -1485,11 +1930,10 @@ function OneWoW_GUI:ClearDataRows(scrollContent)
     if not scrollContent or not scrollContent._dataRows then return end
     for _, row in ipairs(scrollContent._dataRows) do
         if row.expandedFrame then
-            row.expandedFrame:Hide()
+            RetireWidget(row.expandedFrame)
             row.expandedFrame = nil
         end
-        row:Hide()
-        row:SetParent(nil)
+        RetireWidget(row)
     end
     wipe(scrollContent._dataRows)
 end
@@ -1535,9 +1979,6 @@ function OneWoW_GUI:CreateDataRow(scrollContent, options)
 
     _dataRowCount = _dataRowCount + 1
 
-    local bgR, bgG, bgB = OneWoW_GUI:GetThemeColor("BG_TERTIARY")
-    local hoverR, hoverG, hoverB = OneWoW_GUI:GetThemeColor("BG_HOVER")
-
     local row = CreateFrame("Frame", nil, scrollContent)
     row:SetHeight(rowHeight)
     row.cells = {}
@@ -1546,8 +1987,13 @@ function OneWoW_GUI:CreateDataRow(scrollContent, options)
 
     local bg = row:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(row)
-    bg:SetColorTexture(bgR, bgG, bgB, 0.6)
     row.bg = bg
+    local function PaintRowBg()
+        local key = row._bgHovered and "BG_HOVER" or "BG_TERTIARY"
+        local r, g, b = OneWoW_GUI:GetThemeColor(key)
+        bg:SetColorTexture(r, g, b, row._bgHovered and 0.8 or 0.45)
+    end
+    OneWoW_GUI:BindThemePainter(bg, PaintRowBg)
 
     row:EnableMouse(true)
 
@@ -1578,17 +2024,16 @@ function OneWoW_GUI:CreateDataRow(scrollContent, options)
 
             if expandIcon then expandIcon:SetAtlas("Gamepad_Rev_Minus_64") end
             if not row.expandedFrame then
-                local detBgR, detBgG, detBgB = OneWoW_GUI:GetThemeColor("BG_SECONDARY")
-
                 row.expandedFrame = CreateFrame("Frame", nil, scrollContent)
                 row.expandedFrame:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -2)
                 row.expandedFrame:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -2)
                 row.expandedFrame:SetHeight(expandedHeight)
-
-                local detBg = row.expandedFrame:CreateTexture(nil, "BACKGROUND")
-                detBg:SetAllPoints(row.expandedFrame)
-                detBg:SetColorTexture(detBgR, detBgG, detBgB, 0.7)
-                row.expandedFrame.bg = detBg
+                row.expandedFrame._relayoutRows = function()
+                    self:LayoutDataRows(scrollContent, {
+                        rowHeight = rowHeight,
+                        rowGap = rowGap,
+                    })
+                end
 
                 if createDetails then
                     createDetails(row.expandedFrame, row.data, row)
@@ -1652,12 +2097,14 @@ function OneWoW_GUI:CreateDataRow(scrollContent, options)
     end)
 
     row:SetScript("OnEnter", function(myself)
-        myself.bg:SetColorTexture(hoverR, hoverG, hoverB, 0.8)
+        myself._bgHovered = true
+        PaintRowBg()
         if onRowEnter then onRowEnter(myself) end
     end)
 
     row:SetScript("OnLeave", function(myself)
-        myself.bg:SetColorTexture(bgR, bgG, bgB, 0.6)
+        myself._bgHovered = false
+        PaintRowBg()
         if onRowLeave then onRowLeave(myself) end
     end)
 
@@ -1673,86 +2120,92 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
     options = options or {}
     local title = options.title
     local hasTitle = type(title) == "string" and title ~= ""
-    local height = options.height or 110
-    -- Reclaim the title row when callers omit a redundant section label.
-    if not hasTitle then
-        height = height - 22
-    end
     local stats = options.stats or {}
     local numCols = options.columns or 5
-
     local numRows = math.ceil(#stats / numCols)
-
-    local fontOffset = OneWoW_GUI:GetFontSizeOffset() or 0
-    local extraHeight = math.max(0, fontOffset) * 8
-    local totalHeight = height + extraHeight
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local pad = gap
 
     local panel = CreateFrame("Frame", nil, parent)
     panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, -5)
     panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, -5)
-    panel:SetHeight(totalHeight)
-    panel._baseHeight = height
+    panel:SetHeight(options.height or 88)
 
     local titleFS
     if hasTitle then
-        titleFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        OneWoW_GUI:SetFontBaseSize(titleFS, 12)
-        OneWoW_GUI:SafeSetFont(titleFS, OneWoW_GUI:GetFont(), 12)
-        titleFS:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -6)
+        titleFS = OneWoW_GUI:CreateFS(panel, 12)
+        titleFS:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -pad)
+        titleFS:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -pad, -pad)
+        titleFS:SetJustifyH("LEFT")
+        titleFS:SetWordWrap(false)
         titleFS:SetText(title)
         OneWoW_GUI:BindThemeColor(titleFS, "text", "ACCENT_PRIMARY")
     end
 
     local statsContainer = CreateFrame("Frame", nil, panel)
     if titleFS then
-        statsContainer:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, -8)
+        statsContainer:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, -gap)
+        statsContainer:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -pad, 0)
     else
-        statsContainer:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -8)
+        statsContainer:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -pad)
+        statsContainer:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -pad, 0)
     end
-    statsContainer:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 6)
 
     local statBoxes = {}
 
     for i = 1, #stats do
         local stat = stats[i]
 
-        local statBox = CreateFrame("Frame", nil, statsContainer, "BackdropTemplate")
-        OneWoW_GUI:ApplyRoundChrome(statBox, nil, "panel")
-        OneWoW_GUI:BindThemeColor(statBox, "bg", "BG_TERTIARY")
+        local statBox = OneWoW_GUI:CreateFrame(statsContainer, {
+            backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
 
-        local label = statBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SetFontBaseSize(label, 10)
-        OneWoW_GUI:SafeSetFont(label, OneWoW_GUI:GetFont(), 10)
-        label:SetPoint("TOPLEFT", statBox, "TOPLEFT", 8, -6)
-        label:SetPoint("TOPRIGHT", statBox, "TOPRIGHT", -8, -6)
+        local label = OneWoW_GUI:CreateFS(statBox, 10)
         label:SetJustifyH("LEFT")
-        label:SetWordWrap(false)
+        label:SetWordWrap(true)
         label:SetText(stat.label or "")
         OneWoW_GUI:BindThemeColor(label, "text", "TEXT_MUTED")
 
-        local value = statBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        OneWoW_GUI:SetFontBaseSize(value, 16)
-        OneWoW_GUI:SafeSetFont(value, OneWoW_GUI:GetFont(), 16)
-        value:SetPoint("BOTTOMLEFT", statBox, "BOTTOMLEFT", 8, 6)
-        value:SetPoint("BOTTOMRIGHT", statBox, "BOTTOMRIGHT", -8, 6)
+        local value = OneWoW_GUI:CreateFS(statBox, 16)
         value:SetJustifyH("LEFT")
-        value:SetWordWrap(false)
+        value:SetWordWrap(true)
         value:SetText(stat.value or "0")
         OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
 
         statBox.label = label
         statBox.value = value
 
+        statBox.fillTooltip = stat.fillTooltip
+        statBox.extraTooltipLines = stat.extraTooltipLines
+
         statBox:EnableMouse(true)
         statBox:SetScript("OnEnter", function(myself)
             OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(stat.ttTitle or "", 1, 1, 1)
-            GameTooltip:AddLine(stat.ttDesc or "", nil, nil, nil, true)
-            if myself.extraTooltipLines and #myself.extraTooltipLines > 0 then
-                GameTooltip:AddLine(" ")
-                for _, line in ipairs(myself.extraTooltipLines) do
-                    GameTooltip:AddLine(line.text, line.r or 0.8, line.g or 0.8, line.b or 0.8, line.wrap)
+            if myself.fillTooltip then
+                myself.fillTooltip(GameTooltip)
+            else
+                local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                GameTooltip:SetText(stat.ttTitle or "", tr, tg, tb)
+                local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                GameTooltip:AddLine(stat.ttDesc or "", dr, dg, db, true)
+                local lines = myself.extraTooltipLines
+                if lines and #lines > 0 then
+                    GameTooltip:AddLine(" ")
+                    for _, line in ipairs(lines) do
+                        local lr, lg, lb
+                        if line.colorKey then
+                            lr, lg, lb = OneWoW_GUI:GetThemeColor(line.colorKey)
+                        elseif line.r then
+                            lr, lg, lb = line.r, line.g, line.b
+                        else
+                            lr, lg, lb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                        end
+                        GameTooltip:AddLine(line.text, lr, lg, lb, line.wrap)
+                    end
                 end
             end
             GameTooltip:Show()
@@ -1761,32 +2214,117 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
             OneWoW_GUI:BindThemeColor(myself, "bg", "BG_TERTIARY")
             GameTooltip:Hide()
         end)
+        if stat.onClick then
+            local mouse = statBox:CreateTexture(nil, "OVERLAY")
+            mouse:SetSize(13, 17)
+            mouse:SetPoint("BOTTOMRIGHT", statBox, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("XS"), OneWoW_GUI:GetSpacing("XS"))
+            mouse:SetAtlas("newplayertutorial-icon-mouse-leftbutton")
+            mouse:SetAlpha(0.55)
+            statBox.clickIcon = mouse
+            statBox:SetScript("OnMouseUp", function(myself, button)
+                if button == "LeftButton" then
+                    stat.onClick(myself)
+                end
+            end)
+        end
 
         tinsert(statBoxes, statBox)
     end
 
-    statsContainer:SetScript("OnSizeChanged", function(myself, width, containerHeight)
-        local boxWidth = (width - (numCols + 1) * 3) / numCols
-        local boxHeight = (containerHeight - (numRows + 1) * 3) / numRows
+    local laying = false
+    local function Relayout()
+        if laying then return end
+        local width = panel:GetWidth()
+        if width < 40 then return end
+        laying = true
+
+        local inner = width - pad * 2
+        local boxW = (inner - (numCols - 1) * gap) / numCols
+        if boxW < 1 then boxW = 1 end
+        local textW = math.max(1, boxW - pad * 2)
+        local rowH = {}
+
+        for i, box in ipairs(statBoxes) do
+            local label = box.label
+            local value = box.value
+            local valueW = textW
+            if box.clickIcon then
+                valueW = math.max(1, textW - 16)
+            end
+            label:SetWidth(textW)
+            label:SetText(label:GetText() or "")
+            value:SetWidth(valueW)
+            value:SetText(value:GetText() or "")
+            local lh = label:GetStringHeight()
+            local vh = value:GetStringHeight()
+            if not lh or lh < 1 then lh = 10 end
+            if not vh or vh < 1 then vh = 16 end
+            local h = pad + lh + 4 + vh + pad
+            local r = math.ceil(i / numCols)
+            if not rowH[r] or h > rowH[r] then
+                rowH[r] = h
+            end
+        end
 
         for i, box in ipairs(statBoxes) do
             local r = math.ceil(i / numCols)
             local c = ((i - 1) % numCols) + 1
-
-            local x = 3 + (c - 1) * (boxWidth + 3)
-            local y = -3 - (r - 1) * (boxHeight + 3)
-
-            box:SetSize(boxWidth, boxHeight)
+            local x = (c - 1) * (boxW + gap)
+            local y = 0
+            for rr = 1, r - 1 do
+                y = y + (rowH[rr] or 0) + gap
+            end
             box:ClearAllPoints()
-            box:SetPoint("TOPLEFT", myself, "TOPLEFT", x, y)
+            box:SetPoint("TOPLEFT", statsContainer, "TOPLEFT", x, -y)
+            box:SetSize(boxW, rowH[r] or 0)
+            box.label:ClearAllPoints()
+            box.label:SetPoint("TOPLEFT", box, "TOPLEFT", pad, -pad)
+            box.label:SetPoint("TOPRIGHT", box, "TOPRIGHT", -pad, -pad)
+            box.value:ClearAllPoints()
+            box.value:SetPoint("TOPLEFT", box.label, "BOTTOMLEFT", 0, -4)
+            local valueRight = box.clickIcon and -16 or 0
+            box.value:SetPoint("TOPRIGHT", box.label, "BOTTOMRIGHT", valueRight, -4)
+        end
+
+        local contentH = 0
+        for r = 1, numRows do
+            contentH = contentH + (rowH[r] or 0)
+            if r < numRows then
+                contentH = contentH + gap
+            end
+        end
+        statsContainer:SetHeight(math.max(1, contentH))
+
+        local top = pad
+        if titleFS then
+            titleFS:SetWidth(inner)
+            titleFS:SetText(titleFS:GetText() or "")
+            local th = titleFS:GetStringHeight()
+            if not th or th < 1 then th = 12 end
+            top = pad + th + gap
+        end
+        local total = top + contentH + pad
+        panel._baseHeight = total
+        panel:SetHeight(total)
+        laying = false
+        if panel._syncHost then
+            panel._syncHost(total)
+        end
+    end
+
+    panel._relayout = Relayout
+    for _, box in ipairs(statBoxes) do
+        hooksecurefunc(box.label, "SetText", Relayout)
+        hooksecurefunc(box.value, "SetText", Relayout)
+    end
+    panel:HookScript("OnSizeChanged", function(myself, width)
+        if width and width > 40 and math.abs(width - (myself._laidWidth or 0)) > 0.5 then
+            myself._laidWidth = width
+            Relayout()
         end
     end)
-
-    local function ApplyOverviewHeight()
-        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
-        panel:SetHeight(panel._baseHeight + math.max(0, offset) * 8)
-    end
-    OneWoW_GUI:RegisterFontRoot(panel, ApplyOverviewHeight)
+    OneWoW_GUI:RegisterFontRoot(panel, Relayout)
+    C_Timer.After(0, Relayout)
 
     return {
         panel = panel,
@@ -1801,7 +2339,12 @@ function OneWoW_GUI:CreateStatusBar(parent, anchorFrame, options)
     local anchorPoint = options.anchorPoint or "BELOW"
     local initialText = options.text or ""
 
-    local statusBar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local statusBar = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     if anchorPoint == "BOTTOM" then
         statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 5, 5)
         statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 5)
@@ -1810,13 +2353,12 @@ function OneWoW_GUI:CreateStatusBar(parent, anchorFrame, options)
         statusBar:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -5)
     end
     statusBar:SetHeight(25)
-    statusBar:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(statusBar, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(statusBar, "border", "BORDER_SUBTLE")
 
-    local statusText = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    OneWoW_GUI:SafeSetFont(statusText, OneWoW_GUI:GetFont(), 10)
+    local statusText = OneWoW_GUI:CreateFS(statusBar, 10)
     statusText:SetPoint("LEFT", statusBar, "LEFT", 10, 0)
+    statusText:SetPoint("RIGHT", statusBar, "RIGHT", -10, 0)
+    statusText:SetJustifyH("LEFT")
+    statusText:SetWordWrap(false)
     statusText:SetText(initialText)
     OneWoW_GUI:BindThemeColor(statusText, "text", "TEXT_SECONDARY")
 
@@ -1827,14 +2369,33 @@ function OneWoW_GUI:CreateStatusBar(parent, anchorFrame, options)
 end
 
 function OneWoW_GUI:CreateRosterPanel(parent, anchorFrame)
-    local rosterPanel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local rosterPanel = CreateFrame("Frame", nil, parent)
     rosterPanel:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -8)
     rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
-    rosterPanel:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(rosterPanel, "bg", "BG_PRIMARY")
-    OneWoW_GUI:BindThemeColor(rosterPanel, "border", "BORDER_DEFAULT")
-
     return rosterPanel
+end
+
+local function RetireExpandedPanel(panel)
+    RetireWidget(panel)
+end
+
+local measureFS
+
+local function MeasuredTextHeight(text, width, fontSize, fallback)
+    if not measureFS then
+        measureFS = UIParent:CreateFontString(nil, "OVERLAY")
+        measureFS:SetAlpha(0)
+        measureFS:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+    end
+    OneWoW_GUI:SetFontBaseSize(measureFS, fontSize)
+    OneWoW_GUI:SafeSetFont(measureFS, OneWoW_GUI:GetFont(), fontSize)
+    measureFS:SetWidth(width)
+    measureFS:SetText(text)
+    local h = measureFS:GetStringHeight()
+    if not h or h < 1 then
+        return fallback
+    end
+    return h
 end
 
 function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
@@ -1850,9 +2411,7 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
     local oldPanels = ef._gridPanels
     if oldPanels then
         for _, p in ipairs(oldPanels) do
-            p:Hide()
-            p:ClearAllPoints()
-            p:SetParent(nil)
+            RetireExpandedPanel(p)
         end
     end
 
@@ -1865,20 +2424,25 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
     }
 
     function grid:AddPanel(title)
-        local p = CreateFrame("Frame", nil, ef, "BackdropTemplate")
-        p:SetPoint("TOPLEFT", ef, "TOPLEFT", inset, -inset)
-        p:SetPoint("BOTTOMLEFT", ef, "BOTTOMLEFT", inset, inset)
+        local p = OneWoW_GUI:CreateFrame(ef, {
+            backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         p:SetWidth(100)
-        p:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
-        OneWoW_GUI:BindThemeColor(p, "bg", "BG_TERTIARY")
-        OneWoW_GUI:BindThemeColor(p, "border", "BORDER_SUBTLE")
-        local titleFS = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(titleFS, OneWoW_GUI:GetFont(), 10)
-        titleFS:SetPoint("TOPLEFT", p, "TOPLEFT", 6, -5)
-        titleFS:SetText(title)
+        local titleFS = OneWoW_GUI:CreateFS(p, 10)
+        titleFS:SetJustifyH("LEFT")
+        titleFS:SetWordWrap(true)
         OneWoW_GUI:BindThemeColor(titleFS, "text", "ACCENT_PRIMARY")
+        local textWidth = math.max(1, p:GetWidth() - 10)
+        local titleH = MeasuredTextHeight(title, textWidth, 10, lineHeight)
+        titleFS:SetPoint("TOPLEFT", p, "TOPLEFT", 6, -5)
+        titleFS:SetPoint("TOPRIGHT", p, "TOPRIGHT", -4, -5)
+        titleFS:SetText(title)
         p.titleFS = titleFS
-        p.dy = -18
+        p.dy = -(5 + titleH + 4)
+        p.lines = {}
         tinsert(panels, p)
         return p
     end
@@ -1893,53 +2457,69 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
             color = a2
         end
 
-        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), 10)
-        fs:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
-        fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, panel.dy)
+        if not panel.dy then
+            panel.dy = -18
+        end
+
+        local fs = OneWoW_GUI:CreateFS(panel, 10)
         fs:SetJustifyH("LEFT")
-        fs:SetText(text)
-        if color then
-            if type(color) == "table" then
-                fs:SetTextColor(unpack(color))
-            else
-                fs:SetTextColor(color)
-            end
+        fs:SetWordWrap(true)
+        if type(color) == "string" then
+            OneWoW_GUI:BindThemeColor(fs, "text", color)
+        elseif type(color) == "table" then
+            fs:SetTextColor(unpack(color))
         else
             OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
         end
-        panel.dy = panel.dy - lineHeight
+        local textWidth = math.max(1, (panel:GetWidth() or 100) - 10)
+        local h = MeasuredTextHeight(text, textWidth, 10, lineHeight)
+        fs:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
+        fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, panel.dy)
+        fs:SetText(text)
+        panel.dy = panel.dy - h - 2
+        tinsert(panel.lines, { fs = fs, text = text })
         return fs
     end
 
-    function grid:Finish()
-        local maxLines = 0
-        for _, p in ipairs(panels) do
-            local lineCount = math.floor((math.abs(p.dy) - 18) / lineHeight) + 1
-            if lineCount > maxLines then maxLines = lineCount end
+    function grid:LayoutPanels()
+        local w = ef:GetWidth()
+        if w <= 10 then return end
+        local numPanels = #panels
+        if numPanels == 0 then return end
+        local panelWidth = (w - gap * (numPanels + 1)) / numPanels
+        for i, p in ipairs(panels) do
+            p:ClearAllPoints()
+            local xOff = gap + (i - 1) * (panelWidth + gap)
+            p:SetPoint("TOPLEFT", ef, "TOPLEFT", xOff, -inset)
+            p:SetPoint("BOTTOMLEFT", ef, "BOTTOMLEFT", xOff, inset)
+            p:SetWidth(panelWidth)
         end
-        local clampedLines = math.max(minRows, math.min(maxRows, maxLines))
-        local dynamicHeight = 18 + (clampedLines * lineHeight) + 12
+    end
+
+    function grid:Finish()
+        local maxBottom = 0
+        for _, p in ipairs(panels) do
+            local bottom = math.abs(p.dy or -18) + 12
+            if bottom > maxBottom then maxBottom = bottom end
+        end
+        local minH = 18 + (minRows * lineHeight) + 12
+        local cap = 18 + (maxRows * lineHeight) + 12
+        local dynamicHeight = math.max(minH, maxBottom + inset)
+        if dynamicHeight > cap then
+            dynamicHeight = cap
+        end
         ef:SetHeight(dynamicHeight)
 
-        local function LayoutPanels()
-            local w = ef:GetWidth()
-            if w <= 10 then return end
-            local numPanels = #panels
-            if numPanels == 0 then return end
-            local panelWidth = (w - gap * (numPanels + 1)) / numPanels
-            for i, p in ipairs(panels) do
-                p:ClearAllPoints()
-                local xOff = gap + (i - 1) * (panelWidth + gap)
-                p:SetPoint("TOPLEFT", ef, "TOPLEFT", xOff, -inset)
-                p:SetPoint("BOTTOMLEFT", ef, "BOTTOMLEFT", xOff, inset)
-                p:SetWidth(panelWidth)
+        ef:SetScript("OnSizeChanged", function() grid:LayoutPanels() end)
+        grid:LayoutPanels()
+        C_Timer.After(0, function()
+            if ef and grid.LayoutPanels then
+                grid:LayoutPanels()
             end
+        end)
+        if ef._relayoutRows then
+            ef._relayoutRows()
         end
-
-        ef:SetScript("OnSizeChanged", function() LayoutPanels() end)
-        C_Timer.After(0.05, function() LayoutPanels() end)
-
         return dynamicHeight
     end
 

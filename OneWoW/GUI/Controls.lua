@@ -459,7 +459,8 @@ local function EnsureFilterMenu()
 
     local searchBox = CreateFrame("EditBox", nil, menu)
     searchBox:SetPoint("TOPLEFT", menu, "TOPLEFT", 2, -2)
-    searchBox:SetFontObject(GameFontHighlight)
+    OneWoW_GUI:SetFontBaseSize(searchBox, 12)
+    OneWoW_GUI:SafeSetFont(searchBox, OneWoW_GUI:GetFont(), 12)
     searchBox:SetTextInsets(8, 8, 0, 0)
     searchBox:SetAutoFocus(false)
     searchBox:SetMaxLetters(50)
@@ -758,6 +759,7 @@ function OneWoW_GUI:AttachFilterMenu(dropdown, options)
 
         local contentTopY = -2
         searchBox:SetText("")
+        OneWoW_GUI:SafeSetFont(searchBox, OneWoW_GUI:GetFont(), 12)
         if searchable then
             searchBox:SetSize(width - 15, 28)
             OneWoW_GUI:BindThemeColor(searchBox, "text", "TEXT_PRIMARY")
@@ -1130,4 +1132,274 @@ function OneWoW_GUI:CreateFeatureHeaderToggle(parent, options)
     end
 
     return toggleBtn, refresh
+end
+
+--- Round chrome flyout tree menu. Entries: { kind="title"|"check"|"submenu"|nil,
+---   label, checked, action, openSub(row), flyoutLevel }. Caller builds entries.
+---@return table api Close(), Show(anchor, entries, preferRight), ShowFlyout(level, row, entries)
+function OneWoW_GUI:CreateTreeMenu()
+    local ROW_HEIGHT = 22
+    local PAD = 4
+    local rootMenu
+    local flyouts = {}
+
+    local function CloseAll()
+        if rootMenu then
+            rootMenu:Hide()
+        end
+        for i = 1, #flyouts do
+            flyouts[i]:Hide()
+        end
+    end
+
+    local function EnsurePanel(slot)
+        if slot == 0 then
+            if rootMenu then
+                return rootMenu
+            end
+            rootMenu = CreateFrame("Frame", nil, UIParent)
+            rootMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+            rootMenu:SetToplevel(true)
+            rootMenu:EnableMouse(true)
+            OneWoW_GUI:ApplyRoundChrome(rootMenu, nil, "menu")
+            rootMenu.rows = {}
+            rootMenu:SetScript("OnUpdate", function(self, elapsed)
+                local over = self:IsMouseOver()
+                if not over then
+                    for i = 1, #flyouts do
+                        if flyouts[i]:IsShown() and flyouts[i]:IsMouseOver() then
+                            over = true
+                            break
+                        end
+                    end
+                end
+                if not over and self.anchor and self.anchor:IsMouseOver() then
+                    over = true
+                end
+                if not over then
+                    self.timeOutside = (self.timeOutside or 0) + elapsed
+                    if self.timeOutside > 0.45 then
+                        CloseAll()
+                    end
+                else
+                    self.timeOutside = 0
+                end
+            end)
+            rootMenu:Hide()
+            return rootMenu
+        end
+        local panel = flyouts[slot]
+        if panel then
+            return panel
+        end
+        panel = CreateFrame("Frame", nil, UIParent)
+        panel:SetFrameStrata("FULLSCREEN_DIALOG")
+        panel:SetToplevel(true)
+        panel:EnableMouse(true)
+        OneWoW_GUI:ApplyRoundChrome(panel, nil, "menu")
+        panel.rows = {}
+        panel:Hide()
+        flyouts[slot] = panel
+        return panel
+    end
+
+    local function HideFlyoutsFrom(level)
+        for i = level, #flyouts do
+            if flyouts[i] then
+                flyouts[i]:Hide()
+            end
+        end
+    end
+
+    local function GetRow(panel, index)
+        local row = panel.rows[index]
+        if row then
+            return row
+        end
+        row = OneWoW_GUI:CreateMenuRow(panel, { height = ROW_HEIGHT })
+        row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - (index - 1) * ROW_HEIGHT)
+        row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -PAD - (index - 1) * ROW_HEIGHT)
+        row.arrow = row:CreateTexture(nil, "OVERLAY")
+        row.arrow:SetSize(12, 12)
+        row.arrow:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.arrow:SetAtlas("common-icon-forwardarrow")
+        row.arrow:SetDesaturated(true)
+        OneWoW_GUI:BindThemeColor(row.arrow, "vertex", "TEXT_SECONDARY")
+        row.arrow:Hide()
+        row.rule = row:CreateTexture(nil, "ARTWORK")
+        row.rule:SetHeight(1)
+        row.rule:SetPoint("LEFT", row, "LEFT", 6, 0)
+        row.rule:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.rule:SetPoint("CENTER")
+        OneWoW_GUI:BindThemeColor(row.rule, "texture", "BORDER_SUBTLE")
+        row.rule:Hide()
+        panel.rows[index] = row
+        return row
+    end
+
+    local function PlacePanel(panel, anchor, preferRight)
+        local screenW = UIParent:GetWidth()
+        local screenH = UIParent:GetHeight()
+        local menuW = panel:GetWidth() or 160
+        local menuH = panel:GetHeight() or 40
+        local ancLeft = anchor:GetLeft() or 0
+        local ancRight = anchor:GetRight() or ancLeft
+        local ancBottom = anchor:GetBottom() or 0
+        local ancTop = anchor:GetTop() or ancBottom
+        panel:ClearAllPoints()
+        if preferRight then
+            local goLeft = (ancRight + menuW) > screenW
+            local goAbove = (ancBottom - menuH) < 0
+            if goLeft and goAbove then
+                panel:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -2, 0)
+            elseif goLeft then
+                panel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -2, PAD)
+            elseif goAbove then
+                panel:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", 2, 0)
+            else
+                panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 2, PAD)
+            end
+        else
+            local goLeft = (ancLeft + menuW) > screenW
+            local goAbove = (ancBottom - menuH) < 0
+            if goAbove and goLeft then
+                panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 2)
+            elseif goAbove then
+                panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 2)
+            elseif goLeft then
+                panel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
+            else
+                panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+            end
+            if ancTop + menuH > screenH and not goAbove then
+                panel:ClearAllPoints()
+                if goLeft then
+                    panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 2)
+                else
+                    panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 2)
+                end
+            end
+        end
+    end
+
+    local function FillPanel(panel, entries, anchor, preferRight)
+        local maxWidth = 140
+        local y = PAD
+        for i = 1, #entries do
+            local entry = entries[i]
+            local row = GetRow(panel, i)
+            local isDivider = entry.kind == "divider"
+            local isTitle = entry.kind == "title"
+            local isCheck = entry.kind == "check"
+            local hasSub = entry.kind == "submenu"
+            local checked = isCheck and entry.checked
+            local rowH = isDivider and 8 or ROW_HEIGHT
+            row:SetHeight(rowH)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -y)
+            row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -y)
+            row.alertIcon:Hide()
+            row.rule:SetShown(isDivider)
+            row.text:SetShown(not isDivider)
+            row.arrow:SetShown(hasSub)
+            row.text:ClearAllPoints()
+            row.text:SetPoint("LEFT", row, "LEFT", 8, 0)
+            if hasSub then
+                row.text:SetPoint("RIGHT", row.arrow, "LEFT", -4, 0)
+            else
+                row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+            end
+            row.text:SetText(isDivider and "" or (entry.label or ""))
+            if isDivider or isTitle then
+                if isTitle then
+                    OneWoW_GUI:BindThemeColor(row.text, "text", "ACCENT_PRIMARY")
+                end
+                row:EnableMouse(false)
+                row.hover:SetShown(false)
+                row.action = nil
+                row.openSub = nil
+            else
+                OneWoW_GUI:BindThemeColor(row.text, "text", checked and "ACCENT_PRIMARY" or "TEXT_PRIMARY")
+                row:EnableMouse(true)
+                row.action = entry.action
+                row.openSub = entry.openSub
+            end
+            row:SetScript("OnClick", function(myself)
+                if myself.openSub then
+                    myself.openSub(myself)
+                    return
+                end
+                CloseAll()
+                if myself.action then
+                    myself.action()
+                end
+            end)
+            row:SetScript("OnEnter", function(myself)
+                myself.hover:SetShown(not isTitle)
+                if not isTitle then
+                    OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_ACCENT")
+                end
+                if myself.openSub then
+                    myself.openSub(myself)
+                elseif entry.flyoutLevel then
+                    HideFlyoutsFrom(entry.flyoutLevel)
+                end
+            end)
+            row:SetScript("OnLeave", function(myself)
+                myself.hover:SetShown(false)
+                if isTitle then
+                    OneWoW_GUI:BindThemeColor(myself.text, "text", "ACCENT_PRIMARY")
+                elseif checked then
+                    OneWoW_GUI:BindThemeColor(myself.text, "text", "ACCENT_PRIMARY")
+                else
+                    OneWoW_GUI:BindThemeColor(myself.text, "text", "TEXT_PRIMARY")
+                end
+            end)
+            row:Show()
+            if not isDivider then
+                local textW = row.text:GetStringWidth() + 28 + (hasSub and 18 or 0)
+                if textW > maxWidth then
+                    maxWidth = textW
+                end
+            end
+            y = y + rowH
+        end
+        for i = #entries + 1, #panel.rows do
+            panel.rows[i]:Hide()
+        end
+        panel:SetSize(maxWidth + 16, math.max(1, y + PAD))
+        PlacePanel(panel, anchor, preferRight)
+        local baseLevel = (rootMenu and rootMenu:GetFrameLevel()) or 100
+        if panel == rootMenu then
+            panel:SetFrameLevel(baseLevel)
+        else
+            panel:SetFrameLevel(baseLevel + 20)
+        end
+        panel:Show()
+        panel:Raise()
+    end
+
+    return {
+        Close = CloseAll,
+        HideFlyoutsFrom = HideFlyoutsFrom,
+        EnsurePanel = EnsurePanel,
+        FillPanel = FillPanel,
+        Show = function(_, anchor, entries, preferRight)
+            CloseAll()
+            local menu = EnsurePanel(0)
+            menu.anchor = anchor
+            menu.timeOutside = 0
+            FillPanel(menu, entries, anchor, preferRight == true)
+        end,
+        ShowFlyout = function(_, level, anchorRow, entries)
+            HideFlyoutsFrom(level)
+            if not entries or #entries == 0 then
+                return
+            end
+            local panel = EnsurePanel(level)
+            panel._menuLevel = level
+            FillPanel(panel, entries, anchorRow, true)
+            panel:SetFrameLevel(((rootMenu and rootMenu:GetFrameLevel()) or 100) + level * 20)
+        end,
+    }
 end

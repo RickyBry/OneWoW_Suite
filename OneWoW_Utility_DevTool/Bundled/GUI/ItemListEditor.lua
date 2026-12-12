@@ -207,7 +207,7 @@ function OneWoW_GUI:CreateValueAddRow(parent, options)
     local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(height)
 
-    local label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local label = OneWoW_GUI:CreateFS(row, 10)
     label:SetPoint("LEFT", row, "LEFT", 0, 0)
     label:SetText(labelText)
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_SECONDARY")
@@ -243,7 +243,7 @@ function OneWoW_GUI:CreateValueAddRow(parent, options)
         OneWoW_GUI:BindThemeColor(chip, "border", "BORDER_SUBTLE")
         chip:EnableMouse(true)
 
-        chipText = chip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        chipText = OneWoW_GUI:CreateFS(chip, 10)
         chipText:SetPoint("CENTER")
         chipText:SetText(dropOpts.text or "")
         OneWoW_GUI:BindThemeColor(chipText, "text", "TEXT_MUTED")
@@ -496,7 +496,7 @@ function OneWoW_GUI:CreateEntryList(parent, options)
         contentParent = scrollChild
     end
 
-    local emptyFS = listFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local emptyFS = OneWoW_GUI:CreateFS(listFrame, 10)
     emptyFS:SetPoint("CENTER", body, "CENTER", 0, 0)
     emptyFS:SetJustifyH("CENTER")
     emptyFS:SetWordWrap(true)
@@ -535,7 +535,7 @@ function OneWoW_GUI:CreateEntryList(parent, options)
         tinsert(handle._removeButtons, removeBtn)
         row._removeBtn = removeBtn
 
-        local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local nameText = OneWoW_GUI:CreateFS(row, 10)
         nameText:SetPoint("RIGHT", removeBtn, "LEFT", -4, 0)
         nameText:SetJustifyH("LEFT")
         nameText:SetWordWrap(false)

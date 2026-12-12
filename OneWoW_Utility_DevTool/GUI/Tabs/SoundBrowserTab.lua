@@ -603,6 +603,7 @@ function ns.UI:CreateSoundBrowserTab(parent)
     end
 
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,
@@ -689,6 +690,7 @@ function ns.UI:CreateSoundBrowserTab(parent)
     end)
 
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,
@@ -932,6 +934,7 @@ function ns.UI:CreateSoundBrowserTab(parent)
     tab.copyPlaySoundSnippetBtn = manualCopyPS
 
     local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,

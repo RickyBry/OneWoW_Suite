@@ -1,29 +1,9 @@
 local ADDON_NAME, ns = ...
 
 OneWoW.Locale:Register(ADDON_NAME, "enUS", {
-    ["ADDON_LOADED"] = "OneWoW AltTracker: Auctions data tracking enabled",
-    ["DATA_COLLECTED"] = "Auction data collected",
-    ["DATA_COLLECTION_FAILED"] = "Failed to collect auction data",
-    ["AUCTION_HOUSE_OPENED"] = "Auction house opened, collecting data...",
-    ["NO_AUCTIONS"] = "No active auctions",
-    ["NO_BIDS"] = "No active bids",
-    ["AH_SCAN_COOLDOWN"] = "AH full scan available in %d minutes.",
-    ["AH_SCAN_REQUIRED"] = "AltTracker Auctions addon required for AH scanning.",
-    ["AH_PANEL_TAB_TOOLTIP"] = "|cff00ccffOneWoW|r\nAuction House price scan",
-    ["AH_PANEL_TITLE"] = "OneWoW AH Prices",
-    ["AH_PANEL_SCAN"] = "Scan auction house",
-    ["AH_PANEL_STOP_SCAN"] = "Stop scan",
-    ["AH_PANEL_AUTO_SCAN"] = "Auto-scan on open",
-    ["AH_PANEL_AUTO_SCAN_DESC"] = "When enabled, starts a background full scan each time you open the auction house (if cooldown allows).",
-    ["AH_PANEL_STATUS_LAST"] = "Last scan: %s ago",
-    ["AH_PANEL_STATUS_ENTRIES"] = "Cached entries: %d",
-    ["AH_PANEL_STATUS_REALM"] = "Realm ID: %d",
-    ["AH_PANEL_STATUS_COOLDOWN"] = "Scan cooldown: %d min",
-    ["AH_PANEL_EXTERNAL_SOURCE"] = "AH prices are provided by your selected external source. Switch to OneWoW in the price source dropdown to use suite scans.",
-    ["AH_PANEL_SCAN_WAITING"] = "Waiting for auction data…",
-    ["AH_PANEL_SCAN_PROCESSING"] = "Processing… %d%%",
-    ["AH_PANEL_SCAN_COMPLETE"] = "Scan complete (%d prices)",
-    ["AH_PANEL_NEVER_SCANNED"] = "No full scan recorded for this realm yet.",
+    ["DB_KEYS_MERGED"] = "consolidated %d duplicate character key(s) in auctions data.",
+    ["AH_CACHE_RESET"] = "Previous AH price cache format was discarded. Run a full AH scan to rebuild prices.",
+    ["AH_CACHE_PURGED"] = "Cleaned %d expired AH price entries (>%d days old).",
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

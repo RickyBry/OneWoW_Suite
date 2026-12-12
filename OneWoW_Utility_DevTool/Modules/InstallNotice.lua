@@ -46,10 +46,8 @@ function InstallNotice:Show(force)
         buttons    = {
             {
                 text    = L["INSTALL_NOTICE_BTN_OK"],
-                color   = { 0.2, 0.6, 0.2 },
                 onClick = function(dialog)
-                    local checked = result and result.checkbox and result.checkbox:GetChecked()
-                    if checked then setAckFlag(true) end
+                    if result.checkbox:GetChecked() then setAckFlag(true) end
                     dialog:Hide()
                     activeDialog = nil
                 end,
@@ -60,12 +58,8 @@ function InstallNotice:Show(force)
         end,
     })
 
-    if result and result.checkbox then
-        result.checkbox:SetChecked(true)
-    end
+    result.checkbox:SetChecked(true)
 
     activeDialog = result
-    if result and result.frame then
-        result.frame:Show()
-    end
+    result.frame:Show()
 end

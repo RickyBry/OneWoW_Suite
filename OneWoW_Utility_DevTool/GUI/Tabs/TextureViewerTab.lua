@@ -487,10 +487,11 @@ local function refreshSheetOverlays(tab)
                     bmTex:SetTexCoord(0, 1, 0, 1)
                 end
 
-                overlay:SetScript("OnMouseDown", function(_, btn)
+                OneWoW_GUI:HandleButton(overlay, {
+                onMouseDown = function(_, btn)
                     beginSheetPanDrag(tab, btn)
-                end)
-                overlay:SetScript("OnClick", function(self)
+                end,
+                onClick = function(self)
                     if tab._sheetPanDragged then
                         tab._sheetPanDragged = false
                         return
@@ -500,7 +501,8 @@ local function refreshSheetOverlays(tab)
                         return
                     end
                     selectAtlasFromOverlay(tab, self.atlasName)
-                end)
+                end,
+                })
                 overlay:Show()
             end
         end
@@ -1005,6 +1007,7 @@ function ns.UI:CreateTextureTab(parent)
     end
 
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -1096,6 +1099,7 @@ function ns.UI:CreateTextureTab(parent)
     tab.searchBox = searchBox
 
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -1221,6 +1225,7 @@ function ns.UI:CreateTextureTab(parent)
     setPreviewTitle(tab, "")
 
     local previewWell = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_SUBTLE",
@@ -1389,6 +1394,7 @@ function ns.UI:CreateTextureTab(parent)
     local COLLECT_H = DU.TEXTURE_COLLECTED_PANE_HEIGHT or 96
 
     local collectedPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -1408,7 +1414,25 @@ function ns.UI:CreateTextureTab(parent)
         text = L["CLEAR"],
         height = btnH,
         onClick = function()
-            clearCollectedNames(tab)
+            if not tab._clearCollectedConfirm then
+                tab._clearCollectedConfirm = OneWoW_GUI:CreateConfirmDialog({
+                    name = "OneWoW_DevTool_ClearCollected",
+                    title = L["ADDON_TITLE"],
+                    message = L["DEVTOOL_CONFIRM_CLEAR_COLLECTED"],
+                    buttons = {
+                        {
+                            text = L["CLEAR"],
+                            danger = true,
+                            onClick = function(d)
+                                d:Hide()
+                                clearCollectedNames(tab)
+                            end,
+                        },
+                        { text = CANCEL, onClick = function(d) d:Hide() end },
+                    },
+                })
+            end
+            tab._clearCollectedConfirm.frame:Show()
         end,
     })
 
@@ -1439,6 +1463,7 @@ function ns.UI:CreateTextureTab(parent)
     OneWoW_GUI:BindThemeColor(tab.collectedText, "text", "TEXT_MUTED")
 
     local infoPanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",

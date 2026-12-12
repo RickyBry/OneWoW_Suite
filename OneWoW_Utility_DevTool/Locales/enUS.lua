@@ -683,6 +683,25 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["EDITOR_SHORTCUT_CLOSE_FIND"] = "Escape — Close find bar",
     ["EDITOR_STATUS_RUN_COMPLETED"] = "%s run: Completed successfully.",
     ["EDITOR_BTN_CODE_OPTIONS"] = "Code Options",
+    ["FONT_SAMPLE_PANGRAM"] = "The quick brown fox jumps over the lazy dog\nABCDEFGHIJKLMNOPQRSTUVWXYZ\n0123456789 !@#$%^&*()",
+    ["FONT_SAMPLE_LATIN_BODY"] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789",
+    ["FONT_SAMPLE_DIGITS"] = "0123456789\n1,234,567.89\n$99.99 100%",
+    ["ERR_EXPORT_LOCALS_RULE"] = "--- locals ---",
+    ["ERR_EXPORT_WOW"] = "WoW: %s (%s)",
+    ["FRAME_PICKER_PARENT"] = "PARENT:",
+    ["DEVTOOL_CONFIRM_CLEAR_ERRORS"] = "Clear the error log?",
+    ["DEVTOOL_CONFIRM_CLEAR_EVENTS"] = "Clear the event log?",
+    ["DEVTOOL_CONFIRM_RESET_MONITOR"] = "Reset collected memory and CPU usage?",
+    ["DEVTOOL_CONFIRM_CLEAR_COLLECTED"] = "Clear collected names?",
+    ["ERR_ANALYSIS_PROTECTED_ACTION"] = "the protected action",
+    ["ERR_ANALYSIS_ADDON_CODE"] = "addon code",
+    ["GLOBALS_TIP_TYPE"] = "Type:",
+    ["GLOBALS_TIP_ADDON"] = "Addon:",
+    ["GLOBALS_TIP_SOURCE"] = "Source:",
+    ["GLOBALS_TIP_SCOPE"] = "Scope:",
+    ["GLOBALS_TIP_ENTRIES"] = "Entries:",
+    ["ERR_EXPORT_LOCALE"] = "Locale: %s",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

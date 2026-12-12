@@ -82,6 +82,25 @@ local function StartIndexFromPrefix(prefix, scroll)
     return ans
 end
 
+-- Row buttons used to take GameFontNormalSmall, which has no Hangul, Chinese,
+-- or Cyrillic. These font objects stay on the suite face, including hover.
+local rowFontNormal = CreateFont("OneWoW_VirtualizerRow")
+local rowFontHighlight = CreateFont("OneWoW_VirtualizerRowHi")
+
+local function ApplyVirtualizerRowFonts()
+    local path = OneWoW_GUI:GetFont() or OneWoW_GUI:GetStockFontPath()
+    local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+    local size = math.max(6, 10 + offset)
+    rowFontNormal:SetFont(path, size, "")
+    rowFontNormal:SetFont(path, size, "")
+    rowFontHighlight:SetFont(path, size, "")
+    rowFontHighlight:SetFont(path, size, "")
+    local nr, ng, nb, na = GameFontNormalSmall:GetTextColor()
+    rowFontNormal:SetTextColor(nr, ng, nb, na or 1)
+    local hr, hg, hb, ha = GameFontHighlightSmall:GetTextColor()
+    rowFontHighlight:SetTextColor(hr, hg, hb, ha or 1)
+end
+
 --- Create a virtualized list controller on parent (or an adopted scroll frame).
 ---@param parent Frame
 ---@param options table
@@ -226,6 +245,7 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     local rowState = { selected = false, zebraIndex = 0 }
 
     local function updateVisibleRows()
+        ApplyVirtualizerRowFonts()
         local n = getCount()
         local scroll = scrollFrame:GetVerticalScroll()
         local startIdx
@@ -257,7 +277,7 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
                     rowState.zebraIndex = idx
                     -- Match legacy CreateVirtualizedList: selection font before consumer bind.
                     if row.SetNormalFontObject then
-                        row:SetNormalFontObject(rowState.selected and GameFontHighlightSmall or GameFontNormalSmall)
+                        row:SetNormalFontObject(rowState.selected and rowFontHighlight or rowFontNormal)
                     end
                     if bindRow then
                         bindRow(row, idx, entry, rowState)
@@ -335,8 +355,9 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     local function defaultCreateRow(rowParent)
         local btn = CreateFrame("Button", nil, rowParent)
         btn:SetHeight(rowHeight)
-        btn:SetNormalFontObject(GameFontNormalSmall)
-        btn:SetHighlightFontObject(GameFontHighlightSmall)
+        ApplyVirtualizerRowFonts()
+        btn:SetNormalFontObject(rowFontNormal)
+        btn:SetHighlightFontObject(rowFontHighlight)
         btn:SetScript("OnEnter", function(myself)
             local t = myself._tooltipFullText
             if not t or t == "" then

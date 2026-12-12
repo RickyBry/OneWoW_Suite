@@ -75,6 +75,7 @@ function ns.UI:CreateFrameInspectorTab(parent)
         borderColor = "BORDER_SUBTLE",
     }
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,
@@ -106,6 +107,7 @@ function ns.UI:CreateFrameInspectorTab(parent)
     tab.frameTree = ns.FrameTree:Create(leftContent, leftScroll)
 
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = panelOpts.backdrop,
         bgColor = panelOpts.bgColor,
         borderColor = panelOpts.borderColor,

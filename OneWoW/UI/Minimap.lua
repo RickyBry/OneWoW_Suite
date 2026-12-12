@@ -38,10 +38,6 @@ local function GetMenuRow(index)
     row = OneWoW_GUI:CreateMenuRow(contextMenu, { height = ROW_HEIGHT })
     row:SetPoint("TOPLEFT", contextMenu, "TOPLEFT", 4, -4 - (index - 1) * ROW_HEIGHT)
     row:SetPoint("TOPRIGHT", contextMenu, "TOPRIGHT", -4, -4 - (index - 1) * ROW_HEIGHT)
-    row:SetScript("OnClick", function(self)
-        contextMenu:Hide()
-        if self.action then self.action() end
-    end)
     contextMenu.rows[index] = row
     return row
 end
@@ -89,7 +85,11 @@ local function ShowContextMenu(anchorFrame)
         row.text:SetPoint("LEFT", hasErrorAlert and 24 or 8, 0)
         row.text:SetText(item.label)
         OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
-        row.action = item.action
+        local run = item.action
+        row.action = function()
+            contextMenu:Hide()
+            if run then run() end
+        end
         row:Show()
 
         local textW = row.text:GetStringWidth() + 20 + (hasErrorAlert and 16 or 0)
@@ -130,38 +130,12 @@ local function GetCurrentIcon()
     return OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
 end
 
-local MinimapShapes = {
-    ["ROUND"]                 = {true,  true,  true,  true },
-    ["SQUARE"]                = {false, false, false, false},
-    ["CORNER-TOPLEFT"]        = {false, false, false, true },
-    ["CORNER-TOPRIGHT"]       = {false, false, true,  false},
-    ["CORNER-BOTTOMLEFT"]     = {false, true,  false, false},
-    ["CORNER-BOTTOMRIGHT"]    = {true,  false, false, false},
-    ["SIDE-LEFT"]             = {false, true,  false, true },
-    ["SIDE-RIGHT"]            = {true,  false, true,  false},
-    ["SIDE-TOP"]              = {false, false, true,  true },
-    ["SIDE-BOTTOM"]           = {true,  true,  false, false},
-    ["TRICORNER-TOPLEFT"]     = {false, true,  true,  true },
-    ["TRICORNER-TOPRIGHT"]    = {true,  false, true,  true },
-    ["TRICORNER-BOTTOMLEFT"]  = {true,  true,  false, true },
-    ["TRICORNER-BOTTOMRIGHT"] = {true,  true,  true,  false},
-}
-
 local function UpdatePosition(self)
     local angle = math.rad(position)
-    local x, y, q = math.cos(angle), math.sin(angle), 1
-    if x < 0 then q = q + 1 end
-    if y > 0 then q = q + 2 end
-    local width   = Minimap:GetWidth()  * 0.5
-    local height  = Minimap:GetHeight() * 0.5
-    local rounding = 10
-    if MinimapShapes[GetMinimapShape and GetMinimapShape() or "ROUND"][q] then
-        x, y = x * width, y * height
-    else
-        x = math.max(-width,  math.min(x * (math.sqrt(2 * width^2)  - rounding), width))
-        y = math.max(-height, math.min(y * (math.sqrt(2 * height^2) - rounding), height))
-    end
-    self:SetPoint("CENTER", Minimap, "CENTER", math.floor(x), math.floor(y))
+    local x, y = math.cos(angle), math.sin(angle)
+    local width = Minimap:GetWidth() * 0.5
+    local height = Minimap:GetHeight() * 0.5
+    self:SetPoint("CENTER", Minimap, "CENTER", math.floor(x * width), math.floor(y * height))
 end
 
 local function CreateMinimapButton()
@@ -182,25 +156,27 @@ local function CreateMinimapButton()
     tex:Show()
     minimapBtn.tex = tex
 
-    minimapBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-        local L = ns.L
-        GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
-        GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
-        GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
-        GameTooltip:Show()
-    end)
-    minimapBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    minimapBtn:SetScript("OnClick", function(self, button)
-        if button == "LeftButton" then
-            ns.UI:Toggle()
-        elseif button == "RightButton" then
-            ShowContextMenu(self)
-        end
-    end)
+    OneWoW_GUI:HandleButton(minimapBtn, {
+        onEnter = function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+            local L = ns.L
+            GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
+            GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
+            GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
+            GameTooltip:Show()
+        end,
+        onLeave = function() GameTooltip:Hide() end,
+        onClick = function(self, button)
+            if button == "LeftButton" then
+                ns.UI:Toggle()
+            elseif button == "RightButton" then
+                ShowContextMenu(self)
+            end
+        end,
+    })
     minimapBtn:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function(myself)
             local mx, my = Minimap:GetCenter()

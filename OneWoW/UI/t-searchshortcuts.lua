@@ -89,7 +89,6 @@ end
 ---@return table[]
 local function BuildKeywordMenuItems()
     local items = {}
-    if not PE or not PE.GetAllKeywords then return items end
     local entries = PE:GetAllKeywords()
     sort(entries, function(a, b)
         return (a.canonical or "") < (b.canonical or "")
@@ -448,6 +447,7 @@ function UI:CreateSearchShortcutsTab(parent)
     local loadedBody = ""
     local suppressDirty = false
     local RefreshRows, SelectItem, SyncDetail, SyncDirtyButtons
+    local DoSave, RevertEditor, DoDelete
 
     local scroll, root = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_SearchShortcutsScroll")
     local pageGap = OneWoW_GUI:SettingsPageGap()
@@ -568,8 +568,8 @@ function UI:CreateSearchShortcutsTab(parent)
     local lintBtn = OneWoW_GUI:CreateFitTextButton(header, {
         text = L["SEARCH_SHORTCUTS_LINT_LINK"],
         height = 28,
+        onClick = ShowLint,
     })
-    lintBtn:SetScript("OnClick", ShowLint)
 
     local function MeasureHeader()
         local width = TextWidth(header)
@@ -677,7 +677,7 @@ function UI:CreateSearchShortcutsTab(parent)
         height = 26,
         onTextChanged = function()
             if suppressDirty then return end
-            if ClearFieldErrors then ClearFieldErrors("name") end
+            ClearFieldErrors("name")
             SyncDirtyButtons()
         end,
     })
@@ -704,6 +704,7 @@ function UI:CreateSearchShortcutsTab(parent)
         backdrop = C.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_SUBTLE",
+        shadow = true,
     })
     exprContainer:SetPoint("TOPLEFT", exprLabel, "BOTTOMLEFT", 0, -4)
     exprContainer:SetPoint("TOPRIGHT", editor, "TOPRIGHT", -12, -56)
@@ -713,7 +714,7 @@ function UI:CreateSearchShortcutsTab(parent)
         fontSize = 12,
         onTextChanged = function(_, userInput)
             if suppressDirty or not userInput then return end
-            if ClearFieldErrors then ClearFieldErrors("body") end
+            ClearFieldErrors("body")
             SyncDirtyButtons()
         end,
     })
@@ -741,14 +742,16 @@ function UI:CreateSearchShortcutsTab(parent)
             keywordDropText:SetText(L["SEARCH_SHORTCUTS_INSERT_KEYWORD"])
             keywordDropdown._activeValue = nil
             InsertKeywordAtCursor(exprBox, canonical)
-            if ClearFieldErrors then ClearFieldErrors("body") end
+            ClearFieldErrors("body")
             SyncDirtyButtons()
         end,
     })
     keywordDropdown:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["SEARCH_SHORTCUTS_INSERT_KEYWORD"], 1, 1, 1)
-        GameTooltip:AddLine(L["SEARCH_SHORTCUTS_INSERT_KEYWORD_TIP"], 0.85, 0.85, 0.85, true)
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:SetText(L["SEARCH_SHORTCUTS_INSERT_KEYWORD"], tr, tg, tb)
+        GameTooltip:AddLine(L["SEARCH_SHORTCUTS_INSERT_KEYWORD_TIP"], sr, sg, sb, true)
         GameTooltip:Show()
         -- Default SharedTooltip fill still reads translucent over busy chrome; lock opaque.
         local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
@@ -907,6 +910,20 @@ function UI:CreateSearchShortcutsTab(parent)
     local usedByLinks = {}
     local usedBySeps = {}
 
+    local function AcquireUsedByLink(index)
+        local link = usedByLinks[index]
+        if link then return link end
+        link = OneWoW_GUI:CreateTextLink(usedByRow, {
+            text = "",
+            fontSize = 11,
+            onClick = function(myself)
+                if myself._click then myself._click() end
+            end,
+        })
+        usedByLinks[index] = link
+        return link
+    end
+
     local function AcquireUsedBySep(index)
         local sep = usedBySeps[index]
         if sep then return sep end
@@ -937,6 +954,7 @@ function UI:CreateSearchShortcutsTab(parent)
         text = DELETE,
         height = 26,
         danger = true,
+        onClick = function() DoDelete() end,
     })
     deleteBtn:SetPoint("LEFT", actionBar.left, "LEFT", 12, 0)
 
@@ -944,6 +962,7 @@ function UI:CreateSearchShortcutsTab(parent)
         text = SAVE,
         height = 26,
         minWidth = 64,
+        onClick = function() DoSave() end,
     })
     saveBtn:SetPoint("RIGHT", actionBar.right, "RIGHT", -12, 0)
     saveBtn:SetEnabled(false)
@@ -952,6 +971,7 @@ function UI:CreateSearchShortcutsTab(parent)
         text = REVERT,
         height = 26,
         minWidth = 64,
+        onClick = function() RevertEditor() end,
     })
     revertBtn:SetPoint("RIGHT", saveBtn, "LEFT", -8, 0)
     revertBtn:SetEnabled(false)
@@ -964,8 +984,8 @@ function UI:CreateSearchShortcutsTab(parent)
         borderColor = "BORDER_SUBTLE",
         shadow = true,
     })
-    listFrame:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -10)
-    listFrame:SetPoint("BOTTOMRIGHT", detail, "TOPRIGHT", 0, 10)
+    listFrame:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -pageGap)
+    listFrame:SetPoint("BOTTOMRIGHT", detail, "TOPRIGHT", 0, pageGap)
 
     local listScroll, scrollContent = OneWoW_GUI:CreateScrollFrame(listFrame, {})
     listScroll:ClearAllPoints()
@@ -1040,29 +1060,21 @@ function UI:CreateSearchShortcutsTab(parent)
         if showCount == 0 then
             local total = report.total or 0
             if total > 0 then
-                local link = usedByLinks[1]
-                if not link then
-                    link = OneWoW_GUI:CreateTextLink(usedByRow, { text = "", fontSize = 11 })
-                    usedByLinks[1] = link
-                end
+                local link = AcquireUsedByLink(1)
                 link:SetText(format(L["SEARCH_SHORTCUTS_USAGE"], total))
-                link:SetScript("OnClick", function()
+                link._click = function()
                     OneWoW_GUI:ShowReportDialog({
                         key = REFS_KEY,
                         title = L["SEARCH_SHORTCUTS_USED_BY"],
                         rows = BuildRefsReportRows(report),
                         buttons = { { text = CLOSE } },
                     })
-                end)
+                end
                 link:ClearAllPoints()
                 link:SetPoint("LEFT", usedByRow, "LEFT", 0, 0)
                 link:Show()
             else
-                local none = usedByLinks[1]
-                if not none then
-                    none = OneWoW_GUI:CreateTextLink(usedByRow, { text = "", fontSize = 11 })
-                    usedByLinks[1] = none
-                end
+                local none = AcquireUsedByLink(1)
                 -- Non-clickable muted label via disabled link.
                 none:SetText(L["SEARCH_SHORTCUTS_USED_BY_NONE"])
                 none:SetEnabled(false)
@@ -1084,19 +1096,16 @@ function UI:CreateSearchShortcutsTab(parent)
                 x = x + (sep:GetStringWidth() or 0)
             end
             local ref = refs[i]
-            local link = usedByLinks[i]
-            if not link then
-                link = OneWoW_GUI:CreateTextLink(usedByRow, { text = "", fontSize = 11 })
-                usedByLinks[i] = link
-            end
+            local link = AcquireUsedByLink(i)
             link:SetEnabled(true)
             link:SetText(ref.label)
-            link:SetScript("OnClick", function()
-                local target = SC:Resolve(ref.kind, ref.name)
+            local refKind, refName = ref.kind, ref.name
+            link._click = function()
+                local target = SC:Resolve(refKind, refName)
                 if target then
-                    SelectItem(ItemKey(ref.kind, target))
+                    SelectItem(ItemKey(refKind, target))
                 end
-            end)
+            end
             link:ClearAllPoints()
             link:SetPoint("LEFT", usedByRow, "LEFT", x, 0)
             link:Show()
@@ -1112,21 +1121,17 @@ function UI:CreateSearchShortcutsTab(parent)
             x = x + (sep:GetStringWidth() or 0)
 
             local idx = showCount + 1
-            local more = usedByLinks[idx]
-            if not more then
-                more = OneWoW_GUI:CreateTextLink(usedByRow, { text = "", fontSize = 11 })
-                usedByLinks[idx] = more
-            end
+            local more = AcquireUsedByLink(idx)
             more:SetEnabled(true)
             more:SetText(format(L["SEARCH_SHORTCUTS_MORE_REFS"], max(extra, (report.total or 0) - showCount)))
-            more:SetScript("OnClick", function()
+            more._click = function()
                 OneWoW_GUI:ShowReportDialog({
                     key = REFS_KEY,
                     title = L["SEARCH_SHORTCUTS_USED_BY"],
                     rows = BuildRefsReportRows(report),
                     buttons = { { text = CLOSE } },
                 })
-            end)
+            end
             more:ClearAllPoints()
             more:SetPoint("LEFT", usedByRow, "LEFT", x, 0)
             more:Show()
@@ -1264,7 +1269,7 @@ function UI:CreateSearchShortcutsTab(parent)
         RefreshRows()
     end
 
-    local function RevertEditor()
+    RevertEditor = function()
         if editor._isDraft and draft then
             draft.name = ""
             draft.body = ""
@@ -1276,7 +1281,7 @@ function UI:CreateSearchShortcutsTab(parent)
         end
     end
 
-    local function DoSave()
+    DoSave = function()
         local kind = editor._kind
         if not kind or not KIND_EDITABLE[kind] then return end
         if not IsDirty() then return end
@@ -1350,7 +1355,7 @@ function UI:CreateSearchShortcutsTab(parent)
         end
     end
 
-    local function DoDelete()
+    DoDelete = function()
         if editor._isDraft then
             draft = nil
             selectedKey = nil
@@ -1394,19 +1399,16 @@ function UI:CreateSearchShortcutsTab(parent)
         confirm.frame:Show()
     end
 
-    saveBtn:SetScript("OnClick", DoSave)
-    revertBtn:SetScript("OnClick", RevertEditor)
-    deleteBtn:SetScript("OnClick", DoDelete)
-
     -- ---- Rows ----
 
     local function AcquireRow(index)
         local row = rows[index]
         if row then return row end
 
-        row = CreateFrame("Button", nil, listContent)
-        OneWoW_GUI:ApplyRoundChrome(row, C.BACKDROP_INNER_NO_INSETS)
-        row:SetHeight(ROW_HEIGHT)
+        row = OneWoW_GUI:CreateChromeButton(listContent, {
+            height = ROW_HEIGHT,
+            shadow = false,
+        })
 
         row.nameText = OneWoW_GUI:CreateFS(row, 12)
         row.nameText:SetPoint("LEFT", row, "LEFT", 10, 0)
@@ -1425,19 +1427,21 @@ function UI:CreateSearchShortcutsTab(parent)
         row.bodyText:SetWordWrap(false)
         OneWoW_GUI:BindThemeColor(row.bodyText, "text", "TEXT_SECONDARY")
 
-        row:SetScript("OnEnter", function(myself)
-            if myself._key ~= selectedKey then
-                OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
-            end
-        end)
-        row:SetScript("OnLeave", function(myself)
-            myself:ApplyChrome()
-        end)
-        row:SetScript("OnClick", function(myself)
-            if myself._key then
-                SelectItem(myself._key)
-            end
-        end)
+        OneWoW_GUI:HandleButton(row, {
+            onEnter = function(myself)
+                if myself._key ~= selectedKey then
+                    OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
+                end
+            end,
+            onLeave = function(myself)
+                myself:ApplyChrome()
+            end,
+            onClick = function(myself)
+                if myself._key then
+                    SelectItem(myself._key)
+                end
+            end,
+        })
 
         function row:ApplyChrome()
             local selected = self._key and self._key == selectedKey

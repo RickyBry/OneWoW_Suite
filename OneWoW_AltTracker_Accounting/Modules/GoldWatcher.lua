@@ -41,14 +41,14 @@ local function recordSellerInvoice(entry)
         sale = (entry.amount or 0) - deposit + consignment
     end
     ns.Transactions:RecordIncome(
-        "auction_sale", sale, entry.buyer, nil, entry.itemName, entry.quantity, "Auction sold")
+        "auction_sale", sale, entry.buyer, nil, entry.itemName, entry.quantity, ns.Ledger.NOTE_AUCTION_SOLD)
     if deposit > 0 then
         ns.Transactions:RecordIncome(
-            "auction_deposit", deposit, "Auction House", nil, entry.itemName, entry.quantity, "AH deposit refund")
+            "auction_deposit", deposit, ns.Ledger.SRC_AUCTION_HOUSE, nil, entry.itemName, entry.quantity, ns.Ledger.NOTE_DEPOSIT_REFUND)
     end
     if consignment > 0 then
         ns.Transactions:RecordExpense(
-            "auction_fee", consignment, "Auction House", nil, entry.itemName, entry.quantity, "AH house cut")
+            "auction_fee", consignment, ns.Ledger.SRC_AUCTION_HOUSE, nil, entry.itemName, entry.quantity, ns.Ledger.NOTE_HOUSE_CUT)
     end
     -- PLAYER_MONEY only moves by the net mail amount; claim that so a later
     -- GoldWatcher pass does not also write uncategorized / re-claim the sale.
@@ -57,7 +57,7 @@ end
 
 local function recordBuyerRefund(entry)
     ns.Transactions:RecordIncome(
-        "auction_refund", entry.amount, "Auction House", nil, entry.itemName, entry.quantity, "AH refund")
+        "auction_refund", entry.amount, ns.Ledger.SRC_AUCTION_HOUSE, nil, entry.itemName, entry.quantity, ns.Ledger.NOTE_AH_REFUND)
     ns.Transactions:ClaimAmount(entry.amount)
 end
 
@@ -73,10 +73,10 @@ function GoldWatcher:Initialize()
         if absDelta > 0 then
             if delta > 0 then
                 ns.Transactions:RecordIncome(
-                    "offline_delta", absDelta, "Offline", nil, "Offline Gold Change", nil, "Gold changed while offline")
+                    "offline_delta", absDelta, ns.Ledger.SRC_OFFLINE, nil, ns.Ledger.ITEM_OFFLINE, nil, ns.Ledger.NOTE_OFFLINE)
             else
                 ns.Transactions:RecordExpense(
-                    "offline_delta", absDelta, "Offline", nil, "Offline Gold Change", nil, "Gold changed while offline")
+                    "offline_delta", absDelta, ns.Ledger.SRC_OFFLINE, nil, ns.Ledger.ITEM_OFFLINE, nil, ns.Ledger.NOTE_OFFLINE)
             end
         end
     end
@@ -117,7 +117,7 @@ function GoldWatcher:ScanInboxForAuctionMail()
         local _, _, _, _, money = GetInboxHeaderInfo(i)
         if money and money > 0 then
             local invoiceType, itemName, playerName, bid, _, deposit, consignment, _, _, _, count = GetInboxInvoiceInfo(i)
-            itemName = itemName or "Auction Item"
+            itemName = itemName or ns.Ledger.ITEM_AUCTION
             count = count or 1
 
             if invoiceType == "seller" or invoiceType == "seller_temp_invoice" then
@@ -134,7 +134,7 @@ function GoldWatcher:ScanInboxForAuctionMail()
                         bid = bid or 0,
                         deposit = deposit or 0,
                         itemName = itemName,
-                        buyer = playerName or "Auction House",
+                        buyer = playerName or ns.Ledger.SRC_AUCTION_HOUSE,
                         quantity = count,
                         consignment = consignment or 0,
                         consumed = false,
@@ -228,9 +228,9 @@ function GoldWatcher:OnMoneyChanged()
         end
 
         if isIncome then
-            ns.Transactions:RecordIncome("uncategorized", absDelta, "Unknown", nil, "Uncategorized Income", nil, nil)
+            ns.Transactions:RecordIncome("uncategorized", absDelta, ns.Ledger.SRC_UNKNOWN, nil, ns.Ledger.ITEM_UNCATEGORIZED_INCOME, nil, nil)
         else
-            ns.Transactions:RecordExpense("uncategorized", absDelta, "Unknown", nil, "Uncategorized Expense", nil, nil)
+            ns.Transactions:RecordExpense("uncategorized", absDelta, ns.Ledger.SRC_UNKNOWN, nil, ns.Ledger.ITEM_UNCATEGORIZED_EXPENSE, nil, nil)
         end
     end)
 end

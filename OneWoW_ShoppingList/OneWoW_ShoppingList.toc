@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R6.2612.1122
+## Version: R6.2612.0923
 ## Title: |cFFFFD100OneWoW|r - |cFF00FF00Shopping List|r
 ## Notes: OneWoW Addon that: manages your shopping lists and crafting materials.
 ## Author: Ignored Society LLC
@@ -58,6 +58,7 @@ Modules\CatalogIntegration.lua
 # GUI
 GUI\MainWindow.lua
 GUI\Dialogs.lua
+GUI\ui-test.lua
 
 # Main
 OneWoW_ShoppingList.lua

@@ -43,6 +43,7 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
         backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_DEFAULT",
+        shadow = true,
     })
     container:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, yOffset)
     container:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -15, yOffset)

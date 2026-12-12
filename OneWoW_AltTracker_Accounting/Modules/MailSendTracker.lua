@@ -34,14 +34,14 @@ end
 
 function MailSendTracker:RecordMailSend(recipient, money, postageCost, cod, codItemName, codItemCount)
     if money and money > 0 then
-        ns.Transactions:RecordExpense("mail_send", money, recipient, nil, "Gold via Mail", nil, "Sent to " .. recipient)
+        ns.Transactions:RecordExpense("mail_send", money, recipient, nil, ns.Ledger.ITEM_MAIL_GOLD, nil, ns.LedgerNote(ns.Ledger.NOTE_SENT_TO, recipient))
     end
 
     if cod and cod > 0 and codItemName then
-        ns.Transactions:RecordIncome("mail_cod_send", cod, recipient, nil, codItemName, codItemCount, "COD to " .. recipient)
+        ns.Transactions:RecordIncome("mail_cod_send", cod, recipient, nil, codItemName, codItemCount, ns.LedgerNote(ns.Ledger.NOTE_COD_TO, recipient))
     end
 
     if postageCost and postageCost > 0 then
-        ns.Transactions:RecordExpense("mail_postage", postageCost, "Postmaster", nil, "Postage Fee", nil, "Mail to " .. recipient)
+        ns.Transactions:RecordExpense("mail_postage", postageCost, ns.Ledger.SRC_POSTMASTER, nil, ns.Ledger.ITEM_POSTAGE, nil, ns.LedgerNote(ns.Ledger.NOTE_MAIL_TO, recipient))
     end
 end

@@ -559,7 +559,7 @@ function Renderer:ApplyItemLevel(button, cfg, text, quality)
         local r, g, b = C_Item.GetItemQualityColor(quality or 1)
         button.onewow_ilvl:SetTextColor(r, g, b)
     elseif colorMode == "theme" then
-        button.onewow_ilvl:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(button.onewow_ilvl, "text", "ACCENT_PRIMARY")
     else
         local c = cfg.customColor or {1, 1, 1}
         button.onewow_ilvl:SetTextColor(c[1], c[2], c[3])
@@ -599,8 +599,7 @@ function Renderer:ApplyQualityBorder(button, cfg, quality)
     local edge = math.max(1, math.floor((cfg.scale or 2) + 0.5))
 
     local f = button.onewow_qualityBorderFrame
-    -- SetBackdrop recreates edge textures and flashes even when values are
-    -- unchanged (guild tooltip-catchup / layout re-paint). No-op when stable.
+    -- The edge textures flash if they are rebuilt when nothing changed.
     if f and f:IsShown()
         and button._owbQbQuality == quality
         and button._owbQbEdge == edge
@@ -611,25 +610,7 @@ function Renderer:ApplyQualityBorder(button, cfg, quality)
     end
 
     local created = not f
-    if not f then
-        f = CreateFrame("Frame", nil, button, "BackdropTemplate")
-        f:EnableMouse(false)
-        f.onewow_overlayManaged = true
-        button.onewow_qualityBorderFrame = f
-    end
-    if f:GetParent() ~= button then
-        f:SetParent(button)
-    end
-    f:SetAllPoints(button)
-    f:SetFrameLevel(button:GetFrameLevel() + 1)
-    if button._owbQbEdge ~= edge then
-        f:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = edge })
-    elseif not f:GetBackdrop() then
-        f:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = edge })
-    end
-    local r, g, b = OneWoW_GUI:GetItemQualityColor(quality)
-    f:SetBackdropBorderColor(r, g, b, alpha)
-    f:Show()
+    f = OneWoW_GUI:PaintQualityEdge(button, quality, edge, alpha)
     button._owbQbQuality = quality
     button._owbQbEdge = edge
     button._owbQbAlpha = alpha

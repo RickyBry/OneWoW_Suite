@@ -67,6 +67,33 @@ local function CreateEdgeBorder(frame, edgeSize)
     return border
 end
 
+--- Square quality edge for a Blizzard item button. SetBackdrop runs only when
+--- the thickness changes, so a repaint does not rebuild the edge textures.
+---@param parent Frame
+---@param quality number
+---@param edgeSize number
+---@param alpha number|nil
+---@return Frame
+function OneWoW_GUI:PaintQualityEdge(parent, quality, edgeSize, alpha)
+    local border = parent.onewow_qualityBorderFrame
+    if not border then
+        border = CreateEdgeBorder(parent, edgeSize)
+        border.onewow_overlayManaged = true
+        parent.onewow_qualityBorderFrame = border
+    elseif border._edgeSize ~= edgeSize then
+        ApplyBorderBackdrop(border, edgeSize)
+    end
+    if border:GetParent() ~= parent then
+        border:SetParent(parent)
+        border:SetAllPoints(parent)
+    end
+    border:SetFrameLevel(parent:GetFrameLevel() + 1)
+    local r, g, b = self:GetItemQualityColor(quality)
+    border:SetBackdropBorderColor(r, g, b, alpha or 1)
+    border:Show()
+    return border
+end
+
 function OneWoW_GUI:CreateItemIcon(parent, options)
     options = options or {}
     local size = options.size or 48
@@ -230,10 +257,12 @@ function OneWoW_GUI:CreateMailIcon(parent, options)
     icon:SetSize(size, size)
     icon:SetPoint("CENTER")
     icon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-    if hasMail then
-        icon:SetVertexColor(1, 1, 0, 1)
-    else
-        icon:SetVertexColor(0.3, 0.3, 0.3, 0.5)
+    if not options.plain then
+        if hasMail then
+            icon:SetVertexColor(1, 1, 0, 1)
+        else
+            icon:SetVertexColor(0.3, 0.3, 0.3, 0.5)
+        end
     end
     frame.icon = icon
     return frame

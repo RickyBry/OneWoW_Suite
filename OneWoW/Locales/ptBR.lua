@@ -22,6 +22,10 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["UITEST_TOAST_INSTANCE"] = "Alerta de instancia",
     ["POPUP_TRIM"] = "Borda de destaque nos pop-ups",
     ["DROP_SHADOW"] = "Sombras",
+    ["HUB_NAV"] = "Navegação",
+    ["HUB_NAV_DESC"] = "Menus ou abas no topo da janela.",
+    ["HUB_NAV_DROPDOWNS"] = "Menus",
+    ["HUB_NAV_TABS"] = "Abas",
 
     -- Addon loader (ns:GetLoadFailureText); other tokens use Blizzard ADDON_* constants
     ["LOAD_FAIL_COMBAT"] = "Não é possível carregar esse addon durante o combate - tente novamente após o combate terminar.",
@@ -417,7 +421,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["HOME_UTILITIES"] = "Utilitários",
     ["HOME_SPECIAL_THANKS"] = "Agradecimentos especiais",
     ["HOME_THANKS_NAMES"] = "MacMode, SnerkDevil, tiradox, kellzilla, e todos os testadores Beta",
-    ["SUBNAV_FAVORITE_TIP"] = "Clique para fixar ou desafixar a página atual. Arraste os pins para reordenar. Os que não couberem aparecem no topo do menu de subnavegação.",
+    ["SUBNAV_FAVORITE_TIP"] = "Clique para fixar ou desafixar a página atual. As páginas fixadas permanecem nesta linha em cada seção. Arraste os pins para reordenar. Os que não couberem aparecem no topo do menu de páginas.",
 
     ["MODULE_ONEWOW"] = "OneWoW",
 
@@ -479,6 +483,9 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["SEARCH_HINT_HOUSING"] = "Clique: moradia.",
     ["SEARCH_HINT_MOUNTS"] = "Clique: montarias.",
     ["SEARCH_HINT_PETS"] = "Clique: mascote.",
+    ["SEARCH_KNOWN"] = "Conhecido",
+    ["SEARCH_NOT_KNOWN"] = "Não conhecido",
+    ["SEARCH_ALT_COLLECTED"] = "Coletado no alt",
     ["SEARCH_DRAG"] = "Arraste para mover.",
     -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Clique com o botão direito para escolher quando a barra fica visível.",

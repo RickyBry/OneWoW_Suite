@@ -142,7 +142,8 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
     OneWoW_GUI:BindThemeColor(box, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(box, "border", "BORDER_SUBTLE")
-    box:SetFontObject(GameFontHighlight)
+    OneWoW_GUI:SetFontBaseSize(box, 12)
+    OneWoW_GUI:SafeSetFont(box, OneWoW_GUI:GetFont(), 12)
     box:SetTextInsets(spacing, spacing, 0, 0)
     box:SetAutoFocus(false)
     box:EnableMouse(true)
@@ -153,7 +154,12 @@ function OneWoW_GUI:CreateEditBox(parent, options)
         box:SetMaxLetters(maxLetters)
     end
 
-    box:SetScript("OnEscapePressed", function(myself) myself:ClearFocus() end)
+    box:SetScript("OnEscapePressed", function(myself)
+        myself:ClearFocus()
+        if options.onEscapePressed then
+            options.onEscapePressed(myself)
+        end
+    end)
 
     box:SetScript("OnEditFocusGained", function(myself)
         OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_ACCENT")
@@ -235,8 +241,9 @@ function OneWoW_GUI:CreateScrollEditBox(parent, options)
     editBox:SetTextInsets(ti[1], rightInset, ti[3], ti[4])
 
     local resolvedFont = options.font or self:GetFont()
+    self:SetFontBaseSize(editBox, fontSize)
     if resolvedFont then
-        editBox:SetFont(resolvedFont, fontSize, fontFlags)
+        self:SafeSetFont(editBox, resolvedFont, fontSize, fontFlags)
     else
         editBox:SetFontObject(ChatFontNormal)
     end

@@ -16,6 +16,38 @@ local PickupAction = PickupAction
 local PlaceAction = PlaceAction
 local GetCursorInfo = GetCursorInfo
 local ClearCursor = ClearCursor
+local format = string.format
+
+local function HubL()
+    return OneWoW.Locale:GetTable("OneWoW_AltTracker")
+end
+
+local function Chat(key, ...)
+    local loc = HubL()
+    local body = loc[key]
+    if select("#", ...) > 0 then
+        body = format(body, ...)
+    end
+    print(loc["ADDON_CHAT_PREFIX"] .. " " .. body)
+end
+
+local function ReasonText(reason)
+    local loc = HubL()
+    if type(reason) ~= "string" or reason == "" then
+        return loc["AB_FAIL_UNKNOWN"]
+    end
+    local key, arg = reason:match("^(AB_%u[%u%d_]*)\t(.*)$")
+    if key then
+        if arg and arg ~= "" then
+            return format(loc[key], arg)
+        end
+        return loc[key]
+    end
+    if reason:match("^AB_%u") then
+        return loc[reason]
+    end
+    return reason
+end
 
 local ACTION_BAR_SLOTS = {
     [1] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12},
@@ -117,7 +149,7 @@ function Module:GetActionInfo(slotID)
             actionData.spellID = id
         else
             local spellInfo = C_Spell.GetSpellInfo(id)
-            actionData.spellName = spellInfo and spellInfo.name or "Unknown Spell"
+            actionData.spellName = spellInfo and spellInfo.name or nil
             actionData.spellID = id
         end
         actionData.displayName = actionData.spellName
@@ -413,13 +445,13 @@ function Module:CollectActionBarsData()
 
     local specIndex = C_SpecializationInfo.GetSpecialization()
     if not specIndex then
-        print("|cFFFFD100OneWoW|r AltTracker: Cannot collect action bar data: No active specialization")
+        Chat("AB_NO_ACTIVE_SPEC")
         return nil
     end
 
     local specID, specName = C_SpecializationInfo.GetSpecializationInfo(specIndex)
     if not specID or not specName then
-        print("|cFFFFD100OneWoW|r AltTracker: Cannot collect action bar data: No spec info")
+        Chat("AB_NO_SPEC_INFO")
         return nil
     end
 
@@ -440,7 +472,7 @@ function Module:CollectActionBarsData()
 
     if success then
         local charName = charKey:match("^(.-)%-") or charKey
-        print(string.format("|cFFFFD100OneWoW|r AltTracker: Action bar data saved for %s (%s)", charName, specName))
+        Chat("AB_DATA_SAVED", charName, specName)
         return charData, specName
     else
         return nil
@@ -546,13 +578,13 @@ function Module:SaveActionBarSet(setName)
     if not charKey then return nil end
     local specIndex = C_SpecializationInfo.GetSpecialization()
     if not specIndex then
-        print("|cFFFFD100OneWoW|r AltTracker: Cannot backup: No active specialization")
+        Chat("AB_NO_ACTIVE_SPEC")
         return nil
     end
 
     local specID, specName = C_SpecializationInfo.GetSpecializationInfo(specIndex)
     if not specID or not specName then
-        print("|cFFFFD100OneWoW|r AltTracker: Cannot backup: No spec info")
+        Chat("AB_NO_SPEC_INFO")
         return nil
     end
 
@@ -598,7 +630,7 @@ function Module:SaveActionBarSet(setName)
     }
 
     local charName = charKey:match("^(.-)%-") or charKey
-    print(string.format("|cFFFFD100OneWoW|r AltTracker: Set \"%s\" saved (%s - %s)", setName, charName, specName))
+    Chat("AB_SET_SAVED", setName, charName, specName)
     return sets[setName]
 end
 
@@ -606,7 +638,7 @@ function Module:DeleteActionBarSet(setName)
     local sets = self:GetActionBarSets()
     if sets[setName] then
         sets[setName] = nil
-        print(string.format("|cFFFFD100OneWoW|r AltTracker: Set \"%s\" deleted", setName))
+        Chat("AB_SET_DELETED", setName)
         return true
     end
     return false
@@ -621,7 +653,7 @@ function Module:RenameActionBarSet(oldName, newName)
     sets[newName] = sets[oldName]
     sets[newName].name = newName
     sets[oldName] = nil
-    print(string.format("|cFFFFD100OneWoW|r AltTracker: Set renamed \"%s\" -> \"%s\"", oldName, newName))
+    Chat("AB_SET_RENAMED", oldName, newName)
     return true
 end
 
@@ -650,12 +682,12 @@ end
 
 local function RestoreBars(mod, barsData, petBarData, options)
     if OneWoW.Restriction.IsProtectedActionBlocked() then
-        print("|cFFFFD100OneWoW|r AltTracker: Cannot restore action bars while restricted (combat or instance restriction)")
+        Chat("AB_CANNOT_RESTORE_RESTRICTED")
         return false
     end
 
     if not barsData then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
 
@@ -665,19 +697,19 @@ local function RestoreBars(mod, barsData, petBarData, options)
 
     if barList then
         if type(barList) ~= "table" or #barList == 0 then
-            print("|cFFFFD100OneWoW|r AltTracker: No bars selected to restore")
+            Chat("AB_NO_BARS_SELECTED")
             return false
         end
     elseif singleBar then
         local sourceBarData = barsData[singleBar]
         if not sourceBarData or not sourceBarData.slots then
-            print(string.format("|cFFFFD100OneWoW|r AltTracker: No data found for source bar %d", singleBar))
+            Chat("AB_NO_SOURCE_BAR_DATA", singleBar)
             return false
         end
         local targetBar = targetBarOverride or singleBar
         local targetSlots = ACTION_BAR_SLOTS[targetBar]
         if not targetSlots then
-            print(string.format("|cFFFFD100OneWoW|r AltTracker: Invalid target bar number: %d", targetBar))
+            Chat("AB_INVALID_TARGET_BAR", targetBar)
             return false
         end
     end
@@ -714,7 +746,7 @@ local function RestoreBars(mod, barsData, petBarData, options)
                         slotData = slotData,
                         barNumber = targetBar,
                         slotIndex = slotIndex,
-                        reason = failReason or "Unknown error"
+                        reason = failReason or "AB_FAIL_UNKNOWN"
                     })
                 end
             end
@@ -747,7 +779,7 @@ local function RestoreBars(mod, barsData, petBarData, options)
                         slotData = petActionData,
                         barNumber = "Pet",
                         slotIndex = i,
-                        reason = failReason or "Unknown error"
+                        reason = failReason or "AB_FAIL_UNKNOWN"
                     })
                 end
             end
@@ -756,11 +788,11 @@ local function RestoreBars(mod, barsData, petBarData, options)
 
     if singleBar then
         local targetBar = targetBarOverride or singleBar
-        print(string.format("|cFFFFD100OneWoW|r AltTracker: Bar %d to %d restore: %d restored, %d failed", singleBar, targetBar, restoredCount, failedCount))
+        Chat("AB_BAR_RESTORE_RESULT", singleBar, targetBar, restoredCount, failedCount)
     elseif barList then
-        print(string.format("|cFFFFD100OneWoW|r AltTracker: Selected bars restore: %d restored, %d failed", restoredCount, failedCount))
+        Chat("AB_RESTORE_SELECTED_RESULT", restoredCount, failedCount)
     else
-        print(string.format("|cFFFFD100OneWoW|r AltTracker: Restore complete: %d restored, %d failed", restoredCount, failedCount))
+        Chat("AB_RESTORE_COMPLETE", restoredCount, failedCount)
     end
 
     if failedCount > 0 then
@@ -768,18 +800,21 @@ local function RestoreBars(mod, barsData, petBarData, options)
             local slotData = failedItem.slotData
             local barNumber = failedItem.barNumber
             local slotIndex = failedItem.slotIndex
-            local reason = failedItem.reason or "Unknown error"
-            local displayName = mod:GetDisplayText(slotData) or "Unknown"
+            local reason = ReasonText(failedItem.reason)
+            local displayName = mod:GetDisplayText(slotData)
+            if displayName == "" then
+                displayName = HubL()["Unknown"]
+            end
             local iconText = ""
             if slotData.texture then
                 iconText = string.format("|T%s:16:16|t ", slotData.texture)
             end
             if barNumber == "Pet" then
-                print(string.format("|cFFFFD100OneWoW|r AltTracker: Failed: %s%s pet bar, slot %d (%s)", iconText, displayName, slotIndex, reason))
+                Chat("AB_FAILED_PET_SLOT_REASON", iconText, displayName, slotIndex, reason)
             elseif singleBar then
-                print(string.format("|cFFFFD100OneWoW|r AltTracker: Failed: %s%s slot %d (%s)", iconText, displayName, slotIndex, reason))
+                Chat("AB_FAILED_SLOT_REASON", iconText, displayName, slotIndex, reason)
             else
-                print(string.format("|cFFFFD100OneWoW|r AltTracker: Failed: %s%s bar %d, slot %d (%s)", iconText, displayName, barNumber, slotIndex, reason))
+                Chat("AB_FAILED_BAR_SLOT_REASON", iconText, displayName, barNumber, slotIndex, reason)
             end
         end
     end
@@ -790,7 +825,7 @@ end
 function Module:RestoreSingleBarFromSet(setName, sourceBarNumber, targetBarNumber)
     local setData = self:GetActionBarSet(setName)
     if not setData or not setData.bars then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
     return RestoreBars(self, setData.bars, nil, { singleBar = sourceBarNumber, targetBar = targetBarNumber })
@@ -799,7 +834,7 @@ end
 function Module:RestoreSelectedBarsFromSet(setName, barList)
     local setData = self:GetActionBarSet(setName)
     if not setData or not setData.bars then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
     return RestoreBars(self, setData.bars, nil, { barList = barList })
@@ -808,7 +843,7 @@ end
 function Module:RestoreAllBarsFromSet(setName)
     local setData = self:GetActionBarSet(setName)
     if not setData or not setData.bars then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
     return RestoreBars(self, setData.bars, setData.petBar, nil)
@@ -816,7 +851,7 @@ end
 
 local function RestoreKeybindsGeneric(keybindData)
     if not keybindData or not keybindData.bindings then
-        print("|cFFFFD100OneWoW|r AltTracker: No keybind data found")
+        Chat("AB_NO_KEYBIND_DATA")
         return false
     end
 
@@ -845,7 +880,7 @@ local function RestoreKeybindsGeneric(keybindData)
         bindCount = bindCount + 1
     end
 
-    print(string.format("|cFFFFD100OneWoW|r AltTracker: Restored %d keybinds", bindCount))
+    Chat("AB_RESTORED_KEYBINDS", bindCount)
     return true
 end
 
@@ -856,7 +891,7 @@ end
 
 local function RestoreMacrosGeneric(macroData, restoreType)
     if not macroData then
-        print("|cFFFFD100OneWoW|r AltTracker: No macro data found")
+        Chat("AB_NO_MACRO_DATA")
         return false
     end
 
@@ -876,7 +911,7 @@ local function RestoreMacrosGeneric(macroData, restoreType)
         end
     end
 
-    print(string.format("|cFFFFD100OneWoW|r AltTracker: Restored %d macros", restoredCount))
+    Chat("AB_RESTORED_MACROS", restoredCount)
     return macroMapping
 end
 
@@ -910,21 +945,59 @@ function Module:GetDisplayText(actionData)
         return ""
     end
 
-    if actionData.displayName then
-        return actionData.displayName
+    local loc = HubL()
+    if actionData.isToy and actionData.toyName then
+        return format(loc["AB_TYPE_TOY"], actionData.toyName)
     end
-
+    if actionData.macroName then
+        return format(loc["AB_TYPE_MACRO"], actionData.macroName)
+    end
+    if actionData.companionName and actionData.companionType == "MOUNT" then
+        return format(loc["AB_TYPE_MOUNT"], actionData.companionName)
+    end
+    if actionData.companionName or actionData.petName then
+        return format(loc["AB_TYPE_PET"], actionData.companionName or actionData.petName)
+    end
+    if actionData.actionType == "companion" and actionData.companionType == "MOUNT" then
+        return MOUNT
+    end
+    if actionData.actionType == "companion" or actionData.actionType == "summonpet" then
+        if actionData.companionType == "CRITTER" or actionData.actionType == "summonpet" then
+            return PET
+        end
+        return loc["AB_TYPE_COMPANION"]
+    end
+    if actionData.equipmentSetName then
+        return format(loc["AB_TYPE_SET"], actionData.equipmentSetName)
+    end
+    if actionData.actionType == "equipmentset" then
+        return loc["AB_TYPE_EQUIPMENT_SET"]
+    end
+    if actionData.flyoutName then
+        return format(loc["AB_TYPE_FLYOUT"], actionData.flyoutName)
+    end
+    if actionData.actionType == "flyout" then
+        return loc["AB_TYPE_FLYOUT_UNNAMED"]
+    end
+    if actionData.spellName and actionData.spellName ~= "Unknown Spell" then
+        return actionData.spellName
+    end
+    if actionData.actionType == "spell" then
+        return loc["AB_UNKNOWN_SPELL"]
+    end
+    if actionData.itemName then
+        return actionData.itemName
+    end
     if actionData.text and actionData.text ~= "" then
         return actionData.text
-    elseif actionData.spellName then
-        return actionData.spellName
-    elseif actionData.itemName then
-        return actionData.itemName
-    elseif actionData.macroName then
-        return actionData.macroName
-    else
-        return actionData.actionType or "Unknown"
     end
+    if actionData.actionType == "petaction" then
+        return actionData.name or loc["AB_TYPE_PET_ACTION"]
+    end
+    if actionData.displayName and actionData.displayName ~= "Unknown Spell" then
+        return actionData.displayName
+    end
+    return actionData.actionType or loc["Unknown"]
 end
 
 function Module:CreateFlyoutSpellbookMap()
@@ -1094,16 +1167,16 @@ local function PickupActionTable(actionData, flyouts, mountCache)
                         PickupMacro(macroId)
                     else
                         success = false
-                        failReason = "Macro does not exist"
+                        failReason = "AB_FAIL_MACRO_NOT_FOUND"
                     end
                 else
                     success = false
-                    failReason = "Macro does not exist"
+                    failReason = "AB_FAIL_MACRO_NOT_FOUND"
                 end
             end
         else
             success = false
-            failReason = "Macro has no body"
+            failReason = "AB_FAIL_MACRO_NO_BODY"
         end
 
     elseif actionData.actionType == "spell" then
@@ -1128,11 +1201,11 @@ local function PickupActionTable(actionData, flyouts, mountCache)
 
             if not GetCursorInfo() then
                 success = false
-                failReason = string.format("Spell not found (ID: %d)", spellId)
+                failReason = "AB_FAIL_SPELL_ID\t" .. tostring(spellId)
             end
         else
             success = false
-            failReason = "Spell has no ID"
+            failReason = "AB_FAIL_SPELL_NO_ID"
         end
 
     elseif actionData.actionType == "item" then
@@ -1140,11 +1213,11 @@ local function PickupActionTable(actionData, flyouts, mountCache)
             C_Item.PickupItem(actionData.itemID)
             if not GetCursorInfo() then
                 success = false
-                failReason = "Item not in bags"
+                failReason = "AB_FAIL_ITEM_NOT_FOUND"
             end
         else
             success = false
-            failReason = "Item has no ID"
+            failReason = "AB_FAIL_ITEM_NO_ID"
         end
 
     elseif actionData.actionType == "companion" then
@@ -1158,7 +1231,7 @@ local function PickupActionTable(actionData, flyouts, mountCache)
             end
             if not GetCursorInfo() then
                 success = false
-                failReason = "Mount not collected"
+                failReason = "AB_FAIL_MOUNT_NOT_COLLECTED"
             end
         elseif subType == "CRITTER" then
             C_PetJournal.PickupPet(actionData.id)
@@ -1167,14 +1240,14 @@ local function PickupActionTable(actionData, flyouts, mountCache)
             end
             if not GetCursorInfo() then
                 success = false
-                failReason = "Pet not collected"
+                failReason = "AB_FAIL_PET_NOT_COLLECTED"
             end
         else
             C_Spell.PickupSpell(actionData.id)
 
             if not GetCursorInfo() then
                 success = false
-                failReason = "Companion not found"
+                failReason = "AB_FAIL_COMPANION_NOT_FOUND"
             end
         end
 
@@ -1187,7 +1260,7 @@ local function PickupActionTable(actionData, flyouts, mountCache)
         end
         if not GetCursorInfo() then
             success = false
-            failReason = "Mount not collected"
+            failReason = "AB_FAIL_MOUNT_NOT_COLLECTED"
         end
 
     elseif actionData.actionType == "summonpet" then
@@ -1197,7 +1270,7 @@ local function PickupActionTable(actionData, flyouts, mountCache)
         end
         if not GetCursorInfo() then
             success = false
-            failReason = "Pet not collected"
+            failReason = "AB_FAIL_PET_NOT_COLLECTED"
         end
 
     elseif actionData.actionType == "equipmentset" then
@@ -1215,7 +1288,7 @@ local function PickupActionTable(actionData, flyouts, mountCache)
         end
         if not GetCursorInfo() then
             success = false
-            failReason = "Equipment set not found"
+            failReason = "AB_FAIL_EQUIPMENT_SET_NOT_FOUND"
         end
 
     elseif actionData.actionType == "flyout" then
@@ -1232,12 +1305,12 @@ local function PickupActionTable(actionData, flyouts, mountCache)
         end
         if not GetCursorInfo() then
             success = false
-            failReason = "Flyout not available"
+            failReason = "AB_FAIL_FLYOUT_NOT_FOUND"
         end
 
     else
         success = false
-        failReason = "Unknown action type"
+        failReason = "AB_FAIL_UNKNOWN_TYPE"
     end
 
     return success, failReason
@@ -1245,11 +1318,11 @@ end
 
 function Module:RestoreActionSlot(slotID, actionData, flyouts, mountCache, _)
     if OneWoW.Restriction.IsProtectedActionBlocked() then
-        return false, "Restricted"
+        return false, "AB_FAIL_RESTRICTED"
     end
 
     if not actionData then
-        return false, "No action data"
+        return false, "AB_FAIL_NO_DATA"
     end
 
     local success, failReason = PickupActionTable(actionData, flyouts, mountCache)
@@ -1266,15 +1339,15 @@ end
 
 function Module:RestorePetActionSlot(slotID, actionData)
     if OneWoW.Restriction.IsProtectedActionBlocked() then
-        return false, "Restricted"
+        return false, "AB_FAIL_RESTRICTED"
     end
 
     if not IsPetActive() then
-        return false, "No pet summoned"
+        return false, "AB_FAIL_NO_PET"
     end
 
     if not actionData then
-        return false, "No action data"
+        return false, "AB_FAIL_NO_DATA"
     end
 
     if actionData.isToken and actionData.name then
@@ -1292,7 +1365,7 @@ function Module:RestorePetActionSlot(slotID, actionData)
             end
         end
         if not success then
-            return false, "Pet action not found"
+            return false, "AB_FAIL_PET_ACTION_NOT_FOUND"
         end
         return success, nil
     elseif actionData.spellID then
@@ -1302,12 +1375,12 @@ function Module:RestorePetActionSlot(slotID, actionData)
             ClearCursor()
             return true, nil
         else
-            return false, "Pet spell not found"
+            return false, "AB_FAIL_PET_SPELL_NOT_FOUND"
         end
     end
 
     ClearCursor()
-    return false, "Unknown error"
+    return false, "AB_FAIL_UNKNOWN"
 end
 
 function Module:FindOrCreateMacro(macroInfo, createMissing)
@@ -1363,7 +1436,7 @@ end
 function Module:RestoreSingleActionBar(charKey, sourceBarNumber, targetBarNumber, specName)
     local specData = self:GetSpecData(charKey, specName)
     if not specData or not specData.bars then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
     return RestoreBars(self, specData.bars, nil, { singleBar = sourceBarNumber, targetBar = targetBarNumber })
@@ -1372,7 +1445,7 @@ end
 function Module:RestoreAllActionBars(charKey, specName)
     local specData = self:GetSpecData(charKey, specName)
     if not specData or not specData.bars then
-        print("|cFFFFD100OneWoW|r AltTracker: No action bar data found")
+        Chat("AB_NO_BAR_DATA")
         return false
     end
     return RestoreBars(self, specData.bars, specData.petBar, nil)

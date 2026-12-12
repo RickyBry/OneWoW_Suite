@@ -675,6 +675,7 @@ function UI:ShowCharProfileExportDialog(profileName, serializedStr)
             backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_PRIMARY",
             borderColor = "BORDER_SUBTLE",
+            shadow = true,
         })
         textBG:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
         textBG:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -10, 4)
@@ -728,6 +729,7 @@ function UI:ShowCharProfileImportDialog(onImported)
             backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_PRIMARY",
             borderColor = "BORDER_SUBTLE",
+            shadow = true,
         })
         textBG:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
         textBG:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -10, 4)
@@ -865,6 +867,7 @@ function UI:FillCharProfilesCard(card, relayout)
             local row = OneWoW_GUI:CreateFrame(listHost, {
                 backdrop = C.BACKDROP_INNER_NO_INSETS,
                 bgColor = "BG_TERTIARY",
+                shadow = true,
             })
             local nameFS = OneWoW_GUI:CreateFS(row, 13)
             nameFS:SetJustifyH("LEFT")

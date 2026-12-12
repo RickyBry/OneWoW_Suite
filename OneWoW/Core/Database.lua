@@ -13,6 +13,8 @@ local DEFAULTS = {
     theme = "green",
     popupTrim = true,
     dropShadow = true,
+    -- Hub toolbar: "dropdown" or "tabs". Display, Hub navigation.
+    hubNav = "dropdown",
     font = "default",
     fontSizeOffset = 0,
     minimap = {
@@ -37,7 +39,9 @@ local DEFAULTS = {
     lastSubTabs = {},
     -- Per item-ID list display sort ("name" | "id"). Missing key = name.
     itemListSort = {},
-    -- Per-section ordered favorite sub-tab ids (hub row-2 pins).
+    -- Shared hub favorite order: { { module = "settings", tab = "profiles" }, ... }.
+    -- Pins for an addon that is not loaded stay in this list and stay hidden.
+    -- MigrateSubTabFavorites flattens the old per-section map.
     subTabFavorites = {},
     debugTrace = false,
     -- TOC Version string last dismissed in the What's New dialog (account-wide).
@@ -456,6 +460,9 @@ local DEFAULTS = {
     -- 0: old defaults (NPC/quest/item only on The War Within and Midnight).
     -- CatalogData:MigrateTopicDefaults bumps this and turns those topics on.
     catalogTopicsVersion = 0,
+    -- Header renames for OneWoW_GUI data tables. columnTitles[tableId][columnKey]
+    -- is the custom header. The column key still selects the data.
+    columnTitles = {},
 }
 
 --- Fresh copy of the shipped defaults subtree for one settings tab
@@ -488,6 +495,7 @@ function ns:InitializeDatabase()
         defaults = { global = DEFAULTS },
     })
 
+    self:MigrateSubTabFavorites()
     self:MigrateAltScope()
     self:MigrateOverlays2()
     ns.CatalogData:MigrateTopicDefaults()
@@ -688,6 +696,57 @@ function ns:MigrateOverlays2()
             il.colorMode = il.useQualityColors and "quality" or "custom"
         end
         il.useQualityColors = nil
+    end
+end
+
+-- Old saves stored hub pins per section: [moduleName] = { tabName, ... }.
+-- The row is one shared order: { { module, tab }, ... }. Shape-detected, so
+-- a later load is a no-op. A legacy map is flattened with Settings first,
+-- then other sections by name. The player can drag the row after that.
+function ns:MigrateSubTabFavorites()
+    local favs = self.db.global.subTabFavorites
+    if type(favs) ~= "table" then
+        self.db.global.subTabFavorites = {}
+        return
+    end
+
+    local legacyNames = {}
+    for key, value in pairs(favs) do
+        local isEntry = type(value) == "table"
+            and type(value.module) == "string"
+            and type(value.tab) == "string"
+        if type(key) == "string" and type(value) == "table" and not isEntry then
+            tinsert(legacyNames, key)
+        end
+    end
+    if #legacyNames == 0 then
+        return
+    end
+
+    sort(legacyNames, function(a, b)
+        local aSettings = a == "settings"
+        local bSettings = b == "settings"
+        if aSettings ~= bSettings then
+            return aSettings
+        end
+        return a < b
+    end)
+    local merged = {}
+    for _, entry in ipairs(favs) do
+        if type(entry) == "table" and type(entry.module) == "string" and type(entry.tab) == "string" then
+            tinsert(merged, { module = entry.module, tab = entry.tab })
+        end
+    end
+    for _, moduleName in ipairs(legacyNames) do
+        for _, tabName in ipairs(favs[moduleName]) do
+            if type(tabName) == "string" then
+                tinsert(merged, { module = moduleName, tab = tabName })
+            end
+        end
+    end
+    wipe(favs)
+    for i, entry in ipairs(merged) do
+        favs[i] = entry
     end
 end
 

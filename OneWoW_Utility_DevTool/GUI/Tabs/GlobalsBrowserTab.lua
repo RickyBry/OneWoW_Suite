@@ -330,9 +330,11 @@ local function createGlobalsTree(parent, tab)
         rowInset = 0,
         numVisibleRows = tab._numVisibleRows,
         createRow = function(content)
-            local nodeFrame = CreateFrame("Button", nil, content)
-            nodeFrame:SetHeight(tab.rowHeight)
-            nodeFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            local nodeFrame = OneWoW_GUI:CreateChromeButton(content, {
+                chrome = false,
+                height = tab.rowHeight,
+                clicks = { "LeftButtonUp", "RightButtonUp" },
+            })
             nodeFrame:SetHitRectInsets(0, barW, 0, 0)
 
             nodeFrame.bg = nodeFrame:CreateTexture(nil, "BACKGROUND")
@@ -353,15 +355,16 @@ local function createGlobalsTree(parent, tab)
             nodeFrame.label:SetWordWrap(false)
             OneWoW_GUI:BindThemeColor(nodeFrame.label, "text", "TEXT_PRIMARY")
 
-            nodeFrame:SetScript("OnEnter", function(myself)
+            OneWoW_GUI:HandleButton(nodeFrame, {
+            onEnter = function(myself)
                 myself.bg:Show()
-            end)
-            nodeFrame:SetScript("OnLeave", function(myself)
+            end,
+            onLeave = function(myself)
                 if not myself.isSelectedStyle then
                     myself.bg:Hide()
                 end
-            end)
-            nodeFrame:SetScript("OnMouseDown", function(myself, button)
+            end,
+            onMouseDown = function(myself, button)
                 if button ~= "LeftButton" and button ~= "RightButton" then
                     return
                 end
@@ -380,8 +383,8 @@ local function createGlobalsTree(parent, tab)
                 local toggleEnd = toggleStart + (INDENT_PX * scale)
                 myself.isGutterHit = cursorX < toggleStart
                 myself.isToggleHit = cursorX >= toggleStart and cursorX < toggleEnd
-            end)
-            nodeFrame:SetScript("OnClick", function(myself, button)
+            end,
+            onClick = function(myself, button)
                 local node = myself.nodeData
                 local gutterHit = myself.isGutterHit
                 local toggleHit = myself.isToggleHit
@@ -418,7 +421,8 @@ local function createGlobalsTree(parent, tab)
                 end
                 tree:SetSelectedNode(node)
                 applyTreeSelection(tab, node)
-            end)
+            end,
+            })
             return nodeFrame
         end,
         bindRow = function(nodeFrame, _, node)
@@ -814,6 +818,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     end
 
     local leftPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -880,6 +885,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     tab.virtualizedList = listAPI
 
     local rightPanel = OneWoW_GUI:CreateFrame(tab, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
@@ -1069,6 +1075,7 @@ function ns.UI:CreateGlobalsBrowserTab(parent)
     measureCopyRow()
 
     local treePanel = OneWoW_GUI:CreateFrame(rightPanel, {
+        shadow = true,
         backdrop = BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_SUBTLE",
