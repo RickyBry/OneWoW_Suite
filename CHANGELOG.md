@@ -68,6 +68,8 @@
 
 # AltTracker
 - The auction house price panel uses the same window, font, and colors as the rest of OneWoW, and its text follows your language.
+- The price tab shows again on the auction house when you open it.
+- Scan auction house starts the scan, and tells you when it is still on cooldown. The panel is split into scan, auto-scan, and price source.
 - Gold entries for repairs, mail, vendors, and the other tracked sources follow your language, including ones already saved.
 - Action bar save and restore messages follow your language.
 - AltTracker settings can keep the character you are playing at the top of character lists. Pin current character is on by default, after favorites. Turn it off to sort only by the column you choose.

@@ -183,15 +183,20 @@ function IP:AttachAHSourceControl(parent, opts)
 
     yOffset = yOffset - 32
 
-    local desc = OneWoW_GUI:CreateFS(parent, 10)
-    desc:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
-    desc:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, yOffset)
-    desc:SetJustifyH("LEFT")
-    desc:SetWordWrap(true)
-    desc:SetSpacing(2)
-    desc:SetText(L["SHARED_AH_SOURCE_DESC"])
-    OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_SECONDARY")
-    yOffset = yOffset - desc:GetStringHeight() - 8
+    local desc
+    if not options.hideDesc then
+        desc = OneWoW_GUI:CreateFS(parent, 10)
+        desc:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
+        desc:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, yOffset)
+        desc:SetJustifyH("LEFT")
+        desc:SetWordWrap(true)
+        desc:SetSpacing(2)
+        desc:SetText(L["SHARED_AH_SOURCE_DESC"])
+        OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_SECONDARY")
+        yOffset = yOffset - desc:GetStringHeight() - 8
+    else
+        yOffset = yOffset - 8
+    end
 
     return {
         label = label,

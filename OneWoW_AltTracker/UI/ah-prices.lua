@@ -32,9 +32,9 @@ local statusText = nil
 local autoScanCheck = nil
 local autoScanDesc = nil
 local disabledNote = nil
-local sourceHolder = nil
 local srcCtl = nil
 local isScanning = false
+local showProgress = false
 local EnsureTab
 local RelayoutPanel
 
@@ -94,7 +94,6 @@ local function RefreshStatus()
     else
         tinsert(lines, L["AH_PANEL_NEVER_SCANNED"])
     end
-    tinsert(lines, format(L["AH_PANEL_STATUS_REALM"], meta.realmID or GetRealmID()))
     local canScan, minsLeft = api.CanFullScan()
     if not canScan and minsLeft and minsLeft > 0 then
         tinsert(lines, format(L["AH_PANEL_STATUS_COOLDOWN"], minsLeft))
@@ -111,8 +110,14 @@ local function UpdateScanControls()
         canScan = select(1, api.CanFullScan())
     end
 
-    if scanBtn and not isScanning then
-        scanBtn:SetEnabled(offerScan and canScan)
+    -- Cooldown stays clickable so the click can say why. A disabled button
+    -- swallows the click and looks like it does nothing.
+    if scanBtn then
+        scanBtn:SetShown(offerScan)
+        scanBtn:SetEnabled(true)
+        if not isScanning then
+            scanBtn:SetFitText(L["AH_PANEL_SCAN"])
+        end
     end
     if autoScanCheck then
         autoScanCheck:SetEnabled(offerScan)
@@ -120,8 +125,10 @@ local function UpdateScanControls()
     end
     if disabledNote then disabledNote:SetShown(not offerScan) end
     if statusText then statusText:SetShown(offerScan) end
+    if progressHolder then progressHolder:SetShown(showProgress) end
 
     RefreshStatus()
+    if RelayoutPanel then RelayoutPanel() end
 end
 
 local function OnScanCallback(status, progress, extra)
@@ -129,6 +136,7 @@ local function OnScanCallback(status, progress, extra)
 
     if status == "scanStarted" then
         isScanning = true
+        showProgress = true
         scanBtn:SetFitText(L["AH_PANEL_STOP_SCAN"])
         progressHolder:Show()
         progressBar:SetValue(0)
@@ -146,17 +154,21 @@ local function OnScanCallback(status, progress, extra)
         progressBar:SetValue(1)
         progressText:SetText(format(L["AH_PANEL_SCAN_COMPLETE"], extra or 0))
         C_Timer.After(3, function()
+            showProgress = false
             if progressHolder then
                 progressHolder:Hide()
             end
+            if RelayoutPanel then RelayoutPanel() end
         end)
         UpdateScanControls()
     elseif status == "scanStopped" or status == "scanFailed" then
         isScanning = false
+        showProgress = false
         scanBtn:SetFitText(L["AH_PANEL_SCAN"])
         progressHolder:Hide()
         UpdateScanControls()
     end
+    if RelayoutPanel then RelayoutPanel() end
 end
 
 local function RepositionAuctionSidebar()
@@ -224,14 +236,22 @@ local function BuildPanel()
     })
 
     contentFrame = OneWoW_GUI:CreateLayoutFrame(panelFrame)
-    contentFrame:SetPoint("TOPLEFT", panelFrame, "TOPLEFT", 12, -(GUI.TITLEBAR_HEIGHT + 6))
-    contentFrame:SetPoint("BOTTOMRIGHT", panelFrame, "BOTTOMRIGHT", -12, 12)
+    contentFrame:SetPoint("TOPLEFT", panelFrame, "TOPLEFT", 8, -(GUI.TITLEBAR_HEIGHT + 8))
+    contentFrame:SetPoint("BOTTOMRIGHT", panelFrame, "BOTTOMRIGHT", -8, 8)
 
-    local PROGRESS_H = 28
-    local AUTODESC_FALLBACK_H = 32
-    local SOURCE_FALLBACK_H = 110
+    local PAD = 12
+    local GAP = 8
+    local cardOpts = {
+        backdrop = C.BACKDROP_INNER,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    }
+    local scanCard = OneWoW_GUI:CreateFrame(contentFrame, cardOpts)
+    local optionCard = OneWoW_GUI:CreateFrame(contentFrame, cardOpts)
+    local sourceCard = OneWoW_GUI:CreateFrame(contentFrame, cardOpts)
 
-    scanBtn = OneWoW_GUI:CreateFitTextButton(contentFrame, {
+    scanBtn = OneWoW_GUI:CreateFitTextButton(scanCard, {
         text = L["AH_PANEL_SCAN"],
         height = GUI.BUTTON_HEIGHT,
         onClick = function()
@@ -240,22 +260,19 @@ local function BuildPanel()
                 if api then api.StopFullScan() end
                 return
             end
-            if not api then return end
+            if not api or not ItemPrices:ShouldOfferOneWoWAHScanUI() then return end
             local canScan, minsLeft = api.CanFullScan()
             if not canScan then
                 print(L["ADDON_CHAT_PREFIX"] .. " " .. format(L["AH_SCAN_COOLDOWN"], minsLeft or 0))
                 return
             end
-            api.StartFullScan(OnScanCallback)
+            if not api.StartFullScan(OnScanCallback) then
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["AH_SCAN_FAILED"])
+            end
         end,
     })
 
-    progressHolder = OneWoW_GUI:CreateFrame(contentFrame, {
-        height = PROGRESS_H,
-        backdrop = C.BACKDROP_SIMPLE,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_SUBTLE",
-    })
+    progressHolder = OneWoW_GUI:CreateLayoutFrame(scanCard)
     progressHolder:Hide()
 
     progressBar = OneWoW_GUI:CreateProgressBar(progressHolder, {
@@ -264,8 +281,8 @@ local function BuildPanel()
         value = 0,
         height = 8,
     })
-    progressBar:SetPoint("TOPLEFT", progressHolder, "TOPLEFT", 4, -4)
-    progressBar:SetPoint("TOPRIGHT", progressHolder, "TOPRIGHT", -4, -4)
+    progressBar:SetPoint("TOPLEFT", progressHolder, "TOPLEFT", 0, 0)
+    progressBar:SetPoint("TOPRIGHT", progressHolder, "TOPRIGHT", 0, 0)
     if progressBar._text then
         progressBar._text:Hide()
     end
@@ -274,12 +291,27 @@ local function BuildPanel()
     end)
 
     progressText = OneWoW_GUI:CreateFS(progressHolder, 10)
-    progressText:SetPoint("BOTTOMLEFT", progressHolder, "BOTTOMLEFT", 6, 4)
-    progressText:SetPoint("BOTTOMRIGHT", progressHolder, "BOTTOMRIGHT", -6, 4)
+    progressText:SetPoint("TOPLEFT", progressBar, "BOTTOMLEFT", 0, -4)
+    progressText:SetPoint("TOPRIGHT", progressBar, "BOTTOMRIGHT", 0, -4)
     OneWoW_GUI:BindThemeColor(progressText, "text", "TEXT_SECONDARY")
 
+    statusText = OneWoW_GUI:CreateFS(scanCard, 11)
+    statusText:SetJustifyH("LEFT")
+    statusText:SetJustifyV("TOP")
+    statusText:SetWordWrap(true)
+    statusText:SetSpacing(2)
+    OneWoW_GUI:BindThemeColor(statusText, "text", "TEXT_SECONDARY")
+
+    disabledNote = OneWoW_GUI:CreateFS(scanCard, 11)
+    disabledNote:SetJustifyH("LEFT")
+    disabledNote:SetJustifyV("TOP")
+    disabledNote:SetWordWrap(true)
+    disabledNote:SetText(L["AH_PANEL_EXTERNAL_SOURCE"])
+    OneWoW_GUI:BindThemeColor(disabledNote, "text", "TEXT_WARNING")
+    disabledNote:Hide()
+
     local api = AuctionsAPI()
-    autoScanCheck = OneWoW_GUI:CreateCheckbox(contentFrame, {
+    autoScanCheck = OneWoW_GUI:CreateCheckbox(optionCard, {
         label = L["AH_PANEL_AUTO_SCAN"],
         checked = api and api.GetAutoScanOnOpen() or false,
         wrap = true,
@@ -291,86 +323,99 @@ local function BuildPanel()
         end,
     })
 
-    autoScanDesc = OneWoW_GUI:CreateFS(contentFrame, 10)
+    autoScanDesc = OneWoW_GUI:CreateFS(optionCard, 10)
     autoScanDesc:SetJustifyH("LEFT")
     autoScanDesc:SetJustifyV("TOP")
     autoScanDesc:SetWordWrap(true)
     autoScanDesc:SetText(L["AH_PANEL_AUTO_SCAN_DESC"])
     OneWoW_GUI:BindThemeColor(autoScanDesc, "text", "TEXT_MUTED")
 
-    sourceHolder = OneWoW_GUI:CreateLayoutFrame(contentFrame)
-    srcCtl = ItemPrices:AttachAHSourceControl(sourceHolder, {
-        yOffset = 0,
-        width = 200,
+    srcCtl = ItemPrices:AttachAHSourceControl(sourceCard, {
+        yOffset = -PAD,
+        width = 260,
+        hideDesc = true,
         onSelect = UpdateScanControls,
     })
 
-    statusText = OneWoW_GUI:CreateFS(contentFrame, 11)
-    statusText:SetJustifyH("LEFT")
-    statusText:SetJustifyV("TOP")
-    statusText:SetWordWrap(true)
-    statusText:SetSpacing(3)
-    OneWoW_GUI:BindThemeColor(statusText, "text", "TEXT_SECONDARY")
+    local function WrappedHeight(fs, fallback)
+        fs:SetText(fs:GetText() or "")
+        local h = math.ceil(fs:GetStringHeight() or 0)
+        if h < 14 then
+            h = fallback
+        end
+        fs:SetHeight(h)
+        return h
+    end
 
-    disabledNote = OneWoW_GUI:CreateFS(contentFrame, 11)
-    disabledNote:SetJustifyH("LEFT")
-    disabledNote:SetJustifyV("TOP")
-    disabledNote:SetWordWrap(true)
-    disabledNote:SetText(L["AH_PANEL_EXTERNAL_SOURCE"])
-    OneWoW_GUI:BindThemeColor(disabledNote, "text", "TEXT_WARNING")
-    disabledNote:Hide()
+    local function PlaceCard(card, height, y)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, y)
+        card:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
+        card:SetHeight(height)
+        return y - height - GAP
+    end
 
     RelayoutPanel = function()
         if not contentFrame then return end
         local y = 0
-        local btnH = scanBtn:GetHeight() or GUI.BUTTON_HEIGHT
+        local cursor = -PAD
 
         scanBtn:ClearAllPoints()
-        scanBtn:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, y)
-        y = y - btnH - 10
-
-        progressHolder:ClearAllPoints()
-        progressHolder:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, y)
-        progressHolder:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
-        y = y - PROGRESS_H - 10
-
-        autoScanCheck:ClearAllPoints()
-        autoScanCheck:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, y)
-        local checkH = autoScanCheck:GetMeasuredHeight() or autoScanCheck:GetHeight() or GUI.CHECKBOX_SIZE
-        y = y - checkH - 4
-
-        autoScanDesc:ClearAllPoints()
-        autoScanDesc:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 4, y)
-        autoScanDesc:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
-        autoScanDesc:SetText(L["AH_PANEL_AUTO_SCAN_DESC"])
-        local descH = math.ceil(autoScanDesc:GetStringHeight() or 0)
-        if descH < 14 then descH = AUTODESC_FALLBACK_H end
-        autoScanDesc:SetHeight(descH)
-        y = y - descH - 14
-
-        sourceHolder:ClearAllPoints()
-        sourceHolder:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, y)
-        sourceHolder:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
-        local srcLabelH = math.ceil((srcCtl and srcCtl.label and srcCtl.label:GetStringHeight()) or 0)
-        local srcDescH = math.ceil((srcCtl and srcCtl.desc and srcCtl.desc:GetStringHeight()) or 0)
-        local sourceH
-        if srcLabelH > 0 and srcDescH > 0 then
-            sourceH = srcLabelH + 4 + 32 + srcDescH + 8
-        else
-            sourceH = SOURCE_FALLBACK_H
+        if scanBtn:IsShown() then
+            scanBtn:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor)
+            scanBtn:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor)
+            cursor = cursor - (scanBtn:GetHeight() or GUI.BUTTON_HEIGHT) - 8
         end
-        sourceHolder:SetHeight(sourceH)
-        y = y - sourceH - 6
 
         statusText:ClearAllPoints()
-        statusText:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 4, y)
-        statusText:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
-        statusText:SetText(statusText:GetText() or "")
+        if statusText:IsShown() then
+            statusText:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor)
+            statusText:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor)
+            cursor = cursor - WrappedHeight(statusText, 32) - 8
+        end
 
         disabledNote:ClearAllPoints()
-        disabledNote:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 4, y)
-        disabledNote:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, y)
-        disabledNote:SetText(L["AH_PANEL_EXTERNAL_SOURCE"])
+        if disabledNote:IsShown() then
+            disabledNote:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor)
+            disabledNote:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor)
+            disabledNote:SetText(L["AH_PANEL_EXTERNAL_SOURCE"])
+            cursor = cursor - WrappedHeight(disabledNote, 36)
+        end
+
+        progressHolder:ClearAllPoints()
+        if progressHolder:IsShown() then
+            progressHolder:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor)
+            progressHolder:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor)
+            progressText:SetText(progressText:GetText() or "")
+            local lineH = math.ceil(progressText:GetStringHeight() or 0)
+            if lineH < 12 then lineH = 14 end
+            progressHolder:SetHeight(8 + 4 + lineH)
+            cursor = cursor - (8 + 4 + lineH)
+        end
+
+        y = PlaceCard(scanCard, math.abs(cursor) + PAD, y)
+
+        cursor = -PAD
+        autoScanCheck:ClearAllPoints()
+        autoScanCheck:SetPoint("TOPLEFT", optionCard, "TOPLEFT", PAD, cursor)
+        local checkH = autoScanCheck:GetMeasuredHeight() or autoScanCheck:GetHeight() or GUI.CHECKBOX_SIZE
+        cursor = cursor - checkH - 6
+        autoScanDesc:ClearAllPoints()
+        autoScanDesc:SetPoint("TOPLEFT", optionCard, "TOPLEFT", PAD, cursor)
+        autoScanDesc:SetPoint("TOPRIGHT", optionCard, "TOPRIGHT", -PAD, cursor)
+        autoScanDesc:SetText(L["AH_PANEL_AUTO_SCAN_DESC"])
+        cursor = cursor - WrappedHeight(autoScanDesc, 32)
+        y = PlaceCard(optionCard, math.abs(cursor) + PAD, y)
+
+        local labelH = math.ceil((srcCtl.label and srcCtl.label:GetStringHeight()) or 0)
+        if labelH < 14 then labelH = 16 end
+        if srcCtl.dropdown then
+            local dropW = (contentFrame:GetWidth() or 280) - (PAD * 2)
+            if dropW > 80 then
+                srcCtl.dropdown:SetWidth(dropW)
+            end
+        end
+        y = PlaceCard(sourceCard, PAD + labelH + 4 + 32 + PAD, y)
     end
 
     AuctionHouseFrame:HookScript("OnHide", function()
@@ -466,17 +511,28 @@ function Panel:Initialize()
     if initialized then return end
     initialized = true
 
-    OneWoW:RegisterAddonLoadedWatcher("Blizzard_AuctionHouseUI", function()
+    local function Arm()
+        EnsureTab()
         if AuctionHouseFrame and AuctionHouseFrame:IsShown() then
             Panel:OnAuctionHouseOpen()
         end
+    end
+
+    -- Opening the house is what creates the tab. The Blizzard UI addon usually
+    -- loads while the frame is still hidden, so waiting for IsShown here never runs.
+    local watch = CreateFrame("Frame")
+    watch:RegisterEvent("AUCTION_HOUSE_SHOW")
+    watch:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
+    watch:SetScript("OnEvent", function(_, event, interactionType)
+        if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW"
+            and interactionType ~= Enum.PlayerInteractionType.Auctioneer then
+            return
+        end
+        Panel:OnAuctionHouseOpen()
     end)
 
-    OneWoW:WithAddon("Blizzard_AuctionHouseUI", function()
-        if AuctionHouseFrame and AuctionHouseFrame:IsShown() then
-            Panel:OnAuctionHouseOpen()
-        end
-    end)
+    OneWoW:RegisterAddonLoadedWatcher("Blizzard_AuctionHouseUI", Arm)
+    OneWoW:WithAddon("Blizzard_AuctionHouseUI", Arm)
 end
 
 --- UI Test. Shows the docked price panel, opening the auction house frame when it is hidden.
