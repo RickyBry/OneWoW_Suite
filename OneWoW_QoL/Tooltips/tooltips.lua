@@ -13,7 +13,7 @@ reg:Register("tooltips", { id = "reagents", games = { "retail", "forever" }, tit
 reg:Register("tooltips", { id = "itemtypes", games = { "retail", "forever" }, title = "TIPS_ITEMTYPES_TITLE",     description = "TIPS_ITEMTYPES_DESC" })
 reg:Register("tooltips", { id = "playermounts", games = { "retail", "forever" }, title = "TIPS_PLAYERMOUNTS_TITLE",  description = "TIPS_PLAYERMOUNTS_DESC" })
 reg:Register("tooltips", { id = "enhancements", games = { "retail", "forever" }, title = "TIPS_ENHANCEMENTS_TITLE",  description = "TIPS_ENHANCEMENTS_DESC" })
-reg:Register("tooltips", { id = "talentmods", games = { "retail", "forever" }, title = "TIPS_TALENTMODS_TITLE",   description = "TIPS_TALENTMODS_DESC" })
+reg:Register("tooltips", { id = "talentmods", games = { "retail" }, title = "TIPS_TALENTMODS_TITLE",   description = "TIPS_TALENTMODS_DESC" })
 reg:Register("tooltips", { id = "technicalids", games = { "retail", "forever" }, title = "TIPS_TECHNICALIDS_TITLE",  description = "TIPS_TECHNICALIDS_DESC" })
 reg:Register("tooltips", { id = "value", games = { "retail", "forever" }, title = "TIPS_VALUE_TITLE",         description = "TIPS_VALUE_DESC" })
 reg:Register("tooltips", { id = "pets", games = { "retail", "forever" }, title = "TIPS_PETS_TITLE",          description = "TIPS_PETS_DESC" })

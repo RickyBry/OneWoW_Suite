@@ -33,10 +33,10 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "clickActions", games = { "retail", "forever" }, label = "MMSKIN_CLICK_ACTIONS", description = "MMSKIN_CLICK_ACTIONS_DESC", default = true, group = "MMSKIN_GROUP_CLICKS", detailOnly = true },
 
         { id = "showMail", games = { "retail", "forever" }, label = "MMSKIN_MAIL",       description = "MMSKIN_MAIL_DESC",         default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
-        { id = "showCraftingOrder", games = { "retail", "forever" }, label = "MMSKIN_CRAFTING",   description = "MMSKIN_CRAFTING_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
+        { id = "showCraftingOrder", games = { "retail" }, label = "MMSKIN_CRAFTING",   description = "MMSKIN_CRAFTING_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
         { id = "showDifficulty", games = { "retail", "forever" }, label = "MMSKIN_DIFFICULTY",  description = "MMSKIN_DIFFICULTY_DESC",   default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
         { id = "showTracking", games = { "retail", "forever" }, label = "MMSKIN_TRACKING",    description = "MMSKIN_TRACKING_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
-        { id = "showMissions", games = { "retail", "forever" }, label = "MMSKIN_MISSIONS",    description = "MMSKIN_MISSIONS_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
+        { id = "showMissions", games = { "retail" }, label = "MMSKIN_MISSIONS",    description = "MMSKIN_MISSIONS_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
         { id = "showGameTime", games = { "retail", "forever" }, label = "MMSKIN_GAMETIME",    description = "MMSKIN_GAMETIME_DESC",     default = true,  group = "MMSKIN_GROUP_ELEMENTS" },
 
         { id = "hideBlizzardExpansionWhenPlumber", games = { "retail", "forever" }, label = "MMSKIN_PLUMBER_HIDE_BLIZZARD", description = "MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC", default = true, group = "MMSKIN_GROUP_COMPAT", detailOnly = true },

@@ -4,7 +4,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "preybar",
-    games       = { "retail", "forever" },
+    games       = { "retail" },
     title       = "PREYBAR_TITLE",
     category    = "INTERFACE",
     description = "PREYBAR_DESC",
@@ -13,12 +13,12 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
     toggles = {
-        { id = "show_boss", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_BOSS",          description = "PREYBAR_TOGGLE_BOSS_DESC",          default = true  },
-        { id = "show_difficulty", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_DIFFICULTY",    description = "PREYBAR_TOGGLE_DIFFICULTY_DESC",    default = true  },
-        { id = "show_affixes", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_AFFIXES",       description = "PREYBAR_TOGGLE_AFFIXES_DESC",       default = true  },
-        { id = "hide_blizzard", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_HIDE_BLIZZARD", description = "PREYBAR_TOGGLE_HIDE_BLIZZARD_DESC", default = true  },
-        { id = "click_waypoint", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_CLICK_WAYPOINT", description = "PREYBAR_TOGGLE_CLICK_WAYPOINT_DESC", default = true  },
-        { id = "lock", games = { "retail", "forever" }, label = "PREYBAR_TOGGLE_LOCK",          description = "PREYBAR_TOGGLE_LOCK_DESC",          default = false },
+        { id = "show_boss", games = { "retail" }, label = "PREYBAR_TOGGLE_BOSS",          description = "PREYBAR_TOGGLE_BOSS_DESC",          default = true  },
+        { id = "show_difficulty", games = { "retail" }, label = "PREYBAR_TOGGLE_DIFFICULTY",    description = "PREYBAR_TOGGLE_DIFFICULTY_DESC",    default = true  },
+        { id = "show_affixes", games = { "retail" }, label = "PREYBAR_TOGGLE_AFFIXES",       description = "PREYBAR_TOGGLE_AFFIXES_DESC",       default = true  },
+        { id = "hide_blizzard", games = { "retail" }, label = "PREYBAR_TOGGLE_HIDE_BLIZZARD", description = "PREYBAR_TOGGLE_HIDE_BLIZZARD_DESC", default = true  },
+        { id = "click_waypoint", games = { "retail" }, label = "PREYBAR_TOGGLE_CLICK_WAYPOINT", description = "PREYBAR_TOGGLE_CLICK_WAYPOINT_DESC", default = true  },
+        { id = "lock", games = { "retail" }, label = "PREYBAR_TOGGLE_LOCK",          description = "PREYBAR_TOGGLE_LOCK_DESC",          default = false },
     },
     preview        = false,
     defaultEnabled = true,

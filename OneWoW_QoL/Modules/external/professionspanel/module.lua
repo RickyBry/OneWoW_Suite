@@ -2,7 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "professionspanel",
-    games       = { "retail", "forever" },
+    games       = { "retail" },
     title       = "PROFPANEL_TITLE",
     category    = "INTERFACE",
     description = "PROFPANEL_DESC",
@@ -11,7 +11,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
     toggles     = {
-        { id = "auto_show", games = { "retail", "forever" }, label = "PROFPANEL_AUTO_SHOW", default = true },
+        { id = "auto_show", games = { "retail" }, label = "PROFPANEL_AUTO_SHOW", default = true },
     },
     preview        = true,
     defaultEnabled = true,

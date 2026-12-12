@@ -151,7 +151,7 @@ local PRESETS = {
     },
     {
         id = "warbound",
-        games = { "retail", "forever" },
+        games = { "retail" },
         title = "OVR_WARBOUND_TITLE", description = "OVR_WARBOUND_DESC",
         expression = function(entry)
             if entry.includeWUE == false then return "#warbound and !#wue" end

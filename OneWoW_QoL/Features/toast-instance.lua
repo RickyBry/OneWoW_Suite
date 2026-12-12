@@ -66,7 +66,9 @@ end
 local function BuildGrid(catalogData)
     if not catalogData then return nil end
     local grid = {}
-    local order = {"tmogs", "mounts", "pets", "recipes", "toys", "housing", "quests"}
+    local order = ns.Flavor == "forever"
+        and {"tmogs", "mounts", "pets", "recipes", "toys", "quests"}
+        or {"tmogs", "mounts", "pets", "recipes", "toys", "housing", "quests"}
     for _, key in ipairs(order) do
         local entry = catalogData[key] or { current = 0, total = 0 }
         table.insert(grid, {

@@ -2,7 +2,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "auctionhouse",
-    games       = { "retail", "forever" },
+    games       = { "retail" },
     title       = "AUCTIONHOUSE_TITLE",
     category    = "ECONOMY",
     description = "AUCTIONHOUSE_DESC",
