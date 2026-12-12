@@ -693,14 +693,32 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
     slider.Low = endpoint(lo, "TOPLEFT", "BOTTOMLEFT", 0)
     slider.High = endpoint(hi, "TOPRIGHT", "BOTTOMRIGHT", 0)
 
+    -- A default between the ends stays put, so the thumb can leave it and come back.
+    local defaultMark
+    if defaultValue ~= nil and defaultValue ~= lo and defaultValue ~= hi then
+        defaultMark = OneWoW_GUI:CreateFS(slider, 10)
+        OneWoW_GUI:BindThemeColor(defaultMark, "text", "TEXT_ACCENT")
+        defaultMark:SetText(defaultValue)
+        slider.Default = defaultMark
+    end
+
     local valueLabel = OneWoW_GUI:CreateFS(slider, 10)
     OneWoW_GUI:BindThemeColor(valueLabel, "text", "TEXT_ACCENT")
     slider.valueLabel = valueLabel
 
+    local function placeDefault()
+        if not defaultMark then return end
+        local span = hi - lo
+        local trackW = liveWidth()
+        local x = span == 0 and 0 or (defaultValue - lo) / span * (trackW - 15) + 7.5
+        defaultMark:ClearAllPoints()
+        defaultMark:SetPoint("TOP", slider, "BOTTOMLEFT", x, -1)
+    end
+
     local function placeValue(value)
-        local atEnd = value == lo or value == hi
-        valueLabel:SetShown(not atEnd)
-        if atEnd then return end
+        local parked = value == lo or value == hi or value == defaultValue
+        valueLabel:SetShown(not parked)
+        if parked then return end
         local text = slider.formatValue and slider.formatValue(value) or tostring(value)
         valueLabel:SetText(text)
         local span = hi - lo
@@ -717,8 +735,10 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
     slider:HookScript("OnSizeChanged", function(myself)
         local value = myself:GetValue() or lo
         paintFill(value)
+        placeDefault()
         placeValue(value)
     end)
+    placeDefault()
     placeValue(defaultValue or lo)
 
     return slider

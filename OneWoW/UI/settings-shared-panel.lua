@@ -476,10 +476,9 @@ function UI:BuildSharedSettingsPanel(parent, yOffset)
         else return tostring(v) end
     end
 
-    -- -6 hits the 6px floor on body text. +18 is the high end the page still
-    -- lays out for. The number tracks the thumb; the size applies on release
-    -- so the page does not rebuild under the cursor.
-    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontCard, 210, -6, 18, 0)
+    -- -10 through +32. Zero stays marked on the track. The number tracks the
+    -- thumb; the size applies on release so the page does not rebuild under the cursor.
+    local fontSizeSlider = OneWoW_GUI:CreateRoundSlider(fontCard, 210, -10, 32, 0)
     fontSizeSlider.formatValue = FormatOffset
     fontSizeSlider:HookScript("OnValueChanged", function(myself, value)
         if myself.held then
