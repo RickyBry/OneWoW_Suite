@@ -83,6 +83,8 @@ OneWoW_GUI.Constants = {
     },
 
     GUI = {
+        -- One corner for windows, dialogs, panels, tooltips, menus, and pins.
+        CORNER_RADIUS = 16,
         WINDOW_WIDTH = 1075,
         WINDOW_HEIGHT = 900,
         MIN_WIDTH = 860,
@@ -849,24 +851,24 @@ OneWoW_GUI.Constants = {
     },
 
     -- Virtual options (not keys in THEMES). Shown first under "Special".
-    -- `label` is the enUS fallback; `labelKey` resolves via the shared locale scope.
+    -- `labelKey` resolves via the shared locale scope.
     THEME_SPECIAL_OPTIONS = {
-        { key = "random", label = "Random (new each reload)", labelKey = "THEME_RANDOM" },
+        { key = "random", labelKey = "THEME_RANDOM" },
     },
 
     -- Every key in THEMES_ORDER must appear exactly once (validated at load).
-    -- `title` is the enUS fallback; `titleKey` resolves via the shared locale scope.
+    -- `titleKey` resolves via the shared locale scope.
     THEME_MENU_GROUPS = {
-        { title = "Classic accents", titleKey = "THEME_GROUP_CLASSIC", keys = {
+        { titleKey = "THEME_GROUP_CLASSIC", keys = {
             "green", "blue", "purple", "red", "orange", "teal", "gold", "pink", "cyan", "amber", "slate",
         } },
-        { title = "Dark & minimal", titleKey = "THEME_GROUP_DARK", keys = {
+        { titleKey = "THEME_GROUP_DARK", keys = {
             "dark", "voidblack", "obsidian", "monochrome", "charcoal", "forestnight", "twilight",
         } },
-        { title = "Bold & stylized", titleKey = "THEME_GROUP_BOLD", keys = {
+        { titleKey = "THEME_GROUP_BOLD", keys = {
             "neon", "glassmorphic", "retro", "fantasy", "nightfae",
         } },
-        { title = "Light & accessibility", titleKey = "THEME_GROUP_LIGHT", keys = {
+        { titleKey = "THEME_GROUP_LIGHT", keys = {
             "lightmode", "highcontrast",
         } },
     },
