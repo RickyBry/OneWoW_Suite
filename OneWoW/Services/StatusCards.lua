@@ -82,19 +82,35 @@ local function PaintCard(panel, hover)
     OneWoW_GUI:BindThemeColor(panel, "border", hover and "BORDER_ACCENT" or "BORDER_DEFAULT")
 end
 
+local function StringHeight(fs, fallback)
+    local h = fs:GetStringHeight()
+    if not h or h < 1 then
+        return fallback
+    end
+    return h
+end
+
+local function ReflowCard(panel, fn)
+    local wasShown = panel:IsShown()
+    fn()
+    if not wasShown then
+        panel:Hide()
+    end
+end
+
 local function CreateThemedCard(parent, opts)
     opts = opts or {}
     local asButton = opts.interactive == true
-    local panel = CreateFrame(asButton and "Button" or "Frame", opts.name, parent)
-    panel:SetSize(opts.width or 350, opts.height or 140)
-    OneWoW_GUI:ApplyRoundChrome(panel, nil, "panel")
-    OneWoW_GUI:SetRoundSideAccent(panel, "ACCENT_PRIMARY")
-    PaintCard(panel, false)
-    panel._width = opts.width or 350
-    panel.interactive = asButton
-
+    local width = opts.width or 350
+    local height = opts.height or 140
+    local panel
     if asButton then
-        OneWoW_GUI:HandleButton(panel, {
+        panel = OneWoW_GUI:CreateChromeButton(parent, {
+            name = opts.name,
+            width = width,
+            height = height,
+            backdrop = C.BACKDROP_INNER_NO_INSETS,
+            shadow = true,
             clicks = { "LeftButtonUp", "RightButtonUp" },
             onClick = function(_, button)
                 if button == "RightButton" then
@@ -133,7 +149,26 @@ local function CreateThemedCard(parent, opts)
                 end
             end,
         })
+    else
+        panel = OneWoW_GUI:CreateFrame(parent, {
+            name = opts.name,
+            width = width,
+            height = height,
+            backdrop = C.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_PRIMARY",
+            borderColor = "BORDER_DEFAULT",
+            shadow = true,
+        })
     end
+    OneWoW_GUI:SetRoundSideAccent(panel, "ACCENT_PRIMARY")
+    PaintCard(panel, false)
+    panel._width = width
+    panel.interactive = asButton
+    OneWoW_GUI:RegisterFontRoot(panel, function()
+        if panel.Reflow then
+            panel.Reflow()
+        end
+    end)
     return panel
 end
 
@@ -1251,8 +1286,11 @@ function StatusCards:CreateYou(parent, opts)
         return r, g, b, sr, sg, sb
     end
 
-    local duraBtn = CreateFrame("Button", nil, chips)
-    duraBtn:SetSize(36, CHIP_ICON)
+    local duraBtn = OneWoW_GUI:CreateChromeButton(chips, {
+        chrome = false,
+        width = 36,
+        height = CHIP_ICON,
+    })
     duraBtn:SetPoint("TOPRIGHT", chips, "TOPRIGHT", 0, 0)
     local duraText = OneWoW_GUI:CreateFS(duraBtn, 11)
     duraText:SetAllPoints()
@@ -1280,14 +1318,13 @@ function StatusCards:CreateYou(parent, opts)
         end
     end)
 
-    local mailBtn = CreateFrame("Button", nil, chips)
-    mailBtn:SetSize(CHIP_ICON, CHIP_ICON)
+    local mailBtn = OneWoW_GUI:CreateIconButton(chips, {
+        iconTexture = "Interface\\Minimap\\Tracking\\Mailbox",
+        size = CHIP_ICON,
+    })
     mailBtn:SetPoint("TOPRIGHT", duraBtn, "TOPLEFT", -6, 1)
-    local mailIcon = mailBtn:CreateTexture(nil, "ARTWORK")
-    mailIcon:SetAllPoints()
-    mailIcon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
     panel.mailBtn = mailBtn
-    panel.mailIcon = mailIcon
+    panel.mailIcon = mailBtn.icon
     WireYouChip(mailBtn, function()
         local data = panel.youData
         local r, g, b, sr, sg, sb = ChipTooltipColors()
@@ -1310,12 +1347,11 @@ function StatusCards:CreateYou(parent, opts)
         end
     end)
 
-    local auctionBtn = CreateFrame("Button", nil, chips)
-    auctionBtn:SetSize(CHIP_ICON, CHIP_ICON)
+    local auctionBtn = OneWoW_GUI:CreateIconButton(chips, {
+        atlas = "Perks-ShoppingCart",
+        size = CHIP_ICON,
+    })
     auctionBtn:SetPoint("TOPRIGHT", mailBtn, "TOPLEFT", -6, 0)
-    local auctionIcon = auctionBtn:CreateTexture(nil, "ARTWORK")
-    auctionIcon:SetAllPoints()
-    OneWoW.OverlayIcons:ApplyToTexture(auctionIcon, "Perks-ShoppingCart")
     panel.auctionBtn = auctionBtn
     WireYouChip(auctionBtn, function()
         local data = panel.youData
@@ -1387,6 +1423,14 @@ function StatusCards:CreateYou(parent, opts)
     strip:EnableMouse(false)
     panel.statStrip = strip
     EnsureWeeklyChrome(panel)
+    panel.Reflow = function()
+        if not panel.youData then
+            return
+        end
+        ReflowCard(panel, function()
+            StatusCards:RefreshYou(panel, panel.youData)
+        end)
+    end
     return panel
 end
 
@@ -1414,7 +1458,7 @@ function StatusCards:RefreshYou(panel, data)
             panel.mailIcon:SetVertexColor(1, 1, 1)
         else
             panel.mailIcon:SetAlpha(1)
-            panel.mailIcon:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(panel.mailIcon, "vertex", "TEXT_MUTED")
         end
     else
         panel.mailBtn:Hide()
@@ -1614,10 +1658,16 @@ function StatusCards:CreateAlerts(parent, opts)
     emptyText:Hide()
     panel.emptyText = emptyText
     panel.rows = {}
+    panel.Reflow = function()
+        ReflowCard(panel, function()
+            StatusCards:RefreshAlerts(panel, panel._alertRows or {})
+        end)
+    end
     return panel
 end
 
 function StatusCards:RefreshAlerts(panel, rows)
+    panel._alertRows = rows
     PaintCard(panel, false)
     for i = 1, #panel.rows do
         panel.rows[i]:Hide()
@@ -1658,8 +1708,10 @@ function StatusCards:RefreshAlerts(panel, rows)
         row.icon:SetTexture(rows[i].icon)
         row.text:SetText(rows[i].text)
         OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
+        local rowH = math.max(22, StringHeight(row.text, 12))
+        row:SetHeight(rowH)
         row:Show()
-        y = y + 24
+        y = y + rowH + 2
     end
     ApplyCardHeight(panel, y + PANEL_PADDING)
     panel:Show()
@@ -1765,6 +1817,14 @@ function StatusCards:CreateInfo(parent, opts)
     local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(panel, { width = opts.width or 350 })
     panel.scrollFrame = scrollFrame
     panel.scrollChild = scrollChild
+    panel.Reflow = function()
+        if not panel._infoData then
+            return
+        end
+        ReflowCard(panel, function()
+            StatusCards:RefreshInfo(panel, panel._infoData)
+        end)
+    end
     return panel
 end
 
@@ -1775,6 +1835,7 @@ end
 function StatusCards:RefreshInfo(panel, data)
     PaintCard(panel, false)
     data = data or { alerts = {}, professions = {} }
+    panel._infoData = data
     for i = 1, #panel.rows do
         panel.rows[i]:Hide()
     end
@@ -1825,6 +1886,10 @@ function StatusCards:RefreshInfo(panel, data)
     end
 
     local function FinishRow(row, rowH)
+        local textH = StringHeight(row.label, 12)
+        if textH > rowH then
+            rowH = textH
+        end
         row:SetHeight(rowH)
         row:Show()
         contentY = contentY - rowH - 4
@@ -2100,6 +2165,14 @@ function StatusCards:CreateHere(parent, opts)
         })
         panel.actionBtn = actionBtn
     end
+    panel.Reflow = function()
+        if not panel._hereData then
+            return
+        end
+        ReflowCard(panel, function()
+            StatusCards:RefreshHere(panel, panel._hereData)
+        end)
+    end
     return panel
 end
 
@@ -2149,7 +2222,7 @@ local function FillZoneNotes(panel, zoneData, pins)
             todosHeader:SetText(L["STATUSCARD_ZONE_TODOS"])
             OneWoW_GUI:BindThemeColor(todosHeader, "text", "ACCENT_PRIMARY")
             todosHeader:Show()
-            contentY = contentY - 18
+            contentY = contentY - StringHeight(todosHeader, 12) - 4
             fsIndex = fsIndex + 1
             for _, todo in ipairs(zoneData.todos) do
                 if not todo.completed and todo.text and todo.text ~= "" then
@@ -2164,7 +2237,7 @@ local function FillZoneNotes(panel, zoneData, pins)
                     fs:SetText("  - " .. todo.text)
                     OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
                     fs:Show()
-                    contentY = contentY - 18
+                    contentY = contentY - StringHeight(fs, 12) - 4
                     fsIndex = fsIndex + 1
                 end
             end
@@ -2182,7 +2255,7 @@ local function FillZoneNotes(panel, zoneData, pins)
         emptyText:SetText(L["STATUSCARD_NO_ZONE_NOTES"])
         OneWoW_GUI:BindThemeColor(emptyText, "text", "TEXT_MUTED")
         emptyText:Show()
-        contentY = contentY - 24
+        contentY = contentY - StringHeight(emptyText, 12) - 8
         fsIndex = 2
     end
 
@@ -2196,12 +2269,14 @@ local function FillZoneNotes(panel, zoneData, pins)
         pinsHeader:SetText(L["STATUSCARD_WAYPINS"])
         OneWoW_GUI:BindThemeColor(pinsHeader, "text", "ACCENT_PRIMARY")
         pinsHeader:Show()
-        contentY = contentY - 18
+        contentY = contentY - StringHeight(pinsHeader, 12) - 4
         for i, pin in ipairs(pins) do
             local btn = panel.waypinBtns[i]
             if not btn then
-                btn = CreateFrame("Button", nil, panel.scrollChild)
-                btn:SetHeight(18)
+                btn = OneWoW_GUI:CreateChromeButton(panel.scrollChild, {
+                    chrome = false,
+                    height = 18,
+                })
                 local fs = OneWoW_GUI:CreateFS(btn, 11)
                 fs:SetAllPoints()
                 fs:SetJustifyH("LEFT")
@@ -2228,14 +2303,17 @@ local function FillZoneNotes(panel, zoneData, pins)
             btn.pinID = pin.id
             btn.label:SetText(pin.title or "")
             OneWoW_GUI:BindThemeColor(btn.label, "text", "TEXT_PRIMARY")
+            local lineH = math.max(18, StringHeight(btn.label, 12))
+            btn:SetHeight(lineH)
             btn:Show()
-            contentY = contentY - 18
+            contentY = contentY - lineH
         end
     end
     panel.scrollChild:SetHeight(math.abs(contentY) + 10)
 end
 
 function StatusCards:RefreshHere(panel, data)
+    panel._hereData = data
     PaintCard(panel, false)
     local place = data.place
     local instData = place and place.data
@@ -2392,8 +2470,10 @@ function StatusCards:RefreshHere(panel, data)
                 OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
             end
             row.bar:UpdateProgress(entry.current, entry.total)
+            local rowH = math.max(COLLECT_ROW_H, StringHeight(row.label, 12))
+            row:SetHeight(rowH)
             row:Show()
-            contentH = contentH + COLLECT_ROW_H
+            contentH = contentH + rowH
         end
         for i = #visible + 1, #panel.collectRows do
             panel.collectRows[i]:Hide()
@@ -2538,6 +2618,17 @@ function StatusCards:CreateTaskList(parent, opts)
     scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -14, 8)
     panel.scrollFrame = scrollFrame
     panel.scrollChild = scrollChild
+    panel.Reflow = function()
+        if panel._taskMode == "groups" then
+            ReflowCard(panel, function()
+                StatusCards:RefreshGroupedTaskList(panel, panel._taskGroups)
+            end)
+        elseif panel._taskMode == "notes" then
+            ReflowCard(panel, function()
+                StatusCards:RefreshTaskList(panel, panel._taskNotes)
+            end)
+        end
+    end
     return panel
 end
 
@@ -2550,7 +2641,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
         empty:SetText(L["STATUSCARD_NO_NOTES"])
         OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_MUTED")
         empty:Show()
-        return y - 22, fsIndex + 1
+        return y - StringHeight(empty, 12) - 8, fsIndex + 1
     end
     for _, note in ipairs(notes) do
         local title = AcquireTaskText(panel, fsIndex, 12)
@@ -2560,7 +2651,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
         title:SetText(note.title)
         OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
         title:Show()
-        y = y - 20
+        y = y - StringHeight(title, 12) - 6
         fsIndex = fsIndex + 1
         for _, task in ipairs(note.tasks or {}) do
             local fs = AcquireTaskText(panel, fsIndex, 11)
@@ -2570,7 +2661,7 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
             fs:SetText("  - " .. task)
             OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
             fs:Show()
-            y = y - 18
+            y = y - StringHeight(fs, 12) - 4
             fsIndex = fsIndex + 1
         end
         y = y - 8
@@ -2579,6 +2670,9 @@ local function WriteTaskNotes(panel, notes, y, fsIndex, width)
 end
 
 function StatusCards:RefreshTaskList(panel, notes)
+    panel._taskMode = "notes"
+    panel._taskNotes = notes
+    panel._taskGroups = nil
     PaintCard(panel, false)
     for _, fs in pairs(panel.contentTexts) do
         fs:Hide()
@@ -2591,6 +2685,9 @@ function StatusCards:RefreshTaskList(panel, notes)
 end
 
 function StatusCards:RefreshGroupedTaskList(panel, groups)
+    panel._taskMode = "groups"
+    panel._taskGroups = groups
+    panel._taskNotes = nil
     PaintCard(panel, false)
     for _, fs in pairs(panel.contentTexts) do
         fs:Hide()
@@ -2612,7 +2709,7 @@ function StatusCards:RefreshGroupedTaskList(panel, groups)
         header:SetText(group.header)
         OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
         header:Show()
-        y = y - 20
+        y = y - StringHeight(header, 12) - 6
         fsIndex = fsIndex + 1
         y, fsIndex = WriteTaskNotes(panel, group.notes, y, fsIndex, width)
         if i < #groups then
