@@ -117,7 +117,7 @@ local function IndexLoaded(shouldYield)
             local _, name, icon = C_ToyBox.GetToyInfo(itemID)
             local toyID = itemID
             AddRecord("toy", toyID, name, icon, function()
-                if C_ToyBox.IsToyUsable(toyID) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                if C_Item.IsUsableItem(toyID) and not OneWoW.Restriction.IsProtectedActionBlocked() then
                     UseToy(toyID)
                     return
                 end
@@ -253,7 +253,7 @@ ns.SearchRegistry:RegisterProvider({
                 local press = rec.press
                 local hintKey = HINT[rec.kind]
                 if rec.kind == "toy" then
-                    if C_ToyBox.IsToyUsable(rec.id) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                    if C_Item.IsUsableItem(rec.id) and not OneWoW.Restriction.IsProtectedActionBlocked() then
                         hintKey = "SEARCH_HINT_USE"
                     else
                         hintKey = "SEARCH_HINT_TOYBOX"
