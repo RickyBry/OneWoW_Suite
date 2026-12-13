@@ -9,37 +9,10 @@ local position
 
 local OneWoW_GUI = OneWoW_GUI
 
-local ROW_HEIGHT = 22
-
 local function EnsureContextMenu()
     if contextMenu then return contextMenu end
-    contextMenu = CreateFrame("Frame", nil, UIParent)
-    contextMenu:SetFrameStrata("FULLSCREEN_DIALOG")
-    OneWoW_GUI:ApplyRoundChrome(contextMenu, nil, "menu")
-    contextMenu.rows = {}
-    contextMenu:SetScript("OnUpdate", function(self, elapsed)
-        if not self:IsMouseOver() and not self.anchor:IsMouseOver() then
-            self.timeOutside = self.timeOutside + elapsed
-            if self.timeOutside > 0.5 then
-                self:Hide()
-            end
-        else
-            self.timeOutside = 0
-        end
-    end)
-    contextMenu:Hide()
+    contextMenu = OneWoW_GUI:CreateTreeMenu()
     return contextMenu
-end
-
-local function GetMenuRow(index)
-    local row = contextMenu.rows[index]
-    if row then return row end
-
-    row = OneWoW_GUI:CreateMenuRow(contextMenu, { height = ROW_HEIGHT })
-    row:SetPoint("TOPLEFT", contextMenu, "TOPLEFT", 4, -4 - (index - 1) * ROW_HEIGHT)
-    row:SetPoint("TOPRIGHT", contextMenu, "TOPRIGHT", -4, -4 - (index - 1) * ROW_HEIGHT)
-    contextMenu.rows[index] = row
-    return row
 end
 
 local function ShowContextMenu(anchorFrame)
@@ -55,79 +28,67 @@ local function ShowContextMenu(anchorFrame)
     end
     sort(otherEntries, function(a, b) return (a.label or "") < (b.label or "") end)
 
-    local visibleItems = {}
+    local menuEntries = {}
     if oneWoWEntry then
-        tinsert(visibleItems, { label = oneWoWEntry.label, global = "OneWoW", action = oneWoWEntry.callback or (function() ns.UI:Show() end) })
+        local run = oneWoWEntry.callback or function() ns.UI:Show() end
+        tinsert(menuEntries, {
+            label = oneWoWEntry.label,
+            action = function()
+                run()
+            end,
+        })
     end
     for _, item in ipairs(otherEntries) do
         local action = item.callback
         if not action and item.tabKey then
-            action = function() ns.UI:Show(item.tabKey) end
+            local tabKey = item.tabKey
+            action = function() ns.UI:Show(tabKey) end
         end
         if action then
-            tinsert(visibleItems, { label = item.label, global = item.addon, action = action })
+            local hasErrorAlert = item.addon == "OneWoW_Utility_DevTool"
+                and OneWoW_Utility_DevTool_API ~= nil
+                and OneWoW_Utility_DevTool_API.HasCurrentSessionErrors()
+            local run = action
+            tinsert(menuEntries, {
+                label = item.label,
+                alert = hasErrorAlert or nil,
+                action = function()
+                    run()
+                end,
+            })
         end
     end
 
-    if #visibleItems == 0 then return end
-
-    local menu = EnsureContextMenu()
-    menu:Hide()
-
-    local maxWidth = 140
-    for index, item in ipairs(visibleItems) do
-        local row = GetMenuRow(index)
-        local hasErrorAlert = item.global == "OneWoW_Utility_DevTool"
-            and OneWoW_Utility_DevTool_API ~= nil
-            and OneWoW_Utility_DevTool_API.HasCurrentSessionErrors()
-        row.alertIcon:SetShown(hasErrorAlert)
-        row.text:ClearAllPoints()
-        row.text:SetPoint("LEFT", hasErrorAlert and 24 or 8, 0)
-        row.text:SetText(item.label)
-        OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
-        local run = item.action
-        row.action = function()
-            contextMenu:Hide()
-            if run then run() end
-        end
-        row:Show()
-
-        local textW = row.text:GetStringWidth() + 20 + (hasErrorAlert and 16 or 0)
-        if textW > maxWidth then maxWidth = textW end
-    end
-    for index = #visibleItems + 1, #menu.rows do
-        menu.rows[index]:Hide()
-    end
-
-    menu:SetSize(maxWidth + 16, #visibleItems * ROW_HEIGHT + 12)
-
-    local screenW   = UIParent:GetWidth()
-    local menuW     = menu:GetWidth()
-    local menuH     = menu:GetHeight()
-    local ancLeft   = anchorFrame:GetLeft()   or 0
-    local ancBottom = anchorFrame:GetBottom() or 0
-
-    local goLeft  = (ancLeft + menuW) > screenW
-    local goAbove = (ancBottom - menuH) < 0
-
-    menu:ClearAllPoints()
-    if goAbove and goLeft then
-        menu:SetPoint("BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 2)
-    elseif goAbove then
-        menu:SetPoint("BOTTOMLEFT", anchorFrame, "TOPLEFT", 0, 2)
-    elseif goLeft then
-        menu:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -2)
-    else
-        menu:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -2)
-    end
-
-    menu.anchor = anchorFrame
-    menu.timeOutside = 0
-    menu:Show()
+    if #menuEntries == 0 then return end
+    EnsureContextMenu():Show(anchorFrame, menuEntries)
 end
 
 local function GetCurrentIcon()
     return OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
+end
+
+local function ShowMinimapTooltip(owner)
+    GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+    local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+    local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+    local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+    local L = ns.L
+    GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
+    GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
+    GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
+    GameTooltip:Show()
+end
+
+local function HideMinimapTooltip()
+    GameTooltip:Hide()
+end
+
+local function OnMinimapClick(self, button)
+    if button == "LeftButton" then
+        ns.UI:Toggle()
+    elseif button == "RightButton" then
+        ShowContextMenu(self)
+    end
 end
 
 local function UpdatePosition(self)
@@ -135,6 +96,7 @@ local function UpdatePosition(self)
     local x, y = math.cos(angle), math.sin(angle)
     local width = Minimap:GetWidth() * 0.5
     local height = Minimap:GetHeight() * 0.5
+    self:ClearAllPoints()
     self:SetPoint("CENTER", Minimap, "CENTER", math.floor(x * width), math.floor(y * height))
 end
 
@@ -142,40 +104,21 @@ local function CreateMinimapButton()
     if minimapBtn then return end
     position = ns.db.global.minimap.minimapPos
 
-    minimapBtn = CreateFrame("Button", "OneWoW_MinimapButton", Minimap)
-    minimapBtn:SetSize(35, 35)
+    minimapBtn = OneWoW_GUI:CreateRoundIcon(Minimap, {
+        size = 35,
+        texture = GetCurrentIcon(),
+    })
+    OneWoW_MinimapButton = minimapBtn
     minimapBtn:SetFrameStrata("MEDIUM")
     minimapBtn:SetMovable(true)
     minimapBtn:EnableMouse(true)
     minimapBtn:RegisterForDrag("LeftButton", "RightButton")
-    minimapBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-    local tex = minimapBtn:CreateTexture(nil, "BACKGROUND")
-    tex:SetTexture(GetCurrentIcon())
-    tex:SetAllPoints()
-    tex:Show()
-    minimapBtn.tex = tex
 
     OneWoW_GUI:HandleButton(minimapBtn, {
-        onEnter = function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-            local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-            local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-            local L = ns.L
-            GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
-            GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
-            GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
-            GameTooltip:Show()
-        end,
-        onLeave = function() GameTooltip:Hide() end,
-        onClick = function(self, button)
-            if button == "LeftButton" then
-                ns.UI:Toggle()
-            elseif button == "RightButton" then
-                ShowContextMenu(self)
-            end
-        end,
+        clicks = { "LeftButtonUp", "RightButtonUp" },
+        onEnter = ShowMinimapTooltip,
+        onLeave = HideMinimapTooltip,
+        onClick = OnMinimapClick,
     })
     minimapBtn:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function(myself)
@@ -201,8 +144,8 @@ local function CreateMinimapButton()
 end
 
 function MinimapMod:UpdateIcon()
-    if minimapBtn and minimapBtn.tex then
-        minimapBtn.tex:SetTexture(GetCurrentIcon())
+    if minimapBtn then
+        minimapBtn:SetRoundIcon({ texture = GetCurrentIcon() })
     end
     if MinimapMod._ldbPlugin then
         MinimapMod._ldbPlugin.icon = GetCurrentIcon()
@@ -210,35 +153,15 @@ function MinimapMod:UpdateIcon()
 end
 
 function MinimapMod:Initialize()
-    local ldb = LibStub and LibStub:GetLibrary("LibDataBroker-1.1", true)
-    if ldb then
-        local plugin = ldb:NewDataObject("OneWoW", {
-            type = "launcher",
-            icon = GetCurrentIcon(),
-            OnClick = function(myself, button)
-                if button == "LeftButton" then
-                    ns.UI:Toggle()
-                elseif button == "RightButton" then
-                    ShowContextMenu(myself)
-                end
-            end,
-            OnEnter = function(myself)
-                GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-                local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-                local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
-                local L = ns.L
-                GameTooltip:AddLine(L["ADDON_TITLE"], ar, ag, ab)
-                GameTooltip:AddLine(L["MINIMAP_TOOLTIP_HINT"], sr, sg, sb, true)
-                GameTooltip:AddLine(L["MINIMAP_RIGHT_CLICK"], mr, mg, mb, true)
-                GameTooltip:Show()
-            end,
-            OnLeave = function()
-                GameTooltip:Hide()
-            end,
-        })
-        MinimapMod._ldbPlugin = plugin
-    end
+    local ldb = LibStub:GetLibrary("LibDataBroker-1.1")
+    local plugin = ldb:NewDataObject("OneWoW", {
+        type = "launcher",
+        icon = GetCurrentIcon(),
+        OnClick = OnMinimapClick,
+        OnEnter = ShowMinimapTooltip,
+        OnLeave = HideMinimapTooltip,
+    })
+    MinimapMod._ldbPlugin = plugin
 
     if OneWoW_GUI:GetSetting("minimap.hide") then return end
 
@@ -265,11 +188,17 @@ function MinimapMod:IsShown()
     return minimapBtn and minimapBtn:IsShown()
 end
 
+--- Opens the hub menu beside anchor. The minimap button passes itself.
+---@param anchor Frame|nil
+function MinimapMod:ShowMenu(anchor)
+    ShowContextMenu(anchor or Minimap)
+end
+
 --- Hub minimap button frame (for badges / attachments). Suite units no longer
 --- create their own LibDBIcon launchers.
 ---@return Frame|nil
 function OneWoW_GUI:GetMinimapButton()
-    return OneWoW_MinimapButton
+    return minimapBtn
 end
 
 ns:RegisterCoreLoginHandler("Minimap", function()
