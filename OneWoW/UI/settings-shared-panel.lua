@@ -432,6 +432,14 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
     })
 
+    local fillBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+        label = L["TITLE_BAR_FILL"],
+        checked = OneWoW_GUI:GetSetting("titleBarFill") == true,
+        onClick = function(self)
+            OneWoW_GUI:SetSetting("titleBarFill", self:GetChecked() and true or false)
+        end,
+    })
+
     local function CheckHeight(cb)
         local box = cb:GetHeight() or 24
         local text = cb.label and (cb.label:GetStringHeight() or 0) or 0
@@ -494,6 +502,7 @@ function UI:BuildSharedSettingsPanel(parent)
     function themeCard:Measure()
         FitCheck(self, trimBox)
         FitCheck(self, shadowBox)
+        FitCheck(self, fillBox)
         local sliderW = (self:GetWidth() or 0) - 30
         if sliderW >= 80 then
             themeDropdown:SetWidth(sliderW)
@@ -507,7 +516,8 @@ function UI:BuildSharedSettingsPanel(parent)
             { fs = currentThemeLabel },
             { widget = themeDropdown, height = dropH },
             { widget = trimBox, height = CheckHeight(trimBox) },
-            { widget = shadowBox, height = CheckHeight(shadowBox), gap = 16 },
+            { widget = shadowBox, height = CheckHeight(shadowBox) },
+            { widget = fillBox, height = CheckHeight(fillBox), gap = 16 },
             { fs = iconTitle },
             { fs = iconDesc, wrap = true },
             { fs = mmCurrentLabel },
