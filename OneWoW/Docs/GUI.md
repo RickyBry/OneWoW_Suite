@@ -56,6 +56,7 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 - `minimap.theme` - faction icon: "horde", "alliance", or "neutral" (default: "horde")
 - `featureIcons.style` - suite feature faces: `"ring"` or `"ringless"` (default: `"ring"`). Ringless files are gold on transparent; `GetFeatureIcon` returns `plate = false` so Home, Manage Features, and collector skip the icon well. DevTools session errors tint that face red (`OneWoW:ApplyFeatureIconAlert`); click opens the Errors tab (`OneWoW:ResolveFeatureIconClick`). The logger fires `OneWoW_DevTool.ErrorAlert` when that state changes.
 - `dropShadow` - drop shadows on windows, menus, panels, and sliders (default: on). Off hides every one and wins over a frame that asked for a shadow. Fires `OnDropShadowChanged`.
+- `titleBarFill` - title bar fill (default: off). On paints `TITLEBAR_BG` on every title bar. Off leaves the window color showing through. A screen cannot set this itself. Fires `OnTitleBarFillChanged`.
 - `hubNav` - hub toolbar: `"dropdown"` (default) or `"tabs"`. Anything else reads back as `"dropdown"`. Fires `OnHubNavChanged`. The Display page owns the control.
 - `moneyDisplay.useLetters` / `useGrouping` / `useRegionalNumbers` / `useWhiteValues` - gold/money formatting (defaults: letters off; grouping and regional numbers on; white values off). Changing any of these fires `OnMoneyDisplayChanged`.
 
@@ -626,6 +627,12 @@ local grip = OneWoW_GUI:CreateResizeGrip(window, {
 ```
 16px grip. Two arcs (`Media/ui-grabber.tga`) follow a radius-16 window corner. Theme-tinted. Default handlers size `window` from the bottom-right.
 
+### Reorder grip
+```lua
+local grip = OneWoW_GUI:CreateReorderGrip(row)
+```
+Two muted vertical lines on the right of a draggable row. The host does not take mouse clicks, so `CreateReorderDrag` still drags the row. `options.colorKey` defaults to `TEXT_MUTED`. `options.inset` defaults to 10.
+
 ### Dialog
 ```lua
 local result = OneWoW_GUI:CreateDialog({
@@ -735,7 +742,6 @@ local titleBar = OneWoW_GUI:CreateTitleBar(parent, {
     title = "Page name",
     onClose = function() parent:Hide() end,
     showBrand = true,       -- default. false hides the icon and the OneWoW name
-    noFill = true,          -- optional. The parent surface shows through
     factionTheme = "horde", -- optional. Reads the minimap icon setting when omitted
 })
 titleBar:SetTitle("Other page")
@@ -811,6 +817,19 @@ local btn = OneWoW_GUI:CreateIconButton(parent, {
 ```
 No `CreateButton` plate. Use for row/header actions (Notes, Trackers). Check mode adds `btn:SetActiveVisual(bool)` (desaturate + alpha when off).
 `CreateAtlasIconButton` / `CreateTextureIconButton` keep plated chrome for title-bar clusters.
+
+### Icon picker
+```lua
+local picker = OneWoW_GUI:CreateIconPicker(parent, {
+    icons = { { key = "map", texture = "Interface\\Icons\\INV_Misc_Map_01" } },
+    selectedKey = "map",
+    onSelect = function(key) end,
+    size = 26,    -- optional
+    perRow = 7,   -- optional
+})
+picker:SetSelectedKey("map")
+```
+The caller supplies the icon list. The selected cell uses `BORDER_ACCENT`.
 
 ### Text Link (backdrop-less clickable label)
 ```lua
@@ -1018,6 +1037,21 @@ updates the X while typing. Prefer `onTextChanged` on `CreateEditBox` or
 
 Use `CreateEditBox` with `placeholderText` for search boxes. The deprecated `CreateSearchBox` wrapper has been removed.
 
+### Money input
+Gold, silver, and copper edit boxes. Coin icons or `g` / `s` / `c`, grouping, regional separators, and digit color follow Display - Currency (`moneyDisplay.*`), the same rules as `OneWoW.Format.FormatGold`. A focused box shows raw digits. Tab moves between the three boxes. Enter runs `onEnterPressed`.
+
+```lua
+local money = OneWoW_GUI:CreateMoneyInput(parent, {
+    onEnterPressed = function(input) end, -- optional
+    onReflow = function(input) end,       -- optional; after the row width changes
+})
+money:SetCopper(123456)   -- copper
+local copper = money:GetCopper()
+money.gold:SetFocus()     -- also money.silver, money.copper
+```
+
+`textColor` on `CreateEditBox` is a fixed `{ r, g, b }` that stays put on focus. The money input uses it for coin digits. Omit it for theme text.
+
 ### Entity ID field
 Numeric ID input plus a resolved-name line. Optional load units register resolvers so `OneWoW_GUI` never depends on Catalog (or any other unit). Unregistered kinds stay a plain numeric edit box at the call site (`HasEntityResolver`).
 
@@ -1179,7 +1213,27 @@ Returns a Button with themed hover/active states. Properties:
 - `row.isActive` - current active state
 - `row._zebraIndex` - stripe index when zebra is on
 
-Future variants: `CreateListRowExtended` (expandable content section on click).
+### Entity list row
+```lua
+local row = OneWoW_GUI:CreateEntityListRow(parent, {
+    height = 52,                 -- optional
+    yOffset = y,                 -- optional; anchors top left and top right
+    zebraIndex = i,
+    selected = false,
+    barColor = { r, g, b },      -- optional saved mark, not a theme key
+    icon = texturePath,          -- xor iconAtlas
+    title = title,
+    storageText = storage,       -- optional second line
+    detail = detail,             -- optional
+    actions = {                  -- [1] is the rightmost button
+        { iconTexture = MEDIA .. "icon-trash.png", onClick = fn, tooltipTitle = title, tooltipText = body },
+        { iconTexture = MEDIA .. "icon-fav.png", toggle = true, active = false, onToggle = function(on) end },
+    },
+    onSelect = function() end,
+    shouldSuppressSelect = function() return false end,
+})
+```
+Selection runs on mouse-up so a reorder drag can start on mouse-down. The selected border is `BORDER_ACCENT`. Action buttons are `CreateIconButton`.
 
 ---
 
@@ -1462,7 +1516,7 @@ local scrollFrame, content = OneWoW_GUI:CreateScrollFrame(parent, {
 ```
 Hub pages use `CreateSettingsPage`, which is this scroll. The first bubble sits `SettingsPageGap()` inside the content. Full-width stacks use `LayoutSettingsCards`. Do not pin a bubble to the raw tab. Dialogs stay `CreateDialog`. A split tool stays `CreateSplitPanel`.
 
-`RegisterUITest` adds a row to the UI Test window (`ShowUITestPanel`, opened from DevTool). `group` is `screens`, `popups`, or `confirms`. `ShowPreviewConfirm` opens a confirm whose buttons only close.
+`RegisterUITest` adds a row to Dev Tools, UI Test. The browser is three dropdowns: addon, file, category. `category` is `main`, `dialogs`, `confirmations`, `buttons`, or `controls`. `file` is the source path shown in the file dropdown. `id` is unique. `open` runs for a surface. `show(parent)` builds a button or control specimen. Dialog and confirmation buttons only close (`Preview`, `ShowPreviewConfirm`). Legacy `group` (`screens`, `popups`, `confirms`) and `run` still list under the file that called `RegisterUITest`.
 
 Uses UIPanelScrollFrameTemplate (Lesson 3 compliant).
 ScrollBar anchored to parent container.
@@ -1807,6 +1861,20 @@ OneWoW_GUI:SkinIconFrame(existingFrame, {
 })
 ```
 Finds the first texture on the frame and applies trimming, border, background, and highlight. Works on any frame that has a texture child (item buttons, action buttons, etc.).
+
+### Icon beside a label
+
+`OneWoW_GUI:SkinIconLabelRow(button, options)` skins a wide button whose icon sits beside `button.label`. The spell or item texture stays square. Trim, the 1px border, and the hover light cover the icon only. The highlight texture is parented to the button so hover does not wash the label. The helper does not set click or tooltip scripts. `button.icon` remains the texture, so a cooldown frame anchored to it stays on the icon.
+
+```lua
+OneWoW_GUI:SkinIconLabelRow(button, {
+    preset = "clean",
+    iconSize = 36,
+    iconTexture = spellIcon,
+})
+```
+
+`options.gap` defaults to `GetSpacing("SM")`. `options.desaturate` and `options.quality` pass through to the icon skin.
 
 ### Round icon
 
