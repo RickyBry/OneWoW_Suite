@@ -101,7 +101,7 @@ local function BuildScan()
     local learned = {}
     local itemMap = {}
 
-    local ids = C_TradeSkillUI.GetAllRecipeIDs()
+    local ids = C_TradeSkillUI.GetFilteredRecipeIDs()
     if ids then
         for _, recipeID in ipairs(ids) do
             local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
