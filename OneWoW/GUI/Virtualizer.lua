@@ -21,23 +21,25 @@ local OneWoW_GUI = OneWoW_GUI
 -- on UIParent. Skip reposition/bind so auto-scroll does not steal the ghost.
 --
 -- Usage:
---   api = OneWoW_GUI:CreateVirtualizer(parent, {
---       getCount = function() return #data end,          -- required
---       getEntry = function(i) return data[i] end,       -- required
---       onSelect = function(i, entry) ... end,           -- optional
---       isSelectable = function(i, entry) return true end, -- optional; default all
---       rowHeight = 22,                                  -- default stride
---       getRowHeight = function(i) return heights[i] end, -- optional variable
---       createRow = function(content, api) ... end,      -- optional factory
---       bindRow = function(row, i, entry, state) ... end,-- optional rebind
---       renderRow = function(row, i, entry, selected) end,-- legacy alias
---       numVisibleRows = 40,
---       enableKeyboardNav = true,
---       focusCompetitor = searchEditBox,
---       -- scrollFrame / content = adopt an existing scroll pair (optional)
---   })
---   api.Refresh()
---   api.SetSelectedIndex(1)
+--[[
+  api = OneWoW_GUI:CreateVirtualizer(parent, {
+      getCount = function() return #data end,          -- required
+      getEntry = function(i) return data[i] end,       -- required
+      onSelect = function(i, entry) ... end,           -- optional
+      isSelectable = function(i, entry) return true end, -- optional; default all
+      rowHeight = 22,                                  -- default stride
+      getRowHeight = function(i) return heights[i] end, -- optional variable
+      createRow = function(content, api) ... end,      -- optional factory
+      bindRow = function(row, i, entry, state) ... end,-- optional rebind
+      renderRow = function(row, i, entry, selected) end,-- legacy alias
+      numVisibleRows = 40,
+      enableKeyboardNav = true,
+      focusCompetitor = searchEditBox,
+      -- scrollFrame / content = adopt an existing scroll pair (optional)
+  })
+  api.Refresh()
+  api.SetSelectedIndex(1)
+]]
 
 local CreateFrame = CreateFrame
 local tinsert = tinsert
@@ -472,6 +474,10 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
         -- hook so we do not clobber any pre-existing handler.
         local function onScroll(myself)
             myself._oneWoWVirtualizerScroll()
+            -- Data tables measure the rows that were just bound.
+            if myself._oneWoWAfterVirtualScroll then
+                myself._oneWoWAfterVirtualScroll()
+            end
         end
         if ownedScroll then
             scrollFrame:SetScript("OnVerticalScroll", onScroll)
