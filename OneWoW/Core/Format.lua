@@ -47,6 +47,32 @@ local SILVER_DIGIT = "|cFFC0C0C0"
 local COPPER_DIGIT = "|cFFAD6A24"
 local WHITE_DIGIT = "|cFFFFFFFF"
 
+-- Same colors as the |c codes above, for widgets that SetTextColor.
+local GOLD_RGB = { 255 / 255, 209 / 255, 0 }
+local SILVER_RGB = { 192 / 255, 192 / 255, 192 / 255 }
+local COPPER_RGB = { 173 / 255, 106 / 255, 36 / 255 }
+local WHITE_RGB = { 1, 1, 1 }
+local COIN_RGB = {
+    gold = GOLD_RGB,
+    silver = SILVER_RGB,
+    copper = COPPER_RGB,
+}
+
+--- Digit and letter colors for one coin. Digits follow useWhiteValues.
+--- Letters stay the coin color, matching FormatGold.
+---@param coin "gold"|"silver"|"copper"
+---@return number digitR
+---@return number digitG
+---@return number digitB
+---@return number letterR
+---@return number letterG
+---@return number letterB
+function Format.CoinRGB(coin)
+    local rgb = COIN_RGB[coin]
+    local digit = OneWoW_GUI:GetSetting("moneyDisplay.useWhiteValues") and WHITE_RGB or rgb
+    return digit[1], digit[2], digit[3], rgb[1], rgb[2], rgb[3]
+end
+
 ---@param useWhite boolean
 ---@return string goldColor
 ---@return string silverColor
