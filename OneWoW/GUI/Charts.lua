@@ -57,7 +57,7 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     panel:SetHeight(totalHeight)
     panel._baseHeight = height
-    panel:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(panel, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(panel, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(panel, "border", "BORDER_SUBTLE")
     panel.extraTooltipLines = {}
