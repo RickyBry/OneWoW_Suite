@@ -67,9 +67,17 @@
 ---
 
 # AltTracker
+- Expanding a character on Professions lists skills, gear, and recipes in a short block. Each line is only as tall as its text, and the labels stay in your language. When the recipe list is not loaded, that profession shows how many recipes are saved, and the recipe total at the top does the same instead of ending in /0.
+- Expanded rows on Progress and Lockouts color those lines instead of printing the color name after the words.
+- Character lists give each column room for its full text before sharing any extra width. On Equipment, Strength and the other stats widen with the window until the number fits. Once the window is wide enough, every column stays on the row.
+- On Equipment, expanding a character names each slot above its gear.
+- Editing a gold amount uses the same coin icons or letters, grouping, and digit colors as Display - Currency.
 - The auction house price panel uses the same window, font, and colors as the rest of OneWoW, and its text follows your language.
 - The price tab shows again on the auction house when you open it.
 - Scan auction house starts the scan, and tells you when it is still on cooldown. The panel is split into scan, auto-scan, and price source.
+- Auction House prices from a scan that stopped too early are cleared, including items that all showed the same gold price. Scan again at the auction house. Reading starts as soon as the house sends the list. The price panel shows this realm, when the last scan finished, how many auctions it read, how many prices it saved, and when you can scan again. Click Next scan to start one. You can scan again after 5 minutes. Inside 15 minutes it warns you first, because the auction house may not send a new list.
+- AH price data is a dropdown on the auction house panel and in tooltip value settings. It lists OneWoW, Auctionator, and TradeSkillMaster, and each row shows whether that source is installed. One that is not installed stays in the list and cannot be selected. Hover it to see why.
+- The auction house price panel scrolls when the font is larger. Scan auction house is as wide as its label. Last scan, next scan, auctions, and prices use the normal text color, and Next scan shows a mouse mark because clicking it starts a scan.
 - Gold entries for repairs, mail, vendors, and the other tracked sources follow your language, including ones already saved.
 - Action bar save and restore messages follow your language.
 - AltTracker settings can keep the character you are playing at the top of character lists. Pin current character is on by default, after favorites. Turn it off to sort only by the column you choose.
@@ -81,4 +89,4 @@
 
 ---
 
-- **Last Updated**: Dec 12, 2026
+- **Last Updated**: Dec 13, 2026
