@@ -285,8 +285,8 @@ function TooltipEngine:ProcessProviders(tooltip, context)
 
             if featureEnabled then
                 local lines
-                local label = "tooltip." .. (provider.id or provider.featureId or "?")
-                ns.Lifecycle.SafeCall(label, function()
+                local traceKey = "tooltip." .. (provider.id or provider.featureId or "?")
+                ns.Lifecycle.SafeCall(traceKey, function()
                     lines = provider.callback(tooltip, context)
                 end)
                 if lines and #lines > 0 then
