@@ -540,7 +540,15 @@ function FirstRun:ShowStoreAffectedDialog(storeAddon)
     local keys = STORE_AFFECTED_KEYS[storeAddon]
     if not keys then return end
 
-    local result = OneWoW_GUI:GetOrCreateDialog({
+    local function ReflowAffected(dialog)
+        if not dialog or not dialog.body then return end
+        local shown = dialog.body:GetText()
+        if shown then dialog.body:SetText(shown) end
+        dialog.scrollContent:SetHeight(math.max(40, (dialog.body:GetStringHeight() or 0) + 24))
+    end
+
+    local result
+    result = OneWoW_GUI:GetOrCreateDialog({
         name            = "OneWoW_StoreAffectedDialog",
         width           = 480,
         height          = 360,
@@ -548,6 +556,9 @@ function FirstRun:ShowStoreAffectedDialog(storeAddon)
         buttons         = {
             { text = CLOSE, onClick = function(frame) frame:Hide() end },
         },
+        relayout = function()
+            ReflowAffected(result)
+        end,
     }, function(built)
         local body = OneWoW_GUI:CreateFS(built.scrollContent, 12)
         body:SetPoint("TOPLEFT", built.scrollContent, "TOPLEFT", 12, -12)
@@ -557,21 +568,23 @@ function FirstRun:ShowStoreAffectedDialog(storeAddon)
         built.body = body
     end)
 
-    result.titleBar._titleText:SetText(L[keys.title])
+    result.titleBar:SetTitle(L[keys.title])
     result.body:SetText(L[keys.body])
-    result.scrollContent:SetHeight(math.max(40, result.body:GetStringHeight() + 24))
+    ReflowAffected(result)
 
     result.frame:Show()
     result.frame:Raise()
 end
 
--- Build the Manage Features panel into `parent` (a Frame). This is reused by
--- both the first-run popup and the Settings > Manage Features sub-tab.
---
--- All themed widgets go through OneWoW_GUI helpers so the panel matches the
--- rest of the addon's UI standards: no raw SetBackdrop, no UICheckButtonTemplate.
+-- Build the Manage Features panel into `parent`. The Settings tab passes the
+-- hub page, so that path starts a settings scroll. The first-run wizard passes
+-- the dialog scroll (`opts.inDialog`) and does not wrap the dialog in a settings page.
 function FirstRun:BuildPanel(parent, opts)
-    local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_ManageFeaturesScroll")
+    local content = parent
+    if not (opts and opts.inDialog) then
+        local _
+        _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_ManageFeaturesScroll")
+    end
     local pageGap = OneWoW_GUI:SettingsPageGap()
     content:SetHeight(1)
 
@@ -733,6 +746,7 @@ function FirstRun:BuildPanel(parent, opts)
 
     local summary = OneWoW_GUI:CreateSummaryStrip(content, {
         yOffset = hero.bottomY - 8,
+        shadow = true,
         items = {
             { label = L["WIZARD_SUMMARY_SELECTED"] },
             { label = L["WIZARD_SUMMARY_DATA"] },
@@ -977,12 +991,21 @@ function FirstRun:BuildPanel(parent, opts)
 
     local dataSummaryBox = summary.itemBoxes[2]
     dataSummaryBox:EnableMouse(true)
-    dataSummaryBox:SetScript("OnEnter", function(box)
+    local function ShowDataSummaryTip(box)
         GameTooltip:SetOwner(box, "ANCHOR_BOTTOM")
         GameTooltip:SetText(BuildDataSummaryTooltip(), nil, nil, nil, nil, true)
         GameTooltip:Show()
-    end)
-    dataSummaryBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    local function HideDataSummaryTip()
+        GameTooltip:Hide()
+    end
+    if dataSummaryBox:GetScript("OnEnter") then
+        dataSummaryBox:HookScript("OnEnter", ShowDataSummaryTip)
+        dataSummaryBox:HookScript("OnLeave", HideDataSummaryTip)
+    else
+        dataSummaryBox:SetScript("OnEnter", ShowDataSummaryTip)
+        dataSummaryBox:SetScript("OnLeave", HideDataSummaryTip)
+    end
 
     ApplyPreset = function(preset)
         for _, entry in ipairs(FirstRun.CATALOG) do
@@ -1066,82 +1089,6 @@ function FirstRun:BuildPanel(parent, opts)
         return holder
     end
 
-    local function MakeChildGrid(colsWanted)
-        local grid = CreateFrame("Frame", nil, listContainer)
-        grid._chips = {}
-        grid._cols = colsWanted or 3
-        function grid:_relayout(forcedWidth)
-            if self._laying then return end
-            local gap = pageGap
-            local width = forcedWidth or self:GetWidth() or 0
-            if width < 80 then
-                width = listContainer:GetWidth() or 0
-            end
-            if width < 80 then
-                local contentW = (content:GetWidth() or 0) - pageGap * 2
-                if contentW > width then width = contentW end
-            end
-            if width < 80 then
-                return
-            end
-            self._laying = true
-            local cols = self._cols
-            local function ColumnWidth(count)
-                if count <= 1 then return width end
-                return math.floor((width - gap * (count - 1)) / count)
-            end
-            local colW = ColumnWidth(cols)
-            local minW = cols >= 3 and 150 or 200
-            while cols > 1 and colW < minW do
-                cols = cols - 1
-                colW = ColumnWidth(cols)
-            end
-            local n = #self._chips
-            local heights = {}
-            for i = 1, n do
-                local chip = self._chips[i]
-                chip:SetWidth(colW)
-                heights[i] = (chip.GetMeasuredHeight and chip:GetMeasuredHeight()) or chip:GetHeight() or 36
-            end
-            local y = 0
-            local i = 1
-            while i <= n do
-                local rowH = 0
-                for c = 0, cols - 1 do
-                    local h = heights[i + c]
-                    if h and h > rowH then rowH = h end
-                end
-                for c = 0, cols - 1 do
-                    local idx = i + c
-                    if idx <= n then
-                        local chip = self._chips[idx]
-                        chip:ClearAllPoints()
-                        chip:SetPoint("TOPLEFT", self, "TOPLEFT", c * (colW + gap), -y)
-                        chip:SetWidth(colW)
-                    end
-                end
-                y = y + rowH
-                i = i + cols
-                if i <= n then
-                    y = y + gap
-                end
-            end
-            self:SetHeight(math.max(1, y))
-            self._laying = false
-        end
-        function grid:GetMeasuredHeight()
-            self:_relayout()
-            return self:GetHeight() or 1
-        end
-        grid:HookScript("OnSizeChanged", function(self, w)
-            if self._laying then return end
-            if w and w >= 80 then
-                self:_relayout(w)
-            end
-        end)
-        return grid
-    end
-
     for _, group in ipairs(groupOrder) do
         local groupHeader = MakeGroupTitle(groupLabels[group])
         tinsert(listItems, groupHeader)
@@ -1163,17 +1110,9 @@ function FirstRun:BuildPanel(parent, opts)
                 local childGrid = nil
                 local function AddChip(chip)
                     if not childGrid then
-                        childGrid = MakeChildGrid()
+                        childGrid = OneWoW_GUI:CreateCardGrid(listContainer)
                     end
-                    chip:SetParent(childGrid)
-                    childGrid._chips[#childGrid._chips + 1] = chip
-                    if chip.OnHeightChanged then
-                        chip:OnHeightChanged(function()
-                            if not childGrid._laying then
-                                childGrid:_relayout()
-                            end
-                        end)
-                    end
+                    childGrid:Add(chip)
                 end
 
                 local card = OneWoW_GUI:CreateSelectableCard(listContainer, {
@@ -1396,6 +1335,19 @@ function FirstRun:BuildPanel(parent, opts)
                                     topicEntry.open = not topicEntry.open
                                     RefreshTopicRow(era)
                                 end,
+                                onEnter = function(myself)
+                                    local tip = Describe(StoreDescKey(era), era)
+                                    if not tip or tip == "" then return end
+                                    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+                                    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                                    GameTooltip:SetText(tip, r, g, b, 1, true)
+                                    GameTooltip:Show()
+                                    OneWoW_GUI:BindThemeColor(myself.icon, "vertex", "TEXT_ACCENT")
+                                end,
+                                onLeave = function(myself)
+                                    GameTooltip:Hide()
+                                    OneWoW_GUI:BindThemeColor(myself.icon, "vertex", "ACCENT_PRIMARY")
+                                end,
                             })
                             toggle:SetFrameLevel(sub:GetFrameLevel() + 5)
                             local function DressArrow(tex)
@@ -1417,21 +1369,7 @@ function FirstRun:BuildPanel(parent, opts)
                                 end
                             end
                             toggle:SetArrowRotation(-math.pi / 2)
-                            local arrow = toggle.icon
-                            OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
-                            toggle:SetScript("OnEnter", function(myself)
-                                local tip = Describe(StoreDescKey(era), era)
-                                if not tip or tip == "" then return end
-                                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                                local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-                                GameTooltip:SetText(tip, r, g, b, 1, true)
-                                GameTooltip:Show()
-                                OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
-                            end)
-                            toggle:SetScript("OnLeave", function()
-                                GameTooltip:Hide()
-                                OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
-                            end)
+                            OneWoW_GUI:BindThemeColor(toggle.icon, "vertex", "ACCENT_PRIMARY")
                             toggle:Hide()
                             topicEntry.toggle = toggle
                             sub:SetDetailToggle(toggle)
@@ -1443,7 +1381,7 @@ function FirstRun:BuildPanel(parent, opts)
                 end
 
                 if entry.inUnitFeatures then
-                    for fi, feat in ipairs(entry.inUnitFeatures) do
+                    for _, feat in ipairs(entry.inUnitFeatures) do
                         local featIconInfo = ns:GetFeatureIcon(feat.iconKey) or {}
                         local sub = OneWoW_GUI:CreateSelectableSubCard(listContainer, {
                             title = L[feat.labelKey],
@@ -1474,18 +1412,9 @@ function FirstRun:BuildPanel(parent, opts)
                 local hasChildren = childGrid ~= nil
                 if group == "standalone" and not hasChildren then
                     if not pairGrid then
-                        pairGrid = MakeChildGrid(2)
+                        pairGrid = OneWoW_GUI:CreateCardGrid(listContainer, 2)
                     end
-                    local grid = pairGrid
-                    card:SetParent(grid)
-                    grid._chips[#grid._chips + 1] = card
-                    if card.OnHeightChanged then
-                        card:OnHeightChanged(function()
-                            if not grid._laying then
-                                grid:_relayout()
-                            end
-                        end)
-                    end
+                    pairGrid:Add(card)
                 else
                     FlushPair()
                     if group == "feature" and featurePlaced then
@@ -1758,7 +1687,7 @@ function FirstRun:BuildPanel(parent, opts)
         [3] = OneWoW_GUI:GetSpacing("XS"),  -- actionBar -> dontShowRow
         [4] = OneWoW_GUI:GetSpacing("MD"),  -- dontShowRow -> listContainer
     }
-    OneWoW_GUI:StackVertically(content, {
+    local mainStack = OneWoW_GUI:StackVertically(content, {
         hero,
         summary,
         actionBar,
@@ -1771,6 +1700,12 @@ function FirstRun:BuildPanel(parent, opts)
         sidePadding = pageGap,
         autoHeight = true,
     })
+
+    local function RelayoutPanel()
+        actionBar:Refresh()
+        RelayoutGrids()
+        mainStack:Layout()
+    end
 
     local function RebaseOriginal()
         for _, entry in ipairs(FirstRun.CATALOG) do
@@ -1906,6 +1841,7 @@ function FirstRun:BuildPanel(parent, opts)
     RefreshAllFeatureRows()
     RefreshActions()
     RefreshSummary()
+    return RelayoutPanel
 end
 
 function FirstRun:ShouldShowWizard()
@@ -1920,18 +1856,26 @@ function FirstRun:ShowWizard()
         return
     end
 
+    local relayoutPanel
     local result = OneWoW_GUI:CreateDialog({
-        name      = "OneWoW_FirstRunWizard",
-        title     = ns.L["WIZARD_TITLE"],
-        width     = C.WIZARD_DIALOG_WIDTH,
-        height    = C.WIZARD_DIALOG_HEIGHT,
-        showBrand = true,
-        buttons   = nil,
+        name            = "OneWoW_FirstRunWizard",
+        title           = ns.L["WIZARD_TITLE"],
+        width           = C.WIZARD_DIALOG_WIDTH,
+        height          = C.WIZARD_DIALOG_HEIGHT,
+        showBrand       = true,
+        showScrollFrame = true,
+        buttons         = nil,
+        relayout        = function()
+            if relayoutPanel then relayoutPanel() end
+        end,
     })
     local dialog = result.frame
     FirstRun._activeDialog = dialog
 
-    FirstRun:BuildPanel(result.contentFrame, { defaultScope = "all" })
+    relayoutPanel = FirstRun:BuildPanel(result.scrollContent, {
+        defaultScope = "all",
+        inDialog = true,
+    })
 
     dialog:SetFrameStrata("DIALOG")
     dialog:Show()
