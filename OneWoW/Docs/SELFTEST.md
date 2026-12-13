@@ -16,7 +16,7 @@ It ships in every release but does nothing in normal play: the registry is a tab
 
 ## Registering an area
 
-Each load unit has a `SelfTest.lua`, listed last in its TOCs, that calls:
+Each load unit lists a `SelfTest.lua` last in its TOCs. Core, Alt Tracker, and QoL keep that file in `UI/Test/`. Dev Tools keeps it in `GUI/Test/`. The other load units keep it at the addon root. It calls:
 
 ```lua
 OneWoW.SelfTest.Register(area, openFn, closeFn, frameGetter, opts)
