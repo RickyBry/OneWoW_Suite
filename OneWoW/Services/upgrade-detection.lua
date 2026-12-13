@@ -471,13 +471,13 @@ function UpgradeDetection:Initialize()
                 self:ShowPawnModePrompt()
             end
         else
-            print("|cFF00FF00OneWoW|r: Pawn detected - upgrade detection using " .. mode .. " mode.")
+            print("|cFF00FF00OneWoW|r: " .. string.format(ns.L["UPGRADE_PAWN_DETECTED_CHAT"], mode))
         end
     else
         local mode = GetMode()
         if mode == "PAWN" then
             ns.SettingsFeatureRegistry:SetOverlaySetting("upgrade", "mode", "ILVL")
-            print("|cFF00FF00OneWoW|r: Pawn not found - upgrade detection switched to Item Level mode.")
+            print("|cFF00FF00OneWoW|r: " .. ns.L["UPGRADE_PAWN_MISSING_CHAT"])
         end
     end
 end
