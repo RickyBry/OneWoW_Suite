@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local L = ns.L
+
 local function IsEnabled()
     return ns.SettingsFeatureRegistry:IsIntegrationEnabled("baganator")
 end
@@ -11,7 +13,7 @@ local function SetupHooks()
     wired = true
 
     Baganator.API.RegisterCornerWidget(
-        "OneWoW Overlays",
+        L["BAGANATOR_WIDGET_LABEL"],
         "onewow_overlays",
         function(icon, itemDetails)
             local itemButton = icon.onewow_button
