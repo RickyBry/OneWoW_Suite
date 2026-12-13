@@ -285,7 +285,8 @@ local function UpdateContentAreaAnchors()
     if row2Container and row2Container:IsShown() then
         topOffset = -(gap + (row2Container:GetHeight() or 22) + gap)
     end
-    -- Keep content full-bleed with the toolbar; pin row may be inset to nav/search.
+    -- Content stays full-bleed with the toolbar. The pin row is its own strip
+    -- under that toolbar, not under the title-bar search box.
     contentArea:SetPoint("TOPLEFT", row1Container, "BOTTOMLEFT", 0, topOffset)
     contentArea:SetPoint("TOPRIGHT", row1Container, "BOTTOMRIGHT", 0, topOffset)
     -- Same side edges as the title bar. The grip draws over the corner.
@@ -713,9 +714,11 @@ function UI:RefreshSubNav()
                 return
             end
             GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(myself._pinPage or "")
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(myself._pinPage or "", tr, tg, tb)
             if myself._pinSection and myself._pinSection ~= "" then
-                GameTooltip:AddLine(myself._pinSection, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                GameTooltip:AddLine(myself._pinSection, sr, sg, sb, true)
             end
             GameTooltip:Show()
         end)
@@ -1379,9 +1382,7 @@ function UI:InitMainWindow()
         width = frameW,
         height = frameH,
     })
-    -- Disc shadow and 16px surface. The tooltip border is the chamfered edge.
-    OneWoW_GUI:PaintRoundShadow(MainWindow, 26, 12, 0.55)
-    OneWoW_GUI:PaintRoundSurface(MainWindow, 16, "BG_PRIMARY", 0.97)
+    OneWoW_GUI:ApplyRoundChrome(MainWindow, nil, "window")
 
     if not OneWoW_GUI:RestoreWindowPosition(MainWindow, storage) then
         MainWindow:SetPoint("CENTER")
@@ -1416,7 +1417,6 @@ function UI:InitMainWindow()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(MainWindow, {
         showBrand = true,
-        noFill = true,
         onClose = function() UI:Hide() end,
     })
     mainTitleBar = titleBar
@@ -1429,14 +1429,16 @@ function UI:InitMainWindow()
         btn:HookScript("OnEnter", function(myself)
             PaintNavIcon(myself, true)
             GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(title)
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(title, tr, tg, tb)
             if blizzardTip and blizzardTip ~= title then
-                GameTooltip:AddLine(blizzardTip, 1, 1, 1, true)
+                GameTooltip:AddLine(blizzardTip, tr, tg, tb, true)
             end
             local dest = peekFn()
             local label = dest and FormatNavLabel(dest)
             if label then
-                GameTooltip:AddLine(label, OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                GameTooltip:AddLine(label, sr, sg, sb, true)
             end
             GameTooltip:Show()
         end)
@@ -1516,12 +1518,14 @@ function UI:InitMainWindow()
         end,
     })
 
+    -- Same forward arrow as the title-bar buttons and dropdown caret, smaller,
+    -- desaturated, then theme-tinted. It points at the page menu.
     subNavChevron = row1Container:CreateTexture(nil, "ARTWORK")
-    subNavChevron:SetSize(14, 14)
+    subNavChevron:SetSize(12, 12)
     subNavChevron:SetPoint("LEFT", sectionNavDropdown, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
-    subNavChevron:SetAtlas("shop-header-arrow-disabled")
-    -- Mirror horizontally so the shop arrow reads as a breadcrumb ">".
-    subNavChevron:SetTexCoord(1, 0, 0, 1)
+    subNavChevron:SetAtlas("common-icon-forwardarrow")
+    subNavChevron:SetDesaturated(true)
+    OneWoW_GUI:BindThemeColor(subNavChevron, "vertex", "ACCENT_PRIMARY")
     subNavChevron:Hide()
 
     subNavDropdown, subNavText = OneWoW_GUI:CreateDropdown(row1Container, {
@@ -1598,6 +1602,7 @@ function UI:InitMainWindow()
     favoriteStar:SetPoint("LEFT", subNavDropdown, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
     favoriteStar:Hide()
 
+    -- Pin row anchors to the toolbar, not the title-bar search box.
     local row2Gap = OneWoW_GUI:GetSpacing("XS")
     row2Container:ClearAllPoints()
     row2Container:SetPoint("TOP", row1Container, "BOTTOM", 0, -row2Gap)
@@ -1701,7 +1706,7 @@ function UI:CreateAddonPlaceholderFrame(parent, info)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(96, 96)
     icon:SetPoint("CENTER", parent, "CENTER", 0, 60)
-    icon:SetTexture("Interface\\AddOns\\OneWoW\\Media\\neutral-large.png")
+    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "neutral-large.png")
 
     local nameText = OneWoW_GUI:CreateFS(parent, 16)
     nameText:SetPoint("TOP", icon, "BOTTOM", 0, -16)
@@ -1741,7 +1746,7 @@ function UI:CreateAggregatorPlaceholderFrame(parent, info)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(96, 96)
     icon:SetPoint("CENTER", parent, "CENTER", 0, 110)
-    icon:SetTexture("Interface\\AddOns\\OneWoW\\Media\\neutral-large.png")
+    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "neutral-large.png")
 
     local nameText = OneWoW_GUI:CreateFS(parent, 16)
     nameText:SetPoint("TOP", icon, "BOTTOM", 0, -16)
@@ -1841,11 +1846,11 @@ end
 --- is kept.
 function UI:RebuildContent()
     if not isInitialized then return end
-    mainTitleBar._titleText:SetText(L["ADDON_TITLE"])
     favoriteStar.tooltipText = L["SUBNAV_FAVORITE_TIP"]
     UI:BuildSettingsTabs()
     BuildSectionList()
     UpdateSectionNavLabel()
+    UpdateWindowTitle()
     RetireContent(false)
     QueueReselect()
 end
