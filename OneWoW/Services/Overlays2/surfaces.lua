@@ -458,10 +458,6 @@ Engine:RegisterSurfaceRefresher(RefreshBags)
 Engine:RegisterSurfaceRefresher(RefreshBank)
 Engine:RegisterSurfaceRefresher(RefreshVendor)
 
-function Engine:RefreshBags() RefreshBags() end
-function Engine:RefreshBank() RefreshBank() end
-function Engine:RefreshVendor() RefreshVendor() end
-
 local initialized = false
 
 local function InitializeSurfaces()
