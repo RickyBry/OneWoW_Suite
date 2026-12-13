@@ -170,9 +170,6 @@ function Renderer:CleanButton(button, keepQualityBorder)
     if button.onewow_ilvl then
         button.onewow_ilvl:Hide()
     end
-    if button.onewow_qualityBorder then
-        button.onewow_qualityBorder:Hide()
-    end
     -- Keep Quality Border visible across same-item repaints (guild bank layout
     -- storms / tooltip catchup). Hiding it here then re-showing causes flash.
     if not keepQualityBorder then
@@ -386,7 +383,7 @@ local function ApplyBackground(entry, bg, referenceIconSize, itemLink)
     if bg.useRarityColor and itemLink then
         local quality = select(3, C_Item.GetItemInfo(itemLink))
         if quality then
-            local r, g, b = C_Item.GetItemQualityColor(quality)
+            local r, g, b = OneWoW_GUI:GetItemQualityColor(quality)
             bgColor = {r, g, b}
         end
     end
@@ -528,46 +525,52 @@ end
 --- text is the precomputed value (ilvl, pet level, or container slots);
 --- quality drives colorMode = "quality".
 function Renderer:ApplyItemLevel(button, cfg, text, quality)
-    if not button.onewow_ilvl then
-        local container = GetOrCreateContainer(button)
-        button.onewow_ilvl = OneWoW_GUI:CreateFS(container, 10)
-    end
-
     local fontPath = OneWoW_GUI:GetFont() or "Fonts\\FRIZQT__.TTF"
     local fontKey = OneWoW_GUI:MigrateLSMFontName(cfg.fontFamily) or cfg.fontFamily
-    if fontKey then
-        local path = OneWoW_GUI:GetFontByKey(fontKey)
-        if path then
-            fontPath = path
-        end
+    local customFace = fontKey and OneWoW_GUI:GetFontByKey(fontKey)
+    if customFace then
+        fontPath = customFace
     end
-    OneWoW_GUI:SafeSetFont(button.onewow_ilvl, fontPath, cfg.fontSize or 10, cfg.fontOutline or "OUTLINE")
+    local fontSize = cfg.fontSize or 10
+    local fontFlags = cfg.fontOutline or "OUTLINE"
+
+    if not button.onewow_ilvl then
+        local container = GetOrCreateContainer(button)
+        button.onewow_ilvl = OneWoW_GUI:CreateFixedFS(container)
+    end
+    local ilvl = button.onewow_ilvl
+    -- Nil follows the suite face. A saved overlay face stays when a font root walks the button.
+    ilvl._sampleFont = customFace
+    OneWoW_GUI:SetFontBaseSize(ilvl, fontSize)
+    OneWoW_GUI:SafeSetFont(ilvl, fontPath, fontSize, fontFlags)
 
     local position  = cfg.position or "TOPRIGHT"
     local container = GetOrCreateContainer(button)
-    button.onewow_ilvl:ClearAllPoints()
+    ilvl:ClearAllPoints()
     local outerData = OuterPositionData[position]
     if outerData then
-        button.onewow_ilvl:SetPoint("CENTER", container, outerData[1], outerData[2], outerData[3])
+        ilvl:SetPoint("CENTER", container, outerData[1], outerData[2], outerData[3])
     else
         local offsets = PositionOffsets[position] or {0, 0}
-        button.onewow_ilvl:SetPoint(position, container, position, offsets[1], offsets[2])
+        ilvl:SetPoint(position, container, position, offsets[1], offsets[2])
     end
 
     local colorMode = cfg.colorMode or "custom"
     if colorMode == "quality" then
-        local r, g, b = C_Item.GetItemQualityColor(quality or 1)
-        button.onewow_ilvl:SetTextColor(r, g, b)
+        OneWoW_GUI:UnbindThemeSubtree(ilvl)
+        local r, g, b = OneWoW_GUI:GetItemQualityColor(quality or 1)
+        OneWoW_GUI:SetFontStringColor(ilvl, r, g, b)
     elseif colorMode == "theme" then
-        OneWoW_GUI:BindThemeColor(button.onewow_ilvl, "text", "ACCENT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(ilvl, "text", "ACCENT_PRIMARY")
     else
+        OneWoW_GUI:UnbindThemeSubtree(ilvl)
         local c = cfg.customColor or {1, 1, 1}
-        button.onewow_ilvl:SetTextColor(c[1], c[2], c[3])
+        OneWoW_GUI:SetFontStringColor(ilvl, c[1], c[2], c[3])
     end
 
-    button.onewow_ilvl:SetText(tostring(text))
-    button.onewow_ilvl:SetAlpha(1)
-    button.onewow_ilvl:Show()
+    ilvl:SetText(tostring(text))
+    ilvl:SetAlpha(1)
+    ilvl:Show()
 end
 
 -- ----------------------------------------------------------------------------
