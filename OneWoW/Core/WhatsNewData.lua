@@ -14,6 +14,7 @@ local _, ns = ...
 
 ns.WhatsNewData = {
     highlights = {
+        { titleKey = "WHATS_NEW_H_AHPRICES_TITLE", bodyKey = "WHATS_NEW_H_AHPRICES_BODY" },
         { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_H_SEARCH_BODY" },
         { titleKey = "WHATS_NEW_H_MAPPINS_TITLE", bodyKey = "WHATS_NEW_H_MAPPINS_BODY" },
         { titleKey = "WHATS_NEW_H_QUESTS_TITLE", bodyKey = "WHATS_NEW_H_RETAILQUESTS_BODY" },
