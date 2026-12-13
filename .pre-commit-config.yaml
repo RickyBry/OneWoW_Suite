@@ -377,6 +377,18 @@ repos:
         language: python
         files: ^OneWoW/Core/VersionCheck\.lua$
 
+      - id: ui-test-coverage
+        name: Player-visible widgets are in the UI test ledger
+        description: |
+          Every button, toggle, checkbox, dropdown, slider, edit box, list row,
+          dialog, and confirm call in an addon must be listed in
+          UI_TEST_COVERAGE.txt. A new one fails the commit until
+          `python bin/run_devs.py check_ui_test_coverage.py --write`.
+        entry: python bin/run_devs.py check_ui_test_coverage.py
+        language: python
+        pass_filenames: false
+        files: \.lua$
+
       - id: tooltip-globalstrings-patterns
         name: TooltipScanner GlobalStrings pattern coverage
         description: |
