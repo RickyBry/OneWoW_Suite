@@ -235,7 +235,7 @@ function OneWoW_GUI:CreateValueAddRow(parent, options)
     if dropMode == "chip" then
         chip = CreateFrame("Frame", nil, row, "BackdropTemplate")
         chip:SetSize(dropOpts.width or GUI.VALUE_ADD_CHIP_WIDTH, height)
-        chip:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:ApplyRoundChrome(chip, Constants.BACKDROP_INNER_NO_INSETS)
         OneWoW_GUI:BindThemeColor(chip, "bg", "BG_SECONDARY")
         OneWoW_GUI:BindThemeColor(chip, "border", "BORDER_SUBTLE")
         chip:EnableMouse(true)
@@ -431,7 +431,7 @@ function OneWoW_GUI:CreateEntryList(parent, options)
     local sortKey = options.sortKey
 
     local listFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    listFrame:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(listFrame, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(listFrame, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(listFrame, "border", "BORDER_SUBTLE")
 
@@ -589,7 +589,7 @@ function OneWoW_GUI:CreateEntryList(parent, options)
             local row = rows[i]
             if not row then
                 row = CreateFrame("Frame", nil, contentParent, "BackdropTemplate")
-                row:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+                OneWoW_GUI:ApplyRoundChrome(row, Constants.BACKDROP_INNER_NO_INSETS)
                 create(row, api)
                 rows[i] = row
             end
