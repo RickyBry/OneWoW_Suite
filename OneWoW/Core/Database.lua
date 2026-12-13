@@ -13,6 +13,9 @@ local DEFAULTS = {
     theme = "green",
     popupTrim = true,
     dropShadow = true,
+    -- Title bar fill. Off leaves the window color showing through. On paints
+    -- TITLEBAR_BG on every title bar. Screens do not choose this themselves.
+    titleBarFill = false,
     -- Hub toolbar: "dropdown" or "tabs". Display, Hub navigation.
     hubNav = "dropdown",
     font = "default",
@@ -339,6 +342,7 @@ local DEFAULTS = {
             general = { enabled = true },
             technicalids = {
                 enabled = false,
+                oneLine = false,
                 showItemID = true,
                 showSpellID = true,
                 showNpcID = true,
