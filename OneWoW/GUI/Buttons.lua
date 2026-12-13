@@ -14,7 +14,7 @@ function OneWoW_GUI:CreateButton(parent, options)
     local height = options.height or Constants.GUI.BUTTON_HEIGHT
     local btn = CreateFrame("Button", name, parent, "BackdropTemplate")
     btn:SetSize(width, height)
-    local box = OneWoW_GUI:PaintRoundBox(btn, height >= 26 and 7 or 6, nil, 1, "BACKGROUND", -5)
+    local box = OneWoW_GUI:PaintStandardBox(btn, nil, 1, "BACKGROUND", -5)
     local br, bgg, bb, ba = 0, 0, 0, 1
     function btn:SetBackdropColor(r, g, b, a)
         br, bgg, bb, ba = r, g, b, a or 1
@@ -472,7 +472,7 @@ function OneWoW_GUI:CreateMenuRow(parent, options)
     row:SetHeight(options.height or 22)
     row:RegisterForClicks("LeftButtonUp")
     row:EnableMouse(true)
-    row.hover = self:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    row.hover = self:PaintStandardBox(row, "BG_HOVER", 1, "BACKGROUND", -3)
     row.hover:SetShown(false)
     row.text = self:CreateFS(row, 12)
     row.text:SetJustifyH("LEFT")
@@ -519,6 +519,7 @@ function OneWoW_GUI:CreateAtlasIconButton(parent, options)
     icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
     icon:SetAtlas(atlas)
     btn.icon = icon
+    self:AttachPlatedTooltip(btn, options)
     return btn
 end
 
@@ -617,8 +618,11 @@ end
 ---  atlas = string
 ---  size / width / height  default Constants.GUI.ICON_BUTTON_SIZE
 ---  texCoord = {l, r, t, b}
+---  desaturated = boolean  grayscale the atlas before a theme tint
+---  rotation = number  radians, applied after texCoord (forward arrow down is -pi/2)
 ---  tint = boolean  vertex-color ACCENT_PRIMARY (atlases next to gold MEDIA)
----  tooltipTitle, tooltipText
+---  tooltipTitle, tooltipText, tooltipAnchor (default ANCHOR_RIGHT)
+---  onEnter, onLeave (used instead of the built-in tooltip when set)
 ---  onClick
 ---  check = boolean  CheckButton + SetActiveVisual
 ---  checked = boolean  initial check visual
@@ -635,7 +639,18 @@ function OneWoW_GUI:CreateIconButton(parent, options)
     local height = options.height or size
     local highlightAlpha = options.highlightAlpha or 0.5
     local texCoord = options.texCoord
+    local desaturated = options.desaturated == true
+    local rotation = options.rotation
     local tint = options.tint == true
+
+    local function applyIconState(tex)
+        if desaturated then
+            tex:SetDesaturated(true)
+        end
+        if rotation then
+            tex:SetRotation(rotation)
+        end
+    end
 
     local function applyFace(tex)
         if atlas then
@@ -646,6 +661,7 @@ function OneWoW_GUI:CreateIconButton(parent, options)
         if texCoord then
             tex:SetTexCoord(texCoord[1], texCoord[2], texCoord[3], texCoord[4])
         end
+        applyIconState(tex)
         if tint then
             OneWoW_GUI:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
         end
@@ -669,6 +685,9 @@ function OneWoW_GUI:CreateIconButton(parent, options)
             pushed:SetTexCoord(texCoord[1], texCoord[2], texCoord[3], texCoord[4])
             highlight:SetTexCoord(texCoord[1], texCoord[2], texCoord[3], texCoord[4])
         end
+        applyIconState(normal)
+        applyIconState(pushed)
+        applyIconState(highlight)
         if tint then
             local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
             normal:SetVertexColor(r, g, b)
@@ -742,14 +761,24 @@ function OneWoW_GUI:CreateIconButton(parent, options)
 
     local tTitle = options.tooltipTitle
     local tText = options.tooltipText
-    if tTitle or tText then
+    if options.onEnter or options.onLeave then
+        if options.onEnter then
+            btn:SetScript("OnEnter", options.onEnter)
+        end
+        if options.onLeave then
+            btn:SetScript("OnLeave", options.onLeave)
+        end
+    elseif tTitle or tText then
+        local anchor = options.tooltipAnchor or "ANCHOR_RIGHT"
         btn:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            GameTooltip:SetOwner(myself, anchor)
+            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
             if tTitle then
-                GameTooltip:SetText(tTitle, 1, 1, 1)
+                GameTooltip:SetText(tTitle, tr, tg, tb)
             end
             if tText then
-                GameTooltip:AddLine(tText, 0.8, 0.8, 0.8, true)
+                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+                GameTooltip:AddLine(tText, sr, sg, sb, true)
             end
             GameTooltip:Show()
         end)
@@ -896,7 +925,45 @@ function OneWoW_GUI:CreateFitTextButton(parent, options)
         applyNormal(btn)
     end
 
+    self:NoteBuiltWidget("buttons", text, function(parent)
+        return self:CreateFitTextButton(parent, {
+            text = text,
+            height = height,
+            minWidth = minWidth,
+            paddingX = paddingX,
+            danger = danger,
+            toggleable = toggleable,
+            onClick = function() end,
+        })
+    end)
+    self:AttachPlatedTooltip(btn, options)
     return btn
+end
+
+-- Hooked so the plated hover fill stays. Title is TEXT_PRIMARY, body is TEXT_SECONDARY.
+function OneWoW_GUI:AttachPlatedTooltip(btn, options)
+    options = options or {}
+    local title = options.tooltipTitle
+    local body = options.tooltipText
+    if not title and not body then
+        return
+    end
+    local anchor = options.tooltipAnchor or "ANCHOR_TOP"
+    btn:HookScript("OnEnter", function(myself)
+        GameTooltip:SetOwner(myself, anchor)
+        if title then
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            GameTooltip:SetText(title, r, g, b)
+        end
+        if body then
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(body, r, g, b, true)
+        end
+        GameTooltip:Show()
+    end)
+    btn:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 end
 
 --- Pack fit-text buttons from the left. Same row as the hub favorite pins:
