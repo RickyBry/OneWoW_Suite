@@ -13,12 +13,13 @@ local Constants = OneWoW_GUI.Constants
 ---@field aliases string[]  Other names for the same predicate. Excludes `canonical`. Sorted alphabetically. May be empty.
 
 ---@class OneWoW_GUI_KeywordCategory
----@field id string     Stable category key referenced by `CATEGORY_RULES`.
----@field title string  Human-readable header rendered above the chip group.
+---@field id string        Stable category key referenced by `CATEGORY_RULES`.
+---@field titleKey string? Addon locale key for the chip-group header.
+---@field blizzard string? Blizzard global name when the header is that exact term.
 
 ---@class OneWoW_GUI_GrammarRow
----@field left string   Syntax sample shown in the left column.
----@field right string  Plain-language description shown in the right column.
+---@field left string      Syntax sample shown in the left column.
+---@field rightKey string  Locale key for the plain-language description.
 
 --- A chip Button extended with `BackdropTemplate` mixin methods plus the
 --- per-chip metadata stashed by `MakeKeywordChip`.
@@ -43,31 +44,46 @@ local function GetPE()
     return ns.PredicateEngine
 end
 
+local function HubL()
+    return OneWoW.Locale:GetTable("OneWoW")
+end
+
+--- Category header. Blizzard globals follow the client language. Suite keys
+--- follow the addon language, including shared keys such as EXPANSION.
+---@param cat OneWoW_GUI_KeywordCategory
+---@return string
+local function CategoryTitle(cat)
+    if cat.blizzard then
+        return _G[cat.blizzard]
+    end
+    return HubL()[cat.titleKey]
+end
+
 -- Category bucketing. Any keyword whose canonical name isn't listed here
 -- falls into "Other". This keeps the help panel scannable without forcing
 -- hard categorization on the engine itself.
 ---@type OneWoW_GUI_KeywordCategory[]
 local CATEGORIES = {
-    { id = "grammar", title = "Syntax & Operators" },
-    { id = "quality", title = "Quality" },
-    { id = "bind",    title = "Binding" },
-    { id = "gear",    title = "Gear / Equipment" },
-    { id = "weapon",  title = "Weapons" },
-    { id = "armor",   title = "Armor" },
-    { id = "slot",    title = "Equipment Slot" },
-    { id = "class",   title = "Class / Spec" },
-    { id = "stat",    title = "Stats" },
-    { id = "socket",  title = "Sockets / Gems" },
-    { id = "consum",  title = "Consumables" },
-    { id = "prof",    title = "Professions / Recipes" },
-    { id = "collect", title = "Collectibles (Toys / Mounts / Pets)" },
-    { id = "transmog",title = "Transmog / Catalyst" },
-    { id = "expans",  title = "Expansion" },
-    { id = "upgrade", title = "Upgrades" },
-    { id = "state",   title = "Item State" },
-    { id = "context", title = "Item Context" },
-    { id = "special", title = "Special" },
-    { id = "other",   title = "Other" },
+    { id = "grammar", titleKey = "KW_CAT_GRAMMAR" },
+    { id = "quality", blizzard = "QUALITY" },
+    { id = "bind",    titleKey = "KW_CAT_BIND" },
+    { id = "gear",    titleKey = "KW_CAT_GEAR" },
+    { id = "weapon",  titleKey = "KW_CAT_WEAPON" },
+    { id = "armor",   blizzard = "ARMOR" },
+    { id = "slot",    titleKey = "KW_CAT_SLOT" },
+    { id = "class",   titleKey = "KW_CAT_CLASS" },
+    { id = "stat",    titleKey = "KW_CAT_STAT" },
+    { id = "socket",  titleKey = "KW_CAT_SOCKET" },
+    { id = "consum",  titleKey = "KW_CAT_CONSUM" },
+    { id = "prof",    titleKey = "KW_CAT_PROF" },
+    { id = "collect", titleKey = "KW_CAT_COLLECT" },
+    { id = "transmog",titleKey = "KW_CAT_TRANSMOG" },
+    { id = "expans",  titleKey = "EXPANSION" },
+    { id = "upgrade", titleKey = "KW_CAT_UPGRADE" },
+    { id = "state",   titleKey = "KW_CAT_STATE" },
+    { id = "context", titleKey = "KW_CAT_CONTEXT" },
+    { id = "special", blizzard = "SPECIAL" },
+    { id = "other",   blizzard = "OTHER" },
 }
 
 ---@type table<string, table<string, boolean>>
@@ -105,17 +121,17 @@ end
 
 ---@type OneWoW_GUI_GrammarRow[]
 local GRAMMAR_ROWS = {
-    { left = "a and b   |   a & b",             right = "Both conditions must match (default)." },
-    { left = "a or b   |   a | b",              right = "Either condition may match." },
-    { left = "not a   |   !a",                  right = "Negate a condition." },
-    { left = "(a or b) and c",                  right = "Use parentheses to group terms." },
-    { left = "#rare",                           right = "Match all rare-quality items." },
-    { left = "#soulbound or #warbound",         right = "Match items that are either soulbound OR warbound." },
-    { left = "(#soulbound or #warbound) and #quest", right = "Example of mixing OR and AND." },
-    { left = "ilvl>=200   |   ilvl:200-300",    right = "Numeric property comparisons / ranges." },
-    { left = "vendorprice>50g",                 right = "Gold/silver/copper values: 50g, 10s 5c, or raw copper." },
-    { left = "name~sword",                      right = "'Contains' match on item name (bare text does the same thing)." },
-    { left = "#epic and ilvl>=600 and !#soulbound", right = "Complex example: epic items 600+ ilvl that are not soulbound." },
+    { left = "a and b   |   a & b",             rightKey = "KW_GRAMMAR_AND" },
+    { left = "a or b   |   a | b",              rightKey = "KW_GRAMMAR_OR" },
+    { left = "not a   |   !a",                  rightKey = "KW_GRAMMAR_NOT" },
+    { left = "(a or b) and c",                  rightKey = "KW_GRAMMAR_GROUP" },
+    { left = "#rare",                           rightKey = "KW_GRAMMAR_RARE" },
+    { left = "#soulbound or #warbound",         rightKey = "KW_GRAMMAR_BOUND" },
+    { left = "(#soulbound or #warbound) and #quest", rightKey = "KW_GRAMMAR_MIX" },
+    { left = "ilvl>=200   |   ilvl:200-300",    rightKey = "KW_GRAMMAR_ILVL" },
+    { left = "vendorprice>50g",                 rightKey = "KW_GRAMMAR_PRICE" },
+    { left = "name~sword",                      rightKey = "KW_GRAMMAR_NAME" },
+    { left = "#epic and ilvl>=600 and !#soulbound", rightKey = "KW_GRAMMAR_COMPLEX" },
 }
 
 ---@type Frame?  Lazy-built shared help window. nil until `BuildKeywordFrame` runs.
@@ -227,7 +243,7 @@ end
 local function MakeKeywordChip(parent, entry)
     ---@type OneWoW_GUI_KeywordChip
     local chip = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    chip:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(chip, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(chip, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(chip, "border", "BORDER_SUBTLE")
 
@@ -370,7 +386,7 @@ local function LayoutChips()
                     OneWoW_GUI:BindThemeColor(header, "text", "ACCENT_PRIMARY")
                     categoryHeaders[catDef.id] = header
                 end
-                header:SetText(catDef.title)
+                header:SetText(CategoryTitle(catDef))
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", content, "TOPLEFT", 8, rowY)
                 header:Show()
@@ -442,7 +458,7 @@ local function BuildKeywordFrame()
 
     local title = OneWoW_GUI:CreateFS(titleBar, 12)
     title:SetPoint("LEFT", titleBar, "LEFT", 10, 0)
-    title:SetText("Search Keywords & Syntax")
+    title:SetText(HubL()["KW_HELP_WINDOW_TITLE"])
     OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
 
     local closeBtn = CreateFrame("Button", nil, titleBar, "UIPanelCloseButton")
@@ -462,7 +478,7 @@ local function BuildKeywordFrame()
     local gy = -8
     local gHeaderFS = OneWoW_GUI:CreateFS(grammarFrame, 12)
     gHeaderFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 10, gy)
-    gHeaderFS:SetText("Syntax & Operators")
+    gHeaderFS:SetText(HubL()["KW_CAT_GRAMMAR"])
     OneWoW_GUI:BindThemeColor(gHeaderFS, "text", "ACCENT_PRIMARY")
     gy = gy - 18
 
@@ -485,7 +501,7 @@ local function BuildKeywordFrame()
         rightFS:SetWidth(rightColW)
         rightFS:SetJustifyH("LEFT")
         rightFS:SetWordWrap(true)
-        rightFS:SetText(row.right)
+        rightFS:SetText(HubL()[row.rightKey])
         OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_MUTED")
 
         local rowH = math.max(leftFS:GetHeight(), rightFS:GetHeight(), 14)
@@ -495,7 +511,7 @@ local function BuildKeywordFrame()
 
     local filterBox = OneWoW_GUI:CreateEditBox(keywordFrame, {
         height = 22,
-        placeholderText = "Filter keywords (e.g. mount, boe, rare)...",
+        placeholderText = HubL()["KW_HELP_FILTER_PLACEHOLDER"],
         onTextChanged = function(text)
             currentFilterText = text or ""
             LayoutChips()
@@ -516,7 +532,7 @@ local function BuildKeywordFrame()
     footer:SetPoint("BOTTOMRIGHT", keywordFrame, "BOTTOMRIGHT", -12, 10)
     footer:SetJustifyH("LEFT")
     footer:SetWordWrap(true)
-    footer:SetText("Click any keyword to insert it into the search box. Combine with & | ! (or and / or / not).")
+    footer:SetText(HubL()["KW_HELP_FOOTER"])
     OneWoW_GUI:BindThemeColor(footer, "text", "TEXT_MUTED")
 
     -- Built-ins are engine state and only ever grow, so they are built once.
@@ -584,13 +600,14 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     options = options or {}
     local size = options.size or 20
     local editBoxTarget = options.editBox
-    local title = options.tooltipTitle or "Search Help"
-    local desc = options.tooltipDesc or "Search by item name or #keywords. Combine with & | ! (or and / or / not). Use id= for item ID; bare numbers match ilvl. Click for keyword chips."
+    local hubL = HubL()
+    local title = options.tooltipTitle or hubL["KW_HELP_BUTTON_TITLE"]
+    local desc = options.tooltipDesc or hubL["KW_HELP_BUTTON_DESC"]
 
     ---@type OneWoW_GUI_KeywordHelpButton
     local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
     btn:SetSize(size, size)
-    btn:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(btn, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
 
@@ -630,8 +647,9 @@ end
 function OneWoW_GUI:AttachSearchTooltip(editBox, options)
     if not editBox then return end
     options = options or {}
-    local title = options.tooltipTitle or "Search"
-    local desc  = options.tooltipDesc or "Search by item name or #keywords. Combine with & | ! (or and / or / not). Use id= for item ID; bare numbers match ilvl. Use the ? button for keyword chips."
+    local hubL = HubL()
+    local title = options.tooltipTitle or SEARCH
+    local desc  = options.tooltipDesc or hubL["KW_HELP_SEARCH_DESC"]
     local prevEnter = editBox:GetScript("OnEnter")
     local prevLeave = editBox:GetScript("OnLeave")
     editBox:SetScript("OnEnter", function(myself, ...)
