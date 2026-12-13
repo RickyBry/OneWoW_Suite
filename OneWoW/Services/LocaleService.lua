@@ -139,10 +139,33 @@ function Locale:RegisterShared(locale, entries)
     return self:Register(SHARED_SCOPE, locale, entries)
 end
 
+local function StoredValue(scope, lang, key)
+    local store = Locale.store[scope]
+    local pack = store and store[lang]
+    if pack and pack[key] ~= nil then return pack[key] end
+end
+
+-- Preview reads one locale without refolding the active language. enUS fills gaps.
+local function PreviewValue(scope, lang, key)
+    local value = StoredValue(scope, lang, key)
+    if value ~= nil then return value end
+    if lang ~= DEFAULT_LOCALE then
+        value = StoredValue(scope, DEFAULT_LOCALE, key)
+        if value ~= nil then return value end
+    end
+    value = StoredValue(SHARED_SCOPE, lang, key)
+    if value ~= nil then return value end
+    if lang ~= DEFAULT_LOCALE then
+        value = StoredValue(SHARED_SCOPE, DEFAULT_LOCALE, key)
+        if value ~= nil then return value end
+    end
+end
+
 --- Identity-stable, read-only view for a scope. Cache it once at file scope; it
 --- survives SetLanguage (the underlying resolved table mutates in place, the view
 --- table is never replaced). Resolution order: scope -> shared -> key name, so a
 --- miss returns the key string itself (never nil) to surface missing-key bugs.
+--- While `WithPreview` is running, reads use that locale instead of the active one.
 ---@param scope string
 ---@return table view read-only (__newindex is a noop); index it as `L.KEY`
 function Locale:GetTable(scope)
@@ -152,6 +175,12 @@ function Locale:GetTable(scope)
     local resolved = self.resolved
     view = setmetatable({}, {
         __index = function(_, key)
+            local preview = Locale._previewLang
+            if preview and preview ~= Locale._activeLang then
+                local previewed = PreviewValue(scope, preview, key)
+                if previewed ~= nil then return previewed end
+                return key
+            end
             local sc = resolved[scope]
             if sc then
                 local v = sc[key]
@@ -168,6 +197,22 @@ function Locale:GetTable(scope)
     })
     self._views[scope] = view
     return view
+end
+
+--- Run `fn` while locale reads use `lang`. The saved language does not change,
+--- and listeners are not fired. Strings already drawn stay as they were.
+---@param lang string|nil locale code; nil reads the active language
+---@param fn fun(): any
+---@return any result
+function Locale:WithPreview(lang, fn)
+    local previous = self._previewLang
+    self._previewLang = lang
+    local ok, result = pcall(fn)
+    self._previewLang = previous
+    if not ok then
+        error(result, 2)
+    end
+    return result
 end
 
 --- Set the active language, refold every scope in place, fire OnApply listeners.
@@ -275,11 +320,13 @@ end
 --- Backs /owlocale; on-demand only (never auto-prints, never throws).
 ---@return nil
 function Locale:PrintReport()
-    print(Hex("OneWoW Locale", "ffd100") .. " — active language: " .. tostring(self._activeLang or "(none)"))
+    local L = self:GetTable("OneWoW")
+    local active = self._activeLang or L["LOCALE_REPORT_NONE"]
+    print(Hex(L["LOCALE_REPORT_TITLE"], "ffd100") .. " - " .. format(L["LOCALE_REPORT_ACTIVE"], tostring(active)))
 
     local codes = {}
     for _, e in ipairs(self.SUPPORTED) do tinsert(codes, e.code) end
-    print("  supported: " .. tconcat(codes, ", "))
+    print("  " .. format(L["LOCALE_REPORT_SUPPORTED"], tconcat(codes, ", ")))
 
     local scopes = {}
     for scope in pairs(self.store) do
@@ -303,16 +350,16 @@ function Locale:PrintReport()
         end
 
         local tag = (scope == SHARED_SCOPE) and Hex(scope, "66ccff") or scope
-        print(format("  %s: %d keys [%s]", tag, count, tconcat(locNames, ", ")))
+        print("  " .. format(L["LOCALE_REPORT_SCOPE"], tag, count, tconcat(locNames, ", ")))
     end
 
     local collisions = self:Audit()
     if #collisions == 0 then
-        print("  " .. Hex("No shared/scope collisions.", "00ff00"))
+        print("  " .. Hex(L["LOCALE_REPORT_NO_COLLISIONS"], "00ff00"))
     else
-        print("  " .. Hex(#collisions .. " shared/scope collision(s):", "ff4040"))
+        print("  " .. Hex(format(L["LOCALE_REPORT_COLLISIONS"], #collisions), "ff4040"))
         for _, c in ipairs(collisions) do
-            print(string.format("    %s defines shared key %s", c.scope, Hex(c.key, "ffd100")))
+            print("    " .. format(L["LOCALE_REPORT_DEFINES"], c.scope, Hex(c.key, "ffd100")))
         end
     end
 
@@ -327,7 +374,7 @@ function Locale:PrintReport()
     for loc in pairs(unknown) do tinsert(unknownList, loc) end
     if #unknownList > 0 then
         sort(unknownList)
-        print("  " .. Hex("Unknown locales (not in SUPPORTED): ", "ffaa00") .. tconcat(unknownList, ", "))
+        print("  " .. Hex(L["LOCALE_REPORT_UNKNOWN"], "ffaa00") .. tconcat(unknownList, ", "))
     end
 end
 
