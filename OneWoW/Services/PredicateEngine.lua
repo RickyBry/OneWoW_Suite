@@ -4007,7 +4007,9 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
     if hyperlink then
         print(DEBUG_PREFIX .. format(": hyperlink=%s", TruncateForChat(hyperlink, 120)))
     end
-    print(DEBUG_PREFIX .. format(": currentSeasonLabel=%q", currentLabel or "nil"))
+    local seasonLabel = currentLabel
+    if not seasonLabel then seasonLabel = "nil" end
+    print(DEBUG_PREFIX .. format(": currentSeasonLabel=%q", seasonLabel))
     local mplusDisplay, mplusMilestone, mplusReward = C_MythicPlus.GetCurrentSeasonValues()
     print(DEBUG_PREFIX .. format(
         ": M+ display=%s milestone=%s reward=%s uiDisplay=%s global=%s expansionOrdinal=%s",
