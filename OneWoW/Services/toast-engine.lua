@@ -7,19 +7,25 @@ local tinsert, tremove = tinsert, tremove
 ns.Toasts = ns.Toasts or {}
 local Toasts = ns.Toasts
 
-local MAX_ACTIVE   = 3
-local TOAST_WIDTH  = 360
-local TOAST_H_SM   = 56
-local TOAST_H_LG   = 74
+local MAX_ACTIVE    = 3
+local TOAST_WIDTH   = 360
+local TOAST_H_SM    = 56
+local TOAST_H_LG    = 74
+local ICON_SIZE     = 44
+local TEXT_LEFT     = 16
+local TEXT_W        = TOAST_WIDTH - TEXT_LEFT - 8 - ICON_SIZE - 10
 local INST_WIDTH    = 375
 local INST_HEIGHT   = 130
+local INST_TEXT_W   = INST_WIDTH - 16
 local STAT_COLS     = 3
 local STAT_COL_W    = 120
 local STAT_ROW_H    = 18
-local STAT_TOP_Y    = -52
+local STAT_TOP      = 52
 local STAT_COL_X    = { 8, 128, 248 }
 local STACK_GAP     = 8
 local ANCHOR_HEIGHT = 88
+local PAD           = 10
+local LINE_GAP      = 4
 
 local DELAY_LOOT     = 5
 local DELAY_NOTES    = 6
@@ -96,6 +102,181 @@ local function ReleaseToast(toast)
     end)
 end
 
+-- Width first, then the same text again, then the wrapped height. A miss
+-- falls back to the live font size so a hidden pool frame still grows.
+local function StringHeight(fs, width, fallback)
+    fs:ClearAllPoints()
+    if width and width > 0 then
+        fs:SetWidth(width)
+    end
+    fs:SetText(fs:GetText() or "")
+    local h = fs:GetStringHeight()
+    if h and h >= 1 then
+        return math.ceil(h)
+    end
+    local _, fontSize = fs:GetFont()
+    if fontSize and fontSize > 0 then
+        return math.ceil(fontSize * 1.25)
+    end
+    return fallback
+end
+
+local function RelayoutActive(toast)
+    if IndexOf(Toasts.activeToasts, toast) then
+        RepositionToasts()
+    end
+end
+
+local function LayoutSmallToast(toast)
+    local title = toast._title
+    local sub = toast._subtitle
+    local titleH = StringHeight(title, TEXT_W, 16)
+    local hasSub = sub:IsShown()
+    local subH = 0
+    if hasSub then
+        subH = StringHeight(sub, TEXT_W, 12)
+    end
+    local block = titleH
+    if hasSub then
+        block = titleH + LINE_GAP + subH
+    end
+    local minH = hasSub and TOAST_H_LG or TOAST_H_SM
+    local h = math.max(minH, PAD + block + PAD, ICON_SIZE + PAD)
+    local top = math.floor((h - block) / 2)
+    title:SetPoint("TOPLEFT", toast, "TOPLEFT", TEXT_LEFT, -top)
+    if hasSub then
+        sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -LINE_GAP)
+    end
+    toast:SetHeight(h)
+    RelayoutActive(toast)
+end
+
+local function LayoutLargeToast(toast)
+    local title = toast._title
+    local sub = toast._subtitle
+    local titleH = StringHeight(title, INST_TEXT_W, 18)
+    local subH = StringHeight(sub, INST_TEXT_W, 12)
+    local headerBottom = PAD + titleH + LINE_GAP + subH + LINE_GAP
+    local statsTop = math.max(STAT_TOP, headerBottom)
+    title:SetPoint("TOP", toast, "TOP", 0, -PAD)
+    sub:SetPoint("TOP", title, "BOTTOM", 0, -LINE_GAP)
+
+    local wide = toast._wideStat
+    local cells = toast._statCells
+    local rowStep = {}
+    local rowCount = 0
+    for i, cell in ipairs(cells) do
+        local text = cell:GetText() or ""
+        if cell:IsShown() and text ~= "" then
+            local row = wide and 0 or math.floor((i - 1) / STAT_COLS)
+            local w = wide and INST_TEXT_W or (STAT_COL_W - 2)
+            local textH = StringHeight(cell, w, 10)
+            local step = math.max(STAT_ROW_H, textH + LINE_GAP)
+            rowStep[row] = math.max(rowStep[row] or 0, step)
+            if row + 1 > rowCount then
+                rowCount = row + 1
+            end
+        end
+    end
+
+    local rowPos = {}
+    local y = statsTop
+    for row = 0, rowCount - 1 do
+        rowPos[row] = y
+        y = y + (rowStep[row] or STAT_ROW_H)
+    end
+
+    for i, cell in ipairs(cells) do
+        local row = wide and 0 or math.floor((i - 1) / STAT_COLS)
+        local col = wide and 1 or (((i - 1) % STAT_COLS) + 1)
+        local x = wide and STAT_COL_X[1] or STAT_COL_X[col]
+        local w = wide and INST_TEXT_W or (STAT_COL_W - 2)
+        local text = cell:GetText() or ""
+        if not cell:IsShown() or text == "" then
+            cell:ClearAllPoints()
+            cell:SetWidth(w)
+        end
+        cell:SetPoint("TOPLEFT", toast, "TOPLEFT", x, -(rowPos[row] or statsTop))
+    end
+
+    local bottom = statsTop
+    if rowCount > 0 then
+        bottom = y
+    end
+    toast:SetHeight(math.max(INST_HEIGHT, bottom + PAD))
+    RelayoutActive(toast)
+end
+
+local function StopToastAnims(toast)
+    if toast._animIn then toast._animIn:Stop() end
+    if toast._animOut then toast._animOut:Stop() end
+end
+
+local function DismissToast(toast)
+    StopToastAnims(toast)
+    ReleaseToast(toast)
+end
+
+local function PauseToast(toast)
+    if toast._animOut then
+        toast._animOut:Stop()
+    end
+    toast:SetAlpha(1)
+end
+
+local function ResumeToast(toast)
+    if toast._fadeOut then
+        toast._fadeOut:SetStartDelay(2)
+    end
+    if toast._animOut then
+        toast._animOut:Stop()
+        toast._animOut:Play()
+    end
+end
+
+local function OnSmallMouseUp(myself, button)
+    if button == "RightButton" then
+        DismissToast(myself)
+    end
+end
+
+local function OnSmallEnter(myself)
+    PauseToast(myself)
+end
+
+local function OnSmallLeave(myself)
+    ResumeToast(myself)
+end
+
+local function OnLargeMouseUp(myself, button)
+    if button == "LeftButton" and myself._instanceMapID then
+        StopToastAnims(myself)
+        local mapID = myself._instanceMapID
+        ReleaseToast(myself)
+        local cat = OneWoW_Catalog
+        if cat and cat.UI and cat.UI.OpenToInstance then
+            cat.UI.OpenToInstance(mapID)
+        end
+    elseif button == "RightButton" then
+        DismissToast(myself)
+    end
+end
+
+local function OnLargeEnter(myself)
+    PauseToast(myself)
+    if myself._instanceMapID then
+        GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(ns.L["TOAST_INSTANCE_CLICK"], tr, tg, tb)
+        GameTooltip:Show()
+    end
+end
+
+local function OnLargeLeave(myself)
+    ResumeToast(myself)
+    GameTooltip:Hide()
+end
+
 local function BuildAnimations(toast, delay)
     if toast._animIn then
         toast._animIn:Stop()
@@ -137,50 +318,27 @@ local function BuildAnimations(toast, delay)
         toast:SetAlpha(1)
         toast._animOut:Play()
     end)
-
-    toast:SetScript("OnMouseUp", function(self, button)
-        if button == "RightButton" then
-            if self._animIn  then self._animIn:Stop()  end
-            if self._animOut then self._animOut:Stop() end
-            ReleaseToast(self)
-        end
-    end)
-
-    toast:SetScript("OnEnter", function(self)
-        if self._animOut then
-            self._animOut:Stop()
-        end
-        self:SetAlpha(1)
-    end)
-    toast:SetScript("OnLeave", function(self)
-        if self._fadeOut then
-            self._fadeOut:SetStartDelay(2)
-        end
-        if self._animOut then
-            self._animOut:Stop()
-            self._animOut:Play()
-        end
-    end)
 end
 
 local function CreateSmallToast()
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(TOAST_WIDTH, TOAST_H_SM)
+    local f = OneWoW_GUI:CreateFrame(UIParent, {
+        width = TOAST_WIDTH,
+        height = TOAST_H_SM,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
-    f._roundShadow = true
-    OneWoW_GUI:ApplyRoundChrome(f, nil, "panel")
-    OneWoW_GUI:BindThemeColor(f, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(f, "border", "BORDER_SUBTLE")
     OneWoW_GUI:SetRoundSideAccent(f, "ACCENT_PRIMARY")
 
-    local iconBg = CreateFrame("Frame", nil, f)
-    iconBg:SetSize(44, 44)
+    local iconBg = OneWoW_GUI:CreateFrame(f, {
+        width = ICON_SIZE,
+        height = ICON_SIZE,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+    })
     iconBg:SetPoint("RIGHT", f, "RIGHT", -10, 0)
-    OneWoW_GUI:ApplyRoundChrome(iconBg, nil, "panel")
-    OneWoW_GUI:BindThemeColor(iconBg, "bg", "BG_SECONDARY")
-    OneWoW_GUI:BindThemeColor(iconBg, "border", "BORDER_DEFAULT")
-    f._iconBg = iconBg
 
     local icon = iconBg:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(iconBg)
@@ -188,119 +346,30 @@ local function CreateSmallToast()
     f._icon = icon
 
     local title = OneWoW_GUI:CreateFS(f, 16)
-    title:SetPoint("LEFT", f, "LEFT", 14, 0)
-    title:SetPoint("RIGHT", iconBg, "LEFT", -8, 0)
+    title:SetWidth(TEXT_W)
     title:SetJustifyH("LEFT")
-    title:SetJustifyV("MIDDLE")
-    title:SetWordWrap(false)
+    title:SetJustifyV("TOP")
+    title:SetWordWrap(true)
     f._title = title
 
     local subtitle = OneWoW_GUI:CreateFS(f, 12)
+    subtitle:SetWidth(TEXT_W)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetWordWrap(false)
+    subtitle:SetJustifyV("TOP")
+    subtitle:SetWordWrap(true)
     subtitle:Hide()
     f._subtitle = subtitle
 
+    f:SetScript("OnMouseUp", OnSmallMouseUp)
+    f:SetScript("OnEnter", OnSmallEnter)
+    f:SetScript("OnLeave", OnSmallLeave)
+
     f._isLarge = false
+    f:Hide()
+    OneWoW_GUI:RegisterFontRoot(f, function()
+        LayoutSmallToast(f)
+    end)
     return f
-end
-
-local function CreateLargeToast()
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(INST_WIDTH, INST_HEIGHT)
-    f:SetFrameStrata("HIGH")
-    f:EnableMouse(true)
-
-    local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(f)
-    bg:SetAtlas("GarrMissionLocation-Maw-bg-01", true)
-    f._bg = bg
-
-    local title = OneWoW_GUI:CreateFS(f, 18)
-    title:SetPoint("TOP", f, "TOP", 0, -10)
-    title:SetWidth(INST_WIDTH - 16)
-    title:SetJustifyH("CENTER")
-    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
-    title:SetShadowColor(0, 0, 0, 1)
-    title:SetShadowOffset(2, -2)
-    f._title = title
-
-    local subtitle = OneWoW_GUI:CreateFS(f, 12)
-    subtitle:SetPoint("TOP", title, "BOTTOM", 0, -4)
-    subtitle:SetWidth(INST_WIDTH - 16)
-    subtitle:SetJustifyH("CENTER")
-    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_SECONDARY")
-    subtitle:SetShadowColor(0, 0, 0, 1)
-    subtitle:SetShadowOffset(1, -1)
-    f._subtitle = subtitle
-
-    local statCells = {}
-    for i = 1, 7 do
-        local col  = ((i - 1) % STAT_COLS) + 1
-        local row  = math.floor((i - 1) / STAT_COLS)
-        local cell = OneWoW_GUI:CreateFS(f, 10)
-        cell:SetPoint("TOPLEFT", f, "TOPLEFT", STAT_COL_X[col], STAT_TOP_Y - (row * STAT_ROW_H))
-        cell:SetWidth(STAT_COL_W - 2)
-        cell:SetJustifyH("LEFT")
-        cell:SetWordWrap(false)
-        cell:SetShadowColor(0, 0, 0, 1)
-        cell:SetShadowOffset(1, -1)
-        statCells[i] = cell
-    end
-    f._statCells = statCells
-
-    f._isLarge = true
-    return f
-end
-
-local function GetToast(large)
-    local pool = large and Toasts.largePool or Toasts.smallPool
-    if #pool > 0 then
-        return tremove(pool)
-    end
-    return large and CreateLargeToast() or CreateSmallToast()
-end
-
-local function ShowSmallToast(data)
-    local toast = GetToast(false)
-
-    local delay = DELAY_LOOT
-    if data.toastType == "notes" then delay = DELAY_NOTES end
-
-    toast._icon:SetTexture(data.icon)
-
-    toast._title:SetText(data.title or "")
-    OneWoW_GUI:BindThemeColor(toast._title, "text", "TEXT_PRIMARY")
-
-    if data.subtitle and data.subtitle ~= "" then
-        toast:SetHeight(TOAST_H_LG)
-        toast._title:ClearAllPoints()
-        toast._title:SetPoint("TOPLEFT", toast, "TOPLEFT", 16, -10)
-        toast._title:SetPoint("RIGHT",   toast._iconBg, "LEFT", -8, 0)
-        toast._title:SetJustifyV("TOP")
-        toast._subtitle:ClearAllPoints()
-        toast._subtitle:SetPoint("TOPLEFT", toast._title, "BOTTOMLEFT", 0, -4)
-        toast._subtitle:SetPoint("RIGHT",   toast._iconBg, "LEFT", -8, 0)
-        toast._subtitle:SetText(data.subtitle)
-        OneWoW_GUI:BindThemeColor(toast._subtitle, "text", "TEXT_MUTED")
-        toast._subtitle:Show()
-    else
-        toast:SetHeight(TOAST_H_SM)
-        toast._title:ClearAllPoints()
-        toast._title:SetPoint("LEFT",  toast, "LEFT", 16, 0)
-        toast._title:SetPoint("RIGHT", toast._iconBg, "LEFT", -8, 0)
-        toast._title:SetJustifyV("MIDDLE")
-        toast._subtitle:Hide()
-    end
-
-    toast:SetAlpha(0)
-    toast:Show()
-
-    tinsert(Toasts.activeToasts, toast)
-    RepositionToasts()
-
-    BuildAnimations(toast, delay)
-    toast._animIn:Play()
 end
 
 local function BuildLargeToastAnimations(toast)
@@ -340,44 +409,104 @@ local function BuildLargeToastAnimations(toast)
         toast:SetAlpha(1)
         toast._animOut:Play()
     end)
+end
 
-    toast:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" and self._instanceMapID then
-            if self._animIn  then self._animIn:Stop()  end
-            if self._animOut then self._animOut:Stop() end
-            local mapID = self._instanceMapID
-            ReleaseToast(self)
-            local cat = OneWoW_Catalog
-            if cat and cat.UI and cat.UI.OpenToInstance then
-                cat.UI.OpenToInstance(mapID)
-            end
-        elseif button == "RightButton" then
-            if self._animIn  then self._animIn:Stop()  end
-            if self._animOut then self._animOut:Stop() end
-            ReleaseToast(self)
-        end
-    end)
+local function CreateLargeToast()
+    local f = OneWoW_GUI:CreateLayoutFrame(UIParent, {
+        width = INST_WIDTH,
+        height = INST_HEIGHT,
+    })
+    f:SetFrameStrata("HIGH")
+    f:EnableMouse(true)
 
-    toast:SetScript("OnEnter", function(self)
-        if self._animOut then self._animOut:Stop() end
-        self:SetAlpha(1)
-        if self._instanceMapID then
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-            local L = ns.L
-            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
-            GameTooltip:SetText(L["TOAST_INSTANCE_CLICK"], tr, tg, tb)
-            GameTooltip:Show()
-        end
-    end)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAtlas("GarrMissionLocation-Maw-bg-01")
+    bg:SetAllPoints(f)
 
-    toast:SetScript("OnLeave", function(self)
-        if self._fadeOut then self._fadeOut:SetStartDelay(2) end
-        if self._animOut then
-            self._animOut:Stop()
-            self._animOut:Play()
-        end
-        GameTooltip:Hide()
+    local title = OneWoW_GUI:CreateFS(f, 18)
+    title:SetWidth(INST_TEXT_W)
+    title:SetJustifyH("CENTER")
+    title:SetJustifyV("TOP")
+    title:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
+    title:SetShadowColor(0, 0, 0, 1)
+    title:SetShadowOffset(2, -2)
+    f._title = title
+
+    local subtitle = OneWoW_GUI:CreateFS(f, 12)
+    subtitle:SetWidth(INST_TEXT_W)
+    subtitle:SetJustifyH("CENTER")
+    subtitle:SetJustifyV("TOP")
+    subtitle:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_SECONDARY")
+    subtitle:SetShadowColor(0, 0, 0, 1)
+    subtitle:SetShadowOffset(1, -1)
+    f._subtitle = subtitle
+
+    local statCells = {}
+    for i = 1, 7 do
+        local cell = OneWoW_GUI:CreateFS(f, 10)
+        cell:SetWidth(STAT_COL_W - 2)
+        cell:SetJustifyH("LEFT")
+        cell:SetJustifyV("TOP")
+        cell:SetWordWrap(true)
+        cell:SetShadowColor(0, 0, 0, 1)
+        cell:SetShadowOffset(1, -1)
+        cell:Hide()
+        statCells[i] = cell
+    end
+    f._statCells = statCells
+    f._wideStat = false
+
+    f:SetScript("OnMouseUp", OnLargeMouseUp)
+    f:SetScript("OnEnter", OnLargeEnter)
+    f:SetScript("OnLeave", OnLargeLeave)
+
+    f._isLarge = true
+    f:Hide()
+    OneWoW_GUI:RegisterFontRoot(f, function()
+        LayoutLargeToast(f)
     end)
+    return f
+end
+
+local function GetToast(large)
+    local pool = large and Toasts.largePool or Toasts.smallPool
+    if #pool > 0 then
+        return tremove(pool)
+    end
+    return large and CreateLargeToast() or CreateSmallToast()
+end
+
+local function ShowSmallToast(data)
+    local toast = GetToast(false)
+
+    local delay = DELAY_LOOT
+    if data.toastType == "notes" then delay = DELAY_NOTES end
+
+    toast._icon:SetTexture(data.icon)
+
+    toast._title:SetText(data.title or "")
+    OneWoW_GUI:BindThemeColor(toast._title, "text", "TEXT_PRIMARY")
+
+    if data.subtitle and data.subtitle ~= "" then
+        toast._subtitle:SetText(data.subtitle)
+        OneWoW_GUI:BindThemeColor(toast._subtitle, "text", "TEXT_MUTED")
+        toast._subtitle:Show()
+    else
+        toast._subtitle:SetText("")
+        toast._subtitle:Hide()
+    end
+
+    toast:SetAlpha(0)
+    toast:Show()
+    LayoutSmallToast(toast)
+
+    tinsert(Toasts.activeToasts, toast)
+    RepositionToasts()
+
+    BuildAnimations(toast, delay)
+    toast._animIn:Play()
 end
 
 local function ShowLargeToast(data)
@@ -388,9 +517,9 @@ local function ShowLargeToast(data)
     toast._subtitle:SetText(data.subtitle or "")
 
     local grid = data.grid
-    if data.packHint and not grid then
+    toast._wideStat = data.packHint and not grid and true or false
+    if toast._wideStat then
         local cell = toast._statCells[1]
-        cell:SetWidth(INST_WIDTH - 16)
         cell:SetText(data.packHint)
         OneWoW_GUI:BindThemeColor(cell, "text", "TEXT_MUTED")
         cell:Show()
@@ -399,38 +528,38 @@ local function ShowLargeToast(data)
             toast._statCells[i]:Hide()
         end
     else
-    for i, cell in ipairs(toast._statCells) do
-        cell:SetWidth(STAT_COL_W - 2)
-        local entry = grid and grid[i]
-        if entry then
-            local current = entry.current or 0
-            local total   = entry.total   or 0
-            local text, colorKey
-            if entry.totalOnly then
-                text = entry.label .. ": " .. total
-                colorKey = "TEXT_MUTED"
-            else
-                text = entry.label .. " " .. current .. "/" .. total
-                if total > 0 and current >= total then
-                    colorKey = "TEXT_FEATURES_ENABLED"
-                elseif current > 0 then
-                    colorKey = "ACCENT_PRIMARY"
-                else
+        for i, cell in ipairs(toast._statCells) do
+            local entry = grid and grid[i]
+            if entry then
+                local current = entry.current or 0
+                local total   = entry.total   or 0
+                local text, colorKey
+                if entry.totalOnly then
+                    text = entry.label .. ": " .. total
                     colorKey = "TEXT_MUTED"
+                else
+                    text = entry.label .. " " .. current .. "/" .. total
+                    if total > 0 and current >= total then
+                        colorKey = "TEXT_FEATURES_ENABLED"
+                    elseif current > 0 then
+                        colorKey = "ACCENT_PRIMARY"
+                    else
+                        colorKey = "TEXT_MUTED"
+                    end
                 end
+                cell:SetText(text)
+                OneWoW_GUI:BindThemeColor(cell, "text", colorKey)
+                cell:Show()
+            else
+                cell:SetText("")
+                cell:Hide()
             end
-            cell:SetText(text)
-            OneWoW_GUI:BindThemeColor(cell, "text", colorKey)
-            cell:Show()
-        else
-            cell:SetText("")
-            cell:Hide()
         end
-    end
     end
 
     toast:SetAlpha(0)
     toast:Show()
+    LayoutLargeToast(toast)
 
     tinsert(Toasts.activeToasts, toast)
     RepositionToasts()
@@ -481,6 +610,22 @@ function Toasts.PlayToastSound(category)
     end
 end
 
+local function LayoutAnchor(anchor)
+    local textW = TOAST_WIDTH - PAD * 2
+    local title = anchor._titleText
+    local controls = anchor._controlsText
+    local titleH = StringHeight(title, textW, 12)
+    local controlsH = StringHeight(controls, textW, 10)
+    local divY = math.max(30, PAD + titleH + 6)
+    local controlsY = divY + 8
+    title:SetPoint("TOPLEFT", anchor, "TOPLEFT", PAD, -PAD)
+    anchor._divider:ClearAllPoints()
+    anchor._divider:SetPoint("TOPLEFT", anchor, "TOPLEFT", 6, -divY)
+    anchor._divider:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -6, -divY)
+    controls:SetPoint("TOPLEFT", anchor, "TOPLEFT", PAD, -controlsY)
+    anchor:SetHeight(math.max(ANCHOR_HEIGHT, controlsY + controlsH + PAD))
+end
+
 local function UpdateAnchorDisplay(anchor)
     local L = ns.L
     local locked = GetAnchorCfg().locked
@@ -493,65 +638,68 @@ local function UpdateAnchorDisplay(anchor)
         OneWoW_GUI:BindThemeColor(anchor._titleText, "text", "ACCENT_PRIMARY")
         OneWoW_GUI:BindThemeColor(anchor, "border", "ACCENT_PRIMARY")
     end
+    LayoutAnchor(anchor)
 end
 
 local function BuildAnchor()
     if Toasts.anchorFrame then return end
 
-    local anchor = CreateFrame("Frame", "OneWoW_ToastAnchor", UIParent)
-    anchor:SetSize(TOAST_WIDTH, ANCHOR_HEIGHT)
+    local anchor = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_ToastAnchor",
+        width = TOAST_WIDTH,
+        height = ANCHOR_HEIGHT,
+        bgColor = "BG_PRIMARY",
+        borderColor = "ACCENT_PRIMARY",
+        shadow = true,
+    })
     anchor:SetFrameStrata("HIGH")
     anchor:EnableMouse(true)
     anchor:SetMovable(true)
-    anchor._roundShadow = true
-    OneWoW_GUI:ApplyRoundChrome(anchor, nil, "menu")
-    OneWoW_GUI:BindThemeColor(anchor, "bg", "BG_PRIMARY")
-    OneWoW_GUI:BindThemeColor(anchor, "border", "ACCENT_PRIMARY")
 
     local titleText = OneWoW_GUI:CreateFS(anchor, 12)
-    titleText:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  10, -10)
-    titleText:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -10, -10)
+    titleText:SetWidth(TOAST_WIDTH - PAD * 2)
     titleText:SetJustifyH("CENTER")
+    titleText:SetJustifyV("TOP")
+    titleText:SetWordWrap(true)
     titleText:SetText(ns.L["TOAST_ANCHOR_TITLE"])
     OneWoW_GUI:BindThemeColor(titleText, "text", "ACCENT_PRIMARY")
     anchor._titleText = titleText
 
-    local divider = anchor:CreateTexture(nil, "ARTWORK")
-    divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  6, -30)
-    divider:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -6, -30)
+    local divider = OneWoW_GUI:CreateDivider(anchor)
     OneWoW_GUI:BindThemeColor(divider, "texture", "ACCENT_MUTED")
+    anchor._divider = divider
 
     local controlsText = OneWoW_GUI:CreateFS(anchor, 10)
-    controlsText:SetPoint("TOPLEFT",  anchor, "TOPLEFT",  10, -38)
-    controlsText:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -10, -38)
+    controlsText:SetWidth(TOAST_WIDTH - PAD * 2)
     controlsText:SetJustifyH("CENTER")
+    controlsText:SetJustifyV("TOP")
     controlsText:SetWordWrap(true)
     controlsText:SetText(ns.L["TOAST_ANCHOR_CONTROLS"])
     OneWoW_GUI:BindThemeColor(controlsText, "text", "TEXT_MUTED")
+    anchor._controlsText = controlsText
 
     anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
 
-    anchor:SetScript("OnMouseDown", function(self, button)
+    anchor:SetScript("OnMouseDown", function(myself, button)
         if button == "LeftButton" and IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown() then
             if GetAnchorCfg().locked then return end
-            self:StartMoving()
-            self._wasDragged = true
+            myself:StartMoving()
+            myself._wasDragged = true
         end
     end)
 
-    anchor:SetScript("OnMouseUp", function(self, button)
+    anchor:SetScript("OnMouseUp", function(myself, button)
         if button == "LeftButton" then
             local reg = ns.SettingsFeatureRegistry
-            if self._wasDragged then
-                self:StopMovingOrSizing()
-                self._wasDragged = false
-                reg:SetSetting("toastalerts", "anchor", "x", self:GetLeft())
-                reg:SetSetting("toastalerts", "anchor", "y", self:GetTop())
+            if myself._wasDragged then
+                myself:StopMovingOrSizing()
+                myself._wasDragged = false
+                reg:SetSetting("toastalerts", "anchor", "x", myself:GetLeft())
+                reg:SetSetting("toastalerts", "anchor", "y", myself:GetTop())
             else
                 if IsShiftKeyDown() then
                     reg:SetSetting("toastalerts", "anchor", "locked", not GetAnchorCfg().locked)
-                    UpdateAnchorDisplay(self)
+                    UpdateAnchorDisplay(myself)
                 elseif IsControlKeyDown() and IsAltKeyDown() then
                     Toasts.HideAnchor()
                 end
@@ -559,8 +707,8 @@ local function BuildAnchor()
         end
     end)
 
-    anchor:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    anchor:SetScript("OnEnter", function(myself)
+        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         local L = ns.L
         local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
         GameTooltip:SetText(L["TOAST_ANCHOR_TOOLTIP"])
@@ -575,6 +723,10 @@ local function BuildAnchor()
 
     anchor:Hide()
     Toasts.anchorFrame = anchor
+    LayoutAnchor(anchor)
+    OneWoW_GUI:RegisterFontRoot(anchor, function()
+        LayoutAnchor(anchor)
+    end)
 
     C_Timer.After(0.1, function()
         local cfg = GetAnchorCfg()
@@ -591,7 +743,9 @@ end
 
 function Toasts.ShowAnchor()
     BuildAnchor()
-    Toasts.anchorFrame:Show()
+    local anchor = Toasts.anchorFrame
+    anchor:Show()
+    UpdateAnchorDisplay(anchor)
     Toasts.anchorVisible = true
     ns.SettingsFeatureRegistry:SetSetting("toastalerts", "anchor", "visible", true)
 end
@@ -612,11 +766,6 @@ end
 -- OneWoW_Notes calls FireZoneAlert / FireItemLootAlert cross-unit and must
 -- not depend on QoL being loaded.
 
-local COLOR_NPC    = {0.40, 0.70, 1.00, 1.0}
-local COLOR_PLAYER = {0.40, 0.70, 1.00, 1.0}
-local COLOR_ZONE   = {0.40, 1.00, 0.50, 1.0}
-local COLOR_ITEM   = {1.00, 0.82, 0.40, 1.0}
-
 local function NotesEnabled()
     return ns.SettingsFeatureRegistry:IsEnabled("toastalerts", "notealerts")
 end
@@ -634,7 +783,6 @@ function Toasts.FireNPCAlert(npcName, npcTexture, location)
         title     = npcName,
         subtitle  = location or nil,
         icon      = npcTexture or "Interface\\Icons\\INV_Misc_QuestionMark",
-        color     = COLOR_NPC,
     })
 end
 
@@ -651,7 +799,6 @@ function Toasts.FirePlayerAlert(playerName, playerClass, location)
         title     = playerName,
         subtitle  = location or nil,
         icon      = icon,
-        color     = COLOR_PLAYER,
     })
 end
 
@@ -664,7 +811,6 @@ function Toasts.FireZoneAlert(zoneName, notePreview)
         title     = zoneName,
         subtitle  = notePreview or nil,
         icon      = "Interface\\Icons\\INV_Misc_Map_01",
-        color     = COLOR_ZONE,
     })
 end
 
@@ -679,7 +825,6 @@ function Toasts.FireItemLootAlert(itemName, itemTexture, count)
         title     = itemName,
         subtitle  = subtitle,
         icon      = itemTexture or "Interface\\Icons\\INV_Misc_QuestionMark",
-        color     = COLOR_ITEM,
     })
 end
 
