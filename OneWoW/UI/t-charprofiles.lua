@@ -452,7 +452,7 @@ end
 function Module:SerializeProfile(profile)
     local body = UI.SerializeVal(profile, 0)
     if not body then return nil end
-    return "-- OneWoW Character Profile\n-- Version: 1\n" .. body
+    return ns.L["PROFILES_CHAR_EXPORT_FILE"] .. body
 end
 
 function Module:DeserializeProfile(str)
@@ -568,62 +568,114 @@ local function RestoreSelected(dialog)
     if dialog._onRestored then dialog._onRestored() end
 end
 
+local function RestoreTextHeight(fs, width)
+    fs:SetWidth(width)
+    local text = fs:GetText()
+    if text then fs:SetText(text) end
+    local h = fs:GetStringHeight() or 0
+    if h < 1 then
+        local _, size = fs:GetFont()
+        h = (size or 12) + 2
+    end
+    return h
+end
+
+local function LayoutRestoreDialog(dialog)
+    local cf = dialog.contentFrame
+    local frame = dialog.frame
+    local width = cf:GetWidth() or 0
+    if width < 80 then
+        width = (frame:GetWidth() or 480) - 2
+    end
+    width = width - 30
+    if width < 40 then width = 420 end
+
+    local y = -10
+    frame._savedDate:ClearAllPoints()
+    frame._savedDate:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, y)
+    y = y - RestoreTextHeight(frame._savedDate, width) - 4
+    if frame._savedBy:IsShown() then
+        frame._savedBy:ClearAllPoints()
+        frame._savedBy:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, y)
+        y = y - RestoreTextHeight(frame._savedBy, width) - 8
+    else
+        y = y - 4
+    end
+    frame._selectLabel:ClearAllPoints()
+    frame._selectLabel:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, y)
+    y = y - RestoreTextHeight(frame._selectLabel, width) - 8
+    for _, def in ipairs(RESTORE_ROWS) do
+        local cb = frame._restoreChecks[def.key]
+        if cb:IsShown() then
+            cb:ClearAllPoints()
+            cb:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, y)
+            local labelW = width - 46
+            if labelW < 40 then labelW = 40 end
+            cb:SetLabelWidth(labelW)
+            y = y - cb:GetMeasuredHeight() - 8
+        end
+    end
+    local titleH = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
+    local buttonRow = 28 + 10 + 10
+    frame:SetHeight(titleH + math.abs(y) + 8 + buttonRow)
+end
+
 function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
     local L = ns.L
+    local held
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileRestoreDialog",
         width = 480,
         height = 360,
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
+        relayout = function()
+            if held then LayoutRestoreDialog(held) end
+        end,
         buttons = {
             { text = L["PROFILES_CHAR_RESTORE"], onClick = RestoreSelected },
             { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
         },
     }, function(dialog)
+        held = dialog
         local cf = dialog.contentFrame
         local frame = dialog.frame
         frame._savedDate = OneWoW_GUI:CreateFS(cf, 12)
         frame._savedDate:SetJustifyH("LEFT")
+        frame._savedDate:SetWordWrap(true)
         OneWoW_GUI:BindThemeColor(frame._savedDate, "text", "TEXT_SECONDARY")
         frame._savedBy = OneWoW_GUI:CreateFS(cf, 12)
         frame._savedBy:SetJustifyH("LEFT")
+        frame._savedBy:SetWordWrap(true)
         OneWoW_GUI:BindThemeColor(frame._savedBy, "text", "TEXT_SECONDARY")
         frame._selectLabel = OneWoW_GUI:CreateFS(cf, 12)
         frame._selectLabel:SetJustifyH("LEFT")
+        frame._selectLabel:SetWordWrap(true)
         frame._selectLabel:SetText(L["PROFILES_CHAR_SELECT"])
         OneWoW_GUI:BindThemeColor(frame._selectLabel, "text", "TEXT_PRIMARY")
         frame._restoreChecks = {}
         for _, def in ipairs(RESTORE_ROWS) do
-            frame._restoreChecks[def.key] = OneWoW_GUI:CreateCheckbox(cf, { label = L[def.label] })
+            frame._restoreChecks[def.key] = OneWoW_GUI:CreateCheckbox(cf, {
+                label = L[def.label],
+                wrap = true,
+            })
         end
     end)
+    held = result
 
-    local cf = result.contentFrame
     local frame = result.frame
     frame._profileName = profileName
     frame._profile = profile
     frame._onRestored = onRestored
-    result.titleBar._titleText:SetText(string.format(L["PROFILES_CHAR_RESTORE_TITLE"], profileName))
-
-    local yOff = -10
-    frame._savedDate:ClearAllPoints()
-    frame._savedDate:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
+    result.titleBar:SetTitle(string.format(L["PROFILES_CHAR_RESTORE_TITLE"], profileName))
     frame._savedDate:SetText(string.format(L["PROFILES_SAVED_AT"], date("%Y-%m-%d %H:%M", profile.timestamp or 0)))
-    yOff = yOff - 18
+    frame._selectLabel:SetText(L["PROFILES_CHAR_SELECT"])
     if profile.savedBy then
-        frame._savedBy:ClearAllPoints()
-        frame._savedBy:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
         frame._savedBy:SetText(string.format(L["PROFILES_CHAR_SAVED_BY"], profile.savedBy))
         frame._savedBy:Show()
-        yOff = yOff - 18
     else
         frame._savedBy:Hide()
     end
-    yOff = yOff - 8
-    frame._selectLabel:ClearAllPoints()
-    frame._selectLabel:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
-    yOff = yOff - 24
     for _, def in ipairs(RESTORE_ROWS) do
         local cb = frame._restoreChecks[def.key]
         local section = profile[def.key]
@@ -633,28 +685,35 @@ function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
             if count > 0 then
                 label = string.format(L["PROFILES_CHAR_WITH_COUNT"], label, count)
             end
-            cb:ClearAllPoints()
-            cb:SetPoint("TOPLEFT", cf, "TOPLEFT", 15, yOff)
-            cb:SetChecked(true)
             cb.label:SetText(label)
+            cb:SetChecked(true)
             cb:Show()
-            yOff = yOff - 28
         else
             cb:Hide()
         end
     end
-    frame:SetHeight(math.abs(yOff) + 80)
     frame:Show()
+    LayoutRestoreDialog(result)
+end
+
+local function ReflowDialogHint(dialog)
+    local hint = dialog.frame._hint
+    local text = hint:GetText()
+    if text then hint:SetText(text) end
 end
 
 function UI:ShowCharProfileExportDialog(profileName, serializedStr)
     local L = ns.L
+    local held
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileExportDialog",
         width = 620,
         height = 500,
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
+        relayout = function()
+            if held then ReflowDialogHint(held) end
+        end,
         buttons = {
             { text = L["PROFILES_SELECT_ALL"], onClick = function(dialog)
                 dialog._editBox:SetFocus()
@@ -666,11 +725,12 @@ function UI:ShowCharProfileExportDialog(profileName, serializedStr)
         local cf = dialog.contentFrame
         local hint = OneWoW_GUI:CreateFS(cf, 12)
         hint:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, -8)
-        hint:SetPoint("RIGHT", cf, "RIGHT", -10, 0)
+        hint:SetPoint("TOPRIGHT", cf, "TOPRIGHT", -10, -8)
         hint:SetJustifyH("LEFT")
         hint:SetWordWrap(true)
         hint:SetText(L["PROFILES_CHAR_EXPORT_HINT"])
         OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
+        dialog.frame._hint = hint
         local textBG = OneWoW_GUI:CreateFrame(cf, {
             backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_PRIMARY",
@@ -684,10 +744,12 @@ function UI:ShowCharProfileExportDialog(profileName, serializedStr)
         })
         dialog.frame._editBox = eb
     end)
-    result.titleBar._titleText:SetText(string.format(L["PROFILES_EXPORT_TITLE"], profileName))
+    held = result
+    result.titleBar:SetTitle(string.format(L["PROFILES_EXPORT_TITLE"], profileName))
     local eb = result.frame._editBox
     result.frame:Show()
     C_Timer.After(0, function()
+        ReflowDialogHint(result)
         eb:SetText(serializedStr or "")
         eb:SetCursorPosition(0)
     end)
@@ -695,6 +757,7 @@ end
 
 function UI:ShowCharProfileImportDialog(onImported)
     local L = ns.L
+    local held
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_CharProfileImportDialog",
         title = L["PROFILES_CHAR_IMPORT_TITLE"],
@@ -702,6 +765,9 @@ function UI:ShowCharProfileImportDialog(onImported)
         height = 460,
         strata = "FULLSCREEN_DIALOG",
         showBrand = true,
+        relayout = function()
+            if held then ReflowDialogHint(held) end
+        end,
         buttons = {
             { text = L["PROFILES_IMPORT"], onClick = function(dialog)
                 local ok, res = ns.CharProfiles:ImportProfile(dialog._editBox:GetText())
@@ -720,11 +786,12 @@ function UI:ShowCharProfileImportDialog(onImported)
         local cf = dialog.contentFrame
         local hint = OneWoW_GUI:CreateFS(cf, 12)
         hint:SetPoint("TOPLEFT", cf, "TOPLEFT", 10, -8)
-        hint:SetPoint("RIGHT", cf, "RIGHT", -10, 0)
+        hint:SetPoint("TOPRIGHT", cf, "TOPRIGHT", -10, -8)
         hint:SetJustifyH("LEFT")
         hint:SetWordWrap(true)
         hint:SetText(L["PROFILES_IMPORT_HINT"])
         OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
+        dialog.frame._hint = hint
         local textBG = OneWoW_GUI:CreateFrame(cf, {
             backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_PRIMARY",
@@ -738,9 +805,14 @@ function UI:ShowCharProfileImportDialog(onImported)
         })
         dialog.frame._editBox = eb
     end)
+    held = result
+    result.titleBar:SetTitle(L["PROFILES_CHAR_IMPORT_TITLE"])
     result.frame._onImported = onImported
     result.frame._editBox:SetText("")
     result.frame:Show()
+    C_Timer.After(0, function()
+        ReflowDialogHint(result)
+    end)
 end
 
 function UI:FillCharProfilesCard(card, relayout)
@@ -784,10 +856,9 @@ function UI:FillCharProfilesCard(card, relayout)
 
     local nameEdit = OneWoW_GUI:CreateEditBox(card, {
         height = 28,
+        maxLetters = 64,
         placeholderText = L["PROFILES_NAME"],
     })
-    nameEdit:SetMaxLetters(64)
-    nameEdit:SetAutoFocus(false)
 
     local checkDefs = {
         { labelKey = "PROFILES_CHAR_KEYBINDS", countKey = "keybinds", opt = "keybinds" },
@@ -800,7 +871,11 @@ function UI:FillCharProfilesCard(card, relayout)
     local checks = {}
     for i = 1, #checkDefs do
         local def = checkDefs[i]
-        local cb = OneWoW_GUI:CreateCheckbox(card, { label = L[def.labelKey], checked = false })
+        local cb = OneWoW_GUI:CreateCheckbox(card, {
+            label = L[def.labelKey],
+            checked = false,
+            wrap = true,
+        })
         checks[i] = { cb = cb, def = def }
     end
 
@@ -988,12 +1063,8 @@ function UI:FillCharProfilesCard(card, relayout)
                     cb:SetPoint("TOPLEFT", card, "TOPLEFT", 15 + col * (colW + colGap), y)
                     local labelW = colW - 46
                     if labelW < 40 then labelW = 40 end
-                    cb.label:SetWidth(labelW)
-                    cb.label:SetWordWrap(true)
-                    local text = cb.label:GetText()
-                    if text then cb.label:SetText(text) end
-                    local h = LineHeight(cb.label)
-                    if h < 19 then h = 19 end
+                    cb:SetLabelWidth(labelW)
+                    local h = cb:GetMeasuredHeight()
                     if h > rowH then rowH = h end
                 end
             end
