@@ -77,13 +77,13 @@ local peerBest = {}
 local nearbySeen = {}
 
 local NEARBY_LABEL = {
-    PARTY = "group",
-    RAID = "raid",
-    INSTANCE_CHAT = "instance",
-    GUILD = "guild",
-    YELL = "yell range",
-    WHISPER = "whisper",
-    BN = "Battle.net",
+    PARTY = "VERSION_NEARBY_PARTY",
+    RAID = "VERSION_NEARBY_RAID",
+    INSTANCE_CHAT = "VERSION_NEARBY_INSTANCE",
+    GUILD = "VERSION_NEARBY_GUILD",
+    YELL = "VERSION_NEARBY_YELL",
+    WHISPER = "VERSION_NEARBY_WHISPER",
+    BN = "VERSION_NEARBY_BN",
 }
 
 --- Parse shipped core TOC versions (`R6.2608.2805`). Unparseable strings
@@ -458,7 +458,7 @@ local function NoteNearby(kindKey, peerID)
     for _ in pairs(bucket) do
         n = n + 1
     end
-    print("|cFF00FF00OneWoW|r: Nearby: " .. label .. " (" .. n .. ")")
+    print("|cFF00FF00OneWoW|r: " .. format(ns.L["VERSION_NEARBY_LINE"], ns.L[label], n))
 end
 
 ---@param name string
