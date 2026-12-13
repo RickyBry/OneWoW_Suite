@@ -53,13 +53,89 @@ function IP:ShouldOfferOneWoWAHScanUI()
     return not self:IsAuctionatorAHSourceActive() and not self:IsTSMAHSourceActive()
 end
 
-function IP:BuildAHSourceMenuItems()
-    local L = GetSharedL()
-    local items = {
-        { value = "onewow", text = L["SHARED_AH_SOURCE_ONEWOW"] },
-        { value = "auctionator", text = L["SHARED_AH_SOURCE_AUCTIONATOR"] },
-        { value = "tsm", text = L["SHARED_AH_SOURCE_TSM"] },
+local SOURCE_ADDONS = {
+    onewow = nil,
+    auctionator = "Auctionator",
+    tsm = "TradeSkillMaster",
+}
+
+local SOURCE_ORDER = { "onewow", "auctionator", "tsm" }
+
+function IP:GetAHSourceAvailability(value)
+    if value == "onewow" or not SOURCE_ADDONS[value] then
+        return { installed = true, enabled = true, loaded = true, available = true }
+    end
+    local addon = SOURCE_ADDONS[value]
+    local installed = C_AddOns.DoesAddOnExist(addon)
+    if not installed then
+        return { installed = false, enabled = false, loaded = false, available = false }
+    end
+    local state = C_AddOns.GetAddOnEnableState(addon, UnitName("player"))
+    local enabled = state ~= Enum.AddOnEnableState.None
+    local loaded = C_AddOns.IsAddOnLoaded(addon)
+    return {
+        installed = true,
+        enabled = enabled,
+        loaded = loaded,
+        available = enabled and loaded,
     }
+end
+
+function IP:GetAHSourceStatusText(value)
+    local L = GetSharedL()
+    local info = self:GetAHSourceAvailability(value)
+    if info.available then
+        return L["SHARED_AH_SOURCE_STATUS_OK"], "TEXT_FEATURES_ENABLED"
+    end
+    if not info.installed then
+        return L["SHARED_AH_SOURCE_STATUS_MISSING"], "TEXT_WARNING"
+    end
+    if not info.enabled then
+        return L["SHARED_AH_SOURCE_STATUS_DISABLED"], "TEXT_WARNING"
+    end
+    return L["SHARED_AH_SOURCE_STATUS_NOT_LOADED"], "TEXT_WARNING"
+end
+
+function IP:GetAHSourceTip(value)
+    local L = GetSharedL()
+    local name = self:GetAHSourceLabel(value)
+    local info = self:GetAHSourceAvailability(value)
+    if value ~= "onewow" then
+        if not info.installed then
+            return format(L["SHARED_AH_SOURCE_TIP_MISSING"], name)
+        end
+        if not info.enabled then
+            return format(L["SHARED_AH_SOURCE_TIP_DISABLED"], name)
+        end
+        if not info.loaded then
+            return format(L["SHARED_AH_SOURCE_TIP_NOT_LOADED"], name)
+        end
+    end
+    if value == "auctionator" then
+        return L["SHARED_AH_SOURCE_TIP_AUCTIONATOR"]
+    end
+    if value == "tsm" then
+        return L["SHARED_AH_SOURCE_TIP_TSM"]
+    end
+    return L["SHARED_AH_SOURCE_TIP_ONEWOW"]
+end
+
+function IP:BuildAHSourceMenuItems()
+    local cfg = GetValueCfg()
+    local current = (cfg and cfg.ahPriceSource) or "onewow"
+    local items = {}
+    for _, value in ipairs(SOURCE_ORDER) do
+        local status, colorKey = self:GetAHSourceStatusText(value)
+        local info = self:GetAHSourceAvailability(value)
+        items[#items + 1] = {
+            value = value,
+            text = self:GetAHSourceLabel(value),
+            rightText = status,
+            rightColor = colorKey,
+            disabled = (not info.available) and value ~= current,
+            tooltip = self:GetAHSourceTip(value),
+        }
+    end
     return items
 end
 
@@ -134,76 +210,139 @@ function IP:AttachAHSourceMenu(btn, opts)
 end
 
 ---@param parent Frame
----@param opts table? yOffset, width, onSelect
----@return table widgets label, dropdown, desc, and bottomY fields
+---@param opts table? yOffset, width, onSelect, hideDesc
+---@return table widgets label, pick, dropdown, desc, refresh, Layout, and bottomY
 function IP:AttachAHSourceControl(parent, opts)
     local L = GetSharedL()
     local options = opts or {}
-    local yOffset = options.yOffset or 0
-    local width = options.width or 220
+    local originY = options.yOffset or 0
+    local pad = OneWoW_GUI:GetSpacing("MD")
+    local xs = OneWoW_GUI:GetSpacing("XS")
+    local sm = OneWoW_GUI:GetSpacing("SM")
 
     local label = OneWoW_GUI:CreateFS(parent, 12)
-    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
     label:SetJustifyH("LEFT")
+    label:SetJustifyV("TOP")
+    label:SetWordWrap(true)
     label:SetText(L["SHARED_AH_SOURCE_LABEL"])
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
-    yOffset = yOffset - label:GetStringHeight() - 4
 
-    local valSettings = GetValueCfg()
-    local ahSource = valSettings.ahPriceSource or "onewow"
-    local drop, dropText = OneWoW_GUI:CreateDropdown(parent, {
-        width = width,
+    local pick = OneWoW_GUI:CreateFS(parent, 10)
+    pick:SetJustifyH("LEFT")
+    pick:SetJustifyV("TOP")
+    pick:SetWordWrap(true)
+    pick:SetText(L["SHARED_AH_SOURCE_PICK"])
+    OneWoW_GUI:BindThemeColor(pick, "text", "TEXT_SECONDARY")
+
+    local dropdown, dropText = OneWoW_GUI:CreateDropdown(parent, {
+        text = "",
+        width = 220,
         height = 26,
-        text = self:GetAHSourceLabel(ahSource),
     })
-    drop:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
-
-    OneWoW_GUI:AttachFilterMenu(drop, {
-        searchable = false,
-        buildItems = function()
-            return self:BuildAHSourceMenuItems()
-        end,
-        onSelect = function(value)
-            self:SetAHPriceSource(value)
-        end,
-        getActiveValue = function()
-            local v = GetValueCfg()
-            return (v and v.ahPriceSource) or "onewow"
-        end,
-    })
-
-    -- Keep this dropdown's text (and any consumer-supplied onSelect) in step with
-    -- the shared setting whenever it changes here or in another window.
-    local function applyValue()
-        local value = (GetValueCfg().ahPriceSource) or "onewow"
-        dropText:SetText(self:GetAHSourceLabel(value))
-        if options.onSelect then options.onSelect(value) end
-    end
-    BindAHSourceWatcher(drop, applyValue)
-
-    yOffset = yOffset - 32
 
     local desc
     if not options.hideDesc then
         desc = OneWoW_GUI:CreateFS(parent, 10)
-        desc:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, yOffset)
-        desc:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, yOffset)
         desc:SetJustifyH("LEFT")
+        desc:SetJustifyV("TOP")
         desc:SetWordWrap(true)
         desc:SetSpacing(2)
         desc:SetText(L["SHARED_AH_SOURCE_DESC"])
         OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_SECONDARY")
-        yOffset = yOffset - desc:GetStringHeight() - 8
-    else
-        yOffset = yOffset - 8
     end
 
-    return {
+    local function Selected()
+        local cfg = GetValueCfg()
+        return (cfg and cfg.ahPriceSource) or "onewow"
+    end
+
+    local function applyValue()
+        local selected = Selected()
+        dropText:SetText(IP:GetAHSourceLabel(selected))
+        dropdown._activeValue = selected
+        if options.onSelect then options.onSelect(selected) end
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuWidth = 360,
+        buildItems = function()
+            return IP:BuildAHSourceMenuItems()
+        end,
+        onSelect = function(value)
+            local info = IP:GetAHSourceAvailability(value)
+            local current = Selected()
+            if not info.available or value == current then
+                dropdown._activeValue = current
+                dropText:SetText(IP:GetAHSourceLabel(current))
+                return
+            end
+            IP:SetAHPriceSource(value)
+        end,
+        getActiveValue = Selected,
+    })
+
+    local function Layout(self, width)
+        local inner = width or 0
+        if inner < 80 then
+            inner = 280
+        end
+        local textW = inner - (pad * 2)
+        if textW < 40 then
+            textW = 40
+        end
+        label:ClearAllPoints()
+        label:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, originY)
+        label:SetWidth(textW)
+        label:SetText(L["SHARED_AH_SOURCE_LABEL"])
+        local labelH = math.ceil(label:GetStringHeight() or 14)
+        if labelH < 14 then
+            labelH = 14
+        end
+        pick:ClearAllPoints()
+        pick:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, originY - labelH - xs)
+        pick:SetWidth(textW)
+        pick:SetText(L["SHARED_AH_SOURCE_PICK"])
+        local pickH = math.ceil(pick:GetStringHeight() or 14)
+        if pickH < 12 then
+            pickH = 14
+        end
+        local y = originY - labelH - xs - pickH - sm
+        dropdown:ClearAllPoints()
+        dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, y)
+        dropdown:SetWidth(textW)
+        local dropH = dropdown:GetHeight() or 26
+        y = y - dropH
+        if desc then
+            y = y - sm
+            desc:ClearAllPoints()
+            desc:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, y)
+            desc:SetWidth(textW)
+            desc:SetText(L["SHARED_AH_SOURCE_DESC"])
+            local descH = math.ceil(desc:GetStringHeight() or 14)
+            if descH < 12 then
+                descH = 14
+            end
+            y = y - descH
+        end
+        self.bottomY = y - xs
+        return math.abs(self.bottomY - originY)
+    end
+
+    local widgets = {
         label = label,
-        dropdown = drop,
+        pick = pick,
+        host = parent,
+        dropdown = dropdown,
         desc = desc,
-        bottomY = yOffset,
+        refresh = applyValue,
+        Layout = Layout,
+        bottomY = originY,
     }
+    applyValue()
+    widgets:Layout(options.width)
+    BindAHSourceWatcher(parent, applyValue)
+    return widgets
 end
 
 function IP:GetUnitAHPriceForSpecies(speciesID, displayName)
