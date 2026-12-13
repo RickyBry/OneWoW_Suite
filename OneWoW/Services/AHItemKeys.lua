@@ -127,34 +127,18 @@ function IK:KeysFromItemLink(itemLink, itemID)
     return {}
 end
 
+function IK:StorageKeyForItem(itemID, itemLink)
+    local keys = self:KeysFromItemLink(itemLink, itemID)
+    return keys[1]
+end
+
 function IK:KeysFromReplicateIndex(index)
-    local _, _, _, _, _, _, level, _, _, _, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(index)
+    local info = { C_AuctionHouse.GetReplicateItemInfo(index) }
+    local itemID = info[17]
     if not itemID or itemID <= 0 then return nil, nil end
     if not C_Item.DoesItemExistByID(itemID) then return nil, nil end
-
-    local levelNum = tonumber(level) or 0
-
     local link = C_AuctionHouse.GetReplicateItemLink(index)
-    if link and link:find("|Hbattlepet:", 1, true) then
-        local speciesID = tonumber(link:match("|Hbattlepet:(%d+):"))
-        if speciesID and speciesID > 0 then
-            local itemKey = C_AuctionHouse.MakeItemKey(itemID, levelNum, 0, speciesID)
-            return self:SerializeItemKey(itemKey), itemKey
-        end
-    end
-
-    if link then
-        local itemKey = MakeItemKeyFromLink(link)
-        if itemKey and itemKey.itemID then
-            if (not itemKey.itemLevel or itemKey.itemLevel == 0) and levelNum > 0 then
-                itemKey.itemLevel = levelNum
-            end
-            return self:SerializeItemKey(itemKey), itemKey
-        end
-    end
-
-    local itemKey = C_AuctionHouse.MakeItemKey(itemID, levelNum, 0, 0)
-    return self:SerializeItemKey(itemKey), itemKey
+    return self:StorageKeyForItem(itemID, link), nil
 end
 
 function IK:NeedsItemDataLoad(index)
