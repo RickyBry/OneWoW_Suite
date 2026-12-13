@@ -530,7 +530,7 @@ function Collectibles.DumpPunchListDebug(cacheItemID)
     local raw = group.contents
     local passFilter, failFilter = 0, 0
     local noStatus, collectedN, missingN = 0, 0, 0
-    PunchDebugPrint(format("rawContents=%d — per-item:", #raw))
+    PunchDebugPrint(format("rawContents=%d - per-item:", #raw))
 
     for i = 1, #raw do
         local itemID = raw[i]
@@ -600,7 +600,7 @@ function Collectibles.DumpPunchListDebug(cacheItemID)
                 ))
             end
             if #summary.missing == 0 then
-                PunchDebugPrint("(empty missing → tooltip shows All collected)")
+                PunchDebugPrint("(empty missing >> tooltip shows All collected)")
             end
         end
     end
