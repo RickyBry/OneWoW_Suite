@@ -119,7 +119,7 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
 
     local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
     row:SetHeight(height)
-    row:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(row, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
     row.isActive = false
 
@@ -250,5 +250,167 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
         end)
     end
 
+    self:NoteBuiltWidget("controls", labelText, function(parent)
+        return self:CreateFitTextButton(parent, {
+            text = labelText,
+            onClick = function() end,
+        })
+    end)
+    return row
+end
+
+-- Select runs on mouse-up so mouse-down can start a reorder drag
+-- without the list rebuild destroying the drag ghost.
+-- actions[1] is the rightmost button. barColor is the caller's saved color.
+function OneWoW_GUI:CreateEntityListRow(parent, options)
+    options = options or {}
+    local height = options.height or 52
+    local row = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    row:SetHeight(height)
+    if options.yOffset ~= nil then
+        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, options.yOffset)
+        row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, options.yOffset)
+    end
+    OneWoW_GUI:ApplyRoundChrome(row, Constants.BACKDROP_INNER_NO_INSETS)
+    row._zebraIndex = options.zebraIndex or OneWoW_GUI:NextZebraIndex(parent)
+    local selected = options.selected == true
+    OneWoW_GUI:ApplyListRowFill(row, {
+        zebraIndex = row._zebraIndex,
+        selected = selected,
+    })
+    OneWoW_GUI:BindThemeColor(row, "border", selected and "BORDER_ACCENT" or "BORDER_SUBTLE")
+
+    local barColor = options.barColor
+    if barColor then
+        local bar = row:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("TOPLEFT", row, "TOPLEFT", 2, -3)
+        bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 3)
+        bar:SetWidth(4)
+        bar:SetColorTexture(barColor[1], barColor[2], barColor[3], 1)
+        row.colorBar = bar
+    end
+
+    local caretPad = 0
+    local expand = options.expand
+    if expand then
+        local expanded = expand.expanded == true
+        local caret = OneWoW_GUI:CreateIconButton(row, {
+            atlas = expanded and "Gamepad_Rev_Minus_64" or "Gamepad_Rev_Plus_64",
+            size = 16,
+            tooltipTitle = expand.tooltipTitle,
+            tooltipText = expand.tooltipText,
+            onClick = function(btn)
+                expanded = not expanded
+                local tex = btn:GetNormalTexture()
+                if tex then
+                    tex:SetAtlas(expanded and "Gamepad_Rev_Minus_64" or "Gamepad_Rev_Plus_64")
+                end
+                if expand.onToggle then
+                    expand.onToggle(expanded)
+                end
+            end,
+        })
+        caret:SetPoint("LEFT", row, "LEFT", barColor and 6 or 4, 0)
+        row.expandBtn = caret
+        caretPad = 18
+    end
+
+    local iconX = (barColor and 10 or 8) + caretPad
+    local textX = (barColor and 12 or 10) + caretPad
+    if options.icon or options.iconAtlas then
+        local icon = row:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(26, 26)
+        icon:SetPoint("LEFT", row, "LEFT", iconX, 0)
+        if options.iconAtlas then
+            icon:SetAtlas(options.iconAtlas)
+        else
+            icon:SetTexture(options.icon)
+            icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        end
+        row.iconTexture = icon
+        textX = iconX + 32
+    end
+
+    local rightReserve = 6
+    row.actions = {}
+    local anchor
+    local actions = options.actions or {}
+    for i = 1, #actions do
+        local spec = actions[i]
+        local btn = OneWoW_GUI:CreateIconButton(row, {
+            iconTexture = spec.iconTexture,
+            atlas = spec.atlas,
+            size = spec.size or 18,
+            check = spec.toggle == true,
+            checked = spec.active == true,
+            onToggle = spec.onToggle,
+            onClick = spec.onClick,
+            tooltipTitle = spec.tooltipTitle,
+            tooltipText = spec.tooltipText,
+        })
+        if anchor then
+            btn:SetPoint("RIGHT", anchor, "LEFT", -2, 0)
+        else
+            btn:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -rightReserve, 5)
+        end
+        anchor = btn
+        row.actions[i] = btn
+    end
+
+    local titleRight = -(rightReserve + 4)
+    local title = OneWoW_GUI:CreateFS(row, 12)
+    title:SetPoint("TOPLEFT", row, "TOPLEFT", textX, -7)
+    title:SetPoint("TOPRIGHT", row, "TOPRIGHT", titleRight, -7)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    title:SetText(options.title or "")
+    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
+    row.titleFS = title
+
+    local storageFS
+    if options.storageText and options.storageText ~= "" then
+        storageFS = OneWoW_GUI:CreateFS(row, 10)
+        storageFS:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textX, 7)
+        storageFS:SetJustifyH("LEFT")
+        storageFS:SetText(options.storageText)
+        OneWoW_GUI:BindThemeColor(storageFS, "text", "TEXT_MUTED")
+        row.storageFS = storageFS
+    end
+
+    if options.detail and options.detail ~= "" then
+        local detail = OneWoW_GUI:CreateFS(row, 10)
+        if storageFS then
+            detail:SetPoint("BOTTOMLEFT", storageFS, "TOPLEFT", 0, 1)
+        else
+            detail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textX, 7)
+        end
+        detail:SetPoint("RIGHT", row, "RIGHT", titleRight, 0)
+        detail:SetJustifyH("LEFT")
+        detail:SetWordWrap(false)
+        detail:SetText(options.detail)
+        OneWoW_GUI:BindThemeColor(detail, "text", "TEXT_SECONDARY")
+        row.detailFS = detail
+    end
+
+    row:EnableMouse(true)
+    row:SetScript("OnMouseUp", function()
+        local suppress = options.shouldSuppressSelect
+        if suppress and suppress() then
+            return
+        end
+        if options.onSelect then
+            options.onSelect()
+        end
+    end)
+    row:SetScript("OnEnter", function(self)
+        if not selected then
+            OneWoW_GUI:ApplyListRowFill(self, { hover = true })
+        end
+    end)
+    row:SetScript("OnLeave", function(self)
+        if not selected then
+            OneWoW_GUI:ApplyListRowFill(self, { zebraIndex = self._zebraIndex })
+        end
+    end)
     return row
 end
