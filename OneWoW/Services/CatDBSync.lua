@@ -507,7 +507,7 @@ local function RecipeNeedsContribute(recipeID)
 end
 
 local function ScanVisibleRecipes(scan)
-    local ids = C_TradeSkillUI.GetAllRecipeIDs()
+    local ids = C_TradeSkillUI.GetFilteredRecipeIDs()
     if not ids then
         return
     end
