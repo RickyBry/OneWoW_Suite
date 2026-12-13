@@ -9,6 +9,31 @@ local min, max = math.min, math.max
 local abs = math.abs
 local CreateFrame = CreateFrame
 
+-- Every title bar. The Display setting shows or hides the fill. Weak keys so a
+-- discarded window drops out.
+OneWoW_GUI._titleBarFills = OneWoW_GUI._titleBarFills or setmetatable({}, { __mode = "k" })
+
+function OneWoW_GUI:ApplyTitleBarFill(bar)
+    local box = self._titleBarFills[bar]
+    if not box then return end
+    if self:GetSetting("titleBarFill") == true then
+        if bar._fillOverride then
+            box:SetRGBA(bar._fillR, bar._fillG, bar._fillB, bar._fillA or 1)
+        else
+            box:SetFillKey("TITLEBAR_BG")
+        end
+        box:SetShown(true)
+    else
+        box:SetShown(false)
+    end
+end
+
+function OneWoW_GUI:ApplyTitleBarFills()
+    for bar in pairs(self._titleBarFills) do
+        self:ApplyTitleBarFill(bar)
+    end
+end
+
 
 function OneWoW_GUI:CreateFilterBar(parent, config)
     config = config or {}
@@ -25,7 +50,7 @@ function OneWoW_GUI:CreateFilterBar(parent, config)
         bar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, offset)
     end
     bar:SetHeight(height)
-    bar:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(bar, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(bar, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(bar, "border", "BORDER_DEFAULT")
 
@@ -193,37 +218,34 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     titleBg:SetHeight(height)
     titleBg:SetFrameLevel(parent:GetFrameLevel() + 1)
 
-    local box
-    local useTheme = not options.noFill
-    local fillR, fillG, fillB, fillA = OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
+    local box = OneWoW_GUI:PaintRoundBox(titleBg, 1, nil, 1, "BACKGROUND", -6)
+    box:SetFillKey("TITLEBAR_BG")
+    OneWoW_GUI._titleBarFills[titleBg] = box
 
-    local function EnsureBox()
-        if box then return box end
-        box = OneWoW_GUI:PaintRoundBox(titleBg, 8, nil, 1, "BACKGROUND", -6)
-        return box
+    local function LayoutTitleFill()
+        OneWoW_GUI:LayoutCornerCap(titleBg, box)
     end
+    LayoutTitleFill()
+    parent:HookScript("OnSizeChanged", function()
+        LayoutTitleFill()
+    end)
 
-    if not options.noFill then
-        EnsureBox()
-        box:SetFillKey("TITLEBAR_BG")
-        OneWoW_GUI:BindThemePainter(titleBg, function()
-            if useTheme and box then
-                box:SetFillKey("TITLEBAR_BG")
-            end
-        end)
-    end
+    OneWoW_GUI:ApplyTitleBarFill(titleBg)
+    OneWoW_GUI:BindThemePainter(titleBg, function(bar)
+        OneWoW_GUI:ApplyTitleBarFill(bar)
+    end)
 
     function titleBg:SetBackdropColor(r, g, b, a)
-        useTheme = false
-        fillR, fillG, fillB, fillA = r, g, b, a or 1
-        EnsureBox():SetRGBA(fillR, fillG, fillB, fillA)
+        self._fillOverride = true
+        self._fillR, self._fillG, self._fillB, self._fillA = r, g, b, a or 1
+        OneWoW_GUI:ApplyTitleBarFill(self)
     end
 
     function titleBg:GetBackdropColor()
-        if useTheme then
-            return OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
+        if self._fillOverride then
+            return self._fillR, self._fillG, self._fillB, self._fillA
         end
-        return fillR, fillG, fillB, fillA
+        return OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
     end
 
     function titleBg:SetBackdropBorderColor() end
@@ -283,7 +305,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         closeBtn:SetSize(26, 26)
         closeBtn:SetPoint("RIGHT", titleBg, "RIGHT", -6, 0)
         closeBtn:SetFrameLevel(titleBg:GetFrameLevel() + 5)
-        local bg = OneWoW_GUI:PaintRoundBox(closeBtn, 7, "BTN_NORMAL", 1, "BACKGROUND", -5)
+        local bg = OneWoW_GUI:PaintStandardBox(closeBtn, "BTN_NORMAL", 1, "BACKGROUND", -5)
         bg:SetShown(false)
         local label = OneWoW_GUI:CreateFS(closeBtn, 12)
         label:SetPoint("CENTER")
@@ -419,7 +441,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     end
 
     titleBg:HookScript("OnSizeChanged", function(self)
-        if box then box:Layout(8, 0, 0) end
+        LayoutTitleFill()
         Relayout(self)
     end)
     titleBg:HookScript("OnShow", function(self)
@@ -442,7 +464,7 @@ function OneWoW_GUI:CreateSectionHeader(parent, options)
     section:SetPoint("TOPLEFT", 0, yOffset)
     section:SetPoint("TOPRIGHT", 0, yOffset)
     section:SetHeight(30)
-    section:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(section, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(section, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(section, "border", "BORDER_SUBTLE")
 
@@ -1003,6 +1025,7 @@ function OneWoW_GUI:CreateSummaryStrip(parent, options)
         backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = options.bgColor or "BG_PRIMARY",
         borderColor = options.borderColor or "BORDER_SUBTLE",
+        shadow = options.shadow,
     })
     strip:SetPoint("TOPLEFT", parent, "TOPLEFT", insetX, yOffset)
     strip:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -insetX, yOffset)
@@ -1017,9 +1040,13 @@ function OneWoW_GUI:CreateSummaryStrip(parent, options)
             bgColor = "BG_TERTIARY",
             borderColor = "BORDER_SUBTLE",
         })
+        local valueRight = OneWoW_GUI:GetSpacing("SM")
+        if item.onClick then
+            valueRight = valueRight + 16
+        end
         box.value = self:CreateFS(box, item.valueSize or 15)
         box.value:SetPoint("TOPLEFT", box, "TOPLEFT", OneWoW_GUI:GetSpacing("SM"), -7)
-        box.value:SetPoint("TOPRIGHT", box, "TOPRIGHT", -OneWoW_GUI:GetSpacing("SM"), -7)
+        box.value:SetPoint("TOPRIGHT", box, "TOPRIGHT", -valueRight, -7)
         box.value:SetJustifyH("LEFT")
         box.value:SetText(item.value or "")
         OneWoW_GUI:BindThemeColor(box.value, "text", item.valueColor or "TEXT_ACCENT")
@@ -1030,6 +1057,42 @@ function OneWoW_GUI:CreateSummaryStrip(parent, options)
         box.label:SetJustifyH("LEFT")
         box.label:SetText(item.label or "")
         OneWoW_GUI:BindThemeColor(box.label, "text", "TEXT_SECONDARY")
+
+        if item.onClick or item.tooltipTitle then
+            box:EnableMouse(true)
+            if item.onClick then
+                box:SetScript("OnMouseUp", function(_, button)
+                    if button == "LeftButton" then
+                        item.onClick()
+                    end
+                end)
+                local mouse = box:CreateTexture(nil, "OVERLAY")
+                mouse:SetSize(13, 17)
+                mouse:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("XS"), OneWoW_GUI:GetSpacing("XS"))
+                mouse:SetAtlas("newplayertutorial-icon-mouse-leftbutton")
+                mouse:SetAlpha(0.55)
+                box.clickIcon = mouse
+            end
+            box:SetScript("OnEnter", function(myself)
+                if item.onClick then
+                    OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
+                end
+                if item.tooltipTitle then
+                    local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+                    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(item.tooltipTitle, tr, tg, tb)
+                    GameTooltip:Show()
+                end
+            end)
+            box:SetScript("OnLeave", function(myself)
+                if item.onClick then
+                    OneWoW_GUI:BindThemeColor(myself, "bg", "BG_TERTIARY")
+                end
+                if item.tooltipTitle then
+                    GameTooltip:Hide()
+                end
+            end)
+        end
 
         strip.itemBoxes[i] = box
     end
@@ -1057,8 +1120,12 @@ function OneWoW_GUI:CreateSummaryStrip(parent, options)
         local boxWidth = (width - (innerX * 2) - (gap * (count - 1))) / count
         local textWidth = max(20, boxWidth - (OneWoW_GUI:GetSpacing("SM") * 2))
         for _, box in ipairs(strip.itemBoxes) do
-            if box.value and box.value.SetWidth then box.value:SetWidth(textWidth) end
-            if box.label and box.label.SetWidth then box.label:SetWidth(textWidth) end
+            local boxText = textWidth
+            if box.clickIcon then
+                boxText = max(20, textWidth - 16)
+            end
+            if box.value and box.value.SetWidth then box.value:SetWidth(boxText) end
+            if box.label and box.label.SetWidth then box.label:SetWidth(boxText) end
         end
         local desired = MeasureHeight()
         if not strip._isResizing then
@@ -1092,8 +1159,21 @@ function OneWoW_GUI:CreateSummaryStrip(parent, options)
         end
     end
 
+    function strip:SetItemLabel(index, text)
+        local box = self.itemBoxes and self.itemBoxes[index]
+        if box and box.label then
+            box.label:SetText(text or "")
+            if self._relayout then self._relayout() end
+        end
+    end
+
     function strip:GetMeasuredHeight()
         return MeasureHeight()
+    end
+
+    function strip:Measure()
+        if self._relayout then self._relayout() end
+        return self:GetMeasuredHeight()
     end
 
     function strip:OnHeightChanged(fn)
