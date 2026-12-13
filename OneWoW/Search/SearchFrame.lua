@@ -15,7 +15,6 @@ local Search = ns.Search
 
 local OneWoW_GUI = OneWoW_GUI
 
-local CreateFrame = CreateFrame
 local ipairs = ipairs
 local format = format
 local tinsert, tremove, wipe = tinsert, tremove, wipe
@@ -94,9 +93,6 @@ local function ReleaseRows()
         if row.highlight then
             row.highlight:SetShown(false)
         end
-        if row.mark then
-            row.mark:Hide()
-        end
         tinsert(rowPool, row)
     end
     wipe(activeRows)
@@ -129,13 +125,11 @@ local function AcquireRow(parent)
         return row
     end
 
-    row = CreateFrame("Frame", nil, parent)
-    row.highlight = OneWoW_GUI:PaintRoundBox(row, 6, "BG_ACTIVE", 1, "BACKGROUND", -2)
+    row = OneWoW_GUI:CreateLayoutFrame(parent)
+    row.highlight = OneWoW_GUI:PaintRoundSurface(row, OneWoW_GUI:GetCornerRadius(row), "BG_ACTIVE", 1)
     row.highlight:SetShown(false)
-    row:HookScript("OnSizeChanged", function(myself)
-        if myself.highlight then
-            myself.highlight:Layout(6, 0, 0)
-        end
+    row:HookScript("OnSizeChanged", function(region)
+        row.highlight:Layout(OneWoW_GUI:GetCornerRadius(region))
     end)
 
     row.pathText = OneWoW_GUI:CreateFS(row, 10)
@@ -158,17 +152,10 @@ local function AcquireRow(parent)
     row.icon:SetSize(ICON_SIZE, ICON_SIZE)
     row.icon:Hide()
 
-    row.sep = row:CreateTexture(nil, "ARTWORK")
-    row.sep:SetHeight(1)
+    row.sep = OneWoW_GUI:CreateDivider(row)
+    row.sep:ClearAllPoints()
     row.sep:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 4, 0)
     row.sep:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 0)
-
-    row.mark = row:CreateTexture(nil, "OVERLAY")
-    row.mark:SetWidth(2)
-    row.mark:SetPoint("TOPLEFT", row, "TOPLEFT", 1, -1)
-    row.mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 1, 1)
-    OneWoW_GUI:BindThemeColor(row.mark, "texture", "ACCENT_PRIMARY")
-    row.mark:Hide()
 
     tinsert(activeRows, row)
     return row
@@ -617,15 +604,15 @@ end
 local function PaintRow(row, selected, hovered)
     if selected then
         row.highlight:SetFillKey("BG_ACTIVE")
+        row.highlight:SetSideAccent("ACCENT_PRIMARY")
         row.highlight:SetShown(true)
-        row.mark:Show()
     elseif hovered then
         row.highlight:SetFillKey("BG_HOVER")
+        row.highlight:SetSideAccent(nil)
         row.highlight:SetShown(true)
-        row.mark:Hide()
     else
+        row.highlight:SetSideAccent(nil)
         row.highlight:SetShown(false)
-        row.mark:Hide()
     end
 end
 
@@ -856,20 +843,23 @@ local function ShowRowTip(owner, entry, textTip)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     local shown = ApplyEntityTip(entry)
     if not shown and textTip and textTip ~= "" then
+        local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
         local first = true
         for line in textTip:gmatch("[^\n]+") do
             if first then
-                GameTooltip:SetText(line, 1, 1, 1, 1, true)
+                GameTooltip:SetText(line, pr, pg, pb, 1, true)
                 first = false
             else
-                GameTooltip:AddLine(line, 0.85, 0.85, 0.85, true)
+                GameTooltip:AddLine(line, sr, sg, sb, true)
             end
         end
         shown = true
     end
     local hint = HintText(entry)
     if hint and hint ~= "" then
-        GameTooltip:AddLine(hint, 1, 0.82, 0, true)
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+        GameTooltip:AddLine(hint, ar, ag, ab, true)
         shown = true
     end
     if shown then
@@ -990,26 +980,24 @@ local function EnsureResults()
         return
     end
 
-    local drop = CreateFrame("Frame", "OneWoWSearchResults", UIParent)
+    local drop = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoWSearchResults",
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_FOCUS",
+    })
     drop:SetFrameStrata("FULLSCREEN_DIALOG")
     drop:SetFrameLevel(400)
-    drop._roundShadow = true
     OneWoW_GUI:ApplyRoundChrome(drop, nil, "menu")
     drop:EnableMouseWheel(true)
     drop:SetScript("OnMouseWheel", OnWheel)
     drop:Hide()
 
-    local scroll = CreateFrame("ScrollFrame", nil, drop, "UIPanelScrollFrameTemplate")
+    local scroll, content = OneWoW_GUI:CreateScrollFrame(drop, { width = 40 })
+    scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", drop, "TOPLEFT", 1, -1)
     scroll:SetPoint("BOTTOMRIGHT", drop, "BOTTOMRIGHT", -1, 1)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", OnWheel)
-    OneWoW_GUI:ApplyScrollBarStyle(scroll.ScrollBar, scroll, 0)
-
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetHeight(1)
-    content:SetWidth(40)
-    scroll:SetScrollChild(content)
     scroll:SetFrameLevel(drop:GetFrameLevel() + 4)
 
     resultsScroll = scroll
@@ -1232,9 +1220,9 @@ end
 local isPlaceholder = true
 
 function ShowPlaceholder()
+    isPlaceholder = true
     searchBox:SetText(searchBox.placeholderText)
     OneWoW_GUI:BindThemeColor(searchBox, "text", "TEXT_MUTED")
-    isPlaceholder = true
 end
 
 local filterButtons = {}
@@ -1456,11 +1444,21 @@ local function AttachSearchFilter(btn)
     end)
 end
 
-local function AttachFilterButton(box)
-    local btn = CreateFrame("Button", nil, box)
-    btn:SetSize(14, 14)
-    btn:SetPoint("RIGHT", box, "RIGHT", -22, 0)
-    btn:SetFrameLevel((box:GetFrameLevel() or 0) + 6)
+local function ShowFilterTip(myself)
+    local key = FiltersNarrowed() and "ACCENT_HIGHLIGHT" or "TEXT_PRIMARY"
+    OneWoW_GUI:BindThemeColor(myself.icon, "vertex", key)
+    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+    GameTooltip:SetText(ns.L["SEARCH_FILTER"], r, g, b)
+    GameTooltip:Show()
+end
+
+local function HideFilterTip()
+    PaintFilterButtons()
+    GameTooltip:Hide()
+end
+
+local function FilterArrow(btn)
     local tex = btn:CreateTexture(nil, "ARTWORK")
     tex:SetSize(10, 10)
     tex:SetPoint("CENTER")
@@ -1468,84 +1466,77 @@ local function AttachFilterButton(box)
     tex:SetDesaturated(true)
     tex:SetRotation(-math.pi / 2)
     btn.icon = tex
+end
+
+local function AttachFilterButton(box)
+    local btn = OneWoW_GUI:CreateChromeButton(box, {
+        chrome = false,
+        width = 14,
+        height = 14,
+        onEnter = ShowFilterTip,
+        onLeave = HideFilterTip,
+    })
+    btn:SetPoint("RIGHT", box, "RIGHT", -22, 0)
+    btn:SetFrameLevel((box:GetFrameLevel() or 0) + 6)
+    FilterArrow(btn)
     tinsert(filterButtons, btn)
     local left, _, top, bottom = box:GetTextInsets()
     box:SetTextInsets(left, 40, top, bottom)
     AttachSearchFilter(btn)
-    btn:SetScript("OnEnter", function(myself)
-        local key = FiltersNarrowed() and "ACCENT_HIGHLIGHT" or "TEXT_PRIMARY"
-        OneWoW_GUI:BindThemeColor(tex, "vertex", key)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(ns.L["SEARCH_FILTER"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    btn:SetScript("OnLeave", function()
-        PaintFilterButtons()
-        GameTooltip:Hide()
-    end)
     PaintFilterButtons()
 end
 
 local function Build(parent)
-    local box = CreateFrame("EditBox", "OneWoWSearchBox", parent)
-    box:SetSize(200, 22)
-    OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
-    box:SetTextInsets(6, 6, 0, 0)
-    box:SetAutoFocus(false)
-    box:EnableMouse(true)
-    box:SetMaxLetters(80)
-    box.placeholderText = ns.L["SEARCH"]
-
-    box:SetScript("OnEditFocusGained", function(myself)
-        if isPlaceholder then
+    local gui = OneWoW_GUI.Constants.GUI
+    local box = OneWoW_GUI:CreateEditBox(parent, {
+        name = "OneWoWSearchBox",
+        width = gui.SEARCH_WIDTH,
+        height = gui.SEARCH_HEIGHT,
+        fontSize = 10,
+        placeholderText = ns.L["SEARCH"],
+        maxLetters = 80,
+        onEnterPressed = OnSearchEnter,
+        onEscapePressed = function(myself)
+            isPlaceholder = true
             myself:SetText("")
-            OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
-            isPlaceholder = false
-        end
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_FOCUS")
-    end)
-
-    box:SetScript("OnEditFocusLost", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_DEFAULT")
-        if myself:GetText() == "" then
-            ShowPlaceholder()
-        end
-    end)
-
-    box:SetScript("OnEscapePressed", function(myself)
-        myself:SetText("")
-        OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_MUTED")
-        isPlaceholder = true
-        myself:ClearFocus()
-        HideResults()
-    end)
-
-    box:SetScript("OnKeyDown", OnSearchKey)
-    box:SetScript("OnEnterPressed", OnSearchEnter)
-
-    box:SetScript("OnTextChanged", function(myself, userInput)
-        if not userInput then
-            return
-        end
-        if isPlaceholder then
-            return
-        end
-        anchorBox = myself
-        local q = myself:GetText()
-        if #q >= MIN_CHARS then
-            ScheduleSearch(q)
-            StartDismissWatcher()
-        else
             HideResults()
-        end
-    end)
-
-    OneWoW_GUI:AttachClearButton(box, {
+            ShowPlaceholder()
+        end,
         onClear = function()
             isPlaceholder = true
             HideResults()
         end,
+        onKeyDown = OnSearchKey,
+        onFocusGained = function(myself)
+            if isPlaceholder then
+                if myself:GetText() ~= "" then
+                    myself:SetText("")
+                end
+                OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
+                isPlaceholder = false
+            end
+            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_FOCUS")
+        end,
+        onFocusLost = function(myself)
+            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_DEFAULT")
+            if myself:GetText() == "" or myself:GetText() == myself.placeholderText then
+                ShowPlaceholder()
+            end
+        end,
+        onTextChanged = function(text, userInput)
+            if not userInput or isPlaceholder then
+                return
+            end
+            anchorBox = box
+            if #text >= MIN_CHARS then
+                ScheduleSearch(text)
+                StartDismissWatcher()
+            else
+                HideResults()
+            end
+        end,
     })
+
     AttachFilterButton(box)
 
     searchBox = box
@@ -1593,15 +1584,20 @@ local function EnsurePalette()
         return
     end
 
-    palette = CreateFrame("Frame", "OneWoWSearchPalette", UIParent)
-    palette:SetSize(PALETTE_W, PALETTE_H)
+    palette = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoWSearchPalette",
+        width = PALETTE_W,
+        height = PALETTE_H,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     palette:SetFrameStrata("FULLSCREEN_DIALOG")
     palette:SetFrameLevel(200)
     palette:SetMovable(true)
     palette:SetClampedToScreen(true)
     palette:EnableMouse(true)
-    palette._roundShadow = true
-    OneWoW_GUI:ApplyRoundChrome(palette, nil, "panel")
+    palette:Hide()
     OneWoW_GUI:SetRoundSideAccent(palette, "ACCENT_PRIMARY")
     palette:RegisterForDrag("LeftButton")
     palette:SetScript("OnDragStart", function(myself)
@@ -1675,18 +1671,17 @@ local function EnsurePalette()
         OneWoW_GUI:SaveWindowPosition(palette, ns.db.global.searchBar)
     end)
 
-    local filterBtn = CreateFrame("Button", nil, palette)
+    local filterBtn = OneWoW_GUI:CreateChromeButton(palette, {
+        chrome = false,
+        width = PALETTE_H,
+        onEnter = ShowFilterTip,
+        onLeave = HideFilterTip,
+    })
     filterBtn:SetPoint("TOPRIGHT", palette, "TOPRIGHT", 0, 0)
     filterBtn:SetPoint("BOTTOMRIGHT", palette, "BOTTOMRIGHT", 0, 0)
-    filterBtn:SetWidth(PALETTE_H)
     filterBtn:SetFrameLevel(palette:GetFrameLevel() + 6)
     filterBtn:RegisterForDrag("LeftButton")
-    local filterTex = filterBtn:CreateTexture(nil, "OVERLAY")
-    filterTex:SetSize(14, 7)
-    filterTex:SetPoint("CENTER", -1, -1)
-    filterTex:SetAtlas("UI-HUD-ActionBar-Flyout-Down")
-    filterTex:SetBlendMode("ADD")
-    filterBtn.icon = filterTex
+    FilterArrow(filterBtn)
     tinsert(filterButtons, filterBtn)
     filterBtn:SetScript("OnDragStart", function()
         palette:StartMoving()
@@ -1696,89 +1691,58 @@ local function EnsurePalette()
         OneWoW_GUI:SaveWindowPosition(palette, ns.db.global.searchBar)
     end)
     AttachSearchFilter(filterBtn)
-    filterBtn:SetScript("OnEnter", function(myself)
-        local key = FiltersNarrowed() and "ACCENT_HIGHLIGHT" or "TEXT_PRIMARY"
-        OneWoW_GUI:BindThemeColor(filterTex, "vertex", key)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(ns.L["SEARCH_FILTER"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    filterBtn:SetScript("OnLeave", function()
-        PaintFilterButtons()
-        GameTooltip:Hide()
-    end)
     PaintFilterButtons()
 
-    local box = CreateFrame("EditBox", nil, palette)
-    box:SetHeight(26)
-    box:SetPoint("LEFT", grip, "RIGHT", 0, 0)
-    box:SetPoint("RIGHT", filterBtn, "LEFT", -2, 0)
-    box:SetFrameLevel(palette:GetFrameLevel() + 8)
-    box:SetAutoFocus(false)
-    box:EnableMouse(true)
-    box:SetMaxLetters(80)
-    box:SetTextInsets(2, 18, 0, 0)
-    box.placeholderText = ns.L["SEARCH"]
-    OneWoW_GUI:ApplyFont(box, 13)
-    box:SetShadowColor(0, 0, 0, 0.9)
-    box:SetShadowOffset(1, -1)
-    OneWoW_GUI:BindThemeColor(box, "text", "TEXT_MUTED")
-
-    function box:RestorePlaceholder()
-        ShowPalettePlaceholder()
-    end
-
-    box:SetScript("OnEditFocusGained", function(myself)
-        if myself:GetText() == myself.placeholderText then
-            myself:SetText("")
-            OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
-        end
-        PaintPill(true)
-        palette:SetAlpha(1)
-    end)
-
-    box:SetScript("OnEditFocusLost", function(myself)
-        PaintPill(false)
-        if myself:GetText() == "" then
-            ShowPalettePlaceholder()
-        end
-        ApplyPaletteIdle()
-    end)
-
-    box:SetScript("OnEscapePressed", function(myself)
-        HideResults()
-        ShowPalettePlaceholder()
-        myself:ClearFocus()
-        if ns.db.global.searchBar.idle == "hide" then
-            palette:Hide()
-        end
-    end)
-
-    box:SetScript("OnKeyDown", OnSearchKey)
-    box:SetScript("OnEnterPressed", OnSearchEnter)
-
-    box:SetScript("OnTextChanged", function(myself, userInput)
-        if not userInput then
-            return
-        end
-        if myself:GetText() == myself.placeholderText then
-            return
-        end
-        anchorBox = myself
-        local q = myself:GetText()
-        if #q >= MIN_CHARS then
-            ScheduleSearch(q)
-            StartDismissWatcher()
-        else
-            HideResults()
-        end
-    end)
-
-    OneWoW_GUI:AttachClearButton(box, {
+    local box = OneWoW_GUI:CreateEditBox(palette, {
+        chrome = false,
+        height = 26,
+        fontSize = 13,
+        textInsets = { 2, 18, 0, 0 },
+        maxLetters = 80,
+        placeholderText = ns.L["SEARCH"],
+        showClear = true,
         onClear = function()
             HideResults()
         end,
+        onEnterPressed = OnSearchEnter,
+        onEscapePressed = function()
+            HideResults()
+            ShowPalettePlaceholder()
+            if ns.db.global.searchBar.idle == "hide" then
+                palette:Hide()
+            end
+        end,
+        onKeyDown = OnSearchKey,
+        onFocusGained = function()
+            PaintPill(true)
+            palette:SetAlpha(1)
+        end,
+        onFocusLost = function()
+            PaintPill(false)
+            ApplyPaletteIdle()
+        end,
+        onTextChanged = function(text, userInput)
+            if not userInput then
+                return
+            end
+            if text == "" then
+                HideResults()
+                return
+            end
+            anchorBox = box
+            if #text >= MIN_CHARS then
+                ScheduleSearch(text)
+                StartDismissWatcher()
+            else
+                HideResults()
+            end
+        end,
     })
+    box:SetPoint("LEFT", grip, "RIGHT", 0, 0)
+    box:SetPoint("RIGHT", filterBtn, "LEFT", -2, 0)
+    box:SetFrameLevel(palette:GetFrameLevel() + 8)
+    box:SetShadowColor(0, 0, 0, 0.9)
+    box:SetShadowOffset(1, -1)
     if box.clearButton then
         box.clearButton:ClearAllPoints()
         box.clearButton:SetPoint("RIGHT", box, "RIGHT", -1, 0)
