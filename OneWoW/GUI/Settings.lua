@@ -92,6 +92,7 @@ function OneWoW_GUI:GetSetting(key)
     if key == "theme" then return db.theme
     elseif key == "popupTrim" then return db.popupTrim ~= false
     elseif key == "dropShadow" then return db.dropShadow ~= false
+    elseif key == "titleBarFill" then return db.titleBarFill == true
     elseif key == "hubNav" then
         if db.hubNav == "tabs" then return "tabs" end
         return "dropdown"
@@ -126,6 +127,10 @@ function OneWoW_GUI:SetSetting(key, value)
         db.dropShadow = value and true or false
         self:ApplyDropShadows()
         FireCallbacks("OnDropShadowChanged", db.dropShadow)
+    elseif key == "titleBarFill" then
+        db.titleBarFill = value and true or false
+        self:ApplyTitleBarFills()
+        FireCallbacks("OnTitleBarFillChanged", db.titleBarFill)
     elseif key == "hubNav" then
         if value ~= "tabs" then value = "dropdown" end
         if db.hubNav == value then return end
