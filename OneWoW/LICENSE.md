@@ -3,9 +3,9 @@
 Copyright (c) 2024 Ignored Society LLC
 https://onewow.net/
 
-The contents of this addon, excluding third-party components listed below
-and community QoL modules that name their own license, are copyrighted to
-Ignored Society LLC with all rights reserved.
+The contents of this addon, excluding third-party components listed below,
+community QoL modules that name their own license, and the icon set in
+Media/Icons, are copyrighted to Ignored Society LLC with all rights reserved.
 
 This is not an OSI open-source license. The source is public so you can
 inspect it and contribute.
@@ -19,6 +19,10 @@ data.
 Third-party libraries and fonts remain under their own licenses. See
 Third-party components below. Community QoL modules that name their own
 license keep that license. Credit for those modules stays with the author.
+
+The icon set in Media/Icons is dedicated to the public domain under CC0 1.0.
+See Media/Icons/LICENSE.md. Anyone may copy, modify, and distribute those
+files for any purpose, with no credit required.
 
 ## Contributions
 
