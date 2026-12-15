@@ -3,23 +3,33 @@ local _, ns = ...
 -- ============================================================================
 -- What's New — in-progress release highlight list
 -- ============================================================================
--- Concise summary of root CHANGELOG.md for the current cycle (not a full
--- mirror). Up to 7 { titleKey, bodyKey } entries — fewer is fine; do not
--- pad. Reassess when CHANGELOG changes; edit only when the set or wording
--- should change. titleKey/bodyKey resolve through ns.L at show time.
--- Auto-show keys off OneWoW TOC ## Version vs account dismiss
--- (whatsNewDismissedVersion). Policy: OneWoW-Changelog.mdc § What's New /
--- onewow-changelog skill.
+-- Short notes per addon for the current cycle (not a full changelog mirror).
+-- byAddon keys are TOC addon names. OneWoW is the core hub. An addon with
+-- no entry still appears in the dialog, with its version and no notes.
+-- A few notes per addon that changed is enough. Do not pad.
+-- titleKey/bodyKey resolve through ns.L at show time.
+-- Auto-show compares each installed addon's TOC version with the account
+-- map whatsNewSeen. Any newer addon reopens the dialog on that addon.
+-- Policy: OneWoW-Changelog.mdc § What's New / onewow-changelog skill.
 -- ============================================================================
 
 ns.WhatsNewData = {
-    highlights = {
-        { titleKey = "WHATS_NEW_H_AHPRICES_TITLE", bodyKey = "WHATS_NEW_H_AHPRICES_BODY" },
-        { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_H_SEARCH_BODY" },
-        { titleKey = "WHATS_NEW_H_MAPPINS_TITLE", bodyKey = "WHATS_NEW_H_MAPPINS_BODY" },
-        { titleKey = "WHATS_NEW_H_QUESTS_TITLE", bodyKey = "WHATS_NEW_H_RETAILQUESTS_BODY" },
-        { titleKey = "WHATS_NEW_H_CATALOG_ERA_TITLE", bodyKey = "WHATS_NEW_H_CATALOG_ERA_BODY" },
-        { titleKey = "WHATS_NEW_H_QUESTDIALOG_TITLE", bodyKey = "WHATS_NEW_H_QUESTDIALOG_BODY" },
-        { titleKey = "CAT_MOD_ERA_FOREVER", bodyKey = "WHATS_NEW_H_FOREVER_BODY" },
+    byAddon = {
+        OneWoW = {
+            { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_H_SEARCH_BODY" },
+            { titleKey = "WHATS_NEW_H_QUESTDIALOG_TITLE", bodyKey = "WHATS_NEW_H_QUESTDIALOG_BODY" },
+        },
+        OneWoW_AltTracker = {
+            { titleKey = "WHATS_NEW_H_AHPRICES_TITLE", bodyKey = "WHATS_NEW_H_AHPRICES_BODY" },
+        },
+        OneWoW_Notes = {
+            { titleKey = "WHATS_NEW_H_MAPPINS_TITLE", bodyKey = "WHATS_NEW_H_MAPPINS_BODY" },
+        },
+        OneWoW_Catalog = {
+            { titleKey = "WHATS_NEW_H_QUESTSTATUS_TITLE", bodyKey = "WHATS_NEW_H_QUESTSTATUS_BODY" },
+            { titleKey = "WHATS_NEW_H_QUESTS_TITLE", bodyKey = "WHATS_NEW_H_RETAILQUESTS_BODY" },
+            { titleKey = "WHATS_NEW_H_CATALOG_ERA_TITLE", bodyKey = "WHATS_NEW_H_CATALOG_ERA_BODY" },
+            { titleKey = "CAT_MOD_ERA_FOREVER", bodyKey = "WHATS_NEW_H_FOREVER_BODY" },
+        },
     },
 }

@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("deDE", {
     ["MINIMAP_SHOW_BTN"] = "Minikarten-Schaltfläche anzeigen",
     ["MINIMAP_ICON_SECTION"] = "Thema - Symbol",
     ["MINIMAP_ICON_DESC"] = "Wähle dein Fraktionssymbol für die Minikarten-Schaltfläche und die Titelleiste.",
+    ["ICON_THEME_SILVER"] = "Silber",
+    ["ICON_THEME_BLACK"] = "Schwarz",
+    ["THEME_SETTINGS"] = "Thema - Einstellungen",
+    ["TITLE_BAR_STYLE"] = "Titelleistenstil",
+    ["TITLE_BAR_STYLE_NOTICE"] = "Das setzt den Standard für jedes Fenster. Jedes Fenster lässt sich weiter über die eigene Titelleiste ändern.",
 
     -- Common
     ["CURRENT_VALUE"] = "Aktuell: %s",

@@ -461,8 +461,8 @@ function UI:CreateSearchShortcutsTab(parent)
         bgColor = "BG_SECONDARY",
         shadow = true,
     })
-    header:SetPoint("TOPLEFT", root, "TOPLEFT", pageGap, -pageGap)
-    header:SetPoint("TOPRIGHT", root, "TOPRIGHT", -pageGap, -pageGap)
+    header:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+    header:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, 0)
 
     local function LineHeight(fs)
         local h = fs:GetStringHeight() or 0
@@ -628,8 +628,8 @@ function UI:CreateSearchShortcutsTab(parent)
         shadow = true,
         height = EditorHeight(),
     })
-    detail:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", pageGap, pageGap)
-    detail:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -pageGap, pageGap)
+    detail:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 0, 0)
+    detail:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, 0)
 
     local placeholder = OneWoW_GUI:CreateFS(detail, 12)
     placeholder:SetPoint("CENTER", detail, "CENTER", 0, 0)
@@ -1455,8 +1455,6 @@ function UI:CreateSearchShortcutsTab(parent)
                 OneWoW_GUI:BindThemeColor(self, "bg", "BG_SECONDARY")
                 OneWoW_GUI:BindThemeColor(self, "border", "BORDER_SUBTLE")
             end
-            local kindKey = KIND_RAIL_COLOR[self._kind] or "KIND_TOKEN"
-            OneWoW_GUI:SetRoundSideAccent(self, kindKey)
         end
 
         -- Category list "Open in Bags" link overlay (right column).

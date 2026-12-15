@@ -1123,7 +1123,9 @@ function FirstRun:BuildPanel(parent, opts)
                     iconTexture = iconInfo.texture,
                     iconAtlas = iconInfo.atlas,
                     iconTexCoords = iconInfo.texCoords,
-                    iconPlate = iconInfo.plate,
+                    iconPlate = false,
+                    iconSize = 36,
+                    height = OneWoW_GUI:StandardListRowHeight(2),
                     checked = selections[addon],
                     affectedText = affectedKeys and L["WIZARD_WHATS_AFFECTED"] or nil,
                     onAffectedClick = affectedKeys and function()
@@ -1659,7 +1661,7 @@ function FirstRun:BuildPanel(parent, opts)
     local function RelayoutGrids()
         local width = listContainer:GetWidth() or 0
         if width < 80 then
-            width = (content:GetWidth() or 0) - pageGap * 2
+            width = content:GetWidth() or 0
         end
         for i = 1, #listItems do
             local item = listItems[i]
@@ -1696,8 +1698,8 @@ function FirstRun:BuildPanel(parent, opts)
     }, {
         gap = mainStackGap,
         gaps = mainStackGaps,
-        topPadding = pageGap,
-        sidePadding = pageGap,
+        topPadding = 0,
+        sidePadding = 0,
         autoHeight = true,
     })
 

@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("koKR", {
     ["MINIMAP_SHOW_BTN"] = "미니맵 버튼 표시",
     ["MINIMAP_ICON_SECTION"] = "테마 - 아이콘",
     ["MINIMAP_ICON_DESC"] = "미니맵 버튼과 제목 표시줄에 사용할 진영 아이콘을 선택하세요.",
+    ["ICON_THEME_SILVER"] = "은색",
+    ["ICON_THEME_BLACK"] = "검은색",
+    ["THEME_SETTINGS"] = "테마 - 설정",
+    ["TITLE_BAR_STYLE"] = "제목 표시줄 스타일",
+    ["TITLE_BAR_STYLE_NOTICE"] = "이 설정은 모든 창의 기준이 됩니다. 각 창은 자신의 제목 표시줄에서 따로 바꿀 수 있습니다.",
 
     -- Common
     ["CURRENT_VALUE"] = "현재: %s",

@@ -26,6 +26,7 @@ local resultsContent = nil
 local palette = nil
 local paletteBox = nil
 local anchorBox = nil
+local AbandonIfIdle
 local CloseAfterNav
 local ShowPlaceholder
 local ApplyPaletteIdle
@@ -604,14 +605,11 @@ end
 local function PaintRow(row, selected, hovered)
     if selected then
         row.highlight:SetFillKey("BG_ACTIVE")
-        row.highlight:SetSideAccent("ACCENT_PRIMARY")
         row.highlight:SetShown(true)
     elseif hovered then
         row.highlight:SetFillKey("BG_HOVER")
-        row.highlight:SetSideAccent(nil)
         row.highlight:SetShown(true)
     else
-        row.highlight:SetSideAccent(nil)
         row.highlight:SetShown(false)
     end
 end
@@ -640,22 +638,59 @@ local function PaintSelection()
     RevealSelected()
 end
 
-local function PrepareCard(rowCount)
+local function ResultAnchor()
+    if paletteBox and paletteBox:HasFocus() then
+        anchorBox = paletteBox
+    elseif searchBox and searchBox:HasFocus() then
+        anchorBox = searchBox
+    end
     local box = anchorBox or searchBox
-    if not resultsFrame or not box then
+    if palette and box == paletteBox then
+        return palette, true
+    end
+    return box, false
+end
+
+local function PlaceResults(width)
+    local anchor, onPalette = ResultAnchor()
+    if not resultsFrame or not anchor or not width then
         return
     end
-    local onPalette = palette and box == paletteBox and palette:IsShown()
-    local anchor = onPalette and palette or box
-    resultsFrame:SetParent(UIParent)
-    -- SetParent clears strata. The hub window would cover the list again.
-    resultsFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+    if not resultsFrame._anchoredUi then
+        resultsFrame:SetParent(UIParent)
+        -- SetParent clears strata. The hub window would cover the list again.
+        resultsFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+        resultsFrame:SetToplevel(true)
+        resultsFrame._anchoredUi = true
+    end
     if onPalette then
-        resultsFrame:SetFrameLevel(palette:GetFrameLevel() + 30)
+        resultsFrame:SetFrameLevel((palette:GetFrameLevel() or 200) + 30)
     else
         resultsFrame:SetFrameLevel(400)
     end
-    resultsFrame:SetToplevel(true)
+    local gap = onPalette and 1 or 4
+    local dropH = resultsFrame:GetHeight() or 0
+    local bottom = anchor:GetBottom()
+    resultsFrame:ClearAllPoints()
+    if bottom and bottom < dropH + 12 then
+        resultsFrame:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, gap)
+        resultsFrame:SetPoint("BOTTOMLEFT", anchor, "TOPRIGHT", -width, gap)
+    else
+        resultsFrame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -gap)
+        resultsFrame:SetPoint("TOPLEFT", anchor, "BOTTOMRIGHT", -width, -gap)
+    end
+    if onPalette then
+        OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_DEFAULT")
+    else
+        OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_FOCUS")
+    end
+end
+
+local function PrepareCard(rowCount)
+    local anchor, onPalette = ResultAnchor()
+    if not resultsFrame or not anchor then
+        return
+    end
 
     local width = anchor:GetWidth()
     if not onPalette then
@@ -675,6 +710,7 @@ local function PrepareCard(rowCount)
     if not width or width < 40 then
         width = PALETTE_W
     end
+    resultsFrame._listWidth = width
     local gutter = 0
     if rowCount > VISIBLE_ROWS then
         gutter = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH
@@ -691,22 +727,7 @@ local function PrepareCard(rowCount)
     end
     resultsContent:SetHeight(count * ROW_H + PAD * 2)
     resultsFrame:SetHeight(view * ROW_H + PAD * 2 + 4)
-
-    resultsFrame:ClearAllPoints()
-    local gap = onPalette and 1 or 4
-    local bottom = anchor:GetBottom()
-    if bottom and bottom < resultsFrame:GetHeight() + 12 then
-        resultsFrame:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, gap)
-        resultsFrame:SetPoint("BOTTOMLEFT", anchor, "TOPRIGHT", -width, gap)
-    else
-        resultsFrame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -gap)
-        resultsFrame:SetPoint("TOPLEFT", anchor, "BOTTOMRIGHT", -width, -gap)
-    end
-    if onPalette then
-        OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_DEFAULT")
-    else
-        OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_FOCUS")
-    end
+    PlaceResults(width)
 end
 
 local function ShowEmpty()
@@ -950,6 +971,9 @@ local function ShowResults(hits)
                 if button ~= "LeftButton" then
                     return
                 end
+                if resultsFrame then
+                    resultsFrame._hold = GetTime() + 0.3
+                end
                 selectedIndex = index
                 PaintSelection()
                 ActivateEntry(entry, row)
@@ -990,6 +1014,9 @@ local function EnsureResults()
     OneWoW_GUI:ApplyRoundChrome(drop, nil, "menu")
     drop:EnableMouseWheel(true)
     drop:SetScript("OnMouseWheel", OnWheel)
+    drop:SetScript("OnMouseDown", function(myself)
+        myself._hold = GetTime() + 0.3
+    end)
     drop:Hide()
 
     local scroll, content = OneWoW_GUI:CreateScrollFrame(drop, { width = 40 })
@@ -1153,10 +1180,16 @@ local function CancelPending()
     end
 end
 
-local function ScheduleSearch(query)
+local function ScheduleSearch(query, owner)
     CancelPending()
+    if owner then
+        anchorBox = owner
+    end
     pendingSearch = C_Timer.After(DEBOUNCE, function()
         pendingSearch = nil
+        if owner then
+            anchorBox = owner
+        end
         DoSearch(query)
     end)
 end
@@ -1202,6 +1235,9 @@ local function StartDismissWatcher()
         local overBox = box:IsMouseOver()
         local overPalette = palette and palette:IsShown() and palette:IsMouseOver()
         local overResults = myself:IsMouseOver()
+        if resultsFrame._listWidth then
+            PlaceResults(resultsFrame._listWidth)
+        end
         if not overBox and not overPalette and not overResults then
             if not myself.timeOutside then
                 myself.timeOutside = 0
@@ -1209,7 +1245,11 @@ local function StartDismissWatcher()
             myself.timeOutside = myself.timeOutside + elapsed
             if myself.timeOutside > 0.4 then
                 myself.timeOutside = nil
-                HideResults()
+                if AbandonIfIdle then
+                    AbandonIfIdle(box)
+                else
+                    HideResults()
+                end
             end
         else
             myself.timeOutside = nil
@@ -1336,6 +1376,56 @@ function ShowPalettePlaceholder()
     end
 end
 
+local function KeepingSearch(box)
+    if box and box:HasFocus() then
+        return true
+    end
+    if resultsFrame and resultsFrame._hold and GetTime() < resultsFrame._hold then
+        return true
+    end
+    if resultsFrame and resultsFrame:IsShown() and resultsFrame:IsMouseOver() then
+        return true
+    end
+    if box and box:IsMouseOver() then
+        return true
+    end
+    if box == paletteBox and palette and palette:IsShown() and palette:IsMouseOver() then
+        return true
+    end
+    if SearchMenuOpen() then
+        return true
+    end
+    return false
+end
+
+local function ResetSearchBox(box)
+    if box == paletteBox then
+        local text = paletteBox:GetText()
+        if text ~= "" and text ~= paletteBox.placeholderText then
+            ShowPalettePlaceholder()
+        end
+    elseif box == searchBox and not isPlaceholder then
+        ShowPlaceholder()
+    end
+end
+
+function AbandonIfIdle(box)
+    if not box or KeepingSearch(box) then
+        return
+    end
+    HideResults()
+    ResetSearchBox(box)
+end
+
+local function ScheduleAbandon(box)
+    C_Timer.After(0, function()
+        if not box or box:HasFocus() then
+            return
+        end
+        AbandonIfIdle(box)
+    end)
+end
+
 local function BindingPressLine()
     local first, second = GetBindingKey("ONEWOW_SEARCH")
     if not first or first == "" then
@@ -1458,13 +1548,13 @@ local function HideFilterTip()
     GameTooltip:Hide()
 end
 
-local function FilterArrow(btn)
+local FILTER_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\filter.tga"
+
+local function FilterIcon(btn)
     local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetSize(10, 10)
+    tex:SetSize(14, 14)
     tex:SetPoint("CENTER")
-    tex:SetAtlas("common-icon-forwardarrow")
-    tex:SetDesaturated(true)
-    tex:SetRotation(-math.pi / 2)
+    tex:SetTexture(FILTER_ICON)
     btn.icon = tex
 end
 
@@ -1476,10 +1566,14 @@ local function AttachFilterButton(box)
         onEnter = ShowFilterTip,
         onLeave = HideFilterTip,
     })
-    btn:SetPoint("RIGHT", box, "RIGHT", -22, 0)
+    btn:SetPoint("RIGHT", box, "RIGHT", -4, 0)
     btn:SetFrameLevel((box:GetFrameLevel() or 0) + 6)
-    FilterArrow(btn)
+    FilterIcon(btn)
     tinsert(filterButtons, btn)
+    if box.clearButton then
+        box.clearButton:ClearAllPoints()
+        box.clearButton:SetPoint("RIGHT", btn, "LEFT", -2, 0)
+    end
     local left, _, top, bottom = box:GetTextInsets()
     box:SetTextInsets(left, 40, top, bottom)
     AttachSearchFilter(btn)
@@ -1519,9 +1613,7 @@ local function Build(parent)
         end,
         onFocusLost = function(myself)
             OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_DEFAULT")
-            if myself:GetText() == "" or myself:GetText() == myself.placeholderText then
-                ShowPlaceholder()
-            end
+            ScheduleAbandon(myself)
         end,
         onTextChanged = function(text, userInput)
             if not userInput or isPlaceholder then
@@ -1529,7 +1621,7 @@ local function Build(parent)
             end
             anchorBox = box
             if #text >= MIN_CHARS then
-                ScheduleSearch(text)
+                ScheduleSearch(text, box)
                 StartDismissWatcher()
             else
                 HideResults()
@@ -1540,6 +1632,13 @@ local function Build(parent)
     AttachFilterButton(box)
 
     searchBox = box
+    box:HookScript("OnHide", function()
+        if isPlaceholder then
+            return
+        end
+        HideResults()
+        ShowPlaceholder()
+    end)
 
     EnsureResults()
 end
@@ -1598,7 +1697,6 @@ local function EnsurePalette()
     palette:SetClampedToScreen(true)
     palette:EnableMouse(true)
     palette:Hide()
-    OneWoW_GUI:SetRoundSideAccent(palette, "ACCENT_PRIMARY")
     palette:RegisterForDrag("LeftButton")
     palette:SetScript("OnDragStart", function(myself)
         myself:StartMoving()
@@ -1681,7 +1779,7 @@ local function EnsurePalette()
     filterBtn:SetPoint("BOTTOMRIGHT", palette, "BOTTOMRIGHT", 0, 0)
     filterBtn:SetFrameLevel(palette:GetFrameLevel() + 6)
     filterBtn:RegisterForDrag("LeftButton")
-    FilterArrow(filterBtn)
+    FilterIcon(filterBtn)
     tinsert(filterButtons, filterBtn)
     filterBtn:SetScript("OnDragStart", function()
         palette:StartMoving()
@@ -1720,6 +1818,7 @@ local function EnsurePalette()
         onFocusLost = function()
             PaintPill(false)
             ApplyPaletteIdle()
+            ScheduleAbandon(box)
         end,
         onTextChanged = function(text, userInput)
             if not userInput then
@@ -1731,7 +1830,7 @@ local function EnsurePalette()
             end
             anchorBox = box
             if #text >= MIN_CHARS then
-                ScheduleSearch(text)
+                ScheduleSearch(text, box)
                 StartDismissWatcher()
             else
                 HideResults()
@@ -1748,11 +1847,31 @@ local function EnsurePalette()
         box.clearButton:SetPoint("RIGHT", box, "RIGHT", -1, 0)
     end
     paletteBox = box
+    palette:HookScript("OnHide", function()
+        if anchorBox == paletteBox and resultsFrame and resultsFrame:IsShown() then
+            resultsFrame:Hide()
+            resultsFrame:SetScript("OnUpdate", nil)
+        end
+        ShowPalettePlaceholder()
+    end)
     ShowPalettePlaceholder()
     OneWoW_GUI:BindThemePainter(palette, function()
         PaintPill(paletteBox:HasFocus())
     end)
+    local function FitPalette()
+        if paletteBox.FitTextInside then
+            paletteBox:FitTextInside()
+        end
+        local textH = paletteBox:GetHeight() or 26
+        local barH = textH + 6
+        if barH < PALETTE_H then barH = PALETTE_H end
+        if math.abs((palette:GetHeight() or 0) - barH) > 0.5 then
+            palette:SetHeight(barH)
+        end
+    end
+    OneWoW_GUI:AddFontReflow(palette, FitPalette)
     OneWoW_GUI:RegisterFontRoot(palette)
+    FitPalette()
 end
 
 --- Open the search palette, or hide it when it is already focused in hide mode.

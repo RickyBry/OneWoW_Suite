@@ -612,7 +612,6 @@ unit unless a still-wanted dependent is impacted):
 | `load_pending` | Soft-wanted (`IsFeatureWanted`) but not in memory | Yes (account `featureHealthDismissed`) |
 | `diminished` | Wanted consumer/hub running without a store/pack | Yes (account) |
 | `broken` | Wanted unit cannot load (load-failure warning) | No |
-| `version_mismatch` | TOC version ≠ core (DevTool skipped for root parity) | No |
 
 Dismiss keys clear when the condition ends; escalating to `broken` uses a
 different id so a prior diminished dismiss does not silence it. Manage Features
@@ -625,12 +624,13 @@ call `GUI:RefreshHomeStatus()` while Home is visible.
 
 Visual mapping on cards: green = loaded and wanted (`all`, or `pending_disable`
 as current-session loaded); grey = mixed across chars (`some`); amber check =
-`not_loaded`; red X = Blizzard-disabled; muted X = missing. Version mismatch on a
-root lifts the card border and fills the footer-right version slot. Healthy cards
+`not_loaded`; red X = Blizzard-disabled; muted X = missing. Each installed root
+shows its own TOC version in the footer. Versions are independent, so a
+different version is not an attention item. Healthy cards
 open the hub tab or standalone window; disabled / not-loaded cards offer Enable →
 Manage Features. Data modules are not listed on Home (Manage Features owns them).
-Command Options under the grid lists only Direct Deposit and Shopping List
-subcommands; primary `/1w…` commands live on the cards.
+Each Home card lists that addon's slash commands under its summary. The version
+sits on its own line under those commands.
 
 ---
 
@@ -640,7 +640,9 @@ The hub chrome under the title bar is a **toolbar**: a **section dropdown** (L1)
 on the left (Home → always-show hub modules by `tabOrder` → Settings), then a
 mirrored breadcrumb chevron and **context sub-nav dropdown** (L2) for the active
 section’s tabs, a **favorite star** that pins the current sub-tab, and **search**
-on the right (live index; see §5.3). Selecting a section calls `UI:SelectModuleTab`. Unloaded modules
+on the right (live index; see §5.3). Settings does not use that page menu: its
+pages are a split list on the left of the Settings page, and the selected page
+fills the right. Selecting a section calls `UI:SelectModuleTab`. Unloaded modules
 still appear (placeholders unchanged). The star and L2 hide when the section has ≤1
 sub-tab (e.g. Home); L2 still opens when overflow pins need the menu. Row 2 is one
 shared favorites strip for every loaded section, including Home: a pin saved
@@ -1460,7 +1462,7 @@ guild bank is open).
 | `OneWoW/Services/UIParent.lua` | Cinematic `UIParent` hide/restore funnel + fragile FrameXML indicator re-sync (minimap mail) |
 | `OneWoW/Services/Collectibles.lua` | Collectible identity resolver: key grammar (`type[:subtype]:id`), live display + collection state, no SV (see [COLLECTIBLES.md](COLLECTIBLES.md)) |
 | `OneWoW/Services/GearProficiency.lua` | Class weapon/armor proficiency masks (`ClassAllowsItem`); see [GEAR_PROFICIENCY.md](GEAR_PROFICIENCY.md) |
-| `OneWoW/UI/t-home.lua` | Home tab: addon cards, FeatureHealth attention list, Command Options + live refresh |
+| `OneWoW/UI/t-home.lua` | Home tab: addon cards (commands on each card), FeatureHealth attention list, live refresh |
 | `OneWoW/UI/MainWindow.lua` | Hub window; L1/L2 nav, favorite pins, placeholders, `FeatureStateChanged` |
 | `.cursor/rules/OneWoW-Suite-Architecture.mdc` | Scoped agent rule for suite load-unit patterns |
 | `.cursor/skills/onewow-suite-architecture/SKILL.md` | On-demand lifecycle / integration authoring guide |

@@ -84,26 +84,53 @@ local function AmountColors(useWhite)
     return GOLD_DIGIT, SILVER_DIGIT, COPPER_DIGIT
 end
 
+--- Pixel size of a coin icon. The suite font offset moves it by one point
+--- at most, up or down. A +32 font stays one step above the base size.
+---@param base number unscaled pixel size
+---@return number
+function Format.CoinIconSize(base)
+    local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+    if offset > 1 then
+        offset = 1
+    elseif offset < -1 then
+        offset = -1
+    end
+    return base + offset
+end
+
+local function CoinPixelSize(base)
+    local size = Format.CoinIconSize(base or 14)
+    if size < 8 then size = 8 end
+    return math.floor(size)
+end
+
+local function ScaleCoinIcon(icon, base)
+    if not icon then return "" end
+    local size = CoinPixelSize(base)
+    return (icon:gsub(":%d+:%d+:", ":" .. size .. ":" .. size .. ":", 1))
+end
+
 --- Color the amount with a |cAARRGGBB prefix, then append the coin texture from a Blizzard %d texture fmt.
 ---@param color string
 ---@param amount number
 ---@param textureFmt string SILVER_AMOUNT_TEXTURE or COPPER_AMOUNT_TEXTURE
 ---@return string
-local function ColoredCoinTexture(color, amount, textureFmt)
+local function ColoredCoinTexture(color, amount, textureFmt, iconBase)
     local icon = textureFmt:format(amount, 0, 0):match("|T.+")
-    return color .. amount .. "|r" .. icon
+    return color .. amount .. "|r" .. ScaleCoinIcon(icon, iconBase)
 end
 
 ---@param gold number
 ---@param silver number
 ---@param cop number
 ---@param useWhite boolean
+---@param iconBase number|nil
 ---@return string
-local function CoinTextureString(gold, silver, cop, useWhite)
+local function CoinTextureString(gold, silver, cop, useWhite, iconBase)
     local gC, sC, cC = AmountColors(useWhite)
-    local goldStr = GOLD_AMOUNT_TEXTURE_STRING:format(gC .. Format.FormatNumber(gold) .. "|r", 0, 0)
-    local silverStr = ColoredCoinTexture(sC, silver, SILVER_AMOUNT_TEXTURE)
-    local copperStr = ColoredCoinTexture(cC, cop, COPPER_AMOUNT_TEXTURE)
+    local goldStr = ScaleCoinIcon(GOLD_AMOUNT_TEXTURE_STRING:format(gC .. Format.FormatNumber(gold) .. "|r", 0, 0), iconBase)
+    local silverStr = ColoredCoinTexture(sC, silver, SILVER_AMOUNT_TEXTURE, iconBase)
+    local copperStr = ColoredCoinTexture(cC, cop, COPPER_AMOUNT_TEXTURE, iconBase)
     if gold > 0 then
         return goldStr .. " " .. silverStr .. " " .. copperStr
     elseif silver > 0 then
@@ -117,10 +144,12 @@ end
 --- white vs classic gold/silver/copper digits in both modes. Gold amounts
 --- always use FormatNumber grouping. goldOnly keeps the gold amount
 --- (including 0) and drops silver and copper.
+--- iconBase is the unscaled coin pixel size. The top stat row passes 10.
 ---@param copper number|nil copper amount; nil/non-number treated as 0
 ---@param goldOnly boolean|nil when true, omit silver and copper
+---@param iconBase number|nil unscaled coin pixels; default 14
 ---@return string
-function Format.FormatGold(copper, goldOnly)
+function Format.FormatGold(copper, goldOnly, iconBase)
     if copper == nil or type(copper) ~= "number" then
         copper = 0
     else
@@ -140,13 +169,13 @@ function Format.FormatGold(copper, goldOnly)
     if goldOnly then
         local gC = AmountColors(useWhite)
         if not useLetters then
-            return prefix .. GOLD_AMOUNT_TEXTURE_STRING:format(gC .. goldNum .. "|r", 0, 0)
+            return prefix .. ScaleCoinIcon(GOLD_AMOUNT_TEXTURE_STRING:format(gC .. goldNum .. "|r", 0, 0), iconBase)
         end
         return prefix .. format("%s%s|r%sg|r", gC, goldNum, GOLD_DIGIT)
     end
 
     if not useLetters then
-        return prefix .. CoinTextureString(gold, silver, cop, useWhite)
+        return prefix .. CoinTextureString(gold, silver, cop, useWhite, iconBase)
     end
 
     local gC, sC, cC = AmountColors(useWhite)

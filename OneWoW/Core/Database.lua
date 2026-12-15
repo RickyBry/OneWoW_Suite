@@ -16,6 +16,12 @@ local DEFAULTS = {
     -- Title bar fill. Off leaves the window color showing through. On paints
     -- TITLEBAR_BG on every title bar. Screens do not choose this themselves.
     titleBarFill = false,
+    -- Suite title bar standard. "thin", "normal", or "none".
+    -- Thin is the default. A per-window override lives in titleBarModes.
+    titleBarMode = "thin",
+    -- Per-window title bar, keyed by the window name. Missing follows titleBarMode.
+    -- "normal" is stored when that window differs from the suite standard.
+    titleBarModes = {},
     -- Hub toolbar: "dropdown" or "tabs". Display, Hub navigation.
     hubNav = "dropdown",
     font = "default",
@@ -47,7 +53,8 @@ local DEFAULTS = {
     -- MigrateSubTabFavorites flattens the old per-section map.
     subTabFavorites = {},
     debugTrace = false,
-    -- TOC Version string last dismissed in the What's New dialog (account-wide).
+    -- Legacy single TOC dismiss. Read once into whatsNewSeen when it still
+    -- matches the current OneWoW version. Per-addon dismiss lives in whatsNewSeen.
     whatsNewDismissedVersion = "",
     -- Newest peer core TOC seen this account (cleared when local >= seen).
     remoteUpdateLatestSeen = "",

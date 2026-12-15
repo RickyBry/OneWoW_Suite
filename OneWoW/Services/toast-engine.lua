@@ -330,7 +330,6 @@ local function CreateSmallToast()
     })
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
-    OneWoW_GUI:SetRoundSideAccent(f, "ACCENT_PRIMARY")
 
     local iconBg = OneWoW_GUI:CreateFrame(f, {
         width = ICON_SIZE,

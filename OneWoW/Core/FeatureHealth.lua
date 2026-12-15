@@ -6,9 +6,11 @@
 -- a third enable layer. Soft opt-out and Blizzard (hard) disable of a unit are
 -- silent for that unit unless they diminish or break a still-wanted dependent.
 --
--- Classes: load_pending | diminished | broken | version_mismatch | remote_update
+-- Classes: load_pending | diminished | broken | remote_update
 -- Dismissable: load_pending, diminished (account-wide featureHealthDismissed)
--- Non-dismissable: broken, version_mismatch, remote_update
+-- Non-dismissable: broken, remote_update
+-- Addon TOC versions are independent. A version that differs from core is
+-- not an attention item.
 -- ============================================================================
 local _, ns = ...
 
@@ -20,7 +22,6 @@ local format = string.format
 local CLASS_LOAD_PENDING = "load_pending"
 local CLASS_DIMINISHED = "diminished"
 local CLASS_BROKEN = "broken"
-local CLASS_VERSION = "version_mismatch"
 local CLASS_REMOTE_UPDATE = "remote_update"
 
 --- Display label for a catalog root or store load unit.
@@ -38,17 +39,6 @@ local function UnitLabel(addonName)
     local manifest = ns:GetManifestByAddon(addonName)
     if manifest and manifest.display then return manifest.display end
     return addonName
-end
-
---- TOC version differs from core (DevTool roots skip parity).
----@param addonName string
----@param coreVersion string|nil
----@param skipParity boolean?
----@return boolean
-local function IsVersionMismatch(addonName, coreVersion, skipParity)
-    if skipParity or addonName == "OneWoW" or not coreVersion then return false end
-    local ver = ns:GetAddonVersion(addonName)
-    return ver ~= nil and ver ~= coreVersion
 end
 
 --- Why a unit is not usable for a wanted consumer, or nil when available.
@@ -106,38 +96,6 @@ local function CollectRawAttention()
 
     local coreVersion = ns:GetAddonVersion("OneWoW")
     local catalog = ns.FirstRun.CATALOG
-
-    -- Version mismatches (non-dismissable).
-    local mismatchLabels = {}
-    local mismatchSeen = {}
-    local function addMismatch(addonName, skipParity)
-        if mismatchSeen[addonName] or not IsVersionMismatch(addonName, coreVersion, skipParity) then
-            return
-        end
-        mismatchSeen[addonName] = true
-        mismatchLabels[#mismatchLabels + 1] = UnitLabel(addonName)
-    end
-    for _, entry in ipairs(catalog) do
-        addMismatch(entry.addonName, entry.addonName == "OneWoW_Utility_DevTool")
-    end
-    for _, mParent in ipairs(ns:GetManifestParentsWithStores()) do
-        for _, store in ipairs(mParent.stores) do
-            addMismatch(store, false)
-        end
-    end
-    if #mismatchLabels > 0 then
-        local text
-        if #mismatchLabels <= 3 then
-            local joined = mismatchLabels[1]
-            for i = 2, #mismatchLabels do
-                joined = joined .. ", " .. mismatchLabels[i]
-            end
-            text = format(L["HOME_VERSION_MISMATCH_NAMED"], joined, coreVersion or "")
-        else
-            text = format(L["HOME_VERSION_MISMATCH_NOTICE"], coreVersion or "")
-        end
-        add("version_mismatch", CLASS_VERSION, false, text)
-    end
 
     local latestSeen = ns.db.global.remoteUpdateLatestSeen
     if latestSeen ~= "" and ns.VersionCheck.IsNewer(latestSeen, coreVersion) then

@@ -160,7 +160,6 @@ local function CreateThemedCard(parent, opts)
             shadow = true,
         })
     end
-    OneWoW_GUI:SetRoundSideAccent(panel, "ACCENT_PRIMARY")
     PaintCard(panel, false)
     panel._width = width
     panel.interactive = asButton

@@ -15,7 +15,8 @@ OneWoW/Core/FirstRunWizard.lua	CreateFitTextButton	4
 OneWoW/Core/FirstRunWizard.lua	GetOrCreateDialog	1
 OneWoW/Core/VersionCheck.lua	CreateConfirmDialog	1
 OneWoW/Core/VersionCheck.lua	CreateFitTextButton	1
-OneWoW/Core/WhatsNew.lua	CreateConfirmDialog	1
+OneWoW/Core/WhatsNew.lua	CreateCheckbox	1
+OneWoW/Core/WhatsNew.lua	CreateDialog	1
 OneWoW/Core/WhatsNew.lua	CreateFitTextButton	1
 OneWoW/Integrations/ExternalTooltipSync.lua	CreateConfirmDialog	1
 OneWoW/Integrations/ExternalTooltipSync.lua	CreateConfirmDialog	2
@@ -24,6 +25,16 @@ OneWoW/Search/SearchFrame.lua	CreateEditBox	2
 OneWoW/Services/ItemPrices.lua	CreateDropdown	1
 OneWoW/Services/StatusCards.lua	CreateFitTextButton	1
 OneWoW/Services/upgrade-detection.lua	CreateConfirmDialog	1
+OneWoW/UI/DebugPanel.lua	CreateCheckbox	1
+OneWoW/UI/DebugPanel.lua	CreateCheckbox	2
+OneWoW/UI/DebugPanel.lua	CreateDialog	1
+OneWoW/UI/DebugPanel.lua	CreateDropdown	1
+OneWoW/UI/DebugPanel.lua	CreateDropdown	2
+OneWoW/UI/DebugPanel.lua	CreateDropdown	3
+OneWoW/UI/DebugPanel.lua	CreateDropdown	4
+OneWoW/UI/DebugPanel.lua	CreateDropdown	5
+OneWoW/UI/DebugPanel.lua	CreateDropdown	6
+OneWoW/UI/DebugPanel.lua	CreateRoundSlider	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	2
 OneWoW/UI/MainWindow.lua	CreateFitTextButton	1
@@ -40,6 +51,7 @@ OneWoW/UI/settings-shared-panel.lua	CreateDropdown	2
 OneWoW/UI/settings-shared-panel.lua	CreateDropdown	3
 OneWoW/UI/settings-shared-panel.lua	CreateDropdown	4
 OneWoW/UI/settings-shared-panel.lua	CreateDropdown	5
+OneWoW/UI/settings-shared-panel.lua	CreateDropdown	6
 OneWoW/UI/settings-shared-panel.lua	CreateRoundSlider	1
 OneWoW/UI/t-charprofiles.lua	CreateCheckbox	1
 OneWoW/UI/t-charprofiles.lua	CreateCheckbox	2

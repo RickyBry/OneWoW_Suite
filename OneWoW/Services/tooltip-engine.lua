@@ -316,7 +316,7 @@ function TooltipEngine:ProcessProviders(tooltip, context)
 
     local _gui = OneWoW_GUI
     local iconTheme = (_gui and _gui:GetSetting("minimap.theme")) or "neutral"
-    local addonIcon = CreateTextureMarkup("Interface\\AddOns\\OneWoW\\Media\\OneWoWMini-" .. iconTheme, 64, 64, 16, 16, 0, 1, 0, 1)
+    local addonIcon = CreateTextureMarkup(OneWoW_GUI:GetBrandIcon(iconTheme), 32, 32, 16, 16, 0, 1, 0, 1)
     if headerRight then
         tooltip:AddDoubleLine(
             addonIcon .. " OneWoW",
@@ -383,7 +383,7 @@ function TooltipEngine:HookAchievementUI()
             GameTooltip:SetPoint("TOPLEFT", achievementFrame, "TOPRIGHT", 0, 0)
             local _gui = OneWoW_GUI
             local iconTheme = (_gui and _gui:GetSetting("minimap.theme")) or "neutral"
-            local addonIcon = CreateTextureMarkup("Interface\\AddOns\\OneWoW\\Media\\OneWoWMini-" .. iconTheme, 64, 64, 16, 16, 0, 1, 0, 1)
+            local addonIcon = CreateTextureMarkup(OneWoW_GUI:GetBrandIcon(iconTheme), 32, 32, 16, 16, 0, 1, 0, 1)
             GameTooltip:AddLine(addonIcon .. " OneWoW", TOOLTIP_CONFIG.headerColor[1], TOOLTIP_CONFIG.headerColor[2], TOOLTIP_CONFIG.headerColor[3])
             GameTooltip:AddLine(string.format("  |cFFFFDD00AchievementID|r |cFFFFFFFF%d|r", achievementFrame.id), 1, 1, 1)
             GameTooltip:Show()

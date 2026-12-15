@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("ptBR", {
     ["MINIMAP_SHOW_BTN"] = "Mostrar botão do minimapa",
     ["MINIMAP_ICON_SECTION"] = "Tema - Ícone",
     ["MINIMAP_ICON_DESC"] = "Escolha o ícone da sua facção para o botão do minimapa e a barra de título.",
+    ["ICON_THEME_SILVER"] = "Prata",
+    ["ICON_THEME_BLACK"] = "Preto",
+    ["THEME_SETTINGS"] = "Tema - Ajustes",
+    ["TITLE_BAR_STYLE"] = "Estilo da barra de título",
+    ["TITLE_BAR_STYLE_NOTICE"] = "Isto define o padrão para cada janela. Cada janela ainda pode ser alterada na própria barra de título.",
 
     -- Common
     ["CURRENT_VALUE"] = "Atual: %s",

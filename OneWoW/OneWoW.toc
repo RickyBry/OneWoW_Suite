@@ -17,7 +17,7 @@
 ## AddonCompartmentFunc: 1WoW_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: 1WoW_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: 1WoW_OnAddonCompartmentLeave
-## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r
@@ -39,6 +39,7 @@ Media\fonts.lua
 # Layout needs Buttons+Controls; Panels needs Buttons+Layout+EditBoxes;
 # ItemListEditor needs Buttons+EditBoxes+Panels (CreateScrollFrame).
 GUI\Core.lua
+GUI\MediaFiles.lua
 GUI\Database.lua
 GUI\Constants.lua
 GUI\OneWoW_GUI.lua
@@ -221,6 +222,7 @@ UI\t-searchshortcuts.lua
 UI\t-profiles.lua
 UI\t-charprofiles.lua
 UI\t-managefeatures.lua
+UI\DebugPanel.lua
 UI\Test\Catalog.lua
 
 # Facade (curated orchestrator global â€” must load after all ns.* attachments)

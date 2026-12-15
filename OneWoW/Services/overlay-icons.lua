@@ -282,7 +282,10 @@ end
 
 function OverlayIcons:GetTexturePath(iconName)
     if iconName:match("^icon%-") then
-        return "Interface\\AddOns\\OneWoW\\Media\\" .. iconName .. ".png"
+        if iconName == "icon-trash" then
+            return OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga"
+        end
+        return OneWoW_GUI.Constants.ICON_TGA_32 .. iconName .. ".tga"
     end
     return nil
 end

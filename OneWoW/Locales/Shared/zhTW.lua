@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("zhTW", {
     ["MINIMAP_SHOW_BTN"] = "顯示小地圖按鈕",
     ["MINIMAP_ICON_SECTION"] = "主題 - 圖示",
     ["MINIMAP_ICON_DESC"] = "為小地圖按鈕和標題列選擇你的陣營圖示。",
+    ["ICON_THEME_SILVER"] = "銀色",
+    ["ICON_THEME_BLACK"] = "黑色",
+    ["THEME_SETTINGS"] = "主題 - 設定",
+    ["TITLE_BAR_STYLE"] = "標題列樣式",
+    ["TITLE_BAR_STYLE_NOTICE"] = "這會成為每個視窗的標準。每個視窗仍可在自己的標題列上單獨調整。",
 
     -- Common
     ["CURRENT_VALUE"] = "目前：%s",

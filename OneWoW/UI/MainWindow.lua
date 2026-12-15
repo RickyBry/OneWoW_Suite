@@ -285,10 +285,10 @@ local function UpdateContentAreaAnchors()
     if row2Container and row2Container:IsShown() then
         topOffset = -(gap + (row2Container:GetHeight() or 22) + gap)
     end
-    -- Content stays full-bleed with the toolbar. The pin row is its own strip
-    -- under that toolbar, not under the title-bar search box.
-    contentArea:SetPoint("TOPLEFT", row1Container, "BOTTOMLEFT", 0, topOffset)
-    contentArea:SetPoint("TOPRIGHT", row1Container, "BOTTOMRIGHT", 0, topOffset)
+    -- Same side inset as the toolbar, so every page sits off the window edge.
+    local side = OneWoW_GUI:GetSpacing("SM")
+    contentArea:SetPoint("TOPLEFT", row1Container, "BOTTOMLEFT", side, topOffset)
+    contentArea:SetPoint("TOPRIGHT", row1Container, "BOTTOMRIGHT", -side, topOffset)
     -- Same side edges as the title bar. The grip draws over the corner.
     contentArea:SetPoint("BOTTOM", MainWindow, "BOTTOM", 0, OneWoW_GUI:GetSpacing("SM"))
 end
@@ -568,6 +568,8 @@ local function ApplyHubNavChrome(showDropdown, showStar)
     local sm = OneWoW_GUI:GetSpacing("SM")
     local xs = OneWoW_GUI:GetSpacing("XS")
     local tabH = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT
+    -- Settings keeps its pages in the split list, so the page menu stays off.
+    local showPages = showStar and currentModuleTab ~= "settings"
 
     if not useTabs or not sectionTabBar or not partTabBar then
         if sectionTabBar then sectionTabBar:Hide() end
@@ -576,11 +578,14 @@ local function ApplyHubNavChrome(showDropdown, showStar)
             row1Container:SetHeight(OneWoW_GUI.Constants.GUI.ROW1_HEIGHT)
         end
         if sectionNavDropdown then sectionNavDropdown:Show() end
-        if favoriteStar and subNavDropdown then
-            favoriteStar:ClearAllPoints()
-            favoriteStar:SetPoint("LEFT", subNavDropdown, "RIGHT", sm, 0)
-        end
         SetSubNavChrome(showDropdown, showStar)
+        if favoriteStar and showStar then
+            favoriteStar:ClearAllPoints()
+            local anchor = (showDropdown and subNavDropdown) or sectionNavDropdown
+            if anchor then
+                favoriteStar:SetPoint("LEFT", anchor, "RIGHT", sm, 0)
+            end
+        end
         return
     end
 
@@ -599,7 +604,7 @@ local function ApplyHubNavChrome(showDropdown, showStar)
 
     sectionTabBar:Show()
     local rowH = xs + tabH + xs
-    if showStar then
+    if showPages then
         partTabBar:Show()
         rowH = xs + tabH + xs + tabH + xs
         row1Container:SetHeight(rowH)
@@ -631,6 +636,23 @@ local function ApplyHubNavChrome(showDropdown, showStar)
             extra = favItems,
             reserveRight = reserve,
         })
+    elseif showStar then
+        partTabBar:Hide()
+        row1Container:SetHeight(rowH)
+        local reserve = 0
+        if favoriteStar then
+            favoriteStar:ClearAllPoints()
+            favoriteStar:SetPoint("RIGHT", sectionTabBar, "RIGHT", 0, 0)
+            favoriteStar:SetFrameLevel((sectionTabBar:GetFrameLevel() or 0) + 10)
+            favoriteStar:Show()
+            reserve = (favoriteStar:GetWidth() or 16) + xs
+        end
+        sectionTabBar:SetState({
+            tabs = sectionTabs,
+            selected = currentModuleTab,
+            extra = favItems,
+            reserveRight = reserve,
+        })
     else
         partTabBar:Hide()
         row1Container:SetHeight(rowH)
@@ -656,13 +678,14 @@ function UI:RefreshSubNav()
     local moduleName = currentModuleTab
     local tabs = GetSectionTabs(moduleName)
     local showStar = moduleName ~= "home" and #tabs > 1
+    local showPageMenu = showStar and moduleName ~= "settings"
 
     PruneFavorites()
 
     if showStar then
         local tabInfo = FindSectionTab(moduleName, currentSubTab)
         local label = tabInfo and GetTabDisplayName(tabInfo) or (currentSubTab or "")
-        if subNavText then
+        if showPageMenu and subNavText then
             subNavText:SetText(label)
         end
         if subNavDropdown then
@@ -737,8 +760,8 @@ function UI:RefreshSubNav()
     end
     LayoutFavoritePins(allPins)
 
-    local showDropdown = showStar or #spilledFavorites > 0
-    if not showStar and showDropdown then
+    local showDropdown = showPageMenu or #spilledFavorites > 0
+    if not showPageMenu and showDropdown then
         if subNavText then
             subNavText:SetText(FAVORITES)
         end
@@ -974,14 +997,13 @@ local function FormatNavLabel(entry)
     return section
 end
 
--- common-icon-forwardarrow is baked gold. Desaturate, then tint so the
--- arrows follow the theme instead of sitting as a yellow blob on the title bar.
+-- White nav glyphs from the icon pack. Tint so they follow the theme.
 local function PaintNavIcon(btn, hover)
     local icon = btn and btn.icon
     if not icon then
         return
     end
-    icon:SetDesaturated(true)
+    icon:SetDesaturated(false)
     if btn._navEnabled then
         local key = hover and "TEXT_ACCENT" or "ACCENT_PRIMARY"
         OneWoW_GUI:BindThemeColor(icon, "vertex", key)
@@ -1279,6 +1301,52 @@ local function BuildModuleSubTabFrame(tabInfo)
     return frame
 end
 
+local function EnsureSettingsShell()
+    if settingsPanel and settingsPanel.Host then
+        return settingsPanel
+    end
+    settingsPanel = CreateFrame("Frame", nil, contentArea)
+    settingsPanel:SetAllPoints()
+    function settingsPanel:OnSelect(name)
+        UI:SelectSubTab("settings", name)
+    end
+    UI:BuildSettingsShell(settingsPanel)
+    OneWoW_GUI:ApplyFontToFrame(settingsPanel)
+    return settingsPanel
+end
+
+local function ShowSettingsPage(subTabName)
+    local shell = EnsureSettingsShell()
+    shell:Show()
+    shell:SetSelected(subTabName)
+    local host = shell:Host()
+    local key = "settings:" .. subTabName
+    for frameKey, frame in pairs(moduleContentFrames) do
+        if type(frameKey) == "string" and frameKey:sub(1, 9) == "settings:" and frameKey ~= key then
+            frame:Hide()
+        end
+    end
+    local frame = moduleContentFrames[key]
+    if frame then
+        frame:SetParent(host)
+        frame:ClearAllPoints()
+        frame:SetAllPoints()
+    else
+        local tabInfo = FindSectionTab("settings", subTabName)
+        if tabInfo and tabInfo.create then
+            frame = CreateFrame("Frame", nil, host)
+            frame:SetAllPoints()
+            tabInfo.create(frame)
+            moduleContentFrames[key] = frame
+            OneWoW_GUI:ApplyFontToFrame(frame)
+        end
+    end
+    if frame then
+        frame:Show()
+    end
+    return frame
+end
+
 local function FindModuleTab(moduleName, subTabName)
     local mod = ns.ModuleRegistry:GetModule(moduleName)
     if not mod or not mod.tabs then return nil end
@@ -1306,6 +1374,18 @@ function UI:SelectSubTab(moduleName, subTabName)
     UI:RefreshSubNav()
     HideAllContent()
 
+    if moduleName == "settings" then
+        local frame = ShowSettingsPage(subTabName)
+        if frame then
+            activeContentFrame = frame
+            if frame.Activate then
+                frame:Activate()
+            end
+        end
+        QueueHubNav(leave, { module = moduleName, subtab = subTabName })
+        return
+    end
+
     local key = moduleName .. ":" .. subTabName
 
     local moduleTab = FindModuleTab(moduleName, subTabName)
@@ -1324,18 +1404,7 @@ function UI:SelectSubTab(moduleName, subTabName)
     end
 
     if not moduleContentFrames[key] then
-        if moduleName == "settings" and UI.settingsTabs then
-            for _, settingsTab in ipairs(UI.settingsTabs) do
-                if settingsTab.name == subTabName and settingsTab.create then
-                    local frame = CreateFrame("Frame", nil, contentArea)
-                    frame:SetAllPoints()
-                    settingsTab.create(frame)
-                    moduleContentFrames[key] = frame
-                    OneWoW_GUI:ApplyFontToFrame(frame)
-                    break
-                end
-            end
-        elseif moduleTab and moduleTab.create then
+        if moduleTab and moduleTab.create then
             moduleContentFrames[key] = BuildModuleSubTabFrame(moduleTab)
         end
     end
@@ -1449,10 +1518,10 @@ function UI:InitMainWindow()
     end
 
     local closeBtn = titleBar._closeBtn
-    navForwardBtn = OneWoW_GUI:CreateAtlasIconButton(titleBar, {
-        atlas = "common-icon-forwardarrow",
-        width = 20,
-        height = 20,
+    local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
+    navForwardBtn = OneWoW_GUI:CreateIconButton(titleBar, {
+        iconTexture = navIcon .. "nav_right.tga",
+        size = 18,
         onClick = function()
             UI:GoForward()
         end,
@@ -1460,16 +1529,14 @@ function UI:InitMainWindow()
     navForwardBtn:SetPoint("RIGHT", closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
     AttachNavTooltip(navForwardBtn, BROWSER_FORWARD_TOOLTIP, BROWSER_FORWARD_TOOLTIP, UI.NavHistory.PeekForward)
 
-    navBackBtn = OneWoW_GUI:CreateAtlasIconButton(titleBar, {
-        atlas = "common-icon-forwardarrow",
-        width = 20,
-        height = 20,
+    navBackBtn = OneWoW_GUI:CreateIconButton(titleBar, {
+        iconTexture = navIcon .. "nav_left.tga",
+        size = 18,
         onClick = function()
             UI:GoBack()
         end,
     })
     navBackBtn:SetPoint("RIGHT", navForwardBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
-    navBackBtn.icon:SetTexCoord(1, 0, 0, 1)
     AttachNavTooltip(navBackBtn, BACK, BROWSER_BACK_TOOLTIP, UI.NavHistory.PeekBack)
 
     UI:RefreshNavButtons()
@@ -1706,7 +1773,7 @@ function UI:CreateAddonPlaceholderFrame(parent, info)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(96, 96)
     icon:SetPoint("CENTER", parent, "CENTER", 0, 60)
-    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "neutral-large.png")
+    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\neutral-large.png")
 
     local nameText = OneWoW_GUI:CreateFS(parent, 16)
     nameText:SetPoint("TOP", icon, "BOTTOM", 0, -16)
@@ -1746,7 +1813,7 @@ function UI:CreateAggregatorPlaceholderFrame(parent, info)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(96, 96)
     icon:SetPoint("CENTER", parent, "CENTER", 0, 110)
-    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "neutral-large.png")
+    icon:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\neutral-large.png")
 
     local nameText = OneWoW_GUI:CreateFS(parent, 16)
     nameText:SetPoint("TOP", icon, "BOTTOM", 0, -16)
@@ -1864,6 +1931,9 @@ EventRegistry:RegisterCallback("ns.ModuleRegistered", function()
         UI:BuildSettingsTabs()
         BuildSectionList()
         UI:RefreshSubNav()
+        if settingsPanel and settingsPanel.RefreshNav then
+            settingsPanel:RefreshNav()
+        end
     end)
 end)
 

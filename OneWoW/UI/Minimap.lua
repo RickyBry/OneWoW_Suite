@@ -64,7 +64,7 @@ local function ShowContextMenu(anchorFrame)
 end
 
 local function GetCurrentIcon()
-    return OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
+    return OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"), true)
 end
 
 local function ShowMinimapTooltip(owner)

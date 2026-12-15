@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("itIT", {
     ["MINIMAP_SHOW_BTN"] = "Mostra pulsante minimappa",
     ["MINIMAP_ICON_SECTION"] = "Tema - Icona",
     ["MINIMAP_ICON_DESC"] = "Scegli l'icona della tua fazione per il pulsante della minimappa e la barra del titolo.",
+    ["ICON_THEME_SILVER"] = "Argento",
+    ["ICON_THEME_BLACK"] = "Nero",
+    ["THEME_SETTINGS"] = "Tema - Impostazioni",
+    ["TITLE_BAR_STYLE"] = "Stile della barra del titolo",
+    ["TITLE_BAR_STYLE_NOTICE"] = "Questa scelta imposta lo standard per ogni finestra. Ogni finestra si può ancora cambiare dalla propria barra del titolo.",
 
     -- Common
     ["CURRENT_VALUE"] = "Attuale: %s",

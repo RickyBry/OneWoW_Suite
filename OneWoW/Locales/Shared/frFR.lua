@@ -72,6 +72,11 @@ ns.Locale:RegisterShared("frFR", {
     ["MINIMAP_SHOW_BTN"] = "Afficher le bouton de la minicarte",
     ["MINIMAP_ICON_SECTION"] = "Thème - Icône",
     ["MINIMAP_ICON_DESC"] = "Choisissez l'icône de votre faction pour le bouton de la minicarte et la barre de titre.",
+    ["ICON_THEME_SILVER"] = "Argent",
+    ["ICON_THEME_BLACK"] = "Noir",
+    ["THEME_SETTINGS"] = "Thème - Réglages",
+    ["TITLE_BAR_STYLE"] = "Style de la barre de titre",
+    ["TITLE_BAR_STYLE_NOTICE"] = "Ce choix définit le standard pour chaque fenêtre. Chaque fenêtre peut encore être changée depuis sa propre barre de titre.",
 
     -- Common
     ["CURRENT_VALUE"] = "Actuel : %s",

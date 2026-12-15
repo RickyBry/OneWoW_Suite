@@ -31,6 +31,8 @@ local ICON_THEMES = {
     { key = "horde",    label = FACTION_HORDE },
     { key = "alliance", label = FACTION_ALLIANCE },
     { key = "neutral",  label = FACTION_NEUTRAL },
+    { key = "silver",   label = ns.L["ICON_THEME_SILVER"] },
+    { key = "black",    label = ns.L["ICON_THEME_BLACK"] },
 }
 
 local ICON_LOOKUP = {}
@@ -122,8 +124,9 @@ function UI:BuildSharedSettingsPanel(parent)
     -- positive offset so the high end of the slider still fits.
     local function DropdownHeight()
         local offset = OneWoW_GUI:GetFontSizeOffset() or 0
-        if offset < 0 then offset = 0 end
-        return 30 + offset
+        local h = 30 + offset
+        if h < 22 then h = 22 end
+        return h
     end
 
     local function FitDropdown(dropdown)
@@ -174,7 +177,7 @@ function UI:BuildSharedSettingsPanel(parent)
         if layingOut then return end
         layingOut = true
         local gap = OneWoW_GUI:SettingsPageGap()
-        local y = -gap
+        local y = 0
         local i = 1
         while i <= #cards do
             local card = cards[i]
@@ -189,12 +192,12 @@ function UI:BuildSharedSettingsPanel(parent)
             if stack then
                 nxt:ClearAllPoints()
                 third:ClearAllPoints()
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
+                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
                 card:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
-                nxt:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
+                nxt:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
                 nxt:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
                 third:SetPoint("TOPLEFT", parent, "TOP", gap / 2, y)
-                third:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, y)
+                third:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
                 local hTop = card.Measure and card:Measure() or 48
                 local hBot = nxt.Measure and nxt:Measure() or 48
                 local hRight = third.Measure and third:Measure() or 48
@@ -218,10 +221,10 @@ function UI:BuildSharedSettingsPanel(parent)
                 i = i + 3
             elseif card._span ~= "full" and nxt and nxt._span ~= "full" and nxt._span ~= "stack" then
                 nxt:ClearAllPoints()
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
+                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
                 card:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
                 nxt:SetPoint("TOPLEFT", parent, "TOP", gap / 2, y)
-                nxt:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, y)
+                nxt:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
                 local h1 = card.Measure and card:Measure() or 48
                 local h2 = nxt.Measure and nxt:Measure() or 48
                 local h = math.max(h1, h2, 48)
@@ -230,8 +233,8 @@ function UI:BuildSharedSettingsPanel(parent)
                 y = y - h - gap
                 i = i + 2
             else
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", gap, y)
-                card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gap, y)
+                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
+                card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
                 local h = card.Measure and card:Measure() or 48
                 if h < 48 then h = 48 end
                 card:SetHeight(h)
@@ -440,6 +443,45 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
     })
 
+    local settingsTitle = SectionTitle(themeCard, L["THEME_SETTINGS"])
+
+    local function TitleBarModeLabel(mode)
+        if mode == "normal" then return L["TITLE_BAR_NORMAL"] end
+        if mode == "none" then return NONE end
+        return L["TITLE_BAR_THIN"]
+    end
+
+    local barStyleLabel = OneWoW_GUI:CreateFS(themeCard, 12)
+    barStyleLabel:SetJustifyH("LEFT")
+    barStyleLabel:SetText(L["TITLE_BAR_STYLE"])
+    OneWoW_GUI:BindThemeColor(barStyleLabel, "text", "TEXT_PRIMARY")
+
+    local barModeDrop, barModeText = OneWoW_GUI:CreateDropdown(themeCard, {
+        width = 190,
+        height = 30,
+        text = TitleBarModeLabel(OneWoW_GUI:GetSetting("titleBarMode")),
+    })
+    OneWoW_GUI:AttachFilterMenu(barModeDrop, {
+        searchable = false,
+        menuWidth = 180,
+        buildItems = function()
+            return {
+                { text = L["TITLE_BAR_THIN"], value = "thin" },
+                { text = L["TITLE_BAR_NORMAL"], value = "normal" },
+                { text = NONE, value = "none" },
+            }
+        end,
+        onSelect = function(value, text)
+            barModeText:SetText(text)
+            OneWoW_GUI:SetSetting("titleBarMode", value)
+        end,
+        getActiveValue = function()
+            return OneWoW_GUI:GetSetting("titleBarMode")
+        end,
+    })
+
+    local barStyleNotice = SectionBody(themeCard, L["TITLE_BAR_STYLE_NOTICE"])
+
     local function CheckHeight(cb)
         local box = cb:GetHeight() or 24
         local text = cb.label and (cb.label:GetStringHeight() or 0) or 0
@@ -507,6 +549,7 @@ function UI:BuildSharedSettingsPanel(parent)
         if sliderW >= 80 then
             themeDropdown:SetWidth(sliderW)
             iconDropdown:SetWidth(sliderW)
+            barModeDrop:SetWidth(sliderW)
         end
         local dropH = FitDropdown(themeDropdown)
         local iconH = FitDropdown(iconDropdown)
@@ -514,14 +557,18 @@ function UI:BuildSharedSettingsPanel(parent)
             { fs = themeTitle },
             { fs = themeDesc, wrap = true },
             { fs = currentThemeLabel },
-            { widget = themeDropdown, height = dropH },
-            { widget = trimBox, height = CheckHeight(trimBox) },
-            { widget = shadowBox, height = CheckHeight(shadowBox) },
-            { widget = fillBox, height = CheckHeight(fillBox), gap = 16 },
+            { widget = themeDropdown, height = dropH, gap = 16 },
             { fs = iconTitle },
             { fs = iconDesc, wrap = true },
             { fs = mmCurrentLabel },
-            { widget = iconDropdown, height = iconH, gap = 14 },
+            { widget = iconDropdown, height = iconH, gap = 16 },
+            { fs = settingsTitle },
+            { widget = trimBox, height = CheckHeight(trimBox) },
+            { widget = shadowBox, height = CheckHeight(shadowBox) },
+            { widget = fillBox, height = CheckHeight(fillBox) },
+            { fs = barStyleLabel },
+            { widget = barModeDrop, height = FitDropdown(barModeDrop) },
+            { fs = barStyleNotice, wrap = true, gap = 14 },
         })
     end
 

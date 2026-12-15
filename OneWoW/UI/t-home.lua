@@ -42,17 +42,11 @@ function UI:CreateHomeTab(parent)
     local coreVersion = ns:GetAddonVersion("OneWoW")
     local catalog = ns.FirstRun.CATALOG
 
-    local function IsVersionMismatch(addonName, skipParity)
-        if skipParity or addonName == "OneWoW" or not coreVersion then return false end
-        local ver = ns:GetAddonVersion(addonName)
-        return ver ~= nil and ver ~= coreVersion
-    end
-
     local DISCORD_URL = "https://discord.gg/6vnabDVnDu"
     local WEBSITE_URL = "https://onewow.net/"
 
     local header = OneWoW_GUI:CreateBrandHeader(content, {
-        logo = "Interface\\AddOns\\OneWoW\\Media\\neutral-large.png",
+        logo = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\neutral-large.png",
         logoSize = 128,
         thanksTitle = L["HOME_SPECIAL_THANKS"],
         thanksNames = L["HOME_THANKS_NAMES"],
@@ -101,7 +95,6 @@ function UI:CreateHomeTab(parent)
         local addonName = entry.addonName
         local manifest = ns:GetManifestByAddon(addonName)
         local isHub = manifest and manifest.module ~= nil
-        local skipParity = addonName == "OneWoW_Utility_DevTool"
         local state
 
         local function OpenFeature()
@@ -132,14 +125,13 @@ function UI:CreateHomeTab(parent)
 
         local function ApplyState()
             state = MapFeatureUnitState(ns:GetFeatureUnitState(addonName))
-            local mismatch = IsVersionMismatch(addonName, skipParity)
             local openable = IsOpenableState(state)
-            local cmd = manifest and manifest.cmd or ""
-            local version = mismatch and (ns:GetAddonVersion(addonName) or "") or ""
+            local version = ns:GetAddonVersion(addonName) or ""
+            local commands = OneWoW_GUI:GetAddonCommandLines(addonName)
 
             card:SetHoverable(openable or state == STATE_NONE or state == STATE_NOTLOADED)
             card:SetMuted(not openable)
-            card:SetAlert(mismatch)
+            card:SetAlert(false)
 
             local tex, color, tip
             if state == STATE_ALL or state == STATE_PENDING_DISABLE then
@@ -155,6 +147,7 @@ function UI:CreateHomeTab(parent)
             end
             card:SetStatus(tex, color, tip)
 
+            card:SetCommands(commands)
             if state == STATE_MISSING then
                 card:SetAction(nil)
                 card:SetMarker(nil)
@@ -164,11 +157,11 @@ function UI:CreateHomeTab(parent)
                     UI:OpenManageFeatures()
                 end)
                 card:SetMarker(nil)
-                card:SetFooter(cmd, version)
+                card:SetFooter(nil, version)
             else
                 card:SetAction(nil)
                 card:SetMarker(isHub and ATLAS_HUB_TAB or ATLAS_STANDALONE)
-                card:SetFooter(cmd, version)
+                card:SetFooter(nil, version)
                 OneWoW:ApplyFeatureIconAlert(card.icon, addonName)
             end
         end
@@ -189,10 +182,6 @@ function UI:CreateHomeTab(parent)
     end
     local noticeRows = {}
 
-    local commandCard = OneWoW_GUI:CreateCommandList(content, {
-        title = L["HOME_COMMAND_OPTIONS"],
-    })
-
     local laying = false
     local function Relayout()
         if laying then return end
@@ -201,7 +190,6 @@ function UI:CreateHomeTab(parent)
         if noticeHost:IsShown() then
             stack[#stack + 1] = noticeHost
         end
-        stack[#stack + 1] = commandCard
         OneWoW_GUI:LayoutSettingsCards(content, stack)
         laying = false
     end
@@ -212,7 +200,6 @@ function UI:CreateHomeTab(parent)
         local fmt = (attention == 1) and L["HOME_SUMMARY_FORMAT_ONE"] or L["HOME_SUMMARY_FORMAT"]
         summaryBar:SetText(string.format(fmt, loaded, attention))
         summaryBar:SetStatus(STATUS_TEX_OK, attention > 0 and "TEXT_WARNING" or "TEXT_FEATURES_ENABLED")
-        commandCard:SetGroups(OneWoW_GUI:GetLoadedCommandGroups())
 
         for _, row in ipairs(noticeRows) do
             row:Hide()
