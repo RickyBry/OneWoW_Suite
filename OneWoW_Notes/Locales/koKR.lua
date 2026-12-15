@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["WAYPINS_SHOW_MINIMAP"] = "미니맵에 표시",
     ["WAYPINS_SHOW_ON_LIST"] = "고정 창에 표시",
     ["WAYPINS_SHOW_ZONE_LIST"] = "지역에서 핀 목록 표시",
+    ["WAYPINS_DIALOG_COLOR"] = "핀 창 색",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "테마 동기화는 애드온 테마를 따릅니다. 지역 색은 지금 있는 지역의 노트 색을 쓰며, 그 지역에 색이 있을 때입니다. 사용자 색은 직접 고른 색입니다.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "테마 동기화",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "지역 색",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "사용자 색",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "지역에 들어가면 고정 창에 표시로 표시된 핀 목록을 보여 줍니다. 표시된 핀이 없으면 창이 없습니다. 고정된 지역 메모는 옆에 붙습니다.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "인스턴스에서 숨기기",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "던전과 공격대에서 핀 목록을 숨깁니다.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "사제 흰색",
     ["FONT_COLOR_BLACK"] = "자정 검정",
+    ["FONT_COLOR_SYNC"] = "OneWoW 동기화",
+    ["FONT_OUTLINE_NORMAL"] = "외곽선",
+    ["FONT_OUTLINE_THICK"] = "두꺼운 외곽선",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "사냥꾼 초록",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["ZONE_DETECT_FAIL"] = "지역을 감지할 수 없습니다.",
     ["ZONE_INVALID_MAP_ID"] = "유효한 숫자를 입력하세요.",
     ["ZONE_MAP_NOT_FOUND"] = "지도 ID를 찾을 수 없습니다.",
+    ["ZONE_MAP_LINE"] = "지도: %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "지도 ID: %d",
     ["ZONE_TODO_HEADER"] = "체크리스트",
     ["ZONE_VALIDATE_HINT"] = "ID를 입력하고 확인을 클릭하세요",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 플레이어:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPC:|r %s",
+    ["NPC_UNNAMED"] = "NPC %s",
 })

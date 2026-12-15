@@ -26,8 +26,20 @@ function ns.UI.SyncWaypinMapClick()
         dd:SetSelected(mode)
     end
 end
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
+local GLYPH = MEDIA .. "Icons\\tga_32\\"
+ns.UI.Glyph = {
+    categories = GLYPH .. "categories.tga",
+    sort = GLYPH .. "sort.tga",
+    question = GLYPH .. "question.tga",
+    notify = GLYPH .. "notify.tga",
+    favorite = GLYPH .. "favorite.tga",
+    favoriteFilled = GLYPH .. "favorite_filled.tga",
+    edit = GLYPH .. "edit.tga",
+    trash = GLYPH .. "TrashCan-Open.tga",
+    minimap = GLYPH .. "minimap.tga",
+    pin = GLYPH .. "pin.tga",
+}
 
 function ns.UI.CreateSplitPanel(parent)
     local panels = OneWoW_GUI:CreateSplitPanel(parent)
@@ -247,41 +259,13 @@ end
 -- storage] [action icons, vertically centered] [reorder arrows].
 -- =====================================================================
 
-ns.UI.LIST_ROW_HEIGHT  = 52
-ns.UI.LIST_ROW_SPACING = 57   -- row height + gap; used as the per-row yOffset step
-
-local ACTION_BTN = 18
-local ACTION_GAP = 2
-
-local function AttachRowTooltip(btn, tip)
-    if not tip then return end
-    btn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(tip.title or "", 1, 1, 1)
-        if tip.desc then GameTooltip:AddLine(tip.desc, 0.8, 0.8, 0.8, true) end
-        GameTooltip:Show()
-    end)
-    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+function ns.UI.SyncListRowMetrics()
+    local h = OneWoW_GUI:StandardListRowHeight(2)
+    ns.UI.LIST_ROW_HEIGHT = h
+    ns.UI.LIST_ROW_SPACING = h + 5
 end
 
-local function MakeActionButton(row, iconPath)
-    return OneWoW_GUI:CreateIconButton(row, {
-        iconTexture = iconPath,
-        size = ACTION_BTN,
-    })
-end
-
--- Toggle button: owns its desaturate/alpha/checked visuals. onToggle(newState)
--- is called after the visual flips so callers just persist the new value.
-local function MakeToggleButton(row, iconPath, active, onToggle)
-    return OneWoW_GUI:CreateIconButton(row, {
-        iconTexture = iconPath,
-        size = ACTION_BTN,
-        check = true,
-        checked = active,
-        onToggle = onToggle,
-    })
-end
+ns.UI.SyncListRowMetrics()
 
 -- opts:
 --   yOffset, height, selected, onSelect
@@ -295,180 +279,81 @@ end
 --     Selection runs on MouseUp so MouseDown can start a reorder without
 --     rebuilding the list and killing the drag ghost.
 function ns.UI.CreateNotesListRow(scrollChild, opts)
-    local height = opts.height or ns.UI.LIST_ROW_HEIGHT
+    opts = opts or {}
+    local icons = {}
+    local function add(id, iconPath, spec, isToggle, activeTexture)
+        if not spec then return end
+        icons[#icons + 1] = {
+            id = id,
+            iconTexture = iconPath,
+            activeTexture = activeTexture,
+            tint = true,
+            size = 18,
+            toggle = isToggle and true or false,
+            active = spec.active,
+            onClick = spec.onClick,
+            onToggle = spec.onToggle,
+            tooltip = spec.tooltip,
+        }
+    end
+    local glyph = ns.UI.Glyph
+    -- Pack draws from the right, so this list is right to left.
+    -- On screen, left to right: Waypoint, Alert, Edit, Pin, Trash, Fav.
+    add("fav", glyph.favorite, opts.fav, true, glyph.favoriteFilled)
+    add("delete", glyph.trash, opts.delete, false)
+    add("pin", glyph.pin, opts.pin, opts.pin and opts.pin.toggle ~= false)
+    add("props", glyph.edit, opts.props, false)
+    add("alert", glyph.notify, opts.alert, true)
+    add("goto", glyph.minimap, opts.gotoAction, false)
 
-    local row = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
-    row:SetPoint("TOPLEFT",  scrollChild, "TOPLEFT",  0, opts.yOffset)
-    row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, opts.yOffset)
-    row:SetHeight(height)
-    row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    row._zebraIndex = opts.zebraIndex or OneWoW_GUI:NextZebraIndex(scrollChild)
-    OneWoW_GUI:ApplyListRowFill(row, {
-        zebraIndex = row._zebraIndex,
-        selected = opts.selected and true or false,
-    })
-
+    local texts = { opts.title or "", opts.storageText or "" }
+    local frame
     if opts.barColor then
-        local bar = row:CreateTexture(nil, "ARTWORK")
-        bar:SetPoint("TOPLEFT", row, "TOPLEFT", 2, -3)
-        bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 3)
-        bar:SetWidth(4)
-        bar:SetColorTexture(opts.barColor[1], opts.barColor[2], opts.barColor[3], 1)
-        row.colorBar = bar
+        frame = { background = opts.barColor, highlight = opts.barColor, hover = opts.barColor }
     end
 
-    -- Opt-in expand caret (tree parents, e.g. transmog-set nodes). A text caret
-    -- (">"/"v") mirrors the Catalog group pattern — no atlas dependency — and
-    -- reserves a left column so the icon/text shift right of it.
-    local caretPad = 0
-    if opts.expand then
-        local caret = CreateFrame("Button", nil, row)
-        caret:SetSize(16, 20)
-        caret:SetPoint("LEFT", row, "LEFT", opts.barColor and 6 or 4, 0)
-        local caretFS = OneWoW_GUI:CreateFS(caret, 12)
-        caretFS:SetAllPoints()
-        caretFS:SetJustifyH("CENTER")
-        caretFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        local function renderCaret(expanded)
-            caretFS:SetText(expanded and "v" or ">")
-        end
-        renderCaret(opts.expand.expanded)
-        caret:SetScript("OnClick", function()
-            if opts.expand.onToggle then opts.expand.onToggle() end
-        end)
-        AttachRowTooltip(caret, opts.expand.tooltip)
-        row.expandBtn = caret
-        caretPad = 18
+    local atlas = opts.iconAtlas
+    if atlas and not C_Texture.GetAtlasInfo(atlas) then
+        atlas = nil
     end
+    local row = OneWoW_GUI:CreateListingRow(scrollChild, {
+        linesSize = 2,
+        linesText = 2,
+        texts = texts,
+        icon = true,
+        iconTexture = opts.icon,
+        iconAtlas = atlas,
+        optionalIcons = icons,
+        titleColor = opts.titleColor,
+        ringColor = opts.ringColor,
+        frame = frame,
+        sortable = true,
+        expand = opts.expand,
+        zebraIndex = opts.zebraIndex,
+    })
+    if opts.yOffset ~= nil then
+        row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, opts.yOffset)
+        row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, opts.yOffset)
+    end
+    if opts.selected then
+        row:SetActive(true)
+    end
+    row.deleteBtn = row.optionalIcons and row.optionalIcons.delete
+    row.propsBtn = row.optionalIcons and row.optionalIcons.props
+    row.favBtn = row.optionalIcons and row.optionalIcons.fav
+    row.alertBtn = row.optionalIcons and row.optionalIcons.alert
+    row.gotoBtn = row.optionalIcons and row.optionalIcons["goto"]
+    row.pinBtn = row.optionalIcons and row.optionalIcons.pin
+    row.titleFS = row.title
+    row.iconTexture = row.icon
 
-    local iconX = (opts.barColor and 10 or 8) + caretPad
-    local textX = (opts.barColor and 12 or 10) + caretPad
-    if opts.icon or opts.iconAtlas then
-        local icon = row:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(26, 26)
-        icon:SetPoint("LEFT", row, "LEFT", iconX, 0)
-        if opts.iconAtlas and C_Texture.GetAtlasInfo(opts.iconAtlas) then
-            icon:SetAtlas(opts.iconAtlas)
-        else
-            icon:SetTexture(opts.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-            icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        end
-        row.iconTexture = icon
-        textX = iconX + 26 + 6
-    end
-
-    local rightReserve = 6
-
-    -- Action cluster: pinned to the bottom-right, filling right -> left. Living
-    -- in the bottom band (not vertically centered) keeps it from stealing the
-    -- title's horizontal width, so the title stays readable in narrow lists.
-    local anchor
-    local function place(btn)
-        if anchor then
-            btn:SetPoint("RIGHT", anchor, "LEFT", -ACTION_GAP, 0)
-        else
-            btn:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -rightReserve, 5)
-        end
-        anchor = btn
-    end
-
-    if opts.delete then
-        local b = MakeActionButton(row, MEDIA .. "icon-trash.png")
-        b:SetScript("OnClick", opts.delete.onClick)
-        AttachRowTooltip(b, opts.delete.tooltip)
-        place(b); row.deleteBtn = b
-    end
-    if opts.props then
-        local b = MakeActionButton(row, MEDIA .. "icon-gears.png")
-        b:SetScript("OnClick", opts.props.onClick)
-        AttachRowTooltip(b, opts.props.tooltip)
-        place(b); row.propsBtn = b
-    end
-    if opts.fav then
-        local b = MakeToggleButton(row, MEDIA .. "icon-fav.png", opts.fav.active, opts.fav.onToggle)
-        AttachRowTooltip(b, opts.fav.tooltip)
-        place(b); row.favBtn = b
-    end
-    if opts.alert then
-        local b = MakeToggleButton(row, MEDIA .. "icon-alert.png", opts.alert.active, opts.alert.onToggle)
-        AttachRowTooltip(b, opts.alert.tooltip)
-        place(b); row.alertBtn = b
-    end
-    if opts.gotoAction then
-        local b = MakeActionButton(row, MEDIA .. "icon-compass.png")
-        b:SetScript("OnClick", opts.gotoAction.onClick)
-        AttachRowTooltip(b, opts.gotoAction.tooltip)
-        place(b); row.gotoBtn = b
-    end
-    if opts.pin then
-        local b = MakeToggleButton(row, MEDIA .. "icon-pin.png", opts.pin.active, opts.pin.onToggle)
-        AttachRowTooltip(b, opts.pin.tooltip)
-        place(b); row.pinBtn = b
-    end
-
-    -- Title spans the top band nearly full width. The action cluster lives in
-    -- the bottom band, so it does not constrain the title.
-    local titleRight = -(rightReserve + 4)
-
-    local title = OneWoW_GUI:CreateFS(row, 12)
-    title:SetPoint("TOPLEFT",  row, "TOPLEFT",  textX, -7)
-    title:SetPoint("TOPRIGHT", row, "TOPRIGHT", titleRight, -7)
-    title:SetJustifyH("LEFT")
-    title:SetWordWrap(false)
-    title:SetText(opts.title or "")
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    row.titleFS = title
-
-    local storageFS
-    if opts.storageText and opts.storageText ~= "" then
-        storageFS = OneWoW_GUI:CreateFS(row, 10)
-        storageFS:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textX, 7)
-        storageFS:SetJustifyH("LEFT")
-        storageFS:SetText(opts.storageText)
-        storageFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        row.storageFS = storageFS
-    end
-
-    if opts.detail and opts.detail ~= "" then
-        local detail = OneWoW_GUI:CreateFS(row, 10)
-        if storageFS then
-            detail:SetPoint("BOTTOMLEFT", storageFS, "TOPLEFT", 0, 1)
-        else
-            detail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textX, 7)
-        end
-        detail:SetPoint("RIGHT", row, "RIGHT", titleRight, 0)
-        detail:SetJustifyH("LEFT")
-        detail:SetWordWrap(false)
-        detail:SetText(opts.detail)
-        detail:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.detailFS = detail
-    end
-
-    row:EnableMouse(true)
-    -- Select on MouseUp, not MouseDown: MouseDown must stay free for
-    -- CreateReorderDrag. Selecting (and Refresh*List) on press was destroying
-    -- the row before the ghost could follow the cursor.
+    row:SetScript("OnClick", nil)
     row:SetScript("OnMouseUp", function()
         local suppress = opts.shouldSuppressSelect or opts.getReorderActive
         if suppress and suppress() then return end
         if opts.onSelect then opts.onSelect() end
     end)
-    row:SetScript("OnEnter", function(self)
-        if not opts.selected then
-            OneWoW_GUI:ApplyListRowFill(self, { hover = true })
-        end
-    end)
-    row:SetScript("OnLeave", function(self)
-        if not opts.selected then
-            OneWoW_GUI:ApplyListRowFill(self, { zebraIndex = self._zebraIndex })
-        end
-    end)
-    if opts.selected then
-        row:SetBackdropBorderColor(1, 0.82, 0, 1)
-    end
     row._notesListSelected = opts.selected and true or false
-
     return row
 end
 
@@ -482,14 +367,14 @@ ns.UI.NOTE_ICONS = {
     { key = "map",      texture = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "vendor",   texture = "Interface\\Icons\\INV_Misc_Coin_01" },
     { key = "question", texture = "Interface\\Icons\\INV_Misc_QuestionMark" },
-    { key = "flag",     texture = MEDIA .. "icon-flag.png" },
-    { key = "compass",  texture = MEDIA .. "icon-compass.png" },
-    { key = "pin",      texture = MEDIA .. "icon-pin.png" },
-    { key = "alert",    texture = MEDIA .. "icon-alert.png" },
-    { key = "star",     texture = MEDIA .. "icon-fav.png" },
-    { key = "horde",    texture = MEDIA .. "horde-mini.png" },
-    { key = "alliance", texture = MEDIA .. "alliance-mini.png" },
-    { key = "neutral",  texture = MEDIA .. "neutral-mini.png" },
+    { key = "flag",     texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-flag.tga" },
+    { key = "compass",  texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-compass.tga" },
+    { key = "pin",      texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-pin.tga" },
+    { key = "alert",    texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-alert.tga" },
+    { key = "star",     texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-fav.tga" },
+    { key = "horde",    texture = OneWoW_GUI.Constants.ICON_TEXTURES.horde },
+    { key = "alliance", texture = OneWoW_GUI.Constants.ICON_TEXTURES.alliance },
+    { key = "neutral",  texture = OneWoW_GUI.Constants.ICON_TEXTURES.neutral },
 }
 
 local _noteIconByKey = {}
@@ -506,56 +391,54 @@ function ns.UI.CreateIconPicker(parent, opts)
     opts = opts or {}
     local size   = opts.size or 26
     local perRow = opts.perRow or 7
-    local gap    = 4
+    local gap    = OneWoW_GUI:GetSpacing("XS")
+    local inset  = OneWoW_GUI:GetSpacing("XS")
     local icons  = ns.UI.NOTE_ICONS
 
-    local picker = CreateFrame("Frame", nil, parent)
+    local picker = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     picker._selectedKey = opts.selectedKey
     picker._buttons = {}
 
     local function refreshSelection()
-        for _, b in ipairs(picker._buttons) do
-            if b._iconKey == picker._selectedKey then
-                b:SetBackdropBorderColor(1, 0.82, 0, 1)
-            else
-                b:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            end
+        for _, cell in ipairs(picker._buttons) do
+            local key = (cell._iconKey == picker._selectedKey) and "ACCENT_PRIMARY" or "BORDER_SUBTLE"
+            OneWoW_GUI:BindThemeColor(cell, "border", key)
         end
     end
 
     for i, def in ipairs(icons) do
         local col = (i - 1) % perRow
         local rowN = math.floor((i - 1) / perRow)
-
-        local b = CreateFrame("Button", nil, picker, "BackdropTemplate")
-        b:SetSize(size, size)
-        b:SetPoint("TOPLEFT", picker, "TOPLEFT", col * (size + gap), -rowN * (size + gap))
-        b:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        b:SetBackdropColor(0, 0, 0, 0)
-        b._iconKey = def.key
-
-        local tex = b:CreateTexture(nil, "ARTWORK")
-        tex:SetPoint("TOPLEFT", 2, -2)
-        tex:SetPoint("BOTTOMRIGHT", -2, 2)
-        tex:SetTexture(def.texture)
-        tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.2)
-
-        b:SetScript("OnClick", function(self)
-            picker._selectedKey = self._iconKey
-            refreshSelection()
-            if opts.onSelect then opts.onSelect(self._iconKey) end
-        end)
-
-        table.insert(picker._buttons, b)
+        local cell = OneWoW_GUI:CreateFrame(picker, {
+            width = size,
+            height = size,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+        })
+        cell:SetPoint("TOPLEFT", picker, "TOPLEFT",
+            inset + col * (size + gap), -(inset + rowN * (size + gap)))
+        cell._iconKey = def.key
+        local btn = OneWoW_GUI:CreateIconButton(cell, {
+            iconTexture = def.texture,
+            size = size - inset,
+            texCoord = { 0.07, 0.93, 0.07, 0.93 },
+            onClick = function()
+                picker._selectedKey = def.key
+                refreshSelection()
+                if opts.onSelect then opts.onSelect(def.key) end
+            end,
+        })
+        btn:SetPoint("CENTER")
+        tinsert(picker._buttons, cell)
     end
 
     local rows = math.ceil(#icons / perRow)
-    picker:SetWidth(perRow * (size + gap) - gap)
-    picker:SetHeight(rows * (size + gap) - gap)
+    picker:SetWidth(inset * 2 + perRow * (size + gap) - gap)
+    picker:SetHeight(inset * 2 + rows * (size + gap) - gap)
     refreshSelection()
 
     return picker

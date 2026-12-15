@@ -3,7 +3,6 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 local Detail = ns.Constants.Detail
 
@@ -152,10 +151,13 @@ function ns.UI.CreateCollectiblesTab(parent)
     -- expanded set member is still missing a name.
     local infoWatcher = CreateFrame("Frame")
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(45)
 
     local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     catDD:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
@@ -300,9 +302,9 @@ function ns.UI.CreateCollectiblesTab(parent)
     end
 
     local manageCategoriesBtn = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = MEDIA .. "icon-gears.png",
+        iconTexture = ns.UI.Glyph.categories,
+        tint = true,
         size = 20,
-        texCoord = { 0.1, 0.9, 0.1, 0.9 },
         tooltipTitle = L["CATMGR_TITLE"],
         tooltipText = L["UI_MANAGE_CATEGORIES_DESC"],
         onClick = function()
@@ -393,36 +395,36 @@ function ns.UI.CreateCollectiblesTab(parent)
         end,
     })
     sortHandle.dropdown:SetPoint("LEFT", collectedDD, "RIGHT", 6, 0)
-    sortHandle.dirBtn:SetPoint("LEFT", sortHandle.dropdown, "RIGHT", 4, 0)
 
-    local helpButton = CreateFrame("Button", nil, controlPanel)
-    helpButton:SetSize(28, 28)
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    local helpIcon = helpButton:CreateTexture(nil, "ARTWORK")
-    helpIcon:SetSize(24, 24)
-    helpIcon:SetPoint("CENTER", helpButton, "CENTER", 0, 0)
-    helpIcon:SetAtlas("CampaignActiveQuestIcon")
-    helpButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["UI_HELP_PANEL_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["UI_NOTES_HYPERLINK_HINT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    helpButton:SetScript("OnClick", function()
-        if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-            ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-        end
-        if ns.UI.notesHelpPanel then
-            if ns.UI.notesHelpPanel:IsShown() then
-                ns.UI.notesHelpPanel:Hide()
-            else
-                ns.UI.notesHelpPanel:Show()
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 24,
+        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
+        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
             end
-        end
-    end)
+            if ns.UI.notesHelpPanel then
+                if ns.UI.notesHelpPanel:IsShown() then
+                    ns.UI.notesHelpPanel:Hide()
+                else
+                    ns.UI.notesHelpPanel:Show()
+                end
+            end
+        end,
+    })
+    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     listingPanel:SetPoint("TOPLEFT",    controlPanel, "BOTTOMLEFT", 0, -10)
     listingPanel:SetPoint("BOTTOMLEFT", parent,       "BOTTOMLEFT", 0, 35)
     listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
@@ -430,7 +432,7 @@ function ns.UI.CreateCollectiblesTab(parent)
     local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
     listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
     listingTitle:SetText(L["TAB_COLLECTIBLES"])
-    listingTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
 
     local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
         placeholderText = L["SEARCH"],
@@ -440,7 +442,10 @@ function ns.UI.CreateCollectiblesTab(parent)
         end,
     })
     searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -8, -30)
+    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
+    sortHandle.dirBtn:SetParent(listingPanel)
+    sortHandle.dirBtn:ClearAllPoints()
+    sortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
 
     local listScroll = ns.UI.CreateCustomScroll(listingPanel)
     listScroll.container:SetPoint("TOPLEFT",     listingPanel, "TOPLEFT",     10, -62)
@@ -471,7 +476,12 @@ function ns.UI.CreateCollectiblesTab(parent)
         end,
     })
 
-    detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
     detailPanel:SetClipsChildren(true)
@@ -479,26 +489,36 @@ function ns.UI.CreateCollectiblesTab(parent)
     emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
     emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
     emptyMessage:SetText(L["COLLECTIBLES_SELECT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 25,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
 
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
     leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_COLLECTIBLES"], 0))
 
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 25,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     rightStatusBar:SetPoint("TOPLEFT",  detailPanel, "BOTTOMLEFT",  0, -5)
     rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
 
     local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
     rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    rightStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
     rightStatusText:SetText(READY)
 
     -- Fills the "Sold by" section from the record's vendor offers and re-anchors
@@ -533,7 +553,9 @@ function ns.UI.CreateCollectiblesTab(parent)
             if entry then
                 local nameStr = entry.name or UNKNOWN
                 if entry.zone and entry.zone ~= "" then
-                    nameStr = nameStr .. "  |cFF808080" .. entry.zone .. "|r"
+                    local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+                    local zoneHex = string.format("%02x%02x%02x", mr * 255, mg * 255, mb * 255)
+                    nameStr = nameStr .. "  |cFF" .. zoneHex .. entry.zone .. "|r"
                 end
                 row.nameFS:SetText(nameStr)
 
@@ -544,7 +566,7 @@ function ns.UI.CreateCollectiblesTab(parent)
                     colorKey = afford.affordable and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED"
                 end
                 row.costFS:SetText(costStr)
-                row.costFS:SetTextColor(OneWoW_GUI:GetThemeColor(colorKey))
+                OneWoW_GUI:BindThemeColor(row.costFS, "text", colorKey)
 
                 if api and api.CreateWaypoint and entry.vendorRecord and entry.mapID then
                     row.wpBtn:Show()
@@ -671,8 +693,8 @@ function ns.UI.CreateCollectiblesTab(parent)
                     state.numOwned, state.numPlaced or 0, state.numStored or 0)
             end
             header.statusText:SetText(statusStr)
-            header.statusText:SetTextColor(OneWoW_GUI:GetThemeColor(
-                state.collected and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED"))
+            OneWoW_GUI:BindThemeColor(header.statusText, "text",
+                state.collected and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED")
             header.statusText:Show()
         else
             header.statusText:SetText("")
@@ -734,7 +756,15 @@ function ns.UI.CreateCollectiblesTab(parent)
         end
 
         if not detailPanel.editorContent then
-            local editorHeader = ns.UI.CreateDetailHeader(detailPanel)
+            local editorHeader = OneWoW_GUI:CreateFrame(detailPanel, {
+                height = Detail.HEADER_HEIGHT,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_DEFAULT",
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                shadow = true,
+            })
+            editorHeader:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", Detail.PANEL_INSET, -Detail.PANEL_INSET)
+            editorHeader:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -Detail.PANEL_INSET, -Detail.PANEL_INSET)
 
             local iconFrame = CreateFrame("Frame", nil, editorHeader)
             iconFrame:SetSize(48, 48)
@@ -752,7 +782,7 @@ function ns.UI.CreateCollectiblesTab(parent)
             nameText:SetPoint("RIGHT",    editorHeader, "RIGHT", -40, 0)
             nameText:SetJustifyH("LEFT")
             nameText:SetWordWrap(false)
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameText, "text", "ACCENT_PRIMARY")
             editorHeader.nameText = nameText
 
             local statusText = OneWoW_GUI:CreateFS(editorHeader, 11)
@@ -765,7 +795,7 @@ function ns.UI.CreateCollectiblesTab(parent)
             sourceText:SetPoint("RIGHT",   editorHeader, "RIGHT", -12, 0)
             sourceText:SetJustifyH("LEFT")
             sourceText:SetWordWrap(false)
-            sourceText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(sourceText, "text", "TEXT_MUTED")
             editorHeader.sourceText = sourceText
 
             -- Ensemble/set progress (appearances that belong to a transmog set).
@@ -774,26 +804,26 @@ function ns.UI.CreateCollectiblesTab(parent)
             setProgressText:SetPoint("RIGHT",   editorHeader, "RIGHT", -12, 0)
             setProgressText:SetJustifyH("LEFT")
             setProgressText:SetWordWrap(false)
-            setProgressText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(setProgressText, "text", "ACCENT_SECONDARY")
             editorHeader.setProgressText = setProgressText
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-trash.png",
+                tooltipTitle = DELETE,
+                tooltipDesc = L["COLLECTIBLE_DELETE_DESC"],
+                onClick = DeleteSelected,
             })
-            deleteBtn:SetScript("OnClick", DeleteSelected)
-            deleteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(DELETE, 1, 1, 1)
-                GameTooltip:AddLine(L["COLLECTIBLE_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
             editorHeader.deleteBtn = deleteBtn
 
-            local infoBar = ns.UI.CreateThemedBar(nil, detailPanel)
+            local infoBar = OneWoW_GUI:CreateFrame(detailPanel, {
+                height = 40,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_DEFAULT",
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                shadow = true,
+            })
             infoBar:SetPoint("TOPLEFT",  editorHeader, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             infoBar:SetPoint("TOPRIGHT", editorHeader, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
-            infoBar:SetHeight(40)
 
             local editorCatDD = ns.UI.CreateThemedDropdown(infoBar, CATEGORY, 150, 26)
             editorCatDD:SetPoint("LEFT", infoBar, "LEFT", 8, 0)
@@ -867,36 +897,34 @@ function ns.UI.CreateCollectiblesTab(parent)
             -- the tooltip lines; shown only when the record carries vendor offers,
             -- so non-vendor collectibles keep the compact layout (tooltipSection is
             -- re-anchored live in PopulateEditor).
-            local soldBySection = ns.UI.CreateThemedBar(nil, detailPanel)
+            local soldBySection = OneWoW_GUI:CreateFrame(detailPanel, {
+                height = SOLD_BY_BASE_HEIGHT,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_DEFAULT",
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                shadow = true,
+            })
             soldBySection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             soldBySection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
-            soldBySection:SetHeight(SOLD_BY_BASE_HEIGHT)
 
             local soldByLabel = OneWoW_GUI:CreateFS(soldBySection, 12)
             soldByLabel:SetPoint("TOPLEFT", soldBySection, "TOPLEFT", 10, -8)
-            soldByLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(soldByLabel, "text", "ACCENT_PRIMARY")
             soldBySection.label = soldByLabel
 
             local soldByRows = {}
             for i = 1, MAX_VENDOR_ROWS do
-                local row = CreateFrame("Frame", nil, soldBySection)
+                local row = OneWoW_GUI:CreateLayoutFrame(soldBySection, { height = 28 })
                 row:SetPoint("TOPLEFT",  soldBySection, "TOPLEFT",  10, -26 - (i - 1) * 30)
                 row:SetPoint("TOPRIGHT", soldBySection, "TOPRIGHT", -10, -26 - (i - 1) * 30)
-                row:SetHeight(28)
 
-                local wpBtn = CreateFrame("Button", nil, row)
-                wpBtn:SetSize(20, 20)
+                local wpBtn = OneWoW_GUI:CreateIconButton(row, {
+                iconTexture = ns.UI.Glyph.minimap,
+                tint = true,
+                size = 20,
+                    tooltipTitle = MAP_PIN,
+                })
                 wpBtn:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-                wpBtn:SetNormalTexture(MEDIA .. "icon-pin.png")
-                wpBtn:GetNormalTexture():SetTexCoord(0.1, 0.9, 0.1, 0.9)
-                wpBtn:SetHighlightTexture(MEDIA .. "icon-pin.png")
-                wpBtn:GetHighlightTexture():SetAlpha(0.5)
-                wpBtn:SetScript("OnEnter", function(self)
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(MAP_PIN, 1, 1, 1)
-                    GameTooltip:Show()
-                end)
-                wpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 row.wpBtn = wpBtn
 
                 local nameFS = OneWoW_GUI:CreateFS(row, 11)
@@ -926,7 +954,7 @@ function ns.UI.CreateCollectiblesTab(parent)
             reasonFS:SetPoint("TOPRIGHT", soldBySection, "TOPRIGHT", -10, -(26 + MAX_VENDOR_ROWS * 30))
             reasonFS:SetJustifyH("LEFT")
             reasonFS:SetWordWrap(true)
-            reasonFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+            OneWoW_GUI:BindThemeColor(reasonFS, "text", "TEXT_FEATURES_DISABLED")
             reasonFS:Hide()
             soldBySection.reasonFS = reasonFS
 
@@ -1042,71 +1070,64 @@ function ns.UI.CreateCollectiblesTab(parent)
         end
     end
 
+    local function PaintCaret(btn, expanded)
+        local atlas = expanded and "Gamepad_Rev_Minus_64" or "Gamepad_Rev_Plus_64"
+        btn:GetNormalTexture():SetAtlas(atlas)
+        btn:GetPushedTexture():SetAtlas(atlas)
+        btn:GetHighlightTexture():SetAtlas(atlas)
+    end
+
     local function CreateCollectibleListRow(rowParent)
-        local row = CreateFrame("Button", nil, rowParent, "BackdropTemplate")
+        local row = CreateFrame("Button", nil, rowParent)
         row:SetHeight(ns.UI.LIST_ROW_HEIGHT)
-        row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         row:RegisterForClicks("LeftButtonUp")
+        OneWoW_GUI:ApplyRoundChrome(row, OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
 
-        local bar = row:CreateTexture(nil, "ARTWORK")
-        bar:SetPoint("TOPLEFT", row, "TOPLEFT", 2, -3)
-        bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 3)
-        bar:SetWidth(4)
-        row.colorBar = bar
+        row.colorBar = row:CreateTexture(nil, "ARTWORK")
+        row.colorBar:Hide()
 
-        local caret = CreateFrame("Button", nil, row)
-        caret:SetSize(16, 20)
+        local caret = OneWoW_GUI:CreateIconButton(row, {
+            atlas = "Gamepad_Rev_Plus_64",
+            size = 16,
+            tooltipTitle = L["COLLECTIBLE_SET_MEMBERS"],
+            onClick = function()
+                local entry = flattenedEntries[row.entryIndex]
+                if not entry or not entry.isSet then return end
+                expandedSets[entry.snap.key] = not expandedSets[entry.snap.key]
+                parent.RefreshCollectiblesList()
+            end,
+        })
         caret:SetPoint("LEFT", row, "LEFT", 6, 0)
-        local caretFS = OneWoW_GUI:CreateFS(caret, 12)
-        caretFS:SetAllPoints()
-        caretFS:SetJustifyH("CENTER")
-        caretFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        caret.fs = caretFS
-        caret:SetScript("OnClick", function()
-            local entry = flattenedEntries[row.entryIndex]
-            if not entry or not entry.isSet then return end
-            expandedSets[entry.snap.key] = not expandedSets[entry.snap.key]
-            parent.RefreshCollectiblesList()
-        end)
-        caret:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["COLLECTIBLE_SET_MEMBERS"], 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        caret:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row.expandBtn = caret
 
         local icon = row:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(26, 26)
+        icon:SetSize(36, 36)
         icon:SetPoint("LEFT", row, "LEFT", 10, 0)
         icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        OneWoW_GUI:AttachIconRing(icon, 36)
         row.iconTexture = icon
 
         local deleteBtn = OneWoW_GUI:CreateIconButton(row, {
-            iconTexture = MEDIA .. "icon-trash.png",
+            iconTexture = ns.UI.Glyph.trash,
+            tint = true,
             size = 18,
+            tooltipTitle = DELETE,
+            tooltipText = L["COLLECTIBLE_DELETE_DESC"],
+            onClick = function()
+                local entry = flattenedEntries[row.entryIndex]
+                if not entry or entry.kind ~= "item" then return end
+                selectedKey = entry.snap.key
+                DeleteSelected()
+            end,
         })
-        deleteBtn:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -6, 5)
-        deleteBtn:SetScript("OnClick", function()
-            local entry = flattenedEntries[row.entryIndex]
-            if not entry or entry.kind ~= "item" then return end
-            selectedKey = entry.snap.key
-            DeleteSelected()
-        end)
-        deleteBtn:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(DELETE, 1, 1, 1)
-            GameTooltip:AddLine(L["COLLECTIBLE_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-            GameTooltip:Show()
-        end)
-        deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        deleteBtn:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         row.deleteBtn = deleteBtn
 
         local headerCountFS = OneWoW_GUI:CreateFS(row, 12)
         headerCountFS:SetPoint("RIGHT", row, "RIGHT", -12, 0)
         headerCountFS:SetJustifyH("RIGHT")
-        headerCountFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(headerCountFS, "text", "TEXT_SECONDARY")
         headerCountFS:Hide()
         row.headerCountFS = headerCountFS
 
@@ -1121,13 +1142,13 @@ function ns.UI.CreateCollectiblesTab(parent)
         title:SetPoint("TOPRIGHT", row, "TOPRIGHT", -10, -7)
         title:SetJustifyH("LEFT")
         title:SetWordWrap(false)
-        title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
         row.titleFS = title
 
         local storageFS = OneWoW_GUI:CreateFS(row, 10)
         storageFS:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 12, 7)
         storageFS:SetJustifyH("LEFT")
-        storageFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(storageFS, "text", "TEXT_MUTED")
         row.storageFS = storageFS
 
         local detail = OneWoW_GUI:CreateFS(row, 10)
@@ -1135,7 +1156,7 @@ function ns.UI.CreateCollectiblesTab(parent)
         detail:SetPoint("RIGHT", row, "RIGHT", -10, 0)
         detail:SetJustifyH("LEFT")
         detail:SetWordWrap(false)
-        detail:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(detail, "text", "TEXT_SECONDARY")
         row.detailFS = detail
 
         row:SetScript("OnEnter", function(myself)
@@ -1188,9 +1209,9 @@ function ns.UI.CreateCollectiblesTab(parent)
             row.titleFS:SetPoint("LEFT", row, "LEFT", 12, 0)
             row.titleFS:SetPoint("RIGHT", row.headerCountFS, "LEFT", -8, 0)
             row.titleFS:SetText(entry.title)
-            row.titleFS:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(row.titleFS, "text", "ACCENT_PRIMARY")
             OneWoW_GUI:ApplyListRowFill(row, { header = true })
-            row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
             return
         end
 
@@ -1222,11 +1243,11 @@ function ns.UI.CreateCollectiblesTab(parent)
             row.titleFS:SetPoint("LEFT", row.iconTexture, "RIGHT", 6, 0)
             row.titleFS:SetPoint("RIGHT", row.memberCheck, "LEFT", -6, 0)
             row.titleFS:SetText(name)
-            row.titleFS:SetTextColor(OneWoW_GUI:GetThemeColor(
-                member.collected and "TEXT_PRIMARY" or "TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(row.titleFS, "text",
+                member.collected and "TEXT_PRIMARY" or "TEXT_MUTED")
             row._memberLink = link
             OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = state.zebraIndex })
-            row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
             return
         end
 
@@ -1237,22 +1258,15 @@ function ns.UI.CreateCollectiblesTab(parent)
 
         local name, icon = ResolveRow(key, record)
         local stateLive = OneWoW.Collectibles.GetCollectionState(key)
-        if stateLive then
-            local cr, cg, cb = OneWoW_GUI:GetThemeColor(
-                stateLive.collected and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED")
-            row.colorBar:Show()
-            row.colorBar:SetColorTexture(cr, cg, cb, 1)
-        else
-            row.colorBar:Hide()
-        end
+        row.colorBar:Hide()
 
         local hasCaret = entry.isSet
         local caretPad = hasCaret and 18 or 0
         local iconX = 10 + caretPad
-        local textX = iconX + 26 + 6
+        local textX = iconX + 36 + 8
         if hasCaret then
             row.expandBtn:Show()
-            row.expandBtn.fs:SetText(expandedSets[key] and "v" or ">")
+            PaintCaret(row.expandBtn, expandedSets[key])
         else
             row.expandBtn:Hide()
         end
@@ -1260,49 +1274,39 @@ function ns.UI.CreateCollectiblesTab(parent)
         row.headerCountFS:Hide()
         row.memberCheck:Hide()
         row.iconTexture:Show()
-        row.iconTexture:SetSize(26, 26)
+        row.iconTexture:SetSize(36, 36)
         row.iconTexture:ClearAllPoints()
         row.iconTexture:SetPoint("LEFT", row, "LEFT", iconX, 0)
         row.iconTexture:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         row.deleteBtn:Show()
 
         row.titleFS:ClearAllPoints()
-        row.titleFS:SetPoint("TOPLEFT", row, "TOPLEFT", textX, -7)
-        row.titleFS:SetPoint("TOPRIGHT", row, "TOPRIGHT", -10, -7)
+        row.titleFS:SetPoint("TOPLEFT", row, "TOPLEFT", textX, -12)
+        row.titleFS:SetPoint("RIGHT", row.deleteBtn, "LEFT", -6, 0)
         row.titleFS:SetText(name)
-        row.titleFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.titleFS, "text", "TEXT_PRIMARY")
 
+        local line2 = record.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"]
+        local intent = record.intent or "none"
+        if intent ~= "none" then
+            line2 = line2 .. "  " .. IntentLabel(intent)
+        end
+        if entry.isSet and stateLive and stateLive.total and stateLive.total > 0 then
+            line2 = line2 .. "  " .. string.format("%d/%d", stateLive.numCollected or 0, stateLive.total)
+        end
+        row.detailFS:Hide()
         row.storageFS:Show()
         row.storageFS:ClearAllPoints()
-        row.storageFS:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textX, 7)
-        row.storageFS:SetText(record.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"])
-
-        local intent = record.intent or "none"
-        local detailText = intent ~= "none" and IntentLabel(intent) or nil
-        if entry.isSet and stateLive and stateLive.total and stateLive.total > 0 then
-            local prog = string.format("%d/%d", stateLive.numCollected or 0, stateLive.total)
-            detailText = detailText and (detailText .. "  " .. prog) or prog
-        end
-        if detailText then
-            row.detailFS:Show()
-            row.detailFS:ClearAllPoints()
-            row.detailFS:SetPoint("BOTTOMLEFT", row.storageFS, "TOPLEFT", 0, 1)
-            row.detailFS:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-            row.detailFS:SetText(detailText)
-        else
-            row.detailFS:Hide()
-        end
+        row.storageFS:SetPoint("TOPLEFT", row.titleFS, "BOTTOMLEFT", 0, -2)
+        row.storageFS:SetPoint("RIGHT", row.deleteBtn, "LEFT", -6, 0)
+        row.storageFS:SetText(line2)
 
         row:SetAlpha(intent == "delete" and 0.5 or 1)
         OneWoW_GUI:ApplyListRowFill(row, {
             zebraIndex = state.zebraIndex,
             selected = row._rowSelected,
         })
-        if row._rowSelected then
-            row:SetBackdropBorderColor(1, 0.82, 0, 1)
-        else
-            row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        end
+        OneWoW_GUI:BindThemeColor(row, "border", row._rowSelected and "BORDER_ACCENT" or "BORDER_SUBTLE")
     end
 
     listAPI = OneWoW_GUI:CreateVirtualizer(listingPanel, {

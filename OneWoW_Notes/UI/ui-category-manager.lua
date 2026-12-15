@@ -4,7 +4,6 @@ local L = ns.L
 local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 
 ns.UI = ns.UI or {}
 
@@ -134,42 +133,68 @@ function ns.UI.ShowCategoryManager(initialSection)
     local content = dialog.content
     local currentSection = initialSection or "notes"
     local categoryRows = {}
+    local DoAdd
+    local SetActiveSection
 
-    local sectionBtnContainer = CreateFrame("Frame", nil, content)
-    sectionBtnContainer:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -8)
-    sectionBtnContainer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -8, -8)
-    sectionBtnContainer:SetHeight(28)
+    local sectionDD, sectionText = OneWoW_GUI:CreateDropdown(content, {
+        height = 26,
+        text = "",
+    })
+    sectionDD:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -8)
+    sectionDD:SetPoint("TOPRIGHT", content, "TOPRIGHT", -8, -8)
 
-    local sectionButtons = {}
-    local btnWidth = 80
-    local btnGap = 4
+    OneWoW_GUI:AttachFilterMenu(sectionDD, {
+        searchable = false,
+        menuHeight = 180,
+        getActiveValue = function()
+            return currentSection
+        end,
+        buildItems = function()
+            local items = {}
+            for _, sectionDef in ipairs(SECTIONS) do
+                items[#items + 1] = { value = sectionDef.key, text = L[sectionDef.label] }
+            end
+            return items
+        end,
+        onSelect = function(value)
+            SetActiveSection(value)
+        end,
+    })
 
-    local addContainer = CreateFrame("Frame", nil, content, "BackdropTemplate")
-    addContainer:SetPoint("TOPLEFT", sectionBtnContainer, "BOTTOMLEFT", 0, -8)
-    addContainer:SetPoint("TOPRIGHT", sectionBtnContainer, "BOTTOMRIGHT", 0, -8)
-    addContainer:SetHeight(30)
-    addContainer:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    addContainer:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    addContainer:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    local addContainer = OneWoW_GUI:CreateFrame(content, {
+        height = 36,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
+    addContainer:SetPoint("TOPLEFT", sectionDD, "BOTTOMLEFT", 0, -8)
+    addContainer:SetPoint("TOPRIGHT", sectionDD, "BOTTOMRIGHT", 0, -8)
 
-    local addInput = CreateFrame("EditBox", nil, addContainer, "BackdropTemplate")
-    addInput:SetPoint("TOPLEFT", addContainer, "TOPLEFT", 4, -3)
-    addInput:SetPoint("BOTTOMRIGHT", addContainer, "BOTTOMRIGHT", -84, 3)
-    addInput:SetHeight(24)
-    addInput:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    addInput:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    addInput:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    addInput:SetFontObject("GameFontNormalSmall")
-    addInput:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    addInput:SetTextInsets(6, 6, 2, 2)
-    addInput:SetAutoFocus(false)
+    local addBtn = OneWoW_GUI:CreateFitTextButton(addContainer, {
+        text = ADD,
+        height = 24,
+        onClick = function()
+            DoAdd()
+        end,
+    })
+    addBtn:SetPoint("RIGHT", addContainer, "RIGHT", -4, 0)
 
-    local addBtn = OneWoW_GUI:CreateButton(addContainer, { text = ADD, width = 76, height = 24 })
-    addBtn:SetPoint("RIGHT", addContainer, "RIGHT", -3, 0)
+    local addInput = OneWoW_GUI:CreateEditBox(addContainer, {
+        height = 24,
+        showClear = false,
+        placeholderText = L["NEW_CATEGORY"],
+        onEnterPressed = function(myself)
+            DoAdd()
+            myself:ClearFocus()
+        end,
+    })
+    addInput:SetPoint("LEFT", addContainer, "LEFT", 6, 0)
+    addInput:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
 
     local statusLabel = OneWoW_GUI:CreateFS(content, 10)
     statusLabel:SetPoint("TOPLEFT", addContainer, "BOTTOMLEFT", 2, -4)
-    statusLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(statusLabel, "text", "TEXT_SECONDARY")
     statusLabel:SetText("")
 
     local scroll = ns.UI.CreateCustomScroll(content)
@@ -191,67 +216,56 @@ function ns.UI.ShowCategoryManager(initialSection)
         if not sectionInfo then return end
 
         local allCategories = sectionInfo.getCategories()
-        local ROW_H = 26
-        local ROW_GAP = 2
+        local ROW_H = 30
+        local ROW_GAP = 4
         local yPos = 0
 
         for i, catName in ipairs(allCategories) do
             local isBuiltin = IsBuiltIn(currentSection, catName)
+            local removedName = catName
 
-            local row = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
+            local row = OneWoW_GUI:CreateFrame(scrollChild, {
+                height = ROW_H,
+                bgColor = "BG_PRIMARY",
+                borderColor = "BORDER_SUBTLE",
+                backdrop = BACKDROP_INNER_NO_INSETS,
+                shadow = true,
+            })
             row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, -yPos)
             row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, -yPos)
-            row:SetHeight(ROW_H)
-            row:SetBackdrop(BACKDROP_SIMPLE)
             OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = i })
+
+            local delBtn
+            if not isBuiltin then
+                delBtn = OneWoW_GUI:CreateFitTextButton(row, {
+                    text = DELETE,
+                    height = 22,
+                    danger = true,
+                    onClick = function()
+                        local ok, err = RemoveCustomCategory(currentSection, removedName)
+                        if ok then
+                            statusLabel:SetText(string.format(L["CATMGR_REMOVED"], removedName))
+                            OneWoW_GUI:BindThemeColor(statusLabel, "text", "ACCENT_PRIMARY")
+                        else
+                            statusLabel:SetText(err or L["CATMGR_ERROR"])
+                            OneWoW_GUI:BindThemeColor(statusLabel, "text", "TEXT_FEATURES_DISABLED")
+                        end
+                        RefreshCategoryList()
+                    end,
+                })
+                delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+            end
 
             local nameFS = OneWoW_GUI:CreateFS(row, 10)
             nameFS:SetPoint("LEFT", row, "LEFT", 8, 0)
-            nameFS:SetPoint("RIGHT", row, "RIGHT", -32, 0)
+            if delBtn then
+                nameFS:SetPoint("RIGHT", delBtn, "LEFT", -6, 0)
+            else
+                nameFS:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+            end
             nameFS:SetJustifyH("LEFT")
             nameFS:SetText(catName)
-
-            if isBuiltin then
-                nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            else
-                nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-
-            if not isBuiltin then
-                local delBtn = CreateFrame("Button", nil, row, "BackdropTemplate")
-                delBtn:SetSize(20, 20)
-                delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-                delBtn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-                delBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                delBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-
-                local delX = OneWoW_GUI:CreateFS(delBtn, 10)
-                delX:SetPoint("CENTER")
-                delX:SetText("X")
-                delX:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-                delBtn:SetScript("OnEnter", function(self)
-                    self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_HOVER"))
-                    self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
-                    delX:SetTextColor(unpack(OneWoW_GUI.Constants.ICON_OVERLAY_TEXT))
-                end)
-                delBtn:SetScript("OnLeave", function(self)
-                    self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                    self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                    delX:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                end)
-                delBtn:SetScript("OnClick", function()
-                    local ok, err = RemoveCustomCategory(currentSection, catName)
-                    if ok then
-                        statusLabel:SetText(string.format(L["CATMGR_REMOVED"], catName))
-                        statusLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                    else
-                        statusLabel:SetText(err or L["CATMGR_ERROR"])
-                        statusLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-                    end
-                    RefreshCategoryList()
-                end)
-            end
+            OneWoW_GUI:BindThemeColor(nameFS, "text", isBuiltin and "TEXT_SECONDARY" or "TEXT_PRIMARY")
 
             categoryRows[#categoryRows + 1] = row
             yPos = yPos + ROW_H + ROW_GAP
@@ -262,55 +276,25 @@ function ns.UI.ShowCategoryManager(initialSection)
         scroll.UpdateThumb()
     end
 
-    local function SetActiveSection(sectionKey)
+    SetActiveSection = function(sectionKey)
         currentSection = sectionKey
         statusLabel:SetText("")
+        OneWoW_GUI:BindThemeColor(statusLabel, "text", "TEXT_SECONDARY")
         addInput:SetText("")
+        addInput:RestorePlaceholder()
         addInput:ClearFocus()
-
-        for _, btn in ipairs(sectionButtons) do
-            if btn.sectionKey == sectionKey then
-                btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-                btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            else
-                btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        sectionDD._activeValue = sectionKey
+        for _, sectionDef in ipairs(SECTIONS) do
+            if sectionDef.key == sectionKey then
+                sectionText:SetText(L[sectionDef.label])
+                break
             end
         end
-
         RefreshCategoryList()
     end
 
-    for i, sectionDef in ipairs(SECTIONS) do
-        local btn = OneWoW_GUI:CreateButton(sectionBtnContainer, { text = L[sectionDef.label], width = btnWidth, height = 26 })
-        btn:SetPoint("TOPLEFT", sectionBtnContainer, "TOPLEFT", (i - 1) * (btnWidth + btnGap), 0)
-        btn.sectionKey = sectionDef.key
-
-        btn:SetScript("OnClick", function()
-            SetActiveSection(sectionDef.key)
-        end)
-        btn:SetScript("OnEnter", function(self)
-            if currentSection ~= self.sectionKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-                self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            end
-        end)
-        btn:SetScript("OnLeave", function(self)
-            if currentSection ~= self.sectionKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-                self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-        end)
-
-        sectionButtons[#sectionButtons + 1] = btn
-    end
-
-    local function DoAdd()
-        local name = addInput:GetText()
+    DoAdd = function()
+        local name = addInput:GetSearchText()
         if not name then return end
         name = strtrim(name)
         if name == "" then return end
@@ -318,20 +302,16 @@ function ns.UI.ShowCategoryManager(initialSection)
         local ok, err = AddCustomCategory(currentSection, name)
         if ok then
             statusLabel:SetText(string.format(L["CATMGR_ADDED"], name))
-            statusLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(statusLabel, "text", "ACCENT_PRIMARY")
             addInput:SetText("")
+            addInput:RestorePlaceholder()
+            addInput:ClearFocus()
             RefreshCategoryList()
         else
             statusLabel:SetText(err or L["CATMGR_ERROR"])
-            statusLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+            OneWoW_GUI:BindThemeColor(statusLabel, "text", "TEXT_FEATURES_DISABLED")
         end
     end
-
-    addBtn:SetScript("OnClick", DoAdd)
-    addInput:SetScript("OnEnterPressed", function(self)
-        DoAdd()
-        self:ClearFocus()
-    end)
 
     SetActiveSection(currentSection)
     dialog:Show()

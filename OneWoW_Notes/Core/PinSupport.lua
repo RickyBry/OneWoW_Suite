@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local OneWoW_GUI = OneWoW_GUI
+
 local PinSupport = {}
 ns.PinSupport = PinSupport
 
@@ -16,9 +18,11 @@ end
 function PinSupport.ShowTooltip(owner, anchor, title, body)
     pinTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
     pinTooltip:ClearLines()
-    pinTooltip:SetText(title, 1, 1, 1)
+    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+    pinTooltip:SetText(title, r, g, b)
     if body then
-        pinTooltip:AddLine(body, 0.8, 0.8, 0.8, true)
+        local br, bg, bb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        pinTooltip:AddLine(body, br, bg, bb, true)
     end
     pinTooltip:Show()
 end
@@ -213,6 +217,51 @@ function PinSupport.LayoutHoverPanel(panel, items)
 
     local total = (-y) - rowGap + padY
     panel:SetHeight(math.max(total, 36))
+end
+
+--- Collapsed pin height from the shared title bar, plus the existing bottom pad.
+---@param pin Frame
+---@return number
+function PinSupport.CollapsedPinHeight(pin)
+    local fallback = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
+    return PinSupport.GetFrameHeight(pin.titleBar, fallback) + 14
+end
+
+--- Include the checkbox label in the hit rect so the words toggle and tip.
+---@param cb CheckButton
+function PinSupport.CoverCheckboxLabel(cb)
+    local extra = cb:GetLabelStringWidth() + cb._labelGap
+    local textH = cb.label:GetStringHeight() or 0
+    local boxH = cb:GetHeight() or 0
+    local below = 0
+    if textH > boxH then
+        below = textH - boxH
+    end
+    cb:SetHitRectInsets(0, -extra, 0, -below)
+end
+
+--- Read-only multiline note body sitting in a bar-less scroll child.
+--- CreateEditBox is single-line; its font reflow would collapse this box.
+---@param scrollFrame ScrollFrame
+---@param fontSize number|nil
+---@param textColor table|nil
+---@return EditBox
+function PinSupport.CreateNoteBody(scrollFrame, fontSize, textColor)
+    local box = OneWoW_GUI:CreateEditBox(scrollFrame, {
+        chrome = false,
+        showClear = false,
+        height = 1,
+        width = PinSupport.GetScrollWidth(scrollFrame, 280, "_cachedScrollWidth"),
+        fontSize = fontSize or 12,
+        textColor = textColor,
+    })
+    box:SetMultiLine(true)
+    box:EnableMouse(false)
+    box:EnableKeyboard(false)
+    box:SetHyperlinksEnabled(true)
+    function box:FitTextInside() end
+    box:SetHeight(1)
+    return box
 end
 
 --- Same solid/fade switch for pinned notes, hover bars, and the pins list.

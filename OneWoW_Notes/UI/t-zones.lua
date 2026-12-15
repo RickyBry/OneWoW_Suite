@@ -26,6 +26,102 @@ local contentUpdateTimer  = nil
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 local Detail = ns.Constants.Detail
 
+-- Option menus for this tab. CreateDropdown paints the trigger; AttachFilterMenu
+-- owns the list. SetOptions / SetSelected / GetValue keep the existing call sites.
+local function CreateOptionsDropdown(parentFrame, labelPrefix, width, height, previewFont)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parentFrame, {
+        width = width,
+        height = height,
+    })
+
+    dropdown._value = nil
+    dropdown._displayText = ""
+    dropdown._labelPrefix = labelPrefix or ""
+    dropdown._options = {}
+    dropdown.onSelect = nil
+
+    local function RefreshText()
+        if dropdown._labelPrefix ~= "" then
+            textFS:SetText(dropdown._labelPrefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+        if previewFont then
+            local fontPath
+            if dropdown._value and dropdown._value ~= "default" then
+                fontPath = OneWoW_GUI:GetFontByKey(dropdown._value)
+            end
+            OneWoW_GUI:SafeSetFont(textFS, fontPath, 11)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                items[#items + 1] = {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                }
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+
+    return dropdown
+end
+
+local function FontColorOptions()
+    return {
+        { text = L["FONT_COLOR_SYNC"], value = "sync" },
+        { text = L["FONT_COLOR_MATCHING"], value = "match" },
+        { text = L["FONT_COLOR_WHITE"], value = "white" },
+        { text = L["FONT_COLOR_BLACK"], value = "black" },
+    }
+end
+
+local function FontOutlineOptions()
+    return {
+        { text = NONE, value = "" },
+        { text = L["FONT_OUTLINE_NORMAL"], value = "OUTLINE" },
+        { text = L["FONT_OUTLINE_THICK"], value = "THICKOUTLINE" },
+    }
+end
+
 local function GetFontColorFromKey(fontColorKey, pinColorKey)
     return ns.Config:GetResolvedFontColor(fontColorKey, pinColorKey)
 end
@@ -40,20 +136,30 @@ function ns.UI.CreateZonesTab(parent)
         end
     end
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(78)
 
-    local addZoneBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_MANUAL_ENTRY"], height = 25, minWidth = 80 })
+    local addZoneBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_MANUAL_ENTRY"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
+            ns.UI.ShowManualZoneEntryDialog(parent)
+        end,
+    })
     addZoneBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
-    addZoneBtn:SetScript("OnClick", function()
-        ns.UI.ShowManualZoneEntryDialog(parent)
-    end)
 
-    local detectBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_ADD_CURRENT_ZONE"], height = 25, minWidth = 80 })
-    detectBtn:SetPoint("LEFT", addZoneBtn, "RIGHT", 6, 0)
-    detectBtn:SetScript("OnClick", function()
+    local detectBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_ADD_CURRENT_ZONE"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
         if not ns.Zones then return end
         local zone, subzone, mapInfo = ns.Zones:GetCurrentZoneParts()
         if not zone or zone == "" then
@@ -85,11 +191,15 @@ function ns.UI.CreateZonesTab(parent)
         selectedZone = noteId
         parent.RefreshZonesList()
         if parent.SelectZone then parent.SelectZone(noteId) end
-    end)
+        end,
+    })
+    detectBtn:SetPoint("LEFT", addZoneBtn, "RIGHT", 6, 0)
 
-    local addParentBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["ZONE_ADD_PARENT"], height = 25, minWidth = 80 })
-    addParentBtn:SetPoint("LEFT", detectBtn, "RIGHT", 6, 0)
-    addParentBtn:SetScript("OnClick", function()
+    local addParentBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["ZONE_ADD_PARENT"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
         if not ns.Zones then return end
         local parentZoneName = ns.Zones:GetParentZoneName()
         if not parentZoneName or parentZoneName == "" then
@@ -127,9 +237,11 @@ function ns.UI.CreateZonesTab(parent)
         selectedZone = noteId
         parent.RefreshZonesList()
         if parent.SelectZone then parent.SelectZone(noteId) end
-    end)
+        end,
+    })
+    addParentBtn:SetPoint("LEFT", detectBtn, "RIGHT", 6, 0)
 
-    local categoryDropdown = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
+    local categoryDropdown = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
     categoryDropdown:SetPoint("LEFT", addParentBtn, "RIGHT", 8, 0)
     local storageDropdown
     local function CountZonesForFilters(ignoreDim)
@@ -195,9 +307,9 @@ function ns.UI.CreateZonesTab(parent)
     end
 
     local manageCategoriesBtn = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = MEDIA .. "icon-gears.png",
+        iconTexture = ns.UI.Glyph.categories,
+        tint = true,
         size = 20,
-        texCoord = { 0.1, 0.9, 0.1, 0.9 },
         tooltipTitle = L["CATMGR_TITLE"],
         tooltipText = L["UI_MANAGE_CATEGORIES_DESC"],
         onClick = function()
@@ -206,7 +318,7 @@ function ns.UI.CreateZonesTab(parent)
     })
     manageCategoriesBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", 4, 0)
 
-    storageDropdown = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
+    storageDropdown = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     storageDropdown:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
     local function RefreshStorageOpts()
         local storCounts = CountZonesForFilters("storage")
@@ -244,34 +356,28 @@ function ns.UI.CreateZonesTab(parent)
         end,
     })
     zoneSortHandle.dropdown:SetPoint("LEFT", storageDropdown, "RIGHT", 6, 0)
-    zoneSortHandle.dirBtn:SetPoint("LEFT", zoneSortHandle.dropdown, "RIGHT", 4, 0)
 
-    local helpButton = CreateFrame("Button", nil, controlPanel)
-    helpButton:SetSize(28, 28)
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    local helpIcon = helpButton:CreateTexture(nil, "ARTWORK")
-    helpIcon:SetSize(24, 24)
-    helpIcon:SetPoint("CENTER", helpButton, "CENTER", 0, 0)
-    helpIcon:SetAtlas("CampaignActiveQuestIcon")
-    helpButton:SetScript("OnClick", function()
-        if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-            ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-        end
-        if ns.UI.notesHelpPanel then
-            if ns.UI.notesHelpPanel:IsShown() then
-                ns.UI.notesHelpPanel:Hide()
-            else
-                ns.UI.notesHelpPanel:Show()
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 28,
+        tooltipTitle = L["UI_ZONES_HELP_TITLE"],
+        tooltipText = L["UI_ZONES_HELP_HINT"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
             end
-        end
-    end)
-    helpButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["UI_ZONES_HELP_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["UI_ZONES_HELP_HINT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            if ns.UI.notesHelpPanel then
+                if ns.UI.notesHelpPanel:IsShown() then
+                    ns.UI.notesHelpPanel:Hide()
+                else
+                    ns.UI.notesHelpPanel:Show()
+                end
+            end
+        end,
+    })
+    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
 
     local zoneWindowCb = OneWoW_GUI:CreateCheckbox(controlPanel, {
         label = L["SETTINGS_ZONE_PINNED_WINDOW"],
@@ -281,8 +387,14 @@ function ns.UI.CreateZonesTab(parent)
         end,
     })
     zoneWindowCb:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -48)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     listingPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -10)
     listingPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 35)
     listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
@@ -300,7 +412,10 @@ function ns.UI.CreateZonesTab(parent)
         end,
     })
     searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -8, -30)
+    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
+    zoneSortHandle.dirBtn:SetParent(listingPanel)
+    zoneSortHandle.dirBtn:ClearAllPoints()
+    zoneSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
 
     local listScroll = ns.UI.CreateCustomScroll(listingPanel)
     scrollChild = listScroll.scrollChild
@@ -341,7 +456,12 @@ function ns.UI.CreateZonesTab(parent)
         return false
     end
 
-    detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     detailPanel:SetPoint("TOPLEFT", listingPanel, "TOPRIGHT", 10, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 35)
 
@@ -350,20 +470,30 @@ function ns.UI.CreateZonesTab(parent)
     emptyMessage:SetText(L["ZONES_SELECT_PROMPT"])
     emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+        height = 25,
+    })
     leftStatusBar:SetPoint("TOPLEFT", listingPanel, "BOTTOMLEFT", 0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
 
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
     leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
     leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_ZONES"], 0))
 
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+        height = 25,
+    })
     rightStatusBar:SetPoint("TOPLEFT", detailPanel, "BOTTOMLEFT", 0, -5)
     rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
 
     rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
     rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
@@ -390,9 +520,10 @@ function ns.UI.CreateZonesTab(parent)
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-trash.png",
-            })
-            deleteBtn:SetScript("OnClick", function()
-                if selectedZone then
+                tooltipTitle = L["TOOLTIP_NOTE_DELETE"],
+                tooltipDesc = L["TOOLTIP_NOTE_DELETE_DESC"],
+                onClick = function()
+                    if not selectedZone then return end
                     local zId = selectedZone
                     local zd = ns.Zones and ns.Zones:GetZone(zId)
                     local title = zd and ns.Zones:FormatTitleFromData(zd) or zId
@@ -403,7 +534,6 @@ function ns.UI.CreateZonesTab(parent)
                         buttons = {
                             {
                                 text = DELETE,
-                                color = {0.8, 0.2, 0.2},
                                 onClick = function(dlg)
                                     if ns.ZonePins then ns.ZonePins:DestroyZonePin(zId) end
                                     if ns.Zones then ns.Zones:RemoveZone(zId) end
@@ -422,175 +552,88 @@ function ns.UI.CreateZonesTab(parent)
                         },
                     })
                     confirmResult.frame:Show()
-                end
-            end)
-            deleteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NOTE_DELETE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NOTE_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
 
             local propertiesBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-gears.png",
                 relativeTo = deleteBtn,
-            })
-            propertiesBtn:SetScript("OnClick", function()
-                if selectedZone then
-                    ns.UI.ShowZonePropertiesDialog(selectedZone, parent)
-                end
-            end)
-            propertiesBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NOTE_PROPERTIES"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NOTE_PROPERTIES_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            propertiesBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-            local pinBtn = CreateFrame("CheckButton", nil, editorHeader)
-            pinBtn:SetSize(22, 22)
-            pinBtn:SetPoint("RIGHT", propertiesBtn, "LEFT", -2, 0)
-
-            local pinNormalTex = pinBtn:CreateTexture(nil, "BACKGROUND")
-            pinNormalTex:SetAllPoints()
-            pinNormalTex:SetTexture(MEDIA .. "icon-pin.png")
-            pinNormalTex:SetDesaturated(true)
-            pinNormalTex:SetAlpha(0.3)
-            pinBtn:SetNormalTexture(pinNormalTex)
-
-            local pinHighlightTex = pinBtn:CreateTexture(nil, "HIGHLIGHT")
-            pinHighlightTex:SetAllPoints()
-            pinHighlightTex:SetTexture(MEDIA .. "icon-pin.png")
-            pinHighlightTex:SetAlpha(0.5)
-            pinBtn:SetHighlightTexture(pinHighlightTex)
-
-            pinBtn:SetScript("OnClick", function(self)
-                if selectedZone and ns.ZonePins and ns.Zones then
-                    local zoneData = ns.Zones:GetZone(selectedZone)
-                    if zoneData then
-                        if zoneData.pinEnabled and ns.zonePins and ns.zonePins[selectedZone] then
-                            ns.ZonePins:HideZonePin(selectedZone)
-                            zoneData.pinEnabled = false
-                            self:GetNormalTexture():SetDesaturated(true)
-                            self:GetNormalTexture():SetAlpha(0.3)
-                            self:SetChecked(false)
-                        else
-                            zoneData.pinEnabled = true
-                            ns.ZonePins:ShowZonePin(selectedZone, zoneData)
-                            self:GetNormalTexture():SetDesaturated(false)
-                            self:GetNormalTexture():SetAlpha(1.0)
-                            self:SetChecked(true)
-                        end
-                        parent.RefreshZonesList()
+                tooltipTitle = L["TOOLTIP_NOTE_PROPERTIES"],
+                tooltipDesc = L["TOOLTIP_NOTE_PROPERTIES_DESC"],
+                onClick = function()
+                    if selectedZone then
+                        ns.UI.ShowZonePropertiesDialog(selectedZone, parent)
                     end
-                end
-            end)
-            pinBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NOTE_PIN"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NOTE_PIN_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            pinBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
+
+            local pinBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-pin.png",
+                check = true,
+                relativeTo = propertiesBtn,
+                tooltipTitle = L["TOOLTIP_NOTE_PIN"],
+                tooltipDesc = L["TOOLTIP_NOTE_PIN_DESC"],
+                onClick = function(myself)
+                    if not (selectedZone and ns.ZonePins and ns.Zones) then return end
+                    local zoneData = ns.Zones:GetZone(selectedZone)
+                    if not zoneData then return end
+                    if zoneData.pinEnabled and ns.zonePins and ns.zonePins[selectedZone] then
+                        ns.ZonePins:HideZonePin(selectedZone)
+                        zoneData.pinEnabled = false
+                        myself:SetActiveVisual(false)
+                    else
+                        zoneData.pinEnabled = true
+                        ns.ZonePins:ShowZonePin(selectedZone, zoneData)
+                        myself:SetActiveVisual(true)
+                    end
+                    parent.RefreshZonesList()
+                end,
+            })
             editorHeader.pinBtn = pinBtn
 
-            local alertHeaderBtn = CreateFrame("CheckButton", nil, editorHeader)
-            alertHeaderBtn:SetSize(22, 22)
-            alertHeaderBtn:SetPoint("RIGHT", pinBtn, "LEFT", -2, 0)
-
-            local alertHNormalTex = alertHeaderBtn:CreateTexture(nil, "BACKGROUND")
-            alertHNormalTex:SetAllPoints()
-            alertHNormalTex:SetTexture(MEDIA .. "icon-alert.png")
-            alertHNormalTex:SetDesaturated(true)
-            alertHNormalTex:SetAlpha(0.3)
-            alertHeaderBtn:SetNormalTexture(alertHNormalTex)
-
-            local alertHHighlightTex = alertHeaderBtn:CreateTexture(nil, "HIGHLIGHT")
-            alertHHighlightTex:SetAllPoints()
-            alertHHighlightTex:SetTexture(MEDIA .. "icon-alert.png")
-            alertHHighlightTex:SetAlpha(0.5)
-            alertHeaderBtn:SetHighlightTexture(alertHHighlightTex)
-
-            alertHeaderBtn:SetScript("OnClick", function(self)
-                if selectedZone and ns.Zones then
+            local alertHeaderBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-alert.png",
+                check = true,
+                relativeTo = pinBtn,
+                tooltipTitle = L["TOOLTIP_ZONE_ALERT"],
+                tooltipDesc = L["TOOLTIP_ZONE_ALERT_DESC"],
+                onClick = function(myself)
+                    if not (selectedZone and ns.Zones) then return end
                     local zoneData = ns.Zones:GetZone(selectedZone)
-                    if zoneData then
-                        local wasEnabled = zoneData.alertEnabled ~= false
-                        zoneData.alertEnabled = not wasEnabled
-                        if zoneData.alertEnabled then
-                            self:GetNormalTexture():SetDesaturated(false)
-                            self:GetNormalTexture():SetAlpha(1.0)
-                            self:SetChecked(true)
-                        else
-                            self:GetNormalTexture():SetDesaturated(true)
-                            self:GetNormalTexture():SetAlpha(0.3)
-                            self:SetChecked(false)
-                        end
-                        ns.Zones:SaveZone(selectedZone, zoneData)
-                        parent.RefreshZonesList()
-                    end
-                end
-            end)
-            alertHeaderBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_ZONE_ALERT"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_ZONE_ALERT_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            alertHeaderBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    if not zoneData then return end
+                    local wasEnabled = zoneData.alertEnabled ~= false
+                    zoneData.alertEnabled = not wasEnabled
+                    myself:SetActiveVisual(zoneData.alertEnabled)
+                    ns.Zones:SaveZone(selectedZone, zoneData)
+                    parent.RefreshZonesList()
+                end,
+            })
             editorHeader.alertBtn = alertHeaderBtn
 
-            local favoriteBtn = CreateFrame("CheckButton", nil, editorHeader)
-            favoriteBtn:SetSize(22, 22)
-            favoriteBtn:SetPoint("RIGHT", alertHeaderBtn, "LEFT", -2, 0)
-
-            local favNormalTex = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            favNormalTex:SetAllPoints()
-            favNormalTex:SetTexture(MEDIA .. "icon-fav.png")
-            favNormalTex:SetDesaturated(true)
-            favNormalTex:SetAlpha(0.3)
-            favoriteBtn:SetNormalTexture(favNormalTex)
-
-            local favCheckedTex = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            favCheckedTex:SetAllPoints()
-            favCheckedTex:SetTexture(MEDIA .. "icon-fav.png")
-            favoriteBtn:SetCheckedTexture(favCheckedTex)
-
-            local favHighlightTex = favoriteBtn:CreateTexture(nil, "HIGHLIGHT")
-            favHighlightTex:SetAllPoints()
-            favHighlightTex:SetTexture(MEDIA .. "icon-fav.png")
-            favHighlightTex:SetAlpha(0.5)
-            favoriteBtn:SetHighlightTexture(favHighlightTex)
-
-            favoriteBtn:SetScript("OnClick", function(self)
-                if selectedZone and ns.Zones then
+            local favoriteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-fav.png",
+                check = true,
+                relativeTo = alertHeaderBtn,
+                tooltipTitle = L["TOOLTIP_NOTE_FAVORITE"],
+                tooltipDesc = L["TOOLTIP_NOTE_FAVORITE_DESC"],
+                onClick = function(myself)
+                    if not (selectedZone and ns.Zones) then return end
                     local zoneData = ns.Zones:GetZone(selectedZone)
-                    if zoneData then
-                        zoneData.favorite = not zoneData.favorite
-                        if zoneData.favorite then
-                            self:GetNormalTexture():SetDesaturated(false)
-                            self:GetNormalTexture():SetAlpha(1.0)
-                            self:SetChecked(true)
-                        else
-                            self:GetNormalTexture():SetDesaturated(true)
-                            self:GetNormalTexture():SetAlpha(0.3)
-                            self:SetChecked(false)
-                        end
-                        ns.Zones:SaveZone(selectedZone, zoneData)
-                        parent.RefreshZonesList()
-                    end
-                end
-            end)
-            favoriteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NOTE_FAVORITE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NOTE_FAVORITE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            favoriteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    if not zoneData then return end
+                    zoneData.favorite = not zoneData.favorite
+                    myself:SetActiveVisual(zoneData.favorite and true or false)
+                    ns.Zones:SaveZone(selectedZone, zoneData)
+                    parent.RefreshZonesList()
+                end,
+            })
             editorHeader.favoriteBtn = favoriteBtn
+            ns.UI.LayoutHeaderIcons(editorHeader, {
+                alert = alertHeaderBtn,
+                edit = propertiesBtn,
+                pin = pinBtn,
+                trash = deleteBtn,
+                fav = favoriteBtn,
+            })
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_UPPER)
@@ -679,10 +722,15 @@ function ns.UI.CreateZonesTab(parent)
             end)
 
             -- Catalog Quests link directly under the note body (same chrome as NPCs)
-            local associatedSection = ns.UI.CreateThemedBar(nil, detailPanel)
+            local associatedSection = OneWoW_GUI:CreateFrame(detailPanel, {
+                backdrop = BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_DEFAULT",
+                shadow = true,
+                height = 36,
+            })
             associatedSection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             associatedSection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
-            associatedSection:SetHeight(36)
 
             local assocLabel = OneWoW_GUI:CreateFS(associatedSection, 12)
             assocLabel:SetPoint("TOPLEFT", associatedSection, "TOPLEFT", 10, -10)
@@ -709,15 +757,14 @@ function ns.UI.CreateZonesTab(parent)
             associatedSection.label = assocLabel
             associatedSection.catalogLink = catalogLink
 
-            local todoSection = CreateFrame("Frame", nil, detailPanel)
+            local todoSection = OneWoW_GUI:CreateLayoutFrame(detailPanel, {})
             todoSection:SetPoint("TOPLEFT", associatedSection, "BOTTOMLEFT", 0, -Detail.SECTION_GAP)
             todoSection:SetPoint("BOTTOMRIGHT", detailPanel, "BOTTOMRIGHT", -8, 10)
             todoSection:SetClipsChildren(true)
 
-            local todoHeader = CreateFrame("Frame", nil, todoSection)
+            local todoHeader = OneWoW_GUI:CreateLayoutFrame(todoSection, { height = 30 })
             todoHeader:SetPoint("TOPLEFT", todoSection, "TOPLEFT", 0, 0)
             todoHeader:SetPoint("TOPRIGHT", todoSection, "TOPRIGHT", -22, 0)
-            todoHeader:SetHeight(30)
 
             local todoLabel = OneWoW_GUI:CreateFS(todoHeader, 12)
             todoLabel:SetPoint("LEFT", todoHeader, "LEFT", 5, 0)
@@ -744,34 +791,8 @@ function ns.UI.CreateZonesTab(parent)
             })
             resetTasksBtn:SetPoint("LEFT", todoLabel, "RIGHT", 5, 0)
 
-            local addTaskBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
-                iconTexture = MEDIA .. "icon-add.png",
-                size = 24,
-            })
-            addTaskBtn:SetPoint("RIGHT", todoHeader, "RIGHT", 0, 0)
-
-            local taskInputBox = OneWoW_GUI:CreateEditBox(todoHeader, {
-                height = 25,
-                placeholderText = "",
-            })
-            taskInputBox:SetPoint("LEFT", resetTasksBtn, "RIGHT", 5, 0)
-            taskInputBox:SetPoint("RIGHT", addTaskBtn, "LEFT", -5, 0)
-            taskInputBox:SetScript("OnEnterPressed", function(self)
-                local text = self:GetText()
-                if text and text ~= "" and selectedZone and ns.Zones then
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d then
-                        d.todos = d.todos or {}
-                        table.insert(d.todos, { text = text, done = false })
-                        ns.Zones:SaveZone(selectedZone, d)
-                        self:SetText("")
-                        if parent.RefreshZoneTodos then parent.RefreshZoneTodos() end
-                    end
-                end
-                self:ClearFocus()
-            end)
-            addTaskBtn:SetScript("OnClick", function()
-                local text = taskInputBox:GetText()
+            local taskInputBox
+            local function AddZoneTask(text)
                 if text and text ~= "" and selectedZone and ns.Zones then
                     local d = ns.Zones:GetZone(selectedZone)
                     if d then
@@ -782,7 +803,27 @@ function ns.UI.CreateZonesTab(parent)
                         if parent.RefreshZoneTodos then parent.RefreshZoneTodos() end
                     end
                 end
-            end)
+            end
+
+            local addTaskBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-add.tga",
+                size = 24,
+                onClick = function()
+                    AddZoneTask(taskInputBox:GetText())
+                end,
+            })
+            addTaskBtn:SetPoint("RIGHT", todoHeader, "RIGHT", 0, 0)
+
+            taskInputBox = OneWoW_GUI:CreateEditBox(todoHeader, {
+                height = 25,
+                placeholderText = "",
+                onEnterPressed = function(myself)
+                    AddZoneTask(myself:GetText())
+                    myself:ClearFocus()
+                end,
+            })
+            taskInputBox:SetPoint("LEFT", resetTasksBtn, "RIGHT", 5, 0)
+            taskInputBox:SetPoint("RIGHT", addTaskBtn, "LEFT", -5, 0)
 
             local todoScroll, todoScrollChild = OneWoW_GUI:CreateScrollFrame(todoSection, {})
             todoScroll:SetPoint("TOPLEFT", todoHeader, "BOTTOMLEFT", 0, -5)
@@ -834,11 +875,11 @@ function ns.UI.CreateZonesTab(parent)
 
                 local colorConfig = ns.Config:GetResolvedColorConfig(pinColor)
                 local bgColor     = colorConfig.background
-                local listItemColor = colorConfig.listItem
                 local borderColor = colorConfig.border
+                local opacity     = zoneData.opacity or 0.9
 
                 if detailPanel.editorContent.contentBg then
-                    detailPanel.editorContent.contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], zoneData.opacity or 0.9)
+                    detailPanel.editorContent.contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
                     detailPanel.editorContent.contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
                 end
 
@@ -851,7 +892,7 @@ function ns.UI.CreateZonesTab(parent)
 
                 if header then
                     local textColor = GetFontColorFromKey(fontColor, pinColor)
-                    header:SetBackdropColor(listItemColor[1], listItemColor[2], listItemColor[3], listItemColor[4] or 0.9)
+                    header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
                     header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
 
                     if header.categoryLine then
@@ -864,9 +905,9 @@ function ns.UI.CreateZonesTab(parent)
                         if zoneData.mapID then
                             local mapInfo = C_Map.GetMapInfo(zoneData.mapID)
                             if mapInfo then
-                                header.mapLine:SetText("Map: " .. mapInfo.name .. " (" .. zoneData.mapID .. ")")
+                                header.mapLine:SetText(string.format(L["ZONE_MAP_LINE"], mapInfo.name, zoneData.mapID))
                             else
-                                header.mapLine:SetText("Map ID: " .. zoneData.mapID)
+                                header.mapLine:SetText(string.format(L["ZONE_MAP_ID_LINE"], zoneData.mapID))
                             end
                         else
                             header.mapLine:SetText("")
@@ -907,29 +948,15 @@ function ns.UI.CreateZonesTab(parent)
                     end
 
                     if header.favoriteBtn then
-                        if zoneData.favorite then
-                            header.favoriteBtn:GetNormalTexture():SetDesaturated(false)
-                            header.favoriteBtn:GetNormalTexture():SetAlpha(1.0)
-                            header.favoriteBtn:SetChecked(true)
-                        else
-                            header.favoriteBtn:GetNormalTexture():SetDesaturated(true)
-                            header.favoriteBtn:GetNormalTexture():SetAlpha(0.3)
-                            header.favoriteBtn:SetChecked(false)
-                        end
+                        header.favoriteBtn:SetActiveVisual(zoneData.favorite and true or false)
                     end
 
                     if header.pinBtn then
-                        local pinEnabled = zoneData.pinEnabled
-                        header.pinBtn:GetNormalTexture():SetDesaturated(not pinEnabled)
-                        header.pinBtn:GetNormalTexture():SetAlpha(pinEnabled and 1.0 or 0.3)
-                        header.pinBtn:SetChecked(pinEnabled and true or false)
+                        header.pinBtn:SetActiveVisual(zoneData.pinEnabled and true or false)
                     end
 
                     if header.alertBtn then
-                        local alertEnabled = zoneData.alertEnabled ~= false
-                        header.alertBtn:GetNormalTexture():SetDesaturated(not alertEnabled)
-                        header.alertBtn:GetNormalTexture():SetAlpha(alertEnabled and 1.0 or 0.3)
-                        header.alertBtn:SetChecked(alertEnabled)
+                        header.alertBtn:SetActiveVisual(zoneData.alertEnabled ~= false)
                     end
                 end
 
@@ -977,55 +1004,52 @@ function ns.UI.CreateZonesTab(parent)
 
         local yOffset = 0
         for i, todo in ipairs(zoneData.todos) do
-            local todoFrame = CreateFrame("Frame", nil, todoContainer)
+            local todoFrame = OneWoW_GUI:CreateLayoutFrame(todoContainer, { height = 25 })
             todoFrame:SetPoint("TOPLEFT", todoContainer, "TOPLEFT", 0, yOffset)
             todoFrame:SetPoint("RIGHT", todoContainer, "RIGHT", 0, 0)
-            todoFrame:SetHeight(25)
 
-            local checkbox = CreateFrame("CheckButton", nil, todoFrame, "UICheckButtonTemplate")
-            checkbox:SetSize(20, 20)
+            local checkbox = OneWoW_GUI:CreateCheckbox(todoFrame, {
+                label = "",
+                checked = todo.done,
+                onClick = function(myself)
+                    local d = ns.Zones:GetZone(selectedZone)
+                    if d and d.todos and d.todos[i] then
+                        d.todos[i].done = myself:GetChecked()
+                        ns.Zones:SaveZone(selectedZone, d)
+                        parent.RefreshZoneTodos()
+                    end
+                end,
+            })
             checkbox:SetPoint("LEFT", todoFrame, "LEFT", 5, 0)
-            checkbox:SetChecked(todo.done)
-            checkbox:SetScript("OnClick", function(self)
-                local d = ns.Zones:GetZone(selectedZone)
-                if d and d.todos and d.todos[i] then
-                    d.todos[i].done = self:GetChecked()
-                    ns.Zones:SaveZone(selectedZone, d)
-                    parent.RefreshZoneTodos()
-                end
-            end)
 
-            local todoEditBox = CreateFrame("EditBox", nil, todoFrame, "InputBoxTemplate")
+            local todoEditBox = OneWoW_GUI:CreateEditBox(todoFrame, {
+                height = 20,
+                placeholderText = "",
+                showClear = false,
+                onEnterPressed = function(myself)
+                    local d = ns.Zones:GetZone(selectedZone)
+                    if d and d.todos and d.todos[i] then
+                        d.todos[i].text = myself:GetText()
+                        ns.Zones:SaveZone(selectedZone, d)
+                        parent.RefreshZoneTodos()
+                    end
+                    myself:ClearFocus()
+                end,
+                onFocusLost = function(myself)
+                    local d = ns.Zones:GetZone(selectedZone)
+                    if d and d.todos and d.todos[i] then
+                        d.todos[i].text = myself:GetText()
+                        ns.Zones:SaveZone(selectedZone, d)
+                    end
+                end,
+            })
             todoEditBox:SetPoint("LEFT", checkbox, "RIGHT", 10, 0)
             todoEditBox:SetPoint("RIGHT", todoFrame, "RIGHT", -35, 0)
-            todoEditBox:SetHeight(20)
-            todoEditBox:SetAutoFocus(false)
             todoEditBox:SetText(todo.text or "")
-            if todo.done then
-                todoEditBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-            else
-                todoEditBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-            todoEditBox:SetScript("OnEnterPressed", function(self)
-                local d = ns.Zones:GetZone(selectedZone)
-                if d and d.todos and d.todos[i] then
-                    d.todos[i].text = self:GetText()
-                    ns.Zones:SaveZone(selectedZone, d)
-                    parent.RefreshZoneTodos()
-                end
-                self:ClearFocus()
-            end)
-            todoEditBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-            todoEditBox:SetScript("OnEditFocusLost", function(self)
-                local d = ns.Zones:GetZone(selectedZone)
-                if d and d.todos and d.todos[i] then
-                    d.todos[i].text = self:GetText()
-                    ns.Zones:SaveZone(selectedZone, d)
-                end
-            end)
-            todoEditBox:SetScript("OnMouseUp", function(self, button)
+            OneWoW_GUI:BindThemeColor(todoEditBox, "text", todo.done and "TEXT_MUTED" or "TEXT_PRIMARY")
+            todoEditBox:SetScript("OnMouseUp", function(myself, button)
                 if button == "RightButton" and ns.NotesContextMenu then
-                    ns.NotesContextMenu:ShowEditBoxContextMenu(self)
+                    ns.NotesContextMenu:ShowEditBoxContextMenu(myself)
                 end
             end)
             if ns.NotesHyperlinks then
@@ -1033,7 +1057,7 @@ function ns.UI.CreateZonesTab(parent)
             end
 
             local deleteTodoBtn = OneWoW_GUI:CreateIconButton(todoFrame, {
-                iconTexture = MEDIA .. "icon-minus.png",
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-minus.tga",
                 size = 16,
                 onClick = function()
                     local d = ns.Zones:GetZone(selectedZone)
@@ -1151,10 +1175,12 @@ function ns.UI.CreateZonesTab(parent)
         local function BuildZoneRow(zone, yOfs, sectionKey)
             local resolvedColor = ns.Config:GetResolvedColorConfig(zone.data.pinColor)
             local bg = resolvedColor.background
+            local edge = resolvedColor.border
 
             local rowOpts = {
                 yOffset     = yOfs,
                 barColor    = { bg[1], bg[2], bg[3] },
+                ringColor   = edge and { edge[1], edge[2], edge[3] } or nil,
                 icon        = ns.UI.ResolveNoteIcon(zone.data.iconKey) or "Interface\\Icons\\INV_Misc_Map_01",
                 title       = zone.title or (ns.Zones and ns.Zones:FormatTitleFromData(zone.data)) or zone.name,
                 storageText = zone.data.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"],
@@ -1208,6 +1234,14 @@ function ns.UI.CreateZonesTab(parent)
                         end
                     end,
                 },
+                props = {
+                    tooltip = { title = L["TOOLTIP_NOTE_PROPERTIES"], desc = L["TOOLTIP_NOTE_PROPERTIES_DESC"] },
+                    onClick = function()
+                        if ns.UI.ShowZonePropertiesDialog then
+                            ns.UI.ShowZonePropertiesDialog(zone.name, parent)
+                        end
+                    end,
+                },
                 delete = {
                     tooltip = { title = L["TOOLTIP_ZONE_DELETE"], desc = L["TOOLTIP_ZONE_DELETE_DESC"] },
                     onClick = function()
@@ -1215,27 +1249,33 @@ function ns.UI.CreateZonesTab(parent)
                         local title = zone.title
                             or (ns.Zones and ns.Zones:FormatTitleFromData(zone.data))
                             or zId
-                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_ZONE"] = {
-                            text = string.format(L["ZONE_CONFIRM_DELETE"], title),
-                            button1 = DELETE,
-                            button2 = CANCEL,
-                            OnAccept = function()
-                                if ns.ZonePins then ns.ZonePins:DestroyZonePin(zId) end
-                                if ns.Zones then ns.Zones:RemoveZone(zId) end
-                                if selectedZone == zId then
-                                    selectedZone = nil
-                                    if emptyMessage then emptyMessage:Show() end
-                                    if detailPanel.editorContent then
-                                        for _, frame in pairs(detailPanel.editorContent) do
-                                            if frame and frame.Hide then frame:Hide() end
+                        local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                            name = "OneWoW_NotesDeleteZoneListConfirm",
+                            title = L["DIALOG_CONFIRM_DELETE"],
+                            message = string.format(L["ZONE_CONFIRM_DELETE"], title),
+                            buttons = {
+                                {
+                                    text = DELETE,
+                                    onClick = function(dlg)
+                                        if ns.ZonePins then ns.ZonePins:DestroyZonePin(zId) end
+                                        if ns.Zones then ns.Zones:RemoveZone(zId) end
+                                        if selectedZone == zId then
+                                            selectedZone = nil
+                                            if emptyMessage then emptyMessage:Show() end
+                                            if detailPanel.editorContent then
+                                                for _, frame in pairs(detailPanel.editorContent) do
+                                                    if frame and frame.Hide then frame:Hide() end
+                                                end
+                                            end
                                         end
-                                    end
-                                end
-                                parent.RefreshZonesList()
-                            end,
-                            timeout = 0, whileDead = true, hideOnEscape = true,
-                        }
-                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_ZONE")
+                                        parent.RefreshZonesList()
+                                        dlg:Hide()
+                                    end,
+                                },
+                                { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+                            },
+                        })
+                        confirmResult.frame:Show()
                     end,
                 },
             }
@@ -1300,42 +1340,35 @@ local function MakeZoneLabel(parent, text, x, y)
     return lbl
 end
 
-local function MakeZoneInput(parent, x, y, w)
-    local box = OneWoW_GUI:CreateEditBox(parent, {
+local function MakeZoneInput(parentFrame, x, y, w)
+    local box = OneWoW_GUI:CreateEditBox(parentFrame, {
         width = w,
         height = 26,
         placeholderText = "",
+        onEnterPressed = function(myself)
+            myself:ClearFocus()
+        end,
     })
-    box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    box:SetText("")
-    box:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnEditFocusGained", function(self)
-        self:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end)
-    box:SetScript("OnEditFocusLost", function(self)
-        if self:GetText() == "" then
-            self:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        end
-    end)
+    box:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", x, y)
     return box
 end
 
-local function MakeZoneSlider(parent, _, x, y, w, minV, maxV, defV, fmt)
+local function MakeZoneSlider(parentFrame, x, y, w, minV, maxV, defV, fmt, onChange)
     local step = (fmt == "pct") and 0.05 or 1
-    local fmtStr = (fmt == "pct") and "%d%%" or "%d"
-    local container = OneWoW_GUI:CreateSlider(parent, {
+    local container = OneWoW_GUI:CreateSlider(parentFrame, {
         minVal = minV,
         maxVal = maxV,
         step = step,
         currentVal = defV,
-        onChange = function() end,
         width = w,
-        fmt = fmtStr,
+        fmt = (fmt == "pct") and "%d%%" or "%d",
+        getLabel = (fmt == "pct") and function(pos)
+            return string.format("%d%%", math.floor(pos * 100 + 0.5))
+        end or nil,
+        onChange = onChange,
     })
-    container:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    return container, nil, container
+    container:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", x, y)
+    return container
 end
 
 function ns.UI.ShowManualZoneEntryDialog(refreshParent)
@@ -1420,41 +1453,45 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     mapIDInput:SetNumeric(true)
     dialog._validatedMapID = nil
 
-    local validateBtn = OneWoW_GUI:CreateFitTextButton(content, { text = L["ITEM_VALIDATE"], height = 26, minWidth = 70 })
+    local validationFS
+    local validateBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ITEM_VALIDATE"],
+        height = 26,
+        minWidth = 70,
+        onClick = function()
+            local mapID = tonumber(mapIDInput:GetText())
+            if not mapID or mapID <= 0 then
+                validationFS:SetText(L["ZONE_INVALID_MAP_ID"])
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_DISABLED")
+                dialog._validatedMapID = nil
+                return
+            end
+            local mapInfo = C_Map.GetMapInfo(mapID)
+            if mapInfo and mapInfo.name then
+                validationFS:SetText(mapInfo.name)
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_ENABLED")
+                dialog._validatedMapID = mapID
+                -- Prefill zone from map name when empty; never overwrite subzone.
+                if dialog._zoneInput and (dialog._zoneInput:GetText() or "") == "" then
+                    dialog._zoneInput:SetText(mapInfo.name)
+                end
+            else
+                validationFS:SetText(L["ZONE_MAP_NOT_FOUND"])
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_DISABLED")
+                dialog._validatedMapID = nil
+            end
+        end,
+    })
     validateBtn:SetPoint("LEFT", mapIDInput, "RIGHT", 6, 0)
 
-    local validationFS = OneWoW_GUI:CreateFS(content, 10)
+    validationFS = OneWoW_GUI:CreateFS(content, 10)
     validationFS:SetPoint("LEFT", validateBtn, "RIGHT", 8, 0)
     validationFS:SetText(L["ZONE_VALIDATE_HINT"])
-    validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    validateBtn:SetScript("OnClick", function()
-        local mapID = tonumber(mapIDInput:GetText())
-        if not mapID or mapID <= 0 then
-            validationFS:SetText(L["ZONE_INVALID_MAP_ID"])
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-            dialog._validatedMapID = nil
-            return
-        end
-        local mapInfo = C_Map.GetMapInfo(mapID)
-        if mapInfo and mapInfo.name then
-            validationFS:SetText(mapInfo.name)
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-            dialog._validatedMapID = mapID
-            -- Prefill zone from map name when empty; never overwrite subzone.
-            if dialog._zoneInput and (dialog._zoneInput:GetText() or "") == "" then
-                dialog._zoneInput:SetText(mapInfo.name)
-            end
-        else
-            validationFS:SetText(L["ZONE_MAP_NOT_FOUND"])
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-            dialog._validatedMapID = nil
-        end
-    end)
+    OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_MUTED")
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.Zones then
@@ -1467,7 +1504,7 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     dialog._catDD = catDD
 
     MakeZoneLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1478,7 +1515,7 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, L["LABEL_NOTE_COLOR"], COL1_X, yPos)
-    local colorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local colorDD = CreateOptionsDropdown(content, "", COL_W, 26)
     colorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local colorOpts = {}
     for key, colorData in pairs(ns.Config.PIN_COLORS) do
@@ -1490,42 +1527,24 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     dialog._colorDD = colorDD
 
     MakeZoneLabel(content, L["LABEL_FONT_COLOR"], COL2_X, yPos)
-    local fontColDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local fontColDD = CreateOptionsDropdown(content, "", COL_W, 26)
     fontColDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
-    fontColDD:SetOptions({
-        {text = "OneWoW Sync",                value = "sync"},
-        {text = L["FONT_COLOR_MATCHING"],    value = "match"},
-        {text = L["FONT_COLOR_WHITE"],      value = "white"},
-        {text = L["FONT_COLOR_BLACK"],      value = "black"},
-    })
+    fontColDD:SetOptions(FontColorOptions())
     fontColDD:SetSelected("match")
     dialog._fontColDD = fontColDD
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, FONT_SIZE, COL1_X, yPos)
     dialog._fontSize = 12
-    local fontSizeSlider, fontSizeTxt, fontSizeContainer = MakeZoneSlider(content, "OneWoW_ZoneAddFontSize", COL1_X, yPos - LBL_GAP, COL_W, 10, 20, 12, "int")
-    if fontSizeContainer then
-        local sliderChild = select(1, fontSizeContainer:GetChildren())
-        if sliderChild then
-            sliderChild:SetScript("OnValueChanged", function(_, value)
-                local val = math.floor(value + 0.5)
-                dialog._fontSize = val
-            end)
-        end
-    elseif fontSizeSlider.SetScript then
-        fontSizeSlider:SetScript("OnValueChanged", function(_, value)
-            local val = math.floor(value + 0.5)
-            if fontSizeTxt then fontSizeTxt:SetText(tostring(val)) end
-            dialog._fontSize = val
-        end)
-    end
+    MakeZoneSlider(content, COL1_X, yPos - LBL_GAP, COL_W, 10, 20, 12, "int", function(val)
+        dialog._fontSize = val
+    end)
 
     MakeZoneLabel(content, L["LABEL_NOTE_FONT"], COL2_X, yPos)
     dialog._fontFamily = nil
     local addPreviewEditBox = nil
     local addFontOpts = ns.Config:GetFontOptions()
-    local addFontDD = ns.UI.CreateFontDropdown(content, COL_W, 26)
+    local addFontDD = CreateOptionsDropdown(content, "", COL_W, 26, true)
     addFontDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     addFontDD:SetOptions(addFontOpts)
     addFontDD:SetSelected("default")
@@ -1540,15 +1559,11 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     dialog._fontFamilyDD = addFontDD
     yPos = yPos - ROW_H
 
-    MakeZoneLabel(content, "Font Outline", COL2_X, yPos)
+    MakeZoneLabel(content, L["OVR_FONT_OUTLINE_LABEL"], COL2_X, yPos)
     dialog._fontOutline = ""
-    local addOutlineDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local addOutlineDD = CreateOptionsDropdown(content, "", COL_W, 26)
     addOutlineDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
-    addOutlineDD:SetOptions({
-        {text = "None", value = ""},
-        {text = "Outline", value = "OUTLINE"},
-        {text = "Thick Outline", value = "THICKOUTLINE"},
-    })
+    addOutlineDD:SetOptions(FontOutlineOptions())
     addOutlineDD:SetSelected("")
     addOutlineDD.onSelect = function(value)
         dialog._fontOutline = value
@@ -1561,32 +1576,22 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
 
     MakeZoneLabel(content, OPACITY, COL1_X, yPos)
     dialog._opacity = 0.9
-    local opacitySlider, opacityTxt, opacityContainer = MakeZoneSlider(content, "OneWoW_ZoneAddOpacity", COL1_X, yPos - LBL_GAP, COL_W, 0.5, 1.0, 0.9, "pct")
-    if opacityContainer then
-        local sliderChild = select(1, opacityContainer:GetChildren())
-        if sliderChild then
-            sliderChild:SetScript("OnValueChanged", function(_, value)
-                dialog._opacity = value
-            end)
-        end
-    elseif opacitySlider.SetScript then
-        opacitySlider:SetScript("OnValueChanged", function(_, value)
-            local val = math.floor(value * 100 + 0.5)
-            if opacityTxt then opacityTxt:SetText(val .. "%") end
-            dialog._opacity = value
-        end)
-    end
+    MakeZoneSlider(content, COL1_X, yPos - LBL_GAP, COL_W, 0.5, 1.0, 0.9, "pct", function(val)
+        dialog._opacity = val
+    end)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, L["LABEL_NOTE_CONTENT"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = CreateFrame("Frame", nil, content, "BackdropTemplate")
+    local noteBg = OneWoW_GUI:CreateFrame(content, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
-    noteBg:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    noteBg:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    noteBg:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
     local noteScroll, noteEditBox = OneWoW_GUI:CreateScrollEditBox(noteBg, {
         font = ns.Config:ResolveFontPath(dialog._fontFamily),
@@ -1678,47 +1683,51 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     mapIDInput:SetNumeric(true)
     mapIDInput:SetText(zoneData.mapID and tostring(zoneData.mapID) or "")
 
-    local validateBtn = OneWoW_GUI:CreateFitTextButton(content, { text = L["ITEM_VALIDATE"], height = 26, minWidth = 70 })
+    local validationFS
+    local validateBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ITEM_VALIDATE"],
+        height = 26,
+        minWidth = 70,
+        onClick = function()
+            local mapID = tonumber(mapIDInput:GetText())
+            if not mapID or mapID <= 0 then
+                validationFS:SetText(L["ZONE_INVALID_MAP_ID"])
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_DISABLED")
+                return
+            end
+            local mapInfo = C_Map.GetMapInfo(mapID)
+            if mapInfo and mapInfo.name then
+                validationFS:SetText(mapInfo.name)
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_ENABLED")
+                SaveField("mapID", mapID)
+                RefreshEditor()
+            else
+                validationFS:SetText(L["ZONE_MAP_NOT_FOUND"])
+                OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_DISABLED")
+            end
+        end,
+    })
     validateBtn:SetPoint("LEFT", mapIDInput, "RIGHT", 6, 0)
 
-    local validationFS = OneWoW_GUI:CreateFS(content, 10)
+    validationFS = OneWoW_GUI:CreateFS(content, 10)
     validationFS:SetPoint("LEFT", validateBtn, "RIGHT", 8, 0)
     if zoneData.mapID then
         local mapInfo = C_Map.GetMapInfo(zoneData.mapID)
         if mapInfo then
             validationFS:SetText(mapInfo.name)
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
+            OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_ENABLED")
         else
             validationFS:SetText(L["ZONE_MAP_NOT_FOUND"])
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+            OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_FEATURES_DISABLED")
         end
     else
         validationFS:SetText(L["ZONE_VALIDATE_HINT"])
-        validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(validationFS, "text", "TEXT_MUTED")
     end
-
-    validateBtn:SetScript("OnClick", function()
-        local mapID = tonumber(mapIDInput:GetText())
-        if not mapID or mapID <= 0 then
-            validationFS:SetText(L["ZONE_INVALID_MAP_ID"])
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-            return
-        end
-        local mapInfo = C_Map.GetMapInfo(mapID)
-        if mapInfo and mapInfo.name then
-            validationFS:SetText(mapInfo.name)
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-            SaveField("mapID", mapID)
-            RefreshEditor()
-        else
-            validationFS:SetText(L["ZONE_MAP_NOT_FOUND"])
-            validationFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
-        end
-    end)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.Zones then
@@ -1731,7 +1740,7 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     catDD.onSelect = function(value) SaveField("category", value) end
 
     MakeZoneLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1746,7 +1755,7 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, L["LABEL_NOTE_COLOR"], COL1_X, yPos)
-    local colorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local colorDD = CreateOptionsDropdown(content, "", COL_W, 26)
     colorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local colorOpts = {}
     for key, colorData in pairs(ns.Config.PIN_COLORS) do
@@ -1761,14 +1770,9 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     end
 
     MakeZoneLabel(content, L["LABEL_FONT_COLOR"], COL2_X, yPos)
-    local fontColorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local fontColorDD = CreateOptionsDropdown(content, "", COL_W, 26)
     fontColorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
-    fontColorDD:SetOptions({
-        {text = "OneWoW Sync",                value = "sync"},
-        {text = L["FONT_COLOR_MATCHING"],    value = "match"},
-        {text = L["FONT_COLOR_WHITE"],      value = "white"},
-        {text = L["FONT_COLOR_BLACK"],      value = "black"},
-    })
+    fontColorDD:SetOptions(FontColorOptions())
     fontColorDD:SetSelected(zoneData.fontColor or "match")
     fontColorDD.onSelect = function(value)
         SaveField("fontColor", value)
@@ -1777,29 +1781,15 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, FONT_SIZE, COL1_X, yPos)
-    local propFontSizeSlider, propFontSizeTxt, propFontSizeContainer = MakeZoneSlider(content, "OneWoW_ZonePropFontSize", COL1_X, yPos - LBL_GAP, COL_W, 10, 20, zoneData.fontSize or 12, "int")
-    if propFontSizeContainer then
-        local sliderChild = select(1, propFontSizeContainer:GetChildren())
-        if sliderChild then
-            sliderChild:SetScript("OnValueChanged", function(_, value)
-                local val = math.floor(value + 0.5)
-                SaveField("fontSize", val)
-                RefreshEditor()
-            end)
-        end
-    elseif propFontSizeSlider.SetScript then
-        propFontSizeSlider:SetScript("OnValueChanged", function(_, value)
-            local val = math.floor(value + 0.5)
-            if propFontSizeTxt then propFontSizeTxt:SetText(tostring(val)) end
-            SaveField("fontSize", val)
-            RefreshEditor()
-        end)
-    end
+    MakeZoneSlider(content, COL1_X, yPos - LBL_GAP, COL_W, 10, 20, zoneData.fontSize or 12, "int", function(val)
+        SaveField("fontSize", val)
+        RefreshEditor()
+    end)
 
     MakeZoneLabel(content, L["LABEL_NOTE_FONT"], COL2_X, yPos)
     local propPreviewEditBox = nil
     local propFontOpts = ns.Config:GetFontOptions()
-    local propFontDD = ns.UI.CreateFontDropdown(content, COL_W, 26)
+    local propFontDD = CreateOptionsDropdown(content, "", COL_W, 26, true)
     propFontDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     propFontDD:SetOptions(propFontOpts)
     propFontDD:SetSelected(zoneData.fontFamily or "default")
@@ -1815,14 +1805,10 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     end
     yPos = yPos - ROW_H
 
-    MakeZoneLabel(content, "Font Outline", COL2_X, yPos)
-    local propOutlineDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    MakeZoneLabel(content, L["OVR_FONT_OUTLINE_LABEL"], COL2_X, yPos)
+    local propOutlineDD = CreateOptionsDropdown(content, "", COL_W, 26)
     propOutlineDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
-    propOutlineDD:SetOptions({
-        {text = "None", value = ""},
-        {text = "Outline", value = "OUTLINE"},
-        {text = "Thick Outline", value = "THICKOUTLINE"},
-    })
+    propOutlineDD:SetOptions(FontOutlineOptions())
     propOutlineDD:SetSelected(zoneData.fontOutline or "")
     propOutlineDD.onSelect = function(value)
         SaveField("fontOutline", value)
@@ -1835,23 +1821,10 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     end
 
     MakeZoneLabel(content, OPACITY, COL1_X, yPos)
-    local propOpacitySlider, propOpacityTxt, propOpacityContainer = MakeZoneSlider(content, "OneWoW_ZonePropOpacity", COL1_X, yPos - LBL_GAP, COL_W, 0.5, 1.0, zoneData.opacity or 0.9, "pct")
-    if propOpacityContainer then
-        local sliderChild = select(1, propOpacityContainer:GetChildren())
-        if sliderChild then
-            sliderChild:SetScript("OnValueChanged", function(_, value)
-                SaveField("opacity", value)
-                RefreshEditor()
-            end)
-        end
-    elseif propOpacitySlider.SetScript then
-        propOpacitySlider:SetScript("OnValueChanged", function(_, value)
-            local val = math.floor(value * 100 + 0.5)
-            if propOpacityTxt then propOpacityTxt:SetText(val .. "%") end
-            SaveField("opacity", value)
-            RefreshEditor()
-        end)
-    end
+    MakeZoneSlider(content, COL1_X, yPos - LBL_GAP, COL_W, 0.5, 1.0, zoneData.opacity or 0.9, "pct", function(val)
+        SaveField("opacity", val)
+        RefreshEditor()
+    end)
     yPos = yPos - ROW_H
 
     MakeZoneLabel(content, L["LABEL_ICON"], COL1_X, yPos)
@@ -1865,12 +1838,14 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     MakeZoneLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = CreateFrame("Frame", nil, content, "BackdropTemplate")
+    local noteBg = OneWoW_GUI:CreateFrame(content, {
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
-    noteBg:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    noteBg:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    noteBg:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
     local noteScroll, noteEditBox = OneWoW_GUI:CreateScrollEditBox(noteBg, {
         font = ns.Config:ResolveFontPath(zoneData.fontFamily),

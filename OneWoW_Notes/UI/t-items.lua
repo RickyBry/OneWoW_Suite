@@ -30,16 +30,20 @@ function ns.UI.CreateItemsTab(parent)
         end
     end
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(45)
     controlPanel:EnableMouse(true)
 
-    local addItemBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["ADD_ITEM"], height = 25, minWidth = 80 })
-    addItemBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
-    addItemBtn:RegisterForDrag("LeftButton")
-    addItemBtn:SetScript("OnClick", function()
+    local addItemBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["ADD_ITEM"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
         local cursorType, itemID = GetCursorInfo()
         if cursorType == "item" and itemID then
             if ns.Items then
@@ -56,7 +60,10 @@ function ns.UI.CreateItemsTab(parent)
         else
             print("|cFFFFD100OneWoW - Items:|r " .. (L["MSG_DRAG_ITEM"]))
         end
-    end)
+        end,
+    })
+    addItemBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
+    addItemBtn:RegisterForDrag("LeftButton")
     addItemBtn:SetScript("OnReceiveDrag", function()
         local cursorType, itemID = GetCursorInfo()
         if cursorType == "item" and itemID and ns.Items then
@@ -65,13 +72,11 @@ function ns.UI.CreateItemsTab(parent)
             ClearCursor()
         end
     end)
-    addItemBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["ADD_ITEM"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_ADD_ITEM_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addItemBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    OneWoW_GUI:AttachPlatedTooltip(addItemBtn, {
+        tooltipTitle = L["ADD_ITEM"],
+        tooltipText = L["TOOLTIP_BUTTON_ADD_ITEM_DESC"],
+        tooltipAnchor = "ANCHOR_RIGHT",
+    })
 
     controlPanel:SetScript("OnReceiveDrag", function()
         local cursorType, itemID = GetCursorInfo()
@@ -80,31 +85,31 @@ function ns.UI.CreateItemsTab(parent)
             parent.RefreshItemsList()
             ClearCursor()
         end
-        controlPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_SECONDARY")
     end)
     controlPanel:SetScript("OnEnter", function()
         if GetCursorInfo() == "item" then
-            controlPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
+            OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_HOVER")
         end
     end)
     controlPanel:SetScript("OnLeave", function()
-        controlPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_SECONDARY")
     end)
 
-    local addByIDBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["ADD_BY_ID"], height = 25, minWidth = 70 })
-    addByIDBtn:SetPoint("LEFT", addItemBtn, "RIGHT", 5, 0)
-    addByIDBtn:SetScript("OnClick", function()
-        if ns.UI and ns.UI.ShowAddItemByIDDialog then
+    local addByIDBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["ADD_BY_ID"],
+        height = 25,
+        minWidth = 70,
+        onClick = function()
             ns.UI.ShowAddItemByIDDialog(parent)
-        end
-    end)
-    addByIDBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TOOLTIP_BUTTON_ADD_BY_ID"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_ADD_BY_ID_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addByIDBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end,
+    })
+    addByIDBtn:SetPoint("LEFT", addItemBtn, "RIGHT", 5, 0)
+    OneWoW_GUI:AttachPlatedTooltip(addByIDBtn, {
+        tooltipTitle = L["TOOLTIP_BUTTON_ADD_BY_ID"],
+        tooltipText = L["TOOLTIP_BUTTON_ADD_BY_ID_DESC"],
+        tooltipAnchor = "ANCHOR_RIGHT",
+    })
 
     local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     catDD:SetPoint("LEFT", addByIDBtn, "RIGHT", 8, 0)
@@ -168,9 +173,9 @@ function ns.UI.CreateItemsTab(parent)
     end
 
     local manageCategoriesBtn = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = MEDIA .. "icon-gears.png",
+        iconTexture = ns.UI.Glyph.categories,
+        tint = true,
         size = 20,
-        texCoord = { 0.1, 0.9, 0.1, 0.9 },
         tooltipTitle = L["CATMGR_TITLE"],
         tooltipText = L["UI_MANAGE_CATEGORIES_DESC"],
         onClick = function()
@@ -216,36 +221,36 @@ function ns.UI.CreateItemsTab(parent)
         end,
     })
     itemSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
-    itemSortHandle.dirBtn:SetPoint("LEFT", itemSortHandle.dropdown, "RIGHT", 4, 0)
 
-    local helpButton = CreateFrame("Button", nil, controlPanel)
-    helpButton:SetSize(28, 28)
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    local helpIcon = helpButton:CreateTexture(nil, "ARTWORK")
-    helpIcon:SetSize(24, 24)
-    helpIcon:SetPoint("CENTER", helpButton, "CENTER", 0, 0)
-    helpIcon:SetAtlas("CampaignActiveQuestIcon")
-    helpButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["UI_HELP_PANEL_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["UI_NOTES_HYPERLINK_HINT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    helpButton:SetScript("OnClick", function()
-        if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-            ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-        end
-        if ns.UI.notesHelpPanel then
-            if ns.UI.notesHelpPanel:IsShown() then
-                ns.UI.notesHelpPanel:Hide()
-            else
-                ns.UI.notesHelpPanel:Show()
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 24,
+        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
+        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
             end
-        end
-    end)
+            if ns.UI.notesHelpPanel then
+                if ns.UI.notesHelpPanel:IsShown() then
+                    ns.UI.notesHelpPanel:Hide()
+                else
+                    ns.UI.notesHelpPanel:Show()
+                end
+            end
+        end,
+    })
+    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
     listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
     listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
@@ -253,7 +258,7 @@ function ns.UI.CreateItemsTab(parent)
     local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
     listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
     listingTitle:SetText(L["ITEMS_LIST"])
-    listingTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
 
     local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
         placeholderText = L["SEARCH"],
@@ -263,7 +268,10 @@ function ns.UI.CreateItemsTab(parent)
         end,
     })
     searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -8, -30)
+    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
+    itemSortHandle.dirBtn:SetParent(listingPanel)
+    itemSortHandle.dirBtn:ClearAllPoints()
+    itemSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
 
     function parent.ClearItemSearch()
         searchFilter = ""
@@ -309,7 +317,12 @@ function ns.UI.CreateItemsTab(parent)
         return false
     end
 
-    detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
     detailPanel:SetClipsChildren(true)
@@ -317,26 +330,36 @@ function ns.UI.CreateItemsTab(parent)
     emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
     emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
     emptyMessage:SetText(L["ITEMS_SELECT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 25,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
 
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
     leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_ITEMS"], 0))
 
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
+        height = 25,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
     rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
 
     local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
     rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    rightStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
     rightStatusText:SetText(READY)
 
     local function ShowEditor()
@@ -347,7 +370,15 @@ function ns.UI.CreateItemsTab(parent)
         end
 
         if not detailPanel.editorContent then
-            local editorHeader = ns.UI.CreateDetailHeader(detailPanel)
+            local editorHeader = OneWoW_GUI:CreateFrame(detailPanel, {
+                height = Detail.HEADER_HEIGHT,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_DEFAULT",
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                shadow = true,
+            })
+            editorHeader:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", Detail.PANEL_INSET, -Detail.PANEL_INSET)
+            editorHeader:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -Detail.PANEL_INSET, -Detail.PANEL_INSET)
 
             local itemIconFrame = CreateFrame("Frame", nil, editorHeader)
             itemIconFrame:SetSize(48, 48)
@@ -365,151 +396,110 @@ function ns.UI.CreateItemsTab(parent)
             nameText:SetPoint("RIGHT", editorHeader,  "RIGHT", -100, 0)
             nameText:SetJustifyH("LEFT")
             nameText:SetText("")
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameText, "text", "ACCENT_PRIMARY")
             editorHeader.nameText = nameText
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
             categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
-            categoryLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-trash.png",
-            })
-            deleteBtn:SetScript("OnClick", function()
-                if selectedItem then
-                    StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_ITEM"] = {
-                        text = string.format(L["POPUP_DELETE_ITEM"]),
-                        button1 = DELETE, button2 = CANCEL,
-                        OnAccept = function()
-                            if ns.Items then
-                                ns.Items:RemoveItem(selectedItem)
-                                selectedItem = nil
-                                if detailPanel.editorContent then
-                                    for _, f in pairs(detailPanel.editorContent) do
-                                        if f and f.Hide then f:Hide() end
+                tooltipTitle = L["TOOLTIP_ITEM_DELETE"],
+                tooltipDesc = L["TOOLTIP_ITEM_DELETE_DESC"],
+                onClick = function()
+                    if selectedItem then
+                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_ITEM"] = {
+                            text = string.format(L["POPUP_DELETE_ITEM"]),
+                            button1 = DELETE, button2 = CANCEL,
+                            OnAccept = function()
+                                if ns.Items then
+                                    ns.Items:RemoveItem(selectedItem)
+                                    selectedItem = nil
+                                    if detailPanel.editorContent then
+                                        for _, f in pairs(detailPanel.editorContent) do
+                                            if f and f.Hide then f:Hide() end
+                                        end
                                     end
+                                    parent.RefreshItemsList()
+                                    emptyMessage:Show()
                                 end
-                                parent.RefreshItemsList()
-                                emptyMessage:Show()
-                            end
-                        end,
-                        timeout = 0, whileDead = true, hideOnEscape = true
-                    }
-                    StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_ITEM")
-                end
-            end)
-            deleteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_ITEM_DELETE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_ITEM_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                            end,
+                            timeout = 0, whileDead = true, hideOnEscape = true
+                        }
+                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_ITEM")
+                    end
+                end,
+            })
             editorHeader.deleteBtn = deleteBtn
 
             local propertiesBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-gears.png",
                 relativeTo = deleteBtn,
+                tooltipTitle = L["DIALOG_ITEM_PROPERTIES"],
+                tooltipDesc = L["TOOLTIP_ITEM_PROPERTIES_DESC"],
+                onClick = function()
+                    if selectedItem and ns.UI and ns.UI.ShowItemPropertiesDialog then
+                        ns.UI.ShowItemPropertiesDialog(selectedItem, parent)
+                    end
+                end,
             })
-            propertiesBtn:SetScript("OnClick", function()
-                if selectedItem and ns.UI and ns.UI.ShowItemPropertiesDialog then
-                    ns.UI.ShowItemPropertiesDialog(selectedItem, parent)
-                end
-            end)
-            propertiesBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["DIALOG_ITEM_PROPERTIES"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_ITEM_PROPERTIES_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            propertiesBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
             editorHeader.propertiesBtn = propertiesBtn
 
-            local alertBtn = CreateFrame("CheckButton", nil, editorHeader)
-            alertBtn:SetSize(22, 22)
-            alertBtn:SetPoint("RIGHT", propertiesBtn, "LEFT", -2, 0)
-
-            local alertNormal = alertBtn:CreateTexture(nil, "BACKGROUND")
-            alertNormal:SetAllPoints()
-            alertNormal:SetTexture(MEDIA .. "icon-alert.png")
-            alertNormal:SetDesaturated(true)
-            alertNormal:SetAlpha(0.3)
-            alertBtn:SetNormalTexture(alertNormal)
-
-            local alertHL = alertBtn:CreateTexture(nil, "HIGHLIGHT")
-            alertHL:SetAllPoints()
-            alertHL:SetTexture(MEDIA .. "icon-alert.png")
-            alertHL:SetAlpha(0.5)
-            alertBtn:SetHighlightTexture(alertHL)
-
-            alertBtn:SetScript("OnClick", function(self)
-                if selectedItem and ns.Items then
-                    local itemData = ns.Items:GetItem(selectedItem)
-                    if itemData then
-                        itemData.alertOnLoot = not itemData.alertOnLoot
-                        self:GetNormalTexture():SetDesaturated(not itemData.alertOnLoot)
-                        self:GetNormalTexture():SetAlpha(itemData.alertOnLoot and 1.0 or 0.3)
-                        self:SetChecked(itemData.alertOnLoot)
-                        ns.Items:SaveItem(selectedItem, itemData)
-                        parent.RefreshItemsList()
+            local alertBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-alert.png",
+                check = true,
+                relativeTo = propertiesBtn,
+                tooltipTitle = L["ITEM_ALERT_ON_LOOT"],
+                tooltipDesc = L["ITEM_ALERT_ON_LOOT_DESC"],
+                onToggle = function(state)
+                    if not selectedItem or not ns.Items then
+                        alertBtn:SetActiveVisual(not state)
+                        return
                     end
-                end
-            end)
-            alertBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["ITEM_ALERT_ON_LOOT"], 1, 1, 1)
-                GameTooltip:AddLine(L["ITEM_ALERT_ON_LOOT_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            alertBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    local itemData = ns.Items:GetItem(selectedItem)
+                    if not itemData then
+                        alertBtn:SetActiveVisual(not state)
+                        return
+                    end
+                    itemData.alertOnLoot = state
+                    ns.Items:SaveItem(selectedItem, itemData)
+                    parent.RefreshItemsList()
+                end,
+            })
             editorHeader.alertBtn = alertBtn
 
-            local favoriteBtn = CreateFrame("CheckButton", nil, editorHeader)
-            favoriteBtn:SetSize(22, 22)
-            favoriteBtn:SetPoint("RIGHT", alertBtn, "LEFT", -2, 0)
-
-            local favNormal = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            favNormal:SetAllPoints()
-            favNormal:SetTexture(MEDIA .. "icon-fav.png")
-            favNormal:SetDesaturated(true)
-            favNormal:SetAlpha(0.3)
-            favoriteBtn:SetNormalTexture(favNormal)
-
-            local favChecked = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            favChecked:SetAllPoints()
-            favChecked:SetTexture(MEDIA .. "icon-fav.png")
-            favoriteBtn:SetCheckedTexture(favChecked)
-
-            local favHL = favoriteBtn:CreateTexture(nil, "HIGHLIGHT")
-            favHL:SetAllPoints()
-            favHL:SetTexture(MEDIA .. "icon-fav.png")
-            favHL:SetAlpha(0.5)
-            favoriteBtn:SetHighlightTexture(favHL)
-
-            favoriteBtn:SetScript("OnClick", function(self)
-                if selectedItem and ns.Items then
-                    local itemData = ns.Items:GetItem(selectedItem)
-                    if itemData then
-                        itemData.favorite = not itemData.favorite
-                        self:GetNormalTexture():SetDesaturated(not itemData.favorite)
-                        self:GetNormalTexture():SetAlpha(itemData.favorite and 1.0 or 0.3)
-                        self:SetChecked(itemData.favorite)
-                        ns.Items:SaveItem(selectedItem, itemData)
-                        parent.RefreshItemsList()
+            local favoriteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-fav.png",
+                check = true,
+                relativeTo = alertBtn,
+                tooltipTitle = L["TOOLTIP_ITEM_FAVORITE"],
+                tooltipDesc = L["TOOLTIP_ITEM_FAVORITE_DESC"],
+                onToggle = function(state)
+                    if not selectedItem or not ns.Items then
+                        favoriteBtn:SetActiveVisual(not state)
+                        return
                     end
-                end
-            end)
-            favoriteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_ITEM_FAVORITE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_ITEM_FAVORITE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            favoriteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    local itemData = ns.Items:GetItem(selectedItem)
+                    if not itemData then
+                        favoriteBtn:SetActiveVisual(not state)
+                        return
+                    end
+                    itemData.favorite = state
+                    ns.Items:SaveItem(selectedItem, itemData)
+                    parent.RefreshItemsList()
+                end,
+            })
             editorHeader.favoriteBtn = favoriteBtn
+            ns.UI.LayoutHeaderIcons(editorHeader, {
+                alert = alertBtn,
+                edit = propertiesBtn,
+                trash = deleteBtn,
+                fav = favoriteBtn,
+            })
 
             local body = ns.UI.CreateDetailBody(detailPanel, editorHeader, {
                 onTextChanged = function(self, userInput)
@@ -592,7 +582,7 @@ function ns.UI.CreateItemsTab(parent)
                     header.itemIcon:SetTexture(itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 end
                 if header.nameText then
-                    header.nameText:SetText(itemData.name or ("Item " .. selectedItem))
+                    header.nameText:SetText(itemData.name or L["ITEMS_UNKNOWN"])
                 end
                 if header.categoryLine then
                     header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], itemData.category or GENERAL))
@@ -609,14 +599,10 @@ function ns.UI.CreateItemsTab(parent)
                 end
 
                 if header.alertBtn then
-                    header.alertBtn:GetNormalTexture():SetDesaturated(not itemData.alertOnLoot)
-                    header.alertBtn:GetNormalTexture():SetAlpha(itemData.alertOnLoot and 1.0 or 0.3)
-                    header.alertBtn:SetChecked(itemData.alertOnLoot)
+                    header.alertBtn:SetActiveVisual(itemData.alertOnLoot)
                 end
                 if header.favoriteBtn then
-                    header.favoriteBtn:GetNormalTexture():SetDesaturated(not itemData.favorite)
-                    header.favoriteBtn:GetNormalTexture():SetAlpha(itemData.favorite and 1.0 or 0.3)
-                    header.favoriteBtn:SetChecked(itemData.favorite)
+                    header.favoriteBtn:SetActiveVisual(itemData.favorite)
                 end
 
                 if detailPanel.contentEditBox then
@@ -718,18 +704,17 @@ function ns.UI.CreateItemsTab(parent)
         table.sort(regular,   sortItems)
 
         local function BuildItemRow(item, yOffset, sectionKey)
-            local barColor
             local qc = ITEM_QUALITY_COLORS[item.data.rarity or 1]
+            local titleColor
             if qc then
-                -- Dim the (full-bright) quality color to match the other tabs' bars.
-                barColor = { qc.r * 0.7, qc.g * 0.7, qc.b * 0.7 }
+                titleColor = { qc.r, qc.g, qc.b }
             end
 
             local rowOpts = {
                 yOffset     = yOffset,
-                barColor    = barColor,
+                titleColor  = titleColor,
                 icon        = item.data.icon or "Interface\\Icons\\INV_Misc_QuestionMark",
-                title       = item.data.name or ("Item " .. item.id),
+                title       = item.data.name or L["ITEMS_UNKNOWN"],
                 storageText = item.data.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"],
                 selected    = (selectedItem == item.id),
                 shouldSuppressSelect = IsAnyItemsReorderActive,
@@ -750,9 +735,7 @@ function ns.UI.CreateItemsTab(parent)
                         if detailPanel.editorContent and detailPanel.editorContent.header then
                             local h = detailPanel.editorContent.header
                             if h.alertBtn and selectedItem == item.id then
-                                h.alertBtn:GetNormalTexture():SetDesaturated(not state)
-                                h.alertBtn:GetNormalTexture():SetAlpha(state and 1.0 or 0.3)
-                                h.alertBtn:SetChecked(state)
+                                h.alertBtn:SetActiveVisual(state)
                             end
                         end
                     end,
@@ -905,21 +888,14 @@ local function MakeItemLabel(parent, text, x, y)
     local lbl = OneWoW_GUI:CreateFS(parent, 12)
     lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     lbl:SetText(text)
-    lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(lbl, "text", "TEXT_SECONDARY")
     return lbl
 end
 
-local RARITY_COLORS = {
-    [0] = {0.62, 0.62, 0.62},
-    [1] = {1.00, 1.00, 1.00},
-    [2] = {0.12, 1.00, 0.00},
-    [3] = {0.00, 0.44, 0.87},
-    [4] = {0.64, 0.21, 0.93},
-    [5] = {1.00, 0.50, 0.00},
-    [6] = {0.90, 0.80, 0.50},
-    [7] = {0.00, 0.80, 1.00},
-    [8] = {0.00, 0.80, 1.00},
-}
+local function ItemQualityColor(quality)
+    local qc = ITEM_QUALITY_COLORS[quality or 1] or ITEM_QUALITY_COLORS[1]
+    return qc.r, qc.g, qc.b, 1
+end
 
 function ns.UI.ShowAddItemByIDDialog(refreshParent)
     local COL1_X = 10
@@ -977,22 +953,35 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
     local idInput = OneWoW_GUI:CreateEditBox(content, {
         width = 160,
         height = 26,
+        onEnterPressed = function(myself)
+            myself:ClearFocus()
+        end,
     })
     idInput:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - 18)
     idInput:SetAutoFocus(true)
     idInput:SetNumeric(true)
     idInput:SetText("")
-    idInput:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    idInput:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     dialog._idInput = idInput
 
-    local validateBtn = OneWoW_GUI:CreateButton(content, { text = L["ITEM_VALIDATE"], width = 80, height = 26 })
+    local RunValidate
+    local validateBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ITEM_VALIDATE"],
+        height = 26,
+        onClick = function()
+            RunValidate()
+        end,
+    })
     validateBtn:SetPoint("LEFT", idInput, "RIGHT", 6, 0)
 
-    local resultFrame = ns.UI.CreateThemedBar(nil, content)
+    local resultFrame = OneWoW_GUI:CreateFrame(content, {
+        height = 40,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     resultFrame:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - 56)
     resultFrame:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos - 56)
-    resultFrame:SetHeight(40)
     resultFrame:EnableMouse(true)
     resultFrame:Hide()
     resultFrame:SetScript("OnEnter", function(self)
@@ -1017,12 +1006,12 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
     statusFS:SetPoint("TOPLEFT", idInput, "BOTTOMLEFT", 0, -4)
     statusFS:SetText("")
 
-    validateBtn:SetScript("OnClick", function()
+    RunValidate = function()
         local idText = idInput:GetText()
         local id = tonumber(idText)
         if not id or id <= 0 then
             statusFS:SetText(L["NOTES_ITEM_INVALID_ID"])
-            statusFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+            OneWoW_GUI:BindThemeColor(statusFS, "text", "TEXT_FEATURES_DISABLED")
             resultFrame:Hide()
             dialog._validated = false
             return
@@ -1030,28 +1019,27 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
 
         if ns.Items and ns.Items:GetItem(id) then
             statusFS:SetText(string.format(L["MSG_ITEM_EXISTS"], id))
-            statusFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(statusFS, "text", "TEXT_WARNING")
             resultFrame:Hide()
             dialog._validated = false
             return
         end
 
         statusFS:SetText(L["ITEM_LOADING"])
-        statusFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+        OneWoW_GUI:BindThemeColor(statusFS, "text", "TEXT_WARNING")
 
         local itemName, _, itemRarity, _, _, _, _, _, _, itemTexture = C_Item.GetItemInfo(id)
         if itemName then
             resultIcon:SetTexture(itemTexture)
-            local rc = RARITY_COLORS[itemRarity] or RARITY_COLORS[1]
             resultName:SetText(itemName)
-            resultName:SetTextColor(rc[1], rc[2], rc[3], 1)
+            resultName:SetTextColor(ItemQualityColor(itemRarity))
             resultFrame:Show()
             statusFS:SetText("")
             dialog._validated = true
             dialog._validatedID = id
         else
             statusFS:SetText(L["ITEM_LOADING"])
-            statusFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
+            OneWoW_GUI:BindThemeColor(statusFS, "text", "TEXT_WARNING")
             resultFrame:Hide()
             dialog._validated = false
 
@@ -1059,22 +1047,21 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
                 local n2, _, r2, _, _, _, _, _, _, t2 = C_Item.GetItemInfo(id)
                 if n2 then
                     resultIcon:SetTexture(t2)
-                    local rc2 = RARITY_COLORS[r2] or RARITY_COLORS[1]
                     resultName:SetText(n2)
-                    resultName:SetTextColor(rc2[1], rc2[2], rc2[3], 1)
+                    resultName:SetTextColor(ItemQualityColor(r2))
                     resultFrame:Show()
                     statusFS:SetText("")
                     dialog._validated = true
                     dialog._validatedID = id
                 else
                     statusFS:SetText(L["NOTES_ITEM_INVALID_ID"])
-                    statusFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED"))
+                    OneWoW_GUI:BindThemeColor(statusFS, "text", "TEXT_FEATURES_DISABLED")
                     resultFrame:Hide()
                     dialog._validated = false
                 end
             end)
         end
-    end)
+    end
 
     yPos = yPos - 110
 
@@ -1141,10 +1128,15 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
         if refreshParent and refreshParent.RefreshItemsList then refreshParent.RefreshItemsList() end
     end
 
-    local itemHeader = ns.UI.CreateThemedBar(nil, content)
+    local itemHeader = OneWoW_GUI:CreateFrame(content, {
+        height = 42,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     itemHeader:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     itemHeader:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos)
-    itemHeader:SetHeight(42)
     itemHeader:EnableMouse(true)
     itemHeader:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1162,17 +1154,16 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     nameFS:SetPoint("LEFT", icon, "RIGHT", 8, 6)
     nameFS:SetPoint("RIGHT", itemHeader, "RIGHT", -8, 6)
     nameFS:SetJustifyH("LEFT")
-    nameFS:SetText(itemData.name or "Unknown")
-    local rc = RARITY_COLORS[itemData.rarity] or RARITY_COLORS[1]
-    nameFS:SetTextColor(rc[1], rc[2], rc[3], 1)
+    nameFS:SetText(itemData.name or L["ITEMS_UNKNOWN"])
+    nameFS:SetTextColor(ItemQualityColor(itemData.rarity))
 
     local subFS = OneWoW_GUI:CreateFS(itemHeader, 10)
     subFS:SetPoint("LEFT", icon, "RIGHT", 8, -8)
-    local subText = string.format("ID: %s", itemID)
+    local subText = L["ITEM_ID"] .. " " .. itemID
     if itemData.type and itemData.type ~= "" then subText = subText .. "  |  " .. itemData.type end
     if itemData.subType and itemData.subType ~= "" then subText = subText .. " / " .. itemData.subType end
     subFS:SetText(subText)
-    subFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(subFS, "text", "TEXT_MUTED")
 
     yPos = yPos - 54
 
@@ -1209,25 +1200,27 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     end
     yPos = yPos - ROW_H - 8
 
-    local alertCB = OneWoW_GUI:CreateCheckbox(content, { label = L["ITEM_ALERT_ON_LOOT"] })
+    local alertCB = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["ITEM_ALERT_ON_LOOT"],
+        checked = itemData.alertOnLoot or false,
+        tooltipTitle = L["ITEM_ALERT_ON_LOOT"],
+        tooltipText = L["ITEM_ALERT_ON_LOOT_DESC"],
+        onClick = function(myself)
+            SaveField("alertOnLoot", myself:GetChecked())
+        end,
+    })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
-    alertCB:SetChecked(itemData.alertOnLoot or false)
-    alertCB:SetScript("OnClick", function(self)
-        SaveField("alertOnLoot", self:GetChecked())
-    end)
-    alertCB:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["ITEM_ALERT_ON_LOOT"], 1, 1, 1)
-        GameTooltip:AddLine(L["ITEM_ALERT_ON_LOOT_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    alertCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
     yPos = yPos - 30
 
     MakeItemLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = ns.UI.CreateThemedBar(nil, content)
+    local noteBg = OneWoW_GUI:CreateFrame(content, {
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = true,
+    })
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
 

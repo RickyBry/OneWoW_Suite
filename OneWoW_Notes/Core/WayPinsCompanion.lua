@@ -25,13 +25,36 @@ local COMPANION_WIDTH = 220
 
 local C = OneWoW_GUI.Constants
 
-local function ApplyButtonTheme(btn)
+local ICON_DIR = C.MEDIA_BASE .. "Icons\\tga_32\\"
+local ADD_ICON = ICON_DIR .. "add.tga"
+local MIN_ICON = ICON_DIR .. "minimize.tga"
+local MAX_ICON = ICON_DIR .. "maximize.tga"
+
+local function TintIconButton(btn)
     if not btn then return end
-    btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-    btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-    if btn.text then
-        btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local function tint(tex)
+        if tex then
+            OneWoW_GUI:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
+        end
     end
+    tint(btn.icon)
+    tint(btn:GetNormalTexture())
+    tint(btn:GetPushedTexture())
+    tint(btn:GetHighlightTexture())
+end
+
+local function SetIconTexture(btn, path)
+    if not btn then return end
+    local function apply(tex)
+        if tex then
+            tex:SetTexture(path)
+        end
+    end
+    apply(btn:GetNormalTexture())
+    apply(btn:GetPushedTexture())
+    apply(btn:GetHighlightTexture())
+    apply(btn.icon)
+    TintIconButton(btn)
 end
 
 local frame
@@ -46,12 +69,14 @@ local eventsReady = false
 
 local function ApplyMinimizeVisual()
     local btn = frame and frame.minimizeBtn
-    if not btn or not btn.text then return end
+    if not btn then return end
+    local collapsed = false
     if hostFrame then
-        btn.text:SetText(hostFrame.collapsed and "+" or "-")
+        collapsed = hostFrame.collapsed and true or false
     else
-        btn.text:SetText(standaloneCollapsed and "+" or "-")
+        collapsed = standaloneCollapsed
     end
+    SetIconTexture(btn, collapsed and MAX_ICON or MIN_ICON)
 end
 
 local function HostHidesNote(host)
@@ -103,12 +128,19 @@ local function EnsureFrame()
         backdrop = C.BACKDROP_INNER,
         bgColor = "BG_PRIMARY",
         borderColor = "BORDER_DEFAULT",
+        shadow = true,
     })
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:Hide()
     OneWoW_GUI:RegisterFontRoot(frame, function()
+        if frame.titleBar and frame.titleBar.Relayout then
+            frame.titleBar:Relayout()
+        end
         Companion:RefreshRows()
+        if not hostFrame and standaloneCollapsed then
+            Companion:ApplyStandaloneLayout()
+        end
     end)
 
     frame:SetMovable(true)
@@ -149,12 +181,17 @@ local function EnsureFrame()
         end
     end)
 
-    local titleBar = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    titleBar:SetPoint("TOPLEFT", 4, -4)
-    titleBar:SetPoint("TOPRIGHT", -4, -4)
-    titleBar:SetHeight(24)
-    titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
-    titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
+    local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
+        title = L["TAB_WAYPINS"],
+        showBrand = true,
+        onClose = function()
+            if hostFrame and HostHidesNote(hostFrame) and hostFrame.closeBtn then
+                hostFrame.closeBtn:Click()
+                return
+            end
+            Companion:DismissList()
+        end,
+    })
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function()
@@ -176,9 +213,9 @@ local function EnsureFrame()
             ns.db.global.waypinCompanionPos = { point, rel, x, y }
         end
     end)
-    titleBar:SetScript("OnMouseUp", function(myself, button)
+    titleBar:SetScript("OnMouseUp", function(_, button)
         if button == "RightButton" then
-            ns.WayPinsMap:ShowAddMenu(myself)
+            ns.WayPinsMap:ShowAddMenu(titleBar)
         end
     end)
     titleBar:SetScript("OnEnter", function()
@@ -192,65 +229,63 @@ local function EnsureFrame()
         end
     end)
     frame.titleBar = titleBar
+    frame.closeBtn = titleBar._closeBtn
+    frame.title = titleBar._titleText
 
-    local closeBtn = OneWoW_GUI:CreateButton(titleBar, { text = "X", width = 20, height = 20 })
-    closeBtn:SetPoint("RIGHT", -2, 0)
-    closeBtn:SetScript("OnClick", function()
-        if hostFrame and HostHidesNote(hostFrame) and hostFrame.closeBtn then
-            hostFrame.closeBtn:Click()
-            return
-        end
-        Companion:DismissList()
-    end)
-    frame.closeBtn = closeBtn
-
-    local minimizeBtn = OneWoW_GUI:CreateButton(titleBar, { text = "-", width = 20, height = 20 })
-    minimizeBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
-    minimizeBtn:SetScript("OnClick", function()
-        if hostFrame and hostFrame.ToggleCollapsed then
-            hostFrame:ToggleCollapsed()
-            return
-        end
-        standaloneCollapsed = not standaloneCollapsed
-        Companion:ApplyStandaloneLayout()
-        ApplyMinimizeVisual()
-    end)
-    minimizeBtn:SetScript("OnEnter", function(myself)
-        PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
-    end)
-    minimizeBtn:SetScript("OnLeave", PinSupport.HideTooltip)
+    local minimizeBtn = OneWoW_GUI:CreateIconButton(titleBar, {
+        iconTexture = MIN_ICON,
+        size = 18,
+        tint = true,
+        tooltipAnchor = "ANCHOR_BOTTOM",
+        onEnter = function(myself)
+            local collapsed = false
+            if hostFrame then
+                collapsed = hostFrame.collapsed and true or false
+            else
+                collapsed = standaloneCollapsed
+            end
+            if collapsed then
+                return
+            end
+            PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
+        end,
+        onLeave = PinSupport.HideTooltip,
+        onClick = function()
+            if hostFrame and hostFrame.ToggleCollapsed then
+                hostFrame:ToggleCollapsed()
+                return
+            end
+            standaloneCollapsed = not standaloneCollapsed
+            Companion:ApplyStandaloneLayout()
+            ApplyMinimizeVisual()
+        end,
+    })
+    minimizeBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -2, 0)
     frame.minimizeBtn = minimizeBtn
 
-    local addBtn = OneWoW_GUI:CreateFitTextButton(titleBar, { text = ADD, height = 20, minWidth = 36 })
+    local addBtn = OneWoW_GUI:CreateIconButton(titleBar, {
+        iconTexture = ADD_ICON,
+        size = 18,
+        tint = true,
+        tooltipTitle = L["WAYPINS_ADD_PIN"],
+        tooltipText = L["WAYPINS_COMPANION_ADD_TT"],
+        onClick = function(myself)
+            ns.WayPinsMap:ShowAddMenu(myself)
+        end,
+    })
     addBtn:SetPoint("RIGHT", minimizeBtn, "LEFT", -2, 0)
-    addBtn:SetScript("OnClick", function(myself)
-        ns.WayPinsMap:ShowAddMenu(myself)
-    end)
-    addBtn:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["WAYPINS_ADD_PIN"], 1, 1, 1)
-        GameTooltip:AddLine(L["WAYPINS_COMPANION_ADD_TT"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        GameTooltip:Show()
-    end)
-    addBtn:SetScript("OnLeave", GameTooltip_Hide)
     frame.addBtn = addBtn
-    ApplyButtonTheme(closeBtn)
-    ApplyButtonTheme(minimizeBtn)
-    ApplyButtonTheme(addBtn)
+    TintIconButton(minimizeBtn)
+    TintIconButton(addBtn)
     ApplyMinimizeVisual()
-
-    local title = OneWoW_GUI:CreateFS(titleBar, 12)
-    title:SetPoint("LEFT", 5, 0)
-    title:SetPoint("RIGHT", addBtn, "LEFT", -4, 0)
-    title:SetJustifyH("LEFT")
-    title:SetWordWrap(false)
-    title:SetText(L["TAB_WAYPINS"])
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    frame.title = title
+    ApplyMinimizeVisual()
+    if titleBar.Relayout then
+        titleBar:Relayout()
+    end
 
     local scroll, child = OneWoW_GUI:CreateScrollFrame(frame, {})
     scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -32)
+    scroll:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 7, -4)
     scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 8)
     frame.scroll = scroll
     frame.child = child
@@ -278,42 +313,63 @@ local function EnsureFrame()
     return frame
 end
 
-function Companion:PaintOpacity(bgColor, alpha, borderColor, titleBarColor)
-    if not frame then return end
-    if hostFrame then
-        PinSupport.ApplyOpacityBackdrop(frame, bgColor, alpha, borderColor)
-    else
-        frame:SetBackdrop(C.BACKDROP_INNER)
-        frame:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], alpha or 1)
-        if borderColor then
-            frame:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
+local function DialogColorConfig()
+    local mode = ns.db.global.waypinDialogColor or "theme"
+    if mode == "custom" then
+        local key = ns.db.global.waypinDialogColorKey or "hunter"
+        return ns.Config:GetResolvedColorConfig(key)
+    end
+    if mode == "zone" and ns.Zones then
+        local matches = ns.Zones:FindMatchingNotes(GetZoneText() or "", GetSubZoneText() or "")
+        for i = 1, #matches do
+            local data = matches[i].data
+            if type(data) == "table" and data.pinColor and data.pinColor ~= "" and data.pinColor ~= "sync" then
+                return ns.Config:GetResolvedColorConfig(data.pinColor)
+            end
         end
     end
-    if frame.titleBar and titleBarColor then
-        frame.titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
-        frame.titleBar:SetBackdropColor(titleBarColor[1], titleBarColor[2], titleBarColor[3], 0.8)
+    return nil
+end
+
+local function ApplyThemeChrome()
+    if not frame then return end
+    local cfg = DialogColorConfig()
+    if not cfg then
+        frame:SetBackdrop(C.BACKDROP_INNER)
+        OneWoW_GUI:BindThemeColor(frame, "bg", "BG_PRIMARY")
+        OneWoW_GUI:BindThemeColor(frame, "border", "BORDER_DEFAULT")
+        if frame.titleBar then
+            frame.titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
+            frame.titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
+        end
+        if frame.title then
+            OneWoW_GUI:BindThemeColor(frame.title, "text", "ACCENT_PRIMARY")
+        end
+    else
+        OneWoW_GUI:UnbindThemeSubtree(frame)
+        frame:SetBackdrop(C.BACKDROP_INNER)
+        frame:SetBackdropColor(cfg.background[1], cfg.background[2], cfg.background[3], 0.97)
+        frame:SetBackdropBorderColor(cfg.border[1], cfg.border[2], cfg.border[3], 1)
+        if frame.titleBar then
+            frame.titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
+            frame.titleBar:SetBackdropColor(cfg.titleBar[1], cfg.titleBar[2], cfg.titleBar[3], 0.8)
+        end
+        if frame.title and cfg.border then
+            frame.title:SetTextColor(cfg.border[1], cfg.border[2], cfg.border[3], 1)
+        end
     end
-    frame.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    ApplyButtonTheme(frame.closeBtn)
-    ApplyButtonTheme(frame.minimizeBtn)
-    ApplyButtonTheme(frame.addBtn)
+    TintIconButton(frame.minimizeBtn)
+    TintIconButton(frame.addBtn)
+end
+
+function Companion:PaintOpacity()
+    -- The map-pin list keeps the suite theme. A note color must not restyle it.
+    ApplyThemeChrome()
 end
 
 local function ApplyHostChrome(host)
     if not frame or not host then return end
-    local r, g, b, a = host:GetBackdropColor()
-    local br, bg, bb = host:GetBackdropBorderColor()
-    local alpha = a or 1
-    PinSupport.ApplyOpacityBackdrop(frame, { r, g, b }, alpha, { br, bg, bb })
-    if host.titleBar then
-        local tr, tg, tb, ta = host.titleBar:GetBackdropColor()
-        frame.titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
-        frame.titleBar:SetBackdropColor(tr, tg, tb, ta or 0.8)
-    end
-    frame.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    ApplyButtonTheme(frame.closeBtn)
-    ApplyButtonTheme(frame.minimizeBtn)
-    ApplyButtonTheme(frame.addBtn)
+    ApplyThemeChrome()
     frame:SetParent(host)
     PinSupport.ApplyAllOverlayStrata()
     frame:SetFrameLevel(host:GetFrameLevel() + 1)
@@ -400,6 +456,9 @@ function Companion:ApplyClusterLayout(host)
                 frame.addBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -2, 0)
             end
         end
+        if frame.titleBar and frame.titleBar.Relayout then
+            frame.titleBar:Relayout()
+        end
     end
 
     if host.resizeBtn then
@@ -445,7 +504,7 @@ local function AcquireRow(parent)
     row.label = label
 
     row:SetScript("OnEnter", function(myself)
-        myself.label:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
+        OneWoW_GUI:BindThemeColor(myself.label, "text", "ACCENT_HIGHLIGHT")
         local pin = myself.pinData
         if pin then
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
@@ -485,9 +544,9 @@ function Companion:PaintRow(row)
     if not row.pinData then return end
     local tracked = ns.WayPinsMap and ns.WayPinsMap:GetLivePinID() == row.pinData.id
     if tracked then
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "ACCENT_HIGHLIGHT")
     else
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
     end
     OneWoW.OverlayIcons:ApplyIconSpec(row.icon, row.pinData.icon)
 end
@@ -631,22 +690,14 @@ function Companion:ApplyStandaloneLayout()
     else
         frame:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
     end
-    frame:SetBackdrop(C.BACKDROP_INNER)
-    frame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    frame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    if frame.titleBar then
-        frame.titleBar:SetBackdrop(C.BACKDROP_SIMPLE)
-        frame.titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
+    ApplyThemeChrome()
+    if frame.titleBar and frame.titleBar.Relayout then
+        frame.titleBar:Relayout()
     end
-    if frame.title then
-        frame.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    end
-    ApplyButtonTheme(frame.closeBtn)
-    ApplyButtonTheme(frame.minimizeBtn)
-    ApplyButtonTheme(frame.addBtn)
     if standaloneCollapsed then
         if frame.scroll then frame.scroll:Hide() end
-        frame:SetHeight(32)
+        local barH = frame.titleBar and frame.titleBar:GetHeight() or 36
+        frame:SetHeight(barH + 8)
     else
         if frame.scroll then frame.scroll:Show() end
         frame:SetHeight(240)

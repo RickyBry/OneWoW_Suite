@@ -119,12 +119,32 @@ local function PaintIconCell(btn, spec, selected)
     OneWoW.OverlayIcons:ApplyIconSpec(btn.tex, spec)
     btn.tex:SetAlpha(1)
     if selected then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
+        OneWoW_GUI:BindThemeColor(btn, "bg", "BG_ACTIVE")
+        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_ACCENT")
     else
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+        OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
+        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
     end
+end
+
+local function CreateSwatch(parent, onClick)
+    local btn = OneWoW_GUI:CreateChromeButton(parent, {
+        width = ICON_CELL,
+        height = ICON_CELL,
+        onClick = onClick,
+        onEnter = function(myself)
+            local key = myself.iconName or myself.styleName
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            GameTooltip:SetText(OneWoW.OverlayIcons:GetDisplayName(key), 1, 1, 1)
+            GameTooltip:Show()
+        end,
+        onLeave = GameTooltip_Hide,
+    })
+    local tex = btn:CreateTexture(nil, "ARTWORK")
+    tex:SetPoint("TOPLEFT", 2, -2)
+    tex:SetPoint("BOTTOMRIGHT", -2, 2)
+    btn.tex = tex
+    return btn
 end
 
 local function RebuildIconGrid()
@@ -136,25 +156,12 @@ local function RebuildIconGrid()
             i = i + 1
             local btn = iconButtons[i]
             if not btn then
-                btn = CreateFrame("Button", nil, dialog.iconChild, "BackdropTemplate")
-                btn:SetSize(ICON_CELL, ICON_CELL)
-                btn:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
-                local tex = btn:CreateTexture(nil, "ARTWORK")
-                tex:SetPoint("TOPLEFT", 2, -2)
-                tex:SetPoint("BOTTOMRIGHT", -2, 2)
-                btn.tex = tex
-                btn:SetScript("OnClick", function(myself)
+                btn = CreateSwatch(dialog.iconChild, function(myself)
                     selectedIcon = { kind = "list", value = myself.iconName }
                     MarkCustomLook()
                     RebuildIconGrid()
                     SchedulePreview()
                 end)
-                btn:SetScript("OnEnter", function(myself)
-                    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(OneWoW.OverlayIcons:GetDisplayName(myself.iconName), 1, 1, 1)
-                    GameTooltip:Show()
-                end)
-                btn:SetScript("OnLeave", GameTooltip_Hide)
                 iconButtons[i] = btn
             end
             btn.iconName = name
@@ -183,25 +190,12 @@ local function RebuildBgGrid()
     for i, name in ipairs(list) do
         local btn = bgButtons[i]
         if not btn then
-            btn = CreateFrame("Button", nil, dialog.bgChild, "BackdropTemplate")
-            btn:SetSize(BG_CELL, BG_CELL)
-            btn:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
-            local tex = btn:CreateTexture(nil, "ARTWORK")
-            tex:SetPoint("TOPLEFT", 2, -2)
-            tex:SetPoint("BOTTOMRIGHT", -2, 2)
-            btn.tex = tex
-            btn:SetScript("OnClick", function(myself)
+            btn = CreateSwatch(dialog.bgChild, function(myself)
                 selectedBg = myself.styleName
                 MarkCustomLook()
                 RebuildBgGrid()
                 SchedulePreview()
             end)
-            btn:SetScript("OnEnter", function(myself)
-                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                GameTooltip:SetText(OneWoW.OverlayIcons:GetDisplayName(myself.styleName), 1, 1, 1)
-                GameTooltip:Show()
-            end)
-            btn:SetScript("OnLeave", GameTooltip_Hide)
             bgButtons[i] = btn
         end
         btn.styleName = name
@@ -361,6 +355,80 @@ local function SaveFromDialog()
     dialog.frame:Hide()
 end
 
+local function CreateFilterDropdown(parent, labelPrefix, width, height, menuHeight)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._options = {}
+    dropdown._value = nil
+    dropdown._displayText = ""
+    local prefix = labelPrefix or ""
+
+    local function RefreshText()
+        if prefix ~= "" then
+            textFS:SetText(prefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    function dropdown:ClosePopup()
+        if self._menu and self._menu:IsShown() then
+            self._menu:Hide()
+        end
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuHeight = menuHeight,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                tinsert(items, {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                })
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+    return dropdown
+end
+
 local function EnsureDialog()
     if dialog then return dialog end
 
@@ -392,8 +460,7 @@ local function EnsureDialog()
 
     fields.nameLabel = OneWoW_GUI:CreateFS(content, 12)
     fields.nameLabel:SetText(NAME)
-    fields.nameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.nameLabel, "text", "TEXT_PRIMARY")
     fields.title = OneWoW_GUI:CreateEditBox(content, {
         placeholderText = L["WAYPINS_UNTITLED"],
         maxLetters = 80,
@@ -404,8 +471,7 @@ local function EnsureDialog()
 
     fields.descLabel = OneWoW_GUI:CreateFS(content, 12)
     fields.descLabel:SetText(DESCRIPTION)
-    fields.descLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.descLabel, "text", "TEXT_PRIMARY")
     fields.description = OneWoW_GUI:CreateEditBox(content, {
         maxLetters = 240,
         onTextChanged = function()
@@ -415,8 +481,7 @@ local function EnsureDialog()
 
     fields.coordLabel = OneWoW_GUI:CreateFS(content, 12)
     fields.coordLabel:SetText(L["WAYPINS_COORDS"])
-    fields.coordLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.coordLabel, "text", "TEXT_PRIMARY")
     fields.mapID = OneWoW_GUI:CreateEditBox(content, {
         width = 90, maxLetters = 8, showClear = false,
         onTextChanged = function()
@@ -451,7 +516,7 @@ local function EnsureDialog()
         end,
     })
 
-    local storeDD = ns.UI.CreateThemedDropdown(content, L["LABEL_STORAGE"], 180, 24)
+    local storeDD = CreateFilterDropdown(content, L["LABEL_STORAGE"], 180, 24)
     storeDD:SetOptions({
         { text = L["UI_STORAGE_ACCOUNT"], value = "account" },
         { text = CHARACTER, value = "character" },
@@ -476,12 +541,10 @@ local function EnsureDialog()
 
     fields.worldSizeLabel = OneWoW_GUI:CreateFS(content, 11)
     fields.worldSizeLabel:SetText(L["WAYPINS_SIZE_WORLD"])
-    fields.worldSizeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.worldSizeLabel, "text", "TEXT_SECONDARY")
     fields.miniSizeLabel = OneWoW_GUI:CreateFS(content, 11)
     fields.miniSizeLabel:SetText(L["WAYPINS_SIZE_MINIMAP"])
-    fields.miniSizeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.miniSizeLabel, "text", "TEXT_SECONDARY")
     fields.sizeSlider = OneWoW_GUI:CreateSlider(content, {
         minVal = 12,
         maxVal = ns.WayPinsVisual.WorldSizeMax(),
@@ -514,12 +577,10 @@ local function EnsureDialog()
     fields.warn:SetJustifyH("LEFT")
     fields.warn:SetWordWrap(true)
     fields.warn:SetText(L["WAYPINS_LAYERS_WARN"])
-    fields.warn:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
+    OneWoW_GUI:BindThemeColor(fields.warn, "text", "TEXT_MUTED")
     fields.iconLabel = OneWoW_GUI:CreateFS(content, 12)
     fields.iconLabel:SetText(L["OVR_ICON_LABEL"])
-    fields.iconLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.iconLabel, "text", "TEXT_PRIMARY")
     local iconScroll, iconChild = OneWoW_GUI:CreateScrollFrame(content, {})
     dialog.iconScroll = iconScroll
     dialog.iconChild = iconChild
@@ -548,7 +609,7 @@ local function EnsureDialog()
         end,
     })
 
-    fields.effectDD = ns.UI.CreateThemedDropdown(content, L["OVR_EFFECT_LABEL"], 280, 24)
+    fields.effectDD = CreateFilterDropdown(content, L["OVR_EFFECT_LABEL"], 280, 24)
     fields.effectDD:SetOptions({
         { value = "none",     text = NONE },
         { value = "zooming",  text = L["OVR_EFFECT_ZOOMING"] },
@@ -567,8 +628,7 @@ local function EnsureDialog()
 
     fields.bgScaleLabel = OneWoW_GUI:CreateFS(content, 11)
     fields.bgScaleLabel:SetText(L["OVR_BG_SCALE_LABEL"])
-    fields.bgScaleLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
+    OneWoW_GUI:BindThemeColor(fields.bgScaleLabel, "text", "TEXT_SECONDARY")
     fields.bgScaleSlider = OneWoW_GUI:CreateSlider(content, {
         minVal = 0.1,
         maxVal = 3.0,
@@ -583,21 +643,24 @@ local function EnsureDialog()
         end,
     })
 
-    fields.deleteBtn = OneWoW_GUI:CreateFitTextButton(content, { text = DELETE, height = 24 })
-    fields.deleteBtn:Hide()
-    fields.deleteBtn:SetScript("OnClick", function()
-        CancelPreviewTimer()
-        ns.WayPinsMap:ClearPreviewDraft()
-        if editingID then
-            local pin = ns.WayPins:GetPin(editingID)
-            if pin and ns.WayPinPacks:IsPackPinId(editingID) then
-                ns.WayPinsMap:ConfirmReturnFromPack(pin)
-            else
-                ns.WayPins:Remove(editingID)
+    fields.deleteBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = DELETE,
+        height = 24,
+        onClick = function()
+            CancelPreviewTimer()
+            ns.WayPinsMap:ClearPreviewDraft()
+            if editingID then
+                local pin = ns.WayPins:GetPin(editingID)
+                if pin and ns.WayPinPacks:IsPackPinId(editingID) then
+                    ns.WayPinsMap:ConfirmReturnFromPack(pin)
+                else
+                    ns.WayPins:Remove(editingID)
+                end
             end
-        end
-        dialog.frame:Hide()
-    end)
+            dialog.frame:Hide()
+        end,
+    })
+    fields.deleteBtn:Hide()
 
     LayoutDialog = function()
         local y = -10
@@ -803,7 +866,7 @@ function ns.UI.OpenWayPinDialog(seed)
 
     if fields.packLook then
         fields.deleteBtn:Hide()
-        dialog.titleBar._titleText:SetText(L["WAYPINS_PACK_LOOK"])
+        dialog.titleBar:SetTitle(L["WAYPINS_PACK_LOOK"])
     elseif editingID then
         fields.deleteBtn:Show()
         if fields.packPin then
@@ -811,10 +874,10 @@ function ns.UI.OpenWayPinDialog(seed)
         else
             fields.deleteBtn:SetFitText(DELETE)
         end
-        dialog.titleBar._titleText:SetText(L["WAYPINS_DIALOG_EDIT"])
+        dialog.titleBar:SetTitle(L["WAYPINS_DIALOG_EDIT"])
     else
         fields.deleteBtn:Hide()
-        dialog.titleBar._titleText:SetText(L["WAYPINS_DIALOG_TITLE"])
+        dialog.titleBar:SetTitle(L["WAYPINS_DIALOG_TITLE"])
     end
 
     RebuildIconGrid()

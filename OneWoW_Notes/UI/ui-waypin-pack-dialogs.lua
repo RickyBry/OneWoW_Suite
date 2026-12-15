@@ -24,6 +24,80 @@ function ns.UI.GetWayPinExpansionMenuHeight()
     return #ns.UI.GetWayPinExpansionOptions() * 28 + 8
 end
 
+local function CreateFilterDropdown(parent, labelPrefix, width, height, menuHeight)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._options = {}
+    dropdown._value = nil
+    dropdown._displayText = ""
+    local prefix = labelPrefix or ""
+
+    local function RefreshText()
+        if prefix ~= "" then
+            textFS:SetText(prefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    function dropdown:ClosePopup()
+        if self._menu and self._menu:IsShown() then
+            self._menu:Hide()
+        end
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuHeight = menuHeight,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                tinsert(items, {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                })
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+    return dropdown
+end
+
 local exportDialog
 local exportBox
 local importDialog
@@ -57,12 +131,12 @@ local function EnsureExportDialog()
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
     hint:SetText(L["WAYPINS_EXPORT_HINT"])
-    hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
+    OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_MUTED")
     local container = OneWoW_GUI:CreateFrame(content, {
         width = 1,
         height = 1,
         backdrop = C.BACKDROP_SOFT,
+        shadow = true,
     })
     container:ClearAllPoints()
     container:SetPoint("TOPLEFT", 10, -36)
@@ -144,12 +218,12 @@ local function EnsureImportDialog()
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
     hint:SetText(L["WAYPINS_IMPORT_HINT"])
-    hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
+    OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_MUTED")
     local container = OneWoW_GUI:CreateFrame(content, {
         width = 1,
         height = 1,
         backdrop = C.BACKDROP_SOFT,
+        shadow = true,
     })
     container:ClearAllPoints()
     container:SetPoint("TOPLEFT", 10, -36)
@@ -219,17 +293,17 @@ local function EnsureSendDialog()
     hint:SetPoint("RIGHT", -14, 0)
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
-    hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
     sendWidgets.hint = hint
 
-    local dd = ns.UI.CreateThemedDropdown(content, L["WAYPINS_PACK_BADGE"], 280, 26)
+    local dd = CreateFilterDropdown(content, L["WAYPINS_PACK_BADGE"], 280, 26)
     dd:SetPoint("TOPLEFT", 14, -48)
     sendWidgets.dd = dd
 
     local nameLabel = OneWoW_GUI:CreateFS(content, 11)
     nameLabel:SetPoint("TOPLEFT", 14, -88)
     nameLabel:SetText(NAME)
-    nameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(nameLabel, "text", "TEXT_PRIMARY")
     sendWidgets.nameLabel = nameLabel
 
     local nameBox = OneWoW_GUI:CreateEditBox(content, {
@@ -243,10 +317,10 @@ local function EnsureSendDialog()
     local expLabel = OneWoW_GUI:CreateFS(content, 11)
     expLabel:SetPoint("TOPLEFT", 14, -142)
     expLabel:SetText(L["EXPANSION"])
-    expLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(expLabel, "text", "TEXT_PRIMARY")
     sendWidgets.expLabel = expLabel
 
-    local expDD = ns.UI.CreateThemedDropdown(content, "", 280, 26, ns.UI.GetWayPinExpansionMenuHeight())
+    local expDD = CreateFilterDropdown(content, "", 280, 26, ns.UI.GetWayPinExpansionMenuHeight())
     expDD:SetPoint("TOPLEFT", 14, -162)
     expDD:SetOptions(ns.UI.GetWayPinExpansionOptions())
     sendWidgets.expDD = expDD
@@ -305,7 +379,7 @@ function ns.UI.OpenWayPinPackRemove(packId)
             },
             {
                 text = L["WAYPINS_PACK_REMOVE_DELETE"],
-                color = { 0.8, 0.2, 0.2 },
+                danger = true,
                 onClick = function(dlg)
                     ns.WayPinPacks:RemovePack(packId, false)
                     dlg:Hide()
@@ -367,8 +441,7 @@ local function EnsureCreateDialog()
     local nameLabel = OneWoW_GUI:CreateFS(content, 11)
     nameLabel:SetPoint("TOPLEFT", 14, -10)
     nameLabel:SetText(NAME)
-    nameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
+    OneWoW_GUI:BindThemeColor(nameLabel, "text", "TEXT_PRIMARY")
     local nameBox = OneWoW_GUI:CreateEditBox(content, {
         placeholderText = L["WAYPINS_PACK_NAME_PH"],
         width = 280,
@@ -380,9 +453,8 @@ local function EnsureCreateDialog()
     local expLabel = OneWoW_GUI:CreateFS(content, 11)
     expLabel:SetPoint("TOPLEFT", 14, -64)
     expLabel:SetText(L["EXPANSION"])
-    expLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local expDD = ns.UI.CreateThemedDropdown(content, "", 280, 26, ns.UI.GetWayPinExpansionMenuHeight())
+    OneWoW_GUI:BindThemeColor(expLabel, "text", "TEXT_PRIMARY")
+    local expDD = CreateFilterDropdown(content, "", 280, 26, ns.UI.GetWayPinExpansionMenuHeight())
     expDD:SetPoint("TOPLEFT", 14, -84)
     expDD:SetOptions(ns.UI.GetWayPinExpansionOptions())
     createWidgets.expDD = expDD

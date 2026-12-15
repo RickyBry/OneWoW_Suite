@@ -9,7 +9,7 @@ local ipairs, pairs, next, tinsert = ipairs, pairs, next, tinsert
 local abs, sqrt = math.abs, math.sqrt
 local C_Timer, C_Minimap = C_Timer, C_Minimap
 local GetCVar, GetPlayerFacing, IsControlKeyDown = GetCVar, GetPlayerFacing, IsControlKeyDown
-local MenuUtil, GameTooltip, GameTooltip_Hide = MenuUtil, GameTooltip, GameTooltip_Hide
+local GameTooltip, GameTooltip_Hide = GameTooltip, GameTooltip_Hide
 local GetCursorPosition, UIParent = GetCursorPosition, UIParent
 local OpenWorldMap, securecallfunction, securecallmethod = OpenWorldMap, securecallfunction, securecallmethod
 local CreateFromMixins, Mixin = CreateFromMixins, Mixin
@@ -390,17 +390,60 @@ function WayPinsMap:AddHere(packId)
     ns.UI.OpenWayPinDialog(seed)
 end
 
+local cursorMenuAnchor
+local cursorMenuHideHooked
+
+local function OpenCursorMenu(options)
+    if not cursorMenuAnchor then
+        cursorMenuAnchor = CreateFrame("Button", nil, UIParent)
+        cursorMenuAnchor:SetSize(1, 1)
+        cursorMenuAnchor:SetAlpha(0)
+        cursorMenuAnchor:Hide()
+    end
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    cursorMenuAnchor:ClearAllPoints()
+    cursorMenuAnchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    cursorMenuAnchor:Show()
+    OneWoW_GUI:AttachFilterMenu(cursorMenuAnchor, options)
+    cursorMenuAnchor:Click()
+    if not cursorMenuHideHooked and cursorMenuAnchor._menu then
+        cursorMenuHideHooked = true
+        cursorMenuAnchor._menu:HookScript("OnHide", function()
+            if cursorMenuAnchor:IsShown() then
+                cursorMenuAnchor:Hide()
+            end
+        end)
+    end
+end
+
 function WayPinsMap:ShowAddMenu(owner)
     if not Visual.Enabled() then return end
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateTitle(L["TAB_WAYPINS"])
-        rootDescription:CreateButton(L["WAYPINS_ADD_HERE"], function()
-            WayPinsMap:AddHere()
-        end)
-        rootDescription:CreateButton(L["WAYPINS_FIND_LOCATION"], function()
-            ns.UI.OpenWayPinFindDialog()
-        end)
-    end)
+    local actions = {}
+    OpenCursorMenu({
+        searchable = false,
+        menuWidth = 220,
+        menuHeight = 160,
+        buildItems = function()
+            actions = {
+                addHere = function()
+                    WayPinsMap:AddHere()
+                end,
+                find = function()
+                    ns.UI.OpenWayPinFindDialog()
+                end,
+            }
+            return {
+                { type = "header", text = L["TAB_WAYPINS"] },
+                { text = L["WAYPINS_ADD_HERE"], value = "addHere" },
+                { text = L["WAYPINS_FIND_LOCATION"], value = "find" },
+            }
+        end,
+        onSelect = function(value)
+            local fn = actions[value]
+            if fn then fn() end
+        end,
+    })
 end
 
 function WayPinsMap:OpenPinTab(pinID)
@@ -412,9 +455,9 @@ function WayPinsMap:OpenPinTab(pinID)
     end
 end
 
-local function AddSendToPackMenu(rootDescription, pinID)
-    local sendSub = rootDescription:CreateButton(L["WAYPINS_SEND_TO_PACK"], function() end)
-    sendSub:CreateButton(L["WAYPINS_PACK_NEW"], function()
+local function AppendSendToPack(items, add, pinID)
+    items[#items + 1] = { type = "header", text = L["WAYPINS_SEND_TO_PACK"] }
+    add(L["WAYPINS_PACK_NEW"], function()
         ns.UI.OpenWayPinSendToPack(pinID)
     end)
     local skipPackId
@@ -424,7 +467,7 @@ local function AddSendToPackMenu(rootDescription, pinID)
     for _, pack in ipairs(ns.WayPinPacks:GetAllPacks()) do
         if pack.id ~= skipPackId then
             local destId = pack.id
-            sendSub:CreateButton(pack.name or destId, function()
+            add(pack.name or destId, function()
                 ns.WayPinPacks:MovePinToPack(pinID, destId)
                 ns.UI.SelectWayPinPack(destId)
             end)
@@ -438,40 +481,58 @@ end
 function WayPinsMap:ShowPinMenu(owner, data, opts)
     if not data then return end
     opts = opts or {}
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateButton(L["WAYPINS_MENU_GO"], function()
-            WayPinsMap:TrackPin(data)
-        end)
-        rootDescription:CreateButton(SHOW_MAP, function()
-            WayPinsMap:ShowOnMap(data)
-        end)
-        rootDescription:CreateButton(EDIT, function()
-            ns.UI.OpenWayPinDialog(data)
-        end)
-        if not opts.hideOpenTab then
-            rootDescription:CreateButton(L["WAYPINS_OPEN_TAB"], function()
-                WayPinsMap:OpenPinTab(data.id)
+    local actions = {}
+    OpenCursorMenu({
+        searchable = false,
+        menuWidth = 280,
+        menuHeight = 480,
+        buildItems = function()
+            actions = {}
+            local items = {}
+            local function add(text, fn)
+                local value = "a" .. (#items + 1)
+                actions[value] = fn
+                items[#items + 1] = { text = text, value = value }
+            end
+            add(L["WAYPINS_MENU_GO"], function()
+                WayPinsMap:TrackPin(data)
             end)
-        end
-        if soloPinID == data.id then
-            rootDescription:CreateButton(L["WAYPINS_SHOW_ALL"], function()
-                WayPinsMap:ClearSolo()
+            add(SHOW_MAP, function()
+                WayPinsMap:ShowOnMap(data)
             end)
-        else
-            rootDescription:CreateButton(L["WAYPINS_ONLY_THIS"], function()
-                WayPinsMap:ToggleSolo(data.id)
+            add(EDIT, function()
+                ns.UI.OpenWayPinDialog(data)
             end)
-        end
-        AddSendToPackMenu(rootDescription, data.id)
-        if ns.WayPinPacks:IsPackPinId(data.id) then
-            rootDescription:CreateButton(L["WAYPINS_REMOVE_FROM_PACK"], function()
-                WayPinsMap:ConfirmReturnFromPack(data)
+            if not opts.hideOpenTab then
+                add(L["WAYPINS_OPEN_TAB"], function()
+                    WayPinsMap:OpenPinTab(data.id)
+                end)
+            end
+            if soloPinID == data.id then
+                add(L["WAYPINS_SHOW_ALL"], function()
+                    WayPinsMap:ClearSolo()
+                end)
+            else
+                add(L["WAYPINS_ONLY_THIS"], function()
+                    WayPinsMap:ToggleSolo(data.id)
+                end)
+            end
+            AppendSendToPack(items, add, data.id)
+            if ns.WayPinPacks:IsPackPinId(data.id) then
+                add(L["WAYPINS_REMOVE_FROM_PACK"], function()
+                    WayPinsMap:ConfirmReturnFromPack(data)
+                end)
+            end
+            add(DELETE, function()
+                WayPinsMap:ConfirmDelete(data)
             end)
-        end
-        rootDescription:CreateButton(DELETE, function()
-            WayPinsMap:ConfirmDelete(data)
-        end)
-    end)
+            return items
+        end,
+        onSelect = function(value)
+            local fn = actions[value]
+            if fn then fn() end
+        end,
+    })
 end
 
 ---@param owner Frame
@@ -485,33 +546,52 @@ end
 function WayPinsMap:ShowPackMenu(owner, packId)
     local pack = ns.WayPinPacks:GetPack(packId)
     if not pack then return end
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateTitle(pack.name or L["WAYPINS_PACK_BADGE"])
-        if pack.enabled ~= false then
-            rootDescription:CreateButton(DISABLE, function()
-                ns.WayPinPacks:SetEnabled(packId, false)
+    local actions = {}
+    OpenCursorMenu({
+        searchable = false,
+        menuWidth = 240,
+        menuHeight = 320,
+        buildItems = function()
+            actions = {}
+            local items = {
+                { type = "header", text = pack.name or L["WAYPINS_PACK_BADGE"] },
+            }
+            local function add(text, fn)
+                local value = "a" .. (#items + 1)
+                actions[value] = fn
+                items[#items + 1] = { text = text, value = value }
+            end
+            if pack.enabled ~= false then
+                add(DISABLE, function()
+                    ns.WayPinPacks:SetEnabled(packId, false)
+                end)
+            else
+                add(ENABLE, function()
+                    ns.WayPinPacks:SetEnabled(packId, true)
+                end)
+            end
+            add(L["WAYPINS_PACK_LOOK"], function()
+                ns.UI.OpenWayPinPackLook(packId)
             end)
-        else
-            rootDescription:CreateButton(ENABLE, function()
-                ns.WayPinPacks:SetEnabled(packId, true)
+            add(L["WAYPINS_ADD_HERE"], function()
+                WayPinsMap:AddHere(packId)
             end)
-        end
-        rootDescription:CreateButton(L["WAYPINS_PACK_LOOK"], function()
-            ns.UI.OpenWayPinPackLook(packId)
-        end)
-        rootDescription:CreateButton(L["WAYPINS_ADD_HERE"], function()
-            WayPinsMap:AddHere(packId)
-        end)
-        rootDescription:CreateButton(L["WAYPINS_FIND_LOCATION"], function()
-            ns.UI.OpenWayPinFindDialog(packId)
-        end)
-        rootDescription:CreateButton(L["WAYPINS_EXPORT"], function()
-            ns.UI.OpenWayPinPackExport(packId)
-        end)
-        rootDescription:CreateButton(DELETE, function()
-            ns.UI.OpenWayPinPackRemove(packId)
-        end)
-    end)
+            add(L["WAYPINS_FIND_LOCATION"], function()
+                ns.UI.OpenWayPinFindDialog(packId)
+            end)
+            add(L["WAYPINS_EXPORT"], function()
+                ns.UI.OpenWayPinPackExport(packId)
+            end)
+            add(DELETE, function()
+                ns.UI.OpenWayPinPackRemove(packId)
+            end)
+            return items
+        end,
+        onSelect = function(value)
+            local fn = actions[value]
+            if fn then fn() end
+        end,
+    })
 end
 
 -- MapCanvas AcquirePin asserts OnEnter/OnLeave are unset, then wires those
@@ -838,7 +918,7 @@ local function EnsurePlaceChrome()
     placeGhost.icon = gtex
     local coords = OneWoW_GUI:CreateFS(placeGhost, 11)
     coords:SetPoint("TOP", gtex, "BOTTOM", 0, -2)
-    coords:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(coords, "text", "TEXT_PRIMARY")
     placeGhost.coords = coords
     placeGhost:Hide()
 
@@ -907,75 +987,85 @@ local function PaintMapButtonIcon()
     mapButton.icon:SetTexture(OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme")))
 end
 
-local function MapButtonMenu(owner)
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateTitle(L["TAB_WAYPINS"])
-        rootDescription:CreateCheckbox(L["WAYPINS_SHOW_WORLD"], function()
-            return Visual.ShowWorld()
-        end, function()
-            ns.db.global.waypinShowWorld = not Visual.ShowWorld()
-            WayPinsMap:Refresh()
-        end)
-        rootDescription:CreateCheckbox(L["WAYPINS_SHOW_MINIMAP"], function()
-            return Visual.ShowMinimap()
-        end, function()
-            ns.db.global.waypinShowMinimap = not Visual.ShowMinimap()
-            WayPinsMap:Refresh()
-        end)
-        rootDescription:CreateCheckbox(L["WAYPINS_SHOW_MAP_PANEL"], function()
-            return ns.db.global.waypinShowMapPanel ~= false
-        end, function()
-            ns.db.global.waypinShowMapPanel = not (ns.db.global.waypinShowMapPanel ~= false)
-            if ns.WayPinsMapPanel then
-                ns.WayPinsMapPanel:Sync()
-            end
-        end)
-        if soloPinID then
-            rootDescription:CreateButton(L["WAYPINS_SHOW_ALL"], function()
-                WayPinsMap:ClearSolo()
-            end)
-        end
-        rootDescription:CreateDivider()
-        rootDescription:CreateCheckbox(L["WAYPINS_MAP_CLICK_MENU"], function()
-            return Visual.MapClickMenu()
-        end, function()
-            ns.db.global.waypinMapClickEnabled = not Visual.MapClickMenu()
+local function MapButtonItems()
+    local items = {
+        { type = "header", text = L["TAB_WAYPINS"] },
+        {
+            type = "checkbox",
+            text = L["WAYPINS_SHOW_WORLD"],
+            checked = Visual.ShowWorld(),
+            onToggle = function(checked)
+                ns.db.global.waypinShowWorld = checked and true or false
+                WayPinsMap:Refresh()
+            end,
+        },
+        {
+            type = "checkbox",
+            text = L["WAYPINS_SHOW_MINIMAP"],
+            checked = Visual.ShowMinimap(),
+            onToggle = function(checked)
+                ns.db.global.waypinShowMinimap = checked and true or false
+                WayPinsMap:Refresh()
+            end,
+        },
+        {
+            type = "checkbox",
+            text = L["WAYPINS_SHOW_MAP_PANEL"],
+            checked = ns.db.global.waypinShowMapPanel ~= false,
+            onToggle = function(checked)
+                ns.db.global.waypinShowMapPanel = checked and true or false
+                if ns.WayPinsMapPanel then
+                    ns.WayPinsMapPanel:Sync()
+                end
+            end,
+        },
+    }
+    if soloPinID then
+        items[#items + 1] = { text = L["WAYPINS_SHOW_ALL"], value = "showAll" }
+    end
+    items[#items + 1] = { type = "divider" }
+    items[#items + 1] = {
+        type = "checkbox",
+        text = L["WAYPINS_MAP_CLICK_MENU"],
+        checked = Visual.MapClickMenu(),
+        onToggle = function(checked)
+            ns.db.global.waypinMapClickEnabled = checked and true or false
             if ns.UI.SyncWayPinSettings then
                 ns.UI.SyncWayPinSettings()
             end
-        end)
-        rootDescription:CreateTitle(L["WAYPINS_MAP_CLICK"])
-        local function MapClickLabel(mode)
-            if mode == "right" then return L["WAYPINS_MAP_CLICK_RIGHT"] end
-            return L["WAYPINS_MAP_CLICK_CTRL"]
+        end,
+    }
+    items[#items + 1] = { type = "header", text = L["WAYPINS_MAP_CLICK"] }
+    items[#items + 1] = { text = L["WAYPINS_MAP_CLICK_CTRL"], value = "ctrlRight" }
+    items[#items + 1] = { text = L["WAYPINS_MAP_CLICK_RIGHT"], value = "right" }
+    items[#items + 1] = { type = "divider" }
+    items[#items + 1] = { text = L["WAYPINS_ADD_PIN"], value = "addPin" }
+    items[#items + 1] = { text = L["WAYPINS_ADD_HERE"], value = "addHere" }
+    items[#items + 1] = { text = L["WAYPINS_FIND_LOCATION"], value = "find" }
+    items[#items + 1] = { text = L["WAYPINS_OPEN_TAB"], value = "openTab" }
+    items[#items + 1] = { text = SETTINGS, value = "settings" }
+    return items
+end
+
+local function MapButtonSelect(value)
+    if value == "ctrlRight" or value == "right" then
+        ns.db.global.waypinMapClick = value
+        if ns.UI.SyncWaypinMapClick then
+            ns.UI.SyncWaypinMapClick()
         end
-        for _, mode in ipairs({ "ctrlRight", "right" }) do
-            rootDescription:CreateRadio(MapClickLabel(mode), function()
-                return Visual.MapClick() == mode
-            end, function()
-                ns.db.global.waypinMapClick = mode
-                if ns.UI.SyncWaypinMapClick then
-                    ns.UI.SyncWaypinMapClick()
-                end
-            end)
-        end
-        rootDescription:CreateDivider()
-        rootDescription:CreateButton(L["WAYPINS_ADD_PIN"], function()
-            C_Timer.After(0, StartPlaceMode)
-        end)
-        rootDescription:CreateButton(L["WAYPINS_ADD_HERE"], function()
-            WayPinsMap:AddHere()
-        end)
-        rootDescription:CreateButton(L["WAYPINS_FIND_LOCATION"], function()
-            ns.UI.OpenWayPinFindDialog()
-        end)
-        rootDescription:CreateButton(L["WAYPINS_OPEN_TAB"], function()
-            WayPinsMap:OpenPinTab()
-        end)
-        rootDescription:CreateButton(SETTINGS, function()
-            ns.UI.OpenWayPinSettings()
-        end)
-    end)
+    elseif value == "showAll" then
+        WayPinsMap:ClearSolo()
+    elseif value == "addPin" then
+        C_Timer.After(0, StartPlaceMode)
+    elseif value == "addHere" then
+        WayPinsMap:AddHere()
+    elseif value == "find" then
+        ns.UI.OpenWayPinFindDialog()
+    elseif value == "openTab" then
+        WayPinsMap:OpenPinTab()
+    elseif value == "settings" then
+        ns.UI.OpenWayPinSettings()
+    end
 end
 
 local function MapButtonParent()
@@ -1066,16 +1156,29 @@ local function EnsureMapButton()
     mapButton:SetScript("OnEnter", function(myself)
         PaintMapButtonIcon()
         GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-        GameTooltip:SetText(L["TAB_WAYPINS"], 1, 1, 1)
-        GameTooltip:AddLine(L["WAYPINS_MAP_BTN_TT"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(L["TAB_WAYPINS"], tr, tg, tb)
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        GameTooltip:AddLine(L["WAYPINS_MAP_BTN_TT"], sr, sg, sb)
         GameTooltip:Show()
     end)
     mapButton:SetScript("OnLeave", GameTooltip_Hide)
-    mapButton:SetScript("OnClick", function(myself)
+    OneWoW_GUI:AttachFilterMenu(mapButton, {
+        searchable = false,
+        menuWidth = 280,
+        menuHeight = 480,
+        getActiveValue = function()
+            return Visual.MapClick()
+        end,
+        buildItems = MapButtonItems,
+        onSelect = MapButtonSelect,
+    })
+    local openMapMenu = mapButton:GetScript("OnClick")
+    mapButton:SetScript("OnClick", function(myself, button)
         if placingPin then
             StopPlaceMode()
         end
-        MapButtonMenu(myself)
+        openMapMenu(myself, button)
     end)
     AnchorMapButton()
     if not Visual.Enabled() then
@@ -1112,6 +1215,9 @@ function WayPinsMap:ApplyEnabled()
     end
     if ns.UI.ApplyNpcWaypinButton then
         ns.UI.ApplyNpcWaypinButton()
+    end
+    if ns.UI.RefreshNPCsList then
+        ns.UI.RefreshNPCsList()
     end
     if OneWoW.UI and OneWoW.UI.RefreshSubNav then
         OneWoW.UI:RefreshSubNav()
@@ -1182,11 +1288,19 @@ local function WireWorldMap()
             if downX and (abs(x - downX) > 0.008 or abs(y - downY) > 0.008) then
                 return
             end
-            MenuUtil.CreateContextMenu(myself, function(_, rootDescription)
-                rootDescription:CreateButton(L["WAYPINS_ADD_PIN"], function()
+            OpenCursorMenu({
+                searchable = false,
+                menuWidth = 200,
+                menuHeight = 80,
+                buildItems = function()
+                    return {
+                        { text = L["WAYPINS_ADD_PIN"], value = "add" },
+                    }
+                end,
+                onSelect = function()
                     PlacePinAtCursor()
-                end)
-            end)
+                end,
+            })
         end)
     end
 end

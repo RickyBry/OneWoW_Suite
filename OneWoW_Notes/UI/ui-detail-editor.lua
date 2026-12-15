@@ -12,7 +12,6 @@ local _, ns = ...
 local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 
 ns.UI = ns.UI or {}
@@ -21,22 +20,24 @@ local function Detail()
     return ns.Constants.Detail
 end
 
---- Secondary-toned themed bar (control strips, headers, content chrome).
+--- Secondary-toned bubble (control strips, headers, content chrome).
 function ns.UI.CreateThemedBar(name, parentFrame)
-    local f = CreateFrame("Frame", name, parentFrame, "BackdropTemplate")
-    f:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    f:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    f:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    return f
+    return OneWoW_GUI:CreateFrame(parentFrame, {
+        name = name,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
 end
 
---- Primary-toned themed panel (list / detail containers).
+--- Primary-toned bubble (list / detail containers).
 function ns.UI.CreateThemedPanel(name, parentFrame)
-    local f = CreateFrame("Frame", name, parentFrame, "BackdropTemplate")
-    f:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    f:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    f:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    return f
+    return OneWoW_GUI:CreateFrame(parentFrame, {
+        name = name,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
 end
 
 --- Detail header shell: panel insets + HEADER_HEIGHT. Caller adds type-owned children.
@@ -92,7 +93,7 @@ function ns.UI.GetTooltipLinesSectionHeight()
     return math.abs(D.TOOLTIP_FIRST_ROW_Y) + (D.TOOLTIP_LINE_COUNT - 1) * D.TOOLTIP_LINE_PITCH + D.TOOLTIP_LINE_HEIGHT + 8
 end
 
---- Themed tooltip-line edits (Players pattern — not InputBoxTemplate).
+--- Themed tooltip-line edits (shared CreateEditBox).
 ---@param detailPanel Frame
 ---@param contentBg Frame
 ---@param options table|nil
@@ -114,13 +115,22 @@ function ns.UI.CreateTooltipLinesSection(detailPanel, contentBg, options)
     local ttLabel = OneWoW_GUI:CreateFS(section, 12)
     ttLabel:SetPoint("TOPLEFT", section, "TOPLEFT", 10, D.TOOLTIP_LABEL_Y)
     ttLabel:SetText(L["UI_TOOLTIP_LINES"])
-    ttLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(ttLabel, "text", "ACCENT_PRIMARY")
 
     local edits = {}
     for i = 1, D.TOOLTIP_LINE_COUNT do
+        local lineIndex = i
         local edit = OneWoW_GUI:CreateEditBox(section, {
             height = D.TOOLTIP_LINE_HEIGHT,
             maxLetters = 255,
+            onEnterPressed = function(myself)
+                myself:ClearFocus()
+            end,
+            onTextChanged = function(text, userInput)
+                if onLineChanged then
+                    onLineChanged(lineIndex, text, userInput)
+                end
+            end,
         })
         edit:ClearAllPoints()
         local y = D.TOOLTIP_FIRST_ROW_Y - (i - 1) * D.TOOLTIP_LINE_PITCH
@@ -135,13 +145,6 @@ function ns.UI.CreateTooltipLinesSection(detailPanel, contentBg, options)
             end)
         end
 
-        edit:SetScript("OnEnterPressed", function(myself) myself:ClearFocus() end)
-        edit:SetScript("OnEscapePressed", function(myself) myself:ClearFocus() end)
-        edit:SetScript("OnTextChanged", function(myself, userInput)
-            if onLineChanged then
-                onLineChanged(i, myself:GetText(), userInput)
-            end
-        end)
         edit:SetScript("OnReceiveDrag", function(myself)
             local cursorType, _, itemLink = GetCursorInfo()
             if cursorType == "item" and itemLink then
@@ -175,8 +178,20 @@ end
 function ns.UI.CreateHeaderIconButton(header, options)
     options = options or {}
     local D = Detail()
+    local file = options.texture or "icon-gears.png"
+    local glyph = ns.UI.Glyph
+    local mapped = {
+        ["icon-trash.png"] = glyph.trash,
+        ["icon-gears.png"] = glyph.edit,
+        ["icon-fav.png"] = glyph.favorite,
+        ["icon-alert.png"] = glyph.notify,
+        ["icon-compass.png"] = glyph.minimap,
+        ["icon-pin.png"] = glyph.pin,
+    }
     local btn = OneWoW_GUI:CreateIconButton(header, {
-        iconTexture = MEDIA .. (options.texture or "icon-gears.png"),
+        iconTexture = mapped[file] or (MEDIA .. file),
+        activeTexture = (file == "icon-fav.png") and glyph.favoriteFilled or nil,
+        tint = mapped[file] ~= nil,
         size = D.HEADER_ICON_SIZE,
         check = options.check,
         checked = options.checked,
@@ -205,4 +220,24 @@ function ns.UI.CreateHeaderIconButton(header, options)
     end
 
     return btn
+end
+
+--- Header actions, left to right: Waypoint, Alert, Edit, Pin, Trash, Fav.
+--- A hidden button is skipped so the row closes up.
+local HEADER_ICON_ORDER = { "goto", "alert", "edit", "pin", "trash", "fav" }
+
+function ns.UI.LayoutHeaderIcons(header, buttons)
+    local rightmost
+    for i = #HEADER_ICON_ORDER, 1, -1 do
+        local btn = buttons[HEADER_ICON_ORDER[i]]
+        if btn and btn:IsShown() then
+            btn:ClearAllPoints()
+            if not rightmost then
+                btn:SetPoint("TOPRIGHT", header, "TOPRIGHT", -12, -12)
+            else
+                btn:SetPoint("RIGHT", rightmost, "LEFT", -2, 0)
+            end
+            rightmost = btn
+        end
+    end
 end

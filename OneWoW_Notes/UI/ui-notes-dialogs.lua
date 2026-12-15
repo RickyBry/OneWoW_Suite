@@ -13,7 +13,7 @@ local function MakeLabel(parent, text, x, y)
     local lbl = OneWoW_GUI:CreateFS(parent, 12)
     lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     lbl:SetText(text)
-    lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(lbl, "text", "TEXT_SECONDARY")
     return lbl
 end
 
@@ -27,6 +27,80 @@ local function JournalTypeOptions(includeFarming)
         opts[#opts + 1] = { text = L["NOTE_TYPE_FARMING"], value = "farming" }
     end
     return opts
+end
+
+local function CreateFilterDropdown(parent, labelPrefix, width, height, previewFont)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._value = nil
+    dropdown._displayText = ""
+    dropdown._labelPrefix = labelPrefix or ""
+    dropdown._options = {}
+
+    local function RefreshText()
+        if dropdown._labelPrefix ~= "" then
+            textFS:SetText(dropdown._labelPrefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+        if previewFont then
+            local fontPath
+            if dropdown._value and dropdown._value ~= "default" then
+                fontPath = OneWoW_GUI:GetFontByKey(dropdown._value)
+            end
+            OneWoW_GUI:SafeSetFont(textFS, fontPath, 11)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                tinsert(items, {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                })
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+    return dropdown
 end
 
 function ns.UI.ShowAddNoteDialog(presetType)
@@ -122,17 +196,21 @@ function ns.UI.ShowAddNoteDialog(presetType)
     local LBL_GAP = 18
 
     MakeLabel(content, L["LABEL_NOTE_TITLE"], COL1_X, yPos)
-    local titleInput = OneWoW_GUI:CreateEditBox(content, { height = 26 })
+    local titleInput = OneWoW_GUI:CreateEditBox(content, {
+        height = 26,
+        onEnterPressed = function(myself)
+            myself:ClearFocus()
+        end,
+    })
     titleInput:SetPoint("TOPLEFT",  content, "TOPLEFT",  COL1_X,  yPos - LBL_GAP)
     titleInput:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos - LBL_GAP)
     titleInput:SetAutoFocus(true)
-    titleInput:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    titleInput:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    OneWoW_GUI:BindThemeColor(titleInput, "text", "TEXT_PRIMARY")
     dialog.titleInput = titleInput
     yPos = yPos - ROW_H - 4
 
     MakeLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateFilterDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.NotesCategories then
@@ -145,7 +223,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
     dialog.catDD = catDD
 
     MakeLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateFilterDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -177,11 +255,12 @@ function ns.UI.ShowAddNoteDialog(presetType)
     end
 
     MakeLabel(content, L["LABEL_NOTE_COLOR"], COL1_X, yPos)
-    local colorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local colorDD = CreateFilterDropdown(content, "", COL_W, 26)
     colorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local colorOpts = {}
     for key, colorData in pairs(ns.Config.PIN_COLORS) do
-        colorOpts[#colorOpts + 1] = {text = colorData.name, value = key}
+        local label = (key == "sync") and L["FONT_COLOR_SYNC"] or colorData.name
+        colorOpts[#colorOpts + 1] = {text = label, value = key}
     end
     table.sort(colorOpts, function(a, b) return a.text < b.text end)
     colorDD:SetOptions(colorOpts)
@@ -193,10 +272,10 @@ function ns.UI.ShowAddNoteDialog(presetType)
     dialog.colorDD = colorDD
 
     MakeLabel(content, L["LABEL_FONT_COLOR"], COL2_X, yPos)
-    local fontColorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local fontColorDD = CreateFilterDropdown(content, "", COL_W, 26)
     fontColorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     fontColorDD:SetOptions({
-        {text = "OneWoW Sync",                value = "sync"},
+        {text = L["FONT_COLOR_SYNC"], value = "sync"},
         {text = L["FONT_COLOR_MATCHING"],    value = "match"},
         {text = L["FONT_COLOR_WHITE"],      value = "white"},
         {text = L["FONT_COLOR_BLACK"],      value = "black"},
@@ -227,7 +306,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
 
     MakeLabel(content, L["LABEL_NOTE_FONT"], COL2_X, yPos)
     local fontOpts = ns.Config:GetFontOptions()
-    local fontFamilyDD = ns.UI.CreateFontDropdown(content, COL_W, 26)
+    local fontFamilyDD = CreateFilterDropdown(content, "", COL_W, 26, true)
     fontFamilyDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     fontFamilyDD:SetOptions(fontOpts)
     fontFamilyDD:SetSelected("default")
@@ -254,13 +333,13 @@ function ns.UI.ShowAddNoteDialog(presetType)
     })
     opacityContainer:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
 
-    MakeLabel(content, "Font Outline", COL2_X, yPos)
-    local outlineDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    MakeLabel(content, L["OVR_FONT_OUTLINE_LABEL"], COL2_X, yPos)
+    local outlineDD = CreateFilterDropdown(content, "", COL_W, 26)
     outlineDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     outlineDD:SetOptions({
-        {text = "None", value = ""},
-        {text = "Outline", value = "OUTLINE"},
-        {text = "Thick Outline", value = "THICKOUTLINE"},
+        {text = NONE, value = ""},
+        {text = L["FONT_OUTLINE_NORMAL"], value = "OUTLINE"},
+        {text = L["FONT_OUTLINE_THICK"], value = "THICKOUTLINE"},
     })
     outlineDD:SetSelected("")
     outlineDD.onSelect = function(value)
@@ -272,16 +351,15 @@ function ns.UI.ShowAddNoteDialog(presetType)
     yPos = yPos - ROW_H
 
     MakeLabel(content, L["LABEL_NOTE_TYPE"], COL1_X, yPos)
-    local noteTypeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local noteTypeDD = CreateFilterDropdown(content, "", COL_W, 26)
     noteTypeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     noteTypeDD:SetOptions(JournalTypeOptions(false))
     noteTypeDD:SetSelected(presetType)
     dialog.noteTypeDD = noteTypeDD
     dialog.presetType = presetType
 
-    local autoPinSection = CreateFrame("Frame", nil, content)
-    autoPinSection:SetPoint("TOPLEFT",  content, "TOPLEFT",  COL2_X, yPos - 4)
-    autoPinSection:SetSize(COL_W, 35)
+    local autoPinSection = OneWoW_GUI:CreateLayoutFrame(content, { width = COL_W, height = 35 })
+    autoPinSection:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - 4)
     autoPinSection:Hide()
 
     local autoPinCheckbox = OneWoW_GUI:CreateCheckbox(autoPinSection, { label = L["NOTE_AUTOPIN_WHEN_COMPLETE"] })
@@ -306,13 +384,14 @@ function ns.UI.ShowAddNoteDialog(presetType)
     local previewLabel = OneWoW_GUI:CreateFS(content, 10)
     previewLabel:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     previewLabel:SetText(L["LABEL_NOTE_CONTENT"])
-    previewLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(previewLabel, "text", "TEXT_SECONDARY")
     yPos = yPos - 18
 
     contentBg = OneWoW_GUI:CreateFrame(content, {
         width = 100,
         height = 100,
         backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
     })
     contentBg:ClearAllPoints()
     contentBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X,  yPos)
@@ -396,41 +475,35 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     local LBL_GAP = 18
 
     MakeLabel(content, L["LABEL_NOTE_TITLE"], COL1_X, yPos)
-    local titleInput = OneWoW_GUI:CreateEditBox(content, { height = 26 })
+    local function CommitTitle(box)
+        local newTitle = box:GetText()
+        if newTitle ~= "" and ns.NotesData then
+            ns.NotesData:UpdateNoteTitle(noteID, newTitle)
+            if ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
+                ns.UI.notesFrame.RefreshNotesList()
+            end
+            if ns.UI.notesFrame and ns.UI.notesFrame.setSelectedNote then
+                ns.UI.notesFrame.setSelectedNote(noteID)
+            end
+        end
+    end
+    local titleInput = OneWoW_GUI:CreateEditBox(content, {
+        height = 26,
+        onEnterPressed = function(myself)
+            CommitTitle(myself)
+            myself:ClearFocus()
+        end,
+        onFocusLost = CommitTitle,
+    })
     titleInput:SetPoint("TOPLEFT",  content, "TOPLEFT",  COL1_X,  yPos - LBL_GAP)
     titleInput:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos - LBL_GAP)
     titleInput:SetAutoFocus(false)
-    titleInput:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(titleInput, "text", "TEXT_PRIMARY")
     titleInput:SetText(noteData.title or "")
-    titleInput:SetScript("OnEnterPressed", function(self)
-        local newTitle = self:GetText()
-        if newTitle ~= "" and ns.NotesData then
-            ns.NotesData:UpdateNoteTitle(noteID, newTitle)
-            if ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
-                ns.UI.notesFrame.RefreshNotesList()
-            end
-            if ns.UI.notesFrame and ns.UI.notesFrame.setSelectedNote then
-                ns.UI.notesFrame.setSelectedNote(noteID)
-            end
-        end
-        self:ClearFocus()
-    end)
-    titleInput:SetScript("OnEditFocusLost", function(self)
-        local newTitle = self:GetText()
-        if newTitle ~= "" and ns.NotesData then
-            ns.NotesData:UpdateNoteTitle(noteID, newTitle)
-            if ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
-                ns.UI.notesFrame.RefreshNotesList()
-            end
-            if ns.UI.notesFrame and ns.UI.notesFrame.setSelectedNote then
-                ns.UI.notesFrame.setSelectedNote(noteID)
-            end
-        end
-    end)
     yPos = yPos - ROW_H - 4
 
     MakeLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateFilterDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.NotesCategories then
@@ -452,7 +525,7 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     end
 
     MakeLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateFilterDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -504,11 +577,12 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     end
 
     MakeLabel(content, L["LABEL_NOTE_COLOR"], COL1_X, yPos)
-    local colorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local colorDD = CreateFilterDropdown(content, "", COL_W, 26)
     colorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local colorOpts = {}
     for key, colorData in pairs(ns.Config.PIN_COLORS) do
-        colorOpts[#colorOpts + 1] = {text = colorData.name, value = key}
+        local label = (key == "sync") and L["FONT_COLOR_SYNC"] or colorData.name
+        colorOpts[#colorOpts + 1] = {text = label, value = key}
     end
     table.sort(colorOpts, function(a, b) return a.text < b.text end)
     colorDD:SetOptions(colorOpts)
@@ -527,10 +601,10 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     end
 
     MakeLabel(content, L["LABEL_FONT_COLOR"], COL2_X, yPos)
-    local fontColorDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local fontColorDD = CreateFilterDropdown(content, "", COL_W, 26)
     fontColorDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     fontColorDD:SetOptions({
-        {text = "OneWoW Sync",                value = "sync"},
+        {text = L["FONT_COLOR_SYNC"], value = "sync"},
         {text = L["FONT_COLOR_MATCHING"],    value = "match"},
         {text = L["FONT_COLOR_WHITE"],      value = "white"},
         {text = L["FONT_COLOR_BLACK"],      value = "black"},
@@ -574,7 +648,7 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
 
     MakeLabel(content, L["LABEL_NOTE_FONT"], COL2_X, yPos)
     local fontOpts2 = ns.Config:GetFontOptions()
-    local fontFamilyDD = ns.UI.CreateFontDropdown(content, COL_W, 26)
+    local fontFamilyDD = CreateFilterDropdown(content, "", COL_W, 26, true)
     fontFamilyDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     fontFamilyDD:SetOptions(fontOpts2)
     fontFamilyDD:SetSelected(currentFontFamily or "default")
@@ -613,13 +687,13 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     })
     opacityContainer:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
 
-    MakeLabel(content, "Font Outline", COL2_X, yPos)
-    local outlinePropDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    MakeLabel(content, L["OVR_FONT_OUTLINE_LABEL"], COL2_X, yPos)
+    local outlinePropDD = CreateFilterDropdown(content, "", COL_W, 26)
     outlinePropDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     outlinePropDD:SetOptions({
-        {text = "None", value = ""},
-        {text = "Outline", value = "OUTLINE"},
-        {text = "Thick Outline", value = "THICKOUTLINE"},
+        {text = NONE, value = ""},
+        {text = L["FONT_OUTLINE_NORMAL"], value = "OUTLINE"},
+        {text = L["FONT_OUTLINE_THICK"], value = "THICKOUTLINE"},
     })
     outlinePropDD:SetSelected(currentFontOutline)
     outlinePropDD.onSelect = function(value)
@@ -637,25 +711,26 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     yPos = yPos - ROW_H
 
     MakeLabel(content, L["LABEL_NOTE_TYPE"], COL1_X, yPos)
-    local noteTypeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local noteTypeDD = CreateFilterDropdown(content, "", COL_W, 26)
     noteTypeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     noteTypeDD:SetOptions(JournalTypeOptions(noteData.noteType == "farming"))
     noteTypeDD:SetSelected(noteData.noteType or "standard")
 
-    local propAutoPinSection = CreateFrame("Frame", nil, content)
+    local propAutoPinSection = OneWoW_GUI:CreateLayoutFrame(content, { width = COL_W, height = 35 })
     propAutoPinSection:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - 4)
-    propAutoPinSection:SetSize(COL_W, 35)
 
-    local propAutoPinCheckbox = OneWoW_GUI:CreateCheckbox(propAutoPinSection, { label = L["NOTE_AUTOPIN_WHEN_COMPLETE"] })
+    local propAutoPinCheckbox = OneWoW_GUI:CreateCheckbox(propAutoPinSection, {
+        label = L["NOTE_AUTOPIN_WHEN_COMPLETE"],
+        checked = noteData.autoPinEnabled == true,
+        onClick = function(myself)
+            local notesDB = ns.NotesData:GetNotesDB(noteData.storage or "account")
+            if notesDB and notesDB[noteID] then
+                notesDB[noteID].autoPinEnabled = myself:GetChecked()
+                notesDB[noteID].modified = GetServerTime()
+            end
+        end,
+    })
     propAutoPinCheckbox:SetPoint("LEFT", propAutoPinSection, "LEFT", 5, 0)
-    propAutoPinCheckbox:SetChecked(noteData.autoPinEnabled == true)
-    propAutoPinCheckbox:SetScript("OnClick", function(self)
-        local notesDB = ns.NotesData:GetNotesDB(noteData.storage or "account")
-        if notesDB and notesDB[noteID] then
-            notesDB[noteID].autoPinEnabled = self:GetChecked()
-            notesDB[noteID].modified = GetServerTime()
-        end
-    end)
 
     local currentNoteType = noteData.noteType or "standard"
     if currentNoteType == "daily" or currentNoteType == "weekly" then
@@ -688,8 +763,10 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     local pinTasksHoverRow = OneWoW_GUI:CreateCheckbox(content, {
         label = L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER"],
         checked = noteData.pinHideTasksUntilHover == true,
-        onClick = function(self)
-            local checked = self:GetChecked()
+        tooltipTitle = L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER"],
+        tooltipText = L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER_DESC"],
+        onClick = function(myself)
+            local checked = myself:GetChecked()
             local notesDB = ns.NotesData:GetNotesDB(noteData.storage or "account")
             if notesDB and notesDB[noteID] then
                 notesDB[noteID].pinHideTasksUntilHover = checked
@@ -704,30 +781,22 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
         end,
     })
     pinTasksHoverRow:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
-    local function PinTasksHoverTooltip(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER"], 1, 1, 1)
-        GameTooltip:AddLine(L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end
-    pinTasksHoverRow:SetScript("OnEnter", PinTasksHoverTooltip)
-    pinTasksHoverRow:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    if pinTasksHoverRow.label then
-        pinTasksHoverRow.label:SetScript("OnEnter", PinTasksHoverTooltip)
-        pinTasksHoverRow.label:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
+    local labelW = pinTasksHoverRow:GetLabelStringWidth()
+    if labelW < 20 then labelW = 20 end
+    pinTasksHoverRow:SetLabelWidth(labelW)
     yPos = yPos - 28
 
     local previewLabel = OneWoW_GUI:CreateFS(content, 10)
     previewLabel:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     previewLabel:SetText(L["LABEL_NOTE_PREVIEW"])
-    previewLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(previewLabel, "text", "TEXT_SECONDARY")
     yPos = yPos - 18
 
     contentBg = OneWoW_GUI:CreateFrame(content, {
         width = 100,
         height = 100,
         backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
     })
     contentBg:ClearAllPoints()
     contentBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X,  yPos)

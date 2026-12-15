@@ -3,22 +3,48 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local PinSupport = ns.PinSupport
+local C = OneWoW_GUI.Constants
 
 local ZonePins = {}
 ns.ZonePins = ZonePins
 
 local TITLEBAR_DOUBLE_CLICK = 0.4
 
-local function ApplyMinimizeVisual(pin)
-    local btn = pin.minimizeBtn
-    if not btn then return end
-    if btn.text then
-        btn.text:SetText(pin.collapsed and "+" or "-")
+local MIN_ICON = C.MEDIA_BASE .. "Icons\\tga_32\\minimize.tga"
+local MAX_ICON = C.MEDIA_BASE .. "Icons\\tga_32\\maximize.tga"
+
+local function TintPinIcon(btn)
+    local function tint(tex)
+        if tex then
+            OneWoW_GUI:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
+        end
     end
+    tint(btn.icon)
+    tint(btn:GetNormalTexture())
+    tint(btn:GetPushedTexture())
+    tint(btn:GetHighlightTexture())
+end
+
+local function SetPinIcon(btn, path)
+    local function apply(tex)
+        if tex then
+            tex:SetTexture(path)
+        end
+    end
+    apply(btn:GetNormalTexture())
+    apply(btn:GetPushedTexture())
+    apply(btn:GetHighlightTexture())
+    apply(btn.icon)
+    TintPinIcon(btn)
+end
+
+local function ApplyMinimizeVisual(pin)
+    SetPinIcon(pin.minimizeBtn, pin.collapsed and MAX_ICON or MIN_ICON)
+    pin:UpdateTitleHeight()
 end
 
 local function CollapsedHeight(pin)
-    return PinSupport.GetFrameHeight(pin.titleBar, 20) + 14
+    return PinSupport.CollapsedPinHeight(pin)
 end
 
 function ZonePins:Initialize()
@@ -58,9 +84,8 @@ function ZonePins:ShowZonePin(noteId, zoneData)
         if pin.contentText then
             pin.contentText:SetText(zoneData.content or "")
         end
-        if pin.titleText and ns.Zones then
-            pin.titleText:SetText(ns.Zones:FormatTitleFromData(zoneData))
-            if pin.UpdateTitleHeight then pin:UpdateTitleHeight() end
+        if pin.titleBar and ns.Zones then
+            pin.titleBar:SetTitle(ns.Zones:FormatTitleFromData(zoneData))
         end
         pin:Show()
         if pin.RefreshTodos then pin:RefreshTodos() end
@@ -165,8 +190,13 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         })
     end
 
-    local pin = CreateFrame("Frame", "OneWoW_ZonePin_" .. safeName, UIParent, "BackdropTemplate")
-    pin:SetSize(300, 400)
+    local pin = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_ZonePin_" .. safeName,
+        width = 300,
+        height = 400,
+        backdrop = C.BACKDROP_SOFT,
+        shadow = true,
+    })
     pin._cachedWidth = 300
     pin._cachedHeight = 400
     pin:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -50)
@@ -202,17 +232,6 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
     pin._savedWidth = 300
     pin._savedHeight = 400
 
-    -- Title bar
-    local titleBar = CreateFrame("Frame", nil, pin, "BackdropTemplate")
-    titleBar:SetPoint("TOPLEFT",  pin, "TOPLEFT",  4, -4)
-    titleBar:SetPoint("TOPRIGHT", pin, "TOPRIGHT", -4, -4)
-    titleBar:SetHeight(20)
-    titleBar:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                           insets = { left = 0, right = 0, top = 0, bottom = 0 } })
-    local titleBarColor = colorConfig.titleBar
-    titleBar:SetBackdropColor(titleBarColor[1], titleBarColor[2], titleBarColor[3], 0.8)
-
-    -- Determine title text color from fontColor
     local noteFontColor = zoneData.fontColor or "match"
     local titleColor
     if noteFontColor == "match" then
@@ -226,56 +245,67 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         titleColor = fontConfig and fontConfig.border or borderColor
     end
 
-    local titleText = OneWoW_GUI:CreateFS(titleBar, 10)
-    titleText:SetPoint("LEFT",  titleBar, "LEFT",  5, 0)
-    titleText:SetPoint("RIGHT", titleBar, "RIGHT", -48, 0)
-    titleText:SetText(ns.Zones and ns.Zones:FormatTitleFromData(zoneData) or zoneName)
-    titleText:SetJustifyH("LEFT")
-    titleText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
-    pin.titleText = titleText
-    pin.titleBar  = titleBar
+    local titleBarColor = colorConfig.titleBar
+    local zoneTitle = zoneName
+    if ns.Zones then
+        zoneTitle = ns.Zones:FormatTitleFromData(zoneData)
+    end
+    local titleBar = OneWoW_GUI:CreateTitleBar(pin, {
+        title = zoneTitle,
+        onClose = function()
+            if ns.Zones then
+                local zd = ns.Zones:GetZone(zoneName)
+                if zd then
+                    zd.dismissedUntil = GetTime() + (30 * 60)
+                    ns.Zones:SaveZone(zoneName, zd)
+                end
+            end
+            ZonePins:HideZonePin(zoneName)
+        end,
+    })
+    pin.titleBar = titleBar
+    pin.titleText = titleBar._titleText
+    pin.closeBtn = titleBar._closeBtn
+    titleBar:SetBackdropColor(titleBarColor[1], titleBarColor[2], titleBarColor[3], 0.8)
+    pin.titleText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
 
-    -- Grow the title bar to fit a wrapped (multi-line) zone name instead of clipping.
     pin.UpdateTitleHeight = function(myself)
-        if not myself.titleText or not myself.titleBar then return end
-        local th = myself.titleText:GetStringHeight() or 0
-        myself.titleBar:SetHeight(math.max(20, math.ceil(th) + 8))
+        myself.titleBar:Relayout()
     end
 
-    -- Close button — sets dismissedUntil 30 min so it won't re-open on re-enter
-    local closeBtn = OneWoW_GUI:CreateButton(titleBar, { text = "X", width = 20, height = 20 })
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -2, 0)
-    closeBtn:SetScript("OnClick", function()
-        -- Dismiss for 30 minutes so zone re-entry doesn't immediately re-open it
-        if ns.Zones then
-            local zd = ns.Zones:GetZone(zoneName)
-            if zd then
-                zd.dismissedUntil = GetTime() + (30 * 60)
-                ns.Zones:SaveZone(zoneName, zd)
-            end
-        end
-        ZonePins:HideZonePin(zoneName)
-    end)
-    pin.closeBtn = closeBtn
+    local function RelayoutTitle()
+        pin:UpdateTitleHeight()
+    end
 
-    local minimizeBtn = OneWoW_GUI:CreateButton(titleBar, { text = "-", width = 20, height = 20 })
-    minimizeBtn:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
-    minimizeBtn:SetScript("OnClick", function()
-        pin:ToggleCollapsed()
-    end)
-    minimizeBtn:SetScript("OnEnter", function(myself)
-        PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
+    local minimizeBtn = OneWoW_GUI:CreateIconButton(titleBar, {
+        iconTexture = MIN_ICON,
+        size = 18,
+        tint = true,
+        onClick = function()
+            pin:ToggleCollapsed()
+        end,
+    })
+    minimizeBtn:SetPoint("RIGHT", pin.closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
+    minimizeBtn:HookScript("OnEnter", function(myself)
+        if not pin.collapsed then
+            PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
+        end
         if pin.ShowHoverControls then
             pin.ShowHoverControls()
         end
     end)
-    minimizeBtn:SetScript("OnLeave", function()
+    minimizeBtn:HookScript("OnLeave", function()
         PinSupport.HideTooltip()
         if pin.HideHoverControlsIfAway then
             pin.HideHoverControlsIfAway()
         end
     end)
+    minimizeBtn:HookScript("OnShow", RelayoutTitle)
+    minimizeBtn:HookScript("OnHide", RelayoutTitle)
+    pin.closeBtn:HookScript("OnShow", RelayoutTitle)
+    pin.closeBtn:HookScript("OnHide", RelayoutTitle)
     pin.minimizeBtn = minimizeBtn
+    pin:UpdateTitleHeight()
 
     -- Content area (scrollable)
     local contentFrame = CreateFrame("Frame", nil, pin)
@@ -283,6 +313,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
     contentFrame:SetPoint("TOPRIGHT", pin,      "TOPRIGHT",    -5, -5)
     contentFrame:SetHeight(120)
 
+    -- Bar-less wheel scroll. CreateScrollFrame always installs a scrollbar.
     local scrollFrame = CreateFrame("ScrollFrame", nil, contentFrame)
     scrollFrame:SetPoint("TOPLEFT",     0, 0)
     scrollFrame:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -294,14 +325,24 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         myself:SetVerticalScroll(delta > 0 and math.max(0, cur - 30) or math.min(max, cur + 30))
     end)
 
-    local contentText = CreateFrame("EditBox", nil, scrollFrame)
-    contentText:SetMultiLine(true)
-    contentText:SetAutoFocus(false)
-    contentText:EnableMouse(false)
-    contentText:EnableKeyboard(false)
-    contentText:SetHyperlinksEnabled(true)
-    contentText:SetWidth(PinSupport.GetScrollWidth(scrollFrame, 280, "_cachedScrollWidth"))
-    contentText:SetHeight(1)
+    local fontSize = zoneData.fontSize or 12
+    local fontPath = ns.Config:ResolveFontPath(zoneData.fontFamily)
+    local contentTextColor
+    if noteFontColor == "match" then
+        contentTextColor = borderColor
+    elseif noteFontColor == "white" then
+        contentTextColor = {1, 1, 1}
+    elseif noteFontColor == "black" then
+        contentTextColor = {0, 0, 0}
+    else
+        local fontConfig = ns.Config.PIN_COLORS[noteFontColor]
+        contentTextColor = fontConfig and fontConfig.border or borderColor
+    end
+
+    local contentText = PinSupport.CreateNoteBody(scrollFrame, fontSize, contentTextColor)
+    contentText:SetFont(fontPath, fontSize, zoneData.fontOutline or "")
+    contentText:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
+    contentText:SetText(zoneData.content or "")
     scrollFrame:SetScrollChild(contentText)
 
     scrollFrame:HookScript("OnSizeChanged", function(myself, width)
@@ -318,24 +359,6 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
             SetItemRef(linkData, link, button)
         end
     end)
-
-    local fontSize = zoneData.fontSize or 12
-    local fontPath = ns.Config:ResolveFontPath(zoneData.fontFamily)
-    contentText:SetFont(fontPath, fontSize, zoneData.fontOutline or "")
-
-    local contentTextColor
-    if noteFontColor == "match" then
-        contentTextColor = borderColor
-    elseif noteFontColor == "white" then
-        contentTextColor = {1, 1, 1}
-    elseif noteFontColor == "black" then
-        contentTextColor = {0, 0, 0}
-    else
-        local fontConfig = ns.Config.PIN_COLORS[noteFontColor]
-        contentTextColor = fontConfig and fontConfig.border or borderColor
-    end
-    contentText:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
-    contentText:SetText(zoneData.content or "")
 
     pin.contentText  = contentText
     pin.contentFrame = contentFrame
@@ -404,7 +427,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         end
 
         local hasContent  = zd.content and zd.content ~= ""
-        local titleBarHeight = PinSupport.GetFrameHeight(myself.titleBar, 20) + 10
+        local titleBarHeight = PinSupport.GetFrameHeight(myself.titleBar, C.GUI.TITLEBAR_HEIGHT) + 10
         local minWindow   = titleBarHeight + (hasContent and 60 or 10) + taskHeight + 35
         PinSupport.SetPinResizeBounds(myself, 200, minWindow)
 
@@ -477,12 +500,13 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         if not myself.todoContainer then return end
 
         for i = #myself.todoItems, 1, -1 do
-            local item = table.remove(myself.todoItems, i)
+            local item = tremove(myself.todoItems, i)
             if item then
                 item:Hide()
-                item._checkbox:SetScript("OnClick", nil)
+                item._checkbox._pinOnClick = nil
                 item._checkbox:SetChecked(false)
-                table.insert(ns.NotesPins._zoneTodoPool or {}, item)
+                if not ns.NotesPins._zoneTodoPool then ns.NotesPins._zoneTodoPool = {} end
+                tinsert(ns.NotesPins._zoneTodoPool, item)
             end
         end
 
@@ -495,77 +519,92 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
 
         if not ns.NotesPins._zoneTodoPool then ns.NotesPins._zoneTodoPool = {} end
 
+        local containerWidth = PinSupport.GetPinWidth(myself, 300)
+        if containerWidth < 50 then containerWidth = 280 end
+
         local yOffset = 0
+        local rowGap = OneWoW_GUI:GetSpacing("XS")
         for _, todo in ipairs(zd.todos) do
-            local todoFrame = table.remove(ns.NotesPins._zoneTodoPool)
+            local todoFrame = tremove(ns.NotesPins._zoneTodoPool)
             if todoFrame then
                 todoFrame:SetParent(myself.todoContainer)
                 todoFrame:ClearAllPoints()
                 todoFrame:Show()
             else
                 todoFrame = CreateFrame("Frame", nil, myself.todoContainer)
-                todoFrame:SetHeight(22)
-                todoFrame._checkbox = CreateFrame("CheckButton", nil, todoFrame, "UICheckButtonTemplate")
-                todoFrame._checkbox:SetSize(16, 16)
-                todoFrame._checkbox:SetPoint("LEFT", todoFrame, "LEFT", 2, 0)
-                todoFrame._text = todoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-                todoFrame._text:SetPoint("LEFT", todoFrame._checkbox, "RIGHT", 5, 0)
+                todoFrame._checkbox = OneWoW_GUI:CreateCheckbox(todoFrame, {
+                    label = "",
+                    onClick = function(myself)
+                        local fn = myself._pinOnClick
+                        if fn then fn(myself) end
+                    end,
+                })
+                todoFrame._checkbox:SetPoint("TOPLEFT", todoFrame, "TOPLEFT", 0, 0)
+                todoFrame._checkbox.label:Hide()
+                todoFrame._text = OneWoW_GUI:CreateFS(todoFrame, 12)
                 todoFrame._text:SetJustifyH("LEFT")
+                todoFrame._text:SetWordWrap(true)
+                todoFrame._text:SetNonSpaceWrap(false)
             end
 
             todoFrame:SetPoint("TOPLEFT", myself.todoContainer, "TOPLEFT", 0, yOffset)
             todoFrame:SetPoint("RIGHT",   myself.todoContainer, "RIGHT",   0, 0)
 
             todoFrame._checkbox:SetChecked(todo.completed)
-            todoFrame._checkbox:SetScript("OnClick", function(cb)
+            todoFrame._checkbox._pinOnClick = function(cb)
                 todo.completed = cb:GetChecked()
                 if zd then zd.modified = GetServerTime() end
                 myself:RefreshTodos()
-            end)
+            end
 
+            local boxW = todoFrame._checkbox:GetMeasuredWidth()
+            local textWidth = math.max(50, containerWidth - boxW - OneWoW_GUI:GetSpacing("MD"))
             todoFrame._text:ClearAllPoints()
-            todoFrame._text:SetPoint("LEFT",  todoFrame._checkbox, "RIGHT",  5, 0)
-            todoFrame._text:SetPoint("RIGHT", todoFrame,           "RIGHT", -5, 0)
-            todoFrame._text:SetText(todo.text or "")
+            todoFrame._text:SetPoint("TOPLEFT", todoFrame._checkbox, "TOPRIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
+            todoFrame._text:SetWidth(textWidth)
 
             local fs = zd.fontSize or 12
             local todoFontPath = ns.Config:ResolveFontPath(zd.fontFamily)
             todoFrame._text:SetFont(todoFontPath, fs, zd.fontOutline or "")
+            todoFrame._text:SetText(todo.text or "")
 
             if todo.completed then
-                todoFrame._text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                OneWoW_GUI:BindThemeColor(todoFrame._text, "text", "TEXT_MUTED")
             else
                 todoFrame._text:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
             end
 
-            table.insert(myself.todoItems, todoFrame)
-            yOffset = yOffset - 25
+            local textH = todoFrame._text:GetStringHeight() or 0
+            local boxH = todoFrame._checkbox:GetMeasuredHeight()
+            local rowHeight = math.max(boxH, textH)
+            todoFrame:SetHeight(rowHeight)
+
+            tinsert(myself.todoItems, todoFrame)
+            yOffset = yOffset - (rowHeight + rowGap)
         end
 
-        myself.todoContainer:SetHeight(math.abs(yOffset) + 10)
-        myself._cachedTodoHeight = math.abs(yOffset) + 10
+        local totalHeight = math.abs(yOffset) + OneWoW_GUI:GetSpacing("SM")
+        myself.todoContainer:SetHeight(totalHeight)
+        myself._cachedTodoHeight = totalHeight
+        myself:RefreshLayout(true)
     end
 
-    -- Resize handle
-    local resizeBtn = CreateFrame("Button", nil, pin)
-    resizeBtn:SetPoint("BOTTOMRIGHT", -2, 2)
-    resizeBtn:SetSize(12, 12)
-    resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    resizeBtn:SetScript("OnMouseDown", function() pin:StartSizing("BOTTOMRIGHT") end)
-    resizeBtn:SetScript("OnMouseUp", function()
-        pin:StopMovingOrSizing()
-        SaveZonePinGeometry(pin)
-        if pin.RefreshLayout then pin:RefreshLayout(true) end
-    end)
+    local resizeBtn = OneWoW_GUI:CreateResizeGrip(pin, {
+        onMouseUp = function()
+            pin:StopMovingOrSizing()
+            SaveZonePinGeometry(pin)
+            if pin.RefreshLayout then pin:RefreshLayout(true) end
+        end,
+    })
     pin.resizeBtn = resizeBtn
 
-    -- Hover controls (alpha slider + lock buttons)
-    local hoverPanel = CreateFrame("Frame", nil, pin, "BackdropTemplate")
+    local hoverPanel = OneWoW_GUI:CreateFrame(pin, {
+        backdrop = C.BACKDROP_SOFT,
+        shadow = true,
+        height = 50,
+    })
     hoverPanel:SetPoint("TOPLEFT",  pin, "BOTTOMLEFT",  0, 0)
     hoverPanel:SetPoint("TOPRIGHT", pin, "BOTTOMRIGHT", 0, 0)
-    hoverPanel:SetHeight(50)
     local listItemColor = colorConfig.listItem
     PinSupport.ApplyOpacityBackdrop(hoverPanel, listItemColor, pinAlpha, borderColor)
     hoverPanel:SetFrameLevel(pin:GetFrameLevel() + 10)
@@ -615,6 +654,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         pin:RegisterForDrag()
     end
     pin.lockMoveCB = lockMoveCB
+    PinSupport.CoverCheckboxLabel(lockMoveCB)
 
     local showNoteCB = OneWoW_GUI:CreateCheckbox(hoverPanel, {
         label = L["WAYPINS_SHOW_NOTE"],
@@ -631,6 +671,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         end,
     })
     pin.showNoteCB = showNoteCB
+    PinSupport.CoverCheckboxLabel(showNoteCB)
 
     local hideScrollCB = OneWoW_GUI:CreateCheckbox(hoverPanel, {
         label = L["WAYPINS_HIDE_SCROLLBAR"],
@@ -644,6 +685,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         end,
     })
     pin.hideScrollCB = hideScrollCB
+    PinSupport.CoverCheckboxLabel(hideScrollCB)
 
     pin.ApplyClusterLayout = function(myself)
         if ns.WayPinsCompanion then
@@ -842,6 +884,18 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         end
     end)
 
+    OneWoW_GUI:RegisterFontRoot(pin, function()
+        local zd = ns.Zones and ns.Zones:GetZone(zoneName)
+        if zd then
+            pin.contentText:SetFont(ns.Config:ResolveFontPath(zd.fontFamily), zd.fontSize or 12, zd.fontOutline or "")
+            pin.titleBar:SetTitle(ns.Zones:FormatTitleFromData(zd))
+        end
+        pin:RefreshLayout()
+        PinSupport.CoverCheckboxLabel(pin.lockMoveCB)
+        PinSupport.CoverCheckboxLabel(pin.showNoteCB)
+        PinSupport.CoverCheckboxLabel(pin.hideScrollCB)
+    end)
+
     pin:RefreshLayout()
     pin:RefreshTodos()
     pin:Show()
@@ -867,9 +921,8 @@ function ZonePins:RefreshZonePinColors(zoneName)
     local zoneData = ns.Zones and ns.Zones:GetZone(zoneName)
     if not zoneData then return end
 
-    if pinFrame.titleText and ns.Zones then
-        pinFrame.titleText:SetText(ns.Zones:FormatTitleFromData(zoneData))
-        if pinFrame.UpdateTitleHeight then pinFrame:UpdateTitleHeight() end
+    if pinFrame.titleBar and ns.Zones then
+        pinFrame.titleBar:SetTitle(ns.Zones:FormatTitleFromData(zoneData))
     end
     if not pinFrame:IsShown() then return end
 

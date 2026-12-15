@@ -70,7 +70,7 @@ local function EnsureCategory()
     empty:SetJustifyH("LEFT")
     empty:SetWordWrap(true)
     empty:SetText(L["WAYPINS_MAP_PANEL_EMPTY"])
-    empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_MUTED")
     category.empty = empty
 
     OneWoW_GUI:RegisterFontRoot(category, function()
@@ -83,11 +83,14 @@ local function EnsureFallback()
     if fallback then
         return fallback
     end
-    fallback = CreateFrame("Frame", "OneWoW_WayPinsMapPanel", QuestMapFrame, "BackdropTemplate")
-    fallback:SetWidth(PANEL_WIDTH)
-    fallback:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
-    fallback:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    fallback:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    fallback = OneWoW_GUI:CreateFrame(QuestMapFrame, {
+        name = "OneWoW_WayPinsMapPanel",
+        width = PANEL_WIDTH,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     fallback:EnableMouse(true)
     fallback:Hide()
 
@@ -119,7 +122,7 @@ local function EnsureFallback()
     empty:SetJustifyH("LEFT")
     empty:SetWordWrap(true)
     empty:SetText(L["WAYPINS_MAP_PANEL_EMPTY"])
-    empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_MUTED")
     fallback.empty = empty
 
     return fallback
@@ -163,7 +166,7 @@ local function AcquireRow(parent)
     row.label = label
 
     row:SetScript("OnEnter", function(myself)
-        myself.label:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
+        OneWoW_GUI:BindThemeColor(myself.label, "text", "ACCENT_HIGHLIGHT")
         local pin = myself.pinData
         if pin then
             ns.WayPinsMap:SetHoverPin(pin.id)
@@ -200,9 +203,9 @@ function Panel:PaintRow(row)
     if not row.pinData then return end
     local tracked = ns.WayPinsMap and ns.WayPinsMap:GetLivePinID() == row.pinData.id
     if tracked then
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "ACCENT_HIGHLIGHT")
     else
-        row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
     end
     Visual.Apply(row.preview, row.pinData, { size = 22, tracked = tracked, animate = false })
 end
@@ -258,14 +261,14 @@ end
 
 function Panel:ApplyTheme()
     if fallback then
-        fallback:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        fallback:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+        OneWoW_GUI:BindThemeColor(fallback, "bg", "BG_PRIMARY")
+        OneWoW_GUI:BindThemeColor(fallback, "border", "BORDER_DEFAULT")
         if fallback.titleBar and fallback.titleBar.brandIcon then
             fallback.titleBar.brandIcon:SetTexture(OneWoW_GUI:GetBrandIcon(BrandTheme()))
         end
     end
     if category and category.empty then
-        category.empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        OneWoW_GUI:BindThemeColor(category.empty, "text", "TEXT_MUTED")
     end
     self:RefreshRows()
 end

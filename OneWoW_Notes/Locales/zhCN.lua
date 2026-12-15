@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["WAYPINS_SHOW_MINIMAP"] = "在微缩地图上显示",
     ["WAYPINS_SHOW_ON_LIST"] = "在固定窗口中显示",
     ["WAYPINS_SHOW_ZONE_LIST"] = "在区域中显示标记列表",
+    ["WAYPINS_DIALOG_COLOR"] = "标记窗口颜色",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "主题同步跟随插件主题。区域颜色使用你所在区域的笔记颜色，前提是该区域有颜色。自定义颜色是你选择的颜色。",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "主题同步",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "区域颜色",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "自定义颜色",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "进入区域时，显示勾选了在固定窗口中显示的标记。没有勾选的标记就没有窗口。已固定的区域笔记会靠在旁边。",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "在副本中隐藏",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "在地下城和团队副本中隐藏标记列表。",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "牧师白",
     ["FONT_COLOR_BLACK"] = "午夜黑",
+    ["FONT_COLOR_SYNC"] = "OneWoW 同步",
+    ["FONT_OUTLINE_NORMAL"] = "描边",
+    ["FONT_OUTLINE_THICK"] = "粗描边",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "猎人绿",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["ZONE_DETECT_FAIL"] = "无法检测区域。",
     ["ZONE_INVALID_MAP_ID"] = "请输入有效的数字。",
     ["ZONE_MAP_NOT_FOUND"] = "未找到地图 ID。",
+    ["ZONE_MAP_LINE"] = "地图：%s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "地图 ID：%d",
     ["ZONE_TODO_HEADER"] = "清单",
     ["ZONE_VALIDATE_HINT"] = "输入 ID 并点击验证",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 玩家:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPC:|r %s",
+    ["NPC_UNNAMED"] = "NPC %s",
 })

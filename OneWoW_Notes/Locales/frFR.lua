@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["WAYPINS_SHOW_MINIMAP"] = "Afficher sur la minicarte",
     ["WAYPINS_SHOW_ON_LIST"] = "Afficher sur la fenêtre épinglée",
     ["WAYPINS_SHOW_ZONE_LIST"] = "Afficher la liste d'épingles dans la zone",
+    ["WAYPINS_DIALOG_COLOR"] = "Couleur de la fenêtre des repères",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "La synchro du thème suit le thème de l'addon. Couleur de zone utilise la couleur de la note de zone là où vous êtes, si cette zone en a une. Couleur perso est celle que vous choisissez.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "Synchro du thème",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "Couleur de zone",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Couleur perso",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "À l'entrée d'une zone, afficher une liste des épingles marquées Afficher sur la fenêtre épinglée. Aucune épingle marquée, aucune fenêtre. Une note de zone épinglée s'amarre à côté.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Masquer en instance",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Masquer la liste d'épingles dans les donjons et les raids.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "Blanc prêtre",
     ["FONT_COLOR_BLACK"] = "Noir minuit",
+    ["FONT_COLOR_SYNC"] = "Synchro OneWoW",
+    ["FONT_OUTLINE_NORMAL"] = "Contour",
+    ["FONT_OUTLINE_THICK"] = "Contour épais",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "Vert chasseur",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["ZONE_DETECT_FAIL"] = "Impossible de détecter la zone.",
     ["ZONE_INVALID_MAP_ID"] = "Entrez un nombre valide.",
     ["ZONE_MAP_NOT_FOUND"] = "ID de carte introuvable.",
+    ["ZONE_MAP_LINE"] = "Carte : %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "ID de carte : %d",
     ["ZONE_TODO_HEADER"] = "Liste de tâches",
     ["ZONE_VALIDATE_HINT"] = "Entrez l'ID et cliquez sur Valider",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Joueurs :|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - PNJ :|r %s",
+    ["NPC_UNNAMED"] = "PNJ %s",
 })

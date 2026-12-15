@@ -3,7 +3,6 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local Location = OneWoW.Location
-local C = OneWoW_GUI.Constants
 local C_Timer = C_Timer
 local C_Item = C_Item
 local C_Map = C_Map
@@ -312,66 +311,74 @@ local function PaintResults(list, catalogOk, total)
     for i, hit in ipairs(list) do
         local row = resultRows[i]
         if not row then
-            row = CreateFrame("Button", nil, resultChild, "BackdropTemplate")
-            row:SetHeight(ROW_H)
-            row:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
+            row = OneWoW_GUI:CreateListRowBasic(resultChild, { height = ROW_H })
+            row:RegisterForClicks("LeftButtonUp")
 
-            local title = OneWoW_GUI:CreateFS(row, 12)
-            title:SetPoint("TOPLEFT", 8, -4)
-            title:SetPoint("RIGHT", -88, 0)
-            title:SetJustifyH("LEFT")
-            title:SetWordWrap(false)
-            row.title = title
-
-            local sub = OneWoW_GUI:CreateFS(row, 10)
-            sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
-            sub:SetPoint("RIGHT", -88, 0)
-            sub:SetJustifyH("LEFT")
-            sub:SetWordWrap(false)
-            row.sub = sub
-
-            local goBtn = OneWoW_GUI:CreateFitTextButton(row, { text = L["WAYPINS_GO"], height = 22, minWidth = 36 })
+            local goBtn = OneWoW_GUI:CreateFitTextButton(row, {
+                text = L["WAYPINS_GO"],
+                height = 22,
+                minWidth = 36,
+                onClick = function(myself)
+                    local data = myself:GetParent().hit
+                    if data then
+                        Location.SetWaypoint(data.mapID, data.x, data.y, {
+                            format = "percent",
+                            title = data.title,
+                        })
+                    end
+                end,
+            })
             goBtn:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-            goBtn:SetScript("OnClick", function(myself)
-                local data = myself:GetParent().hit
-                if data then
-                    Location.SetWaypoint(data.mapID, data.x, data.y, {
-                        format = "percent",
-                        title = data.title,
-                    })
-                end
-            end)
             row.goBtn = goBtn
 
-            local addBtn = OneWoW_GUI:CreateFitTextButton(row, { text = ADD, height = 22, minWidth = 40 })
+            local addBtn = OneWoW_GUI:CreateFitTextButton(row, {
+                text = ADD,
+                height = 22,
+                minWidth = 40,
+                onClick = function(myself)
+                    local data = myself:GetParent().hit
+                    if not data then return end
+                    local pinID
+                    if findPackId then
+                        pinID = ns.WayPinPacks:AddPin(findPackId, {
+                            title = data.title,
+                            mapID = data.mapID,
+                            x = data.x,
+                            y = data.y,
+                        })
+                    else
+                        pinID = ns.WayPins:Add({
+                            title = data.title,
+                            mapID = data.mapID,
+                            x = data.x,
+                            y = data.y,
+                            source = data.source,
+                            sourceKey = data.sourceKey,
+                        })
+                    end
+                    local pin = pinID and ns.WayPins:GetPin(pinID)
+                    if pin then
+                        ns.UI.OpenWayPinDialog(pin)
+                    end
+                end,
+            })
             addBtn:SetPoint("RIGHT", goBtn, "LEFT", -4, 0)
-            addBtn:SetScript("OnClick", function(myself)
-                local data = myself:GetParent().hit
-                if not data then return end
-                local pinID
-                if findPackId then
-                    pinID = ns.WayPinPacks:AddPin(findPackId, {
-                        title = data.title,
-                        mapID = data.mapID,
-                        x = data.x,
-                        y = data.y,
-                    })
-                else
-                    pinID = ns.WayPins:Add({
-                        title = data.title,
-                        mapID = data.mapID,
-                        x = data.x,
-                        y = data.y,
-                        source = data.source,
-                        sourceKey = data.sourceKey,
-                    })
-                end
-                local pin = pinID and ns.WayPins:GetPin(pinID)
-                if pin then
-                    ns.UI.OpenWayPinDialog(pin)
-                end
-            end)
             row.addBtn = addBtn
+
+            row.label:ClearAllPoints()
+            row.label:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -4)
+            row.label:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
+            row.label:SetJustifyH("LEFT")
+            row.label:SetWordWrap(false)
+            row.title = row.label
+
+            local sub = OneWoW_GUI:CreateFS(row, 10)
+            sub:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -2)
+            sub:SetPoint("RIGHT", addBtn, "LEFT", -6, 0)
+            sub:SetJustifyH("LEFT")
+            sub:SetWordWrap(false)
+            OneWoW_GUI:BindThemeColor(sub, "text", "TEXT_SECONDARY")
+            row.sub = sub
 
             resultRows[i] = row
         end
@@ -379,14 +386,12 @@ local function PaintResults(list, catalogOk, total)
         row:SetPoint("TOPLEFT", resultChild, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", resultChild, "TOPRIGHT", 0, -y)
         row.hit = hit
+        row._zebraIndex = i
+        row:SetActive(false)
         row.title:SetText(hit.title)
-        row.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         local zoneName = ns.WayPins:MapDisplayName(hit.mapID)
         local extra = hit.sub ~= "" and (hit.sub .. "  ") or ""
         row.sub:SetText(string.format("%s%s (%d)  %.1f, %.1f", extra, zoneName, hit.mapID or 0, hit.x or 0, hit.y or 0))
-        row.sub:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         row:Show()
         y = y + ROW_H + 2
     end
@@ -431,7 +436,7 @@ local function FillCurrentZone()
     local info = mapID and C_Map.GetMapInfo(mapID)
     if info then
         fields.zone:SetText(string.format("%s (%d)", info.name, mapID))
-        fields.zone:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(fields.zone, "text", "TEXT_PRIMARY")
     else
         fields.zone:SetText("")
     end
@@ -441,7 +446,7 @@ local function VerifyZone()
     local mapID, name = ResolveZone(fields.zone:GetSearchText())
     if mapID and name then
         fields.zone:SetText(string.format("%s (%d)", name, mapID))
-        fields.zone:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(fields.zone, "text", "TEXT_PRIMARY")
         resultStatus:SetText(string.format("%s (%d)", name, mapID))
         RunSearch()
         return
@@ -478,15 +483,18 @@ local function EnsureDialog()
     local zoneLabel = OneWoW_GUI:CreateFS(content, 12)
     zoneLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 14, y)
     zoneLabel:SetText(ZONE)
-    zoneLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(zoneLabel, "text", "TEXT_PRIMARY")
     y = y - 18
 
-    local currentBtn = OneWoW_GUI:CreateFitTextButton(content, { text = L["WAYPINS_FIND_CURRENT"], height = 24 })
+    local currentBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["WAYPINS_FIND_CURRENT"],
+        height = 24,
+        onClick = function()
+            FillCurrentZone()
+            RunSearch()
+        end,
+    })
     currentBtn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -14, y)
-    currentBtn:SetScript("OnClick", function()
-        FillCurrentZone()
-        RunSearch()
-    end)
     currentBtn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_TOP")
         GameTooltip:SetText(L["WAYPINS_FIND_ZONE_TT"], 1, 1, 1, 1, true)
@@ -494,9 +502,12 @@ local function EnsureDialog()
     end)
     currentBtn:HookScript("OnLeave", GameTooltip_Hide)
 
-    local verifyBtn = OneWoW_GUI:CreateFitTextButton(content, { text = L["WAYPINS_FIND_VERIFY"], height = 24 })
+    local verifyBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["WAYPINS_FIND_VERIFY"],
+        height = 24,
+        onClick = VerifyZone,
+    })
     verifyBtn:SetPoint("RIGHT", currentBtn, "LEFT", -4, 0)
-    verifyBtn:SetScript("OnClick", VerifyZone)
     verifyBtn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_TOP")
         GameTooltip:SetText(L["WAYPINS_FIND_ZONE_TT"], 1, 1, 1, 1, true)
@@ -519,7 +530,7 @@ local function EnsureDialog()
     local filterLabel = OneWoW_GUI:CreateFS(content, 12)
     filterLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 14, y)
     filterLabel:SetText(SEARCH)
-    filterLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(filterLabel, "text", "TEXT_PRIMARY")
     y = y - 18
 
     fields.filters = OneWoW_GUI:CreateEditBox(content, {
@@ -542,12 +553,12 @@ local function EnsureDialog()
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
     hint:SetText(L["WAYPINS_FIND_HINT"])
-    hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_MUTED")
     y = y - 48
 
     resultStatus = OneWoW_GUI:CreateFS(content, 11)
     resultStatus:SetPoint("TOPLEFT", content, "TOPLEFT", 14, y)
-    resultStatus:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(resultStatus, "text", "TEXT_SECONDARY")
     y = y - 20
 
     local scroll, child = OneWoW_GUI:CreateScrollFrame(content, {})

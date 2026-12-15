@@ -3,8 +3,6 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
-
 ns.UI = ns.UI or {}
 
 local selectedPlayer  = nil
@@ -20,7 +18,220 @@ local leftStatusText = nil
 local scrollChild    = nil
 
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
+local C = OneWoW_GUI.Constants
 local Detail = ns.Constants.Detail
+
+local CLASS_IDS = {
+    WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5,
+    DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, MONK = 10,
+    DRUID = 11, DEMONHUNTER = 12, EVOKER = 13,
+}
+
+local RACE_IDS = {
+    Human = 1, Orc = 2, Dwarf = 3,
+    ["Night Elf"] = 4, NightElf = 4,
+    Undead = 5, Scourge = 5,
+    Tauren = 6, Gnome = 7, Troll = 8, Goblin = 9,
+    ["Blood Elf"] = 10, BloodElf = 10,
+    Draenei = 11, Worgen = 22, Pandaren = 24,
+    Nightborne = 27,
+    ["Highmountain Tauren"] = 28, HighmountainTauren = 28,
+    ["Void Elf"] = 29, VoidElf = 29,
+    ["Lightforged Draenei"] = 30, LightforgedDraenei = 30,
+    ["Zandalari Troll"] = 31, ZandalariTroll = 31,
+    ["Kul Tiran"] = 32, KulTiran = 32,
+    ["Dark Iron Dwarf"] = 34, DarkIronDwarf = 34,
+    Vulpera = 35, Mechagnome = 37, Dracthyr = 52, Earthen = 84,
+}
+
+local PROFESSION_SKILL_LINE = {
+    Alchemy = 171, Blacksmithing = 164, Enchanting = 333, Engineering = 202,
+    Herbalism = 182, Inscription = 773, Jewelcrafting = 755, Leatherworking = 165,
+    Mining = 186, Skinning = 393, Tailoring = 197,
+}
+
+local function ClassLabel(classFile)
+    if not classFile or classFile == "" then
+        return ""
+    end
+    local classID = CLASS_IDS[classFile]
+    if classID then
+        local info = C_CreatureInfo.GetClassInfo(classID)
+        if info then
+            return info.className
+        end
+    end
+    return classFile
+end
+
+local function RaceLabel(race)
+    if not race or race == "" then
+        return ""
+    end
+    local raceID = RACE_IDS[race]
+    if raceID then
+        local info = C_CreatureInfo.GetRaceInfo(raceID)
+        if info then
+            return info.raceName
+        end
+    end
+    return race
+end
+
+local function ProfessionLabel(token)
+    if not token or token == "" or token == "None" then
+        return NONE
+    end
+    local skillLine = PROFESSION_SKILL_LINE[token]
+    if skillLine then
+        local name = C_TradeSkillUI.GetTradeSkillDisplayName(skillLine)
+        if name ~= "" then
+            return name
+        end
+    end
+    return token
+end
+
+local function PrintPlayers(message)
+    print(string.format(L["PLAYER_CHAT_PREFIX"], message))
+end
+
+local function CreateBubble(parent, bgColor, height)
+    return OneWoW_GUI:CreateFrame(parent, {
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = bgColor or "BG_PRIMARY",
+        shadow = true,
+        height = height,
+    })
+end
+
+local function HookTooltip(widget, title, body, anchor)
+    widget:HookScript("OnEnter", function(self)
+        local tip = body
+        if type(body) == "function" then
+            tip = body()
+        end
+        GameTooltip:SetOwner(self, anchor or "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(title, r, g, b)
+        if tip and tip ~= "" then
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(tip, sr, sg, sb, true)
+        end
+        GameTooltip:Show()
+    end)
+    widget:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+end
+
+local function CreateOptionsDropdown(parent, labelPrefix, width, height)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._value = nil
+    dropdown._displayText = ""
+    dropdown._labelPrefix = labelPrefix or ""
+    dropdown._options = {}
+    dropdown.onSelect = nil
+
+    local function RefreshText()
+        if dropdown._labelPrefix ~= "" then
+            textFS:SetText(dropdown._labelPrefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                items[#items + 1] = {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                }
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+
+    return dropdown
+end
+
+local openDialogs = {}
+local confirmSerial = 0
+
+local function NextConfirmName(prefix)
+    confirmSerial = confirmSerial + 1
+    return prefix .. confirmSerial
+end
+
+local function CreateNotesDialog(config)
+    local name = config.name
+    local cached = openDialogs[name]
+    if cached and cached:IsShown() then
+        cached:Raise()
+        return cached
+    end
+
+    local result = OneWoW_GUI:CreateDialog({
+        name = NextConfirmName(name),
+        title = config.title or "",
+        width = config.width or 500,
+        height = config.height or 400,
+        showBrand = true,
+        buttons = config.buttons,
+    })
+    local frame = result.frame
+    frame.content = result.contentFrame
+    openDialogs[name] = frame
+    frame:HookScript("OnHide", function()
+        if frame._notesRetired then return end
+        frame._notesRetired = true
+        ns.UI.CloseAllOpenDropdowns()
+        if openDialogs[name] == frame then
+            openDialogs[name] = nil
+        end
+        OneWoW_GUI:RetireFrame(frame)
+    end)
+    return frame
+end
 
 function ns.UI.CreatePlayersTab(parent)
     do
@@ -32,53 +243,50 @@ function ns.UI.CreatePlayersTab(parent)
         end
     end
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+    local controlPanel = CreateBubble(parent, "BG_SECONDARY")
     controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(45)
 
-    local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_ADD_TARGET"], height = 25, minWidth = 80 })
+    local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_ADD_TARGET"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
+            if ns.Players then
+                local playerInfo = ns.Players:GetTargetPlayerInfo()
+                if not playerInfo then
+                    PrintPlayers(L["MSG_TARGET_PLAYER_FIRST"])
+                    return
+                end
+                if ns.Players:GetPlayer(playerInfo.fullName) then
+                    PrintPlayers(L["MSG_PLAYER_EXISTS"])
+                    return
+                end
+                local fullName = ns.Players:AddPlayer(playerInfo.fullName, playerInfo)
+                parent.RefreshPlayersList()
+                if parent.SelectPlayer and fullName then parent.SelectPlayer(fullName) end
+            end
+        end,
+    })
     addTargetBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
-    addTargetBtn:SetScript("OnClick", function()
-        if ns.Players then
-            local playerInfo = ns.Players:GetTargetPlayerInfo()
-            if not playerInfo then
-                print("|cFFFFD100OneWoW - Players:|r " .. (L["MSG_TARGET_PLAYER_FIRST"]))
-                return
-            end
-            if ns.Players:GetPlayer(playerInfo.fullName) then
-                print("|cFFFFD100OneWoW - Players:|r " .. (L["MSG_PLAYER_EXISTS"]))
-                return
-            end
-            local fullName = ns.Players:AddPlayer(playerInfo.fullName, playerInfo)
-            parent.RefreshPlayersList()
-            if parent.SelectPlayer and fullName then parent.SelectPlayer(fullName) end
-        end
-    end)
-    addTargetBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["BUTTON_ADD_TARGET"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_ADD_TARGET_PLAYER_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addTargetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    HookTooltip(addTargetBtn, L["BUTTON_ADD_TARGET"], L["TOOLTIP_BUTTON_ADD_TARGET_PLAYER_DESC"])
 
-    local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_MANUAL_ENTRY"], height = 25, minWidth = 70 })
-    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
-    addManualBtn:SetScript("OnClick", function()
-        if ns.UI and ns.UI.ShowManualPlayerEntryDialog then
+    local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_MANUAL_ENTRY"],
+        height = 25,
+        minWidth = 70,
+        onClick = function()
             ns.UI.ShowManualPlayerEntryDialog(parent)
-        end
-    end)
-    addManualBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["BUTTON_MANUAL_ENTRY"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_MANUAL_ENTRY_PLAYER_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addManualBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end,
+    })
+    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
+    HookTooltip(addManualBtn, L["BUTTON_MANUAL_ENTRY"], L["TOOLTIP_BUTTON_MANUAL_ENTRY_PLAYER_DESC"])
 
-    local addAltsBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["PLAYER_ADD_ALTS"], height = 25, minWidth = 70 })
+    local addAltsBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["PLAYER_ADD_ALTS"],
+        height = 25,
+        minWidth = 70,
+    })
     addAltsBtn:SetPoint("LEFT", addManualBtn, "RIGHT", 5, 0)
 
     local function CharacterRosterReady()
@@ -100,41 +308,38 @@ function ns.UI.CreatePlayersTab(parent)
 
     addAltsBtn:SetScript("OnClick", function()
         if not CharacterRosterReady() then
-            print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_ALTS_NO_DATA"]))
+            PrintPlayers(L["PLAYER_ALTS_NO_DATA"])
             return
         end
-        if ns.UI and ns.UI.ShowAddAltsDialog then
-            ns.UI.ShowAddAltsDialog(parent)
-        end
+        ns.UI.ShowAddAltsDialog(parent)
     end)
-    addAltsBtn:SetScript("OnEnter", function(self)
+    addAltsBtn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["PLAYER_ADD_ALTS"], 1, 1, 1)
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(L["PLAYER_ADD_ALTS"], r, g, b)
         if CharacterRosterReady() then
-            GameTooltip:AddLine(L["PLAYER_ADD_ALTS_DESC"], 0.8, 0.8, 0.8, true)
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(L["PLAYER_ADD_ALTS_DESC"], sr, sg, sb, true)
         else
-            GameTooltip:AddLine(L["PLAYER_ALTS_NOT_INSTALLED"], 1.0, 0.3, 0.3, true)
+            local wr, wg, wb = OneWoW_GUI:GetThemeColor("TEXT_WARNING")
+            GameTooltip:AddLine(L["PLAYER_ALTS_NOT_INSTALLED"], wr, wg, wb, true)
         end
         GameTooltip:Show()
     end)
-    addAltsBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    addAltsBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local addGuildBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["PLAYER_ADD_GUILD"], height = 25, minWidth = 70 })
-    addGuildBtn:SetPoint("LEFT", addAltsBtn, "RIGHT", 5, 0)
-    addGuildBtn:SetScript("OnClick", function()
-        if ns.UI and ns.UI.ShowAddGuildDialog then
+    local addGuildBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["PLAYER_ADD_GUILD"],
+        height = 25,
+        minWidth = 70,
+        onClick = function()
             ns.UI.ShowAddGuildDialog(parent)
-        end
-    end)
-    addGuildBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["PLAYER_ADD_GUILD"], 1, 1, 1)
-        GameTooltip:AddLine(L["PLAYER_ADD_GUILD_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addGuildBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end,
+    })
+    addGuildBtn:SetPoint("LEFT", addAltsBtn, "RIGHT", 5, 0)
+    HookTooltip(addGuildBtn, L["PLAYER_ADD_GUILD"], L["PLAYER_ADD_GUILD_DESC"])
 
-    local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
+    local catDD = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
     catDD:SetPoint("LEFT", addGuildBtn, "RIGHT", 8, 0)
     local storeDD
     local function CountPlayersForFilters(ignoreDim)
@@ -197,9 +402,9 @@ function ns.UI.CreatePlayersTab(parent)
     end
 
     local manageCategoriesBtn = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = MEDIA .. "icon-gears.png",
+        iconTexture = ns.UI.Glyph.categories,
+        tint = true,
         size = 20,
-        texCoord = { 0.1, 0.9, 0.1, 0.9 },
         tooltipTitle = L["CATMGR_TITLE"],
         tooltipText = L["UI_MANAGE_CATEGORIES_DESC"],
         onClick = function()
@@ -208,7 +413,7 @@ function ns.UI.CreatePlayersTab(parent)
     })
     manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
-    storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
+    storeDD = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     storeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
     local function RefreshStorageOpts()
         local storCounts = CountPlayersForFilters("storage")
@@ -248,36 +453,29 @@ function ns.UI.CreatePlayersTab(parent)
         end,
     })
     playerSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
-    playerSortHandle.dirBtn:SetPoint("LEFT", playerSortHandle.dropdown, "RIGHT", 4, 0)
 
-    local helpButton = CreateFrame("Button", nil, controlPanel)
-    helpButton:SetSize(28, 28)
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    local helpIcon = helpButton:CreateTexture(nil, "ARTWORK")
-    helpIcon:SetSize(24, 24)
-    helpIcon:SetPoint("CENTER", helpButton, "CENTER", 0, 0)
-    helpIcon:SetAtlas("CampaignActiveQuestIcon")
-    helpButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["UI_HELP_PANEL_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["UI_NOTES_HYPERLINK_HINT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    helpButton:SetScript("OnClick", function()
-        if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-            ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-        end
-        if ns.UI.notesHelpPanel then
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 28,
+        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
+        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
+            end
             if ns.UI.notesHelpPanel:IsShown() then
                 ns.UI.notesHelpPanel:Hide()
             else
                 ns.UI.notesHelpPanel:Show()
             end
-        end
-    end)
+        end,
+    })
+    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    local listingPanel = CreateBubble(parent, "BG_PRIMARY")
     listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
     listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
     listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
@@ -285,7 +483,7 @@ function ns.UI.CreatePlayersTab(parent)
     local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
     listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
     listingTitle:SetText(L["PLAYERS_LIST"])
-    listingTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
 
     local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
         placeholderText = L["SEARCH"],
@@ -295,7 +493,10 @@ function ns.UI.CreatePlayersTab(parent)
         end,
     })
     searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -8, -30)
+    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
+    playerSortHandle.dirBtn:SetParent(listingPanel)
+    playerSortHandle.dirBtn:ClearAllPoints()
+    playerSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
 
     local listScroll = ns.UI.CreateCustomScroll(listingPanel)
     scrollChild = listScroll.scrollChild
@@ -336,7 +537,7 @@ function ns.UI.CreatePlayersTab(parent)
         return false
     end
 
-    detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel = CreateBubble(parent, "BG_PRIMARY")
     detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
     detailPanel:SetClipsChildren(true)
@@ -344,26 +545,24 @@ function ns.UI.CreatePlayersTab(parent)
     emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
     emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
     emptyMessage:SetText(L["PLAYERS_SELECT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
     leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
 
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
     leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_PLAYERS"], 0))
 
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local rightStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
     rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
     rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
 
     local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
     rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    rightStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
     rightStatusText:SetText(READY)
 
     local function ShowEditor()
@@ -380,163 +579,130 @@ function ns.UI.CreatePlayersTab(parent)
             nameServerLine:SetPoint("TOPRIGHT", editorHeader, "TOPRIGHT", -100, -12)
             nameServerLine:SetJustifyH("LEFT")
             nameServerLine:SetText("")
-            nameServerLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameServerLine, "text", "ACCENT_PRIMARY")
             editorHeader.nameServerLine = nameServerLine
 
             local levelClassRaceLine = OneWoW_GUI:CreateFS(editorHeader, 12)
             levelClassRaceLine:SetPoint("TOPLEFT", nameServerLine, "BOTTOMLEFT", 0, -4)
             levelClassRaceLine:SetText("")
-            levelClassRaceLine:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(levelClassRaceLine, "text", "TEXT_SECONDARY")
             editorHeader.levelClassRaceLine = levelClassRaceLine
 
             local guildLine = OneWoW_GUI:CreateFS(editorHeader, 12)
             guildLine:SetPoint("TOPLEFT", levelClassRaceLine, "BOTTOMLEFT", 0, -2)
             guildLine:SetText("")
-            guildLine:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(guildLine, "text", "TEXT_MUTED")
             editorHeader.guildLine = guildLine
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_UPPER)
             categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
-            categoryLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
 
             local professionsLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             professionsLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
             professionsLine:SetText("")
-            professionsLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(professionsLine, "text", "ACCENT_PRIMARY")
             professionsLine:SetJustifyH("RIGHT")
             editorHeader.professionsLine = professionsLine
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-trash.png",
-            })
-            deleteBtn:SetScript("OnClick", function()
-                if selectedPlayer then
-                    StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_PLAYER"] = {
-                        text = string.format(L["POPUP_DELETE_PLAYER"]),
-                        button1 = DELETE, button2 = CANCEL,
-                        OnAccept = function()
-                            if ns.Players then
-                                ns.Players:RemovePlayer(selectedPlayer)
-                                selectedPlayer = nil
-                                if detailPanel.editorContent then
-                                    for _, f in pairs(detailPanel.editorContent) do
-                                        if f and f.Hide then f:Hide() end
+                tooltipTitle = L["TOOLTIP_PLAYER_DELETE"],
+                tooltipDesc = L["TOOLTIP_PLAYER_DELETE_DESC"],
+                onClick = function()
+                    if not selectedPlayer then return end
+                    local fullName = selectedPlayer
+                    local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                        name = NextConfirmName("OneWoW_NotesDeletePlayerConfirm"),
+                        title = L["DIALOG_CONFIRM_DELETE"],
+                        message = L["POPUP_DELETE_PLAYER"],
+                        buttons = {
+                            {
+                                text = DELETE,
+                                onClick = function(dlg)
+                                    if ns.Players then
+                                        ns.Players:RemovePlayer(fullName)
+                                        if selectedPlayer == fullName then
+                                            selectedPlayer = nil
+                                            if detailPanel.editorContent then
+                                                for _, f in pairs(detailPanel.editorContent) do
+                                                    if f and f.Hide then f:Hide() end
+                                                end
+                                            end
+                                            emptyMessage:Show()
+                                        end
+                                        parent.RefreshPlayersList()
                                     end
-                                end
-                                parent.RefreshPlayersList()
-                                emptyMessage:Show()
-                            end
-                        end,
-                        timeout = 0, whileDead = true, hideOnEscape = true
-                    }
-                    StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_PLAYER")
-                end
-            end)
-            deleteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_PLAYER_DELETE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_PLAYER_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                                    dlg:Hide()
+                                end,
+                            },
+                            { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+                        },
+                    })
+                    confirmResult.frame:Show()
+                end,
+            })
             editorHeader.deleteBtn = deleteBtn
 
             local propertiesBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-gears.png",
                 relativeTo = deleteBtn,
+                tooltipTitle = L["DIALOG_PLAYER_PROPERTIES"],
+                tooltipDesc = L["TOOLTIP_PLAYER_PROPERTIES_DESC"],
+                onClick = function()
+                    if selectedPlayer then
+                        ns.UI.ShowPlayerPropertiesDialog(selectedPlayer, parent)
+                    end
+                end,
             })
-            propertiesBtn:SetScript("OnClick", function()
-                if selectedPlayer and ns.UI and ns.UI.ShowPlayerPropertiesDialog then
-                    ns.UI.ShowPlayerPropertiesDialog(selectedPlayer, parent)
-                end
-            end)
-            propertiesBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["DIALOG_PLAYER_PROPERTIES"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_PLAYER_PROPERTIES_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            propertiesBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
             editorHeader.propertiesBtn = propertiesBtn
 
-            local alertBtn = CreateFrame("CheckButton", nil, editorHeader)
-            alertBtn:SetSize(22, 22)
-            alertBtn:SetPoint("RIGHT", propertiesBtn, "LEFT", -2, 0)
-            local aN = alertBtn:CreateTexture(nil, "BACKGROUND")
-            aN:SetAllPoints()
-            aN:SetTexture(MEDIA .. "icon-alert.png")
-            aN:SetDesaturated(true)
-            aN:SetAlpha(0.3)
-            alertBtn:SetNormalTexture(aN)
-            local aHL = alertBtn:CreateTexture(nil, "HIGHLIGHT")
-            aHL:SetAllPoints()
-            aHL:SetTexture(MEDIA .. "icon-alert.png")
-            aHL:SetAlpha(0.5)
-            alertBtn:SetHighlightTexture(aHL)
-            alertBtn:SetScript("OnClick", function(self)
-                if selectedPlayer and ns.Players then
-                    local pd = ns.Players:GetPlayer(selectedPlayer)
-                    if pd then
-                        pd.soundEnabled = not pd.soundEnabled
-                        aN:SetDesaturated(not pd.soundEnabled)
-                        aN:SetAlpha(pd.soundEnabled and 1.0 or 0.3)
-                        self:SetChecked(pd.soundEnabled)
-                        ns.Players:SavePlayer(selectedPlayer, pd)
-                        parent.RefreshPlayersList()
+            local alertBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-alert.png",
+                relativeTo = propertiesBtn,
+                check = true,
+                tooltipTitle = L["TOOLTIP_PLAYER_SOUND"],
+                tooltipDesc = L["TOOLTIP_PLAYER_SOUND_DESC"],
+                onToggle = function(state)
+                    if selectedPlayer and ns.Players then
+                        local pd = ns.Players:GetPlayer(selectedPlayer)
+                        if pd then
+                            pd.soundEnabled = state
+                            ns.Players:SavePlayer(selectedPlayer, pd)
+                            parent.RefreshPlayersList()
+                        end
                     end
-                end
-            end)
-            alertBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_PLAYER_SOUND"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_PLAYER_SOUND_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            alertBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
             editorHeader.alertBtn = alertBtn
 
-            local favoriteBtn = CreateFrame("CheckButton", nil, editorHeader)
-            favoriteBtn:SetSize(22, 22)
-            favoriteBtn:SetPoint("RIGHT", alertBtn, "LEFT", -2, 0)
-            local fN = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            fN:SetAllPoints()
-            fN:SetTexture(MEDIA .. "icon-fav.png")
-            fN:SetDesaturated(true)
-            fN:SetAlpha(0.3)
-            favoriteBtn:SetNormalTexture(fN)
-            local fC = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            fC:SetAllPoints()
-            fC:SetTexture(MEDIA .. "icon-fav.png")
-            favoriteBtn:SetCheckedTexture(fC)
-            local fHL = favoriteBtn:CreateTexture(nil, "HIGHLIGHT")
-            fHL:SetAllPoints()
-            fHL:SetTexture(MEDIA .. "icon-fav.png")
-            fHL:SetAlpha(0.5)
-            favoriteBtn:SetHighlightTexture(fHL)
-            favoriteBtn:SetScript("OnClick", function(self)
-                if selectedPlayer and ns.Players then
-                    local pd = ns.Players:GetPlayer(selectedPlayer)
-                    if pd then
-                        pd.favorite = not pd.favorite
-                        fN:SetDesaturated(not pd.favorite)
-                        fN:SetAlpha(pd.favorite and 1.0 or 0.3)
-                        self:SetChecked(pd.favorite)
-                        ns.Players:SavePlayer(selectedPlayer, pd)
-                        parent.RefreshPlayersList()
+            local favoriteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-fav.png",
+                relativeTo = alertBtn,
+                check = true,
+                tooltipTitle = L["TOOLTIP_PLAYER_FAVORITE"],
+                tooltipDesc = L["TOOLTIP_PLAYER_FAVORITE_DESC"],
+                onToggle = function(state)
+                    if selectedPlayer and ns.Players then
+                        local pd = ns.Players:GetPlayer(selectedPlayer)
+                        if pd then
+                            pd.favorite = state
+                            ns.Players:SavePlayer(selectedPlayer, pd)
+                            parent.RefreshPlayersList()
+                        end
                     end
-                end
-            end)
-            favoriteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_PLAYER_FAVORITE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_PLAYER_FAVORITE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            favoriteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
             editorHeader.favoriteBtn = favoriteBtn
+            ns.UI.LayoutHeaderIcons(editorHeader, {
+                alert = alertBtn,
+                edit = propertiesBtn,
+                trash = deleteBtn,
+                fav = favoriteBtn,
+            })
 
             local body = ns.UI.CreateDetailBody(detailPanel, editorHeader, {
                 onTextChanged = function(self, userInput)
@@ -609,31 +775,39 @@ function ns.UI.CreatePlayersTab(parent)
             if pd then
                 local pinColorKey = ns.Players:GetPinColorKey(pd.class)
                 local colorConfig = ns.Config.PIN_COLORS[pinColorKey] or ns.Config.PIN_COLORS["hunter"]
-                local listItemColor = colorConfig.listItem
-                local borderColor   = colorConfig.border
+                local bgColor = colorConfig.background
+                local borderColor = colorConfig.border
+                local opacity = pd.opacity or 0.9
 
                 local header = detailPanel.editorContent.header
-                header:SetBackdropColor(listItemColor[1], listItemColor[2], listItemColor[3], listItemColor[4] or 0.9)
+                header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
                 header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
+                local contentBg = detailPanel.editorContent.contentBg
+                if contentBg then
+                    contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
+                    contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
+                end
 
                 if header.nameServerLine then
-                    local nameText = (pd.name or "Unknown") .. "-" .. (pd.realm or "Unknown")
+                    local nameText = (pd.name or UNKNOWN) .. "-" .. (pd.realm or UNKNOWN)
                     header.nameServerLine:SetText(nameText)
                     header.nameServerLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.levelClassRaceLine then
                     local txt = ""
-                    if pd.level and pd.level > 0 then txt = "Level " .. pd.level .. " " end
-                    txt = txt .. (pd.class or "") .. " " .. (pd.race or "")
+                    if pd.level and pd.level > 0 then
+                        txt = string.format(UNIT_LEVEL_TEMPLATE, pd.level) .. " "
+                    end
+                    txt = txt .. ClassLabel(pd.class) .. " " .. RaceLabel(pd.race)
                     header.levelClassRaceLine:SetText(txt)
                 end
                 if header.guildLine then
                     if pd.guild and pd.guild ~= "" then
                         header.guildLine:SetText("<" .. pd.guild .. ">")
-                        header.guildLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
+                        OneWoW_GUI:BindThemeColor(header.guildLine, "text", "ACCENT_SECONDARY")
                     else
                         header.guildLine:SetText(L["UI_GUILD_NONE"])
-                        header.guildLine:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                        OneWoW_GUI:BindThemeColor(header.guildLine, "text", "TEXT_MUTED")
                     end
                 end
                 if header.categoryLine then
@@ -654,14 +828,10 @@ function ns.UI.CreatePlayersTab(parent)
                     header.professionsLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.alertBtn then
-                    header.alertBtn:GetNormalTexture():SetDesaturated(not pd.soundEnabled)
-                    header.alertBtn:GetNormalTexture():SetAlpha(pd.soundEnabled and 1.0 or 0.3)
-                    header.alertBtn:SetChecked(pd.soundEnabled)
+                    header.alertBtn:SetActiveVisual(pd.soundEnabled)
                 end
                 if header.favoriteBtn then
-                    header.favoriteBtn:GetNormalTexture():SetDesaturated(not pd.favorite)
-                    header.favoriteBtn:GetNormalTexture():SetAlpha(pd.favorite and 1.0 or 0.3)
-                    header.favoriteBtn:SetChecked(pd.favorite)
+                    header.favoriteBtn:SetActiveVisual(pd.favorite)
                 end
                 if detailPanel.contentEditBox then
                     detailPanel.contentEditBox:SetText(pd.content or "")
@@ -801,10 +971,11 @@ function ns.UI.CreatePlayersTab(parent)
 
         local function BuildPlayerRow(player, yOffset, sectionKey)
             local classFile = player.data.class
-            local barColor
+            local barColor, titleColor
             if classFile and RAID_CLASS_COLORS[classFile] then
                 local c = RAID_CLASS_COLORS[classFile]
                 barColor = { c.r * 0.7, c.g * 0.7, c.b * 0.7 }
+                titleColor = { c.r, c.g, c.b }
             end
             local classAtlas
             if classFile and classFile ~= "" then
@@ -818,6 +989,7 @@ function ns.UI.CreatePlayersTab(parent)
             local rowOpts = {
                 yOffset     = yOffset,
                 barColor    = barColor,
+                titleColor  = titleColor,
                 iconAtlas   = classAtlas,
                 icon        = "Interface\\Icons\\INV_Misc_QuestionMark",
                 title       = player.data.name or player.fullName,
@@ -842,9 +1014,7 @@ function ns.UI.CreatePlayersTab(parent)
                         if selectedPlayer == player.fullName and detailPanel.editorContent and detailPanel.editorContent.header then
                             local h = detailPanel.editorContent.header
                             if h.alertBtn then
-                                h.alertBtn:GetNormalTexture():SetDesaturated(not state)
-                                h.alertBtn:GetNormalTexture():SetAlpha(state and 1.0 or 0.3)
-                                h.alertBtn:SetChecked(state)
+                                h.alertBtn:SetActiveVisual(state)
                             end
                         end
                     end,
@@ -871,27 +1041,35 @@ function ns.UI.CreatePlayersTab(parent)
                 delete = {
                     tooltip = { title = L["TOOLTIP_PLAYER_DELETE"], desc = L["TOOLTIP_PLAYER_DELETE_DESC"] },
                     onClick = function()
-                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_PLAYER"] = {
-                            text = string.format(L["POPUP_DELETE_PLAYER"]),
-                            button1 = DELETE, button2 = CANCEL,
-                            OnAccept = function()
-                                if ns.Players then
-                                    ns.Players:RemovePlayer(player.fullName)
-                                    if selectedPlayer == player.fullName then
-                                        selectedPlayer = nil
-                                        emptyMessage:Show()
-                                        if detailPanel.editorContent then
-                                            for _, f in pairs(detailPanel.editorContent) do
-                                                if f and f.Hide then f:Hide() end
+                        local fullName = player.fullName
+                        local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                            name = NextConfirmName("OneWoW_NotesDeletePlayerConfirm"),
+                            title = L["DIALOG_CONFIRM_DELETE"],
+                            message = L["POPUP_DELETE_PLAYER"],
+                            buttons = {
+                                {
+                                    text = DELETE,
+                                    onClick = function(dlg)
+                                        if ns.Players then
+                                            ns.Players:RemovePlayer(fullName)
+                                            if selectedPlayer == fullName then
+                                                selectedPlayer = nil
+                                                emptyMessage:Show()
+                                                if detailPanel.editorContent then
+                                                    for _, f in pairs(detailPanel.editorContent) do
+                                                        if f and f.Hide then f:Hide() end
+                                                    end
+                                                end
                                             end
+                                            parent.RefreshPlayersList()
                                         end
-                                    end
-                                    parent.RefreshPlayersList()
-                                end
-                            end,
-                            timeout = 0, whileDead = true, hideOnEscape = true,
-                        }
-                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_PLAYER")
+                                        dlg:Hide()
+                                    end,
+                                },
+                                { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+                            },
+                        })
+                        confirmResult.frame:Show()
                     end,
                 },
             }
@@ -943,13 +1121,6 @@ local PLAYER_CLASSES = {
     "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER"
 }
 
-local CLASS_DISPLAY_NAMES = {
-    WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue",
-    PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
-    WARLOCK = "Warlock", MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter",
-    EVOKER = "Evoker"
-}
-
 local PLAYER_PROFESSIONS = {
     "None", "Alchemy", "Blacksmithing", "Enchanting", "Engineering",
     "Herbalism", "Inscription", "Jewelcrafting", "Leatherworking",
@@ -960,7 +1131,7 @@ local function MakeDialogLabel(parentFrame, text, x, y)
     local lbl = OneWoW_GUI:CreateFS(parentFrame, 12)
     lbl:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", x, y)
     lbl:SetText(text)
-    lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(lbl, "text", "TEXT_SECONDARY")
     return lbl
 end
 
@@ -968,12 +1139,12 @@ local function MakeDialogInput(parentFrame, x, y, w)
     local input = OneWoW_GUI:CreateEditBox(parentFrame, {
         width = w,
         height = 26,
+        onEnterPressed = function(self)
+            self:ClearFocus()
+        end,
     })
     input:ClearAllPoints()
     input:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", x, y)
-    input:SetAutoFocus(false)
-    input:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     return input
 end
 
@@ -984,7 +1155,7 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     local ROW_H  = 50
     local LBL_GAP = 18
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesManualPlayerEntry",
         title          = L["PLAYER_MANUAL_ENTRY_TITLE"],
         width          = 580,
@@ -997,14 +1168,14 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
                     local name  = dlg._nameInput  and dlg._nameInput:GetText()  or ""
                     local realm = dlg._realmInput and dlg._realmInput:GetText() or ""
                     if name == "" then
-                        print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_ERROR_NAME_REQUIRED"]))
+                        PrintPlayers(L["PLAYER_ERROR_NAME_REQUIRED"])
                         return
                     end
-                    if realm == "" then realm = GetRealmName() or "Unknown" end
+                    if realm == "" then realm = GetRealmName() or UNKNOWN end
                     local fullName = name .. "-" .. realm
 
                     if ns.Players and ns.Players:GetPlayer(fullName) then
-                        print("|cFFFFD100OneWoW - Players:|r " .. (L["MSG_PLAYER_EXISTS"]))
+                        PrintPlayers(L["MSG_PLAYER_EXISTS"])
                         return
                     end
 
@@ -1067,22 +1238,22 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, L["RACE"], COL1_X, yPos)
-    local raceDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local raceDD = CreateOptionsDropdown(content, "", COL_W, 26)
     raceDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local raceOpts = {{text = "", value = ""}}
     for _, r in ipairs(PLAYER_RACES) do
-        raceOpts[#raceOpts + 1] = {text = r, value = r}
+        raceOpts[#raceOpts + 1] = {text = RaceLabel(r), value = r}
     end
     raceDD:SetOptions(raceOpts)
     raceDD:SetSelected("")
     dialog._raceDD = raceDD
 
     MakeDialogLabel(content, L["PLAYER_LABEL_CLASS"], COL2_X, yPos)
-    local classDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local classDD = CreateOptionsDropdown(content, "", COL_W, 26)
     classDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     local classOpts = {{text = "", value = ""}}
     for _, c in ipairs(PLAYER_CLASSES) do
-        classOpts[#classOpts + 1] = {text = CLASS_DISPLAY_NAMES[c] or c, value = c}
+        classOpts[#classOpts + 1] = {text = ClassLabel(c), value = c}
     end
     classDD:SetOptions(classOpts)
     classDD:SetSelected("")
@@ -1090,7 +1261,7 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.Players then
@@ -1103,7 +1274,7 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     dialog._catDD = catDD
 
     MakeDialogLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1114,18 +1285,18 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, L["LABEL_PROFESSION_1"], COL1_X, yPos)
-    local prof1DD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local prof1DD = CreateOptionsDropdown(content, "", COL_W, 26)
     prof1DD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local profOpts = {}
     for _, p in ipairs(PLAYER_PROFESSIONS) do
-        profOpts[#profOpts + 1] = {text = p, value = p}
+        profOpts[#profOpts + 1] = {text = ProfessionLabel(p), value = p}
     end
     prof1DD:SetOptions(profOpts)
     prof1DD:SetSelected("None")
     dialog._prof1DD = prof1DD
 
     MakeDialogLabel(content, L["LABEL_PROFESSION_2"], COL2_X, yPos)
-    local prof2DD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local prof2DD = CreateOptionsDropdown(content, "", COL_W, 26)
     prof2DD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     prof2DD:SetOptions(profOpts)
     prof2DD:SetSelected("None")
@@ -1135,7 +1306,7 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     MakeDialogLabel(content, L["LABEL_NOTE_CONTENT"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = ns.UI.CreateThemedBar(nil, content)
+    local noteBg = CreateBubble(content, "BG_SECONDARY")
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
 
@@ -1159,7 +1330,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     local ROW_H  = 50
     local LBL_GAP = 18
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesPlayerProperties",
         title          = (L["DIALOG_PLAYER_PROPERTIES"]) .. ": " .. (pd.name or fullName),
         width          = 580,
@@ -1231,22 +1402,22 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, L["RACE"], COL1_X, yPos)
-    local raceDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local raceDD = CreateOptionsDropdown(content, "", COL_W, 26)
     raceDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local raceOpts = {{text = "", value = ""}}
     for _, r in ipairs(PLAYER_RACES) do
-        raceOpts[#raceOpts + 1] = {text = r, value = r}
+        raceOpts[#raceOpts + 1] = {text = RaceLabel(r), value = r}
     end
     raceDD:SetOptions(raceOpts)
     raceDD:SetSelected(pd.race or "")
     raceDD.onSelect = function(value) SaveField("race", value) end
 
     MakeDialogLabel(content, L["PLAYER_LABEL_CLASS"], COL2_X, yPos)
-    local classDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local classDD = CreateOptionsDropdown(content, "", COL_W, 26)
     classDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     local classOpts = {{text = "", value = ""}}
     for _, c in ipairs(PLAYER_CLASSES) do
-        classOpts[#classOpts + 1] = {text = CLASS_DISPLAY_NAMES[c] or c, value = c}
+        classOpts[#classOpts + 1] = {text = ClassLabel(c), value = c}
     end
     classDD:SetOptions(classOpts)
     classDD:SetSelected(pd.class or "")
@@ -1254,7 +1425,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.Players then
@@ -1267,7 +1438,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     catDD.onSelect = function(value) SaveField("category", value) end
 
     MakeDialogLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1287,11 +1458,11 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     yPos = yPos - ROW_H
 
     MakeDialogLabel(content, L["LABEL_PROFESSION_1"], COL1_X, yPos)
-    local prof1DD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local prof1DD = CreateOptionsDropdown(content, "", COL_W, 26)
     prof1DD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local profOpts = {}
     for _, p in ipairs(PLAYER_PROFESSIONS) do
-        profOpts[#profOpts + 1] = {text = p, value = p}
+        profOpts[#profOpts + 1] = {text = ProfessionLabel(p), value = p}
     end
     prof1DD:SetOptions(profOpts)
     prof1DD:SetSelected(pd.profession1 or "None")
@@ -1300,7 +1471,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     end
 
     MakeDialogLabel(content, L["LABEL_PROFESSION_2"], COL2_X, yPos)
-    local prof2DD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local prof2DD = CreateOptionsDropdown(content, "", COL_W, 26)
     prof2DD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     prof2DD:SetOptions(profOpts)
     prof2DD:SetSelected(pd.profession2 or "None")
@@ -1309,25 +1480,22 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     end
     yPos = yPos - ROW_H
 
-    local alertCB = OneWoW_GUI:CreateCheckbox(content, { label = L["TOOLTIP_PLAYER_SOUND"] })
+    local alertCB = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["TOOLTIP_PLAYER_SOUND"],
+        checked = pd.soundEnabled or false,
+        tooltipTitle = L["TOOLTIP_PLAYER_SOUND"],
+        tooltipText = L["TOOLTIP_PLAYER_SOUND_DESC"],
+        onClick = function(self)
+            SaveField("soundEnabled", self:GetChecked())
+        end,
+    })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
-    alertCB:SetChecked(pd.soundEnabled or false)
-    alertCB:SetScript("OnClick", function(self)
-        SaveField("soundEnabled", self:GetChecked())
-    end)
-    alertCB:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TOOLTIP_PLAYER_SOUND"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_PLAYER_SOUND_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    alertCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
     yPos = yPos - 30
 
     MakeDialogLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = ns.UI.CreateThemedBar(nil, content)
+    local noteBg = CreateBubble(content, "BG_SECONDARY")
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
 
@@ -1343,7 +1511,7 @@ end
 
 function ns.UI.ShowAddAltsDialog(refreshParent)
     if not OneWoW_AltTracker_Character_API then
-        print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_ALTS_NO_DATA"]))
+        PrintPlayers(L["PLAYER_ALTS_NO_DATA"])
         return
     end
 
@@ -1371,7 +1539,7 @@ function ns.UI.ShowAddAltsDialog(refreshParent)
                         realm       = realm,
                         level       = charData.level or 0,
                         class       = charData.class or "",
-                        className   = charData.className or (CLASS_DISPLAY_NAMES[charData.class] or charData.class or ""),
+                        className   = charData.className or ClassLabel(charData.class),
                         race        = charData.race or "",
                         raceName    = charData.raceName or charData.race or "",
                         guild       = guildName,
@@ -1384,13 +1552,13 @@ function ns.UI.ShowAddAltsDialog(refreshParent)
     end
 
     if #altsToAdd == 0 then
-        print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_ALTS_NONE_NEW"]))
+        PrintPlayers(L["PLAYER_ALTS_NONE_NEW"])
         return
     end
 
     table.sort(altsToAdd, function(a, b) return a.name < b.name end)
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesAddAlts",
         title          = L["PLAYER_ADD_ALTS"],
         width          = 520,
@@ -1430,58 +1598,65 @@ function ns.UI.ShowAddAltsDialog(refreshParent)
     local content = dialog.content
     local allCheckboxes = {}
 
-    local selectAllBtn = OneWoW_GUI:CreateButton(content, { text = L["BUTTON_SELECT_ALL"], width = 100, height = 25 })
+    local selectAllBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["BUTTON_SELECT_ALL"],
+        height = 25,
+        onClick = function()
+            for _, entry in ipairs(altsToAdd) do entry.checked = true end
+            for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
+        end,
+    })
     selectAllBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -8)
-    selectAllBtn:SetScript("OnClick", function()
-        for _, entry in ipairs(altsToAdd) do entry.checked = true end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
-    end)
 
-    local deselectAllBtn = OneWoW_GUI:CreateButton(content, { text = L["BUTTON_DESELECT_ALL"], width = 100, height = 25 })
+    local deselectAllBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["BUTTON_DESELECT_ALL"],
+        height = 25,
+        onClick = function()
+            for _, entry in ipairs(altsToAdd) do entry.checked = false end
+            for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
+        end,
+    })
     deselectAllBtn:SetPoint("LEFT", selectAllBtn, "RIGHT", 6, 0)
-    deselectAllBtn:SetScript("OnClick", function()
-        for _, entry in ipairs(altsToAdd) do entry.checked = false end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
-    end)
 
     local scroll = ns.UI.CreateCustomScroll(content)
     scroll.container:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -40)
     scroll.container:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -8, 4)
 
-    local ROW_H = 28
+    local ROW_H = 36
     local yPos = 0
 
     for _, alt in ipairs(altsToAdd) do
-        local row = CreateFrame("Frame", nil, scroll.scrollChild, "BackdropTemplate")
+        local row = CreateBubble(scroll.scrollChild, "BG_PRIMARY", ROW_H)
         row:SetPoint("TOPLEFT", scroll.scrollChild, "TOPLEFT", 0, -yPos)
         row:SetPoint("TOPRIGHT", scroll.scrollChild, "TOPRIGHT", 0, -yPos)
-        row:SetHeight(ROW_H)
-        row:SetBackdrop(BACKDROP_SIMPLE)
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
 
-        local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-        cb:SetSize(20, 20)
+        local cb = OneWoW_GUI:CreateCheckbox(row, {
+            onClick = function(self)
+                alt.checked = self:GetChecked()
+            end,
+        })
         cb:SetPoint("LEFT", row, "LEFT", 4, 0)
-        cb:SetScript("OnClick", function(self) alt.checked = self:GetChecked() end)
         allCheckboxes[#allCheckboxes + 1] = cb
 
         local nameFS = OneWoW_GUI:CreateFS(row, 12)
         nameFS:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         nameFS:SetText(alt.name)
-        nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
 
         local infoFS = OneWoW_GUI:CreateFS(row, 10)
         infoFS:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         local infoText = ""
-        if alt.level and alt.level > 0 then infoText = "Lv" .. alt.level .. " " end
+        if alt.level and alt.level > 0 then
+            infoText = string.format(UNIT_LEVEL_TEMPLATE, alt.level) .. " "
+        end
         if alt.className and alt.className ~= "" then
             infoText = infoText .. alt.className
         elseif alt.class and alt.class ~= "" then
-            infoText = infoText .. (CLASS_DISPLAY_NAMES[alt.class] or alt.class)
+            infoText = infoText .. ClassLabel(alt.class)
         end
         if alt.realm and alt.realm ~= "" then infoText = infoText .. " - " .. alt.realm end
         infoFS:SetText(infoText)
-        infoFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(infoFS, "text", "TEXT_SECONDARY")
 
         row:EnableMouse(true)
         row:SetScript("OnMouseDown", function()
@@ -1499,7 +1674,7 @@ end
 
 function ns.UI.ShowAddGuildDialog(refreshParent)
     if not IsInGuild() then
-        print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_GUILD_NOT_IN"]))
+        PrintPlayers(L["PLAYER_GUILD_NOT_IN"])
         return
     end
 
@@ -1509,7 +1684,7 @@ function ns.UI.ShowAddGuildDialog(refreshParent)
         local name, rankName, _, level, _, _, _, _, isOnline, _, classFile = GetGuildRosterInfo(i)
         if name then
             local charName, realm = strsplit("-", name)
-            if not realm or realm == "" then realm = GetRealmName() or "Unknown" end
+            if not realm or realm == "" then realm = GetRealmName() or UNKNOWN end
             local fullName = charName .. "-" .. realm
             if not ns.Players:GetPlayer(fullName) then
                 table.insert(guildMembers, {
@@ -1527,13 +1702,13 @@ function ns.UI.ShowAddGuildDialog(refreshParent)
     end
 
     if #guildMembers == 0 then
-        print("|cFFFFD100OneWoW - Players:|r " .. (L["PLAYER_GUILD_NONE_NEW"]))
+        PrintPlayers(L["PLAYER_GUILD_NONE_NEW"])
         return
     end
 
     table.sort(guildMembers, function(a, b) return a.name < b.name end)
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesAddGuild",
         title          = L["PLAYER_ADD_GUILD_TITLE"],
         width          = 520,
@@ -1573,58 +1748,67 @@ function ns.UI.ShowAddGuildDialog(refreshParent)
     local content = dialog.content
     local allCheckboxes = {}
 
-    local selectAllBtn = OneWoW_GUI:CreateButton(content, { text = L["BUTTON_SELECT_ALL"], width = 100, height = 25 })
+    local selectAllBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["BUTTON_SELECT_ALL"],
+        height = 25,
+        onClick = function()
+            for _, entry in ipairs(guildMembers) do entry.checked = true end
+            for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
+        end,
+    })
     selectAllBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -8)
-    selectAllBtn:SetScript("OnClick", function()
-        for _, entry in ipairs(guildMembers) do entry.checked = true end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
-    end)
 
-    local deselectAllBtn = OneWoW_GUI:CreateButton(content, { text = L["BUTTON_DESELECT_ALL"], width = 100, height = 25 })
+    local deselectAllBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["BUTTON_DESELECT_ALL"],
+        height = 25,
+        onClick = function()
+            for _, entry in ipairs(guildMembers) do entry.checked = false end
+            for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
+        end,
+    })
     deselectAllBtn:SetPoint("LEFT", selectAllBtn, "RIGHT", 6, 0)
-    deselectAllBtn:SetScript("OnClick", function()
-        for _, entry in ipairs(guildMembers) do entry.checked = false end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
-    end)
 
     local scroll = ns.UI.CreateCustomScroll(content)
     scroll.container:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -40)
     scroll.container:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -8, 4)
 
-    local ROW_H = 28
+    local ROW_H = 36
     local yPos = 0
 
     for _, member in ipairs(guildMembers) do
-        local row = CreateFrame("Frame", nil, scroll.scrollChild, "BackdropTemplate")
+        local row = CreateBubble(scroll.scrollChild, "BG_PRIMARY", ROW_H)
         row:SetPoint("TOPLEFT", scroll.scrollChild, "TOPLEFT", 0, -yPos)
         row:SetPoint("TOPRIGHT", scroll.scrollChild, "TOPRIGHT", 0, -yPos)
-        row:SetHeight(ROW_H)
-        row:SetBackdrop(BACKDROP_SIMPLE)
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
 
-        local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-        cb:SetSize(20, 20)
+        local cb = OneWoW_GUI:CreateCheckbox(row, {
+            onClick = function(self)
+                member.checked = self:GetChecked()
+            end,
+        })
         cb:SetPoint("LEFT", row, "LEFT", 4, 0)
-        cb:SetScript("OnClick", function(self) member.checked = self:GetChecked() end)
         allCheckboxes[#allCheckboxes + 1] = cb
 
         local nameFS = OneWoW_GUI:CreateFS(row, 12)
         nameFS:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         nameFS:SetText(member.name)
         if member.isOnline then
-            nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameFS, "text", "ACCENT_PRIMARY")
         else
-            nameFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
         end
 
         local rankFS = OneWoW_GUI:CreateFS(row, 10)
         rankFS:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         local infoText = ""
-        if member.level and member.level > 0 then infoText = "Lv" .. member.level .. " " end
-        if member.class and member.class ~= "" then infoText = infoText .. (CLASS_DISPLAY_NAMES[member.class] or member.class) .. " " end
+        if member.level and member.level > 0 then
+            infoText = string.format(UNIT_LEVEL_TEMPLATE, member.level) .. " "
+        end
+        if member.class and member.class ~= "" then
+            infoText = infoText .. ClassLabel(member.class) .. " "
+        end
         if member.rank and member.rank ~= "" then infoText = infoText .. "(" .. member.rank .. ")" end
         rankFS:SetText(infoText)
-        rankFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(rankFS, "text", "TEXT_SECONDARY")
 
         row:EnableMouse(true)
         row:SetScript("OnMouseDown", function()

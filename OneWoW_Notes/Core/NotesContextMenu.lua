@@ -3,51 +3,37 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 ns.NotesContextMenu = {}
 local NotesContextMenu = ns.NotesContextMenu
 
 local hyperlinkDialog = nil
 local waypointDialog = nil
 
-local function CreateDialogTitleBar(parent, titleText)
-    local titleBar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    titleBar:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    titleBar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    titleBar:SetHeight(30)
-    titleBar:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
-    titleBar:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BORDER"))
+local menuAnchor
+local menuHideHooked
 
-    local titleLabel = OneWoW_GUI:CreateFS(titleBar, 12)
-    titleLabel:SetPoint("LEFT", titleBar, "LEFT", 10, 0)
-    titleLabel:SetText(titleText)
-    titleLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local closeBtn = CreateFrame("Button", nil, parent)
-    closeBtn:SetSize(18, 18)
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -6, 0)
-    local closeTex = closeBtn:CreateTexture(nil, "ARTWORK")
-    closeTex:SetAllPoints()
-    closeTex:SetTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-    closeBtn:SetScript("OnClick", function()
-        parent:Hide()
-    end)
-
-    parent:SetMovable(true)
-    parent:EnableMouse(true)
-    titleBar:EnableMouse(true)
-    titleBar:SetScript("OnMouseDown", function(_, button)
-        if button == "LeftButton" then
-            parent:StartMoving()
-        end
-    end)
-    titleBar:SetScript("OnMouseUp", function()
-        parent:StopMovingOrSizing()
-    end)
-
-    return titleBar
+local function OpenCursorMenu(options)
+    if not menuAnchor then
+        menuAnchor = CreateFrame("Button", nil, UIParent)
+        menuAnchor:SetSize(1, 1)
+        menuAnchor:SetAlpha(0)
+        menuAnchor:Hide()
+    end
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    menuAnchor:ClearAllPoints()
+    menuAnchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    menuAnchor:Show()
+    OneWoW_GUI:AttachFilterMenu(menuAnchor, options)
+    menuAnchor:Click()
+    if not menuHideHooked and menuAnchor._menu then
+        menuHideHooked = true
+        menuAnchor._menu:HookScript("OnHide", function()
+            if menuAnchor:IsShown() then
+                menuAnchor:Hide()
+            end
+        end)
+    end
 end
 
 local function CreateDialogEditBox(parent, width, height, numeric)
@@ -60,145 +46,118 @@ local function CreateDialogEditBox(parent, width, height, numeric)
     return eb
 end
 
+local function BindLabel(parent, text, size)
+    local label = OneWoW_GUI:CreateFS(parent, size or 12)
+    label:SetJustifyH("LEFT")
+    label:SetText(text)
+    OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
+    return label
+end
+
+local function SelectLinkType(dlg, key)
+    dlg.selectedLinkType = key
+    for _, tb in ipairs(dlg.typeButtons) do
+        tb:SetActive(tb.typeKey == key)
+        if tb.typeKey == key and dlg.helpLabel then
+            dlg.helpLabel:SetText(tb.helpText)
+        end
+    end
+end
+
+local function PlaceTypeButtons(content, dlg, typeData)
+    local x, y = 12, -36
+    local rowH = 24
+    local gap = 4
+    local maxX = 500
+    dlg.typeButtons = {}
+    for _, data in ipairs(typeData) do
+        local btn = OneWoW_GUI:CreateFitTextButton(content, {
+            text = data.label,
+            height = rowH,
+            minWidth = 72,
+            toggleable = true,
+            onClick = function(myself)
+                SelectLinkType(dlg, myself.typeKey)
+            end,
+        })
+        local w = btn:GetWidth()
+        if x > 12 and (x + w) > maxX then
+            x = 12
+            y = y - (rowH + gap)
+        end
+        btn:SetPoint("TOPLEFT", content, "TOPLEFT", x, y)
+        btn.typeKey = data.key
+        btn.helpText = data.help
+        x = x + w + gap
+        dlg.typeButtons[#dlg.typeButtons + 1] = btn
+    end
+    return y - rowH
+end
+
 local function GetHyperlinkDialog()
     if hyperlinkDialog then return hyperlinkDialog end
 
-    local dlg = CreateFrame("Frame", "OneWoW_NotesHyperlinkDialog", UIParent, "BackdropTemplate")
-    dlg:SetSize(490, 310)
-    dlg:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    dlg:SetFrameStrata("DIALOG")
-    dlg:SetFrameLevel(100)
-    dlg:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    dlg:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    dlg:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    dlg:Hide()
+    local dlg = ns.UI.CreateThemedDialog({
+        name = "OneWoW_NotesHyperlinkDialog",
+        title = L["CTX_INSERT_HYPERLINK"],
+        width = 520,
+        height = 360,
+        buttons = {
+            { text = CANCEL, onClick = function(frame) frame:Hide() end },
+            {
+                text = L["CTX_BUTTON_INSERT"],
+                onClick = function(frame)
+                    local linkType = frame.selectedLinkType or "item"
+                    local linkValue = frame.valueEditBox:GetText()
+                    if linkValue and linkValue ~= "" then
+                        local hyperlinkText = string.format("(%s=%s)", linkType, linkValue)
+                        local converted = ns.NotesHyperlinks:ConvertManualLinks(hyperlinkText)
+                        frame.targetEditBox:Insert(converted)
+                        frame:Hide()
+                    end
+                end,
+            },
+        },
+    })
 
-    CreateDialogTitleBar(dlg, L["CTX_INSERT_HYPERLINK"])
-
-    local typeLbl = OneWoW_GUI:CreateFS(dlg, 12)
-    typeLbl:SetPoint("TOPLEFT", dlg, "TOPLEFT", 12, -40)
-    typeLbl:SetText(L["CTX_LINK_TYPE_LABEL"])
-    typeLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local content = dlg.content
+    local typeLbl = BindLabel(content, L["CTX_LINK_TYPE_LABEL"])
+    typeLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 12, -12)
 
     local typeData = {
-        { key = "item",        label = L["ITEM"],        help = L["CTX_HELP_ITEM"] },
-        { key = "spell",       label = L["CTX_LINK_TYPE_SPELL"],       help = L["CTX_HELP_SPELL"] },
-        { key = "quest",       label = L["CTX_LINK_TYPE_QUEST"],       help = L["CTX_HELP_QUEST"] },
-        { key = "achievement", label = L["ACHIEVEMENT"], help = L["CTX_HELP_ACHIEVEMENT"] },
-        { key = "currency",    label = CURRENCY,    help = L["CTX_HELP_CURRENCY"] },
-        { key = "toy",         label = TOY,         help = L["CTX_HELP_TOY"] },
-        { key = "battlepet",   label = L["BATTLE_PET"],   help = L["CTX_HELP_BATTLEPET"] },
-        { key = "mount",       label = MOUNT,       help = L["CTX_HELP_MOUNT"] },
+        { key = "item",        label = L["ITEM"],              help = L["CTX_HELP_ITEM"] },
+        { key = "spell",       label = L["CTX_LINK_TYPE_SPELL"], help = L["CTX_HELP_SPELL"] },
+        { key = "quest",       label = L["CTX_LINK_TYPE_QUEST"], help = L["CTX_HELP_QUEST"] },
+        { key = "achievement", label = L["ACHIEVEMENT"],       help = L["CTX_HELP_ACHIEVEMENT"] },
+        { key = "currency",    label = CURRENCY,               help = L["CTX_HELP_CURRENCY"] },
+        { key = "toy",         label = TOY,                    help = L["CTX_HELP_TOY"] },
+        { key = "battlepet",   label = L["BATTLE_PET"],        help = L["CTX_HELP_BATTLEPET"] },
+        { key = "mount",       label = MOUNT,                  help = L["CTX_HELP_MOUNT"] },
     }
 
     dlg.selectedLinkType = "item"
-    dlg.typeButtons = {}
+    local buttonsBottom = PlaceTypeButtons(content, dlg, typeData)
 
-    local btnW = 113
-    local btnH = 24
-    local btnGap = 4
+    local valueLbl = BindLabel(content, L["CTX_ID_OR_VALUE"])
+    valueLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 12, buttonsBottom - 14)
 
-    for i, data in ipairs(typeData) do
-        local col = (i - 1) % 4
-        local row = math.floor((i - 1) / 4)
-        local btn = CreateFrame("Button", nil, dlg, "BackdropTemplate")
-        btn:SetSize(btnW, btnH)
-        btn:SetPoint("TOPLEFT", dlg, "TOPLEFT", 12 + col * (btnW + btnGap), -58 - row * (btnH + btnGap))
-        btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        btn.typeKey = data.key
-        btn.helpText = data.help
-
-        local btnLabel = OneWoW_GUI:CreateFS(btn, 10)
-        btnLabel:SetPoint("CENTER")
-        btnLabel:SetText(data.label)
-        btn.labelText = btnLabel
-
-        btn:SetScript("OnEnter", function(self)
-            if dlg.selectedLinkType ~= self.typeKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-            end
-        end)
-        btn:SetScript("OnLeave", function(self)
-            if dlg.selectedLinkType ~= self.typeKey then
-                self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-                self.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-        end)
-        btn:SetScript("OnClick", function(self)
-            dlg.selectedLinkType = self.typeKey
-            for _, tb in ipairs(dlg.typeButtons) do
-                if tb.typeKey == dlg.selectedLinkType then
-                    tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                    tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-                    tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-                else
-                    tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                    tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-                    tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                end
-            end
-            if dlg.helpLabel then
-                dlg.helpLabel:SetText(self.helpText)
-            end
-        end)
-
-        table.insert(dlg.typeButtons, btn)
-    end
-
-    for _, tb in ipairs(dlg.typeButtons) do
-        if tb.typeKey == "item" then
-            tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-    end
-
-    local valueLbl = OneWoW_GUI:CreateFS(dlg, 12)
-    valueLbl:SetPoint("TOPLEFT", dlg, "TOPLEFT", 12, -58 - 2 * (btnH + btnGap) - 14)
-    valueLbl:SetText(L["CTX_ID_OR_VALUE"])
-    valueLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local valueEditBox = CreateDialogEditBox(dlg, 300, 26)
+    local valueEditBox = CreateDialogEditBox(content, 300, 26)
     valueEditBox:SetPoint("TOPLEFT", valueLbl, "BOTTOMLEFT", 0, -6)
     dlg.valueEditBox = valueEditBox
 
-    local helpLabel = OneWoW_GUI:CreateFS(dlg, 10)
+    local helpLabel = OneWoW_GUI:CreateFS(content, 10)
     helpLabel:SetPoint("TOPLEFT", valueEditBox, "BOTTOMLEFT", 0, -8)
-    helpLabel:SetPoint("TOPRIGHT", dlg, "TOPRIGHT", -12, 0)
+    helpLabel:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, 0)
     helpLabel:SetJustifyH("LEFT")
     helpLabel:SetWordWrap(true)
     helpLabel:SetText(L["CTX_HELP_ITEM"])
-    helpLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(helpLabel, "text", "TEXT_SECONDARY")
     dlg.helpLabel = helpLabel
 
-    local insertBtn = OneWoW_GUI:CreateButton(dlg, { text = L["CTX_BUTTON_INSERT"], width = 100, height = 28 })
-    insertBtn:SetPoint("BOTTOMLEFT", dlg, "BOTTOMLEFT", 12, 10)
-    insertBtn:SetScript("OnClick", function()
-        local linkType = dlg.selectedLinkType or "item"
-        local linkValue = dlg.valueEditBox:GetText()
-        if linkValue and linkValue ~= "" then
-            local hyperlinkText = string.format("(%s=%s)", linkType, linkValue)
-            if ns.NotesHyperlinks then
-                local converted = ns.NotesHyperlinks:ConvertManualLinks(hyperlinkText)
-                dlg.targetEditBox:Insert(converted)
-            else
-                dlg.targetEditBox:Insert(hyperlinkText)
-            end
-            dlg:Hide()
-        end
-    end)
-
-    local cancelBtn = OneWoW_GUI:CreateButton(dlg, { text = CANCEL, width = 100, height = 28 })
-    cancelBtn:SetPoint("LEFT", insertBtn, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
-    cancelBtn:SetScript("OnClick", function()
-        dlg:Hide()
-    end)
+    function dlg:SelectLinkType(key)
+        SelectLinkType(self, key)
+    end
+    SelectLinkType(dlg, "item")
 
     hyperlinkDialog = dlg
     return dlg
@@ -207,208 +166,155 @@ end
 local function GetWaypointDialog()
     if waypointDialog then return waypointDialog end
 
-    local dlg = CreateFrame("Frame", "OneWoW_NotesWaypointDialog", UIParent, "BackdropTemplate")
-    dlg:SetSize(380, 360)
-    dlg:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    dlg:SetFrameStrata("DIALOG")
-    dlg:SetFrameLevel(100)
-    dlg:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    dlg:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    dlg:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    dlg:Hide()
+    local dlg = ns.UI.CreateThemedDialog({
+        name = "OneWoW_NotesWaypointDialog",
+        title = L["CTX_INSERT_WAYPOINT"],
+        width = 420,
+        height = 420,
+        buttons = {
+            { text = CANCEL, onClick = function(frame) frame:Hide() end },
+            {
+                text = L["CTX_BUTTON_INSERT"],
+                onClick = function(frame)
+                    local mapID = frame.mapEditBox:GetNumber()
+                    local x = frame.xEditBox:GetNumber()
+                    local y = frame.yEditBox:GetNumber()
+                    local desc = frame.descEditBox:GetText()
+                    if desc == "" then desc = "Waypoint" end
 
-    CreateDialogTitleBar(dlg, L["CTX_INSERT_WAYPOINT"])
+                    if x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+                        if mapID == 0 then
+                            local currentMapID = C_Map.GetBestMapForUnit("player")
+                            if not currentMapID then
+                                print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_ZONE"])
+                                return
+                            end
+                            mapID = currentMapID
+                        end
+                        local waypoint = string.format("(map=%d %.2f %.2f %s)", mapID, x, y, desc)
+                        local converted = ns.NotesHyperlinks:ConvertManualLinks(waypoint)
+                        frame.targetEditBox:Insert(converted)
+                        frame:Hide()
+                    else
+                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_COORDS_OUT_OF_RANGE"])
+                    end
+                end,
+            },
+        },
+    })
 
-    local mapLbl = OneWoW_GUI:CreateFS(dlg, 12)
-    mapLbl:SetPoint("TOPLEFT", dlg, "TOPLEFT", 12, -42)
-    mapLbl:SetText(L["CTX_MAP_ID"])
-    mapLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    local content = dlg.content
+    local mapLbl = BindLabel(content, L["CTX_MAP_ID"])
+    mapLbl:SetPoint("TOPLEFT", content, "TOPLEFT", 12, -12)
 
-    local mapEditBox = CreateDialogEditBox(dlg, 150, 26, true)
+    local mapEditBox = CreateDialogEditBox(content, 150, 26, true)
     mapEditBox:SetPoint("TOPLEFT", mapLbl, "BOTTOMLEFT", 0, -6)
     dlg.mapEditBox = mapEditBox
 
-    local mapHelp = OneWoW_GUI:CreateFS(dlg, 10)
+    local mapHelp = OneWoW_GUI:CreateFS(content, 10)
     mapHelp:SetPoint("TOPLEFT", mapEditBox, "BOTTOMLEFT", 0, -4)
     mapHelp:SetText(L["CTX_MAP_HELP"])
-    mapHelp:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(mapHelp, "text", "TEXT_SECONDARY")
 
-    local xLbl = OneWoW_GUI:CreateFS(dlg, 12)
+    local xLbl = BindLabel(content, L["CTX_X_COORDINATE"])
     xLbl:SetPoint("TOPLEFT", mapHelp, "BOTTOMLEFT", 0, -10)
-    xLbl:SetText(L["CTX_X_COORDINATE"])
-    xLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-    local xEditBox = CreateDialogEditBox(dlg, 150, 26, true)
+    local xEditBox = CreateDialogEditBox(content, 150, 26, true)
     xEditBox:SetPoint("TOPLEFT", xLbl, "BOTTOMLEFT", 0, -6)
     dlg.xEditBox = xEditBox
 
-    local yLbl = OneWoW_GUI:CreateFS(dlg, 12)
+    local yLbl = BindLabel(content, L["CTX_Y_COORDINATE"])
     yLbl:SetPoint("TOPLEFT", xEditBox, "BOTTOMLEFT", 0, -10)
-    yLbl:SetText(L["CTX_Y_COORDINATE"])
-    yLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-    local yEditBox = CreateDialogEditBox(dlg, 150, 26, true)
+    local yEditBox = CreateDialogEditBox(content, 150, 26, true)
     yEditBox:SetPoint("TOPLEFT", yLbl, "BOTTOMLEFT", 0, -6)
     dlg.yEditBox = yEditBox
 
-    local descLbl = OneWoW_GUI:CreateFS(dlg, 12)
+    local descLbl = BindLabel(content, L["CTX_DESCRIPTION"])
     descLbl:SetPoint("TOPLEFT", yEditBox, "BOTTOMLEFT", 0, -10)
-    descLbl:SetText(L["CTX_DESCRIPTION"])
-    descLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-    local descEditBox = CreateDialogEditBox(dlg, 300, 26)
+    local descEditBox = CreateDialogEditBox(content, 300, 26)
     descEditBox:SetPoint("TOPLEFT", descLbl, "BOTTOMLEFT", 0, -6)
     dlg.descEditBox = descEditBox
-
-    local insertBtn = OneWoW_GUI:CreateButton(dlg, { text = L["CTX_BUTTON_INSERT"], width = 100, height = 28 })
-    insertBtn:SetPoint("BOTTOMLEFT", dlg, "BOTTOMLEFT", 12, 10)
-    insertBtn:SetScript("OnClick", function()
-        local mapID = dlg.mapEditBox:GetNumber()
-        local x = dlg.xEditBox:GetNumber()
-        local y = dlg.yEditBox:GetNumber()
-        local desc = dlg.descEditBox:GetText()
-        if desc == "" then desc = "Waypoint" end
-
-        if x >= 0 and x <= 100 and y >= 0 and y <= 100 then
-            if mapID == 0 then
-                local currentMapID = C_Map.GetBestMapForUnit("player")
-                if not currentMapID then
-                    print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_ZONE"])
-                    return
-                end
-                mapID = currentMapID
-            end
-            local waypoint = string.format("(map=%d %.2f %.2f %s)", mapID, x, y, desc)
-            if ns.NotesHyperlinks then
-                local converted = ns.NotesHyperlinks:ConvertManualLinks(waypoint)
-                dlg.targetEditBox:Insert(converted)
-            else
-                dlg.targetEditBox:Insert(waypoint)
-            end
-            dlg:Hide()
-        else
-            print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_COORDS_OUT_OF_RANGE"])
-        end
-    end)
-
-    local cancelBtn = OneWoW_GUI:CreateButton(dlg, { text = CANCEL, width = 100, height = 28 })
-    cancelBtn:SetPoint("LEFT", insertBtn, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
-    cancelBtn:SetScript("OnClick", function()
-        dlg:Hide()
-    end)
 
     waypointDialog = dlg
     return dlg
 end
 
 function NotesContextMenu:ShowEditBoxContextMenu(editBox)
-    if not UIDropDownMenu_Initialize then return end
-
-    local contextMenu = CreateFrame("Frame", "OneWoW_NotesEditBoxCtxMenu", UIParent, "UIDropDownMenuTemplate")
-    UIDropDownMenu_Initialize(contextMenu, function()
-        local info = UIDropDownMenu_CreateInfo()
-
-        info.text = L["CTX_INSERT_TARGET"]
-        info.notCheckable = true
-        info.func = function()
-            if not UnitExists("target") then
-                print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_NO_TARGET"])
-                return
-            end
-            local targetName = UnitName("target")
-            local targetText = targetName
-            if UnitIsPlayer("target") then
-                local lvl = UnitLevel("target")
-                local race = UnitRace("target")
-                local class = UnitClass("target")
-                if lvl and race and class then
-                    targetText = string.format("%s %d %s %s", targetName, lvl, race, class)
-                end
-            end
-            editBox:Insert(targetText)
-        end
-        UIDropDownMenu_AddButton(info)
-
-        info = UIDropDownMenu_CreateInfo()
-        info.text = L["CTX_INSERT_DATETIME"]
-        info.notCheckable = true
-        info.func = function()
-            editBox:Insert(date("%Y-%m-%d %H:%M:%S"))
-        end
-        UIDropDownMenu_AddButton(info)
-
-        info = UIDropDownMenu_CreateInfo()
-        info.text = L["CTX_INSERT_SELF"]
-        info.notCheckable = true
-        info.func = function()
-            editBox:Insert(UnitName("player"))
-        end
-        UIDropDownMenu_AddButton(info)
-
-        info = UIDropDownMenu_CreateInfo()
-        info.text = L["CTX_INSERT_HYPERLINK"]
-        info.notCheckable = true
-        info.func = function()
-            NotesContextMenu:ShowHyperlinkDialog(editBox)
-        end
-        UIDropDownMenu_AddButton(info)
-
-        info = UIDropDownMenu_CreateInfo()
-        info.text = L["CTX_INSERT_WAYPOINT"]
-        info.notCheckable = true
-        info.func = function()
-            NotesContextMenu:ShowWaypointDialog(editBox)
-        end
-        UIDropDownMenu_AddButton(info)
-
-        info = UIDropDownMenu_CreateInfo()
-        info.text = L["CTX_ADD_CURRENT_LOCATION"]
-        info.notCheckable = true
-        info.func = function()
-            local mapID, x, y = OneWoW.Location.GetPlayerLocation()
-            if not mapID then
-                print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_LOCATION"])
-                return
-            end
-            if not x then
-                print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_GET_POSITION"])
-                return
-            end
-            local waypoint = string.format("(map=%d %.2f %.2f Location)", mapID, x, y)
-            if ns.NotesHyperlinks then
-                local converted = ns.NotesHyperlinks:ConvertManualLinks(waypoint)
-                editBox:Insert(converted)
-            else
-                editBox:Insert(waypoint)
-            end
-            print("|cFFFFD100OneWoW - Notes:|r " .. string.format(L["CTX_LOCATION_INSERTED"], mapID, x, y))
-        end
-        UIDropDownMenu_AddButton(info)
-
-    end, "MENU")
-
-    ToggleDropDownMenu(1, nil, contextMenu, "cursor", 0, 0)
+    local actions = {}
+    OpenCursorMenu({
+        searchable = false,
+        menuWidth = 240,
+        menuHeight = 260,
+        buildItems = function()
+            actions = {
+                target = function()
+                    if not UnitExists("target") then
+                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_NO_TARGET"])
+                        return
+                    end
+                    local targetName = UnitName("target")
+                    local targetText = targetName
+                    if UnitIsPlayer("target") then
+                        local lvl = UnitLevel("target")
+                        local race = UnitRace("target")
+                        local class = UnitClass("target")
+                        if lvl and race and class then
+                            targetText = string.format("%s %d %s %s", targetName, lvl, race, class)
+                        end
+                    end
+                    editBox:Insert(targetText)
+                end,
+                datetime = function()
+                    editBox:Insert(date("%Y-%m-%d %H:%M:%S"))
+                end,
+                selfName = function()
+                    editBox:Insert(UnitName("player"))
+                end,
+                hyperlink = function()
+                    NotesContextMenu:ShowHyperlinkDialog(editBox)
+                end,
+                waypoint = function()
+                    NotesContextMenu:ShowWaypointDialog(editBox)
+                end,
+                location = function()
+                    local mapID, x, y = OneWoW.Location.GetPlayerLocation()
+                    if not mapID then
+                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_LOCATION"])
+                        return
+                    end
+                    if not x then
+                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_GET_POSITION"])
+                        return
+                    end
+                    local waypoint = string.format("(map=%d %.2f %.2f Location)", mapID, x, y)
+                    local converted = ns.NotesHyperlinks:ConvertManualLinks(waypoint)
+                    editBox:Insert(converted)
+                    print("|cFFFFD100OneWoW - Notes:|r " .. string.format(L["CTX_LOCATION_INSERTED"], mapID, x, y))
+                end,
+            }
+            return {
+                { text = L["CTX_INSERT_TARGET"], value = "target" },
+                { text = L["CTX_INSERT_DATETIME"], value = "datetime" },
+                { text = L["CTX_INSERT_SELF"], value = "selfName" },
+                { text = L["CTX_INSERT_HYPERLINK"], value = "hyperlink" },
+                { text = L["CTX_INSERT_WAYPOINT"], value = "waypoint" },
+                { text = L["CTX_ADD_CURRENT_LOCATION"], value = "location" },
+            }
+        end,
+        onSelect = function(value)
+            local fn = actions[value]
+            if fn then fn() end
+        end,
+    })
 end
 
 function NotesContextMenu:ShowHyperlinkDialog(editBox)
     local dlg = GetHyperlinkDialog()
     dlg.targetEditBox = editBox
-    dlg.selectedLinkType = "item"
     dlg.valueEditBox:SetText("")
-    if dlg.helpLabel then
-        dlg.helpLabel:SetText(L["CTX_HELP_ITEM"])
-    end
-    for _, tb in ipairs(dlg.typeButtons) do
-        if tb.typeKey == "item" then
-            tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            tb:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            tb:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            tb.labelText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-    end
+    dlg:SelectLinkType("item")
     dlg:Show()
     dlg.valueEditBox:SetFocus()
 end

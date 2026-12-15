@@ -3,14 +3,19 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local PinSupport = ns.PinSupport
+local C = OneWoW_GUI.Constants
 
 local NotesPins = {}
 ns.NotesPins = NotesPins
 
 local todoFramePool = {}
 
+local function NotePinTitle(note)
+    return L["CORE_PIN_NOTE_PREFIX"] .. " " .. (note.title or L["CORE_PIN_UNTITLED"])
+end
+
 local function AcquireTodoFrame(parent)
-    local f = table.remove(todoFramePool)
+    local f = tremove(todoFramePool)
     if f then
         f:SetParent(parent)
         f:ClearAllPoints()
@@ -18,21 +23,28 @@ local function AcquireTodoFrame(parent)
         return f
     end
     f = CreateFrame("Frame", nil, parent)
-    f:SetHeight(22)
-    f._checkbox = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    f._checkbox:SetSize(16, 16)
-    f._checkbox:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -3)
-    f._text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    f._text:SetPoint("TOPLEFT", f._checkbox, "TOPRIGHT", 5, 0)
+    f._checkbox = OneWoW_GUI:CreateCheckbox(f, {
+        label = "",
+        onClick = function(myself)
+            local fn = myself._pinOnClick
+            if fn then fn(myself) end
+        end,
+    })
+    f._checkbox:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+    f._checkbox.label:Hide()
+    f._text = OneWoW_GUI:CreateFS(f, 12)
+    f._text:SetPoint("TOPLEFT", f._checkbox, "TOPRIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
     f._text:SetJustifyH("LEFT")
+    f._text:SetWordWrap(true)
+    f._text:SetNonSpaceWrap(false)
     return f
 end
 
 local function ReleaseTodoFrame(f)
     f:Hide()
-    f._checkbox:SetScript("OnClick", nil)
+    f._checkbox._pinOnClick = nil
     f._checkbox:SetChecked(false)
-    table.insert(todoFramePool, f)
+    tinsert(todoFramePool, f)
 end
 
 function NotesPins:Initialize()
@@ -179,8 +191,13 @@ function NotesPins:CreateNotePin(noteID, note)
     local bgColor = colorConfig.background
     local borderColor = colorConfig.border
 
-    local pin = CreateFrame("Frame", "OneWoW_NotesPin_" .. noteID, UIParent, "BackdropTemplate")
-    pin:SetSize(300, 400)
+    local pin = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_NotesPin_" .. noteID,
+        width = 300,
+        height = 400,
+        backdrop = C.BACKDROP_SOFT,
+        shadow = true,
+    })
     pin._cachedWidth = 300
     pin._cachedHeight = 400
     pin:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -50, -50)
@@ -213,17 +230,6 @@ function NotesPins:CreateNotePin(noteID, note)
     pin._savedHeight = 400
     pin._tasksHoverShown = false
 
-    local titleBar = CreateFrame("Frame", nil, pin, "BackdropTemplate")
-    titleBar:SetPoint("TOPLEFT", pin, "TOPLEFT", 4, -4)
-    titleBar:SetPoint("TOPRIGHT", pin, "TOPRIGHT", -4, -4)
-    titleBar:SetHeight(20)
-    titleBar:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        insets = { left = 0, right = 0, top = 0, bottom = 0 }
-    })
-    local titleBarColor = colorConfig.titleBar
-    titleBar:SetBackdropColor(titleBarColor[1], titleBarColor[2], titleBarColor[3], 0.8)
-
     local noteFontColor = note.fontColor or "match"
     local titleColor
     if noteFontColor == "match" then
@@ -237,46 +243,45 @@ function NotesPins:CreateNotePin(noteID, note)
         titleColor = fontConfig and fontConfig.border or borderColor
     end
 
-    local titleText = OneWoW_GUI:CreateFS(titleBar, 10)
-    titleText:SetPoint("LEFT", titleBar, "LEFT", 5, 0)
-    titleText:SetPoint("RIGHT", titleBar, "RIGHT", -25, 0)
-    titleText:SetText(L["CORE_PIN_NOTE_PREFIX"] .. " " .. (note.title or L["CORE_PIN_UNTITLED"]))
-    titleText:SetJustifyH("LEFT")
-    titleText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
-    pin.titleText = titleText
+    local titleBarColor = colorConfig.titleBar
+    local titleBar = OneWoW_GUI:CreateTitleBar(pin, {
+        title = NotePinTitle(note),
+        onClose = function()
+            note.pinEnabled = false
+            note.manuallyHidden = true
+            pin:Hide()
+            if addon.notePins then
+                addon.notePins[noteID] = nil
+            end
+            if ns.UI and ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
+                ns.UI.notesFrame.RefreshNotesList()
+            end
+        end,
+    })
     pin.titleBar = titleBar
+    pin.titleText = titleBar._titleText
+    pin.closeBtn = titleBar._closeBtn
+    titleBar:SetBackdropColor(titleBarColor[1], titleBarColor[2], titleBarColor[3], 0.8)
+    pin.titleText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
 
-    -- Grow the title bar to fit a wrapped (multi-line) title instead of clipping.
-    pin.UpdateTitleHeight = function(myself)
-        if not myself.titleText or not myself.titleBar then return end
-        local th = myself.titleText:GetStringHeight() or 0
-        myself.titleBar:SetHeight(math.max(20, math.ceil(th) + 8))
-    end
-
-    local timerText = OneWoW_GUI:CreateFS(titleBar, 10)
-    timerText:SetPoint("RIGHT", titleBar, "RIGHT", -25, 0)
-    timerText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 0.8)
+    local timerText = OneWoW_GUI:CreateFS(titleBar, 12)
+    timerText:SetPoint("RIGHT", pin.closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+    timerText:SetJustifyH("RIGHT")
+    timerText:SetWordWrap(false)
+    timerText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
     timerText:Hide()
     pin.timerText = timerText
 
-    local closeBtn = CreateFrame("Button", nil, titleBar)
-    closeBtn:SetSize(16, 16)
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -2, 0)
-    closeBtn:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-    closeBtn:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-    closeBtn:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-    closeBtn:SetScript("OnClick", function()
-        note.pinEnabled = false
-        note.manuallyHidden = true
-        pin:Hide()
-        if addon.notePins then
-            addon.notePins[noteID] = nil
-        end
-        if ns.UI and ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
-            ns.UI.notesFrame.RefreshNotesList()
-        end
+    pin.UpdateTitleHeight = function(myself)
+        myself.titleBar:Relayout()
+    end
+    pin.closeBtn:HookScript("OnShow", function()
+        pin:UpdateTitleHeight()
     end)
-    pin.closeBtn = closeBtn
+    pin.closeBtn:HookScript("OnHide", function()
+        pin:UpdateTitleHeight()
+    end)
+    pin:UpdateTitleHeight()
 
     -- Content area (scrollable text display)
     local contentFrame = CreateFrame("Frame", nil, pin)
@@ -284,6 +289,7 @@ function NotesPins:CreateNotePin(noteID, note)
     contentFrame:SetPoint("TOPRIGHT", pin, "TOPRIGHT", -5, -5)
     contentFrame:SetHeight(120)
 
+    -- Bar-less wheel scroll. CreateScrollFrame always installs a scrollbar.
     local scrollFrame = CreateFrame("ScrollFrame", nil, contentFrame)
     scrollFrame:SetPoint("TOPLEFT", 0, 0)
     scrollFrame:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -299,14 +305,24 @@ function NotesPins:CreateNotePin(noteID, note)
         end
     end)
 
-    local contentText = CreateFrame("EditBox", nil, scrollFrame)
-    contentText:SetMultiLine(true)
-    contentText:SetAutoFocus(false)
-    contentText:EnableMouse(false)
-    contentText:EnableKeyboard(false)
-    contentText:SetHyperlinksEnabled(true)
-    contentText:SetWidth(PinSupport.GetScrollWidth(scrollFrame, 280, "_cachedScrollWidth"))
-    contentText:SetHeight(1)
+    local fontSize = note.fontSize or 12
+    local fontPath = ns.Config:ResolveFontPath(note.fontFamily)
+    local contentTextColor
+    if noteFontColor == "match" then
+        contentTextColor = borderColor
+    elseif noteFontColor == "white" then
+        contentTextColor = {1, 1, 1}
+    elseif noteFontColor == "black" then
+        contentTextColor = {0, 0, 0}
+    else
+        local fontConfig = ns.Config.PIN_COLORS[noteFontColor]
+        contentTextColor = fontConfig and fontConfig.border or borderColor
+    end
+
+    local contentText = PinSupport.CreateNoteBody(scrollFrame, fontSize, contentTextColor)
+    contentText:SetFont(fontPath, fontSize, note.fontOutline or "")
+    contentText:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
+    contentText:SetText(note.content or "")
     scrollFrame:SetScrollChild(contentText)
 
     scrollFrame:HookScript("OnSizeChanged", function(myself, width)
@@ -324,25 +340,6 @@ function NotesPins:CreateNotePin(noteID, note)
         end
     end)
 
-    local fontSize = note.fontSize or 12
-    local fontPath = ns.Config:ResolveFontPath(note.fontFamily)
-    contentText:SetFont(fontPath, fontSize, note.fontOutline or "")
-
-    local contentTextColor
-    if noteFontColor == "match" then
-        contentTextColor = borderColor
-    elseif noteFontColor == "white" then
-        contentTextColor = {1, 1, 1}
-    elseif noteFontColor == "black" then
-        contentTextColor = {0, 0, 0}
-    else
-        local fontConfig = ns.Config.PIN_COLORS[noteFontColor]
-        contentTextColor = fontConfig and fontConfig.border or borderColor
-    end
-    contentText:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
-
-    local noteContent = note.content or ""
-    contentText:SetText(noteContent)
 
     pin.contentText = contentText
     pin.contentFrame = contentFrame
@@ -353,9 +350,8 @@ function NotesPins:CreateNotePin(noteID, note)
         local currentNote = allNotes[noteID]
         if not currentNote then return end
 
-        if myself.titleText then
-            myself.titleText:SetText(L["CORE_PIN_NOTE_PREFIX"] .. " " .. (currentNote.title or L["CORE_PIN_UNTITLED"]))
-            myself:UpdateTitleHeight()
+        if myself.titleBar then
+            myself.titleBar:SetTitle(NotePinTitle(currentNote))
         end
         if myself.contentText then
             myself.contentText:SetText(currentNote.content or "")
@@ -368,6 +364,7 @@ function NotesPins:CreateNotePin(noteID, note)
     todoMainFrame:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -5, 15)
     pin.todoMainFrame = todoMainFrame
 
+    -- Bar-less wheel scroll. CreateScrollFrame always installs a scrollbar.
     local todoScrollFrame = CreateFrame("ScrollFrame", nil, todoMainFrame)
     todoScrollFrame:SetPoint("TOPLEFT", todoMainFrame, "TOPLEFT", 0, 0)
     todoScrollFrame:SetPoint("BOTTOMRIGHT", todoMainFrame, "BOTTOMRIGHT", 0, 0)
@@ -417,7 +414,7 @@ function NotesPins:CreateNotePin(noteID, note)
         end
         local taskBlock = todoH + 10
 
-        local titleBarH  = PinSupport.GetFrameHeight(myself.titleBar, 20) + 10
+        local titleBarH  = PinSupport.GetFrameHeight(myself.titleBar, C.GUI.TITLEBAR_HEIGHT) + 10
         local margins    = 35
         local contentMin = hasContent and 40 or 14
         local restMin    = titleBarH + margins + contentMin
@@ -456,7 +453,7 @@ function NotesPins:CreateNotePin(noteID, note)
         myself:UpdateTitleHeight()
 
         if myself.collapsed then
-            local ch = PinSupport.GetFrameHeight(myself.titleBar, 20) + 14
+            local ch = PinSupport.CollapsedPinHeight(myself)
             PinSupport.SetPinResizeBounds(myself, 200, ch)
             myself.contentFrame:Hide()
             myself.todoMainFrame:Hide()
@@ -484,7 +481,7 @@ function NotesPins:CreateNotePin(noteID, note)
         local hasContent = currentNote.content and currentNote.content ~= ""
         local contentMinHeight = hasContent and 40 or 0
         local taskMinHeight = (layoutTodoCount > 0) and 40 or 0
-        local titleBarHeight = PinSupport.GetFrameHeight(myself.titleBar, 20) + 10
+        local titleBarHeight = PinSupport.GetFrameHeight(myself.titleBar, C.GUI.TITLEBAR_HEIGHT) + 10
         local margins = 35
         local minWindowHeight = titleBarHeight + contentMinHeight + taskMinHeight + margins
 
@@ -537,9 +534,7 @@ function NotesPins:CreateNotePin(noteID, note)
             myself:RefreshTodos()
         end
 
-        if not skipTodoRefresh then
-            ApplyTaskHoverHeight(myself, currentNote, todoCount, hasContent)
-        end
+        ApplyTaskHoverHeight(myself, currentNote, todoCount, hasContent)
 
         if PinSupport.IsLayoutBlocked() then
             PinSupport.RegisterDeferredPin(myself)
@@ -589,7 +584,7 @@ function NotesPins:CreateNotePin(noteID, note)
             todoFrame:SetPoint("RIGHT", myself.todoContainer, "RIGHT", 0, 0)
 
             todoFrame._checkbox:SetChecked(todo.completed)
-            todoFrame._checkbox:SetScript("OnClick", function(checkSelf)
+            todoFrame._checkbox._pinOnClick = function(checkSelf)
                 todo.completed = checkSelf:GetChecked()
                 if currentNote then currentNote.modified = GetServerTime() end
                 myself:RefreshTodos()
@@ -605,17 +600,18 @@ function NotesPins:CreateNotePin(noteID, note)
                         NotesPins:ShowNotePin(noteID)
                     end
                 end
-            end)
+            end
 
             local fs = currentNote.fontSize or 12
             local todoFontPath = ns.Config:ResolveFontPath(currentNote.fontFamily)
             todoFrame._text:SetFont(todoFontPath, fs, currentNote.fontOutline or "")
-            local textWidth = math.max(50, containerWidth - 28)
+            local boxW = todoFrame._checkbox:GetMeasuredWidth()
+            local textWidth = math.max(50, containerWidth - boxW - OneWoW_GUI:GetSpacing("SM"))
             todoFrame._text:SetWidth(textWidth)
             todoFrame._text:SetText(todo.text or "")
 
             if todo.completed then
-                todoFrame._text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                OneWoW_GUI:BindThemeColor(todoFrame._text, "text", "TEXT_MUTED")
             else
                 local fc = currentNote.fontColor or "match"
                 local todoColor
@@ -632,33 +628,28 @@ function NotesPins:CreateNotePin(noteID, note)
                 todoFrame._text:SetTextColor(todoColor[1], todoColor[2], todoColor[3], 1)
             end
 
-            local rowHeight = math.max(22, todoFrame._text:GetStringHeight() + 6)
+            local textH = todoFrame._text:GetStringHeight() or 0
+            local boxH = todoFrame._checkbox:GetMeasuredHeight()
+            local rowHeight = math.max(boxH, textH)
             todoFrame:SetHeight(rowHeight)
 
-            table.insert(myself.todoItems, todoFrame)
-            yOffset = yOffset - (rowHeight + 3)
+            tinsert(myself.todoItems, todoFrame)
+            yOffset = yOffset - (rowHeight + OneWoW_GUI:GetSpacing("XS"))
         end
 
-        local totalHeight = math.abs(yOffset) + 10
+        local totalHeight = math.abs(yOffset) + OneWoW_GUI:GetSpacing("SM")
         myself.todoContainer:SetHeight(totalHeight)
         myself._cachedTodoHeight = totalHeight
+        myself:RefreshLayout(true)
     end
 
-    -- Resize handle
-    local resizeBtn = CreateFrame("Button", nil, pin)
-    resizeBtn:SetPoint("BOTTOMRIGHT", -2, 2)
-    resizeBtn:SetSize(12, 12)
-    resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    resizeBtn:SetScript("OnMouseDown", function()
-        pin:StartSizing("BOTTOMRIGHT")
-    end)
-    resizeBtn:SetScript("OnMouseUp", function()
-        pin:StopMovingOrSizing()
-        SavePinGeometry(pin)
-        if pin.RefreshLayout then pin:RefreshLayout() end
-    end)
+    local resizeBtn = OneWoW_GUI:CreateResizeGrip(pin, {
+        onMouseUp = function()
+            pin:StopMovingOrSizing()
+            SavePinGeometry(pin)
+            if pin.RefreshLayout then pin:RefreshLayout() end
+        end,
+    })
     pin.resizeBtn = resizeBtn
 
     local function TogglePinCollapsed()
@@ -691,11 +682,12 @@ function NotesPins:CreateNotePin(noteID, note)
             pin._tasksHoverShown = false
             if pin.hoverControlsPanel then pin.hoverControlsPanel:Hide() end
             if pin.timerText then pin.timerText:Hide() end
+            pin:UpdateTitleHeight()
             pin.contentFrame:Hide()
             pin.todoMainFrame:Hide()
             pin.resizeBtn:Hide()
             pin:SetResizable(false)
-            local ch = PinSupport.GetFrameHeight(pin.titleBar, 20) + 14
+            local ch = PinSupport.CollapsedPinHeight(pin)
             pin:SetHeight(ch)
             pin._cachedHeight = ch
             PinSupport.SetPinResizeBounds(pin, 200, ch)
@@ -746,10 +738,13 @@ function NotesPins:CreateNotePin(noteID, note)
     SyncPinnedTitleBarDrag()
 
     -- Hover controls panel
-    local hoverControlsPanel = CreateFrame("Frame", nil, pin, "BackdropTemplate")
+    local hoverControlsPanel = OneWoW_GUI:CreateFrame(pin, {
+        backdrop = C.BACKDROP_SOFT,
+        shadow = true,
+        height = 72,
+    })
     hoverControlsPanel:SetPoint("TOPLEFT", pin, "BOTTOMLEFT", 0, 0)
     hoverControlsPanel:SetPoint("TOPRIGHT", pin, "BOTTOMRIGHT", 0, 0)
-    hoverControlsPanel:SetHeight(72)
     local listItemColor = colorConfig.listItem
     PinSupport.ApplyOpacityBackdrop(hoverControlsPanel, listItemColor, pinAlpha, borderColor)
     hoverControlsPanel:SetFrameLevel(pin:GetFrameLevel() + 10)
@@ -789,10 +784,13 @@ function NotesPins:CreateNotePin(noteID, note)
         pin:RegisterForDrag()
     end
     pin.lockMoveCB = lockMoveCB
+    PinSupport.CoverCheckboxLabel(lockMoveCB)
 
     local hoverTasksCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
         label = L["CORE_PIN_HOVER_TASKS"],
         checked = note.pinHideTasksUntilHover == true,
+        tooltipTitle = L["CORE_PIN_HOVER_TASKS"],
+        tooltipText = L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER_DESC"],
         onClick = function(myself)
             note.pinHideTasksUntilHover = myself:GetChecked()
             note.modified = GetServerTime()
@@ -800,16 +798,8 @@ function NotesPins:CreateNotePin(noteID, note)
             if pin.RefreshLayout then pin:RefreshLayout() end
         end,
     })
-    local function HoverTasksTooltip(myself)
-        PinSupport.ShowTooltip(myself, "ANCHOR_RIGHT", L["CORE_PIN_HOVER_TASKS"], L["NOTE_PIN_HIDE_TASKS_UNTIL_HOVER_DESC"])
-    end
-    hoverTasksCB:SetScript("OnEnter", HoverTasksTooltip)
-    hoverTasksCB:SetScript("OnLeave", PinSupport.HideTooltip)
-    if hoverTasksCB.label then
-        hoverTasksCB.label:SetScript("OnEnter", HoverTasksTooltip)
-        hoverTasksCB.label:SetScript("OnLeave", PinSupport.HideTooltip)
-    end
     pin.hoverTasksCB = hoverTasksCB
+    PinSupport.CoverCheckboxLabel(hoverTasksCB)
 
     local lockResizeCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
         label = L["LOCK_RESIZE"],
@@ -835,30 +825,28 @@ function NotesPins:CreateNotePin(noteID, note)
         pin:SetResizable(false)
     end
     pin.lockResizeCB = lockResizeCB
+    PinSupport.CoverCheckboxLabel(lockResizeCB)
 
-    local resetTodosBtn = CreateFrame("Button", nil, hoverControlsPanel)
-    resetTodosBtn:SetSize(24, 24)
-    resetTodosBtn:SetNormalAtlas("talents-button-undo")
-    resetTodosBtn:SetPushedAtlas("talents-button-undo")
-    resetTodosBtn:SetHighlightAtlas("talents-button-undo")
-    resetTodosBtn:GetHighlightTexture():SetAlpha(0.5)
-    resetTodosBtn:SetScript("OnClick", function()
-        if note.todos then
-            for _, todo in ipairs(note.todos) do
-                todo.completed = false
+    local resetTodosBtn = OneWoW_GUI:CreateIconButton(hoverControlsPanel, {
+        atlas = "talents-button-undo",
+        tooltipTitle = L["NOTE_RESET_TODOS"],
+        tooltipText = L["NOTE_RESET_TODOS_DESC"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if note.todos then
+                for _, todo in ipairs(note.todos) do
+                    todo.completed = false
+                end
+                if pin.RefreshTodos then pin:RefreshTodos() end
             end
-            if pin.RefreshTodos then pin:RefreshTodos() end
-        end
-    end)
-    resetTodosBtn:SetScript("OnEnter", function(myself)
-        PinSupport.ShowTooltip(myself, "ANCHOR_TOP", L["NOTE_RESET_TODOS"], L["NOTE_RESET_TODOS_DESC"])
-    end)
-    resetTodosBtn:SetScript("OnLeave", PinSupport.HideTooltip)
+        end,
+    })
     pin.resetTodosBtn = resetTodosBtn
 
     local function HideHoverControls()
         hoverControlsPanel:Hide()
         if pin.timerText then pin.timerText:Hide() end
+        pin:UpdateTitleHeight()
     end
 
     local function ShowHoverControls()
@@ -883,6 +871,7 @@ function NotesPins:CreateNotePin(noteID, note)
         if pin.timerText and note.noteType and (note.noteType == "daily" or note.noteType == "weekly") then
             pin.timerText:Show()
         end
+        pin:UpdateTitleHeight()
     end
 
     HideHoverControls()
@@ -924,7 +913,7 @@ function NotesPins:CreateNotePin(noteID, note)
             pin.collapsed = true
             pin._savedWidth = savedPos.expandedWidth
             pin._savedHeight = savedPos.expandedHeight
-            local collapsedH = savedPos.height or (PinSupport.GetFrameHeight(pin.titleBar, 20) + 14)
+            local collapsedH = savedPos.height or PinSupport.CollapsedPinHeight(pin)
             pin:SetSize(savedPos.width or 300, collapsedH)
             pin._cachedWidth = savedPos.width or 300
             pin._cachedHeight = collapsedH
@@ -958,6 +947,19 @@ function NotesPins:CreateNotePin(noteID, note)
                 myself:Hide()
             end)
         end
+    end)
+
+    OneWoW_GUI:RegisterFontRoot(pin, function()
+        local current = ns.NotesData:GetAllNotes()[noteID]
+        if current then
+            pin.contentText:SetFont(ns.Config:ResolveFontPath(current.fontFamily), current.fontSize or 12, current.fontOutline or "")
+        end
+        pin:UpdateContent()
+        pin:RefreshLayout()
+        PinSupport.CoverCheckboxLabel(pin.lockMoveCB)
+        PinSupport.CoverCheckboxLabel(pin.hoverTasksCB)
+        PinSupport.CoverCheckboxLabel(pin.lockResizeCB)
+        pin:UpdateTitleHeight()
     end)
 
     pin:RefreshLayout()
@@ -1029,6 +1031,9 @@ function NotesPins:RefreshNotePinColors(noteID)
     if pinFrame.titleText then
         pinFrame.titleText:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
     end
+    if pinFrame.timerText then
+        pinFrame.timerText:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
+    end
     if pinFrame.contentText then
         pinFrame.contentText:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
         local fontPath = ns.Config:ResolveFontPath(note.fontFamily)
@@ -1077,6 +1082,9 @@ function NotesPins:RefreshSyncPins()
                     local fontColor = note.fontColor or "match"
                     local titleColor = ns.Config:GetResolvedFontColor(fontColor, "sync")
                     pinFrame.titleText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
+                    if pinFrame.timerText then
+                        pinFrame.timerText:SetTextColor(titleColor[1], titleColor[2], titleColor[3], 1)
+                    end
                 end
             end
         end

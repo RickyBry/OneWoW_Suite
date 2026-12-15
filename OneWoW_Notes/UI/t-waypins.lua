@@ -23,7 +23,9 @@ local listEmptyMessage
 local leftStatusText
 local detailWidgets = {}
 
-local ROW_H = 38
+local function RowH()
+    return OneWoW_GUI:StandardListRowHeight(2)
+end
 
 local function ShowDisabledPacks()
     return ns.db.global.waypinShowDisabledPacks ~= false
@@ -66,7 +68,7 @@ local function MatchesFilters(pin)
     return true
 end
 
-local function FilteredList()
+local function FilteredList(includePacks)
     local out = {}
     local total = 0
     for _, pin in pairs(ns.WayPins:GetAll()) do
@@ -77,11 +79,13 @@ local function FilteredList()
             end
         end
     end
-    for _, pack in ipairs(ns.WayPinPacks:GetAllPacks()) do
-        total = total + 1
-        local enabled = ns.WayPinPacks:IsEnabled(pack)
-        if (enabled or ShowDisabledPacks()) and PackMatchesSearch(pack) then
-            tinsert(out, { kind = "pack", pack = pack })
+    if includePacks ~= false then
+        for _, pack in ipairs(ns.WayPinPacks:GetAllPacks()) do
+            total = total + 1
+            local enabled = ns.WayPinPacks:IsEnabled(pack)
+            if (enabled or ShowDisabledPacks()) and PackMatchesSearch(pack) then
+                tinsert(out, { kind = "pack", pack = pack })
+            end
         end
     end
     sort(out, function(a, b)
@@ -199,6 +203,47 @@ local function PaintDetail()
     detailWidgets.infoBar:SetHeight(72 + extra)
 end
 
+local function PaintRowState(row, selected, muted)
+    row._wayMuted = muted and true or false
+    row._idleFillKey = (muted and not selected) and "BG_TERTIARY" or nil
+    row:SetActive(selected)
+    local titleKey = "TEXT_PRIMARY"
+    if muted then
+        titleKey = "TEXT_MUTED"
+    elseif selected then
+        titleKey = "ACCENT_PRIMARY"
+    end
+    OneWoW_GUI:BindThemeColor(row.title, "text", titleKey)
+    OneWoW_GUI:BindThemeColor(row.sub, "text", muted and "TEXT_MUTED" or "TEXT_SECONDARY")
+end
+
+local function BindRowHover(row)
+    row:SetScript("OnEnter", function(myself)
+        if myself.isActive or myself._wayMuted then
+            return
+        end
+        OneWoW_GUI:ApplyListRowFill(myself, { hover = true })
+        OneWoW_GUI:BindThemeColor(myself.title, "text", "TEXT_ACCENT")
+    end)
+    row:SetScript("OnLeave", function(myself)
+        if myself.isActive then
+            OneWoW_GUI:BindThemeColor(myself.title, "text", myself._wayMuted and "TEXT_MUTED" or "ACCENT_PRIMARY")
+            return
+        end
+        if myself._wayMuted then
+            OneWoW_GUI:ApplyListRowFill(myself, { fillKey = "BG_TERTIARY" })
+            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
+            OneWoW_GUI:BindThemeColor(myself.title, "text", "TEXT_MUTED")
+            OneWoW_GUI:BindThemeColor(myself.sub, "text", "TEXT_MUTED")
+            return
+        end
+        OneWoW_GUI:ApplyListRowFill(myself, { zebraIndex = myself._zebraIndex })
+        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
+        OneWoW_GUI:BindThemeColor(myself.title, "text", "TEXT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(myself.sub, "text", "TEXT_SECONDARY")
+    end)
+end
+
 local function PaintPinRow(row, pin)
     row.kind = "pin"
     row.pinID = pin.id
@@ -206,17 +251,8 @@ local function PaintPinRow(row, pin)
     row.title:SetText(pin.title or L["WAYPINS_UNTITLED"])
     row.sub:SetText(string.format("%s (%d)", ns.WayPins:MapDisplayName(pin.mapID), pin.mapID))
     Visual.Apply(row.preview, PinForPaint(pin), { size = 22, animate = false })
-    local selected = selectedKind == "pin" and selectedID == pin.id
-    if selected then
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        row.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    else
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        row.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
-    row.sub:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    if row.SetDot then row:SetDot(true) end
+    PaintRowState(row, selectedKind == "pin" and selectedID == pin.id, false)
 end
 
 local function PaintPackRow(row, pack)
@@ -229,31 +265,29 @@ local function PaintPackRow(row, pack)
     local enabled = ns.WayPinPacks:IsEnabled(pack)
     if not enabled then
         sub = sub .. " - " .. L["SETTINGS_DISABLED"]
-        row.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        row.sub:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    else
-        row.sub:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        row.title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     end
     row.sub:SetText(sub)
     Visual.Apply(row.preview, ns.WayPinPacks:LookForPaint(pack), { size = 22, animate = false })
-    if selectedKind == "pack" and selectedID == pack.id then
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        if enabled then
-            row.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        end
-    end
+    if row.SetDot then row:SetDot(enabled) end
+    local selected = selectedKind == "pack" and selectedID == pack.id
+    PaintRowState(row, selected, not enabled)
 end
+
+local waypinPacksPrepared = false
+local waypinPacksPending = false
 
 function ns.UI.RefreshWayPinsTab()
     if not scrollChild then return end
-    ns.WayPinPacks:PrepareShippedPacks()
-    local list, total = FilteredList()
+    if not waypinPacksPrepared and not waypinPacksPending then
+        waypinPacksPending = true
+        C_Timer.After(0, function()
+            ns.WayPinPacks:PrepareShippedPacks()
+            waypinPacksPrepared = true
+            waypinPacksPending = false
+            ns.UI.RefreshWayPinsTab()
+        end)
+    end
+    local list, total = FilteredList(waypinPacksPrepared)
     for _, row in ipairs(listRows) do
         row:Hide()
     end
@@ -261,31 +295,36 @@ function ns.UI.RefreshWayPinsTab()
     for i, entry in ipairs(list) do
         local row = listRows[i]
         if not row then
-            row = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-            row:SetHeight(ROW_H)
-            row:SetBackdrop(C.BACKDROP_INNER_NO_INSETS)
+            row = OneWoW_GUI:CreateListingRow(scrollChild, {
+                linesSize = 2,
+                linesText = 2,
+                statusDot = true,
+                contextMenu = true,
+            })
             row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-            local preview = CreateFrame("Button", nil, row)
-            preview:SetSize(22, 22)
+            local preview = OneWoW_GUI:CreateChromeButton(row, {
+                width = 22,
+                height = 22,
+                chrome = false,
+            })
             preview:SetPoint("LEFT", 8, 0)
             preview:EnableMouse(false)
             Visual.Attach(preview)
             row.preview = preview
 
-            local title = OneWoW_GUI:CreateFS(row, 12)
-            title:SetPoint("TOPLEFT", preview, "TOPRIGHT", 8, 2)
-            title:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-            title:SetJustifyH("LEFT")
-            title:SetWordWrap(false)
-            row.title = title
+            row.label:ClearAllPoints()
+            row.label:SetPoint("TOPLEFT", preview, "TOPRIGHT", 8, 2)
+            row.label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+            row.label:SetJustifyH("LEFT")
+            row.label:SetWordWrap(false)
+            row.title = row.label
 
-            local sub = OneWoW_GUI:CreateFS(row, 10)
-            sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
-            sub:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-            sub:SetJustifyH("LEFT")
-            sub:SetWordWrap(false)
-            row.sub = sub
+            row.detail:ClearAllPoints()
+            row.detail:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -2)
+            row.detail:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+            row.sub = row.detail
+            BindRowHover(row)
 
             row:SetScript("OnClick", function(myself, button)
                 if myself.kind == "pack" then
@@ -313,13 +352,15 @@ function ns.UI.RefreshWayPinsTab()
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -y)
         row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, -y)
+        row._zebraIndex = i
         if entry.kind == "pack" then
             PaintPackRow(row, entry.pack)
         else
             PaintPinRow(row, entry.pin)
         end
+        row:SetHeight(RowH())
         row:Show()
-        y = y + ROW_H + 2
+        y = y + RowH() + 4
     end
     scrollChild:SetHeight(math.max(y, 1))
     if showDisabledCb then
@@ -380,13 +421,96 @@ function ns.UI.SelectWayPinPack(packId)
     ns.UI.RefreshWayPinsTab()
 end
 
-function ns.UI.CreateWayPinsTab(parent)
-    local panels = ns.UI.CreateSplitPanel(parent)
+local function CreateBubble(parent, height)
+    return OneWoW_GUI:CreateFrame(parent, {
+        height = height,
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
+end
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+local function CreateFilterDropdown(parent, labelPrefix, width, height, menuHeight)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._options = {}
+    dropdown._value = nil
+    dropdown._displayText = ""
+    local prefix = labelPrefix or ""
+
+    local function RefreshText()
+        if prefix ~= "" then
+            textFS:SetText(prefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    function dropdown:ClosePopup()
+        if self._menu and self._menu:IsShown() then
+            self._menu:Hide()
+        end
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuHeight = menuHeight,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                tinsert(items, {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                })
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+    return dropdown
+end
+
+function ns.UI.CreateWayPinsTab(parent)
+    local panels = OneWoW_GUI:CreateSplitPanel(parent)
+
+    local controlPanel = CreateBubble(parent)
     controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(45)
 
     panels.listPanel:ClearAllPoints()
     panels.listPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -6)
@@ -395,31 +519,43 @@ function ns.UI.CreateWayPinsTab(parent)
     panels.detailPanel:SetPoint("TOPLEFT", panels.listPanel, "TOPRIGHT", 10, 0)
     panels.detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 28)
 
-    local addHereBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["WAYPINS_ADD_HERE"], height = 25 })
+    local addHereBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["WAYPINS_ADD_HERE"],
+        height = 25,
+        onClick = function()
+            ns.WayPinsMap:AddHere(ns.UI.GetSelectedPackId())
+        end,
+    })
     addHereBtn:SetPoint("LEFT", controlPanel, "LEFT", 8, 0)
-    addHereBtn:SetScript("OnClick", function()
-        ns.WayPinsMap:AddHere(ns.UI.GetSelectedPackId())
-    end)
 
-    local findBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["WAYPINS_FIND_LOCATION"], height = 25 })
+    local findBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["WAYPINS_FIND_LOCATION"],
+        height = 25,
+        onClick = function()
+            ns.UI.OpenWayPinFindDialog(ns.UI.GetSelectedPackId())
+        end,
+    })
     findBtn:SetPoint("LEFT", addHereBtn, "RIGHT", 8, 0)
-    findBtn:SetScript("OnClick", function()
-        ns.UI.OpenWayPinFindDialog(ns.UI.GetSelectedPackId())
-    end)
 
-    local importBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["WAYPINS_IMPORT"], height = 25 })
+    local importBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["WAYPINS_IMPORT"],
+        height = 25,
+        onClick = function()
+            ns.UI.OpenWayPinPackImport()
+        end,
+    })
     importBtn:SetPoint("LEFT", findBtn, "RIGHT", 8, 0)
-    importBtn:SetScript("OnClick", function()
-        ns.UI.OpenWayPinPackImport()
-    end)
 
-    local newPackBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["WAYPINS_PACK_NEW"], height = 25 })
+    local newPackBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["WAYPINS_PACK_NEW"],
+        height = 25,
+        onClick = function()
+            ns.UI.OpenWayPinPackCreate()
+        end,
+    })
     newPackBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
-    newPackBtn:SetScript("OnClick", function()
-        ns.UI.OpenWayPinPackCreate()
-    end)
 
-    local mapDD = ns.UI.CreateThemedDropdown(controlPanel, ZONE, 140, 25)
+    local mapDD = CreateFilterDropdown(controlPanel, ZONE, 140, 25)
     mapDD:SetPoint("LEFT", newPackBtn, "RIGHT", 8, 0)
     mapDropdown = mapDD
     mapDD:SetOptions({
@@ -432,7 +568,7 @@ function ns.UI.CreateWayPinsTab(parent)
         ns.UI.RefreshWayPinsTab()
     end
 
-    local storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
+    local storeDD = CreateFilterDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     storeDD:SetPoint("LEFT", mapDD, "RIGHT", 8, 0)
     storeDD:SetOptions({
         { text = ALL, value = "All" },
@@ -445,11 +581,15 @@ function ns.UI.CreateWayPinsTab(parent)
         ns.UI.RefreshWayPinsTab()
     end
 
-    local settingsBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = SETTINGS, height = 25 })
+    local settingsBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = SETTINGS,
+        height = 25,
+        onClick = function()
+            ns.UI.OpenWayPinSettings()
+        end,
+    })
     settingsBtn:SetPoint("RIGHT", controlPanel, "RIGHT", -8, 0)
-    settingsBtn:SetScript("OnClick", function()
-        ns.UI.OpenWayPinSettings()
-    end)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
     local searchBox = OneWoW_GUI:CreateEditBox(controlPanel, {
         placeholderText = SEARCH,
@@ -457,7 +597,7 @@ function ns.UI.CreateWayPinsTab(parent)
     })
     searchBox:SetPoint("RIGHT", settingsBtn, "LEFT", -8, 0)
     searchBox:HookScript("OnTextChanged", function(myself)
-        searchFilter = (myself.GetSearchText and myself:GetSearchText() or myself:GetText()):lower()
+        searchFilter = myself:GetSearchText():lower()
         ns.UI.RefreshWayPinsTab()
     end)
 
@@ -480,15 +620,14 @@ function ns.UI.CreateWayPinsTab(parent)
     listContainer:SetPoint("TOPLEFT", panels.listPanel, "TOPLEFT", 8, -56)
     listContainer:SetPoint("BOTTOMRIGHT", panels.listPanel, "BOTTOMRIGHT", -8, 8)
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = CreateBubble(parent, 28)
     leftStatusBar:SetPoint("TOPLEFT", panels.listPanel, "BOTTOMLEFT", 0, -4)
     leftStatusBar:SetPoint("TOPRIGHT", panels.listPanel, "BOTTOMRIGHT", 0, -4)
-    leftStatusBar:SetHeight(28)
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 11)
     leftStatusText:SetPoint("LEFT", 8, 0)
     leftStatusText:SetJustifyH("LEFT")
     leftStatusText:SetWordWrap(false)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
     leftStatusText:SetPoint("RIGHT", leftStatusBar, "RIGHT", -8, 0)
 
     panels.detailTitle:SetText(L["WAYPINS_DETAIL_TITLE"])
@@ -498,20 +637,26 @@ function ns.UI.CreateWayPinsTab(parent)
     emptyMessage:SetJustifyH("CENTER")
     emptyMessage:SetWordWrap(true)
     emptyMessage:SetText(L["WAYPINS_SELECT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
 
     listEmptyMessage = OneWoW_GUI:CreateFS(panels.listScrollFrame, 12)
     listEmptyMessage:SetPoint("CENTER")
     listEmptyMessage:SetJustifyH("CENTER")
     listEmptyMessage:SetWordWrap(true)
-    listEmptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(listEmptyMessage, "text", "TEXT_MUTED")
     listEmptyMessage:Hide()
 
-    local header = ns.UI.CreateDetailHeader(panels.detailPanel)
+    local detail = ns.Constants.Detail
+    local header = CreateBubble(panels.detailPanel, detail.HEADER_HEIGHT)
+    header:SetPoint("TOPLEFT", panels.detailPanel, "TOPLEFT", detail.PANEL_INSET, -detail.PANEL_INSET)
+    header:SetPoint("TOPRIGHT", panels.detailPanel, "TOPRIGHT", -detail.PANEL_INSET, -detail.PANEL_INSET)
     detailWidgets.header = header
 
-    local preview = CreateFrame("Button", nil, header)
-    preview:SetSize(40, 40)
+    local preview = OneWoW_GUI:CreateChromeButton(header, {
+        width = 40,
+        height = 40,
+        chrome = false,
+    })
     preview:SetPoint("LEFT", 10, 8)
     preview:EnableMouse(false)
     Visual.Attach(preview)
@@ -522,92 +667,106 @@ function ns.UI.CreateWayPinsTab(parent)
     title:SetPoint("RIGHT", header, "RIGHT", -10, 8)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
-    title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
     detailWidgets.title = title
 
-    local goBtn = OneWoW_GUI:CreateFitTextButton(header, { text = L["WAYPINS_GO"], height = 24 })
+    local goBtn = OneWoW_GUI:CreateFitTextButton(header, {
+        text = L["WAYPINS_GO"],
+        height = 24,
+        onClick = function()
+            if selectedID then
+                ns.WayPins:Track(selectedID)
+            end
+        end,
+    })
     goBtn:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -10, 8)
-    goBtn:SetScript("OnClick", function()
-        if selectedID then
-            ns.WayPins:Track(selectedID)
-        end
-    end)
     detailWidgets.goBtn = goBtn
 
-    local showMapBtn = OneWoW_GUI:CreateFitTextButton(header, { text = SHOW_MAP, height = 24 })
+    local showMapBtn = OneWoW_GUI:CreateFitTextButton(header, {
+        text = SHOW_MAP,
+        height = 24,
+        onClick = function()
+            local pin = selectedID and ns.WayPins:GetPin(selectedID)
+            if pin then
+                ns.WayPinsMap:ShowOnMap(pin)
+            end
+        end,
+    })
     showMapBtn:SetPoint("RIGHT", goBtn, "LEFT", -6, 0)
-    showMapBtn:SetScript("OnClick", function()
-        local pin = selectedID and ns.WayPins:GetPin(selectedID)
-        if pin then
-            ns.WayPinsMap:ShowOnMap(pin)
-        end
-    end)
-    showMapBtn:SetScript("OnEnter", function(myself)
+    showMapBtn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         GameTooltip:SetText(SHOW_MAP, 1, 1, 1)
         GameTooltip:AddLine(L["WAYPINS_SHOW_ON_MAP_TT"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
         GameTooltip:Show()
     end)
-    showMapBtn:SetScript("OnLeave", GameTooltip_Hide)
+    showMapBtn:HookScript("OnLeave", GameTooltip_Hide)
     detailWidgets.showMapBtn = showMapBtn
 
-    local editBtn = OneWoW_GUI:CreateFitTextButton(header, { text = EDIT, height = 24 })
+    local editBtn = OneWoW_GUI:CreateFitTextButton(header, {
+        text = EDIT,
+        height = 24,
+        onClick = function()
+            local pin = selectedID and ns.WayPins:GetPin(selectedID)
+            if pin then
+                ns.UI.OpenWayPinDialog(pin)
+            end
+        end,
+    })
     editBtn:SetPoint("RIGHT", showMapBtn, "LEFT", -6, 0)
-    editBtn:SetScript("OnClick", function()
-        local pin = selectedID and ns.WayPins:GetPin(selectedID)
-        if pin then
-            ns.UI.OpenWayPinDialog(pin)
-        end
-    end)
     detailWidgets.editBtn = editBtn
 
-    local delBtn = OneWoW_GUI:CreateFitTextButton(header, { text = DELETE, height = 24 })
+    local delBtn = OneWoW_GUI:CreateFitTextButton(header, {
+        text = DELETE,
+        height = 24,
+        onClick = function()
+            local pin = selectedID and ns.WayPins:GetPin(selectedID)
+            if pin then
+                ns.WayPinsMap:ConfirmDelete(pin)
+            end
+        end,
+    })
     delBtn:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 10, 8)
-    delBtn:SetScript("OnClick", function()
-        local pin = selectedID and ns.WayPins:GetPin(selectedID)
-        if pin then
-            ns.WayPinsMap:ConfirmDelete(pin)
-        end
-    end)
     detailWidgets.delBtn = delBtn
 
-    local sendBtn = OneWoW_GUI:CreateFitTextButton(header, { text = L["WAYPINS_SEND_TO_PACK"], height = 24 })
+    local sendBtn = OneWoW_GUI:CreateFitTextButton(header, {
+        text = L["WAYPINS_SEND_TO_PACK"],
+        height = 24,
+        onClick = function()
+            if selectedKind == "pin" and selectedID then
+                ns.UI.OpenWayPinSendToPack(selectedID)
+            end
+        end,
+    })
     sendBtn:SetPoint("LEFT", delBtn, "RIGHT", 6, 0)
-    sendBtn:SetScript("OnClick", function()
-        if selectedKind == "pin" and selectedID then
-            ns.UI.OpenWayPinSendToPack(selectedID)
-        end
-    end)
     detailWidgets.sendBtn = sendBtn
 
-    local packHost = CreateFrame("Frame", nil, panels.detailPanel)
+    local packHost = OneWoW_GUI:CreateLayoutFrame(panels.detailPanel)
     packHost:SetAllPoints(panels.detailPanel)
     packHost:SetFrameLevel(panels.detailPanel:GetFrameLevel() + 8)
     packHost:EnableMouse(true)
     packHost:Hide()
     detailWidgets.packHost = packHost
 
-    local infoBar = ns.UI.CreateThemedBar(nil, panels.detailPanel)
+    local infoBar = CreateBubble(panels.detailPanel, 72)
     infoBar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
     infoBar:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -8)
-    infoBar:SetHeight(72)
     detailWidgets.infoBar = infoBar
 
     local zone = OneWoW_GUI:CreateFS(infoBar, 12)
     zone:SetPoint("TOPLEFT", 12, -10)
     zone:SetPoint("RIGHT", -12, 0)
     zone:SetJustifyH("LEFT")
-    zone:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(zone, "text", "TEXT_PRIMARY")
     detailWidgets.zone = zone
 
     local coords = OneWoW_GUI:CreateFS(infoBar, 11)
     coords:SetPoint("TOPLEFT", zone, "BOTTOMLEFT", 0, -6)
-    coords:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(coords, "text", "TEXT_SECONDARY")
     detailWidgets.coords = coords
 
     local storageFS = OneWoW_GUI:CreateFS(infoBar, 11)
     storageFS:SetPoint("TOPLEFT", coords, "BOTTOMLEFT", 0, -4)
-    storageFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(storageFS, "text", "TEXT_MUTED")
     detailWidgets.storage = storageFS
 
     local desc = OneWoW_GUI:CreateFS(infoBar, 11)
@@ -615,7 +774,7 @@ function ns.UI.CreateWayPinsTab(parent)
     desc:SetPoint("RIGHT", -12, 0)
     desc:SetJustifyH("LEFT")
     desc:SetWordWrap(true)
-    desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(desc, "text", "TEXT_SECONDARY")
     detailWidgets.desc = desc
 
     parent:HookScript("OnShow", function()

@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["WAYPINS_SHOW_MINIMAP"] = "Show on Minimap",
     ["WAYPINS_SHOW_ON_LIST"] = "Show on pinned window",
     ["WAYPINS_SHOW_ZONE_LIST"] = "Show pin list in zone",
+    ["WAYPINS_DIALOG_COLOR"] = "Pins dialog color",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "Theme Sync matches the addon theme. Zone Color uses the Notes zone color for where you are, when that zone has one. Custom Color is the color you pick.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "Theme Sync",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "Zone Color",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Custom Color",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "When you enter a zone, show a list of pins marked Show on pinned window. No marked pins, no window. A pinned zone note still docks beside it.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Hide in instances",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Hide the pin list in dungeons and raids.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "Priest White",
     ["FONT_COLOR_BLACK"] = "Midnight Black",
+    ["FONT_COLOR_SYNC"] = "OneWoW Sync",
+    ["FONT_OUTLINE_NORMAL"] = "Outline",
+    ["FONT_OUTLINE_THICK"] = "Thick Outline",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "Hunter Green",
@@ -615,8 +623,14 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ZONE_DETECT_FAIL"] = "Could not detect zone.",
     ["ZONE_INVALID_MAP_ID"] = "Enter a valid number.",
     ["ZONE_MAP_NOT_FOUND"] = "Map ID not found.",
+    ["ZONE_MAP_LINE"] = "Map: %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "Map ID: %d",
     ["ZONE_TODO_HEADER"] = "Checklist",
     ["ZONE_VALIDATE_HINT"] = "Enter ID & click Validate",
+
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Players:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPCs:|r %s",
+    ["NPC_UNNAMED"] = "NPC %s",
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

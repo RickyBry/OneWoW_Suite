@@ -3,7 +3,6 @@ local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 
 ns.NotesHyperlinks = {}
 local NotesHyperlinks = ns.NotesHyperlinks
@@ -254,26 +253,22 @@ end
 ns.UI = ns.UI or {}
 
 function ns.UI.CreateNotesHelpPanel()
-    local L      = ns.L
+    local L = ns.L
 
-    local EDGE     = OneWoW_GUI:GetSpacing("XS")
-    local TITLE_H  = 20
-    local PANEL_W  = 320
-    local PANEL_H  = 600
+    local EDGE = OneWoW_GUI:GetSpacing("XS")
+    local PANEL_W = 360
+    local PANEL_H = 640
 
-    local helpPanel = CreateFrame("Frame", "OneWoW_Notes_HelpPanel", UIParent, "BackdropTemplate")
-    helpPanel:SetSize(PANEL_W, PANEL_H)
-    helpPanel:SetFrameStrata("MEDIUM")
-    helpPanel:SetToplevel(true)
-    helpPanel:SetClampedToScreen(true)
-    helpPanel:EnableMouse(true)
-    helpPanel:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    helpPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    helpPanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    helpPanel:Hide()
+    local helpPanel = ns.UI.CreateThemedDialog({
+        name = "OneWoW_Notes_HelpPanel",
+        title = L["UI_HELP_PANEL_TITLE"],
+        width = PANEL_W,
+        height = PANEL_H,
+    })
+    local body = helpPanel.content
 
     helpPanel._visibilityTicker = nil
-    helpPanel:SetScript("OnShow", function(self)
+    helpPanel:HookScript("OnShow", function(self)
         local mf = OneWoWMainWindow
         if mf and mf:IsShown() then
             self:ClearAllPoints()
@@ -289,51 +284,27 @@ function ns.UI.CreateNotesHelpPanel()
         end
     end)
 
-    helpPanel:SetScript("OnHide", function(self)
+    helpPanel:HookScript("OnHide", function(self)
         if self._visibilityTicker then
             self._visibilityTicker:Cancel()
             self._visibilityTicker = nil
         end
     end)
 
-    -- =============================================
-    -- TITLE BAR
-    -- =============================================
-    local titleBar = CreateFrame("Frame", nil, helpPanel, "BackdropTemplate")
-    titleBar:SetPoint("TOPLEFT",  helpPanel, "TOPLEFT",  EDGE, -EDGE)
-    titleBar:SetPoint("TOPRIGHT", helpPanel, "TOPRIGHT", -EDGE, -EDGE)
-    titleBar:SetHeight(TITLE_H)
-    titleBar:SetBackdrop(BACKDROP_SIMPLE)
-    titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
-    titleBar:SetFrameLevel(helpPanel:GetFrameLevel() + 1)
-
-    local titleText = OneWoW_GUI:CreateFS(titleBar, 12)
-    titleText:SetPoint("LEFT", titleBar, "LEFT", OneWoW_GUI:GetSpacing("SM"), 0)
-    titleText:SetText(L["UI_HELP_PANEL_TITLE"])
-    titleText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local closeBtn = OneWoW_GUI:CreateButton(titleBar, { text = "X", width = 20, height = 20 })
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -EDGE / 2, 0)
-    closeBtn:SetScript("OnClick", function() helpPanel:Hide() end)
-
-    -- =============================================
-    -- CONTENT AREA + TAB BUTTONS
-    -- =============================================
-    local tabAreaTop = -(EDGE + TITLE_H + OneWoW_GUI:GetSpacing("XS"))
-
-    local linksContent = CreateFrame("Frame", nil, helpPanel)
-    local pinsContent  = CreateFrame("Frame", nil, helpPanel)
+    local linksContent = CreateFrame("Frame", nil, body)
+    local pinsContent = CreateFrame("Frame", nil, body)
     pinsContent:Hide()
 
-    local _, tabsBottomY = OneWoW_GUI:CreateFitFrameButtons(helpPanel, {
-        yOffset  = tabAreaTop,
-        items    = {
+    local _, tabsBottomY = OneWoW_GUI:CreateFitFrameButtons(body, {
+        yOffset = -EDGE,
+        width = PANEL_W,
+        items = {
             { text = L["UI_HELP_TAB_LINKS"], value = "links", isActive = true },
-            { text = L["UI_HELP_TAB_PINS"],  value = "pins"                   },
+            { text = L["UI_HELP_TAB_PINS"], value = "pins" },
         },
-        height   = 28,
-        gap      = 4,
-        marginX  = EDGE,
+        height = 28,
+        gap = 4,
+        marginX = EDGE,
         onSelect = function(value)
             linksContent:SetShown(value == "links")
             pinsContent:SetShown(value == "pins")
@@ -342,11 +313,11 @@ function ns.UI.CreateNotesHelpPanel()
 
     local contentTop = tabsBottomY - OneWoW_GUI:GetSpacing("XS")
 
-    linksContent:SetPoint("TOPLEFT",     helpPanel, "TOPLEFT",     EDGE, contentTop)
-    linksContent:SetPoint("BOTTOMRIGHT", helpPanel, "BOTTOMRIGHT", -EDGE, EDGE)
+    linksContent:SetPoint("TOPLEFT", body, "TOPLEFT", EDGE, contentTop)
+    linksContent:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -EDGE, EDGE)
 
-    pinsContent:SetPoint("TOPLEFT",     helpPanel, "TOPLEFT",     EDGE, contentTop)
-    pinsContent:SetPoint("BOTTOMRIGHT", helpPanel, "BOTTOMRIGHT", -EDGE, EDGE)
+    pinsContent:SetPoint("TOPLEFT", body, "TOPLEFT", EDGE, contentTop)
+    pinsContent:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -EDGE, EDGE)
 
     -- =============================================
     -- LINKS TAB
@@ -356,7 +327,7 @@ function ns.UI.CreateNotesHelpPanel()
     hintText:SetPoint("TOPRIGHT", linksContent, "TOPRIGHT", 0, -2)
     hintText:SetJustifyH("LEFT")
     hintText:SetText(L["UI_HELP_LINKS_HINT"])
-    hintText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(hintText, "text", "TEXT_SECONDARY")
 
     local linksScrollObj = ns.UI.CreateCustomScroll(linksContent)
     linksScrollObj.container:SetPoint("TOPLEFT",     linksContent, "TOPLEFT",     0, -20)
@@ -384,13 +355,13 @@ function ns.UI.CreateNotesHelpPanel()
     local fromGameLabel = OneWoW_GUI:CreateFS(linksScrollContent, 12)
     fromGameLabel:SetJustifyH("LEFT")
     fromGameLabel:SetText(L["UI_HELP_FROM_GAME"])
-    fromGameLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(fromGameLabel, "text", "ACCENT_PRIMARY")
 
     local fromGameDesc = OneWoW_GUI:CreateFS(linksScrollContent, 10)
     fromGameDesc:SetJustifyH("LEFT")
     fromGameDesc:SetWordWrap(true)
     fromGameDesc:SetText(L["UI_HELP_FROM_GAME_DESC"])
-    fromGameDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(fromGameDesc, "text", "TEXT_SECONDARY")
 
     -- Pure relative-anchor stacking: each row (and its expanded detail) is pinned
     -- below the previous element's BOTTOM, so the widget system computes the gaps
@@ -439,13 +410,16 @@ function ns.UI.CreateNotesHelpPanel()
     end
 
     for i, linkType in ipairs(linkTypes) do
-        local row = CreateFrame("Button", nil, linksScrollContent, "BackdropTemplate")
-        row:SetHeight(22)
+        local row = OneWoW_GUI:CreateFrame(linksScrollContent, {
+            height = 22,
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_SECONDARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
+        row:EnableMouse(true)
         row:SetPoint("TOPLEFT",  linksScrollContent, "TOPLEFT",  0, 0)
         row:SetPoint("TOPRIGHT", linksScrollContent, "TOPRIGHT", 0, 0)
-        row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
         local icon = row:CreateTexture(nil, "ARTWORK")
         icon:SetSize(14, 14)
@@ -455,7 +429,7 @@ function ns.UI.CreateNotesHelpPanel()
         local rowText = OneWoW_GUI:CreateFS(row, 10)
         rowText:SetPoint("LEFT", icon, "RIGHT", 5, 0)
         rowText:SetText(linkType.name .. "  " .. linkType.syntax)
-        rowText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(rowText, "text", "TEXT_PRIMARY")
 
         local expandIcon = row:CreateTexture(nil, "ARTWORK")
         expandIcon:SetSize(12, 12)
@@ -467,12 +441,14 @@ function ns.UI.CreateNotesHelpPanel()
         -- detail frame. That lets the detail frame safely wrap them by pinning
         -- its BOTTOM to the Paste button without creating an anchor cycle. The
         -- whole stack therefore grows with the font and never overlaps.
-        local detailFrame = CreateFrame("Frame", nil, linksScrollContent, "BackdropTemplate")
+        local detailFrame = OneWoW_GUI:CreateFrame(linksScrollContent, {
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         detailFrame:SetPoint("TOPLEFT",  row, "BOTTOMLEFT",  0, -2)
         detailFrame:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -2)
-        detailFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        detailFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        detailFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         detailFrame:Hide()
 
         local instrText = OneWoW_GUI:CreateFS(detailFrame, 10)
@@ -481,7 +457,7 @@ function ns.UI.CreateNotesHelpPanel()
         instrText:SetJustifyH("LEFT")
         instrText:SetWordWrap(true)
         instrText:SetText(L["UI_HELP_DETAIL_INSTRUCTION"])
-        instrText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        OneWoW_GUI:BindThemeColor(instrText, "text", "TEXT_SECONDARY")
 
         local exampleText = OneWoW_GUI:CreateFS(detailFrame, 10)
         exampleText:SetPoint("TOP",   instrText, "BOTTOM", 0, -3)
@@ -490,26 +466,31 @@ function ns.UI.CreateNotesHelpPanel()
         exampleText:SetJustifyH("LEFT")
         exampleText:SetWordWrap(true)
         exampleText:SetText(string.format(L["UI_HELP_DETAIL_EXAMPLE"], linkType.example))
-        exampleText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(exampleText, "text", "ACCENT_PRIMARY")
 
-        local pasteBtn = OneWoW_GUI:CreateButton(detailFrame, { text = L["UI_HELP_PASTE_BUTTON"], width = 60, height = 20 })
+        local pasteBtn = OneWoW_GUI:CreateFitTextButton(detailFrame, {
+            text = L["UI_HELP_PASTE_BUTTON"],
+            height = 20,
+            minWidth = 60,
+            onClick = function()
+                local editBox = ns.UI.activeContentEditBox
+                if editBox then
+                    local template = linkType.syntax:match("^%(.-=") or linkType.syntax:match("^%(/way ")
+                    if template then
+                        editBox:SetFocus()
+                        editBox:Insert(template)
+                    end
+                end
+            end,
+        })
         pasteBtn:SetPoint("TOPLEFT", exampleText, "BOTTOMLEFT", 0, -6)
         detailFrame:SetPoint("BOTTOM", pasteBtn, "BOTTOM", 0, -6)
-        pasteBtn:SetScript("OnClick", function()
-            local editBox = ns.UI.activeContentEditBox
-            if editBox then
-                local template = linkType.syntax:match("^%(.-=") or linkType.syntax:match("^%(/way ")
-                if template then
-                    editBox:SetFocus()
-                    editBox:Insert(template)
-                end
-            end
-        end)
 
         table.insert(allRows, row)
         table.insert(allDetailFrames, detailFrame)
 
-        row:SetScript("OnClick", function()
+        row:SetScript("OnMouseUp", function(_, button)
+            if button ~= "LeftButton" then return end
             if detailFrame:IsShown() then
                 detailFrame:Hide()
                 expandIcon:SetAtlas("common-button-collapseExpand-down")
@@ -523,8 +504,12 @@ function ns.UI.CreateNotesHelpPanel()
             C_Timer.After(0, UpdateLinksScrollHeight)
         end)
 
-        row:SetScript("OnEnter", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER")) end)
-        row:SetScript("OnLeave", function(self) self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY")) end)
+        row:SetScript("OnEnter", function(self)
+            OneWoW_GUI:BindThemeColor(self, "bg", "BG_HOVER")
+        end)
+        row:SetScript("OnLeave", function(self)
+            OneWoW_GUI:BindThemeColor(self, "bg", "BG_SECONDARY")
+        end)
     end
 
     UpdateRowPositions()
@@ -550,10 +535,12 @@ function ns.UI.CreateNotesHelpPanel()
     local prevCard = nil
 
     local function CreatePinCard(title, lines)
-        local card = CreateFrame("Frame", nil, pinsScrollContent, "BackdropTemplate")
-        card:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        card:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        card:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+        local card = OneWoW_GUI:CreateFrame(pinsScrollContent, {
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_SECONDARY",
+            borderColor = "BORDER_DEFAULT",
+            shadow = true,
+        })
 
         local cardTitle = OneWoW_GUI:CreateFS(card, 12)
         if prevCard then
@@ -566,7 +553,7 @@ function ns.UI.CreateNotesHelpPanel()
         cardTitle:SetJustifyH("LEFT")
         cardTitle:SetWordWrap(true)
         cardTitle:SetText(title)
-        cardTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        OneWoW_GUI:BindThemeColor(cardTitle, "text", "ACCENT_PRIMARY")
 
         local prev = cardTitle
         for _, line in ipairs(lines) do
@@ -577,7 +564,7 @@ function ns.UI.CreateNotesHelpPanel()
             lineText:SetJustifyH("LEFT")
             lineText:SetWordWrap(true)
             lineText:SetText(line)
-            lineText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(lineText, "text", "TEXT_PRIMARY")
             prev = lineText
         end
 

@@ -20,9 +20,155 @@ local leftStatusText = nil
 local scrollChild    = nil
 
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
+local C = OneWoW_GUI.Constants
 local Detail = ns.Constants.Detail
 
 local npcNameCache = {}
+
+local function PrintNPCs(message)
+    print(string.format(L["NPC_CHAT_PREFIX"], message))
+end
+
+local function NpcFallbackName(npcID)
+    return string.format(L["NPC_UNNAMED"], npcID)
+end
+
+local function CreateBubble(parent, bgColor, height)
+    return OneWoW_GUI:CreateFrame(parent, {
+        backdrop = C.BACKDROP_INNER_NO_INSETS,
+        bgColor = bgColor or "BG_PRIMARY",
+        shadow = true,
+        height = height,
+    })
+end
+
+local function HookTooltip(widget, title, body, anchor)
+    widget:HookScript("OnEnter", function(self)
+        local tip = body
+        if type(body) == "function" then
+            tip = body()
+        end
+        GameTooltip:SetOwner(self, anchor or "ANCHOR_RIGHT")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(title, r, g, b)
+        if tip and tip ~= "" then
+            local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(tip, sr, sg, sb, true)
+        end
+        GameTooltip:Show()
+    end)
+    widget:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+end
+
+local function CreateOptionsDropdown(parent, labelPrefix, width, height)
+    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
+        width = width,
+        height = height,
+    })
+    dropdown._value = nil
+    dropdown._displayText = ""
+    dropdown._labelPrefix = labelPrefix or ""
+    dropdown._options = {}
+    dropdown.onSelect = nil
+
+    local function RefreshText()
+        if dropdown._labelPrefix ~= "" then
+            textFS:SetText(dropdown._labelPrefix .. ": " .. dropdown._displayText)
+        else
+            textFS:SetText(dropdown._displayText)
+        end
+    end
+
+    function dropdown:SetOptions(options)
+        self._options = options
+    end
+
+    function dropdown:SetSelected(value)
+        for _, opt in ipairs(self._options) do
+            if opt.value == value then
+                self._value = value
+                self._displayText = opt.text
+                self._activeValue = value
+                RefreshText()
+                return
+            end
+        end
+    end
+
+    function dropdown:GetValue()
+        return self._value
+    end
+
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        buildItems = function()
+            local items = {}
+            for _, opt in ipairs(dropdown._options) do
+                items[#items + 1] = {
+                    value = opt.value,
+                    text = opt.text,
+                    rightText = opt.rightText,
+                }
+            end
+            return items
+        end,
+        onSelect = function(value, displayText)
+            dropdown._value = value
+            dropdown._displayText = displayText
+            dropdown._activeValue = value
+            RefreshText()
+            if dropdown.onSelect then
+                dropdown.onSelect(value, displayText)
+            end
+        end,
+        getActiveValue = function()
+            return dropdown._value
+        end,
+    })
+
+    return dropdown
+end
+
+local openDialogs = {}
+local confirmSerial = 0
+
+local function NextConfirmName(prefix)
+    confirmSerial = confirmSerial + 1
+    return prefix .. confirmSerial
+end
+
+local function CreateNotesDialog(config)
+    local name = config.name
+    local cached = openDialogs[name]
+    if cached and cached:IsShown() then
+        cached:Raise()
+        return cached
+    end
+
+    local result = OneWoW_GUI:CreateDialog({
+        name = NextConfirmName(name),
+        title = config.title or "",
+        width = config.width or 500,
+        height = config.height or 400,
+        showBrand = true,
+        buttons = config.buttons,
+    })
+    local frame = result.frame
+    frame.content = result.contentFrame
+    openDialogs[name] = frame
+    frame:HookScript("OnHide", function()
+        if frame._notesRetired then return end
+        frame._notesRetired = true
+        ns.UI.CloseAllOpenDropdowns()
+        if openDialogs[name] == frame then
+            openDialogs[name] = nil
+        end
+        OneWoW_GUI:RetireFrame(frame)
+    end)
+    return frame
+end
 
 local function IsGenericNPCName(name, npcID)
     if not name or name == "" then
@@ -54,7 +200,7 @@ local function ResolveNPCDisplayName(npcID, knownName)
 
     if tooltipData and tooltipData.lines and tooltipData.lines[1] then
         local name = tooltipData.lines[1].leftText
-        if name and name ~= "" and not name:find("Retrieving") then
+        if name and name ~= "" and not name:find(RETRIEVING_DATA, 1, true) then
             npcNameCache[npcID] = name
             return name
         end
@@ -73,53 +219,46 @@ function ns.UI.CreateNPCsTab(parent)
         end
     end
 
-    local controlPanel = ns.UI.CreateThemedBar(nil, parent)
+    local controlPanel = CreateBubble(parent, "BG_SECONDARY")
     controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
     controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetHeight(45)
 
-    local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_ADD_TARGET"], height = 25, minWidth = 80 })
+    local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_ADD_TARGET"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
+            if ns.NPCs then
+                local npcInfo = ns.NPCs:GetTargetNPCInfo()
+                if not npcInfo then
+                    PrintNPCs(L["MSG_TARGET_NPC_FIRST"])
+                    return
+                end
+                if ns.NPCs:GetNPC(npcInfo.id) then
+                    PrintNPCs(L["MSG_NPC_ID_EXISTS"])
+                    return
+                end
+                ns.NPCs:AddNPC(npcInfo.id, npcInfo)
+                parent.RefreshNPCsList()
+                if parent.SelectNPC then parent.SelectNPC(npcInfo.id) end
+            end
+        end,
+    })
     addTargetBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
-    addTargetBtn:SetScript("OnClick", function()
-        if ns.NPCs then
-            local npcInfo = ns.NPCs:GetTargetNPCInfo()
-            if not npcInfo then
-                print("|cFFFFD100OneWoW - NPCs:|r " .. (L["MSG_TARGET_NPC_FIRST"]))
-                return
-            end
-            if ns.NPCs:GetNPC(npcInfo.id) then
-                print("|cFFFFD100OneWoW - NPCs:|r " .. (L["NPC_NOTE_ALREADY_EXISTS"]))
-                return
-            end
-            ns.NPCs:AddNPC(npcInfo.id, npcInfo)
-            parent.RefreshNPCsList()
-            if parent.SelectNPC then parent.SelectNPC(npcInfo.id) end
-        end
-    end)
-    addTargetBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["BUTTON_ADD_TARGET"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_ADD_TARGET_NPC_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addTargetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    HookTooltip(addTargetBtn, L["BUTTON_ADD_TARGET"], L["TOOLTIP_BUTTON_ADD_TARGET_NPC_DESC"])
 
-    local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, { text = L["BUTTON_MANUAL_ENTRY"], height = 25, minWidth = 70 })
-    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
-    addManualBtn:SetScript("OnClick", function()
-        if ns.UI and ns.UI.ShowManualNPCEntryDialog then
+    local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
+        text = L["BUTTON_MANUAL_ENTRY"],
+        height = 25,
+        minWidth = 70,
+        onClick = function()
             ns.UI.ShowManualNPCEntryDialog(parent)
-        end
-    end)
-    addManualBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["BUTTON_MANUAL_ENTRY"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_BUTTON_MANUAL_ENTRY_NPC_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    addManualBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end,
+    })
+    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
+    HookTooltip(addManualBtn, L["BUTTON_MANUAL_ENTRY"], L["TOOLTIP_BUTTON_MANUAL_ENTRY_NPC_DESC"])
 
-    local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
+    local catDD = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
     catDD:SetPoint("LEFT", addManualBtn, "RIGHT", 8, 0)
     local storeDD
     local function CountNPCsForFilters(ignoreDim)
@@ -182,9 +321,9 @@ function ns.UI.CreateNPCsTab(parent)
     end
 
     local manageCategoriesBtn = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = MEDIA .. "icon-gears.png",
+        iconTexture = ns.UI.Glyph.categories,
+        tint = true,
         size = 20,
-        texCoord = { 0.1, 0.9, 0.1, 0.9 },
         tooltipTitle = L["CATMGR_TITLE"],
         tooltipText = L["UI_MANAGE_CATEGORIES_DESC"],
         onClick = function()
@@ -193,7 +332,7 @@ function ns.UI.CreateNPCsTab(parent)
     })
     manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
-    storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
+    storeDD = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     storeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
     local function RefreshStorageOpts()
         local storCounts = CountNPCsForFilters("storage")
@@ -231,36 +370,29 @@ function ns.UI.CreateNPCsTab(parent)
         end,
     })
     npcSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
-    npcSortHandle.dirBtn:SetPoint("LEFT", npcSortHandle.dropdown, "RIGHT", 4, 0)
 
-    local helpButton = CreateFrame("Button", nil, controlPanel)
-    helpButton:SetSize(28, 28)
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    local helpIcon = helpButton:CreateTexture(nil, "ARTWORK")
-    helpIcon:SetSize(24, 24)
-    helpIcon:SetPoint("CENTER", helpButton, "CENTER", 0, 0)
-    helpIcon:SetAtlas("CampaignActiveQuestIcon")
-    helpButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(L["UI_HELP_PANEL_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["UI_NOTES_HYPERLINK_HINT"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    helpButton:SetScript("OnClick", function()
-        if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-            ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-        end
-        if ns.UI.notesHelpPanel then
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 28,
+        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
+        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
+            end
             if ns.UI.notesHelpPanel:IsShown() then
                 ns.UI.notesHelpPanel:Hide()
             else
                 ns.UI.notesHelpPanel:Show()
             end
-        end
-    end)
+        end,
+    })
+    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
+    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    local listingPanel = CreateBubble(parent, "BG_PRIMARY")
     listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
     listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
     listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
@@ -268,7 +400,7 @@ function ns.UI.CreateNPCsTab(parent)
     local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
     listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
     listingTitle:SetText(L["NPCS_LIST"])
-    listingTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
 
     local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
         placeholderText = L["SEARCH"],
@@ -278,7 +410,10 @@ function ns.UI.CreateNPCsTab(parent)
         end,
     })
     searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -8, -30)
+    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
+    npcSortHandle.dirBtn:SetParent(listingPanel)
+    npcSortHandle.dirBtn:ClearAllPoints()
+    npcSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
 
     local listScroll = ns.UI.CreateCustomScroll(listingPanel)
     scrollChild = listScroll.scrollChild
@@ -319,7 +454,7 @@ function ns.UI.CreateNPCsTab(parent)
         return false
     end
 
-    detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel = CreateBubble(parent, "BG_PRIMARY")
     detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
     detailPanel:SetClipsChildren(true)
@@ -336,26 +471,24 @@ function ns.UI.CreateNPCsTab(parent)
     emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
     emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
     emptyMessage:SetText(L["NPCS_SELECT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
 
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local leftStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
     leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
 
     leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
     leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_NPCS"], 0))
 
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
+    local rightStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
     rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
     rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
 
     local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
     rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    rightStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
     rightStatusText:SetText(READY)
 
     local function ShowEditor()
@@ -369,11 +502,14 @@ function ns.UI.CreateNPCsTab(parent)
             local editorParent = detailPanel.detailContent
             local editorHeader = ns.UI.CreateDetailHeader(editorParent)
 
-            local portraitFrame = CreateFrame("Frame", nil, editorHeader, "BackdropTemplate")
-            portraitFrame:SetSize(60, 60)
+            local portraitFrame = OneWoW_GUI:CreateFrame(editorHeader, {
+                width = 60,
+                height = 60,
+                backdrop = BACKDROP_EDGE,
+                borderColor = "BORDER_DEFAULT",
+                shadow = true,
+            })
             portraitFrame:SetPoint("TOPLEFT", editorHeader, "TOPLEFT", 10, -10)
-            portraitFrame:SetBackdrop(BACKDROP_EDGE)
-            portraitFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
             local portrait = CreateFrame("PlayerModel", nil, portraitFrame)
             portrait:SetAllPoints(portraitFrame)
@@ -387,120 +523,113 @@ function ns.UI.CreateNPCsTab(parent)
             nameText:SetPoint("TOPRIGHT", editorHeader,  "TOPRIGHT",   -100, 0)
             nameText:SetJustifyH("LEFT")
             nameText:SetText("")
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(nameText, "text", "ACCENT_PRIMARY")
             editorHeader.nameText = nameText
 
             local idText = OneWoW_GUI:CreateFS(editorHeader, 12)
             idText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -4)
             idText:SetText("")
-            idText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+            OneWoW_GUI:BindThemeColor(idText, "text", "TEXT_SECONDARY")
             editorHeader.idText = idText
 
             local locationText = OneWoW_GUI:CreateFS(editorHeader, 10)
             locationText:SetPoint("TOPLEFT", idText, "BOTTOMLEFT", 0, -2)
             locationText:SetText("")
-            locationText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            OneWoW_GUI:BindThemeColor(locationText, "text", "TEXT_MUTED")
             editorHeader.locationText = locationText
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
             categoryLine:SetText("")
-            categoryLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
 
-            local ignoreIfDeadCheck = CreateFrame("CheckButton", nil, editorHeader, "InterfaceOptionsCheckButtonTemplate")
+            local ignoreIfDeadCheck = OneWoW_GUI:CreateCheckbox(editorHeader, {
+                label = L["NPC_IGNORE_IF_DEAD"],
+                labelSide = "left",
+                onClick = function(self)
+                    if selectedNPC and ns.NPCs then
+                        local nd = ns.NPCs:GetNPC(selectedNPC)
+                        if nd then
+                            nd.ignoreIfDead = self:GetChecked()
+                            ns.NPCs:SaveNPC(selectedNPC, nd)
+                        end
+                    end
+                end,
+            })
             ignoreIfDeadCheck:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -10, 26)
-            if ignoreIfDeadCheck.Text then
-                ignoreIfDeadCheck.Text:ClearAllPoints()
-                ignoreIfDeadCheck.Text:SetPoint("RIGHT", ignoreIfDeadCheck, "LEFT", -2, 0)
-                ignoreIfDeadCheck.Text:SetText(L["NPC_IGNORE_IF_DEAD"])
-                ignoreIfDeadCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-                ignoreIfDeadCheck.Text:SetJustifyH("RIGHT")
-            end
-            ignoreIfDeadCheck:SetScript("OnClick", function(self)
-                if selectedNPC and ns.NPCs then
-                    local nd = ns.NPCs:GetNPC(selectedNPC)
-                    if nd then nd.ignoreIfDead = self:GetChecked() ns.NPCs:SaveNPC(selectedNPC, nd) end
-                end
-            end)
             ignoreIfDeadCheck:Hide()
             editorHeader.ignoreIfDeadCheck = ignoreIfDeadCheck
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-trash.png",
-            })
-            deleteBtn:SetScript("OnClick", function()
-                if selectedNPC then
-                    StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_NPC"] = {
-                        text = string.format(L["POPUP_DELETE_NPC"]),
-                        button1 = DELETE, button2 = CANCEL,
-                        OnAccept = function()
-                            if ns.NPCs then
-                                ns.NPCs:RemoveNPC(selectedNPC)
-                                selectedNPC = nil
-                                if detailPanel.editorContent then
-                                    for _, f in pairs(detailPanel.editorContent) do
-                                        if f and f.Hide then f:Hide() end
+                tooltipTitle = L["TOOLTIP_NPC_DELETE"],
+                tooltipDesc = L["TOOLTIP_NPC_DELETE_DESC"],
+                onClick = function()
+                    if not selectedNPC then return end
+                    local npcID = selectedNPC
+                    local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                        name = NextConfirmName("OneWoW_NotesDeleteNPCConfirm"),
+                        title = L["DIALOG_CONFIRM_DELETE"],
+                        message = L["POPUP_DELETE_NPC"],
+                        buttons = {
+                            {
+                                text = DELETE,
+                                onClick = function(dlg)
+                                    if ns.NPCs then
+                                        ns.NPCs:RemoveNPC(npcID)
+                                        if selectedNPC == npcID then
+                                            selectedNPC = nil
+                                            if detailPanel.editorContent then
+                                                for _, f in pairs(detailPanel.editorContent) do
+                                                    if f and f.Hide then f:Hide() end
+                                                end
+                                            end
+                                            emptyMessage:Show()
+                                        end
+                                        parent.RefreshNPCsList()
                                     end
-                                end
-                                parent.RefreshNPCsList()
-                                emptyMessage:Show()
-                            end
-                        end,
-                        timeout = 0, whileDead = true, hideOnEscape = true
-                    }
-                    StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_NPC")
-                end
-            end)
-            deleteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NPC_DELETE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NPC_DELETE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            deleteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                                    dlg:Hide()
+                                end,
+                            },
+                            { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+                        },
+                    })
+                    confirmResult.frame:Show()
+                end,
+            })
             editorHeader.deleteBtn = deleteBtn
 
             local propertiesBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-gears.png",
                 relativeTo = deleteBtn,
+                tooltipTitle = L["DIALOG_NPC_PROPERTIES"],
+                tooltipDesc = L["TOOLTIP_NPC_PROPERTIES_DESC"],
+                onClick = function()
+                    if selectedNPC then
+                        ns.UI.ShowNPCPropertiesDialog(selectedNPC, parent)
+                    end
+                end,
             })
-            propertiesBtn:SetScript("OnClick", function()
-                if selectedNPC and ns.UI and ns.UI.ShowNPCPropertiesDialog then
-                    ns.UI.ShowNPCPropertiesDialog(selectedNPC, parent)
-                end
-            end)
-            propertiesBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["DIALOG_NPC_PROPERTIES"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NPC_PROPERTIES_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            propertiesBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
             editorHeader.propertiesBtn = propertiesBtn
 
             local gotoBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
                 texture = "icon-compass.png",
                 relativeTo = propertiesBtn,
-            })
-            gotoBtn:SetScript("OnClick", function()
-                if selectedNPC and ns.NPCs then
-                    local nd = ns.NPCs:GetNPC(selectedNPC)
-                    if nd and nd.mapID and nd.coords then
-                        ns.NPCs:CreateWaypoint(selectedNPC, nd)
-                    else
-                        print("|cFFFFD100OneWoW - NPCs:|r " .. (L["MSG_NPC_NO_LOCATION"]))
+                tooltipTitle = L["UI_NPC_GOTO_TITLE"],
+                tooltipDesc = L["UI_NPC_CREATE_WAYPOINT"],
+                onClick = function()
+                    if selectedNPC and ns.NPCs then
+                        local nd = ns.NPCs:GetNPC(selectedNPC)
+                        if nd and nd.mapID and nd.coords then
+                            ns.NPCs:CreateWaypoint(selectedNPC, nd)
+                        else
+                            PrintNPCs(L["MSG_NPC_NO_LOCATION"])
+                        end
                     end
-                end
-            end)
-            gotoBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["UI_NPC_GOTO_TITLE"], 1, 1, 1)
-                GameTooltip:AddLine(L["UI_NPC_CREATE_WAYPOINT"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            gotoBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
             editorHeader.gotoBtn = gotoBtn
 
             local waypinBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
@@ -521,97 +650,73 @@ function ns.UI.CreateNPCsTab(parent)
                                 sourceKey = selectedNPC,
                             })
                         else
-                            print("|cFFFFD100OneWoW - NPCs:|r " .. (L["MSG_NPC_NO_LOCATION"]))
+                            PrintNPCs(L["MSG_NPC_NO_LOCATION"])
                         end
                     end
                 end,
             })
             editorHeader.waypinBtn = waypinBtn
 
-            local alertBtn = CreateFrame("CheckButton", nil, editorHeader)
-            alertBtn:SetSize(22, 22)
-            alertBtn:SetPoint("RIGHT", waypinBtn, "LEFT", -2, 0)
-            local aN = alertBtn:CreateTexture(nil, "BACKGROUND")
-            aN:SetAllPoints() aN:SetTexture(MEDIA .. "icon-alert.png")
-            aN:SetDesaturated(true) aN:SetAlpha(0.3)
-            alertBtn:SetNormalTexture(aN)
-            local aHL = alertBtn:CreateTexture(nil, "HIGHLIGHT")
-            aHL:SetAllPoints() aHL:SetTexture(MEDIA .. "icon-alert.png") aHL:SetAlpha(0.5)
-            alertBtn:SetHighlightTexture(aHL)
-            alertBtn:SetScript("OnClick", function(self)
-                if selectedNPC and ns.NPCs then
-                    local nd = ns.NPCs:GetNPC(selectedNPC)
-                    if nd then
-                        nd.alertOnFound = not nd.alertOnFound
-                        aN:SetDesaturated(not nd.alertOnFound)
-                        aN:SetAlpha(nd.alertOnFound and 1.0 or 0.3)
-                        self:SetChecked(nd.alertOnFound)
-                        if editorHeader.ignoreIfDeadCheck then
-                            if nd.alertOnFound then editorHeader.ignoreIfDeadCheck:Show()
-                            else editorHeader.ignoreIfDeadCheck:Hide() end
+            local alertBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-alert.png",
+                relativeTo = waypinBtn,
+                check = true,
+                tooltipTitle = L["TOOLTIP_NPC_SOUND"],
+                tooltipDesc = L["TOOLTIP_NPC_SOUND_DESC"],
+                onToggle = function(state)
+                    if selectedNPC and ns.NPCs then
+                        local nd = ns.NPCs:GetNPC(selectedNPC)
+                        if nd then
+                            nd.alertOnFound = state
+                            if state then
+                                editorHeader.ignoreIfDeadCheck:Show()
+                            else
+                                editorHeader.ignoreIfDeadCheck:Hide()
+                            end
+                            ns.NPCs:SaveNPC(selectedNPC, nd)
+                            parent.RefreshNPCsList()
                         end
-                        ns.NPCs:SaveNPC(selectedNPC, nd)
-                        parent.RefreshNPCsList()
                     end
-                end
-            end)
-            alertBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NPC_SOUND"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NPC_SOUND_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            alertBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end,
+            })
             editorHeader.alertBtn = alertBtn
+
+            local favoriteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-fav.png",
+                relativeTo = alertBtn,
+                check = true,
+                tooltipTitle = L["TOOLTIP_NPC_FAVORITE"],
+                tooltipDesc = L["TOOLTIP_NPC_FAVORITE_DESC"],
+                onToggle = function(state)
+                    if selectedNPC and ns.NPCs then
+                        local nd = ns.NPCs:GetNPC(selectedNPC)
+                        if nd then
+                            nd.favorite = state
+                            ns.NPCs:SaveNPC(selectedNPC, nd)
+                            parent.RefreshNPCsList()
+                        end
+                    end
+                end,
+            })
+            editorHeader.favoriteBtn = favoriteBtn
 
             local function ApplyNpcWaypinButton()
                 if ns.WayPinsVisual.Enabled() then
                     waypinBtn:Show()
-                    alertBtn:ClearAllPoints()
-                    alertBtn:SetPoint("RIGHT", waypinBtn, "LEFT", -2, 0)
                 else
                     waypinBtn:Hide()
-                    alertBtn:ClearAllPoints()
-                    alertBtn:SetPoint("RIGHT", gotoBtn, "LEFT", -2, 0)
                 end
+                ns.UI.LayoutHeaderIcons(editorHeader, {
+                    ["goto"] = gotoBtn,
+                    alert = alertBtn,
+                    edit = propertiesBtn,
+                    pin = waypinBtn,
+                    trash = deleteBtn,
+                    fav = favoriteBtn,
+                })
             end
             ns.UI.ApplyNpcWaypinButton = ApplyNpcWaypinButton
             ApplyNpcWaypinButton()
-
-            local favoriteBtn = CreateFrame("CheckButton", nil, editorHeader)
-            favoriteBtn:SetSize(22, 22)
-            favoriteBtn:SetPoint("RIGHT", alertBtn, "LEFT", -2, 0)
-            local fN = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            fN:SetAllPoints() fN:SetTexture(MEDIA .. "icon-fav.png")
-            fN:SetDesaturated(true) fN:SetAlpha(0.3)
-            favoriteBtn:SetNormalTexture(fN)
-            local fC = favoriteBtn:CreateTexture(nil, "BACKGROUND")
-            fC:SetAllPoints() fC:SetTexture(MEDIA .. "icon-fav.png")
-            favoriteBtn:SetCheckedTexture(fC)
-            local fHL = favoriteBtn:CreateTexture(nil, "HIGHLIGHT")
-            fHL:SetAllPoints() fHL:SetTexture(MEDIA .. "icon-fav.png") fHL:SetAlpha(0.5)
-            favoriteBtn:SetHighlightTexture(fHL)
-            favoriteBtn:SetScript("OnClick", function(self)
-                if selectedNPC and ns.NPCs then
-                    local nd = ns.NPCs:GetNPC(selectedNPC)
-                    if nd then
-                        nd.favorite = not nd.favorite
-                        fN:SetDesaturated(not nd.favorite)
-                        fN:SetAlpha(nd.favorite and 1.0 or 0.3)
-                        self:SetChecked(nd.favorite)
-                        ns.NPCs:SaveNPC(selectedNPC, nd)
-                        parent.RefreshNPCsList()
-                    end
-                end
-            end)
-            favoriteBtn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["TOOLTIP_NPC_FAVORITE"], 1, 1, 1)
-                GameTooltip:AddLine(L["TOOLTIP_NPC_FAVORITE_DESC"], 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-            favoriteBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            editorHeader.favoriteBtn = favoriteBtn
 
             local body = ns.UI.CreateDetailBody(editorParent, editorHeader, {
                 onTextChanged = function(self, userInput)
@@ -651,15 +756,14 @@ function ns.UI.CreateNPCsTab(parent)
             end)
 
             -- Catalog Quests link directly under the note body
-            local associatedSection = ns.UI.CreateThemedBar(nil, editorParent)
+            local associatedSection = CreateBubble(editorParent, "BG_SECONDARY", 36)
             associatedSection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             associatedSection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
-            associatedSection:SetHeight(36)
 
             local assocLabel = OneWoW_GUI:CreateFS(associatedSection, 12)
             assocLabel:SetPoint("TOPLEFT", associatedSection, "TOPLEFT", 10, -10)
             assocLabel:SetText(L["NOTES_NPC_ASSOC_QUESTS"])
-            assocLabel:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(assocLabel, "text", "ACCENT_PRIMARY")
 
             local catalogLink = OneWoW_GUI:CreateTextLink(associatedSection, {
                 text = L["NOTES_OPEN_QUESTS_IN_CATALOG"],
@@ -726,29 +830,29 @@ function ns.UI.CreateNPCsTab(parent)
                 end
 
                 if header.nameText then
-                    header.nameText:SetText(nd.name or ("NPC " .. selectedNPC))
+                    header.nameText:SetText(nd.name or NpcFallbackName(selectedNPC))
                 end
                 if header.idText then
-                    local idStr = "ID: " .. selectedNPC
-                    if nd.zone and nd.zone ~= "" then idStr = idStr .. "  Zone: " .. nd.zone end
+                    local idStr = L["LABEL_NPC_ID"] .. " " .. selectedNPC
+                    if nd.zone and nd.zone ~= "" then
+                        idStr = idStr .. "  " .. L["NPC_LABEL_ZONE"] .. " " .. nd.zone
+                    end
                     header.idText:SetText(idStr)
                 end
                 if header.locationText then
                     if nd.mapID and nd.coords then
-                        header.locationText:SetText(string.format("Map %d  %.1f, %.1f", nd.mapID, nd.coords.x, nd.coords.y))
-                        header.locationText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
+                        header.locationText:SetText(string.format("%s %d  %.1f, %.1f", L["NPC_LABEL_MAP_ID"], nd.mapID, nd.coords.x, nd.coords.y))
+                        OneWoW_GUI:BindThemeColor(header.locationText, "text", "ACCENT_SECONDARY")
                     else
                         header.locationText:SetText(L["MSG_NPC_NO_LOCATION"])
-                        header.locationText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                        OneWoW_GUI:BindThemeColor(header.locationText, "text", "TEXT_MUTED")
                     end
                 end
                 if header.categoryLine then
                     header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], nd.category or GENERAL))
                 end
                 if header.alertBtn then
-                    header.alertBtn:GetNormalTexture():SetDesaturated(not nd.alertOnFound)
-                    header.alertBtn:GetNormalTexture():SetAlpha(nd.alertOnFound and 1.0 or 0.3)
-                    header.alertBtn:SetChecked(nd.alertOnFound)
+                    header.alertBtn:SetActiveVisual(nd.alertOnFound)
                 end
                 if header.ignoreIfDeadCheck then
                     if nd.alertOnFound then
@@ -759,16 +863,12 @@ function ns.UI.CreateNPCsTab(parent)
                     end
                 end
                 if header.favoriteBtn then
-                    header.favoriteBtn:GetNormalTexture():SetDesaturated(not nd.favorite)
-                    header.favoriteBtn:GetNormalTexture():SetAlpha(nd.favorite and 1.0 or 0.3)
-                    header.favoriteBtn:SetChecked(nd.favorite)
+                    header.favoriteBtn:SetActiveVisual(nd.favorite)
                 end
 
-                if header.portrait and type(selectedNPC) == "number" and selectedNPC > 0 and selectedNPC <= 2147483647 then
+                if type(selectedNPC) == "number" and selectedNPC > 0 and selectedNPC <= 2147483647 then
                     C_Timer.After(0.1, function()
-                        if header.portrait and header.portrait.SetCreature then
-                            header.portrait:SetCreature(selectedNPC)
-                        end
+                        header.portrait:SetCreature(selectedNPC)
                     end)
                 end
 
@@ -898,8 +998,8 @@ function ns.UI.CreateNPCsTab(parent)
         end
 
         local function sortNPCs(a, b)
-            local nameA = a.data.name or ("NPC " .. tostring(a.id))
-            local nameB = b.data.name or ("NPC " .. tostring(b.id))
+            local nameA = a.data.name or NpcFallbackName(a.id)
+            local nameB = b.data.name or NpcFallbackName(b.id)
             if currentSort.by == "zone" then
                 local za = a.data.zone or ""
                 local zb = b.data.zone or ""
@@ -940,7 +1040,7 @@ function ns.UI.CreateNPCsTab(parent)
                 yOffset     = yOffset,
                 barColor    = { 0.5, 0.5, 0.5 },
                 icon        = ns.UI.ResolveNoteIcon(npc.data.iconKey) or "Interface\\GossipFrame\\GossipGossipIcon",
-                title       = npc.data.name or ("NPC " .. tostring(npc.id)),
+                title       = npc.data.name or NpcFallbackName(npc.id),
                 detail      = npc.data.zone or "",
                 storageText = npc.data.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"],
                 selected    = (selectedNPC == npc.id),
@@ -958,7 +1058,7 @@ function ns.UI.CreateNPCsTab(parent)
                             if nd and nd.mapID and nd.coords then
                                 ns.NPCs:CreateWaypoint(npc.id, nd)
                             else
-                                print("|cFFFFD100OneWoW - NPCs:|r " .. (L["MSG_NPC_NO_LOCATION"]))
+                                PrintNPCs(L["MSG_NPC_NO_LOCATION"])
                             end
                         end
                     end,
@@ -975,9 +1075,7 @@ function ns.UI.CreateNPCsTab(parent)
                         if selectedNPC == npc.id and detailPanel.editorContent and detailPanel.editorContent.header then
                             local h = detailPanel.editorContent.header
                             if h.alertBtn then
-                                h.alertBtn:GetNormalTexture():SetDesaturated(not state)
-                                h.alertBtn:GetNormalTexture():SetAlpha(state and 1.0 or 0.3)
-                                h.alertBtn:SetChecked(state)
+                                h.alertBtn:SetActiveVisual(state)
                             end
                             if h.ignoreIfDeadCheck then
                                 if state then h.ignoreIfDeadCheck:Show() else h.ignoreIfDeadCheck:Hide() end
@@ -985,6 +1083,26 @@ function ns.UI.CreateNPCsTab(parent)
                         end
                     end,
                 },
+                pin = (ns.WayPins and ns.WayPinsVisual.Enabled()) and {
+                    toggle = false,
+                    tooltip = { title = L["TOOLTIP_NPC_SAVE_WAYPIN"], desc = L["TOOLTIP_NPC_SAVE_WAYPIN_DESC"] },
+                    onClick = function()
+                        if not (ns.NPCs and ns.WayPins) then return end
+                        local nd = ns.NPCs:GetNPC(npc.id)
+                        if nd and nd.mapID and nd.coords then
+                            ns.WayPins:Add({
+                                title     = nd.name,
+                                mapID     = nd.mapID,
+                                x         = nd.coords.x,
+                                y         = nd.coords.y,
+                                source    = "npc",
+                                sourceKey = npc.id,
+                            })
+                        else
+                            PrintNPCs(L["MSG_NPC_NO_LOCATION"])
+                        end
+                    end,
+                } or nil,
                 fav = {
                     active  = npc.data.favorite and true or false,
                     tooltip = { title = L["TOOLTIP_NPC_FAVORITE"], desc = L["TOOLTIP_NPC_FAVORITE_DESC"] },
@@ -1007,27 +1125,35 @@ function ns.UI.CreateNPCsTab(parent)
                 delete = {
                     tooltip = { title = L["TOOLTIP_NPC_DELETE"], desc = L["TOOLTIP_NPC_DELETE_DESC"] },
                     onClick = function()
-                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_NPC"] = {
-                            text = L["POPUP_DELETE_NPC"],
-                            button1 = DELETE, button2 = CANCEL,
-                            OnAccept = function()
-                                if ns.NPCs then
-                                    ns.NPCs:RemoveNPC(npc.id)
-                                    if selectedNPC == npc.id then
-                                        selectedNPC = nil
-                                        emptyMessage:Show()
-                                        if detailPanel.editorContent then
-                                            for _, f in pairs(detailPanel.editorContent) do
-                                                if f and f.Hide then f:Hide() end
+                        local npcID = npc.id
+                        local confirmResult = OneWoW_GUI:CreateConfirmDialog({
+                            name = NextConfirmName("OneWoW_NotesDeleteNPCConfirm"),
+                            title = L["DIALOG_CONFIRM_DELETE"],
+                            message = L["POPUP_DELETE_NPC"],
+                            buttons = {
+                                {
+                                    text = DELETE,
+                                    onClick = function(dlg)
+                                        if ns.NPCs then
+                                            ns.NPCs:RemoveNPC(npcID)
+                                            if selectedNPC == npcID then
+                                                selectedNPC = nil
+                                                emptyMessage:Show()
+                                                if detailPanel.editorContent then
+                                                    for _, f in pairs(detailPanel.editorContent) do
+                                                        if f and f.Hide then f:Hide() end
+                                                    end
+                                                end
                                             end
+                                            parent.RefreshNPCsList()
                                         end
-                                    end
-                                    parent.RefreshNPCsList()
-                                end
-                            end,
-                            timeout = 0, whileDead = true, hideOnEscape = true,
-                        }
-                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_NPC")
+                                        dlg:Hide()
+                                    end,
+                                },
+                                { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+                            },
+                        })
+                        confirmResult.frame:Show()
                     end,
                 },
             }
@@ -1065,13 +1191,14 @@ function ns.UI.CreateNPCsTab(parent)
     end
 
     parent.RefreshNPCsList()
+    ns.UI.RefreshNPCsList = parent.RefreshNPCsList
 end
 
 local function MakeNPCLabel(parent, text, x, y)
     local lbl = OneWoW_GUI:CreateFS(parent, 12)
     lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     lbl:SetText(text)
-    lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(lbl, "text", "TEXT_SECONDARY")
     return lbl
 end
 
@@ -1079,21 +1206,11 @@ local function MakeNPCInput(parent, x, y, w)
     local input = OneWoW_GUI:CreateEditBox(parent, {
         width = w,
         height = 26,
+        onEnterPressed = function(self)
+            self:ClearFocus()
+        end,
     })
     input:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    input:SetFontObject("GameFontNormal")
-    input:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    input:SetTextInsets(6, 6, 4, 4)
-    input.placeholderText = ""
-    input:SetText("")
-    input:SetScript("OnEditFocusGained", function(self)
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-    end)
-    input:SetScript("OnEditFocusLost", function(self)
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    end)
-    input:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     return input
 end
 
@@ -1104,7 +1221,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
     local ROW_H   = 50
     local LBL_GAP = 18
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesManualNPCEntry",
         title          = L["NPC_MANUAL_ENTRY_TITLE"],
         width          = 500,
@@ -1119,7 +1236,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
                     local npcID = tonumber(npcIDText)
 
                     if npcName == "" then
-                        print("|cFFFFD100OneWoW - NPCs:|r " .. (L["NPC_ERROR_NAME_REQUIRED"]))
+                        PrintNPCs(L["NPC_ERROR_NAME_REQUIRED"])
                         return
                     end
 
@@ -1128,7 +1245,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
                     end
 
                     if ns.NPCs and ns.NPCs:GetNPC(npcID) then
-                        print("|cFFFFD100OneWoW - NPCs:|r " .. (L["NPC_NOTE_ALREADY_EXISTS"]))
+                        PrintNPCs(L["MSG_NPC_ID_EXISTS"])
                         return
                     end
 
@@ -1164,17 +1281,11 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
     MakeNPCLabel(content, L["LABEL_NPC_ID"], COL2_X, yPos)
     dialog._idInput = MakeNPCInput(content, COL2_X, yPos - LBL_GAP, COL_W)
     dialog._idInput:SetNumeric(true)
-    dialog._idInput:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["LABEL_NPC_ID"], 1, 1, 1)
-        GameTooltip:AddLine(L["NPC_ID_TOOLTIP"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    dialog._idInput:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    HookTooltip(dialog._idInput, L["LABEL_NPC_ID"], L["NPC_ID_TOOLTIP"])
     yPos = yPos - ROW_H
 
     MakeNPCLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.NPCs then
@@ -1187,7 +1298,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
     dialog._catDD = catDD
 
     MakeNPCLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1200,7 +1311,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
     MakeNPCLabel(content, L["LABEL_NOTE_CONTENT"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = ns.UI.CreateThemedBar(nil, content)
+    local noteBg = CreateBubble(content, "BG_SECONDARY")
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
 
@@ -1226,9 +1337,9 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     local ROW_H   = 50
     local LBL_GAP = 18
 
-    local dialog = ns.UI.CreateThemedDialog({
+    local dialog = CreateNotesDialog({
         name           = "OneWoW_NotesNPCProperties",
-        title          = L["DIALOG_NPC_PROPERTIES"] .. ": " .. (nd.name or "NPC ") .. npcID,
+        title          = L["DIALOG_NPC_PROPERTIES"] .. ": " .. (nd.name or string.format(L["NPC_UNNAMED"], "")) .. npcID,
         width          = 500,
         height         = 600,
         destroyOnClose = true,
@@ -1276,7 +1387,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
         end
         if newID == npcID then self:ClearFocus() return end
         if ns.NPCs:GetNPC(newID) then
-            print("|cFFFFD100OneWoW - NPCs:|r " .. (L["MSG_NPC_ID_EXISTS"]))
+            PrintNPCs(L["MSG_NPC_ID_EXISTS"])
             self:SetText(tostring(npcID))
             self:ClearFocus()
             return
@@ -1290,20 +1401,14 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
         end
         self:ClearFocus()
     end)
-    idInput:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["LABEL_NPC_ID"], 1, 1, 1)
-        GameTooltip:AddLine(L["NPC_ID_EDIT_TOOLTIP"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    idInput:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    HookTooltip(idInput, L["LABEL_NPC_ID"], L["NPC_ID_EDIT_TOOLTIP"])
     yPos = yPos - ROW_H
 
     MakeNPCLabel(content, L["NPC_LABEL_ZONE"], COL1_X, yPos)
     zoneDisplay = OneWoW_GUI:CreateFS(content, 12)
     zoneDisplay:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - 20)
-    zoneDisplay:SetText(nd.zone or "?")
-    zoneDisplay:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    zoneDisplay:SetText(nd.zone or "-")
+    OneWoW_GUI:BindThemeColor(zoneDisplay, "text", "TEXT_PRIMARY")
 
     MakeNPCLabel(content, L["NPC_LABEL_MAP_ID"], COL2_X, yPos)
     local mapIDInput = MakeNPCInput(content, COL2_X, yPos - LBL_GAP, 100)
@@ -1359,24 +1464,11 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
         self:ClearFocus()
     end)
 
-    local setLocBtn = OneWoW_GUI:CreateFitTextButton(content, { text = L["NPC_SET_CURRENT"], height = 25, minWidth = 80 })
-    setLocBtn:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X + 110, yPos - LBL_GAP)
-    setLocBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
-        self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["NPC_SET_CURRENT"], 1, 1, 1)
-        GameTooltip:AddLine(L["NPC_SET_CURRENT_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    setLocBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        self.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        GameTooltip:Hide()
-    end)
-    setLocBtn:SetScript("OnClick", function()
+    local setLocBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["NPC_SET_CURRENT"],
+        height = 25,
+        minWidth = 80,
+        onClick = function()
         local mapID, px, py = OneWoW.Location.GetPlayerLocation()
         if mapID and px then
             local d = ns.NPCs:GetNPC(npcID)
@@ -1390,15 +1482,18 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
                 mapIDInput:SetText(tostring(mapID))
                 xInput:SetText(string.format("%.1f", d.coords.x))
                 yInput:SetText(string.format("%.1f", d.coords.y))
-                if zoneDisplay then zoneDisplay:SetText(d.zone or "?") end
+                if zoneDisplay then zoneDisplay:SetText(d.zone or "-") end
                 if refreshParent and refreshParent.RefreshNPCsList then refreshParent.RefreshNPCsList() end
             end
         end
-    end)
+    end,
+    })
+    setLocBtn:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X + 110, yPos - LBL_GAP)
+    HookTooltip(setLocBtn, L["NPC_SET_CURRENT"], L["NPC_SET_CURRENT_DESC"])
     yPos = yPos - ROW_H
 
     MakeNPCLabel(content, CATEGORY, COL1_X, yPos)
-    local catDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local catDD = CreateOptionsDropdown(content, "", COL_W, 26)
     catDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
     local catOpts = {}
     if ns.NPCs then
@@ -1411,7 +1506,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     catDD.onSelect = function(value) SaveField("category", value) end
 
     MakeNPCLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
-    local storeDD = ns.UI.CreateThemedDropdown(content, "", COL_W, 26)
+    local storeDD = CreateOptionsDropdown(content, "", COL_W, 26)
     storeDD:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos - LBL_GAP)
     storeDD:SetOptions({
         {text = L["UI_STORAGE_ACCOUNT"],   value = "account"},
@@ -1430,39 +1525,27 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     end
     yPos = yPos - ROW_H
 
-    local alertCB = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-    alertCB:SetSize(22, 22)
+    local alertCB = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["TOOLTIP_NPC_SOUND"],
+        checked = nd.alertOnFound or false,
+        tooltipTitle = L["TOOLTIP_NPC_SOUND"],
+        tooltipText = L["TOOLTIP_NPC_SOUND_DESC"],
+        onClick = function(self)
+            SaveField("alertOnFound", self:GetChecked())
+        end,
+    })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
-    alertCB.Text:SetText(L["TOOLTIP_NPC_SOUND"])
-    alertCB.Text:SetFontObject("GameFontNormal")
-    alertCB:SetChecked(nd.alertOnFound or false)
-    alertCB:SetScript("OnClick", function(self)
-        SaveField("alertOnFound", self:GetChecked())
-    end)
-    alertCB:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TOOLTIP_NPC_SOUND"], 1, 1, 1)
-        GameTooltip:AddLine(L["TOOLTIP_NPC_SOUND_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    alertCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local ignoreCB = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-    ignoreCB:SetSize(22, 22)
+    local ignoreCB = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["NPC_IGNORE_IF_DEAD"],
+        checked = nd.ignoreIfDead or false,
+        tooltipTitle = L["NPC_IGNORE_IF_DEAD"],
+        tooltipText = L["NPC_IGNORE_IF_DEAD_DESC"],
+        onClick = function(self)
+            SaveField("ignoreIfDead", self:GetChecked())
+        end,
+    })
     ignoreCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos)
-    ignoreCB.Text:SetText(L["NPC_IGNORE_IF_DEAD"])
-    ignoreCB.Text:SetFontObject("GameFontNormal")
-    ignoreCB:SetChecked(nd.ignoreIfDead or false)
-    ignoreCB:SetScript("OnClick", function(self)
-        SaveField("ignoreIfDead", self:GetChecked())
-    end)
-    ignoreCB:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["NPC_IGNORE_IF_DEAD"], 1, 1, 1)
-        GameTooltip:AddLine(L["NPC_IGNORE_IF_DEAD_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    ignoreCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
     yPos = yPos - 30
 
     MakeNPCLabel(content, L["LABEL_ICON"], COL1_X, yPos)
@@ -1476,7 +1559,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     MakeNPCLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP
 
-    local noteBg = ns.UI.CreateThemedBar(nil, content)
+    local noteBg = CreateBubble(content, "BG_SECONDARY")
     noteBg:SetPoint("TOPLEFT",     content, "TOPLEFT",     COL1_X, yPos)
     noteBg:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -COL1_X, 6)
 

@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["WAYPINS_SHOW_MINIMAP"] = "Auf der Minikarte zeigen",
     ["WAYPINS_SHOW_ON_LIST"] = "Im angehefteten Fenster zeigen",
     ["WAYPINS_SHOW_ZONE_LIST"] = "Pinliste in der Zone zeigen",
+    ["WAYPINS_DIALOG_COLOR"] = "Farbe des Pin-Fensters",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "Designabgleich folgt dem Addon-Design. Zonenfarbe nutzt die Notizfarbe der Zone, in der du bist, wenn diese Zone eine hat. Eigene Farbe ist die Farbe, die du wählst.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "Designabgleich",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "Zonenfarbe",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Eigene Farbe",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Beim Betreten einer Zone eine Liste der Pins mit Im angehefteten Fenster zeigen. Keine markierten Pins, kein Fenster. Eine angeheftete Gebietsnotiz dockt daneben an.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "In Instanzen ausblenden",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Die Pinliste in Dungeons und Schlachtzügen ausblenden.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "Priesterweiß",
     ["FONT_COLOR_BLACK"] = "Mitternachtsschwarz",
+    ["FONT_COLOR_SYNC"] = "OneWoW-Sync",
+    ["FONT_OUTLINE_NORMAL"] = "Kontur",
+    ["FONT_OUTLINE_THICK"] = "Dicke Kontur",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "Jägergrün",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ZONE_DETECT_FAIL"] = "Zone konnte nicht erkannt werden.",
     ["ZONE_INVALID_MAP_ID"] = "Gib eine gültige Zahl ein.",
     ["ZONE_MAP_NOT_FOUND"] = "Karten-ID nicht gefunden.",
+    ["ZONE_MAP_LINE"] = "Karte: %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "Karten-ID: %d",
     ["ZONE_TODO_HEADER"] = "Checkliste",
     ["ZONE_VALIDATE_HINT"] = "ID eingeben & auf Prüfen klicken",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Spieler:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NSCs:|r %s",
+    ["NPC_UNNAMED"] = "NSC %s",
 })

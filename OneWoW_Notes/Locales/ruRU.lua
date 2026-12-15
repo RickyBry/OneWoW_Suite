@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["WAYPINS_SHOW_MINIMAP"] = "Показывать на миникарте",
     ["WAYPINS_SHOW_ON_LIST"] = "Показывать в закрепленном окне",
     ["WAYPINS_SHOW_ZONE_LIST"] = "Показывать список меток в зоне",
+    ["WAYPINS_DIALOG_COLOR"] = "Цвет окна меток",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "Синхронизация темы следует теме аддона. Цвет зоны использует цвет заметки зоны, где вы находитесь, если у этой зоны он есть. Свой цвет - цвет, который вы выбираете.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "Синхронизация темы",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "Цвет зоны",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Свой цвет",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "При входе в зону показать список меток с Показывать в закрепленном окне. Нет меток - нет окна. Закрепленная заметка о зоне стыкуется рядом.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Скрывать в подземельях",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Скрывать список меток в подземельях и рейдах.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "Белый жреца",
     ["FONT_COLOR_BLACK"] = "Полуночно-черный",
+    ["FONT_COLOR_SYNC"] = "Синхронизация OneWoW",
+    ["FONT_OUTLINE_NORMAL"] = "Контур",
+    ["FONT_OUTLINE_THICK"] = "Жирный контур",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "Зеленый охотника",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ZONE_DETECT_FAIL"] = "Не удалось определить зону.",
     ["ZONE_INVALID_MAP_ID"] = "Введите корректное число.",
     ["ZONE_MAP_NOT_FOUND"] = "ID карты не найден.",
+    ["ZONE_MAP_LINE"] = "Карта: %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "ID карты: %d",
     ["ZONE_TODO_HEADER"] = "Контрольный список",
     ["ZONE_VALIDATE_HINT"] = "Введите ID и нажмите «Проверить»",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Игроки:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - НИП:|r %s",
+    ["NPC_UNNAMED"] = "НИП %s",
 })

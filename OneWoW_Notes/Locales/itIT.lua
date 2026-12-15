@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["WAYPINS_SHOW_MINIMAP"] = "Mostra sulla minimappa",
     ["WAYPINS_SHOW_ON_LIST"] = "Mostra nella finestra fissata",
     ["WAYPINS_SHOW_ZONE_LIST"] = "Mostra elenco spilli nella zona",
+    ["WAYPINS_DIALOG_COLOR"] = "Colore della finestra dei segnaposto",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "Sincronia del tema segue il tema dell'addon. Colore zona usa il colore della nota zona di dove ti trovi, se quella zona ne ha uno. Colore personale è il colore che scegli.",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "Sincronia del tema",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "Colore zona",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Colore personale",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Quando entri in una zona, mostra un elenco degli spilli con Mostra nella finestra fissata. Nessuno spillo, nessuna finestra. Una nota di zona fissata si affianca.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Nascondi nelle istanze",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Nasconde l'elenco degli spilli in spedizioni e incursioni.",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "Bianco sacerdote",
     ["FONT_COLOR_BLACK"] = "Nero mezzanotte",
+    ["FONT_COLOR_SYNC"] = "Sincronizzazione OneWoW",
+    ["FONT_OUTLINE_NORMAL"] = "Contorno",
+    ["FONT_OUTLINE_THICK"] = "Contorno spesso",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "Verde cacciatore",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["ZONE_DETECT_FAIL"] = "Impossibile rilevare la zona.",
     ["ZONE_INVALID_MAP_ID"] = "Inserisci un numero valido.",
     ["ZONE_MAP_NOT_FOUND"] = "ID mappa non trovato.",
+    ["ZONE_MAP_LINE"] = "Mappa: %s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "ID mappa: %d",
     ["ZONE_TODO_HEADER"] = "Lista di controllo",
     ["ZONE_VALIDATE_HINT"] = "Inserisci l'ID e clicca su Convalida",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Giocatori:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - PNG:|r %s",
+    ["NPC_UNNAMED"] = "PNG %s",
 })

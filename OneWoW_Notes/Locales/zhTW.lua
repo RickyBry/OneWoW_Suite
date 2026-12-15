@@ -114,6 +114,11 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["WAYPINS_SHOW_MINIMAP"] = "在小地圖上顯示",
     ["WAYPINS_SHOW_ON_LIST"] = "在釘選視窗中顯示",
     ["WAYPINS_SHOW_ZONE_LIST"] = "在區域中顯示標記清單",
+    ["WAYPINS_DIALOG_COLOR"] = "標記視窗顏色",
+    ["WAYPINS_DIALOG_COLOR_DESC"] = "主題同步跟隨插件主題。區域顏色使用你所在區域的筆記顏色，前提是該區域有顏色。自訂顏色是你選擇的顏色。",
+    ["WAYPINS_DIALOG_COLOR_THEME"] = "主題同步",
+    ["WAYPINS_DIALOG_COLOR_ZONE"] = "區域顏色",
+    ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "自訂顏色",
     ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "進入區域時，顯示已勾選在釘選視窗中顯示的標記。沒有勾選就沒有視窗。已釘選的區域筆記會靠在旁邊。",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "在副本中隱藏",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "在地城與團隊副本中隱藏標記清單。",
@@ -332,6 +337,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     -- two independent UIs (font-color picker vs pin-color set); keep separate.
     ["FONT_COLOR_WHITE"] = "牧師白",
     ["FONT_COLOR_BLACK"] = "午夜黑",
+    ["FONT_COLOR_SYNC"] = "OneWoW 同步",
+    ["FONT_OUTLINE_NORMAL"] = "外框",
+    ["FONT_OUTLINE_THICK"] = "粗外框",
 
 -- Pin color names
     ["NOTES_PIN_COLOR_HUNTER_GREEN"] = "獵人綠",
@@ -615,6 +623,13 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["ZONE_DETECT_FAIL"] = "無法偵測區域。",
     ["ZONE_INVALID_MAP_ID"] = "請輸入有效的數字。",
     ["ZONE_MAP_NOT_FOUND"] = "找不到地圖 ID。",
+    ["ZONE_MAP_LINE"] = "地圖：%s (%d)",
+    ["ZONE_MAP_ID_LINE"] = "地圖 ID：%d",
     ["ZONE_TODO_HEADER"] = "檢查清單",
     ["ZONE_VALIDATE_HINT"] = "輸入 ID 並點擊驗證",
+
+    -- machine-drafted
+    ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 玩家:|r %s",
+    ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPC:|r %s",
+    ["NPC_UNNAMED"] = "NPC %s",
 })
