@@ -1,7 +1,25 @@
 {
   "flavors": ["retail", "forever"],
   "ignore": [
-    "**/Libs/**"
+    "**/Libs/**",
+    "OneWoW/Media/Icons/OneWoW_IconList.lua",
+    "OneWoW_Utility_DevTool/Data/",
+    "OneWoW_CatDB_BattleforAzeroth/Data/",
+    "OneWoW_CatDB_BurningCrusade/Data/",
+    "OneWoW_CatDB_Cataclysm/Data/",
+    "OneWoW_CatDB_Classic/Data/",
+    "OneWoW_CatDB_Classic/Data_Forever/",
+    "OneWoW_CatDB_Dragonflight/Data/",
+    "OneWoW_CatDB_Legion/Data/",
+    "OneWoW_CatDB_Midnight/Data/",
+    "OneWoW_CatDB_MistsofPandaria/Data/",
+    "OneWoW_CatDB_Other/Data/",
+    "OneWoW_CatDB_Shadowlands/Data/",
+    "OneWoW_CatDB_TheWarWithin/Data/",
+    "OneWoW_CatDB_TradeSkillDB/Data/",
+    "OneWoW_CatDB_TradeSkillDB/Data_Forever/",
+    "OneWoW_CatDB_WarlordsofDraenor/Data/",
+    "OneWoW_CatDB_WrathoftheLichKing/Data/"
   ],
   "globals": {
     "read": [
