@@ -152,6 +152,17 @@ function BankController:ToggleSelectedTab(tabID)
     self.addon:RequestLayoutRefresh("bank")
 end
 
+--- Combined view for the open bank only (character or warband, not both).
+function BankController:ShowAllTabs()
+    if self:Get("selectedTab") ~= nil then
+        self:Set("selectedTab", nil)
+        self.addon:RequestLayoutRefresh("bank")
+    end
+    if self.addon.BankBar then
+        self.addon.BankBar:UpdateTabHighlights()
+    end
+end
+
 function BankController:IsWarbandMode()
     local db = self.addon:GetDB()
     return db.global.bankShowWarband == true
@@ -312,10 +323,9 @@ function BankController:CollectMatchingBagSlots(searchText)
     local buttons = self.addon.BagSet:GetAllButtons()
     local WH = ns.WindowHelpers
     local bagsController = self.addon.BagsController
-    -- Bag view only: selectedBag scopes layout (BagView). List/category show all bags.
-    if bagsController and bagsController:GetViewMode() == "bag" then
-        buttons = WH:FilterByTab(buttons, bagsController:GetSelectedBag(), WH:GetScratchTable("transferBagScope"))
-    end
+    -- Same scope as the bags window: All searches every bag; one bag searches that bag.
+    local selectedBag = bagsController and bagsController:GetSelectedBag() or nil
+    buttons = WH:FilterByTab(buttons, selectedBag, WH:GetScratchTable("transferBagScope"))
     local matched = WH:FilterBySearch(buttons, normalized, WH:GetScratchTable("transferBagSearch"))
     local expFilter = bagsController and bagsController:GetExpansionFilter() or self.addon.activeExpansionFilter
     matched = WH:FilterByExpansion(matched, expFilter, WH:GetScratchTable("transferBagExpansion"))
@@ -335,9 +345,8 @@ function BankController:CollectMatchingBagSlotsForGuild(searchText)
     local buttons = self.addon.BagSet:GetAllButtons()
     local WH = ns.WindowHelpers
     local bagsController = self.addon.BagsController
-    if bagsController and bagsController:GetViewMode() == "bag" then
-        buttons = WH:FilterByTab(buttons, bagsController:GetSelectedBag(), WH:GetScratchTable("transferGuildBagScope"))
-    end
+    local selectedBag = bagsController and bagsController:GetSelectedBag() or nil
+    buttons = WH:FilterByTab(buttons, selectedBag, WH:GetScratchTable("transferGuildBagScope"))
     local matched = WH:FilterBySearch(buttons, normalized, WH:GetScratchTable("transferGuildBagSearch"))
     local expFilter = bagsController and bagsController:GetExpansionFilter() or self.addon.activeExpansionFilter
     matched = WH:FilterByExpansion(matched, expFilter, WH:GetScratchTable("transferGuildBagExpansion"))

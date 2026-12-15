@@ -198,8 +198,18 @@ function BagsBar:Create(parent)
     controlCluster:SetWidth(20)
     bagsBarFrame.trackerControlCluster = controlCluster
 
-    -- Bag icon buttons (row 1, left)
+    -- Bag icon buttons (row 1, left). All Items is the combined bags view.
     local xOffset = bagsBarLeftInset
+    local allItemsBtn = ns.BarHelpers:CreateAllItemsButton(row1Frame, function()
+        local controller = GetController()
+        if controller and controller.ClearBagFilter then
+            controller:ClearBagFilter()
+        end
+        BagsBar:UpdateBagHighlights()
+    end)
+    allItemsBtn:SetPoint("LEFT", row1Frame, "LEFT", xOffset, 0)
+    bagsBarFrame.allItemsBtn = allItemsBtn
+    xOffset = xOffset + ns.BarHelpers:AllItemsStride()
 
     for _, bagID in ipairs(BagTypes:GetPlayerBagIDs()) do
         if not BagTypes:IsReagentBag(bagID) then
@@ -219,9 +229,9 @@ function BagsBar:Create(parent)
         end
     end
 
-    local freeSlots = row1Frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local freeSlots = OneWoW_GUI:CreateFS(row1Frame, 11)
     freeSlots:SetPoint("RIGHT", row1Frame, "RIGHT", -bagsBarRightInset, 0)
-    freeSlots:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(freeSlots, "text", "TEXT_SECONDARY")
     bagsBarFrame.freeSlots = freeSlots
 
     local addTrackerBtn = OneWoW_GUI:CreateAtlasIconButton(controlCluster, {
@@ -265,9 +275,9 @@ function BagsBar:Create(parent)
     goldBtn:SetHeight(20)
     goldBtn:SetPoint("RIGHT", toolbarBand, "RIGHT", -bagsBarRightInset, 0)
 
-    local goldText = goldBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local goldText = OneWoW_GUI:CreateFS(goldBtn, 11)
     goldText:SetPoint("RIGHT", goldBtn, "RIGHT", 0, 0)
-    goldText:SetTextColor(1, 1, 1)
+    OneWoW_GUI:BindThemeColor(goldText, "text", "TEXT_PRIMARY")
     bagsBarFrame.goldText = goldText
     BagsBar:UpdateGoldDisplay()
 
@@ -306,6 +316,7 @@ function BagsBar:Create(parent)
         end
     end)
 
+    BagsBar:UpdateBagHighlights()
     return bagsBarFrame
 end
 
@@ -920,6 +931,7 @@ end
 function BagsBar:UpdateBagHighlights()
     local controller = GetController()
     local selected = controller and controller.GetSelectedBag and controller:GetSelectedBag() or nil
+    ns.BarHelpers:UpdateAllItemsHighlight(bagsBarFrame and bagsBarFrame.allItemsBtn, selected == nil)
     local masque = ns.Masque
     local masqueActive = masque and masque:IsActive()
     for idx, btn in pairs(bagButtons) do
@@ -979,6 +991,12 @@ function BagsBar:UpdateChromeAnchors()
     end
 
     local xOffset = leftInset
+    if bagsBarFrame.allItemsBtn then
+        bagsBarFrame.allItemsBtn:ClearAllPoints()
+        bagsBarFrame.allItemsBtn:SetPoint("LEFT", row1Frame, "LEFT", xOffset, 0)
+        ns.BarHelpers:ApplyAllItemsIcon(bagsBarFrame.allItemsBtn)
+        xOffset = xOffset + ns.BarHelpers:AllItemsStride()
+    end
     for _, bagID in ipairs(BagTypes:GetPlayerBagIDs()) do
         if not BagTypes:IsReagentBag(bagID) then
             local bagSlot = bagButtons[bagID]

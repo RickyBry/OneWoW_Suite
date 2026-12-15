@@ -631,28 +631,20 @@ function ns:RequestWindowReset(target)
     end)
 end
 
+--- Rebuild every Bags window so language, font, and theme reach Bank and Guild Bank too.
 local function RefreshGUI()
-    local gui = ns.GUI
-    if not gui then return end
-
-    local wasShown = gui:IsShown()
-    gui:FullReset()
-    if wasShown then
-        C_Timer.After(0.1, function()
-            gui:Show()
-        end)
-    end
+    ns:RequestWindowReset("all")
 end
 
 function ns:ReinitForLanguage(langCode)
     OneWoW_GUI:SetSetting("language", langCode)
     ns.ApplyLanguage()
-    if self.GUI then
-        self.GUI:FullReset()
-        C_Timer.After(0.1, function()
+    self:RequestWindowReset("all")
+    C_Timer.After(0.15, function()
+        if self.GUI then
             self.GUI:Show()
-        end)
-    end
+        end
+    end)
 end
 
 -- Core-driven init: the suite loader calls OneWoW_Bags:OnAddonLoaded()

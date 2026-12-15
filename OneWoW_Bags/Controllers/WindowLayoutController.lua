@@ -14,6 +14,10 @@ function WindowLayoutController:UpdateFixedWidth(config)
     local spacing = self.addon.Constants.GUI.ITEM_BUTTON_SPACING
     local scrollbarSpace = db.global[config.hideScrollKey] and 0 or 12
     local newWidth = cols * (iconSize + spacing) - spacing + 4 + scrollbarSpace + (2 * config.outerPadding)
+    local chromeMin = config.mainWindow._owbChromeMinWidth or 0
+    if newWidth < chromeMin then
+        newWidth = chromeMin
+    end
 
     config.mainWindow:SetWidth(newWidth)
     local _, screenH = ns.WindowHelpers:ScreenSizeInFrameUnits(config.mainWindow)

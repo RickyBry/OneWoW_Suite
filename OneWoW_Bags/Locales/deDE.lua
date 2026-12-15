@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["EMPTY_SLOTS_HIDE"] = "Leere Plätze ausblenden",
     ["EMPTY_SLOTS_SHOW"] = "Leere Plätze anzeigen",
     ["BAG_SHOW_ALL"] = "Klicken, um alle Taschen anzuzeigen",
+    ["ALL_ITEMS"] = "Alle Gegenstände",
     ["BAG_SHOW_ONLY"] = "Klicken, um nur diese Tasche anzuzeigen",
     ["BAG_HINT_DRAG_PICKUP"] = "Ziehen, um Tasche aufzuheben (muss leer sein)",
     ["BAG_HINT_DRAG_EQUIP"] = "Tasche hier klicken oder ablegen zum Anlegen",

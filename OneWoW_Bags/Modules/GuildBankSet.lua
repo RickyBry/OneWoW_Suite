@@ -213,6 +213,7 @@ local function ClearGuildBankButton(button)
     button._owb_itemQuality = nil
     button._owb_reagentQuality = nil
     button._owb_craftedQuality = nil
+    ns:SyncButtonOverlayDim(button)
 end
 
 local function GetOrCreateGuildBankFrame(tabID)
@@ -394,6 +395,7 @@ local function ApplyCachedItemToButton(button, cached)
         end
 
         button.owb_hasItem = true
+        ns:SyncButtonOverlayDim(button)
     else
         ClearGuildBankButton(button)
     end
@@ -486,6 +488,7 @@ function GBSet:RefreshLockVisuals(tabSet)
                 else
                     SetItemButtonDesaturated(button, false)
                 end
+                ns:SyncButtonOverlayDim(button)
             end
             summary.visualChanged = true
             summary.lockChanged = true

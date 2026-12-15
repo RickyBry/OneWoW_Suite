@@ -15,21 +15,67 @@ function BH:CreateBarFrame(parent, frameName, barHeight)
     frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
     frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     frame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    frame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    frame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    OneWoW_GUI:BindThemeColor(frame, "bg", "BG_TERTIARY")
+    OneWoW_GUI:BindThemeColor(frame, "border", "BORDER_SUBTLE")
     return frame
 end
 
 function BH:CreateGoldDisplay(bar, anchorTo)
-    local goldText = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local goldText = OneWoW_GUI:CreateFS(bar, 11)
     goldText:SetPoint("RIGHT", anchorTo, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-    goldText:SetTextColor(1, 1, 1)
+    OneWoW_GUI:BindThemeColor(goldText, "text", "TEXT_PRIMARY")
     bar.goldText = goldText
 
-    local freeSlots = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local freeSlots = OneWoW_GUI:CreateFS(bar, 11)
     freeSlots:SetPoint("RIGHT", goldText, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-    freeSlots:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(freeSlots, "text", "TEXT_SECONDARY")
     bar.freeSlots = freeSlots
+end
+
+--- Width of the All Items slot plus the gap before the next bag or tab.
+function BH:AllItemsStride()
+    return 30
+end
+
+--- Brand-icon button for the combined view of one container.
+--- The label is the tooltip (ns.L.ALL_ITEMS). Scopes stay on the caller.
+function BH:CreateAllItemsButton(parent, onClick)
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(26, 26)
+
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    btn.icon = icon
+    btn.Icon = icon
+    btn._skinnedIcon = icon
+    OneWoW_GUI:SkinIconFrame(btn, { preset = "clean" })
+    BH:ApplyAllItemsIcon(btn)
+
+    btn:SetScript("OnClick", onClick)
+    btn:SetScript("OnEnter", function(myself)
+        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+        GameTooltip:SetText(ns.L["ALL_ITEMS"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return btn
+end
+
+function BH:ApplyAllItemsIcon(btn)
+    if not btn or not btn.icon then return end
+    local theme = OneWoW_GUI:GetSetting("minimap.theme") or "horde"
+    btn.icon:SetTexture(OneWoW_GUI:GetBrandIcon(theme))
+end
+
+function BH:UpdateAllItemsHighlight(btn, selected)
+    if not btn or not btn._skinBorder then return end
+    if selected then
+        btn._skinBorder:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+    else
+        btn._skinBorder:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    end
 end
 
 function BH:RecycleTabButtons(buttons)

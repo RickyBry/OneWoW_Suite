@@ -43,6 +43,18 @@ function GuildBankController:OnSearchChanged(text)
     end
 end
 
+--- Combined view of every guild bank tab. Does not include bags or warband.
+function GuildBankController:ShowAllTabs()
+    local db = self.addon:GetDB()
+    if db.global.guildBankSelectedTab ~= nil then
+        db.global.guildBankSelectedTab = nil
+        self.addon:RequestLayoutRefresh("guild", "tab_all")
+    end
+    if self.addon.GuildBankBar then
+        self.addon.GuildBankBar:UpdateTabHighlights()
+    end
+end
+
 function GuildBankController:GetSelectedTab()
     local db = self.addon:GetDB()
     return db.global.guildBankSelectedTab

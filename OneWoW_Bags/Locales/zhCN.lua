@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["EMPTY_SLOTS_HIDE"] = "隐藏空格",
     ["EMPTY_SLOTS_SHOW"] = "显示空格",
     ["BAG_SHOW_ALL"] = "点击显示所有背包",
+    ["ALL_ITEMS"] = "全部物品",
     ["BAG_SHOW_ONLY"] = "点击仅显示此背包",
     ["BAG_HINT_DRAG_PICKUP"] = "拖动以拿起背包（必须为空）",
     ["BAG_HINT_DRAG_EQUIP"] = "在此点击或放置背包以装备",

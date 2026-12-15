@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["EMPTY_SLOTS_HIDE"] = "Ocultar huecos vacíos",
     ["EMPTY_SLOTS_SHOW"] = "Mostrar huecos vacíos",
     ["BAG_SHOW_ALL"] = "Clic para mostrar todas las bolsas",
+    ["ALL_ITEMS"] = "Todos los objetos",
     ["BAG_SHOW_ONLY"] = "Clic para mostrar solo esta bolsa",
     ["BAG_HINT_DRAG_PICKUP"] = "Arrastra para recoger la bolsa (debe estar vacía)",
     ["BAG_HINT_DRAG_EQUIP"] = "Haz clic o suelta una bolsa aquí para equiparla",

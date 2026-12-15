@@ -33,6 +33,37 @@ local SUITE_TITLE_BAR_ADDONS = {
 local titleBarRefreshRegistry = {}
 local titleBarRefreshRegistered = false
 local ICON_SIZE = 20
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
+
+local function CreateSuiteIconButton(parent, file, size)
+    local btn = OneWoW_GUI:CreateIconButton(parent, {
+        iconTexture = SUITE_ICON .. file,
+        size = size or ICON_SIZE,
+    })
+    OneWoW_GUI:BindThemeColor(btn.icon, "vertex", "ACCENT_PRIMARY")
+    local pushed = btn:GetPushedTexture()
+    if pushed then
+        OneWoW_GUI:BindThemeColor(pushed, "vertex", "ACCENT_PRIMARY")
+    end
+    return btn
+end
+
+-- The brand icon already drags. The rest of the bar must too, and the drop
+-- has to run the window's own stop handler so position, snap, and layout save.
+local function BindWindowTitleDrag(mainWindow, titleBar)
+    titleBar:RegisterForDrag("LeftButton")
+    titleBar:SetScript("OnDragStart", function()
+        mainWindow:StartMoving()
+    end)
+    titleBar:SetScript("OnDragStop", function()
+        local stop = mainWindow:GetScript("OnDragStop")
+        if stop then
+            stop(mainWindow)
+        else
+            mainWindow:StopMovingOrSizing()
+        end
+    end)
+end
 
 local function IsSuiteTitleBarAddon(addonName)
     for _, name in ipairs(SUITE_TITLE_BAR_ADDONS) do
@@ -46,7 +77,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_ShoppingList",
             storageKey = "_owbShoppingCartBtn",
-            atlas = "Perks-ShoppingCart",
+            iconFile = "shoppingcart.tga",
             tooltipTitle = L["SHOPPING_LIST"],
             tooltipDesc = L["SHOPPING_LIST_DESC"],
             onReady = function()
@@ -56,7 +87,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_DirectDeposit",
             storageKey = "_owbDirectDepositBtn",
-            iconTexture = "Interface\\Icons\\INV_Misc_Coin_02",
+            iconFile = "directdeposit.tga",
             tooltipTitle = L["DIRECT_DEPOSIT"],
             tooltipDesc = L["DIRECT_DEPOSIT_DESC"],
             onReady = function()
@@ -303,14 +334,12 @@ function WH:CreateWindowTitleBar(mainWindow, config)
         factionTheme = config.factionTheme,
         onClose = config.onClose,
     })
+    mainWindow.titleBar = titleBar
+    BindWindowTitleDrag(mainWindow, titleBar)
 
     local settingsBtn = nil
     if config.settingsText and config.onSettings then
-        settingsBtn = OneWoW_GUI:CreateAtlasIconButton(titleBar, {
-            atlas = config.settingsAtlas or "mechagon-projects",
-            width = 20,
-            height = 20,
-        })
+        settingsBtn = CreateSuiteIconButton(titleBar, "settings.tga")
         if settingsBtn then
             if titleBar and titleBar._closeBtn then
                 settingsBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -2, 0)
@@ -377,21 +406,7 @@ function WH:_CreateFeatureButton(titleBar, anchorBtn, config)
     if not titleBar or not anchorBtn or not config then return nil end
     if titleBar[config.storageKey] then return titleBar[config.storageKey] end
 
-    local btn
-    if config.atlas then
-        btn = OneWoW_GUI:CreateAtlasIconButton(titleBar, {
-            atlas = config.atlas,
-            width = ICON_SIZE,
-            height = ICON_SIZE,
-        })
-    else
-        btn = OneWoW_GUI:CreateTextureIconButton(titleBar, {
-            iconTexture = config.iconTexture,
-            width = ICON_SIZE,
-            height = ICON_SIZE,
-        })
-    end
-    if not btn then return nil end
+    local btn = CreateSuiteIconButton(titleBar, config.iconFile)
 
     btn:SetPoint("RIGHT", anchorBtn, "LEFT", -2, 0)
     btn:SetScript("OnClick", function()
@@ -414,7 +429,10 @@ end
 function WH:CreateContentArea(mainWindow)
     local spacing = OneWoW_GUI:GetSpacing("XS")
     local contentArea = CreateFrame("Frame", nil, mainWindow)
-    contentArea:SetPoint("TOPLEFT", mainWindow, "TOPLEFT", spacing, -(spacing + Constants.GUI.TITLEBAR_HEIGHT + spacing))
+    local titleBar = mainWindow.titleBar
+    -- Follow the bar. Thin, normal, and none change its height; a fixed
+    -- TITLEBAR_HEIGHT gap would keep the old empty strip.
+    contentArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", spacing - 1, -spacing)
     contentArea:SetPoint("BOTTOMRIGHT", mainWindow, "BOTTOMRIGHT", -spacing, spacing)
     mainWindow.contentArea = contentArea
     return contentArea

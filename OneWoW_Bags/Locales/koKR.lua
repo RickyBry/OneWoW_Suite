@@ -113,6 +113,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["EMPTY_SLOTS_HIDE"] = "빈 칸 숨기기",
     ["EMPTY_SLOTS_SHOW"] = "빈 칸 표시",
     ["BAG_SHOW_ALL"] = "클릭하여 모든 가방 표시",
+    ["ALL_ITEMS"] = "모든 아이템",
     ["BAG_SHOW_ONLY"] = "클릭하여 이 가방만 표시",
     ["BAG_HINT_DRAG_PICKUP"] = "끌어서 가방을 들기 (비어 있어야 함)",
     ["BAG_HINT_DRAG_EQUIP"] = "가방을 여기에 클릭하거나 놓아 착용",

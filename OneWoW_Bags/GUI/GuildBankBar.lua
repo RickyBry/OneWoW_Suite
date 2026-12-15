@@ -6,7 +6,7 @@ local L = ns.L
 local WH = ns.WindowHelpers
 local BH = ns.BarHelpers
 
-local pairs = pairs
+local pairs, ipairs = pairs, ipairs
 
 ns.GuildBankBar = {}
 local GuildBankBar = ns.GuildBankBar
@@ -37,6 +37,14 @@ function GuildBankBar:Create(parent)
     bagsBarFrame = BH:CreateBarFrame(parent, "OneWoW_GuildBankBagsBar", BAR_HEIGHT)
 
     local _, rightInsetCreate = WH:GetItemGridChromeInsets(GetDB().global.bankHideScrollBar)
+
+    local allItemsBtn = BH:CreateAllItemsButton(bagsBarFrame, function()
+        local controller = GetController()
+        if controller and controller.ShowAllTabs then
+            controller:ShowAllTabs()
+        end
+    end)
+    bagsBarFrame.allItemsBtn = allItemsBtn
 
     GuildBankBar:BuildTabButtons()
 
@@ -73,8 +81,28 @@ function GuildBankBar:Create(parent)
     BH:CreateGoldDisplay(bagsBarFrame, logBtn)
 
     GuildBankBar:UpdateGold()
+    GuildBankBar:Reflow()
 
     return bagsBarFrame
+end
+
+function GuildBankBar:Reflow()
+    if not bagsBarFrame then return end
+    local rowH = 26
+    local buttons = {
+        bagsBarFrame.withdrawBtn,
+        bagsBarFrame.depositBtn,
+        bagsBarFrame.logBtn,
+    }
+    for _, btn in ipairs(buttons) do
+        if btn and btn:IsShown() then
+            local h = btn:GetHeight()
+            if h and h > rowH then rowH = h end
+        end
+    end
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    bagsBarFrame:SetHeight(pad + rowH + pad)
+    GuildBankBar:RefreshChromeAnchors()
 end
 
 function GuildBankBar:RefreshChromeAnchors()
@@ -103,6 +131,12 @@ function GuildBankBar:RefreshChromeAnchors()
     end
     local numTabs = GetNumGuildBankTabs() or 0
     local xOffset = leftInset
+    if bagsBarFrame.allItemsBtn then
+        bagsBarFrame.allItemsBtn:ClearAllPoints()
+        bagsBarFrame.allItemsBtn:SetPoint("LEFT", bagsBarFrame, "LEFT", xOffset, ROW1_Y)
+        BH:ApplyAllItemsIcon(bagsBarFrame.allItemsBtn)
+        xOffset = xOffset + BH:AllItemsStride()
+    end
     for tabID = 1, numTabs do
         local btn = tabButtons[tabID]
         if btn then
@@ -121,6 +155,7 @@ function GuildBankBar:BuildTabButtons()
 
     local numTabs = GetNumGuildBankTabs() or 0
     local xOffset = select(1, WH:GetItemGridChromeInsets(GetDB().global.bankHideScrollBar))
+    xOffset = xOffset + BH:AllItemsStride()
 
     for tabID = 1, numTabs do
         local name, icon, isViewable = GetGuildBankTabInfo(tabID)
@@ -145,6 +180,7 @@ function GuildBankBar:BuildTabButtons()
             end
         end
     end
+    GuildBankBar:UpdateTabHighlights()
 end
 
 function GuildBankBar:CreateTabButton(parent, tabID, tabName, tabIcon, isViewable)
@@ -242,7 +278,9 @@ function GuildBankBar:OpenTabEditor()
 end
 
 function GuildBankBar:UpdateTabHighlights()
-    BH:UpdateTabHighlights(tabButtons, GetDB().global.guildBankSelectedTab)
+    local selected = GetDB().global.guildBankSelectedTab
+    BH:UpdateTabHighlights(tabButtons, selected)
+    BH:UpdateAllItemsHighlight(bagsBarFrame and bagsBarFrame.allItemsBtn, selected == nil)
 end
 
 function GuildBankBar:UpdateWithdrawButton()

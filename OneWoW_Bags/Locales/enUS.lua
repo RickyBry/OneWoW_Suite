@@ -131,6 +131,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["EMPTY_SLOTS_HIDE"] = "Hide Empty Slots",
     ["EMPTY_SLOTS_SHOW"] = "Show Empty Slots",
     ["BAG_SHOW_ALL"] = "Click to show all bags",
+    ["ALL_ITEMS"] = "All Items",
     ["BAG_SHOW_ONLY"] = "Click to show only this bag",
     ["BAG_HINT_DRAG_PICKUP"] = "Drag to pick up bag (must be empty)",
     ["BAG_HINT_DRAG_EQUIP"] = "Click or drop a bag here to equip",

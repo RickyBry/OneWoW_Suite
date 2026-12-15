@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["EMPTY_SLOTS_HIDE"] = "Ocultar espaços vazios",
     ["EMPTY_SLOTS_SHOW"] = "Mostrar espaços vazios",
     ["BAG_SHOW_ALL"] = "Clique para mostrar todas as bolsas",
+    ["ALL_ITEMS"] = "Todos os itens",
     ["BAG_SHOW_ONLY"] = "Clique para mostrar apenas esta bolsa",
     ["BAG_HINT_DRAG_PICKUP"] = "Arraste para pegar a bolsa (deve estar vazia)",
     ["BAG_HINT_DRAG_EQUIP"] = "Clique ou solte uma bolsa aqui para equipar",

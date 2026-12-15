@@ -8,7 +8,7 @@ local WH = ns.WindowHelpers
 
 local C_Timer = C_Timer
 
-local floor = math.floor
+local floor, ceil = math.floor, math.ceil
 local format = string.format
 local ipairs = ipairs
 local max = math.max
@@ -23,10 +23,49 @@ local IsMouseButtonDown = IsMouseButtonDown
 local StaticPopupDialogs = StaticPopupDialogs
 local StaticPopup_Show = StaticPopup_Show
 
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
+
+local function CreateSuiteIconButton(parent, file)
+    local btn = OneWoW_GUI:CreateIconButton(parent, {
+        iconTexture = SUITE_ICON .. file,
+        size = 20,
+    })
+    OneWoW_GUI:BindThemeColor(btn.icon, "vertex", "ACCENT_PRIMARY")
+    local pushed = btn:GetPushedTexture()
+    if pushed then
+        OneWoW_GUI:BindThemeColor(pushed, "vertex", "ACCENT_PRIMARY")
+    end
+    return btn
+end
+
+-- None mode leaves a grip in the top-right. The content inset already matches the
+-- gap we want beside that grip, so the info bar only has to clear 8px plus the grip.
+local function NoneModeRightExtra(host, rightInset)
+    local content = host:GetParent()
+    local window = content and content:GetParent()
+    local bar = window and window.titleBar
+    if not bar or bar._mode ~= "none" then
+        return 0
+    end
+    local dock = bar._dock
+    if not dock or not dock:IsShown() then
+        return 0
+    end
+    local dockW = dock:GetWidth() or 0
+    if dockW < 1 then
+        dockW = 28
+    end
+    local need = 8 + dockW
+    if need <= rightInset then
+        return 0
+    end
+    return need - rightInset
+end
+
 local function FormatExpacDropdownText(filter)
     local set = WH:NormalizeExpansionFilter(filter)
     if not set then
-        return L["EXPAC_FILTER_BTN"]
+        return L["EXPANSION"]
     end
 
     local count = 0
@@ -39,7 +78,7 @@ local function FormatExpacDropdownText(filter)
         if OneWoW:GetExpansionName(onlyID) then
             return WH:GetExpansionDisplayName(onlyID)
         end
-        return L["EXPAC_FILTER_BTN"]
+        return L["EXPANSION"]
     end
     return format(L["EXPAC_FILTER_N"], count)
 end
@@ -538,7 +577,7 @@ function ns.InfoBarFactory:Create(config)
         if config.expacFilter then
             local ef = config.expacFilter
             local expacDropdown, expacText = OneWoW_GUI:CreateDropdown(infoBarFrame, {
-                width = 130, height = 22, text = L["EXPAC_FILTER_BTN"],
+                width = 130, height = 22, text = L["EXPANSION"],
             })
             expacDropdown:SetPoint("TOPLEFT", viewModeDropdown, "TOPRIGHT", 8, 0)
 
@@ -653,11 +692,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.categoryManagerCallback then
-            local categoriesBtn = OneWoW_GUI:CreateAtlasIconButton(infoBarFrame, {
-                atlas = "housing-sidetabs-catalog-active",
-                width = 20,
-                height = 20,
-            })
+            local categoriesBtn = CreateSuiteIconButton(infoBarFrame, "category.tga")
             categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
             categoriesBtn:SetScript("OnClick", function()
                 config.categoryManagerCallback(GetController())
@@ -672,11 +707,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.cleanupCallback then
-            local cleanupBtn = OneWoW_GUI:CreateAtlasIconButton(infoBarFrame, {
-                atlas = "crosshair_broom_32",
-                width = 20,
-                height = 20,
-            })
+            local cleanupBtn = CreateSuiteIconButton(infoBarFrame, "cleanup.tga")
             if infoBarFrame.categoriesBtn then
                 cleanupBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
             else
@@ -715,11 +746,7 @@ function ns.InfoBarFactory:Create(config)
 
         local saveSearchBtn
         if config.savedSearches then
-            saveSearchBtn = OneWoW_GUI:CreateAtlasIconButton(infoBarFrame, {
-                atlas = "perks-owned-large",
-                width = 20,
-                height = 20,
-            })
+            saveSearchBtn = CreateSuiteIconButton(infoBarFrame, "save.tga")
             saveSearchBtn:SetScript("OnClick", function(myself)
                 if not myself.canSaveSearch then return end
                 ShowSavedSearchNamePopup(searchBox)
@@ -740,11 +767,15 @@ function ns.InfoBarFactory:Create(config)
         local searchTransferBtn
         local searchTransfer = config.searchTransfer
         if searchTransfer then
-            searchTransferBtn = OneWoW_GUI:CreateAtlasIconButton(infoBarFrame, {
-                atlas = searchTransfer.atlas,
-                width = 20,
-                height = 20,
-            })
+            if searchTransfer.icon then
+                searchTransferBtn = CreateSuiteIconButton(infoBarFrame, searchTransfer.icon)
+            else
+                searchTransferBtn = OneWoW_GUI:CreateAtlasIconButton(infoBarFrame, {
+                    atlas = searchTransfer.atlas,
+                    width = 20,
+                    height = 20,
+                })
+            end
             searchTransferBtn:SetScript("OnClick", function(myself)
                 if not myself.canTransfer then return end
                 local query = GetRealSearchText(searchBox)
@@ -801,6 +832,16 @@ function ns.InfoBarFactory:Create(config)
         UpdateSaveSearchButton(searchBox)
         UpdateSearchTransferButton(searchBox)
 
+        infoBarFrame:HookScript("OnSizeChanged", function()
+            bar:Reflow()
+        end)
+        local window = parent and parent:GetParent()
+        local titleBar = window and window.titleBar
+        if titleBar then
+            titleBar:HookScript("OnSizeChanged", function()
+                bar:Reflow()
+            end)
+        end
         bar:UpdateVisibility()
         return infoBarFrame
     end
@@ -861,10 +902,140 @@ function ns.InfoBarFactory:Create(config)
             end
         end
 
-        local newHeight = 0
-        if showHeader then newHeight = newHeight + ROW1_H end
-        if showSearch then newHeight = newHeight + ROW2_H end
+        bar:Reflow()
+    end
 
+    local function WidgetHeight(widget, fallback)
+        if widget and widget.GetHeight then
+            local h = widget:GetHeight()
+            if h and h > 1 then return h end
+        end
+        return fallback
+    end
+
+    local function ShownWidth(widget)
+        if widget and widget.IsShown and widget:IsShown() and widget.GetWidth then
+            local w = widget:GetWidth()
+            if w and w > 1 then return w end
+        end
+        return 0
+    end
+
+    local function FitDropdownWidth(dropdown)
+        if not dropdown or not dropdown:IsShown() then return 0 end
+        if dropdown.FitToFont then dropdown:FitToFont() end
+        local text = dropdown._text
+        local textW = 0
+        if text then
+            if text.GetUnboundedStringWidth then
+                textW = text:GetUnboundedStringWidth() or 0
+            else
+                textW = text:GetStringWidth() or 0
+            end
+        end
+        local arrowW = 10
+        if dropdown._arrow and dropdown._arrow.GetWidth then
+            local aw = dropdown._arrow:GetWidth()
+            if aw and aw > 1 then arrowW = aw end
+        end
+        local width = ceil(textW + 8 + arrowW + 18)
+        if width < 64 then width = 64 end
+        dropdown:SetWidth(width)
+        return width
+    end
+
+    --- Grow filter dropdowns to their text. Wrap the expansion dropdown when
+    --- the header row cannot hold both labels, and record the width the
+    --- window needs so a single label is not clipped.
+    function bar:Reflow()
+        if not infoBarFrame or infoBarFrame._reflowing then return end
+        infoBarFrame._reflowing = true
+
+        local db = ns:GetDB()
+        local showHeader = GetShowHeader(db)
+        local showSearch = GetShowSearch(db)
+        local leftInset, rightInset = GetFactoryChromeInsets()
+        rightInset = rightInset + NoneModeRightExtra(infoBarFrame, rightInset)
+        local gap = OneWoW_GUI:GetSpacing("SM")
+
+        local view = infoBarFrame.viewModeDropdown
+        local expac = infoBarFrame.expacDropdown
+        local viewW = (showHeader and view) and FitDropdownWidth(view) or 0
+        local expacW = (showHeader and expac) and FitDropdownWidth(expac) or 0
+
+        local rowH = 22
+        if viewW > 0 then rowH = max(rowH, WidgetHeight(view, 22)) end
+        if expacW > 0 then rowH = max(rowH, WidgetHeight(expac, 22)) end
+        if showHeader and infoBarFrame.categoriesBtn and infoBarFrame.categoriesBtn:IsShown() then
+            rowH = max(rowH, WidgetHeight(infoBarFrame.categoriesBtn, 20))
+        end
+        if showHeader and infoBarFrame.cleanupBtn and infoBarFrame.cleanupBtn:IsShown() then
+            rowH = max(rowH, WidgetHeight(infoBarFrame.cleanupBtn, 20))
+        end
+        local headerRow = rowH + gap
+
+        local rightCluster = 0
+        local catW = showHeader and ShownWidth(infoBarFrame.categoriesBtn) or 0
+        local cleanW = showHeader and ShownWidth(infoBarFrame.cleanupBtn) or 0
+        if catW > 0 then rightCluster = rightCluster + catW end
+        if cleanW > 0 then
+            if rightCluster > 0 then rightCluster = rightCluster + 4 end
+            rightCluster = rightCluster + cleanW
+        end
+
+        local frameW = infoBarFrame:GetWidth() or 0
+        local available = frameW - leftInset - rightInset - rightCluster - gap
+        local wrapped = false
+        if expacW > 0 and viewW > 0 and available > 1 and (viewW + gap + expacW) > available then
+            wrapped = true
+        end
+
+        local headerH = 0
+        if showHeader and (viewW > 0 or expacW > 0 or rightCluster > 0) then
+            headerH = wrapped and (headerRow * 2) or headerRow
+        end
+
+        local function RowY(rowIndex, controlH)
+            local rowTop = (rowIndex - 1) * headerRow
+            return -(rowTop + floor((headerRow - controlH) / 2))
+        end
+
+        if showHeader and view and viewW > 0 then
+            view:ClearAllPoints()
+            view:SetPoint("TOPLEFT", infoBarFrame, "TOPLEFT", leftInset, RowY(1, WidgetHeight(view, 22)))
+        end
+        if showHeader and expac and expacW > 0 then
+            expac:ClearAllPoints()
+            if wrapped or viewW == 0 then
+                expac:SetPoint("TOPLEFT", infoBarFrame, "TOPLEFT", leftInset, RowY(wrapped and 2 or 1, WidgetHeight(expac, 22)))
+            else
+                expac:SetPoint("TOPLEFT", view, "TOPRIGHT", gap, 0)
+            end
+        end
+
+        local yRight = RowY(1, WidgetHeight(infoBarFrame.categoriesBtn or infoBarFrame.cleanupBtn, 20))
+        if showHeader and infoBarFrame.categoriesBtn and infoBarFrame.categoriesBtn:IsShown() then
+            infoBarFrame.categoriesBtn:ClearAllPoints()
+            infoBarFrame.categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, yRight)
+        end
+        if showHeader and infoBarFrame.cleanupBtn and infoBarFrame.cleanupBtn:IsShown() then
+            infoBarFrame.cleanupBtn:ClearAllPoints()
+            if infoBarFrame.categoriesBtn and infoBarFrame.categoriesBtn:IsShown() then
+                infoBarFrame.cleanupBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
+            else
+                infoBarFrame.cleanupBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, yRight)
+            end
+        end
+
+        local searchH = 0
+        if showSearch and infoBarFrame.searchBox then
+            local boxH = WidgetHeight(infoBarFrame.searchBox, 22)
+            searchH = boxH + gap
+            local searchY = -(headerH + floor((searchH - boxH) / 2))
+            AnchorSearchRowChrome(searchY, leftInset, rightInset, true)
+        end
+
+        local newHeight = headerH + searchH
         if newHeight == 0 then
             HideSearchHistoryMenu()
             infoBarFrame:Hide()
@@ -872,40 +1043,19 @@ function ns.InfoBarFactory:Create(config)
             infoBarFrame:SetHeight(newHeight)
             infoBarFrame:Show()
         end
+
+        local widest = max(viewW, expacW)
+        local window = infoBarFrame:GetParent() and infoBarFrame:GetParent():GetParent()
+        if window then
+            window._owbChromeMinWidth = leftInset + widest + gap + rightCluster + rightInset
+        end
+
+        infoBarFrame._reflowing = false
     end
 
     function bar:UpdateVisibility()
         if not infoBarFrame then return end
-
-        local db = ns:GetDB()
-        local showHeader = GetShowHeader(db)
-        local showSearch = GetShowSearch(db)
-        local searchY = showHeader and -(ROW1_H + floor((ROW2_H - 22) / 2)) or -floor((ROW2_H - 22) / 2)
-        local btnY = -floor((ROW1_H - 22) / 2)
-        local leftInset, rightInset = GetFactoryChromeInsets()
-
         bar:UpdateViewButtons()
-
-        if showHeader and infoBarFrame.viewModeDropdown then
-            infoBarFrame.viewModeDropdown:ClearAllPoints()
-            infoBarFrame.viewModeDropdown:SetPoint("TOPLEFT", infoBarFrame, "TOPLEFT", leftInset, btnY)
-        end
-
-        if infoBarFrame.categoriesBtn and showHeader then
-            infoBarFrame.categoriesBtn:ClearAllPoints()
-            infoBarFrame.categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
-        end
-
-        if infoBarFrame.cleanupBtn and showHeader then
-            infoBarFrame.cleanupBtn:ClearAllPoints()
-            if infoBarFrame.categoriesBtn then
-                infoBarFrame.cleanupBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
-            else
-                infoBarFrame.cleanupBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
-            end
-        end
-
-        AnchorSearchRowChrome(searchY, leftInset, rightInset, showSearch)
     end
 
     function bar:GetSearchText()

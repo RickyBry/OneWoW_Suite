@@ -178,9 +178,56 @@ function Mixin:OWB_FullUpdate()
     self:OWB_UpdateNewItemGlow(quality, hasItem, props)
     self:OWB_UpdateJunkDim(hasItem, isJunk)
     self:OWB_UpdateUnusableOverlay(hasItem, info, props)
+    ns:SyncButtonOverlayDim(self)
 
     self._owb_isJunk = isJunk
     Profile:Add("OWB_FullUpdate", tFull)
+end
+
+--- Match OneWoW overlays and the quality border to the item button's own dim.
+--- Bank-deposit mismatch is a black ItemContextOverlay wash (alpha). Lock is
+--- icon desaturation. Whichever the icon uses is applied to our chrome.
+function ns:SyncButtonOverlayDim(button)
+    if not button then return end
+
+    local factor = 1
+    local desaturate = false
+    local icon = button.icon or button.Icon
+    if icon then
+        local iconAlpha = icon:GetAlpha()
+        if iconAlpha and iconAlpha < 0.999 then
+            factor = factor * iconAlpha
+        end
+        if icon:IsDesaturated() then
+            desaturate = true
+        end
+    end
+
+    local wash = button.ItemContextOverlay
+    if wash and wash:IsShown() then
+        local r, g, b, a = wash:GetVertexColor()
+        if a and a > 0.05 and (r or 0) <= 0.05 and (g or 0) <= 0.05 and (b or 0) <= 0.05 then
+            factor = factor * (1 - a)
+        end
+    end
+    if factor < 0.05 then
+        factor = 0.05
+    end
+
+    local desatAmount = desaturate and 1 or 0
+    local container = button.onewow_overlayContainer
+    if container then
+        container:SetAlpha(factor)
+        container:DesaturateHierarchy(desatAmount)
+    end
+    local border = button.onewow_qualityBorderFrame
+    if border then
+        border:SetAlpha(factor)
+        border:DesaturateHierarchy(desatAmount)
+    end
+    if button.ProfessionQualityOverlay then
+        button.ProfessionQualityOverlay:SetAlpha(factor)
+    end
 end
 
 function Mixin:OWB_UpdateJunkDim(hasItem, isJunk)
@@ -261,6 +308,7 @@ function Mixin:OWB_RefreshLock()
     if not self.owb_bagID or not self.owb_slotID then return end
     local info = C_Container.GetContainerItemInfo(self.owb_bagID, self.owb_slotID)
     ApplyLockDesaturation(self, info)
+    ns:SyncButtonOverlayDim(self)
 end
 
 function Mixin:OWB_SetIconSize(size)
@@ -278,4 +326,7 @@ function ns:ApplyItemButtonMixin(button)
     for k, v in pairs(Mixin) do
         button[k] = v
     end
+    hooksecurefunc(button, "UpdateItemContextOverlay", function(myself)
+        ns:SyncButtonOverlayDim(myself)
+    end)
 end

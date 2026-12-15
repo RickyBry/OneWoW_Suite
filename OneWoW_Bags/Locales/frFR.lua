@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["EMPTY_SLOTS_HIDE"] = "Masquer les emplacements vides",
     ["EMPTY_SLOTS_SHOW"] = "Afficher les emplacements vides",
     ["BAG_SHOW_ALL"] = "Clic pour afficher tous les sacs",
+    ["ALL_ITEMS"] = "Tous les objets",
     ["BAG_SHOW_ONLY"] = "Clic pour n'afficher que ce sac",
     ["BAG_HINT_DRAG_PICKUP"] = "Glisser pour retirer le sac (doit être vide)",
     ["BAG_HINT_DRAG_EQUIP"] = "Cliquer ou déposer un sac ici pour l'équiper",

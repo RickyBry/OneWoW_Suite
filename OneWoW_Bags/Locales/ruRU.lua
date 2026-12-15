@@ -113,6 +113,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["EMPTY_SLOTS_HIDE"] = "Скрыть пустые ячейки",
     ["EMPTY_SLOTS_SHOW"] = "Показать пустые ячейки",
     ["BAG_SHOW_ALL"] = "Показать все сумки",
+    ["ALL_ITEMS"] = "Все предметы",
     ["BAG_SHOW_ONLY"] = "Показать только эту сумку",
     ["BAG_HINT_DRAG_PICKUP"] = "Перетащите, чтобы снять сумку (должна быть пустой)",
     ["BAG_HINT_DRAG_EQUIP"] = "Щёлкните или перетащите сумку сюда, чтобы надеть",

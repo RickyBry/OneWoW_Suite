@@ -36,6 +36,7 @@ function ns:FireItemButtonCallback(button, bagID, slotID)
 			geterrorhandler()(("OneWoW_Bags item-button callback '%s' errored: %s"):format(tostring(name), tostring(err)))
 		end
 	end
+	ns:SyncButtonOverlayDim(button)
 end
 
 function ns:FireCallbacksOnAllButtons()

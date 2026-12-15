@@ -98,9 +98,6 @@ local function ApplyPurchasePromptTheme(promptFrame)
     promptFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     promptFrame.inner:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
     promptFrame.inner:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    promptFrame.Title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    promptFrame.PromptText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    promptFrame.TabCostFrame.TabCost:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 end
 
 local function UpdatePurchasePromptFrameLevel(promptFrame)
@@ -194,6 +191,14 @@ function BankGUI:InitMainWindow()
     WH:AttachLayoutOnShow(MainWindow, "bank", function()
         return BankSet.isBuilt
     end)
+    OneWoW_GUI:RegisterFontRoot(MainWindow, function()
+        BankInfoBar:Reflow()
+        BankBar:Reflow()
+        if purchasePromptFrame and purchasePromptFrame:IsShown() then
+            BankGUI:ReflowPurchasePrompt(purchasePromptFrame)
+        end
+        ns:RequestLayoutRefresh("bank", "font")
+    end)
     isInitialized = true
 end
 
@@ -223,26 +228,29 @@ function BankGUI:EnsurePurchasePrompt()
     inner:SetPoint("BOTTOMRIGHT", promptFrame, "BOTTOMRIGHT", -18, 18)
     promptFrame.inner = inner
 
-    local title = inner:CreateFontString(nil, "OVERLAY", "QuestFont_Enormous")
-    title:SetPoint("TOPLEFT", inner, "TOPLEFT", 30, -44)
-    title:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -30, -44)
+    local pad = OneWoW_GUI:GetSpacing("LG")
+    local title = OneWoW_GUI:CreateFS(inner, 16)
+    title:SetPoint("TOPLEFT", inner, "TOPLEFT", pad, -pad)
+    title:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -pad, -pad)
     title:SetJustifyH("CENTER")
     title:SetJustifyV("MIDDLE")
     title:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
     promptFrame.Title = title
 
-    local promptText = inner:CreateFontString(nil, "OVERLAY", "Game16Font")
-    promptText:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -20)
-    promptText:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -20)
+    local promptText = OneWoW_GUI:CreateFS(inner, 14)
+    promptText:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -pad)
+    promptText:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -pad)
     promptText:SetJustifyH("CENTER")
     promptText:SetJustifyV("TOP")
     promptText:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(promptText, "text", "TEXT_PRIMARY")
     promptFrame.PromptText = promptText
 
     local tabCostFrame = CreateFrame("Frame", nil, inner)
     tabCostFrame:SetHeight(30)
-    tabCostFrame:SetPoint("TOPLEFT", promptText, "BOTTOMLEFT", 0, -22)
-    tabCostFrame:SetPoint("TOPRIGHT", promptText, "BOTTOMRIGHT", 0, -22)
+    tabCostFrame:SetPoint("TOPLEFT", promptText, "BOTTOMLEFT", 0, -pad)
+    tabCostFrame:SetPoint("TOPRIGHT", promptText, "BOTTOMRIGHT", 0, -pad)
     promptFrame.TabCostFrame = tabCostFrame
 
     local moneyDisplay = CreateFrame("Frame", nil, tabCostFrame, "SmallMoneyFrameTemplate")
@@ -256,10 +264,11 @@ function BankGUI:EnsurePurchasePrompt()
     purchaseButtonAnchor:SetPoint("LEFT", moneyDisplay, "RIGHT", 12, 0)
     tabCostFrame.PurchaseButtonAnchor = purchaseButtonAnchor
 
-    local tabCost = tabCostFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalMed3")
+    local tabCost = OneWoW_GUI:CreateFS(tabCostFrame, 13)
     tabCost:SetPoint("RIGHT", moneyDisplay, "LEFT", -10, 0)
     tabCost:SetJustifyH("RIGHT")
     tabCost:SetText(COSTS_LABEL)
+    OneWoW_GUI:BindThemeColor(tabCost, "text", "ACCENT_PRIMARY")
     tabCostFrame.TabCost = tabCost
 
     promptFrame:SetScript("OnShow", function(myself)
@@ -329,9 +338,30 @@ function BankGUI:ClearForcedPurchasePrompt()
     forcedPurchasePromptBankType = nil
 end
 
+function BankGUI:ReflowPurchasePrompt(promptFrame)
+    if not promptFrame or not promptFrame.Title then return end
+    local pad = OneWoW_GUI:GetSpacing("LG")
+    local titleH = promptFrame.Title:GetStringHeight()
+    local bodyH = promptFrame.PromptText:GetStringHeight()
+    if not titleH or titleH < 1 or not bodyH or bodyH < 1 then
+        promptFrame:SetHeight(PURCHASE_PROMPT_HEIGHT)
+        promptFrame._measuredHeight = PURCHASE_PROMPT_HEIGHT
+        return
+    end
+    local costH = promptFrame.TabCostFrame:GetHeight()
+    if not costH or costH < 1 then costH = pad * 2 end
+    -- Inner card is inset from the prompt on every side, then the text stack.
+    local height = (pad * 2) + pad + titleH + pad + bodyH + pad + costH + pad
+    promptFrame:SetHeight(height)
+    promptFrame._measuredHeight = height
+end
+
 function BankGUI:GetPurchasePromptLayoutHeight()
     local shouldShow = ShouldShowPurchasePrompt()
     if shouldShow then
+        if purchasePromptFrame and purchasePromptFrame._measuredHeight then
+            return purchasePromptFrame._measuredHeight
+        end
         return PURCHASE_PROMPT_HEIGHT
     end
     return 0
@@ -358,6 +388,7 @@ function BankGUI:RefreshPurchasePrompt(layoutHeight)
     UpdatePurchasePromptFrameLevel(promptFrame)
     promptFrame.Title:SetText(tabData.purchasePromptTitle or "")
     promptFrame.PromptText:SetText(tabData.purchasePromptBody or "")
+    self:ReflowPurchasePrompt(promptFrame)
     MoneyFrame_Update(promptFrame.TabCostFrame.MoneyDisplay, tabData.tabCost or 0)
     SetMoneyFrameColorByFrame(promptFrame.TabCostFrame.MoneyDisplay, tabData.canAfford and "white" or "red")
     if purchaseButton then
@@ -475,7 +506,7 @@ function BankGUI:RefreshLayout()
             Profile:Start("BankGUI:RefreshLayout.beforeLayout")
             BankInfoBar:UpdateVisibility()
             BankBar:SetShown(ns.BankController:Get("showBagsBar") ~= false)
-            BankBar:RefreshChromeAnchors()
+            BankBar:Reflow()
             controller:BindScrollFrame({
                 scrollFrame = contentScrollFrame,
                 hideScrollBar = ns.BankController:Get("hideScrollBar"),
@@ -514,7 +545,14 @@ function BankGUI:RefreshLayout()
             Profile:Start("BankGUI:RefreshLayout.layoutButtons")
             if ShouldShowPurchasePrompt() then
                 Profile:Stop("BankGUI:RefreshLayout.layoutButtons")
-                return PURCHASE_PROMPT_HEIGHT
+                local _, tabData = ShouldShowPurchasePrompt()
+                local prompt = BankGUI:EnsurePurchasePrompt()
+                if prompt and tabData then
+                    prompt.Title:SetText(tabData.purchasePromptTitle or "")
+                    prompt.PromptText:SetText(tabData.purchasePromptBody or "")
+                    BankGUI:ReflowPurchasePrompt(prompt)
+                end
+                return BankGUI:GetPurchasePromptLayoutHeight()
             end
             local columnsKey = ns.BankController:ActiveKeys().columns
             local _, _, _, contentWidth = WH:GetLayoutMetrics(columnsKey)

@@ -132,6 +132,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["EMPTY_SLOTS_HIDE"] = "隱藏空格",
     ["EMPTY_SLOTS_SHOW"] = "顯示空格",
     ["BAG_SHOW_ALL"] = "點擊顯示所有背包",
+    ["ALL_ITEMS"] = "全部物品",
     ["BAG_SHOW_ONLY"] = "點擊僅顯示此背包",
     ["BAG_HINT_DRAG_PICKUP"] = "拖曳以拿起背包（必須為空）",
     ["BAG_HINT_DRAG_EQUIP"] = "在此點擊或放置背包以裝備",

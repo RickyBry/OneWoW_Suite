@@ -93,6 +93,10 @@ function GUI:InitMainWindow()
     WH:AttachLayoutOnShow(MainWindow, "bags", function()
         return BagSet.isBuilt
     end)
+    OneWoW_GUI:RegisterFontRoot(MainWindow, function()
+        InfoBar:Reflow()
+        ns:RequestLayoutRefresh("bags", "font")
+    end)
     isInitialized = true
 end
 
@@ -192,7 +196,9 @@ function GUI:RefreshLayout()
             return BagSet:GetAllButtons()
         end,
         filterButtons = function(allButtons)
-            local filteredButtons = WH:FilterBySearch(allButtons, InfoBar:GetSearchText(), WH:GetScratchTable("mainSearch"))
+            local selectedBag = ns.BagsController:GetSelectedBag()
+            local scoped = WH:FilterByTab(allButtons, selectedBag, WH:GetScratchTable("mainBag"))
+            local filteredButtons = WH:FilterBySearch(scoped, InfoBar:GetSearchText(), WH:GetScratchTable("mainSearch"))
             return WH:FilterByExpansion(filteredButtons, ns.activeExpansionFilter, WH:GetScratchTable("mainExpansion"))
         end,
         layoutButtons = function(filteredButtons)

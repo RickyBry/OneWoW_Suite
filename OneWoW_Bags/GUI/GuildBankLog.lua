@@ -21,7 +21,6 @@ local currentMode = "items"
 
 local PANEL_WIDTH = 420
 local PANEL_HEIGHT = 420
-local TITLEBAR_HEIGHT = 36
 
 function GuildBankLog:Init()
     if isInitialized then return end
@@ -47,15 +46,27 @@ function GuildBankLog:Init()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(logFrame, {
         title = GUILD_BANK_LOG,
-        height = TITLEBAR_HEIGHT,
         onClose = function() logFrame:Hide() end,
     })
     logFrame.titleBar = titleBar
+    titleBar:RegisterForDrag("LeftButton")
+    titleBar:SetScript("OnDragStart", function()
+        logFrame:StartMoving()
+    end)
+    titleBar:SetScript("OnDragStop", function()
+        local stop = logFrame:GetScript("OnDragStop")
+        if stop then
+            stop(logFrame)
+        else
+            logFrame:StopMovingOrSizing()
+        end
+    end)
 
+    local spacing = OneWoW_GUI:GetSpacing("XS")
     local filterArea = CreateFrame("Frame", nil, logFrame)
     filterArea:SetHeight(26)
-    filterArea:SetPoint("TOPLEFT", logFrame, "TOPLEFT", OneWoW_GUI:GetSpacing("XS"), -(OneWoW_GUI:GetSpacing("XS") + TITLEBAR_HEIGHT + OneWoW_GUI:GetSpacing("XS")))
-    filterArea:SetPoint("TOPRIGHT", logFrame, "TOPRIGHT", -OneWoW_GUI:GetSpacing("XS"), -(OneWoW_GUI:GetSpacing("XS") + TITLEBAR_HEIGHT + OneWoW_GUI:GetSpacing("XS")))
+    filterArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", spacing - 1, -spacing)
+    filterArea:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -(spacing - 1), -spacing)
 
     local itemsBtn = OneWoW_GUI:CreateFitTextButton(filterArea, { text = ITEMS, height = 22, minWidth = 50 })
     itemsBtn:SetPoint("TOPLEFT", filterArea, "TOPLEFT", 0, 0)
@@ -107,6 +118,7 @@ function GuildBankLog:Init()
     end)
 
     _G["OneWoW_GuildBankLogFrame"] = logFrame
+    OneWoW_GUI:RegisterFontRoot(logFrame)
     isInitialized = true
     GuildBankLog:UpdateFilterButtons()
 end

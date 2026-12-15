@@ -45,6 +45,14 @@ function BankBar:Create(parent)
 
     local leftInsetCreate, rightInsetCreate = WH:GetItemGridChromeInsets(GetDB().global.bankHideScrollBar)
 
+    local allItemsBtn = BH:CreateAllItemsButton(bagsBarFrame, function()
+        local controller = GetController()
+        if controller and controller.ShowAllTabs then
+            controller:ShowAllTabs()
+        end
+    end)
+    bagsBarFrame.allItemsBtn = allItemsBtn
+
     BankBar:BuildTabButtons()
 
     local withdrawBtn = OneWoW_GUI:CreateFitTextButton(bagsBarFrame, { text = BANK_WITHDRAW_MONEY_BUTTON_LABEL, height = 22 })
@@ -117,8 +125,33 @@ function BankBar:Create(parent)
 
     BankBar:UpdateBankTypeButtons()
     BankBar:UpdateGold()
+    BankBar:Reflow()
 
     return bagsBarFrame
+end
+
+function BankBar:Reflow()
+    if not bagsBarFrame then return end
+    local rowH = 26
+    local buttons = {
+        bagsBarFrame.withdrawBtn,
+        bagsBarFrame.depositGoldBtn,
+        bagsBarFrame.depositReagentsBtn,
+        bagsBarFrame.warbandBtn,
+        bagsBarFrame.personalBtn,
+    }
+    for _, btn in ipairs(buttons) do
+        if btn and btn:IsShown() then
+            local h = btn:GetHeight()
+            if h and h > rowH then rowH = h end
+        end
+    end
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    bagsBarFrame:SetHeight(pad + rowH + gap + rowH + pad)
+    ROW1_Y = (gap + rowH) / 2
+    ROW2_Y = -ROW1_Y
+    BankBar:RefreshChromeAnchors()
 end
 
 function BankBar:RefreshChromeAnchors()
@@ -144,6 +177,12 @@ function BankBar:RefreshChromeAnchors()
     local showWarband = db.global.bankShowWarband
     local bagList = showWarband and BankTypes:GetWarbandTabIDs() or BankTypes:GetBankTabIDs()
     local xOffset = leftInset
+    if bagsBarFrame.allItemsBtn then
+        bagsBarFrame.allItemsBtn:ClearAllPoints()
+        bagsBarFrame.allItemsBtn:SetPoint("LEFT", bagsBarFrame, "LEFT", xOffset, ROW1_Y)
+        BH:ApplyAllItemsIcon(bagsBarFrame.allItemsBtn)
+        xOffset = xOffset + BH:AllItemsStride()
+    end
     for _, bagID in ipairs(bagList) do
         local btn = tabButtons[bagID]
         if btn then
@@ -164,6 +203,7 @@ function BankBar:BuildTabButtons()
 
     local bagList = showWarband and BankTypes:GetWarbandTabIDs() or BankTypes:GetBankTabIDs()
     local xOffset = select(1, WH:GetItemGridChromeInsets(ns.BankController:Get("hideScrollBar")))
+    xOffset = xOffset + BH:AllItemsStride()
 
     local numPurchased = 0
     if ns.bankOpen then
@@ -178,6 +218,7 @@ function BankBar:BuildTabButtons()
         tabButtons[bagID] = btn
         xOffset = xOffset + 30
     end
+    BankBar:UpdateTabHighlights()
 end
 
 function BankBar:CreateTabButton(parent, bagID, tabIndex, isPurchased)
@@ -334,7 +375,10 @@ function BankBar:GetTabData(_, tabIndex)
 end
 
 function BankBar:UpdateTabHighlights()
-    BH:UpdateTabHighlights(tabButtons, GetDB().global.bankSelectedTab)
+    local controller = GetController()
+    local selected = controller and controller.Get and controller:Get("selectedTab") or nil
+    BH:UpdateTabHighlights(tabButtons, selected)
+    BH:UpdateAllItemsHighlight(bagsBarFrame and bagsBarFrame.allItemsBtn, selected == nil)
 end
 
 function BankBar:UpdateBankTypeButtons()

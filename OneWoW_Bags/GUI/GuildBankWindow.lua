@@ -104,6 +104,11 @@ function GuildBankGUI:InitMainWindow()
     WH:AttachLayoutOnShow(MainWindow, "guild", function()
         return GuildBankSet.isBuilt
     end)
+    OneWoW_GUI:RegisterFontRoot(MainWindow, function()
+        GuildBankInfoBar:Reflow()
+        GuildBankBar:Reflow()
+        ns:RequestLayoutRefresh("guild", "font")
+    end)
     isInitialized = true
 end
 
@@ -184,7 +189,7 @@ function GuildBankGUI:RefreshLayout()
         end,
         beforeLayout = function()
             GuildBankInfoBar:UpdateVisibility()
-            GuildBankBar:RefreshChromeAnchors()
+            GuildBankBar:Reflow()
             controller:BindScrollFrame({
                 scrollFrame = contentScrollFrame,
                 hideScrollBar = db.global.bankHideScrollBar,
