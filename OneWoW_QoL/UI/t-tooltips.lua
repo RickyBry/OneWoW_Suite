@@ -1450,7 +1450,7 @@ local function BuildFeatureList(split, tabName)
                 local isEnabled = OneWoW.SettingsFeatureRegistry:IsEnabled(tabName, feature.id)
 
                 local row = OneWoW_GUI:CreateListRowBasic(lsc, {
-                    height = 30,
+                    linesSize = 1,
                     label = displayName,
                     showDot = true,
                     dotEnabled = isEnabled,
@@ -1474,7 +1474,7 @@ local function BuildFeatureList(split, tabName)
                     rowToSelect = row
                 end
                 table.insert(allRows, row)
-                yOffset = yOffset - 34
+                yOffset = yOffset - row:GetHeight() - 4
             end
         end
 

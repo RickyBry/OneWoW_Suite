@@ -86,7 +86,7 @@ local function FillPetTooltip(tip, speciesID)
 
     local _gui = OneWoW_GUI
     local iconTheme = (_gui and _gui:GetSetting("minimap.theme")) or "neutral"
-    local addonIcon = CreateTextureMarkup("Interface\\AddOns\\OneWoW\\Media\\OneWoWMini-" .. iconTheme, 64, 64, 16, 16, 0, 1, 0, 1)
+    local addonIcon = CreateTextureMarkup(OneWoW_GUI:GetBrandIcon(iconTheme), 32, 32, 16, 16, 0, 1, 0, 1)
 
     local battlePetsLabel = AUCTION_CATEGORY_BATTLE_PETS or "Battle Pets"
 

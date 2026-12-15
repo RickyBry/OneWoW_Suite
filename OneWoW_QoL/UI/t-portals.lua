@@ -1133,7 +1133,7 @@ function ns.UI.CreatePortalsTab(parent)
 		end
 
 		local row = OneWoW_GUI:CreateListRowBasic(categoryScrollChild, {
-			height = isSubcat and 28 or 30,
+			linesSize = 1,
 			label = category.name,
 			showValueText = valueText ~= nil,
 			valueText = valueText or "",
@@ -1154,15 +1154,8 @@ function ns.UI.CreatePortalsTab(parent)
 		row.isSubcat = isSubcat
 		row._dimmed = dimmed
 
-		if isSubcat and row.label then
-			row.label:ClearAllPoints()
-			row.label:SetPoint("LEFT", row, "LEFT", 22, 0)
-			if row.valueText then
-				row.label:SetPoint("RIGHT", row.valueText, "LEFT", -4, 0)
-			else
-				row.label:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-			end
-		end
+		row._textIndent = isSubcat and 14 or 0
+		row:Layout()
 
 		if dimmed and row.label then
 			row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -1195,7 +1188,7 @@ function ns.UI.CreatePortalsTab(parent)
 		if selectedCategory == category.id then
 			SetSelectedCategoryRow(row)
 		end
-		return yOffset - (isSubcat and 32 or 34)
+		return yOffset - row:GetHeight() - 4
 	end
 
 	RefreshCategories = function(filterText)

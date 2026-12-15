@@ -4,7 +4,7 @@ local Search = OneWoW.Search
 local SR = OneWoW.SearchRegistry
 
 local portalsNav = { module = "qol", subtab = "portals" }
-local waypointsNav = { module = "qol", subtab = "waypoints" }
+local waypointsNav = { module = "settings", subtab = "waypoints" }
 
 Search:Register({
     id = "qol:waypoints-arrow",
@@ -14,8 +14,8 @@ Search:Register({
     tags = { "waypoint", "tomtom", "arrow", "map", "pin" },
     addonKey = "OneWoW_QoL",
     path = {
-        SR.ModuleLabel("qol"),
-        SR.TabLabel("qol", "waypoints"),
+        SR.ModuleLabel("settings"),
+        SR.TabLabel("settings", "waypoints"),
         function() return ns.L["WAYPOINT_ARROW"] end,
     },
     nav = waypointsNav,

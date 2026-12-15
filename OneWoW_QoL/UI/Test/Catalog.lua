@@ -29,6 +29,11 @@ local function Dropdown(id, file, label, options)
 end
 
 local function Hub(tab)
+    if tab == "waypoints" then
+        OneWoW.UI:Show("settings")
+        OneWoW.UI:SelectSubTab("settings", "waypoints")
+        return
+    end
     OneWoW.UI:Show("qol")
     OneWoW.UI:SelectSubTab("qol", tab)
 end
@@ -682,7 +687,7 @@ end, {
     file = CO_FILE,
     show = function(parent)
         return OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-gears.png",
+            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
             size = 22,
             tooltipTitle = CraftL()["OPEN_SETTINGS"],
             onClick = function() end,

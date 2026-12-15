@@ -512,7 +512,7 @@ local function BuildFeaturesList(split, filterText)
 
     local yOffset = -5
     local categories = ns.ModuleRegistry:GetCategories()
-    local rowHeight = 32
+    local rowHeight = OneWoW_GUI:StandardListRowHeight(2)
 
     local favModules = {}
     for _, module in ipairs(allModules) do
@@ -541,6 +541,7 @@ local function BuildFeaturesList(split, filterText)
             local row = OneWoW_GUI:CreateListRowBasic(listScrollChild, {
                 height = rowHeight,
                 label = ML(module.id, module.title) or module.title,
+                detail = ML(module.id, module.description) or module.description,
                 showDot = true,
                 dotEnabled = ns.ModuleRegistry:IsEnabled(module.id),
                 favoriteToggle = {
@@ -599,6 +600,7 @@ local function BuildFeaturesList(split, filterText)
                 local row = OneWoW_GUI:CreateListRowBasic(listScrollChild, {
                     height = rowHeight,
                     label = ML(module.id, module.title) or module.title,
+                    detail = ML(module.id, module.description) or module.description,
                     showDot = true,
                     dotEnabled = ns.ModuleRegistry:IsEnabled(module.id),
                     favoriteToggle = {

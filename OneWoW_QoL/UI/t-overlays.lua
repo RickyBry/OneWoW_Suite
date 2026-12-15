@@ -4,8 +4,8 @@ local _, ns = ...
 -- QoL > Overlays — Overlay System 2.0 settings UI (card layout)
 -- ============================================================================
 -- Left list: General + built-ins (Item Level, Quality Border, Gear Upgrade)
--- + user overlays in priority order, each row with its icon thumbnail,
--- a drag handle for reordering, and enable dot, plus a pinned
+-- + user overlays in priority order, each row with its icon thumbnail
+-- and enable dot. Drag a row to reorder it. Plus a pinned
 -- "+ Add Overlay" row.
 --
 -- Detail pane: a hero block (live preview slots + name + enable toggle)
@@ -2276,10 +2276,11 @@ end
 -- Left list
 -- ----------------------------------------------------------------------------
 
---- List row with icon thumbnail, label, drag-reorder handle, and enable dot.
+--- List row with icon thumbnail, label, and enable dot. A movable row
+--- tells you to drag it from the row tooltip.
 local function CreateOverlayRow(parent, opts)
     local row = OneWoW_GUI:CreateListRowBasic(parent, {
-        height = 30,
+        linesSize = 1,
         label = opts.label,
         showDot = true,
         dotEnabled = opts.enabled,
@@ -2296,32 +2297,17 @@ local function CreateOverlayRow(parent, opts)
 
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", icoFrame, "RIGHT", 6, 0)
-        row.label:SetPoint("RIGHT", row, "RIGHT", opts.canMove and -46 or -24, 0)
+        row.label:SetPoint("RIGHT", row.dot or row, row.dot and "LEFT" or "RIGHT", -8, 0)
         row.label:SetJustifyH("LEFT")
     end
 
-    -- Drag-handle affordance. The whole row is the drag source (wired by the
-    -- reorder controller); this grip is a visual hint carrying the tooltip.
-    -- Motion-only so mouse clicks fall through to the row and start the drag.
     if opts.canMove then
-        local grip = CreateFrame("Frame", nil, row)
-        grip:SetSize(16, 16)
-        grip:SetPoint("RIGHT", row.dot, "LEFT", -6, 0)
-        -- Motion only (for the tooltip); a Frame does not capture clicks by
-        -- default, so mouse-down falls through to the row and starts the drag.
-        grip:EnableMouseMotion(true)
-
-        local gripTex = grip:CreateTexture(nil, "ARTWORK")
-        gripTex:SetAllPoints(grip)
-        gripTex:SetAtlas("common-icon-move")
-        gripTex:SetAlpha(0.7)
-
-        grip:SetScript("OnEnter", function(myself)
+        row:HookScript("OnEnter", function(myself)
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
             GameTooltip:SetText(L["OVR_DRAG_REORDER_HINT"], 1, 1, 1)
             GameTooltip:Show()
         end)
-        grip:SetScript("OnLeave", GameTooltip_Hide)
+        row:HookScript("OnLeave", GameTooltip_Hide)
     end
 
     return row
@@ -2428,7 +2414,7 @@ local function BuildOverlayList(split)
                 rowToSelect = row
             end
             table.insert(allRows, row)
-            yOffset = yOffset - 34
+            yOffset = yOffset - row:GetHeight() - 4
         end
 
         local function RowClick(rowId)
@@ -2448,7 +2434,7 @@ local function BuildOverlayList(split)
             local displayName = L[builtin.title]
             if filter == "" or displayName:lower():find(filter, 1, true) then
                 local row = OneWoW_GUI:CreateListRowBasic(lsc, {
-                    height = 30,
+                    linesSize = 1,
                     label = displayName,
                     showDot = true,
                     dotEnabled = IsRowEnabled(builtin.id),
@@ -2480,17 +2466,19 @@ local function BuildOverlayList(split)
         end
 
         -- Pinned "+ Add Overlay" action row (never auto-selected).
-        local addRow = OneWoW_GUI:CreateListRowBasic(lsc, {
-            height = 30,
+        local addRow = OneWoW_GUI:CreateListingRow(lsc, {
+            linesSize = 1,
+            linesText = 1,
             zebra = false,
-            label = "+ " .. L["OVR_ADD_OVERLAY_BTN"],
+            texts = { "+ " .. L["OVR_ADD_OVERLAY_BTN"] },
+            textPlace = { "center" },
             onClick = function() ns.UI.ShowAddOverlayDialog() end,
         })
-        addRow.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        addRow.label:SetJustifyH("CENTER")
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+        addRow:SetTitleColor(ar, ag, ab)
         addRow:SetPoint("TOPLEFT", lsc, "TOPLEFT", 4, yOffset)
         addRow:SetPoint("TOPRIGHT", lsc, "TOPRIGHT", -4, yOffset)
-        yOffset = yOffset - 34
+        yOffset = yOffset - addRow:GetHeight() - 4
 
         lsc:SetHeight(math.abs(yOffset) + 10)
 

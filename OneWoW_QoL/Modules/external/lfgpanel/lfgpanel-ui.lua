@@ -13,7 +13,7 @@ local BACKDROP_INNER = OneWoW_GUI.Constants.BACKDROP_INNER
 ns.LFGPanelUI = {}
 local LFGPanelUI = ns.LFGPanelUI
 
-local LOCKOUT_HEIGHT = 40
+local LOCKOUT_HEIGHT = OneWoW_GUI:StandardListRowHeight(2)
 local HEADER_HEIGHT = 30
 
 local function GetFactionTheme()
@@ -232,6 +232,7 @@ end
 function LFGPanelUI:CreateLockoutRow(parent, lockout, yOffset)
 
     local topRow = OneWoW_GUI:CreateListRowBasic(parent, {
+        linesSize = 2,
         height = LOCKOUT_HEIGHT,
         label = lockout.name,
     })

@@ -15,7 +15,7 @@
 
 ## SavedVariables: OneWoW_QoL_DB
 
-## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r
@@ -220,6 +220,62 @@ Modules\external\questtools\Locales\ruRU.lua
 Modules\external\questtools\Locales\ptBR.lua
 Modules\external\questtools\Locales\itIT.lua
 Modules\external\questtools\questtools.lua
+
+Modules\external\questplates\module.lua
+Modules\external\questplates\Locales\enUS.lua
+Modules\external\questplates\Locales\koKR.lua
+Modules\external\questplates\Locales\frFR.lua
+Modules\external\questplates\Locales\deDE.lua
+Modules\external\questplates\Locales\zhCN.lua
+Modules\external\questplates\Locales\esES.lua
+Modules\external\questplates\Locales\zhTW.lua
+Modules\external\questplates\Locales\esMX.lua
+Modules\external\questplates\Locales\ruRU.lua
+Modules\external\questplates\Locales\ptBR.lua
+Modules\external\questplates\Locales\itIT.lua
+Modules\external\questplates\questplates.lua
+
+Modules\external\companion\module.lua
+Modules\external\companion\Locales\enUS.lua
+Modules\external\companion\Locales\koKR.lua
+Modules\external\companion\Locales\frFR.lua
+Modules\external\companion\Locales\deDE.lua
+Modules\external\companion\Locales\zhCN.lua
+Modules\external\companion\Locales\esES.lua
+Modules\external\companion\Locales\zhTW.lua
+Modules\external\companion\Locales\esMX.lua
+Modules\external\companion\Locales\ruRU.lua
+Modules\external\companion\Locales\ptBR.lua
+Modules\external\companion\Locales\itIT.lua
+Modules\external\companion\companion.lua
+
+Modules\external\gemhelper\module.lua
+Modules\external\gemhelper\Locales\enUS.lua
+Modules\external\gemhelper\Locales\koKR.lua
+Modules\external\gemhelper\Locales\frFR.lua
+Modules\external\gemhelper\Locales\deDE.lua
+Modules\external\gemhelper\Locales\zhCN.lua
+Modules\external\gemhelper\Locales\esES.lua
+Modules\external\gemhelper\Locales\zhTW.lua
+Modules\external\gemhelper\Locales\esMX.lua
+Modules\external\gemhelper\Locales\ruRU.lua
+Modules\external\gemhelper\Locales\ptBR.lua
+Modules\external\gemhelper\Locales\itIT.lua
+Modules\external\gemhelper\gemhelper.lua
+
+Modules\external\keystone\module.lua
+Modules\external\keystone\Locales\enUS.lua
+Modules\external\keystone\Locales\koKR.lua
+Modules\external\keystone\Locales\frFR.lua
+Modules\external\keystone\Locales\deDE.lua
+Modules\external\keystone\Locales\zhCN.lua
+Modules\external\keystone\Locales\esES.lua
+Modules\external\keystone\Locales\zhTW.lua
+Modules\external\keystone\Locales\esMX.lua
+Modules\external\keystone\Locales\ruRU.lua
+Modules\external\keystone\Locales\ptBR.lua
+Modules\external\keystone\Locales\itIT.lua
+Modules\external\keystone\keystone.lua
 
 Modules\external\playmounts\module.lua
 Modules\external\playmounts\Locales\enUS.lua

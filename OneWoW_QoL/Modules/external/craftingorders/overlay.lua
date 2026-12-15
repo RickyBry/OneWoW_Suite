@@ -1601,7 +1601,7 @@ function M:EnsureModeButton()
     M._modeBtn = btn
 
     local settingsBtn = OneWoW_GUI:CreateIconButton(browse, {
-        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-gears.png",
+        iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
         size = 22,
         tooltipTitle = L["OPEN_SETTINGS"],
         onClick = function()

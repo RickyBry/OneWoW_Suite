@@ -759,7 +759,6 @@ OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	8
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	9
 OneWoW_QoL/UI/t-overlays.lua	CreateListRowBasic	1
 OneWoW_QoL/UI/t-overlays.lua	CreateListRowBasic	2
-OneWoW_QoL/UI/t-overlays.lua	CreateListRowBasic	3
 OneWoW_QoL/UI/t-overlays.lua	CreateSlider	1
 OneWoW_QoL/UI/t-overlays.lua	CreateSlider	2
 OneWoW_QoL/UI/t-overlays.lua	CreateSlider	3

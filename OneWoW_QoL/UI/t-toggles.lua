@@ -501,14 +501,14 @@ local function BuildTogglesList(split, filterText)
     local shownCount = 0
 
     local yOfs = -5
-    local rowH = 30
+    local rowH = OneWoW_GUI:ListingRowHeight(1, false)
 
     local function appendToggleRow(entry)
         local capturedEntry = entry
         local displayText, isOn = GetRowDisplay(entry)
 
         local rowOptions = {
-            height = rowH,
+            linesSize = 1,
             label = ToggleName(entry),
             onClick = function(self)
                 if selectedRow and selectedRow ~= self then
