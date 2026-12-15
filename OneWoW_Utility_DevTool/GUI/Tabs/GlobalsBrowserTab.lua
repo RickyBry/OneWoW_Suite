@@ -15,7 +15,7 @@ local tostring = tostring
 local wipe = wipe
 local BreakUpLargeNumbers = _G["BreakUpLargeNumbers"]
 
-local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-fav.png"
+local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-fav.tga"
 local BOOKMARK_ICON_SIZE = 14
 
 local INDENT_PX = 14

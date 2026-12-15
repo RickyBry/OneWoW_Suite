@@ -14,7 +14,7 @@
 
 ## SavedVariables: OneWoW_UtilityDevTool_DB
 
-## IconTexture: Interface\AddOns\OneWoW_Utility_DevTool\Bundled\Media\neutral-mini.png
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r
