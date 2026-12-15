@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneWoW Icon Browser</title>
+<style>
+:root{--bg:#16140f;--panel:#221e18;--card:#2a251e;--border:#6f5a2c;--text:#efe9dc;--muted:#b8ad98;--gold:#ffd100;--btn:#3a332a;--btnhover:#524736;}
+body.light{--bg:#ece6da;--panel:#f7f3ea;--card:#ffffff;--border:#b39a5c;--text:#221e18;--muted:#5d564a;--gold:#8a5a00;--btn:#efe8d8;--btnhover:#e0d4ba;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Arial,sans-serif;transition:background .15s}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:2px solid var(--border);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:20px;margin:0;color:var(--gold);white-space:nowrap}
+h1 small{color:var(--muted);font-weight:normal;font-size:13px;margin-left:6px}
+input[type=search]{flex:1 1 220px;min-width:180px;padding:7px 10px;font-size:15px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+label.ctl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);white-space:nowrap}
+button{cursor:pointer;border:1px solid var(--border);background:var(--btn);color:var(--text);border-radius:5px;padding:5px 9px;font-size:13px}
+button:hover{background:var(--btnhover)}
+.hint{padding:8px 16px;font-size:13px;color:var(--muted)}
+.hint code{color:var(--gold)}
+main{padding:6px 14px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cardw,190px),1fr));gap:10px}
+.group{margin:14px 0 6px;padding:4px 8px;border-left:4px solid var(--gold);color:var(--gold);font-weight:bold;font-size:15px}
+.group span{color:var(--muted);font-weight:normal;font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.card .imgwrap{width:100%;height:var(--icon,96px);display:flex;align-items:center;justify-content:center;
+ background-image:linear-gradient(45deg,rgba(128,128,128,.13) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.13) 75%),linear-gradient(45deg,rgba(128,128,128,.13) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.13) 75%);
+ background-size:16px 16px;background-position:0 0,8px 8px;border-radius:6px}
+.card img{max-width:100%;max-height:100%;object-fit:contain}
+.card .nm{font-size:13px;font-weight:600;text-align:center;word-break:break-all;user-select:all;cursor:pointer}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+.btns button{font-size:12px;padding:4px 2px}
+.btns button.lua{grid-column:1 / span 2}
+.none{padding:30px;color:var(--muted);font-size:16px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1f6b2e;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;word-break:break-all;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:10}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#8a2a2a}
+
+/* ---- flag / review / delete additions ---- */
+.card{position:relative}
+.card .badge{display:none;position:absolute;top:6px;left:6px;background:#d62828;color:#fff;font-size:11px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:4px;z-index:2;pointer-events:none}
+.card.flagged{border:2px solid #e03030;box-shadow:0 0 0 2px rgba(224,48,48,.30),0 0 14px rgba(224,48,48,.35);padding:7px}
+.card.flagged .badge{display:block}
+.card.flagged .imgwrap{outline:2px dashed rgba(224,48,48,.55);outline-offset:-2px}
+.flagbtn{width:100%;font-size:12px;padding:5px 2px;border-color:#9b3a3a}
+.flagbtn:hover{background:#6b2424;color:#fff}
+.card.flagged .flagbtn{background:#b32424;border-color:#e03030;color:#fff;font-weight:700}
+header .sep{width:1px;align-self:stretch;background:var(--border);opacity:.6}
+#reviewBtn{border-color:#9b3a3a}
+#reviewBtn.has{background:#b32424;border-color:#e03030;color:#fff;font-weight:700}
+#connBtn.ok{border-color:#3d9a4d;color:#7fe08f}
+.chip{font-size:12px;color:var(--muted);max-width:260px}
+.chip.ok{color:#7fe08f}
+body.light .chip.ok{color:#1f7a30}
+.banner{margin:0;padding:6px 16px;font-size:13px;background:rgba(214,40,40,.15);color:var(--text);border-bottom:1px solid rgba(214,40,40,.5)}
+.banner[hidden]{display:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal[hidden]{display:none}
+.mbox{background:var(--panel);color:var(--text);border:2px solid var(--border);border-radius:10px;width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.mhead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.mhead h2{margin:0 12px 0 0;font-size:18px;color:var(--gold)}
+.mhead .grow{flex:1}
+.tab{padding:6px 12px;font-size:14px}
+.tab.on{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700}
+#mstatus{padding:6px 14px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--border)}
+#mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border)}
+#mbar .sp{flex:1}
+#mbar .selinfo{font-size:13px;color:var(--muted)}
+button.danger{background:#b32424;border-color:#e03030;color:#fff;font-weight:700}
+button.danger:hover{background:#d03030}
+button.safe{background:#245e32;border-color:#3d9a4d;color:#fff;font-weight:700}
+button.safe:hover{background:#2f7a41}
+button:disabled{opacity:.45;cursor:not-allowed}
+#mlist{overflow:auto;padding:10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;min-height:120px}
+#mlist .empty{grid-column:1/-1;color:var(--muted);padding:24px;font-size:15px}
+.rcard{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rcard.off{opacity:.55}
+.rcard .imgwrap{width:100%;height:96px;display:flex;align-items:center;justify-content:center;background-image:linear-gradient(45deg,rgba(128,128,128,.13) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.13) 75%),linear-gradient(45deg,rgba(128,128,128,.13) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.13) 75%);background-size:16px 16px;background-position:0 0,8px 8px;border-radius:6px}
+.rcard img{max-width:100%;max-height:100%;object-fit:contain}
+.rcard .nm{font-size:13px;font-weight:600;text-align:center;word-break:break-all}
+.rcard label{font-size:13px;display:flex;gap:6px;align-items:center}
+.rcard .rb{display:flex;gap:6px;width:100%}
+.rcard .rb button{flex:1;font-size:12px}
+#mfoot{padding:8px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);max-height:120px;overflow:auto;white-space:pre-wrap}
+#mfoot:empty{display:none}
+#toast{z-index:40}
+
+/* edit flag + rename */
+.card .badge.edit{left:auto;right:6px;background:#f0a020;color:#1a1000;display:none}
+.card.editflag{border:2px solid #f0a020;box-shadow:0 0 0 2px rgba(240,160,32,.30),0 0 14px rgba(240,160,32,.30);padding:7px}
+.card.editflag .badge.edit{display:block}
+.card.flagged.editflag{border-color:#e03030;box-shadow:0 0 0 2px rgba(224,48,48,.30),0 0 0 5px rgba(240,160,32,.45)}
+.card.flagged .badge:not(.edit){display:block}
+.card .badge:not(.edit){display:none}
+.card.flagged .badge:not(.edit){display:block}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+.acts .flagbtn{grid-column:1 / span 2}
+.acts button{font-size:12px;padding:5px 2px}
+.editbtn{border-color:#b8851a}
+.editbtn:hover{background:#6b4d0d;color:#fff}
+.card.editflag .editbtn{background:#d98c0a;border-color:#f0a020;color:#1a1000;font-weight:700}
+.editnote{width:100%;padding:4px 6px;font-size:12px;border-radius:4px;border:1px solid #f0a020;background:var(--bg);color:var(--text)}
+#editBtn{border-color:#b8851a}
+#editBtn.has{background:#d98c0a;border-color:#f0a020;color:#1a1000;font-weight:700}
+button.edit{background:#d98c0a;border-color:#f0a020;color:#1a1000;font-weight:700}
+.banner button{margin-left:4px}
+#rdlg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+#rdlg[hidden]{display:none}
+.rbox{background:var(--panel);color:var(--text);border:2px solid var(--border);border-radius:10px;padding:16px;width:min(460px,100%);display:flex;flex-direction:column;gap:8px}
+.rbox h3{margin:0;color:var(--gold)}
+.rold{font-weight:700;word-break:break-all}
+#rinput{padding:8px 10px;font-size:15px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.rmsg{min-height:18px;color:#ff7a7a;font-size:13px}
+body.light .rmsg{color:#b01818}
+.rnote{font-size:12px;color:var(--muted)}
+.rbtns{display:flex;gap:8px;justify-content:flex-end}
+</style></head>
+<body>
+<header>
+  <h1>OneWoW Icons <small id="count"></small></h1>
+  <input type="search" id="q" placeholder="Search icons… (e.g. lock, mail, letter)" autofocus>
+  <label class="ctl">Size <input type="range" id="size" min="32" max="256" value="96" step="8"> <span id="sizev">96</span>px</label>
+  <label class="ctl"><input type="checkbox" id="group"> Group variants</label>
+  <button id="theme" type="button">Light background</button>
+  <span class="sep"></span>
+  <label class="ctl"><input type="checkbox" id="onlyFlagged"> Show flagged only</label>
+  <label class="ctl"><input type="checkbox" id="onlyEdit"> Show edit-flagged only</label>
+  <button id="reviewBtn" type="button" title="Review the icons you flagged for deletion">Review flagged (0)</button>
+  <button id="editBtn" class="editb" type="button" title="Icons you flagged for editing, with notes">Edit flagged (0)</button>
+  <button id="undoBtn" type="button" title="Undo the last rename" disabled>Undo rename</button>
+  <button id="connBtn" type="button" title="Pick the Icons folder so this page can move files">Connect Icons folder</button>
+  <span id="connInfo" class="chip"></span>
+</header>
+<div id="banner" class="banner" hidden></div>
+<div class="hint">Buttons copy: <b>Name</b> = file name, <b>TGA</b> = <code>Interface\AddOns\OneWoW\Media\Icons\tga\Name</code>, <b>TGA 32</b> = the 32x32 version, <b>Lua</b> = a quoted Lua string with escaped backslashes. Click a name to copy it too. Game files: tga = 256x256, tga_32 = 32x32, 32-bit TGA with alpha; no extension in paths. See README_WoW.txt.<br><b>Edit flag:</b> marks an icon you want to change (add a note, export <code>edit_list.csv</code>). <b>Rename</b> renames png + tga + tga_32 together (letters, digits, hyphens). <b>Cleaning up:</b> press <b>Flag for deletion</b> on icons you don't want, then <b>Review flagged</b> to confirm. Confirmed icons are <i>moved</i> (png + tga + tga_32) into <code>_deleted</code>, never hard-deleted, and can be restored from the Deleted tab.</div>
+<main><div id="root" class="grid"></div></main>
+<div id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-label="Review flagged icons">
+    <div class="mhead">
+      <h2>Review</h2>
+      <button id="tabFlagged" class="tab on" type="button">Flagged (0)</button>
+      <button id="tabEdit" class="tab" type="button">Edit flags (0)</button>
+      <button id="tabDeleted" class="tab" type="button">Deleted</button>
+      <span class="grow"></span>
+      <button id="mclose" type="button">Close ✕</button>
+    </div>
+    <div id="mstatus"></div>
+    <div id="mbar"></div>
+    <div id="mlist"></div>
+    <div id="mfoot"></div>
+  </div>
+</div>
+<div id="rdlg" hidden>
+  <div class="rbox" role="dialog" aria-modal="true" aria-label="Rename icon">
+    <h3>Rename icon</h3>
+    <div class="rold" id="rold"></div>
+    <input id="rinput" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="New-Name">
+    <div id="rmsg" class="rmsg"></div>
+    <div id="rnote" class="rnote"></div>
+    <div class="rbtns"><button id="rok" class="safe" type="button">Rename</button><button id="rcancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script type="text/plain" id="psTemplate">
+# OneWoW Icon Browser - apply queued renames and send flagged icons to the Recycle Bin
+# Generated __STAMP__ - __RCOUNT__ rename(s), __COUNT__ deletion(s).
+# Put this file in the Icons folder (the one that contains png, tga and tga_32) and run:
+#   powershell -ExecutionPolicy Bypass -File .\__FILE__
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+if (-not $root) { $root = (Get-Location).Path }
+foreach ($d in @('png','tga','tga_32')) {
+  if (-not (Test-Path -LiteralPath (Join-Path $root $d))) {
+    Write-Host ('This is not the Icons folder - missing: ' + $d) -ForegroundColor Red
+    Read-Host 'Press Enter to close'
+    exit 1
+  }
+}
+Add-Type -AssemblyName Microsoft.VisualBasic
+$names = @(
+__LIST__
+)
+$renames = @(
+__RENAMES__
+)
+Write-Host ('' + $renames.Count + ' rename(s) will be applied, then ' + $names.Count + ' flagged icon(s) will be sent to the Recycle Bin (their png, tga and tga_32 files).')
+$ans = Read-Host 'Type Y and press Enter to continue'
+if ($ans -notmatch '^[Yy]') { Write-Host 'Cancelled. Nothing was changed.'; Read-Host 'Press Enter to close'; exit 0 }
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$crlf = [string][char]13 + [string][char]10
+$stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+$fstamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+$logRows = New-Object System.Collections.Generic.List[string]
+$renameRows = New-Object System.Collections.Generic.List[string]
+$done = @{}
+$renamed = @{}
+foreach ($rn in $renames) {
+  $old = $rn[0]; $new = $rn[1]
+  $caseOnly = ($old.ToLower() -eq $new.ToLower())
+  $parts = @(@('png', '.png'), @('tga', '.tga'), @('tga_32', '.tga'))
+  $have = @(); $conflict = $false
+  foreach ($p in $parts) {
+    $dp = Join-Path $root $p[0]
+    if (Test-Path -LiteralPath (Join-Path $dp ($old + $p[1]))) { $have += ,$p }
+    if ((-not $caseOnly) -and (Test-Path -LiteralPath (Join-Path $dp ($new + $p[1])))) { $conflict = $true }
+  }
+  if ($conflict -or $have.Count -eq 0) {
+    Write-Host ('SKIPPED rename ' + $old + ' -> ' + $new + ' (target exists or source not found)') -ForegroundColor Red
+    $renameRows.Add('"' + $stamp + '","' + $old + '","' + $new + '","rename-skipped"')
+    continue
+  }
+  try {
+    foreach ($p in $have) {
+      $dp = Join-Path $root $p[0]
+      Rename-Item -LiteralPath (Join-Path $dp ($old + $p[1])) -NewName ($old + $p[1] + '.rntmp')
+      Rename-Item -LiteralPath (Join-Path $dp ($old + $p[1] + '.rntmp')) -NewName ($new + $p[1])
+    }
+    $renamed[$old] = $new
+    $renameRows.Add('"' + $stamp + '","' + $old + '","' + $new + '","renamed (script)"')
+    Write-Host ('Renamed ' + $old + ' -> ' + $new)
+  } catch {
+    Write-Host ('FAILED rename ' + $old + ' -> ' + $new + ' : ' + $_.Exception.Message) -ForegroundColor Red
+    $renameRows.Add('"' + $stamp + '","' + $old + '","' + $new + '","rename-failed"')
+  }
+}
+foreach ($n in $names) {
+  $moved = @()
+  $failed = $false
+  foreach ($p in @(@('png', ($n + '.png')), @('tga', ($n + '.tga')), @('tga_32', ($n + '.tga')))) {
+    $f = Join-Path (Join-Path $root $p[0]) $p[1]
+    if (Test-Path -LiteralPath $f) {
+      try {
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($f, 'OnlyErrorDialogs', 'SendToRecycleBin')
+        $moved += ($p[0] + '\' + $p[1])
+      } catch {
+        $failed = $true
+        Write-Host ('FAILED ' + $f + ' : ' + $_.Exception.Message) -ForegroundColor Red
+      }
+    }
+  }
+  $action = 'recycled'
+  if ($failed) { $action = 'recycle-failed' } else { $done[$n] = $true }
+  $logRows.Add('"' + $stamp + '","' + $action + '","' + $n + '","' + ($moved -join ' | ') + '"')
+  Write-Host ($n + ' : ' + $moved.Count + ' file(s) ' + $action)
+}
+$delDir = Join-Path $root '_deleted'
+$bakDir = Join-Path $delDir 'backup'
+if (-not (Test-Path -LiteralPath $bakDir)) { New-Item -ItemType Directory -Path $bakDir | Out-Null }
+foreach ($fn in @('IconList.csv', 'OneWoW_IconList.lua')) {
+  $fp = Join-Path $root $fn
+  if (-not (Test-Path -LiteralPath $fp)) { Write-Host ('(no ' + $fn + ' - skipped)'); continue }
+  $raw = [System.IO.File]::ReadAllText($fp)
+  $eol = $crlf
+  if ($raw.IndexOf($crlf) -lt 0) { $eol = [string][char]10 }
+  Copy-Item -LiteralPath $fp -Destination (Join-Path $bakDir ([System.IO.Path]::GetFileNameWithoutExtension($fn) + '_' + $fstamp + [System.IO.Path]::GetExtension($fn)))
+  $out = New-Object System.Collections.Generic.List[string]
+  $i = 0
+  foreach ($l in ($raw -split '\r?\n')) {
+    $skip = $false
+    if ($fn -like '*.csv') {
+      if ($i -gt 0) {
+        $first = ($l -split ',', 2)[0]
+        if ($renamed.ContainsKey($first)) {
+          $o = $first; $nw = $renamed[$first]
+          $l = $nw + $l.Substring($o.Length)
+          $l = $l.Replace('png\' + $o + '.png', 'png\' + $nw + '.png').Replace('\tga\' + $o, '\tga\' + $nw).Replace('\tga_32\' + $o, '\tga_32\' + $nw)
+          $first = $nw
+        }
+        if ($done.ContainsKey($first)) { $skip = $true }
+      }
+    } else {
+      if ($l -match '^\s*\["([^"]*)"\]\s*=') {
+        $key = $matches[1]
+        if ($renamed.ContainsKey($key)) {
+          $nw = $renamed[$key]
+          $l = $l.Replace('["' + $key + '"]', '["' + $nw + '"]').Replace('\\' + $key + '"', '\\' + $nw + '"')
+          $key = $nw
+        }
+        if ($done.ContainsKey($key)) { $skip = $true }
+      }
+    }
+    if (-not $skip) { $out.Add($l) }
+    $i++
+  }
+  [System.IO.File]::WriteAllText($fp, ($out -join $eol), $utf8)
+  Write-Host ($fn + ' updated')
+}
+$logFile = Join-Path $delDir 'delete_log.csv'
+if (-not (Test-Path -LiteralPath $logFile)) { [System.IO.File]::WriteAllText($logFile, 'timestamp,action,name,details' + $crlf, $utf8) }
+if ($logRows.Count -gt 0) { [System.IO.File]::AppendAllText($logFile, (($logRows -join $crlf) + $crlf), $utf8) }
+if ($renameRows.Count -gt 0) {
+  $rlog = Join-Path $root 'rename_log.csv'
+  if (-not (Test-Path -LiteralPath $rlog)) { [System.IO.File]::WriteAllText($rlog, 'timestamp,old_name,new_name,action' + $crlf, $utf8) }
+  [System.IO.File]::AppendAllText($rlog, (($renameRows -join $crlf) + $crlf), $utf8)
+}
+Write-Host ''
+Write-Host ('Done. ' + $renamed.Count + ' renamed, ' + $done.Count + ' icon(s) in the Recycle Bin (restore them from there if needed). Re-open IconBrowser.html and press Connect Icons folder to refresh the page.')
+Read-Host 'Press Enter to close'
+</script>
+<script>
+const NAMES = ["Account-Badge", "Account-IDBadge-Hanging", "Account-IDCard", "Account-IDCard-Ring", "AlarmClock", "AlarmClock-Blank", "AlarmClock-Hand", "AlarmClock-Hourglass", "Alliance-Banner", "Alliance-Crest-Ring-Flat", "Alliance-Lion", "Amulet-Knot", "Anchor", "Anchor-Wheel", "Anvil", "Anvil-Hammer", "Arrow-Down", "Arrow-Down-Ring", "Arrow-Down2", "Arrow-Download", "Arrow-Left", "Arrow-Left-Bar", "Arrow-Left-Ring", "Arrow-Left2", "Arrow-Right", "Arrow-Right-Bar", "Arrow-Right-Ring", "Arrow-Right2", "Arrow-Right3", "Arrow-Up", "Arrow-Up-Bar", "Arrow-Up-Bar2", "Arrow-Up-Long", "Arrow-Up-Ring", "Arrow-Up2", "Arrow-Zigzag-Up", "Arrows-Diagonal-Collapse", "Arrows-Diagonal-Expand", "Arrows-Inward", "ArrowShaft-Left", "ArrowShaft-Right", "Axe-Double", "Backpack", "Backpack2", "Backpack3", "Banner-Hourglass", "Banner-Lines", "Banner-Torn", "Bar-White", "BarChart-Arrow", "Basket-Shopping", "Basket-Shopping2", "Basket-Shopping3", "Basket-Wicker", "Bell", "Bell-Bracket", "Bell-Notify", "Bell-Notify2", "Bird-Flying", "Book-Open", "Book-Open-Ring", "Book-Open-Text", "Book-Open-Text2", "Book-Open-Text3", "Book-Seal", "Book-Seal2", "Boot", "Boot-Hiking", "Boot-Hiking2", "Boot-Hiking3", "Boot-Ring", "Briefcase-Document", "Broom", "Broom-Sparkle", "Broom2", "Broom3", "Button-Dial", "Caduceus", "Calendar", "Campfire", "Campfire2", "Can-Crushed", "Carabiner", "Cart", "Cart-Full", "Cart-Full-Check", "Cart2", "Chain-Link", "Chain-Link2", "Chain-Link3", "Characters-Trio", "Characters-Trio2", "Check", "Check-Bold", "Check-Laurel", "Check-Ring", "Check-Ring2", "Check-Swoosh", "Checkbox-Checked", "ChessKnight", "ChessKnight2", "ChessPieces-Duo", "ChessPieces-Heroes", "ChessPieces-Party", "ChessPieces-Party2", "Chest-Arrow", "Chest-Arrow-Down", "Chest-Chained-Lock", "Chestplate", "Chestplate-Gear", "Chevron-Double-Up", "Chevron-Double-Up2", "Chevron-Down", "Chevron-Down-Double", "Chevron-Down-Lined", "Chevron-Left", "Chevron-Left2", "Chevron-Right", "Chevron-Right2", "Chevron-Up", "Chevron-Up2", "Circle-Black", "Circle-Blue", "Circle-Brown", "Circle-Cyan", "Circle-Emerald", "Circle-Forest", "Circle-Gold", "Circle-Green", "Circle-Grey", "Circle-Indigo", "Circle-Lime", "Circle-Magenta", "Circle-Mint", "Circle-Orange", "Circle-Pink", "Circle-Purple", "Circle-Red", "Circle-Silver", "Circle-Sky", "Circle-Slate", "Circle-Tan", "Circle-Teal", "Circle-Violet", "Circle-White", "Circle-White2", "Circle-Yellow", "Clasp-Expand", "Claw-Grabber", "Clipboard", "Clipboard-Arrow", "Clipboard-Check", "Clipboard-Check-Ring", "Clipboard-Check2", "Clipboard-Check3", "Clipboard-Checklist", "Clipboard-Checklist2", "Clipboard-List", "Clipboard2", "Clock", "Clock2", "Close-X", "Close-X2", "Coin-Slot", "Coin-Slot-Token", "CoinPurse", "Coins-Dollar", "Coins-Stack", "Coins-Stack2", "Compass", "Compass-Arrow", "Compass-Gold", "Compass-Open", "CompassRose-Star", "CompassRose-Star2", "CookingPot-Ladle", "Copy-Pages", "Copy-Pages-Text", "Cowbell", "Crate", "Crate-Produce", "Crate2", "Crest-Cross-Crown", "Cross-Holy", "CrossBones", "Crosshair", "Crosshair-Target", "Crosshair2", "Crown", "Crown-Jeweled", "CrystalBall", "Cursor-Arrow-Circuit", "Cursor-Click", "Cursor-Click-Waves", "Cursor-Click2", "Cursor-Clock", "Cursor-Clock2", "Cursor-Double", "Cursor-Double-Two", "Cursor-Plus", "Cursor-Plus2", "Cursor-Two-Ring", "Dagger-Red", "Dagger-Ribbon", "Demon-Head", "Demon-Head-Grinning", "Demon-Mask-AlarmClock", "Demon-Mask-Horned", "Deposit-Arrow-Box", "Deposit-Arrow-Coin", "Deposit-Arrow-Coins", "Deposit-Mail-Tray", "Dice", "Document", "Document-Arrow-Down", "Document-Check", "Document-Check2", "Document-Check3", "Document-Check4", "Document-Signed", "Document-Sphinx", "DonationBox", "Dots-Horizontal", "Dots-Horizontal-Slotted", "Dots-Horizontal2", "Dots-Vertical", "Dots-Vertical2", "Download-Tray", "Download-Tray2", "Dragon-Head", "Dragon-Head2", "Dragon-Wing", "Drawer-Open", "Droplet", "Drum", "DuffelBag-Sack", "Dustpan", "Dustpan-Brush", "Easel-Board", "Exclamation-Pedestal", "Eye-Closed", "Eye-Closed2", "Eye-Open", "Eye-Open2", "Face-Angry", "Face-Smile", "Feather", "FeatherDuster", "FilingCabinet", "FilingCabinet-Drawers", "FilingCabinet-Drawers2", "Finger-Press", "Finger-Press-Key", "Fireplace", "Fist-Gauntlet", "Fist-Gauntlet2", "Flag", "Flag-Banner", "Flag-Banner2", "Flag-Banner3", "Flag-Banner4", "Flag-Gold-Ring-Flat", "Flag-Mound", "Flag-Ring", "Flag-Saltire", "Flag-Wavy", "Flag-Wavy2", "Flag-Wavy3", "Flag-Wavy4", "Flame-Emblem", "FloppyDisk", "FloppyDisk-Check", "FloppyDisk2", "Footprints", "Frame-Broken-Mountain", "Frame-Crossed", "Funnel", "Funnel-Drip", "Funnel-Ornate", "Funnel-Ribbed", "Furnace-Bin", "Gate-Dungeon", "Gauntlet-Open", "Gauntlet-Open2", "Gauntlet-Plus", "Gauntlet-Rapiers", "Gavel", "Gavel2", "Gear-Cog", "Gears", "Gears-Gold-Ring-Flat", "Gears-Mechanism", "Gears-Ring", "Gears2", "Gears3", "Gears4", "Gem-Crystal", "Gem-Diamond", "Gem-Diamond2", "Gem-Diamond3", "Gem-Diamond4", "GiftBox", "Globe", "Glow-White", "Goblin-Head", "GoldBars-Stack", "Grid-Squares", "Grid-Squares2", "Grip-Dots", "Group-Three", "Group-Three-Ring", "Group-Three2", "Gryphon-Head", "Hammer-Spinning", "Hand-Grab-Ring", "Hand-Peace", "HandBell", "Handle-Grip", "Handshake", "HardHat-Hammer", "Hearth-Fire", "Helmet-AlarmClock", "Helmet-Horned", "Helmet-Kettle", "Herb-Sprig", "Hero-Bust", "Hero-Bust2", "Heroes-Party", "Heroes-Party2", "Hoe", "Horde-Banner", "Horde-Crest", "Horde-Crest-Ring-Flat", "Horn-Curved", "Horn-Gold-Ring-Flat", "Horn-Hunting", "Horse-Gold-Ring-Flat", "Horse-Head", "Horseshoe", "Horseshoe-Halves", "Horseshoe-Saddle", "HotAirBalloon", "Hourglass", "Hourglass-Sand", "Hourglass-Winged", "Hourglass2", "Hourglass3", "Hourglass4", "House", "House-Round-Window", "House-Window", "House2", "Infinity", "Infinity2", "Info-I", "Info-I2", "JackInTheBox", "Joystick", "Knight-Bust", "Knight-Shield", "Knot-Celtic", "Ladder", "Lantern", "Laurel-Wings", "Laurel-Wreath", "Leaf", "Leaves-Plant", "Letter-Closed", "Letter-Closed-Ring", "Letter-Closed2", "Letter-Closed3", "Letter-Closed4", "Letter-Closed5", "Letter-Open", "Letter-Open2", "Letter-Sealed", "Letter-Sealed2", "Letter-Sealed3", "Levers-Panel", "Lightning", "List", "Lock-Closed", "Lock-Closed2", "Lock-Closed3", "Lock-Open", "Lock-Open-Key", "MagnifyingGlass", "MagnifyingGlass-Dark", "MagnifyingGlass-Question", "MagnifyingGlass-Question-Dark", "MailBox-FlagDown", "MailBox-FlagUp", "MailBox-FlagUp2", "MailBox-FlagUp3", "MailBox-FlagUp4", "MailBox-FlagUp5", "MailBox-FlagUp6", "MailBox-Open", "MailBox-Open2", "MailSlot", "Map-Folded", "Map-Folded2", "MapPin", "MapPin-CompassStar", "MapPin-Grey", "MapPin2", "Market-Stall", "Market-Stall-Sign", "Market-Stall2", "Mask-Face", "Medal-Ribbon", "Medal-Star-Gold", "Menu-Bars", "Menu-Bars2", "Menu-Box", "Merchant-Bust", "Merchant-Bust2", "Minus", "Minus-Plank", "Minus-Red-Ring-Flat", "Minus2", "Minus3", "MoneyBags", "MortarPestle-Herbs", "Mountain-Flag", "Mouse", "Mouse-Left", "Mouse-Plus", "Mouse-Right", "Mouse2", "Move-Arrows", "Move-Arrows2", "Move-Arrows3", "Move-Cursor-Arrows", "Network-Cubes", "Network-Nodes", "Network-Nodes2", "Note-Globe", "Note-Portrait", "Notebook-Account", "Notebook-Circle", "Notepad-Hero", "Notepad-Hero2", "Notepad-Pencil", "Notice-Board", "Number-0", "Number-0-Bold", "Number-0-Ornate", "Number-1", "Number-1-Bold", "Number-1-Ornate", "Number-2", "Number-2-Bold", "Number-2-Ornate", "Number-3", "Number-3-Bold", "Number-3-Ornate", "Number-4", "Number-4-Bold", "Number-4-Ornate", "Number-5", "Number-5-Bold", "Number-5-Ornate", "Number-6", "Number-6-Bold", "Number-6-Ornate", "Number-7", "Number-7-Bold", "Number-7-Ornate", "Number-8", "Number-8-Bold", "Number-8-Ornate", "Number-9", "Number-9-Bold", "Number-9-Ornate", "Orb-Grooved", "Orbs-Cluster", "Ore-Rock", "Ouroboros", "Package-Locked", "PaintRoller", "Panel-Text", "PastePot-Brush", "Path-Winding-Arrow", "Pawns-Three", "Pawns-Three2", "Pawns-Three3", "PawPrint", "PawPrint-Gold-Ring-Flat", "PawPrints", "Pencil", "Pencil-Line", "Pennant-Flag", "Pennant-Right", "Pennant-Right2", "Pennant-Spear", "Person-Bust", "Person-Bust2", "Person-Duo", "Person-Silhouette", "Person-SpeechBubble", "Person-SpeechBubble2", "PetTag-Bone", "Pickaxe", "Pickaxe2", "Pickaxe3", "Picture-Frame", "Picture-Frame-Mountain", "Pigeon-Letter", "PiggyBank", "Pin-Crossed", "Pin-Crossed2", "Pin-Flag", "Pin-Stamp", "Planks-Broken", "Play", "Play-Ring", "PlumbBob", "Plus", "Plus-Green-Ring-Flat", "Plus-Ring", "Plus-Riveted", "PocketKnife", "PocketKnife2", "PocketKnife3", "PocketWatch", "PocketWatch-Open", "Portal-Arch", "Portal-Arch-Gothic", "Portal-Arch-Ornate", "Portal-Arch2", "Portal-Plate-Swirl", "Portal-Swirl-Oval", "Portal-Swirl-Stone", "Portal-Swirl-Stone-Ring", "Press-Screw", "PriceTag", "PriceTag2", "Pushpin", "Pushpin-Board", "Pushpin-Gold-Ring-Flat", "Pushpin-Round", "Pushpin-Upright", "Pushpin2", "QuestionMark", "QuestionMark-Box", "QuestionMark-Grey", "QuestionMark-Light", "QuestionMark-Ring", "QuestionMark-Sparkle", "Quill-Inkwell", "Quill-Inkwell2", "Quill-Inkwell3", "Quill-Inkwell4", "Recipe-Scroll-Gold-Ring", "Recipe-Scroll-Ring", "Recipe-Scroll-Spoon", "Refresh-Arrows", "Refresh-Arrows-Notched", "Registered-R-Ring", "Reply-Arrow", "Reset-Arrow", "Rewind", "Ring-Outline-Flat", "Ring-Outline-Flat2", "Road-Winding", "Rocket", "Rogue-Hooded-Masked", "Sack", "Sack-Coins", "Sack-Stitched", "Saddlebags", "Safe", "Safe2", "Safe3", "Sailboat", "Sailboat2", "Satchel-Cursor", "Satchel-Cursor-Ring", "Satchel-Cursor2", "Satchel-Grey", "Satchel-Hand", "Satchel-Light", "Satchel-Ring", "Satchel-Smile", "Satchel-Studded", "SatelliteDish", "Scales", "Scissors", "Scissors2", "Scroll-Blank", "Scroll-Checklist", "Scroll-Letter", "Scroll-Open", "Scroll-Open2", "Scroll-Open3", "Scroll-Open4", "Scroll-Question", "Scroll-Ribbon", "Scroll-Ribbon-Ring", "Scroll-Ribbon2", "Scroll-Ribbon3", "Scroll-Rolled", "Scroll-Rolled2", "Scroll-Seal-Hanging", "Scroll-Sealed", "Scroll-Sealed2", "Scroll-Text", "Scroll-Unrolled", "Scrolls-Pair", "Scythe", "Seal-Check", "Shattered-Fragments", "SheriffBadge-Star", "Shield", "Shield-Check", "Shield-Cross", "Shield-Keyhole", "Shield-One-Black", "Shield-One-Blue", "Shield-One-Gold", "Shield-One-Red", "Shield-One-Silver", "Shield-Tower", "Shield-Wrench", "ShipWheel", "ShoppingBag", "ShoppingBag-Buckle", "ShoppingBag-Lines", "Shovel", "Sickle", "Sickle-Blade", "Signboard-Info", "Signpost-Left", "Signpost-Right", "Skull", "Skull-Cracked", "Skull-Horned-Gate", "Slashes-Curved", "Sliders", "Sliders-Mixer", "Sparkle", "Sparkle-Glint", "SpearHead", "Sphinx", "SpinningTop", "Spyglass", "Spyglass2", "Spyglass3", "Spyglass4", "Square-Black", "Square-Blue", "Square-Brown", "Square-Cyan", "Square-Emerald", "Square-Forest", "Square-Gold", "Square-Green", "Square-Grey", "Square-Indigo", "Square-Lime", "Square-Magenta", "Square-Mint", "Square-Orange", "Square-Pink", "Square-Purple", "Square-Red", "Square-Silver", "Square-Sky", "Square-Slate", "Square-Tan", "Square-Teal", "Square-Violet", "Square-White", "Square-Yellow", "Stable-Barn", "Stack-Trays", "Stack-Vertical-Ornate", "Stairs-Arrow", "Star", "Star-Beveled", "Star-EightPoint-Ornate", "Star-Faceted", "Star-Filled", "Star-Filled2", "Star-FourPoint", "Star-FourPoint2", "Star-Gold-Ring-Flat", "Star-Hanging", "Star-Hanging2", "Star-Outline", "Star-Outline-Flat", "Star-Outline-Hanging", "Star-Ring", "Starburst", "Stopwatch", "Stopwatch-Blank", "Stopwatch-Hand", "Strainer", "Strainer2", "Sundial-Gnomon", "Sword", "Sword-Broken", "Sword-Broken-Shards", "Sword2", "Swords-Crossed", "Swords-Crossed2", "Tabard-Target", "Table-Chairs", "Tankards-Cheers", "Tankards-Three", "Tankards-Three2", "Telescope", "Telescope-Question", "Tent", "Tent-Campfire", "ThumbsUp", "Timer-Dial", "Tongs", "Toolbox", "Toolbox-Open", "Toolbox2", "Tools-Crossed", "Tools-Crossed-Gear", "Tools-Crossed-Ring", "Tools-Crossed2", "Tools-Hammer-Wrench", "Train-Gold-Ring-Flat", "Train-Locomotive", "TrashCan-Gold-Ring-Flat", "TrashCan-Open", "TreasureChest-Closed", "TreasureChest-Closed2", "TreasureChest-Closed3", "TreasureChest-Closed4", "TreasureChest-Closed5", "TreasureChest-Open", "TreasureChest-Open2", "TreasureChest-Padlock", "TreasureChest-Padlock2", "TreasureChest-Padlock3", "TreasureChest-Padlock4", "TreasureChest-Ring", "TreasureMap-X", "Treehouse", "Triangle-Down", "Triangle-Down2", "Triangle-Left", "Triangle-Left-Lever", "Triangle-Left-Outline", "Triangle-Right", "Triangle-Right-Lines", "Triangle-Up", "Triangle-Up2", "Trophy", "Trophy-Case", "Trophy2", "Trumpet", "Undo-Arrow", "Undo-Arrow2", "Upload-Arrow", "Upload-Tray", "Vault-Door", "Vortex", "Wand-Star", "Warning-Triangle", "Warrior-Bust", "Warrior-Helmet-Bust", "Warriors-Duo", "WateringCan", "WaxSeal-Check", "Waypoint-Diamond-Cross", "Wheat", "Wheat-Bundle", "Wheelbarrow", "Window-Arrow-Up", "Window-Frame", "Window-Popout", "Window-Shutters", "Wrench", "Wrench-Adjustable", "Wrench2", "YinYang", "YinYang2"];
+const BASE = "Interface\\AddOns\\OneWoW\\Media\\Icons\\";
+const $ = id => document.getElementById(id);
+const root = $("root"), q = $("q"), sizeEl = $("size"), groupEl = $("group"), themeBtn = $("theme"), onlyEl = $("onlyFlagged"), onlyEdit = $("onlyEdit");
+const baseOf = n => n.replace(/\d+$/, "");
+const natCmp = (a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: "base"}) || a.localeCompare(b);
+const listCmp = (a, b) => { const x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : (a < b ? -1 : a > b ? 1 : 0); };
+function luaStr(path){ return '"' + path.replace(/\\/g, "\\\\") + '"'; }
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function mkBtn(txt, cls, fn, title){ const x = el("button", cls || "", txt); x.type = "button"; if (title) x.title = title; if (fn) x.onclick = fn; return x; }
+const pad = n => String(n).padStart(2, "0");
+function stamp(){ const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+function fstamp(){ return stamp().replace(/[-: ]/g, m => m === " " ? "_" : ""); }
+
+let toastTimer = null;
+function toast(msg, err){
+  const t = $("toast"); t.textContent = msg; t.className = (err ? "err " : "") + "show";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = err ? "err" : "", err ? 4000 : 1800);
+}
+function fallbackCopy(text){
+  const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+  ta.style.position = "fixed"; ta.style.left = "-9999px"; document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch(e){}
+  document.body.removeChild(ta); return ok;
+}
+async function copy(text, label){
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(text); ok = true; } catch(e){} }
+  if (!ok) ok = fallbackCopy(text);
+  toast(ok ? "Copied " + label + ": " + text : "Copy failed - select the text manually", !ok);
+}
+
+/* ---------- state: icon list, flags (localStorage) ---------- */
+const FLAG_KEY = "onewow.iconbrowser.flags.v1";
+const LIST_KEY = "onewow.iconbrowser.list.v1:" + location.pathname;
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+function sig(arr){ let h = 5381; for (const s of arr){ for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; h = ((h << 5) + h + 44) | 0; } return arr.length + ":" + (h >>> 0); }
+const EMB_SIG = sig(NAMES);
+let ICONS = NAMES.slice();
+let listFromCache = false;
+{ const c = lsGet(LIST_KEY, null); if (c && c.emb === EMB_SIG && Array.isArray(c.names) && c.names.length){ ICONS = c.names.slice(); listFromCache = true; } }
+function saveList(){ lsSet(LIST_KEY, {emb: EMB_SIG, names: ICONS}); }
+let flags = new Set(lsGet(FLAG_KEY, []));
+const saveFlags = () => lsSet(FLAG_KEY, [...flags]);
+function flaggedList(){ const s = new Set(ICONS); return [...flags].filter(n => s.has(n)).sort(natCmp); }
+const EDIT_KEY = "onewow.iconbrowser.edits.v1";
+const PEND_KEY = "onewow.iconbrowser.pending.v1:" + location.pathname;
+let edits = lsGet(EDIT_KEY, {});            // name -> note (flag for edit)
+if (!edits || typeof edits !== "object" || Array.isArray(edits)) edits = {};
+const hasEdit = n => Object.prototype.hasOwnProperty.call(edits, n);
+const saveEdits = () => lsSet(EDIT_KEY, edits);
+function editList(){ const s2 = new Set(ICONS); return Object.keys(edits).filter(n => s2.has(n)).sort(natCmp); }
+let pending = lsGet(PEND_KEY, []);          // queued renames when the page cannot touch files: [{from,to}]
+if (!Array.isArray(pending)) pending = [];
+const savePending = () => lsSet(PEND_KEY, pending);
+function imgName(n){ const p = pending.find(r => r.to === n); return p ? p.from : n; }
+function updateFlagUI(){
+  const n = flaggedList().length, b = $("reviewBtn");
+  b.textContent = "Review flagged (" + n + ")"; b.classList.toggle("has", n > 0);
+  $("tabFlagged").textContent = "Flagged (" + n + ")";
+  const e = editList().length, eb = $("editBtn");
+  eb.textContent = "Edit flagged (" + e + ")"; eb.classList.toggle("has", e > 0);
+  $("tabEdit").textContent = "Edit flags (" + e + ")";
+  updateBanner();
+}
+
+/* ---------- cards ---------- */
+function setFlagBtn(b, on){
+  b.textContent = on ? "Flagged - click to unflag" : "Flag for deletion";
+  b.title = on ? "Remove the deletion flag" : "Flag this icon for deletion (nothing is deleted until you review and confirm)";
+}
+function setEditBtn(b, on){
+  b.textContent = on ? "Edit flag on" : "Flag for edit";
+  b.title = on ? "Remove the edit flag" : "Mark this icon as one you want to change (optional note)";
+}
+function toggleFlag(n, c, fb){
+  const on = !flags.has(n);
+  if (on) flags.add(n); else flags.delete(n);
+  saveFlags();
+  c.classList.toggle("flagged", on); setFlagBtn(fb, on);
+  updateFlagUI();
+  if (!$("modal").hidden) renderModal();
+}
+function toggleEdit(n, c, eb, note){
+  const on = !hasEdit(n);
+  if (on) edits[n] = ""; else delete edits[n];
+  saveEdits();
+  c.classList.toggle("editflag", on); setEditBtn(eb, on);
+  note.style.display = on ? "" : "none"; note.value = on ? "" : ""; if (on) note.focus();
+  updateFlagUI();
+  if (!$("modal").hidden) renderModal();
+}
+function card(n){
+  const c = el("div", "card" + (flags.has(n) ? " flagged" : "") + (hasEdit(n) ? " editflag" : "")); c.dataset.name = n;
+  c.appendChild(el("div", "badge", "DELETE"));
+  c.appendChild(el("div", "badge edit", "EDIT"));
+  const w = el("div", "imgwrap");
+  const img = document.createElement("img"); img.loading = "lazy"; img.alt = n; img.src = "png/" + encodeURIComponent(imgName(n)) + ".png";
+  img.onerror = () => { if (img.dataset.alt) return; img.dataset.alt = "1"; const other = imgName(n) !== n ? n : null; if (other) img.src = "png/" + encodeURIComponent(other) + ".png"; };
+  w.appendChild(img);
+  const nm = el("div", "nm", n); nm.title = "Click to copy name";
+  nm.onclick = () => copy(n, "name");
+  const b = el("div", "btns");
+  b.appendChild(mkBtn("Name", "", () => copy(n, "name"), n));
+  b.appendChild(mkBtn("TGA", "", () => copy(BASE + "tga\\" + n, "TGA path"), BASE + "tga\\" + n));
+  b.appendChild(mkBtn("TGA 32", "", () => copy(BASE + "tga_32\\" + n, "TGA 32 path"), BASE + "tga_32\\" + n));
+  b.appendChild(mkBtn("Lua string", "lua", () => copy(luaStr(BASE + "tga\\" + n), "Lua string"), luaStr(BASE + "tga\\" + n)));
+  const acts = el("div", "acts");
+  const rn = mkBtn("Rename", "renbtn", () => openRename(n), "Rename this icon's png, tga and tga_32 files together");
+  const eb = mkBtn("", "editbtn", null); setEditBtn(eb, hasEdit(n));
+  const note = document.createElement("input"); note.type = "text"; note.className = "editnote"; note.maxLength = 200; note.placeholder = "Note: what to change (optional)";
+  note.value = hasEdit(n) ? (edits[n] || "") : ""; note.style.display = hasEdit(n) ? "" : "none";
+  note.addEventListener("input", () => { if (hasEdit(n)){ edits[n] = note.value; saveEdits(); } });
+  eb.onclick = () => toggleEdit(n, c, eb, note);
+  const fb = mkBtn("", "flagbtn", null); setFlagBtn(fb, flags.has(n));
+  fb.onclick = () => toggleFlag(n, c, fb);
+  acts.append(rn, eb, fb);
+  c.append(w, nm, b, acts, note);
+  return c;
+}
+
+function render(){
+  const term = q.value.trim().toLowerCase();
+  const anyOnly = onlyEl.checked || onlyEdit.checked;
+  const source = anyOnly ? ICONS.filter(n => (onlyEl.checked && flags.has(n)) || (onlyEdit.checked && hasEdit(n))) : ICONS;
+  let list = source.filter(n => !term || n.toLowerCase().includes(term));
+  root.innerHTML = "";
+  const total = source.length;
+  $("count").textContent = (anyOnly ? "flagged: " : "") + (list.length === total ? total + " icons" : list.length + " of " + total + " icons");
+  if (!list.length){ root.className = ""; root.appendChild(el("div", "none", anyOnly ? "No flagged icons match." : "No icons match.")); updateFlagUI(); return; }
+  if (!groupEl.checked){
+    root.className = "grid";
+    list.sort(natCmp);
+    const frag = document.createDocumentFragment();
+    list.forEach(n => frag.appendChild(card(n)));
+    root.appendChild(frag);
+  } else {
+    root.className = "";
+    // include every member of a group when any member matches
+    const groups = new Map();
+    source.forEach(n => { const g = baseOf(n); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(n); });
+    const matched = new Set(list.map(baseOf));
+    let shown = 0;
+    [...groups.keys()].filter(g => matched.has(g)).sort(natCmp).forEach(g => {
+      const members = groups.get(g).slice().sort(natCmp);
+      const h = el("div", "group", g + " ");
+      h.appendChild(el("span", "", "(" + members.length + (members.length === 1 ? " icon)" : " variants)")));
+      root.appendChild(h);
+      const grid = el("div", "grid");
+      members.forEach(n => { grid.appendChild(card(n)); shown++; });
+      root.appendChild(grid);
+    });
+    $("count").textContent = shown + " icons in " + [...matched].length + " groups";
+  }
+  updateFlagUI();
+}
+function setSize(v){
+  document.documentElement.style.setProperty("--icon", v + "px");
+  document.documentElement.style.setProperty("--cardw", Math.max(150, +v + 60) + "px");
+  $("sizev").textContent = v;
+}
+
+/* ---------- File System Access: folder handle ---------- */
+const HAS_FS = typeof window.showDirectoryPicker === "function";
+const PARTS = [["png", ".png"], ["tga", ".tga"], ["tga_32", ".tga"]];
+const TEX = BASE;
+const DB_NAME = "onewow-iconbrowser", DB_STORE = "handles", DB_KEY = "root:" + location.pathname;
+function idb(){ return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("no indexedDB")); const r = indexedDB.open(DB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(DB_STORE).objectStore(DB_STORE).get(k); t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); }); }
+async function idbSet(k, v){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(DB_STORE, "readwrite"); t.objectStore(DB_STORE).put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+
+let dir = null;          // connected Icons folder handle
+let savedHandle = null;  // remembered handle (needs a click to re-grant)
+let deletedNames = null; // names found in _deleted (null = unknown)
+let busy = false;
+
+async function validateDir(h){
+  const missing = [];
+  for (const n of ["png", "tga", "tga_32"]){ try { await h.getDirectoryHandle(n); } catch(e){ missing.push(n); } }
+  return missing;
+}
+async function perm(h, ask){
+  if (!h.queryPermission) return true;
+  let p = await h.queryPermission({mode: "readwrite"});
+  if (p !== "granted" && ask && h.requestPermission) p = await h.requestPermission({mode: "readwrite"});
+  return p === "granted";
+}
+async function readText(d, name){
+  try { return await (await (await d.getFileHandle(name)).getFile()).text(); }
+  catch(e){ if (e && e.name === "NotFoundError") return null; throw e; }
+}
+async function writeText(d, name, text){
+  const w = await (await d.getFileHandle(name, {create: true})).createWritable();
+  await w.write(text); await w.close();
+}
+async function listPng(h){
+  const d = await h.getDirectoryHandle("png"), out = [];
+  for await (const [n, e] of d.entries()) if (e.kind === "file" && /\.png$/i.test(n)) out.push(n.slice(0, -4));
+  return out;
+}
+function csvFirst(line){
+  if (line.charAt(0) === '"'){ const m = /^"((?:[^"]|"")*)"/.exec(line); return m ? m[1].replace(/""/g, '"') : line; }
+  const i = line.indexOf(","); return i < 0 ? line : line.slice(0, i);
+}
+async function refreshFromDisk(){
+  const names = (await listPng(dir)).sort(natCmp);
+  const before = new Set(ICONS);
+  ICONS = names; saveList();
+  const have = new Set(names);
+  let pruned = false;
+  for (const n of [...flags]) if (!have.has(n)){ flags.delete(n); pruned = true; }
+  if (pruned) saveFlags();
+  let ep = false;
+  for (const n of Object.keys(edits)) if (!have.has(n)){ delete edits[n]; ep = true; }
+  if (ep) saveEdits();
+  if (pending.length){ pending = []; savePending(); }
+  await refreshRenameStack();
+  let note = "";
+  try {
+    const csv = await readText(dir, "IconList.csv");
+    if (csv != null){
+      const rows = csv.split(/\r?\n/).slice(1).filter(Boolean).map(csvFirst);
+      const rs = new Set(rows);
+      const miss = names.filter(n => !rs.has(n)).length, extra = rows.filter(n => !have.has(n)).length;
+      if (miss || extra) note = " (IconList.csv differs from the png folder: " + miss + " icons missing from it, " + extra + " entries without a file)";
+    } else note = " (no IconList.csv found)";
+  } catch(e){}
+  await refreshDeleted();
+  render();
+  return note;
+}
+async function refreshDeleted(){
+  if (!dir){ deletedNames = null; return; }
+  const set = new Set();
+  try {
+    const del = await dir.getDirectoryHandle("_deleted");
+    for (const [d, ext] of PARTS){
+      let sub; try { sub = await del.getDirectoryHandle(d); } catch(e){ continue; }
+      const re = new RegExp("\\" + ext + "$", "i");
+      for await (const [n, e] of sub.entries()) if (e.kind === "file" && re.test(n)) set.add(n.slice(0, -ext.length));
+    }
+  } catch(e){ if (!(e && e.name === "NotFoundError")) throw e; }
+  deletedNames = [...set].sort(natCmp);
+}
+function updateConnUI(){
+  const b = $("connBtn"), i = $("connInfo");
+  b.classList.toggle("ok", !!dir);
+  if (!HAS_FS){
+    b.style.display = "none"; i.textContent = "This browser cannot delete from the page - use Export in Review (PowerShell)."; i.className = "chip";
+  } else if (dir){
+    b.textContent = "Change folder"; i.textContent = "Connected: " + dir.name; i.className = "chip ok";
+  } else if (savedHandle){
+    b.textContent = "Reconnect Icons folder"; i.textContent = "Click to allow access to " + savedHandle.name; i.className = "chip";
+  } else {
+    b.textContent = "Connect Icons folder"; i.textContent = "Not connected - needed to delete"; i.className = "chip";
+  }
+  updateBanner();
+  if (!$("modal").hidden) renderModal();
+}
+async function adopt(h, remember){
+  dir = h; savedHandle = h; listFromCache = false;
+  if (remember){ try { await idbSet(DB_KEY, h); } catch(e){} }
+  const note = await refreshFromDisk();
+  updateConnUI();
+  toast("Connected to " + h.name + " - " + ICONS.length + " icons" + note);
+}
+async function pickFolder(){
+  let h;
+  try { h = await window.showDirectoryPicker({id: "onewow-icons", mode: "readwrite"}); }
+  catch(e){ if (e && e.name !== "AbortError") toast("Could not open the folder picker: " + (e.message || e), true); return false; }
+  const missing = await validateDir(h);
+  if (missing.length){ toast('"' + h.name + '" is not the Icons folder - missing: ' + missing.join(", ") + ". Pick the folder that contains png, tga and tga_32.", true); return false; }
+  if (!(await perm(h, true))){ toast("Read/write permission was not granted.", true); return false; }
+  await adopt(h, true); return true;
+}
+async function connect(forcePick){
+  if (!HAS_FS) return false;
+  if (dir && !forcePick) return perm(dir, true);
+  if (savedHandle && !forcePick){
+    try {
+      if (await perm(savedHandle, true)){
+        const missing = await validateDir(savedHandle);
+        if (!missing.length){ await adopt(savedHandle, false); return true; }
+      }
+    } catch(e){}
+  }
+  return pickFolder();
+}
+async function autoReconnect(){
+  if (!HAS_FS) return;
+  try {
+    const h = await idbGet(DB_KEY);
+    if (!h) return;
+    savedHandle = h;
+    if (await perm(h, false) && !(await validateDir(h)).length) await adopt(h, false);
+    else updateConnUI();
+  } catch(e){ updateConnUI(); }
+}
+
+/* ---------- list files (IconList.csv / OneWoW_IconList.lua) ---------- */
+function lq(s){ return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+function eolOf(t){ return t.indexOf("\r\n") >= 0 ? "\r\n" : "\n"; }
+function filterCsv(text, set){
+  const eol = eolOf(text);
+  return text.split(/\r?\n/).filter((l, i) => i === 0 || !set.has(csvFirst(l))).join(eol);
+}
+function filterLua(text, set){
+  const eol = eolOf(text);
+  return text.split(/\r?\n/).filter(l => { const m = /^\s*\["((?:[^"\\]|\\.)*)"\]\s*=/.exec(l); return !(m && set.has(m[1])); }).join(eol);
+}
+function insertCsv(text, names){
+  const eol = eolOf(text), lines = text.split(/\r?\n/);
+  const have = new Set(lines.slice(1).map(csvFirst));
+  for (const n of names){
+    if (have.has(n)) continue;
+    const row = n + ",png\\" + n + ".png," + TEX + "tga\\" + n + "," + TEX + "tga_32\\" + n;
+    let at = lines.length;
+    while (at > 1 && lines[at - 1] === "") at--;
+    for (let i = 1; i < lines.length; i++){ if (lines[i] !== "" && listCmp(csvFirst(lines[i]), n) > 0){ at = i; break; } }
+    lines.splice(at, 0, row); have.add(n);
+  }
+  return lines.join(eol);
+}
+function insertLua(text, names){
+  const eol = eolOf(text), lines = text.split(/\r?\n/);
+  for (const [tbl, sub] of [["OneWoW_IconList", "tga"], ["OneWoW_IconList32", "tga_32"]]){
+    const start = lines.findIndex(l => new RegExp("^" + tbl + "\\s*=\\s*\\{").test(l));
+    if (start < 0) continue;
+    let end = start + 1;
+    while (end < lines.length && !/^\}/.test(lines[end])) end++;
+    for (const n of names){
+      let exists = false, at = end;
+      for (let i = start + 1; i < end; i++){
+        const m = /^\s*\["((?:[^"\\]|\\.)*)"\]\s*=/.exec(lines[i]); if (!m) continue;
+        if (m[1] === n){ exists = true; break; }
+        if (at === end && listCmp(m[1], n) > 0) at = i;
+      }
+      if (exists) continue;
+      lines.splice(at, 0, "    [" + lq(n) + "] = " + lq(TEX + sub + "\\" + n) + ",");
+      end++;
+    }
+  }
+  return lines.join(eol);
+}
+async function backupLists(parent, sub){
+  const bak = await parent.getDirectoryHandle(sub || "backup", {create: true}), fs = fstamp();
+  for (const fn of ["IconList.csv", "OneWoW_IconList.lua"]){
+    const t = await readText(dir, fn); if (t == null) continue;
+    const dot = fn.lastIndexOf(".");
+    await writeText(bak, fn.slice(0, dot) + "_" + fs + fn.slice(dot), t);
+  }
+}
+async function updateLists(removeSet, addNames){
+  const res = [];
+  for (const fn of ["IconList.csv", "OneWoW_IconList.lua"]){
+    const t = await readText(dir, fn);
+    if (t == null){ res.push(fn + " not found - skipped"); continue; }
+    let nt = t;
+    if (removeSet && removeSet.size) nt = fn.endsWith(".csv") ? filterCsv(nt, removeSet) : filterLua(nt, removeSet);
+    if (addNames && addNames.length) nt = fn.endsWith(".csv") ? insertCsv(nt, addNames) : insertLua(nt, addNames);
+    if (nt !== t) await writeText(dir, fn, nt);
+    res.push(fn + " updated");
+  }
+  return res;
+}
+function csvQ(s){ return '"' + String(s).replace(/"/g, '""') + '"'; }
+async function appendLog(delRoot, rows){
+  let t = await readText(delRoot, "delete_log.csv");
+  if (t == null) t = "timestamp,action,name,details\r\n";
+  else if (!/\n$/.test(t)) t += "\r\n";
+  const ts = stamp();
+  t += rows.map(r => [ts, r.action, r.name, r.details].map(csvQ).join(",")).join("\r\n") + "\r\n";
+  await writeText(delRoot, "delete_log.csv", t);
+}
+
+/* ---------- move files (copy, verify, then remove) ---------- */
+async function moveNames(names, from, to, fromLabel, toLabel, opts){
+  const moved = [], failed = [], none = [];
+  let i = 0;
+  for (const n of names){
+    i++; setStatus((opts.verb || "Moving") + " " + i + " / " + names.length + ": " + n);
+    try {
+      const plan = [];
+      for (const [d, ext] of PARTS){
+        const fname = n + ext;
+        try { await from[d].getFileHandle(fname); plan.push({d, fname}); }
+        catch(e){ if (!(e && e.name === "NotFoundError")) throw e; }
+      }
+      if (!plan.length){ none.push(n); continue; }
+      if (opts.destMustBeFree){
+        for (const p of plan){
+          let exists = true;
+          try { await to[p.d].getFileHandle(p.fname); } catch(e){ if (e && e.name === "NotFoundError") exists = false; else throw e; }
+          if (exists) throw new Error(p.d + "\\" + p.fname + " already exists in the destination - not overwritten");
+        }
+      }
+      for (const p of plan){
+        const f = await (await from[p.d].getFileHandle(p.fname)).getFile();
+        const w = await (await to[p.d].getFileHandle(p.fname, {create: true})).createWritable();
+        await w.write(f); await w.close();
+        const chk = await (await to[p.d].getFileHandle(p.fname)).getFile();
+        if (chk.size !== f.size) throw new Error("copy of " + p.fname + " is incomplete (" + chk.size + " of " + f.size + " bytes) - original left in place");
+      }
+      for (const p of plan) await from[p.d].removeEntry(p.fname);
+      moved.push({name: n, paths: plan.map(p => fromLabel + p.d + "\\" + p.fname + " -> " + toLabel + p.d + "\\" + p.fname)});
+    } catch(e){ failed.push({name: n, err: (e && e.message) || String(e)}); }
+  }
+  return {moved, failed, none};
+}
+async function getDirs(h, create){
+  const o = {};
+  for (const [d] of PARTS) o[d] = await h.getDirectoryHandle(d, {create: !!create});
+  return o;
+}
+async function ensureReady(){
+  if (!dir){ toast("Connect the Icons folder first.", true); return false; }
+  let ok = false; try { ok = await perm(dir, true); } catch(e){}
+  if (!ok){ toast("Permission to the Icons folder was lost - click Reconnect.", true); dir = null; updateConnUI(); return false; }
+  return true;
+}
+function summary(title, r, extra){
+  const lines = [title];
+  if (r.moved.length) lines.push("  OK: " + r.moved.length + " icon(s)");
+  if (r.none.length) lines.push("  No files found on disk for: " + r.none.join(", "));
+  r.failed.forEach(f => lines.push("  FAILED " + f.name + ": " + f.err));
+  (extra || []).forEach(x => lines.push("  " + x));
+  return lines.join("\n");
+}
+
+async function deleteIcons(names){
+  if (busy || !names.length) return;
+  if (!(await ensureReady())) return;
+  busy = true; renderModal();
+  try {
+    const src = await getDirs(dir, false);
+    const delRoot = await dir.getDirectoryHandle("_deleted", {create: true});
+    const dst = await getDirs(delRoot, true);
+    const r = await moveNames(names, src, dst, "", "_deleted\\", {verb: "Moving to _deleted"});
+    const gone = new Set([...r.moved.map(m => m.name), ...r.none]);
+    const extra = [];
+    if (gone.size){
+      try { await backupLists(delRoot); extra.push(...await updateLists(gone, null)); } catch(e){ extra.push("Could not update the list files: " + e.message); }
+      try {
+        await appendLog(delRoot, [
+          ...r.moved.map(m => ({action: "moved-to-_deleted", name: m.name, details: m.paths.join(" | ")})),
+          ...r.none.map(n => ({action: "no-files-found", name: n, details: ""}))]);
+        extra.push("_deleted\\delete_log.csv appended");
+      } catch(e){ extra.push("Could not write delete_log.csv: " + e.message); }
+      ICONS = ICONS.filter(n => !gone.has(n)); saveList();
+      gone.forEach(n => { flags.delete(n); delete edits[n]; }); saveFlags(); saveEdits();
+    }
+    await refreshDeleted();
+    render();
+    showFoot(summary("Moved to _deleted: " + r.moved.length + " icon(s), failed: " + r.failed.length, r, extra));
+    toast("Moved " + r.moved.length + " icon(s) to _deleted" + (r.failed.length ? ", " + r.failed.length + " failed" : ""), r.failed.length > 0);
+  } catch(e){
+    showFoot("Delete stopped: " + ((e && e.message) || e)); toast("Delete failed: " + ((e && e.message) || e), true);
+  } finally { busy = false; confirming = false; setStatus(); renderModal(); }
+}
+async function restoreIcons(names){
+  if (busy || !names.length) return;
+  if (!(await ensureReady())) return;
+  busy = true; renderModal();
+  try {
+    const dst = await getDirs(dir, false);
+    const delRoot = await dir.getDirectoryHandle("_deleted");
+    const src = await getDirs(delRoot, false).catch(async () => { const o = {}; for (const [d] of PARTS) o[d] = await delRoot.getDirectoryHandle(d, {create: true}); return o; });
+    const r = await moveNames(names, src, dst, "_deleted\\", "", {verb: "Restoring", destMustBeFree: true});
+    const back = r.moved.map(m => m.name);
+    const extra = [];
+    if (back.length){
+      try { await backupLists(delRoot); extra.push(...await updateLists(null, back)); } catch(e){ extra.push("Could not update the list files: " + e.message); }
+      try { await appendLog(delRoot, r.moved.map(m => ({action: "restored", name: m.name, details: m.paths.join(" | ")}))); extra.push("_deleted\\delete_log.csv appended"); } catch(e){ extra.push("Could not write delete_log.csv: " + e.message); }
+      ICONS = [...new Set([...ICONS, ...back])].sort(natCmp); saveList();
+    }
+    await refreshDeleted();
+    render();
+    showFoot(summary("Restored: " + back.length + " icon(s), failed: " + r.failed.length, r, extra));
+    toast("Restored " + back.length + " icon(s)" + (r.failed.length ? ", " + r.failed.length + " failed" : ""), r.failed.length > 0);
+  } catch(e){
+    showFoot("Restore stopped: " + ((e && e.message) || e)); toast("Restore failed: " + ((e && e.message) || e), true);
+  } finally { busy = false; setStatus(); renderModal(); }
+}
+
+/* ---------- edit list export ---------- */
+function download(name, text, type){
+  const blob = new Blob([text], {type: type || "text/plain"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function exportEdits(){
+  const items = editList();
+  if (!items.length){ toast("No icons are flagged for edit.", true); return; }
+  const csv = "name,note\r\n" + items.map(n => [n, edits[n] || ""].map(csvQ).join(",")).join("\r\n") + "\r\n";
+  if (dir){
+    try { if (await perm(dir, true)){ await writeText(dir, "edit_list.csv", csv); toast("Wrote edit_list.csv (" + items.length + " icons) into " + dir.name); return; } } catch(e){}
+  }
+  download("edit_list.csv", csv, "text/csv");
+  toast("Downloaded edit_list.csv (" + items.length + " icons)" + (HAS_FS && !dir ? " - connect the Icons folder to write it straight into the folder" : ""));
+}
+
+/* ---------- PowerShell export (browsers without the API) ---------- */
+function exportPS(names){
+  names = names || [];
+  if (!names.length && !pending.length){ toast("Nothing to export: no icons selected and no queued renames.", true); return; }
+  const ts = stamp(), file = "OneWoW_Apply_" + fstamp() + ".ps1";
+  const q1 = x => x.replace(/'/g, "''");
+  const list = names.map(n => "  '" + q1(n) + "'").join(",\r\n");
+  const rlist = pending.map(r => "  @('" + q1(r.from) + "','" + q1(r.to) + "')").join(",\r\n");
+  let t = $("psTemplate").textContent.replace(/^\r?\n/, "");
+  t = t.split("__STAMP__").join(ts).split("__COUNT__").join(String(names.length)).split("__RCOUNT__").join(String(pending.length))
+       .split("__FILE__").join(file).split("__LIST__").join(list).split("__RENAMES__").join(rlist);
+  t = t.replace(/\r?\n/g, "\r\n");
+  download(file, t);
+  toast("Downloaded " + file + " - put it in the Icons folder and run it (see its first lines).");
+}
+
+/* ---------- renames ---------- */
+let renameStack = [];   // [{from,to}] from rename_log.csv (API mode)
+function parseCsvLine(line){
+  const out = []; let i = 0;
+  while (i <= line.length){
+    if (line.charAt(i) === '"'){
+      let v = ""; i++;
+      while (i < line.length){ if (line.charAt(i) === '"'){ if (line.charAt(i + 1) === '"'){ v += '"'; i += 2; continue; } i++; break; } v += line.charAt(i++); }
+      out.push(v); if (line.charAt(i) === ",") i++; else break;
+    } else {
+      const j = line.indexOf(",", i); if (j < 0){ out.push(line.slice(i)); break; } out.push(line.slice(i, j)); i = j + 1;
+    }
+  }
+  return out;
+}
+async function refreshRenameStack(){
+  renameStack = [];
+  if (!dir) return;
+  try {
+    const t = await readText(dir, "rename_log.csv");
+    if (t != null) t.split(/\r?\n/).slice(1).filter(Boolean).forEach(l => {
+      const r = parseCsvLine(l); if (r.length < 4) return;
+      if (r[3] === "undo") renameStack.pop(); else if (/^renamed/.test(r[3])) renameStack.push({from: r[1], to: r[2]});
+    });
+  } catch(e){}
+  updateUndoBtn();
+}
+function updateUndoBtn(){
+  const b = $("undoBtn");
+  const top = dir ? renameStack[renameStack.length - 1] : (pending.length ? {from: pending[pending.length - 1].from, to: pending[pending.length - 1].to} : null);
+  b.disabled = !top;
+  b.title = top ? "Undo the last rename: " + top.to + " back to " + top.from : "No rename to undo";
+}
+function updateBanner(){
+  const bn = $("banner");
+  bn.textContent = ""; bn.hidden = true;
+  if (pending.length){
+    bn.hidden = false;
+    bn.appendChild(document.createTextNode(pending.length + " rename(s) queued: " + pending.map(r => r.from + " -> " + r.to).slice(0, 6).join(", ") + (pending.length > 6 ? " ..." : "") + ". Nothing was changed on disk yet - export the PowerShell script and run it in the Icons folder. "));
+    bn.appendChild(mkBtn("Export PowerShell script", "", () => exportPS(selectedFlagged())));
+    bn.appendChild(document.createTextNode(" "));
+    bn.appendChild(mkBtn("Already applied - clear queue", "", () => { pending = []; savePending(); render(); updateUndoBtn(); }, "Use after running the script; keeps the new names shown"));
+    bn.appendChild(document.createTextNode(" "));
+    bn.appendChild(mkBtn("Discard queued renames", "", () => { [...pending].reverse().forEach(r => applyRenameLocal(r.to, r.from, true)); pending = []; savePending(); render(); updateUndoBtn(); }, "Revert the names shown on this page"));
+  } else if (!dir && listFromCache){
+    bn.hidden = false; bn.textContent = "This list reflects earlier deletes/renames/restores done in this browser. Connect the Icons folder to re-read the real folder.";
+  }
+}
+function validateNewName(oldN, nn){
+  if (!nn) return "Enter a new name.";
+  if (!/^[A-Za-z0-9-]+$/.test(nn)) return "Only letters, digits and hyphens are allowed (like Lock-Closed).";
+  if (!/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(nn)) return "No hyphen at the start or end, and no double hyphens.";
+  if (nn.length > 64) return "Too long (max 64 characters).";
+  if (nn === oldN) return "That is already the name.";
+  const low = nn.toLowerCase();
+  if (low !== oldN.toLowerCase()){
+    const clash = ICONS.find(x => x.toLowerCase() === low);
+    if (clash) return '"' + clash + '" already exists (names are compared ignoring upper/lower case).';
+  }
+  return "";
+}
+async function fileExists(d, name){ try { await d.getFileHandle(name); return true; } catch(e){ if (e && e.name === "NotFoundError") return false; throw e; } }
+async function copyVerified(d, from, to){
+  const f = await (await d.getFileHandle(from)).getFile();
+  const w = await (await d.getFileHandle(to, {create: true})).createWritable();
+  await w.write(f); await w.close();
+  const chk = await (await d.getFileHandle(to)).getFile();
+  if (chk.size !== f.size) throw new Error("copy of " + from + " is incomplete (" + chk.size + " of " + f.size + " bytes)");
+}
+async function renameOnDisk(oldN, newN){
+  const src = await getDirs(dir, false);
+  const caseOnly = oldN.toLowerCase() === newN.toLowerCase();
+  const plan = [];
+  for (const [d, ext] of PARTS) if (await fileExists(src[d], oldN + ext)) plan.push({d, ext});
+  if (!plan.length) throw new Error("No files named " + oldN + " found in png, tga or tga_32.");
+  if (!caseOnly) for (const [d, ext] of PARTS) if (await fileExists(src[d], newN + ext)) throw new Error(d + "\\" + newN + ext + " already exists on disk - nothing was changed.");
+  const state = [];
+  try {
+    for (const p of plan){
+      const st = {p, created: [], removedOld: false}; state.push(st);
+      const d = src[p.d], o = oldN + p.ext, n = newN + p.ext;
+      if (caseOnly){
+        const tmp = o + ".rntmp";
+        st.created.push(tmp); await copyVerified(d, o, tmp);
+        await d.removeEntry(o); st.removedOld = true;
+        st.created.push(n); await copyVerified(d, tmp, n);
+        await d.removeEntry(tmp);
+      } else { st.created.push(n); await copyVerified(d, o, n); }
+    }
+    if (!caseOnly) for (const st of state){ await src[st.p.d].removeEntry(oldN + st.p.ext); st.removedOld = true; }
+  } catch(err){
+    const problems = [];
+    for (const st of state.slice().reverse()){
+      const d = src[st.p.d], o = oldN + st.p.ext;
+      try {
+        if (!(await fileExists(d, o))){
+          for (const c of st.created.slice().reverse()) if (await fileExists(d, c)){ await copyVerified(d, c, o); break; }
+        }
+        for (const c of st.created){
+          if (c === o || (caseOnly && c.toLowerCase() === o.toLowerCase())) continue;
+          if (await fileExists(d, c)) await d.removeEntry(c);
+        }
+      } catch(e2){ problems.push(st.p.d + ": " + (e2.message || e2)); }
+    }
+    throw new Error(((err && err.message) || String(err)) + (problems.length ? " (rollback problems: " + problems.join("; ") + ")" : " - rolled back, no files changed"));
+  }
+  const extra = [];
+  try { await backupLists(dir, "_backup"); extra.push(...await updateLists(new Set([oldN]), [newN])); } catch(e){ extra.push("Could not update the list files: " + e.message); }
+  try {
+    let t = await readText(dir, "rename_log.csv");
+    if (t == null) t = "timestamp,old_name,new_name,action\r\n"; else if (!/\n$/.test(t)) t += "\r\n";
+    t += [stamp(), oldN, newN, "renamed"].map(csvQ).join(",") + "\r\n";
+    await writeText(dir, "rename_log.csv", t); extra.push("rename_log.csv appended");
+  } catch(e){ extra.push("Could not write rename_log.csv: " + e.message); }
+  return extra;
+}
+function applyRenameLocal(oldN, newN, silent){
+  ICONS = ICONS.map(n => n === oldN ? newN : n).sort(natCmp); saveList();
+  if (flags.has(oldN)){ flags.delete(oldN); flags.add(newN); saveFlags(); }
+  if (hasEdit(oldN)){ edits[newN] = edits[oldN]; delete edits[oldN]; saveEdits(); }
+  if (unchecked.has(oldN)){ unchecked.delete(oldN); unchecked.add(newN); }
+  if (restoreSel.has(oldN)){ restoreSel.delete(oldN); restoreSel.add(newN); }
+  if (!silent) render();
+}
+function queueRename(oldN, newN){
+  const i = pending.findIndex(r => r.to === oldN);
+  if (i >= 0){ if (pending[i].from === newN) pending.splice(i, 1); else pending[i].to = newN; }
+  else pending.push({from: oldN, to: newN});
+  savePending();
+}
+async function doRename(oldN, newN){
+  const bad = validateNewName(oldN, newN); if (bad) return bad;
+  if (busy) return "Another operation is running - try again in a moment.";
+  if (HAS_FS){
+    if (!(await ensureReady())) return "Connect the Icons folder first (toolbar button).";
+    busy = true; let extra;
+    try { extra = await renameOnDisk(oldN, newN); }
+    catch(e){ busy = false; return "Rename failed: " + ((e && e.message) || e); }
+    busy = false;
+    applyRenameLocal(oldN, newN);
+    await refreshRenameStack();
+    showFoot("Renamed " + oldN + " -> " + newN + "\n  " + extra.join("\n  "));
+    toast("Renamed " + oldN + " to " + newN);
+  } else {
+    queueRename(oldN, newN); applyRenameLocal(oldN, newN);
+    updateUndoBtn();
+    toast("Queued: " + oldN + " -> " + newN + " (applied by the exported PowerShell script)");
+  }
+  if (!$("modal").hidden) renderModal();
+  return "";
+}
+async function undoRename(){
+  if (!HAS_FS){
+    const r = pending[pending.length - 1]; if (!r) return;
+    pending.pop(); savePending(); applyRenameLocal(r.to, r.from); updateUndoBtn(); toast("Undid queued rename: " + r.to + " -> " + r.from); return;
+  }
+  if (!(await ensureReady())) return;
+  await refreshRenameStack();
+  const top = renameStack[renameStack.length - 1];
+  if (!top){ toast("No rename to undo.", true); return; }
+  if (!ICONS.includes(top.to)){ toast(top.to + " is not in the list any more - cannot undo.", true); return; }
+  const bad = validateNewName(top.to, top.from);
+  if (bad){ toast("Cannot undo " + top.from + " -> " + top.to + ": " + bad, true); return; }
+  if (busy) return;
+  busy = true; let extra;
+  try { extra = await renameOnDisk(top.to, top.from); }
+  catch(e){ busy = false; toast("Undo failed: " + ((e && e.message) || e), true); return; }
+  busy = false;
+  try {
+    let t = await readText(dir, "rename_log.csv");
+    // renameOnDisk logged a normal 'renamed' row for the reverse move; re-label it as 'undo'
+    if (t != null){ const lines = t.split(/\r?\n/); for (let i = lines.length - 1; i > 0; i--){ if (lines[i]){ lines[i] = lines[i].replace(/"renamed"$/, '"undo"'); break; } } await writeText(dir, "rename_log.csv", lines.join("\r\n")); }
+  } catch(e){}
+  applyRenameLocal(top.to, top.from);
+  await refreshRenameStack();
+  showFoot("Undid rename: " + top.to + " -> " + top.from);
+  toast("Undid rename: " + top.to + " is " + top.from + " again");
+  if (!$("modal").hidden) renderModal();
+}
+let renameTarget = null;
+function openRename(n){
+  if (HAS_FS && !dir){
+    toast("Connect the Icons folder first so the page can rename the files.", true);
+    connect(false).then(ok => { if (ok) openRename(n); }); return;
+  }
+  renameTarget = n;
+  $("rold").textContent = n;
+  $("rinput").value = n; $("rmsg").textContent = "";
+  $("rnote").textContent = HAS_FS ? "Renames png/" + n + ".png, tga/" + n + ".tga and tga_32/" + n + ".tga together, updates IconList.csv + OneWoW_IconList.lua and logs it in rename_log.csv. Flags and notes move with it."
+    : "This browser can't rename files from a page. The rename is queued and included in the exported PowerShell script.";
+  $("rdlg").hidden = false; $("rinput").focus(); $("rinput").select();
+  checkRenameInput();
+}
+function checkRenameInput(){
+  const v = $("rinput").value.trim(), bad = renameTarget ? validateNewName(renameTarget, v) : "";
+  $("rmsg").textContent = bad; $("rok").disabled = !!bad;
+  return !bad;
+}
+async function submitRename(){
+  if (!renameTarget || !checkRenameInput()) return;
+  const oldN = renameTarget, v = $("rinput").value.trim();
+  $("rok").disabled = true;
+  const err = await doRename(oldN, v);
+  if (err){ $("rmsg").textContent = err; $("rok").disabled = false; return; }
+  closeRename();
+}
+function closeRename(){ $("rdlg").hidden = true; renameTarget = null; }
+function wireRename(){
+  $("rinput").addEventListener("input", checkRenameInput);
+  $("rinput").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); submitRename(); } else if (e.key === "Escape"){ closeRename(); } });
+  $("rok").addEventListener("click", submitRename);
+  $("rcancel").addEventListener("click", closeRename);
+  $("rdlg").addEventListener("mousedown", e => { if (e.target === $("rdlg")) closeRename(); });
+  updateUndoBtn();
+}
+
+/* ---------- review modal ---------- */
+let tab = "flagged", confirming = false, unchecked = new Set(), restoreSel = new Set();
+function setStatus(msg){
+  let s = msg;
+  if (!s){
+    if (dir) s = "Folder connected: " + dir.name + "  -  confirmed icons are MOVED to _deleted (png + tga + tga_32), never hard-deleted.";
+    else if (HAS_FS) s = savedHandle ? "Folder not connected - press 'Reconnect Icons folder' in the toolbar to allow access." : "Folder not connected - press 'Connect Icons folder' in the toolbar and pick the Icons folder.";
+    else s = "This browser can't change files from a page. Use 'Export PowerShell script' - it sends the flagged files to the Recycle Bin.";
+  }
+  $("mstatus").textContent = s;
+}
+function showFoot(t){ $("mfoot").textContent = t || ""; }
+function openModal(t){ tab = t || tab; confirming = false; $("modal").hidden = false; if (tab === "deleted") refreshDeleted().then(renderModal); renderModal(); }
+function closeModal(){ $("modal").hidden = true; confirming = false; }
+function selectedFlagged(){ return flaggedList().filter(n => !unchecked.has(n)); }
+function rcard(n, thumb, opts){
+  const c = el("div", "rcard" + (opts.off ? " off" : "")); c.dataset.name = n;
+  const w = el("div", "imgwrap"); const im = document.createElement("img"); im.alt = n; im.src = thumb; w.appendChild(im);
+  const lab = el("label"); const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = opts.checked; cb.disabled = busy;
+  cb.onchange = () => opts.onCheck(cb.checked); lab.append(cb, document.createTextNode(opts.label));
+  const rb = el("div", "rb"); opts.buttons.forEach(b => rb.appendChild(b));
+  c.append(w, el("div", "nm", n), lab, rb);
+  return c;
+}
+function renderModal(){
+  $("tabFlagged").classList.toggle("on", tab === "flagged"); $("tabEdit").classList.toggle("on", tab === "edit"); $("tabDeleted").classList.toggle("on", tab === "deleted");
+  updateFlagUI();
+  $("tabDeleted").textContent = "Deleted" + (deletedNames ? " (" + deletedNames.length + ")" : "");
+  if (!busy) setStatus();
+  const bar = $("mbar"), box = $("mlist"); bar.innerHTML = ""; box.innerHTML = "";
+  if (tab === "flagged"){
+    const items = flaggedList(), sel = selectedFlagged();
+    bar.append(
+      mkBtn("Select all", "", () => { unchecked.clear(); renderModal(); }),
+      mkBtn("Select none", "", () => { items.forEach(n => unchecked.add(n)); renderModal(); }),
+      mkBtn("Unflag all", "", () => { items.forEach(n => flags.delete(n)); saveFlags(); render(); renderModal(); }, "Keep everything: remove all flags"),
+      el("span", "selinfo", sel.length + " of " + items.length + " selected for deletion"),
+      el("span", "sp"));
+    bar.appendChild(mkBtn("Export PowerShell script (" + sel.length + " delete" + (pending.length ? ", " + pending.length + " rename" : "") + ")", "", () => exportPS(sel), "Downloads a .ps1 that applies queued renames, sends these icons to the Recycle Bin and updates the CSV and Lua. Works in any browser."));
+    if (confirming){
+      bar.appendChild(el("span", "selinfo", "Move " + sel.length + " icon(s) to _deleted? (restorable)"));
+      bar.appendChild(mkBtn("Yes, move them", "danger", () => deleteIcons(sel)));
+      bar.appendChild(mkBtn("Cancel", "", () => { confirming = false; renderModal(); }));
+    } else if (HAS_FS && !dir){
+      bar.appendChild(mkBtn(savedHandle ? "Reconnect Icons folder" : "Connect Icons folder", "safe", async () => { await connect(false); renderModal(); }));
+    } else if (HAS_FS){
+      const b = mkBtn("Delete " + sel.length + " selected…", "danger", () => { confirming = true; renderModal(); }, "Moves png + tga + tga_32 of the selected icons to _deleted (asks once more)");
+      b.disabled = busy || !sel.length; bar.appendChild(b);
+    }
+    if (!items.length) box.appendChild(el("div", "empty", "Nothing is flagged. Use 'Flag for deletion' on an icon card, then come back here."));
+    items.forEach(n => {
+      const keep = mkBtn("Keep (unflag)", "", () => { flags.delete(n); saveFlags(); unchecked.delete(n); render(); renderModal(); }, "Remove the flag - this icon stays");
+      keep.disabled = busy;
+      box.appendChild(rcard(n, "png/" + encodeURIComponent(imgName(n)) + ".png", {
+        checked: !unchecked.has(n), off: unchecked.has(n), label: "Delete this icon",
+        onCheck: v => { if (v) unchecked.delete(n); else unchecked.add(n); renderModal(); }, buttons: [keep]}));
+    });
+  } else if (tab === "edit"){
+    const items = editList();
+    bar.append(el("span", "selinfo", items.length + " icon(s) flagged for edit"), el("span", "sp"),
+      mkBtn("Unflag all", "", () => { items.forEach(n => delete edits[n]); saveEdits(); render(); renderModal(); }),
+      mkBtn("Export edit list (edit_list.csv)", "edit", () => exportEdits(), dir ? "Writes edit_list.csv into the Icons folder" : "Downloads edit_list.csv"));
+    if (!items.length) box.appendChild(el("div", "empty", "No icons are flagged for edit. Use 'Flag for edit' on an icon card (you can add a note)."));
+    items.forEach(n => {
+      const note = document.createElement("input"); note.type = "text"; note.className = "editnote"; note.maxLength = 200; note.placeholder = "Note (optional)"; note.value = edits[n] || "";
+      note.addEventListener("input", () => { if (hasEdit(n)){ edits[n] = note.value; saveEdits(); const cc = document.querySelector('.card[data-name="' + n.replace(/"/g, '') + '"] .editnote'); if (cc) cc.value = note.value; } });
+      const un = mkBtn("Remove edit flag", "", () => { delete edits[n]; saveEdits(); render(); renderModal(); });
+      const rc = rcard(n, "png/" + encodeURIComponent(imgName(n)) + ".png", {checked: true, label: "", onCheck: () => {}, buttons: [un]});
+      const lab = rc.querySelector("label"); if (lab) lab.replaceWith(note);
+      box.appendChild(rc);
+    });
+  } else {
+    const items = deletedNames || [], sel = items.filter(n => restoreSel.has(n));
+    bar.append(
+      mkBtn("Select all", "", () => { items.forEach(n => restoreSel.add(n)); renderModal(); }),
+      mkBtn("Select none", "", () => { restoreSel.clear(); renderModal(); }),
+      el("span", "selinfo", sel.length + " of " + items.length + " selected to restore"), el("span", "sp"));
+    if (HAS_FS && !dir) bar.appendChild(mkBtn(savedHandle ? "Reconnect Icons folder" : "Connect Icons folder", "safe", async () => { await connect(false); await refreshDeleted(); renderModal(); }));
+    else if (HAS_FS){ const b = mkBtn("Restore " + sel.length + " selected", "safe", () => restoreIcons(sel)); b.disabled = busy || !sel.length; bar.appendChild(b); }
+    if (!HAS_FS) box.appendChild(el("div", "empty", "Restoring needs Chrome or Edge. Without it, move files back from the _deleted folder (or the Recycle Bin) by hand."));
+    else if (!dir) box.appendChild(el("div", "empty", "Connect the Icons folder to see what is in _deleted."));
+    else if (!items.length) box.appendChild(el("div", "empty", "_deleted is empty."));
+    items.forEach(n => {
+      const rb = mkBtn("Restore", "safe", () => restoreIcons([n]), "Move this icon's files back and re-add it to the list"); rb.disabled = busy;
+      box.appendChild(rcard(n, "_deleted/png/" + encodeURIComponent(n) + ".png", {
+        checked: restoreSel.has(n), label: "Restore this icon",
+        onCheck: v => { if (v) restoreSel.add(n); else restoreSel.delete(n); renderModal(); }, buttons: [rb]}));
+    });
+  }
+}
+
+/* ---------- wiring ---------- */
+q.addEventListener("input", render);
+groupEl.addEventListener("change", render);
+onlyEl.addEventListener("change", render);
+onlyEdit.addEventListener("change", render);
+sizeEl.addEventListener("input", e => setSize(e.target.value));
+themeBtn.addEventListener("click", () => {
+  const light = document.body.classList.toggle("light");
+  themeBtn.textContent = light ? "Dark background" : "Light background";
+});
+$("reviewBtn").addEventListener("click", () => openModal("flagged"));
+$("tabFlagged").addEventListener("click", () => { tab = "flagged"; confirming = false; renderModal(); });
+$("tabEdit").addEventListener("click", () => { tab = "edit"; confirming = false; renderModal(); });
+$("editBtn").addEventListener("click", () => openModal("edit"));
+$("undoBtn").addEventListener("click", () => undoRename());
+wireRename();
+$("tabDeleted").addEventListener("click", async () => { tab = "deleted"; confirming = false; renderModal(); await refreshDeleted(); renderModal(); });
+$("mclose").addEventListener("click", closeModal);
+$("modal").addEventListener("mousedown", e => { if (e.target === $("modal")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
+$("connBtn").addEventListener("click", async () => { await connect(!!dir); });
+setSize(sizeEl.value);
+render();
+updateConnUI();
+autoReconnect();
+</script>
+</body>
+</html>
