@@ -15,7 +15,6 @@ local GetAchievementInfo = GetAchievementInfo
 local MAP_LEGEND_RARE, MAP_LEGEND_WORLDBOSS = MAP_LEGEND_RARE, MAP_LEGEND_WORLDBOSS
 local RAID, DELVES_LABEL, ACHIEVEMENTS, QUESTS_LABEL = RAID, DELVES_LABEL, ACHIEVEMENTS, QUESTS_LABEL
 local UNKNOWNOBJECT = UNKNOWNOBJECT
-local SetPortraitTextureFromCreatureDisplayID = SetPortraitTextureFromCreatureDisplayID
 local math = math
 local OneWoW = OneWoW
 local RETRIEVING_ITEM_INFO = RETRIEVING_ITEM_INFO
@@ -41,16 +40,20 @@ local sweepFocusNpcID = nil
 local RefreshVendorList
 local TrySelectSweepFocus
 
--- List card stride includes inter-card gap; measured once so getRowHeight
--- stays cheap for the virtualizer prefix sums.
-local VENDOR_CARD_TOP_PAD = 6
-local VENDOR_CARD_BOTTOM_PAD = 6
-local VENDOR_CARD_ROW_GAP = 2
-local VENDOR_CARD_SIDE_PAD = 8
-local VENDOR_CARD_FAV_RESERVE = 32
-local VENDOR_CARD_GAP = 2
-local vendorCardStride = 60
-local vendorCardStrideMeasured = false
+-- Shared list-row slot. Chrome height is EntityListRowHeight(); the extra
+-- pixels keep rounded rows from overlapping. Read at layout time so a font
+-- size change applies the next time the list rebuilds.
+local VENDOR_ROW_GAP = 4
+local VENDOR_ROW_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+local VENDOR_ROW_ICON_SIZE = 36
+local VENDOR_ROW_ICON_X = 10
+local VENDOR_ROW_TEXT_X = 54
+local VENDOR_ROW_TITLE_RIGHT = -10
+local VENDOR_ROW_DETAIL_RIGHT = -28
+
+local function VendorListRowStride()
+    return OneWoW_GUI:StandardListRowHeight(2) + VENDOR_ROW_GAP
+end
 
 local function FormatCost(itemData)
     if itemData.currencies and #itemData.currencies > 0 then
@@ -94,52 +97,6 @@ end
 local function FormatTimestamp(timestamp)
     if not timestamp then return "" end
     return date("%Y-%m-%d %H:%M", timestamp)
-end
-
--- List card layout (portrait + 4 text rows):
---   NAME
---   Level | Humanoid
---   Zone | N items
---   Type category
-local VENDOR_CARD_PORTRAIT = 40
-local VENDOR_CARD_PORTRAIT_GAP = 8
-local VENDOR_PORTRAIT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-
-local function EnsureVendorCardStride()
-    if vendorCardStrideMeasured then
-        return vendorCardStride
-    end
-
-    local probe = CreateFrame("Frame", nil, UIParent)
-    probe:SetSize(1, 1)
-    probe:Hide()
-
-    local nameText = OneWoW_GUI:CreateFS(probe, 12)
-    nameText:SetText("Ag")
-    local metaText = OneWoW_GUI:CreateFS(probe, 11)
-    metaText:SetText("Ag")
-    local zoneText = OneWoW_GUI:CreateFS(probe, 11)
-    zoneText:SetText("Ag")
-    local categoryText = OneWoW_GUI:CreateFS(probe, 11)
-    categoryText:SetText("Ag")
-
-    local textH =
-        VENDOR_CARD_TOP_PAD
-        + nameText:GetStringHeight()
-        + VENDOR_CARD_ROW_GAP
-        + metaText:GetStringHeight()
-        + VENDOR_CARD_ROW_GAP
-        + zoneText:GetStringHeight()
-        + VENDOR_CARD_ROW_GAP
-        + categoryText:GetStringHeight()
-        + VENDOR_CARD_BOTTOM_PAD
-
-    local portraitH = VENDOR_CARD_TOP_PAD + VENDOR_CARD_PORTRAIT + VENDOR_CARD_BOTTOM_PAD
-    vendorCardStride = math.max(textH, portraitH) + VENDOR_CARD_GAP
-
-    probe:SetParent(nil)
-    vendorCardStrideMeasured = true
-    return vendorCardStride
 end
 
 -- Current Zone Only shows this zone across expansions, so it clears the
@@ -769,73 +726,47 @@ local function VendorMatchesItemSearch(vendor, term, addon)
     return false
 end
 
-local function ApplyVendorRowChrome(row, selected, hover)
-    ns.CardChrome.ApplyRowChrome(row, {
-        selected = selected,
-        hover = hover,
-        borderKey = row._borderKey,
-        fillTheme = row._chromeFill,
-    })
+local function ApplyVendorListFill(row, selected, hover)
+    if selected then
+        OneWoW_GUI:ApplyListRowFill(row, { selected = true })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_ACCENT")
+    elseif hover then
+        OneWoW_GUI:ApplyListRowFill(row, { hover = true })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+    else
+        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+    end
 end
 
--- List card layout (portrait + 4 text rows):
---   NAME
---   Level | Humanoid
---   Zone | N items
---   Type category
+-- Zone stays on the bottom line. Level, creature, expansion, and category
+-- share the line above it when any of them exist. That is the standard
+-- title / detail / storage stack, and it fits EntityListRowHeight().
+local function LayoutVendorListText(row, showMeta)
+    row.zoneText:ClearAllPoints()
+    row.zoneText:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", VENDOR_ROW_TEXT_X, 7)
+    row.zoneText:SetPoint("RIGHT", row, "RIGHT", VENDOR_ROW_DETAIL_RIGHT, 0)
+    if showMeta then
+        row.metaText:ClearAllPoints()
+        row.metaText:SetPoint("BOTTOMLEFT", row.zoneText, "TOPLEFT", 0, 1)
+        row.metaText:SetPoint("RIGHT", row, "RIGHT", VENDOR_ROW_DETAIL_RIGHT, 0)
+        row.metaText:Show()
+    else
+        row.metaText:Hide()
+    end
+end
+
 local function CreateVendorListRow(parent, _)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetHeight(EnsureVendorCardStride())
-    btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    ns.CardChrome.Attach(btn, { skipBackground = true })
-    ApplyVendorRowChrome(btn, false, false)
-
-    local portrait = btn:CreateTexture(nil, "ARTWORK")
-    portrait:SetSize(VENDOR_CARD_PORTRAIT, VENDOR_CARD_PORTRAIT)
-    portrait:SetPoint("TOPLEFT", btn, "TOPLEFT", VENDOR_CARD_SIDE_PAD, -VENDOR_CARD_TOP_PAD)
-    -- Mask is applied in BindVendorListRow after the portrait/texture is set;
-    -- SetPortraitTextureFromCreatureDisplayID on an already-masked placeholder
-    -- does not repaint until the row is recreated (/reload).
-    btn.portrait = portrait
-    btn._portraitDisplayID = nil
-
-    local textLeft = VENDOR_CARD_SIDE_PAD + VENDOR_CARD_PORTRAIT + VENDOR_CARD_PORTRAIT_GAP
-
-    local nameText = OneWoW_GUI:CreateFS(btn, 12)
-    nameText:SetPoint("TOPLEFT", btn, "TOPLEFT", textLeft, -VENDOR_CARD_TOP_PAD)
-    nameText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -VENDOR_CARD_FAV_RESERVE, -VENDOR_CARD_TOP_PAD)
-    nameText:SetJustifyH("LEFT")
-    nameText:SetWordWrap(false)
-    btn.nameText = nameText
-
-    local metaText = OneWoW_GUI:CreateFS(btn, 11)
-    metaText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -VENDOR_CARD_ROW_GAP)
-    metaText:SetPoint("RIGHT", btn, "RIGHT", -VENDOR_CARD_SIDE_PAD, 0)
-    metaText:SetJustifyH("LEFT")
-    metaText:SetWordWrap(false)
-    btn.metaText = metaText
-
-    local zoneText = OneWoW_GUI:CreateFS(btn, 11)
-    zoneText:SetPoint("TOPLEFT", metaText, "BOTTOMLEFT", 0, -VENDOR_CARD_ROW_GAP)
-    zoneText:SetPoint("RIGHT", btn, "RIGHT", -VENDOR_CARD_SIDE_PAD, 0)
-    zoneText:SetJustifyH("LEFT")
-    zoneText:SetWordWrap(false)
-    btn.zoneText = zoneText
-
-    local categoryText = OneWoW_GUI:CreateFS(btn, 11)
-    categoryText:SetPoint("TOPLEFT", zoneText, "BOTTOMLEFT", 0, -VENDOR_CARD_ROW_GAP)
-    categoryText:SetPoint("RIGHT", btn, "RIGHT", -VENDOR_CARD_SIDE_PAD, 0)
-    categoryText:SetJustifyH("LEFT")
-    categoryText:SetWordWrap(false)
-    btn.categoryText = categoryText
-
-    if ns.Favorites then
-        local favBtn = OneWoW_GUI:CreateFavoriteToggleButton(btn, {
-            size = 20,
-            favorite = false,
+    local btn = OneWoW_GUI:CreateListingRow(parent, {
+        linesSize = 2,
+        linesText = 2,
+        icon = true,
+        iconTexture = VENDOR_ROW_ICON,
+        favorite = ns.Favorites and {
+            size = 18,
             tooltipTitle = L["CATALOG_FAVORITE"],
             tooltipText = L["CATALOG_FAVORITE_TT"],
-            onClick = function(_, on)
+            onChange = function(on)
                 local vendor = btn.vendor
                 if not vendor or not vendor.npcID then
                     return
@@ -846,16 +777,25 @@ local function CreateVendorListRow(parent, _)
                     RefreshVendorList(panels)
                 end
             end,
-        })
-        favBtn:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -6, -4)
-        btn.favBtn = favBtn
-    end
+        } or false,
+    })
+    btn.zoneText = btn.detail
+    btn.metaText = OneWoW_GUI:CreateFS(btn, 10)
+    btn.metaText:Hide()
+    btn.favBtn = btn.favoriteBtn
+    LayoutVendorListText(btn, false)
 
     btn:SetScript("OnEnter", function(myself)
-        ApplyVendorRowChrome(myself, myself._rowSelected, true)
+        if myself._catalogListCapActive or myself._rowSelected then
+            return
+        end
+        ApplyVendorListFill(myself, false, true)
     end)
     btn:SetScript("OnLeave", function(myself)
-        ApplyVendorRowChrome(myself, myself._rowSelected, false)
+        if myself._catalogListCapActive or myself._rowSelected then
+            return
+        end
+        ApplyVendorListFill(myself, false, false)
     end)
 
     return btn
@@ -1073,36 +1013,36 @@ local function LocationZoneLabel(loc)
     return L["VENDORS_UNKNOWN_LOCATION"]
 end
 
-local function ApplyVendorPortrait(row, displayID)
-    local tex = row.portrait
-    local id = (displayID and displayID > 0) and displayID or nil
-    if id and row._portraitDisplayID == id then
+local function ApplyVendorRowIcon(row, vendor)
+    local icon = vendor.icon
+    if not icon or icon == "" or icon == 0 then
+        icon = VENDOR_ROW_ICON
+    end
+    if row._iconKey == icon then
         return
     end
-    row._portraitDisplayID = id
-
-    -- SetPortraitTextureFromCreatureDisplayID paints a circular RT portrait and
-    -- conflicts with Texture:SetMask — masking after it blanks the image until
-    -- the row texture is recreated. Do not SetMask on live IDs.
-    if id then
-        SetPortraitTextureFromCreatureDisplayID(tex, id)
-    else
-        tex:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-        tex:SetMask(VENDOR_PORTRAIT_MASK)
+    row._iconKey = icon
+    row.icon:SetTexture(icon)
+    row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local placeholder = icon == VENDOR_ROW_ICON or icon == 134400
+    row.icon:SetDesaturated(placeholder)
+    row.icon:SetAlpha(placeholder and 0.35 or 1)
+    if row.icon._ring then
+        row.icon._ring:SetAlpha(placeholder and 0.35 or 1)
     end
 end
 
 local function BindVendorListRow(row, index, vendor, state)
+    row:SetHeight(OneWoW_GUI:StandardListRowHeight(2))
     if ns.BindCatalogListCapRow(row, vendor) then
         return
     end
     row._zebraIndex = index
     row.vendor = vendor
     row._rowSelected = state.selected and true or false
-    row._borderKey = ns.CardChrome.VendorBorderKey(vendor)
-    ApplyVendorRowChrome(row, row._rowSelected, false)
+    ApplyVendorListFill(row, row._rowSelected, false)
 
-    ApplyVendorPortrait(row, vendor.displayID)
+    ApplyVendorRowIcon(row, vendor)
 
     local npcID = vendor.npcID
     local nameToken = {}
@@ -1110,7 +1050,7 @@ local function BindVendorListRow(row, index, vendor, state)
     local function paintName(name)
         if row._nameToken ~= nameToken then return end
         row.nameText:SetText(name)
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         vendor.name = name
     end
     local knownName = vendor.name
@@ -1132,7 +1072,7 @@ local function BindVendorListRow(row, index, vendor, state)
         local encounterName = VendorEncounterName(vendor)
         if encounterName then
             row.nameText:SetText(encounterName)
-            row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         else
             row.nameText:SetText("NPC #" .. (npcID or "?"))
             row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -1160,12 +1100,19 @@ local function BindVendorListRow(row, index, vendor, state)
             tinsert(metaParts, expName)
         end
     end
-    if #metaParts > 0 then
-        row.metaText:SetText(tconcat(metaParts, " | "))
-    else
-        row.metaText:SetText("")
+    local typeLine = EncounterTypeLine(vendor)
+    if typeLine then
+        tinsert(metaParts, typeLine)
+    elseif vendor.category then
+        tinsert(metaParts, ns.VendorCategories:GetLabel(vendor.category))
     end
-    row.metaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    local metaLine = ""
+    if #metaParts > 0 then
+        metaLine = tconcat(metaParts, " | ")
+    end
+    row.metaText:Hide()
+    row.metaText:SetText("")
+    row._vendorMeta = metaLine
 
     local primaryLoc
     if vendor.locations then
@@ -1181,23 +1128,20 @@ local function BindVendorListRow(row, index, vendor, state)
         end
     end
     local zoneLabel = LocationZoneLabel(primaryLoc)
+    local zoneLine = zoneLabel or ""
     if itemCount > 0 then
-        row.zoneText:SetText(zoneLabel .. " | " .. itemCount .. " " .. L["VENDORS_ITEMS_SHORT"])
-    else
-        row.zoneText:SetText(zoneLabel)
+        zoneLine = zoneLine .. " | " .. itemCount .. " " .. L["VENDORS_ITEMS_SHORT"]
     end
+    if row._vendorMeta and row._vendorMeta ~= "" then
+        if zoneLine ~= "" then
+            zoneLine = row._vendorMeta .. " | " .. zoneLine
+        else
+            zoneLine = row._vendorMeta
+        end
+    end
+    row.zoneText:SetText(zoneLine)
+    LayoutVendorListText(row, false)
     row.zoneText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-    local typeLine = EncounterTypeLine(vendor)
-    if typeLine then
-        row.categoryText:SetText(typeLine)
-        row.categoryText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    elseif vendor.category then
-        row.categoryText:SetText(ns.VendorCategories:GetLabel(vendor.category))
-        row.categoryText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    else
-        row.categoryText:SetText("")
-    end
 
     if row.favBtn and ns.Favorites then
         if vendor.npcID then
@@ -1839,7 +1783,6 @@ end
 
 function RefreshVendorList(panels)
     wipe(listResults)
-    EnsureVendorCardStride()
 
     local addon = GetDataAddon()
     if not addon then
@@ -2214,11 +2157,10 @@ function ns.UI.CreateVendorsTab(parent)
 
     local panels = OneWoW_GUI:CreateSplitPanel(contentArea, { hideTitles = true })
 
-    EnsureVendorCardStride()
     vendorListAPI = OneWoW_GUI:CreateVirtualizer(panels.listPanel, {
         name = "CatalogVendorsList",
-        rowHeight = vendorCardStride,
-        minRowHeight = vendorCardStride,
+        rowHeight = VendorListRowStride(),
+        minRowHeight = VendorListRowStride(),
         numVisibleRows = 14,
         rowInset = 0,
         scrollFrame = panels.listScrollFrame,
@@ -2230,7 +2172,7 @@ function ns.UI.CreateVendorsTab(parent)
             return listResults[index]
         end,
         getRowHeight = function(_)
-            return EnsureVendorCardStride()
+            return VendorListRowStride()
         end,
         isSelectable = function(_, vendor)
             return vendor ~= nil and not ns.IsCatalogListCap(vendor)

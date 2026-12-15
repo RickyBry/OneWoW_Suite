@@ -287,8 +287,10 @@ OneWoW_Catalog/Core/API.lua	CreateFitTextButton	1
 OneWoW_Catalog/UI/CollectibleBrowser.lua	CreateDropdown	1
 OneWoW_Catalog/UI/CollectibleBrowser.lua	CreateEditBox	1
 OneWoW_Catalog/UI/CollectibleBrowser.lua	CreateFitTextButton	1
+OneWoW_Catalog/UI/CollectibleBrowser.lua	CreateFitTextButton	2
 OneWoW_Catalog/UI/t-itemsearch.lua	CreateEditBox	1
 OneWoW_Catalog/UI/t-itemsearch.lua	CreateFitTextButton	1
+OneWoW_Catalog/UI/t-itemsearch.lua	CreateFitTextButton	2
 OneWoW_Catalog/UI/t-journal.lua	CreateCheckbox	1
 OneWoW_Catalog/UI/t-journal.lua	CreateCheckbox	2
 OneWoW_Catalog/UI/t-journal.lua	CreateCheckbox	3

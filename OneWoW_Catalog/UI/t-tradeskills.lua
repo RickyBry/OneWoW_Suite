@@ -39,9 +39,21 @@ OneWoW_Catalog_TradeskillAPI = {
     end,
 }
 
-local RECIPE_ROW_HEIGHT = 40
 local REAGENT_ROW_HEIGHT = 28
-local LIST_ROW_STRIDE = RECIPE_ROW_HEIGHT
+
+local function RecipeListRowHeight()
+    return OneWoW_GUI:StandardListRowHeight(2)
+end
+
+local function RecipeListStride()
+    return RecipeListRowHeight() + 4
+end
+
+-- EntityListRowHeight is the title plus two lines, so the font offset is
+-- counted three times. The pool uses the offset-0 stride.
+local function RecipeListMinStride()
+    return 52
+end
 local FILTER_HEADER_H = 116
 
 local EXPANSION_DISPLAY = {
@@ -594,17 +606,13 @@ end
 local function ApplyRecipeRowChrome(row, selected, zebraIndex)
     if selected then
         OneWoW_GUI:ApplyListRowFill(row, { selected = true })
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        row.selectedAccent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        row.selectedAccent:Show()
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_ACCENT")
     elseif row.entry and row.entry.type == "header" then
         OneWoW_GUI:ApplyListRowFill(row, { header = true })
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        row.selectedAccent:Hide()
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
     else
         OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = zebraIndex or row._zebraIndex })
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        row.selectedAccent:Hide()
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
     end
 end
 
@@ -641,46 +649,18 @@ local function FormatRecipeListMeta(recipe)
     return table.concat(parts, "  |  ")
 end
 
+local RECIPE_ICON_LEFT = 10
+local RECIPE_ICON_SIZE = 36
+local RECIPE_TEXT_X = RECIPE_ICON_LEFT + RECIPE_ICON_SIZE + 6
+
 local function CreateRecipeListRow(parent, _)
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    row:SetHeight(LIST_ROW_STRIDE)
-    row:SetBackdrop(BACKDROP_SIMPLE)
-
-    local selectedAccent = row:CreateTexture(nil, "OVERLAY")
-    selectedAccent:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-    selectedAccent:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-    selectedAccent:SetWidth(4)
-    selectedAccent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    selectedAccent:Hide()
-    row.selectedAccent = selectedAccent
-
-    ApplyRecipeRowChrome(row, false, false)
-
-    local iconFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
-    iconFrame:SetSize(24, 24)
-    iconFrame:SetPoint("LEFT", 8, 0)
-    iconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    row.iconFrame = iconFrame
-
-    local icon = iconFrame:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 1, -1)
-    icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    row.icon = icon
-
-    local nameText = OneWoW_GUI:CreateFS(row, 10)
-    nameText:SetJustifyH("LEFT")
-    nameText:SetWordWrap(false)
-    row.nameText = nameText
-
-    local metaText = OneWoW_GUI:CreateFS(row, 9)
-    metaText:SetJustifyH("LEFT")
-    metaText:SetWordWrap(false)
-    metaText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-    metaText:Hide()
-    row.metaText = metaText
+    local row = OneWoW_GUI:CreateListingRow(parent, {
+        linesSize = 2,
+        linesText = 2,
+        icon = true,
+    })
+    row.iconFrame = row.icon
+    row.metaText = row.detail
 
     local arrowText = OneWoW_GUI:CreateFS(row, 12)
     arrowText:SetPoint("LEFT", row, "LEFT", 8, 0)
@@ -701,8 +681,9 @@ local function CreateRecipeListRow(parent, _)
     row.countText = countText
 
     row:SetScript("OnEnter", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-        myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
+        if not myself._rowSelected then
+            OneWoW_GUI:ApplyListRowFill(myself, { hover = true })
+        end
         local entry = myself.entry
         if entry and entry.type == "recipe" and entry.recipe then
             local recipe = entry.recipe
@@ -741,10 +722,10 @@ local function LayoutRecipeNameMeta(row, hasMeta)
     row.nameText:ClearAllPoints()
     row.metaText:ClearAllPoints()
     if hasMeta then
-        row.nameText:SetPoint("TOPLEFT", row.iconFrame, "TOPRIGHT", 6, 2)
-        row.nameText:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        row.metaText:SetPoint("TOPLEFT", row.nameText, "BOTTOMLEFT", 0, -1)
-        row.metaText:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.nameText:SetPoint("TOPLEFT", row, "TOPLEFT", RECIPE_TEXT_X, -7)
+        row.nameText:SetPoint("TOPRIGHT", row, "TOPRIGHT", -6, -7)
+        row.metaText:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", RECIPE_TEXT_X, 7)
+        row.metaText:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -6, 7)
         row.metaText:Show()
     else
         row.nameText:SetPoint("LEFT", row.iconFrame, "RIGHT", 6, 0)
@@ -755,6 +736,7 @@ local function LayoutRecipeNameMeta(row, hasMeta)
 end
 
 local function BindRecipeListRow(row, index, entry, state)
+    row:SetHeight(RecipeListRowHeight())
     if ns.BindCatalogListCapRow(row, entry) then
         return
     end
@@ -800,16 +782,17 @@ local function BindRecipeListRow(row, index, entry, state)
         local cached = addon.GetCachedItem(recipe.item)
         if cached and cached.name then
             row.nameText:SetText(cached.name)
-            row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(cached.quality))
+            row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(cached.quality))
             row.icon:SetTexture(cached.icon or recipe.icon)
         else
             row.nameText:SetText("...")
             row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+            row:SetIconRing()
             row.icon:SetTexture(recipe.icon)
             addon.LoadItemData(recipe.item, function(_, itemData)
                 if row:IsVisible() and row._bindToken == bindToken and itemData then
                     row.nameText:SetText(itemData.name)
-                    row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(itemData.quality))
+                    row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(itemData.quality))
                     if itemData.icon then
                         row.icon:SetTexture(itemData.icon)
                     end
@@ -821,6 +804,7 @@ local function BindRecipeListRow(row, index, entry, state)
         local spellName = recipe and C_Spell.GetSpellName(recipe.id)
         row.nameText:SetText(spellName or (recipe and ("Recipe #" .. recipe.id)) or "")
         row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        row:SetIconRing()
     end
 end
 
@@ -1706,8 +1690,11 @@ function ns.UI.CreateTradeskillsTab(parent)
 
     recipeListAPI = OneWoW_GUI:CreateVirtualizer(panels.listPanel, {
         name = "CatalogTradeskillsList",
-        rowHeight = LIST_ROW_STRIDE,
-        minRowHeight = LIST_ROW_STRIDE,
+        rowHeight = RecipeListStride(),
+        minRowHeight = RecipeListMinStride(),
+        getRowHeight = function()
+            return RecipeListStride()
+        end,
         numVisibleRows = 20,
         rowInset = 0,
         selectOnClick = false,
@@ -1731,6 +1718,9 @@ function ns.UI.CreateTradeskillsTab(parent)
         bindRow = BindRecipeListRow,
     })
     panels.virtualizedList = recipeListAPI
+    OneWoW_GUI:AddFontReflow(panels.listScrollFrame, function()
+        recipeListAPI.Refresh()
+    end)
 
     local function ClearRecipeSelection()
         selectedRecipe = nil

@@ -5,9 +5,15 @@ local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local WOW_QUEST_GOLD = OneWoW_GUI.Constants.WOW_QUEST_GOLD
-local QUEST_LIST_ROW_HEIGHT = 60
-local QUEST_LIST_ROW_FRAME_HEIGHT = 56
 local QUEST_LIST_RIGHT_GUTTER = 28
+
+-- Pool count is frozen from minRowHeight. EntityListRowHeight grows by one
+-- pixel on each of its three lines, so the offset-0 stride is the smallest
+-- the pool has to cover when the font shrinks.
+local function QuestListMinStride()
+    return 52
+end
+
 local QUEST_LIST_TAG_GAP = 8
 local QUEST_LIST_TAG_PAD_X = 8
 local QUEST_CATEGORY_TAG_MAX = 8
@@ -53,12 +59,24 @@ local QUEST_STATUS_ATLAS_WARBAND   = "warband-completed-icon"
 local QUEST_STATUS_ATLAS_ACCOUNT   = "questlog-questtypeicon-group"
 local QUEST_STATUS_ATLAS_PENDING   = "Islands-QuestBangDisable"
 
-local QUEST_STATUS_ICON_DISPLAY = 12
-local QUEST_STATUS_ICON_SLOT = 14
-local QUEST_STATUS_MAX_ICONS = 4
+-- Highest priority first. 6 wins over 1. Pending is only the fallback.
+local QUEST_STATUS_PRIORITY = {
+    "completed_account",
+    "completed_current",
+    "active_current",
+    "completed_warband",
+    "active_other",
+}
+
 local QUEST_STATUS_BOTTOM = 6
-local QUEST_STATUS_RIGHT = -8
-local QUEST_LIST_STATUS_RESERVE = QUEST_STATUS_MAX_ICONS * QUEST_STATUS_ICON_SLOT + 8
+local QUEST_STATUS_MARK_SIZE = 10
+-- Favorite column on the right. Tags stop short of it.
+local QUEST_LIST_FAV_RESERVE = 36
+local QUEST_TAG_BAND = 16
+
+local function QuestListRowHeight()
+    return OneWoW_GUI:ListingRowHeight(2, true) + QUEST_TAG_BAND
+end
 
 local function IsCompletedByOtherCharacter(questID, tracker)
     if not questID or not tracker then
@@ -127,12 +145,9 @@ local function ResolveQuestStatusFlags(questID, tracker)
         flags.warbandCompleted = true
     end
 
-    -- Real account-wide completion via the API. Suppressed when the current
-    -- character already completed it, because that completion sets the account
-    -- flag anyway and the extra icon would just be redundant noise.
-    if flags.selfState ~= "completed_current"
-        and C_QuestLog.IsQuestFlaggedCompletedOnAccount(questID)
-    then
+    -- Account-wide completion outranks this character. Both stay set so the
+    -- row can show the account icon and a mark for the other fact.
+    if C_QuestLog.IsQuestFlaggedCompletedOnAccount(questID) then
         flags.accountCompleted = true
     end
 
@@ -183,16 +198,17 @@ local function ResolveGroupStatusFlags(groupQuests, tracker)
     return flags
 end
 
---- Styles a single status texture for the given icon kind (~12px for vertical stack).
+--- Paints a status glyph. Keeps the texture's current size so the row icon stays put.
 ---@param tex table
 ---@param kind string
 local function StyleStatusIcon(tex, kind)
+    local width, height = tex:GetSize()
     tex:SetAlpha(1)
-    tex:SetSize(QUEST_STATUS_ICON_DISPLAY, QUEST_STATUS_ICON_DISPLAY)
 
     if kind == "completed_current" then
         tex:SetAtlas("")
         tex:SetTexture(QUEST_STATUS_TEXTURE_CHECK)
+        tex:SetTexCoord(0, 1, 0, 1)
         tex:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
     elseif kind == "active_current" then
         tex:SetTexture(nil)
@@ -215,65 +231,64 @@ local function StyleStatusIcon(tex, kind)
         tex:SetAtlas(QUEST_STATUS_ATLAS_PENDING)
         tex:SetVertexColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
     end
+
+    if width > 0 and height > 0 then
+        tex:SetSize(width, height)
+    end
 end
 
---- Returns the ordered list of icon kinds present in a status flags table.
---- Order is self, warband-active, warband-completed, account-completed.
----@param flags table
+--- Kinds that apply, in display order. The first one is the icon.
+--- Pending is used only when no other fact is set, so it never shares the mark.
+---@param flags table|nil
 ---@return string[] kinds
-local function BuildStatusIconKinds(flags)
-    local kinds = {}
-
-    if flags.selfState then
-        table.insert(kinds, flags.selfState)
-    end
-    if flags.warbandActive then
-        table.insert(kinds, "active_other")
-    end
-    if flags.warbandCompleted then
-        table.insert(kinds, "completed_warband")
-    end
-    if flags.accountCompleted then
-        table.insert(kinds, "completed_account")
-    end
-    if #kinds == 0 then
-        table.insert(kinds, "pending")
-    end
-
-    return kinds
-end
-
---- Lays out a button's status icon cluster horizontally from the bottom-right.
----@param btn table
----@param flags table
-local function ApplyQuestListStatusIcons(btn, flags)
-    local icons = btn.statusIcons
-    if not icons then return end
-
-    local kinds = BuildStatusIconKinds(flags)
-    local count = #kinds
-
-    for i = 1, #icons do
-        local tex = icons[i]
-        local kind = kinds[i]
-        if kind then
-            StyleStatusIcon(tex, kind)
-            tex:ClearAllPoints()
-            -- Right-aligned: last kind sits at the corner; earlier kinds extend left.
-            tex:SetPoint(
-                "BOTTOMRIGHT",
-                btn,
-                "BOTTOMRIGHT",
-                QUEST_STATUS_RIGHT - (count - i) * QUEST_STATUS_ICON_SLOT,
-                QUEST_STATUS_BOTTOM
-            )
-            tex:Show()
-        else
-            tex:Hide()
+local function CollectQuestStatusKinds(flags)
+    local have = {}
+    if flags then
+        if flags.selfState == "active_current" or flags.selfState == "completed_current" then
+            have[flags.selfState] = true
+        end
+        if flags.warbandActive then
+            have.active_other = true
+        end
+        if flags.warbandCompleted then
+            have.completed_warband = true
+        end
+        if flags.accountCompleted then
+            have.completed_account = true
         end
     end
 
-    return count
+    local kinds = {}
+    for i = 1, #QUEST_STATUS_PRIORITY do
+        local kind = QUEST_STATUS_PRIORITY[i]
+        if have[kind] then
+            kinds[#kinds + 1] = kind
+        end
+    end
+    if #kinds == 0 then
+        kinds[1] = "pending"
+    end
+    return kinds
+end
+
+--- Paints the row icon from the winning status and shows the mark when others also apply.
+---@param btn table
+---@param flags table|nil
+local function ApplyQuestRowStatusIcon(btn, flags)
+    local kinds = CollectQuestStatusKinds(flags)
+    local showIcon = btn.icon ~= nil
+    if btn.icon then
+        btn.icon:SetShown(showIcon)
+        if showIcon then
+            StyleStatusIcon(btn.icon, kinds[1])
+        end
+    end
+    if btn.statusMark then
+        btn.statusMark:SetShown(showIcon and #kinds > 1)
+    end
+    if btn.iconHit then
+        btn.iconHit:SetShown(showIcon)
+    end
 end
 
 local function QuestStatusLegendTextureMarkup(displayW, displayH)
@@ -294,42 +309,63 @@ local function QuestStatusLegendAtlasMarkup(atlas, width, height)
     return CreateAtlasMarkup(atlas, width, height)
 end
 
-local function ShowQuestStatusLegendTooltip(owner)
-    GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+--- Markup and sentence for one status kind. Legend order matches the icon priority.
+---@param kind string
+---@return string markup
+---@return string text
+local function QuestStatusKindLine(kind)
+    if kind == "active_current" then
+        return QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_BANG, 16, 16),
+            L["QUESTS_STATUS_LEGEND_ACTIVE_CURRENT"]
+    elseif kind == "completed_current" then
+        return QuestStatusLegendTextureMarkup(14, 14),
+            L["QUESTS_STATUS_LEGEND_COMPLETED_CURRENT"]
+    elseif kind == "completed_account" then
+        return QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_ACCOUNT, 16, 16),
+            L["QUESTS_STATUS_LEGEND_COMPLETED_ACCOUNT"]
+    elseif kind == "completed_warband" then
+        return QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_WARBAND, 16, 18),
+            L["QUESTS_STATUS_LEGEND_COMPLETED_WARBAND"]
+    elseif kind == "active_other" then
+        return QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_BANG_ALT, 16, 16),
+            L["QUESTS_STATUS_LEGEND_ACTIVE_OTHER"]
+    end
+    return QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_PENDING, 16, 16),
+        L["QUESTS_STATUS_LEGEND_PENDING"]
+end
+
+local QUEST_STATUS_LEGEND_KINDS = {
+    "completed_account",
+    "completed_current",
+    "active_current",
+    "completed_warband",
+    "active_other",
+    "pending",
+}
+
+--- This quest's facts first, then the full key in the same order as the icon pick.
+---@param owner table
+---@param flags table|nil
+local function ShowQuestStatusTooltip(owner, flags)
+    local kinds = CollectQuestStatusKinds(flags)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
+
+    if #kinds > 1 then
+        GameTooltip:AddLine(L["QUESTS_STATUS_MULTIPLE"], 1, 0.82, 0, true)
+    end
+    for i = 1, #kinds do
+        local markup, text = QuestStatusKindLine(kinds[i])
+        GameTooltip:AddLine(markup .. " " .. text, 1, 1, 1, true)
+    end
+
+    GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["QUESTS_STATUS_LEGEND_TITLE"], 1, 0.82, 0)
     GameTooltip:AddLine(L["QUESTS_STATUS_LEGEND_COMBINE"], 0.8, 0.8, 0.8, true)
     GameTooltip:AddLine(" ")
-
-    local legendLines = {
-        {
-            QuestStatusLegendTextureMarkup(14, 14),
-            L["QUESTS_STATUS_LEGEND_COMPLETED_CURRENT"],
-        },
-        {
-            QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_BANG, 16, 16),
-            L["QUESTS_STATUS_LEGEND_ACTIVE_CURRENT"],
-        },
-        {
-            QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_BANG_ALT, 16, 16),
-            L["QUESTS_STATUS_LEGEND_ACTIVE_OTHER"],
-        },
-        {
-            QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_WARBAND, 16, 18),
-            L["QUESTS_STATUS_LEGEND_COMPLETED_WARBAND"],
-        },
-        {
-            QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_ACCOUNT, 16, 16),
-            L["QUESTS_STATUS_LEGEND_COMPLETED_ACCOUNT"],
-        },
-        {
-            QuestStatusLegendAtlasMarkup(QUEST_STATUS_ATLAS_PENDING, 16, 16),
-            L["QUESTS_STATUS_LEGEND_PENDING"],
-        },
-    }
-
-    for _, entry in ipairs(legendLines) do
-        GameTooltip:AddLine(entry[1] .. " " .. entry[2], 1, 1, 1, true)
+    for i = 1, #QUEST_STATUS_LEGEND_KINDS do
+        local markup, text = QuestStatusKindLine(QUEST_STATUS_LEGEND_KINDS[i])
+        GameTooltip:AddLine(markup .. " " .. text, 1, 1, 1, true)
     end
 
     GameTooltip:Show()
@@ -855,10 +891,10 @@ local function BindQuestListCategoryTags(btn, quest)
         return
     end
 
-    local leftPad = btn.isChild and 28 or QUEST_LIST_TAG_PAD_X
+    local leftPad = btn.isChild and 72 or 54
     local availW = (btn:GetWidth() > 0 and btn:GetWidth() or 260)
         - leftPad
-        - QUEST_LIST_STATUS_RESERVE
+        - QUEST_LIST_FAV_RESERVE
         - 4
     local xPos = leftPad
     local tagIndex = 0
@@ -878,7 +914,6 @@ local function BindQuestListCategoryTags(btn, quest)
             end
             tagIndex = tagIndex + 1
             catText:ClearAllPoints()
-            -- Same bottom inset as status icons so tags share one baseline row.
             catText:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", xPos, QUEST_STATUS_BOTTOM)
             catText:Show()
             xPos = xPos + w + QUEST_LIST_TAG_GAP
@@ -3423,15 +3458,20 @@ function ShowQuestDetail(panels, questData)
     panels.detailScrollChild:SetHeight(math.abs(yOffset) + 20)
 end
 
--- Journal / Vendors card fill + border. Selection is chrome only; title color
--- stays type-based (group gold, otherwise primary).
+-- Title color stays type-based (group gold, section accent, otherwise primary).
 local function ApplyQuestRowChrome(row, selected, hover)
-    ns.CardChrome.ApplyRowChrome(row, {
-        selected = selected,
-        hover = hover,
-        borderKey = row._borderKey,
-        fillTheme = row._chromeFill,
-    })
+    local fill
+    if selected then
+        fill = { selected = true }
+    elseif hover then
+        fill = { hover = true }
+    elseif row.isSection then
+        fill = { header = true }
+    else
+        fill = { zebraIndex = row._zebraIndex }
+    end
+    OneWoW_GUI:ApplyListRowFill(row, fill)
+    OneWoW_GUI:BindThemeColor(row, "border", selected and "BORDER_ACCENT" or "BORDER_SUBTLE")
 end
 
 local function UpdateQuestListEntry(btn, entry, state)
@@ -3450,25 +3490,21 @@ local function UpdateQuestListEntry(btn, entry, state)
 
     if btn.isSection then
         if btn.groupToggle then btn.groupToggle:Hide() end
-        if btn.statusIcons then
-            for _, tex in ipairs(btn.statusIcons) do tex:Hide() end
-        end
-        if btn.checkHit then btn.checkHit:Hide() end
         if btn.favBtn then btn.favBtn:Hide() end
+        if btn.icon then btn.icon:Hide() end
+        if btn.statusMark then btn.statusMark:Hide() end
+        if btn.iconHit then btn.iconHit:Hide() end
         if btn.subText then btn.subText:SetText("") end
+        btn._textIndent = 0
+        btn._rightReserve = 0
+        if btn.Layout then btn:Layout() end
         HideQuestListCategoryTags(btn)
 
         if btn.nameText then
-            btn.nameText:ClearAllPoints()
-            btn.nameText:SetPoint("LEFT", btn, "LEFT", 8, 0)
-            btn.nameText:SetPoint("RIGHT", btn, "RIGHT", -8, 0)
             btn.nameText:SetText(entry.label or L["QUESTS_DATA_FAVORITES"])
             btn.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
         end
 
-        ns.CardChrome.ApplyBackground(btn.bgTex, nil)
-        btn._borderKey = "default"
-        btn._chromeFill = "QUEST_ROW_SECTION"
         ApplyQuestRowChrome(btn, false, false)
         return
     end
@@ -3506,9 +3542,9 @@ local function UpdateQuestListEntry(btn, entry, state)
         statusFlags = rowStatus.flags
     end
     statusFlags = statusFlags or { pending = true }
-
-    local leftPad = btn.isChild and 28 or 8
-    local rightGutter = -QUEST_LIST_RIGHT_GUTTER
+    btn._statusFlags = statusFlags
+    ApplyQuestRowStatusIcon(btn, statusFlags)
+    btn._textIndent = btn.isChild and 18 or 0
 
     if btn.nameText then
         local nameText =
@@ -3519,9 +3555,6 @@ local function UpdateQuestListEntry(btn, entry, state)
                 or string.format(L["QUESTS_UNNAMED"], quest.id or 0)
             )
 
-        btn.nameText:ClearAllPoints()
-        btn.nameText:SetPoint("TOPLEFT", btn, "TOPLEFT", leftPad, -6)
-        btn.nameText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", rightGutter, -6)
         btn.nameText:SetText(nameText)
         if not btn.isGroup and quest and quest.id and (not quest.name or quest.name == "") then
             local liveName = addon.GetQuestName and addon.GetQuestName(quest.id)
@@ -3562,9 +3595,6 @@ local function UpdateQuestListEntry(btn, entry, state)
     end
 
     if btn.subText then
-        btn.subText:ClearAllPoints()
-        btn.subText:SetPoint("TOPLEFT", btn.nameText, "BOTTOMLEFT", 0, -2)
-        btn.subText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", rightGutter, 0)
         btn.subText:SetText(FormatQuestListMetaLine(quest, expName))
     end
 
@@ -3574,17 +3604,8 @@ local function UpdateQuestListEntry(btn, entry, state)
         BindQuestListCategoryTags(btn, quest)
     end
 
-    local statusCount = ApplyQuestListStatusIcons(btn, statusFlags) or 0
-
-    if btn.checkHit then
-        btn.checkHit:ClearAllPoints()
-        btn.checkHit:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, QUEST_STATUS_BOTTOM - 2)
-        btn.checkHit:SetSize(
-            math.max(statusCount, 1) * QUEST_STATUS_ICON_SLOT + 8,
-            QUEST_STATUS_ICON_DISPLAY + 8
-        )
-        btn.checkHit:Show()
-    end
+    btn._rightReserve = 0
+    if btn.Layout then btn:Layout() end
 
     if btn.favBtn and ns.Favorites then
         if btn.isGroup then
@@ -3599,17 +3620,6 @@ local function UpdateQuestListEntry(btn, entry, state)
         end
     end
 
-    local expLevel = quest and quest.expansion
-    ns.CardChrome.ApplyBackground(
-        btn.bgTex,
-        ns.CardChrome.ResolveExpansionBackground(expLevel, "level")
-    )
-    btn._borderKey = ns.CardChrome.QuestBorderKey(quest)
-    if btn.isChild then
-        btn._chromeFill = "QUEST_ROW_CHILD"
-    else
-        btn._chromeFill = nil
-    end
     ApplyQuestRowChrome(btn, btn._rowSelected, false)
 end
 
@@ -3813,31 +3823,67 @@ local function ToggleQuestListGroup(entry, api)
 end
 
 local function CreateQuestListRow(parent, api)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetHeight(QUEST_LIST_ROW_FRAME_HEIGHT)
-    btn:SetClipsChildren(true)
-    btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    ns.CardChrome.Attach(btn)
-    btn._borderKey = "quest.standard"
-    btn._chromeFill = nil
-    btn._rowSelected = false
-    ApplyQuestRowChrome(btn, false, false)
+    local btn = OneWoW_GUI:CreateListingRow(parent, {
+        linesSize = 2,
+        linesText = 2,
+        bottomInset = QUEST_TAG_BAND,
+        icon = true,
+        iconAtlas = QUEST_STATUS_ATLAS_PENDING,
+        favorite = ns.Favorites and {
+            size = 18,
+            place = "center",
+            tooltipTitle = L["CATALOG_FAVORITE"],
+            tooltipText = L["CATALOG_FAVORITE_TT"],
+            onChange = function(on)
+                if not btn.quest then
+                    return
+                end
+                ns.Favorites:SetFavorite("quests", btn.quest.id, on)
+                local panels = ns.UI.questsPanels
+                if panels then
+                    RefreshQuestList(panels)
+                end
+            end,
+        } or false,
+    })
+    btn.subText = btn.detail
+    btn.favBtn = btn.favoriteBtn
+    if btn.icon then
+        local mark = btn:CreateTexture(nil, "OVERLAY")
+        mark:SetSize(QUEST_STATUS_MARK_SIZE, QUEST_STATUS_MARK_SIZE)
+        mark:SetTexture(OneWoW_GUI.Constants.BACKDROP_SIMPLE.bgFile)
+        OneWoW_GUI:BindThemeColor(mark, "vertex", "BTN_DANGER_HOVER")
+        local markMask = btn:CreateMaskTexture()
+        markMask:SetAllPoints(mark)
+        markMask:SetTexture(
+            OneWoW_GUI.Constants.UI_TGA .. "ui-round.tga",
+            "CLAMPTOBLACKADDITIVE",
+            "CLAMPTOBLACKADDITIVE"
+        )
+        mark:AddMaskTexture(markMask)
+        mark:SetPoint("CENTER", btn.icon, "TOPRIGHT", -6, -6)
+        mark:Hide()
+        btn.statusMark = mark
 
-    local nameText = OneWoW_GUI:CreateFS(btn, 12)
-    nameText:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -6)
-    nameText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -QUEST_LIST_RIGHT_GUTTER, -6)
-    nameText:SetJustifyH("LEFT")
-    nameText:SetWordWrap(false)
-    nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    btn.nameText = nameText
-
-    local subText = OneWoW_GUI:CreateFS(btn, 10)
-    subText:SetPoint("TOPLEFT", nameText, "BOTTOMLEFT", 0, -2)
-    subText:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -QUEST_LIST_RIGHT_GUTTER, 0)
-    subText:SetJustifyH("LEFT")
-    subText:SetWordWrap(false)
-    subText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-    btn.subText = subText
+        local iconHit = OneWoW_GUI:CreateLayoutFrame(btn, {
+            width = 44,
+            height = 44,
+        })
+        iconHit:SetPoint("CENTER", btn.icon, "CENTER")
+        iconHit:EnableMouseMotion(true)
+        iconHit:SetScript("OnEnter", function(self)
+            ApplyQuestRowChrome(btn, btn._rowSelected, true)
+            ShowQuestStatusTooltip(self, btn._statusFlags)
+        end)
+        iconHit:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+            if not btn:IsMouseOver() then
+                ApplyQuestRowChrome(btn, btn._rowSelected, false)
+            end
+        end)
+        iconHit:Hide()
+        btn.iconHit = iconHit
+    end
 
     btn.catTexts = {}
     for i = 1, QUEST_CATEGORY_TAG_MAX do
@@ -3845,28 +3891,6 @@ local function CreateQuestListRow(parent, api)
         catText:Hide()
         btn.catTexts[i] = catText
     end
-
-    btn.statusIcons = {}
-    for i = 1, QUEST_STATUS_MAX_ICONS do
-        local tex = btn:CreateTexture(nil, "ARTWORK")
-        tex:Hide()
-        btn.statusIcons[i] = tex
-    end
-
-    local checkHit = OneWoW_GUI:CreateLayoutFrame(btn, {
-        width = 28,
-        height = 24,
-    })
-    checkHit:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, QUEST_STATUS_BOTTOM - 2)
-    checkHit:EnableMouseMotion(true)
-    checkHit:SetScript("OnEnter", function(self)
-        ShowQuestStatusLegendTooltip(self)
-    end)
-    checkHit:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    checkHit:Hide()
-    btn.checkHit = checkHit
 
     local groupToggle = CreateFrame("Button", nil, btn, "BackdropTemplate")
     groupToggle:SetSize(18, 18)
@@ -3888,31 +3912,13 @@ local function CreateQuestListRow(parent, api)
     btn.groupToggle = groupToggle
     btn.groupToggleText = groupToggleText
 
-    if ns.Favorites then
-        local favBtn = OneWoW_GUI:CreateFavoriteToggleButton(btn, {
-            size = 18,
-            favorite = false,
-            tooltipTitle = L["CATALOG_FAVORITE"],
-            tooltipText = L["CATALOG_FAVORITE_TT"],
-            onClick = function(_, on)
-                if not btn.quest then
-                    return
-                end
-                ns.Favorites:SetFavorite("quests", btn.quest.id, on)
-                local panels = ns.UI.questsPanels
-                if panels then
-                    RefreshQuestList(panels)
-                end
-            end,
-        })
-        favBtn:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -4, -6)
-        btn.favBtn = favBtn
-    end
-
     btn:SetScript("OnEnter", function(myself)
         ApplyQuestRowChrome(myself, myself._rowSelected, true)
     end)
     btn:SetScript("OnLeave", function(myself)
+        if myself.iconHit and myself.iconHit:IsMouseOver() then
+            return
+        end
         ApplyQuestRowChrome(myself, myself._rowSelected, false)
     end)
     -- Groups expand here. Quest rows use the virtualizer selectOnClick hook.
@@ -3926,6 +3932,9 @@ local function CreateQuestListRow(parent, api)
 end
 
 local function BindQuestListRow(row, index, entry, state)
+    -- Virtualizer sizes the slot to the stride. The bubble itself is the
+    -- current list-row height so the extra pixels stay a gap.
+    row:SetHeight(QuestListRowHeight())
     if ns.BindCatalogListCapRow(row, entry) then
         return
     end
@@ -5055,7 +5064,13 @@ function ns.UI.CreateQuestsTab(parent)
 
     questListAPI = OneWoW_GUI:CreateVirtualizer(panels.listPanel, {
         name = "CatalogQuestsList",
-        rowHeight = QUEST_LIST_ROW_HEIGHT,
+        -- getRowHeight skips the virtualizer's single-pixel font bump, which
+        -- is too small for a three-line row. Read the live height on each layout.
+        rowHeight = QuestListRowHeight() + 4,
+        minRowHeight = QuestListMinStride(),
+        getRowHeight = function()
+            return QuestListRowHeight() + 4
+        end,
         numVisibleRows = 10,
         rowInset = 4,
         scrollFrame = panels.listScrollFrame,
@@ -5086,6 +5101,11 @@ function ns.UI.CreateQuestsTab(parent)
         bindRow = BindQuestListRow,
     })
     panels.virtualizedList = questListAPI
+    -- Font size does not rebuild the tab. getRowHeight opts out of the
+    -- virtualizer's own reflow, so refresh here and re-read the live stride.
+    OneWoW_GUI:AddFontReflow(panels.listScrollFrame, function()
+        questListAPI.Refresh()
+    end)
 
     contentArea:EnableKeyboard(true)
     if contentArea.SetPropagateKeyboardInput then

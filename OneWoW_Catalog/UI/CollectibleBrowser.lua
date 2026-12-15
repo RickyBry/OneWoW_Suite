@@ -16,35 +16,38 @@ ns.UI = ns.UI or {}
 -- ============================================================================
 -- Shared Collectibles / Housing list + detail
 -- ============================================================================
--- Same chrome as Item Search: filter bar, collected dropdown, split list,
--- CardChrome rows, 50/100 cap, clickable CatDB source lines. Data walks stay
--- in CollectibleBrowse.
+-- Filter bar, collected dropdown, split list, Notes-style list rows, 50/100
+-- cap, clickable CatDB source lines. Data walks stay in CollectibleBrowse.
 -- ============================================================================
 
 local SOURCE_BTN_PAD_X = 10
 local SOURCE_BTN_GAP = 3
+local ROW_ICON_LEFT = 10
+local ROW_ICON_SIZE = 36
+local ROW_TEXT_X = ROW_ICON_LEFT + ROW_ICON_SIZE + 8
 
-local function ApplyRowChrome(row, index, selected, hover)
-    ns.CardChrome.ApplyRowChrome(row, {
-        selected = selected,
-        hover = hover,
-        borderKey = row._borderKey or "default",
-        zebraIndex = index,
-    })
+local function ListRowHeight()
+    return OneWoW_GUI:StandardListRowHeight(2)
+end
+
+local function ListRowStride()
+    return ListRowHeight() + 4
+end
+
+local function ApplyCollectibleRowFill(row, selected, hover)
+    if selected then
+        OneWoW_GUI:ApplyListRowFill(row, { selected = true })
+        OneWoW_GUI:BindThemeColor(row, "border", "ACCENT_PRIMARY")
+    elseif hover then
+        OneWoW_GUI:ApplyListRowFill(row, { hover = true })
+    else
+        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+    end
 end
 
 local function ApplyFilterButtonResting(btn, currentKey)
-    if btn.filterKey == currentKey then
-        btn:SetAlpha(1)
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        btn.highlight:Show()
-    else
-        btn:SetAlpha(1)
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        btn.highlight:Hide()
-    end
+    btn:SetActive(btn.filterKey == currentKey)
 end
 
 --- Build a Collectibles-style split list + detail tab.
@@ -53,7 +56,6 @@ end
 ---@return table session
 function ns.UI.CreateCollectibleBrowser(parent, spec)
     local GUI = ns.Constants.GUI
-    local ROW_H = GUI.COLLECTIBLE_ROW_HEIGHT
     local HEADER_H = GUI.COLLECTIBLE_HEADER_H
     local SOURCE_BTN_H = GUI.COLLECTIBLE_SOURCE_BTN_H
     local LEFT_W = GUI.LEFT_PANEL_WIDTH
@@ -103,13 +105,15 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
     local ShowDetail
 
     local function BindRow(row, index, result, state)
+        -- Stride includes the gap. Chrome height is the standard list row.
+        row:SetHeight(ListRowHeight())
         if ns.BindCatalogListCapRow(row, result) then
             return
         end
         row.result = result
         row._rowSelected = state.selected and true or false
-        row._borderKey = "default"
-        ApplyRowChrome(row, index, row._rowSelected, false)
+        row._zebraIndex = state.zebraIndex or index
+        ApplyCollectibleRowFill(row, row._rowSelected, false)
 
         if result.iconAtlas and not result.icon then
             row.icon:SetAtlas(result.iconAtlas)
@@ -121,20 +125,15 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
 
         row.nameText:SetText(result.name or result.key or "")
         if result.quality then
-            row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(result.quality))
+            row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(result.quality))
         else
             row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            row:SetIconRing()
         end
 
-        local status
+        local status = result.collected and COLLECTED or NOT_COLLECTED
         if result.kind == "pet" and result.numLimit then
-            status = (result.numCollected or 0) .. "/" .. result.numLimit
-        elseif result.kind == "decor" and result.numOwned then
-            status = "x" .. result.numOwned
-        elseif result.collected then
-            status = COLLECTED
-        else
-            status = NOT_COLLECTED
+            status = status .. "  " .. (result.numCollected or 0) .. "/" .. result.numLimit
         end
         row.statusText:SetText(status)
         if result.collected then
@@ -142,23 +141,33 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         else
             row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
+        local qty = ""
+        if result.kind == "decor" and result.numOwned and result.numOwned > 0 then
+            qty = "x" .. result.numOwned
+        elseif result.kind ~= "pet" and result.numOwned and result.numOwned > 1 then
+            qty = "x" .. result.numOwned
+        end
+        if row.SetRightText then
+            row:SetRightText(qty)
+        end
 
         local listBtn
         if result.itemID then
             listBtn = ns.AttachListButton(row, result.itemID, {
                 name = result.name,
-                point = "RIGHT",
-                relativeTo = row.statusText,
-                relativePoint = "LEFT",
+                point = "BOTTOMRIGHT",
+                relativeTo = row,
+                relativePoint = "BOTTOMRIGHT",
                 x = -6,
-                y = 0,
+                y = 5,
             })
         elseif row._listBtn then
             row._listBtn:Hide()
         end
-        row.nameText:ClearAllPoints()
-        row.nameText:SetPoint("LEFT", row.iconFrame, "RIGHT", 6, 0)
-        row.nameText:SetPoint("RIGHT", listBtn or row.statusText, "LEFT", -6, 0)
+        if listBtn then
+            row._rightReserve = 28
+            row:Layout()
+        end
 
         if result.itemID and (not result.name or not result.icon) then
             ns.GetItemDataLoader():LoadItemData(result.itemID, function(_, itemData)
@@ -171,7 +180,7 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
                 row.icon:SetTexture(result.icon or 134400)
                 row.nameText:SetText(result.name or result.key or "")
                 if result.quality then
-                    row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(result.quality))
+                    row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(result.quality))
                 end
                 if selectedEntry and selectedEntry.key == result.key then
                     ShowDetail(selectedEntry)
@@ -181,46 +190,19 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
     end
 
     local function CreateRow(rowParent)
-        local row = CreateFrame("Button", nil, rowParent, "BackdropTemplate")
-        row:SetHeight(ROW_H)
-        row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        ns.CardChrome.Attach(row, { skipBackground = true })
-        row._borderKey = "default"
-        ns.CardChrome.ApplyRowChrome(row, {
-            selected = false,
-            borderKey = "default",
-            fillTheme = "BG_SECONDARY",
+        local row = OneWoW_GUI:CreateListingRow(rowParent, {
+            linesSize = 2,
+            linesText = 2,
+            icon = true,
         })
-
-        local iconFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
-        iconFrame:SetSize(22, 22)
-        iconFrame:SetPoint("LEFT", 4, 0)
-        iconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        local icon = iconFrame:CreateTexture(nil, "ARTWORK")
-        icon:SetPoint("TOPLEFT", 1, -1)
-        icon:SetPoint("BOTTOMRIGHT", -1, 1)
-        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        row.icon = icon
-        row.iconFrame = iconFrame
-
-        local statusText = OneWoW_GUI:CreateFS(row, 10)
-        statusText:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        statusText:SetJustifyH("RIGHT")
-        row.statusText = statusText
-
-        local nameText = OneWoW_GUI:CreateFS(row, 10)
-        nameText:SetPoint("LEFT", iconFrame, "RIGHT", 6, 0)
-        nameText:SetPoint("RIGHT", statusText, "LEFT", -6, 0)
-        nameText:SetJustifyH("LEFT")
-        nameText:SetWordWrap(false)
-        row.nameText = nameText
+        row.iconFrame = row
+        row.statusText = row.detail
 
         row:SetScript("OnEnter", function(myself)
-            ApplyRowChrome(myself, myself.entryIndex or 0, myself._rowSelected, true)
             local result = myself.result
+            if result and not myself._rowSelected then
+                ApplyCollectibleRowFill(myself, false, true)
+            end
             if not result then
                 return
             end
@@ -235,8 +217,10 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function(myself)
-            ApplyRowChrome(myself, myself.entryIndex or 0, myself._rowSelected, false)
             GameTooltip:Hide()
+            if myself.result and not myself._rowSelected then
+                ApplyCollectibleRowFill(myself, false, false)
+            end
         end)
 
         return row
@@ -660,47 +644,34 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
     panels = OneWoW_GUI:CreateSplitPanel(contentArea, { hideTitles = true })
 
     local function CreateFilterButton(btnParent, def)
-        local btn = CreateFrame("Button", nil, btnParent, "BackdropTemplate")
-        btn:SetHeight(SOURCE_BTN_H)
-        btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        local label = OneWoW_GUI:CreateFS(btn, 10)
-        label:SetPoint("CENTER", 0, 0)
-        label:SetText(def.label)
-        label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        btn:SetWidth(math.max(36, label:GetStringWidth() + SOURCE_BTN_PAD_X * 2))
-
+        local btn = OneWoW_GUI:CreateFitTextButton(btnParent, {
+            text = def.label,
+            height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
+            minWidth = 36,
+            paddingX = 16,
+            onClick = function(self)
+                currentFilter = self.filterKey
+                selectedEntry = nil
+                UpdateFilterButtons()
+                ClearDetailElements()
+                if emptyDetail then
+                    emptyDetail:SetText(L[spec.selectKey])
+                    emptyDetail:Show()
+                end
+                RefreshList()
+            end,
+        })
         btn.filterKey = def.key
-        btn.highlight = btn:CreateTexture(nil, "OVERLAY")
-        btn.highlight:SetAllPoints()
-        btn.highlight:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        btn.highlight:SetAlpha(0.15)
-        btn.highlight:Hide()
-
-        btn:SetScript("OnEnter", function(self)
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
+        btn:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(def.label, 1, 1, 1)
-            GameTooltip:AddLine(L[def.descKey], 0.7, 0.7, 0.7, true)
+            if def.descKey then
+                GameTooltip:AddLine(L[def.descKey], 0.7, 0.7, 0.7, true)
+            end
             GameTooltip:Show()
         end)
-        btn:SetScript("OnLeave", function(self)
-            ApplyFilterButtonResting(self, currentFilter)
+        btn:HookScript("OnLeave", function()
             GameTooltip:Hide()
-        end)
-        btn:SetScript("OnClick", function(self)
-            currentFilter = self.filterKey
-            selectedEntry = nil
-            UpdateFilterButtons()
-            ClearDetailElements()
-            if emptyDetail then
-                emptyDetail:SetText(L[spec.selectKey])
-                emptyDetail:Show()
-            end
-            RefreshList()
         end)
         return btn
     end
@@ -723,7 +694,8 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
             btnRow = btnRow + 1
             xOff = padLeft
         end
-        local yOff = -padTop - (btnRow * (SOURCE_BTN_H + SOURCE_BTN_GAP))
+        local rowH = btn:GetHeight()
+        local yOff = -padTop - (btnRow * (rowH + SOURCE_BTN_GAP))
         btn:SetPoint("TOPLEFT", filterHeader, "TOPLEFT", xOff, yOff)
         xOff = xOff + btnWidth + SOURCE_BTN_GAP
     end
@@ -820,7 +792,11 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
 
     listAPI = OneWoW_GUI:CreateVirtualizer(panels.listPanel, {
         name = spec.listName,
-        rowHeight = ROW_H,
+        rowHeight = ListRowStride(),
+        minRowHeight = ListRowStride(),
+        getRowHeight = function()
+            return ListRowStride()
+        end,
         numVisibleRows = 24,
         rowInset = 0,
         scrollFrame = panels.listScrollFrame,

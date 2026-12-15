@@ -110,7 +110,19 @@ local function DropCanJump(drop)
     return false
 end
 
-local ITEM_ROW_HEIGHT  = 30
+local function ItemListRowHeight()
+    return OneWoW_GUI:StandardListRowHeight(2)
+end
+
+local function ItemListStride()
+    return ItemListRowHeight() + 4
+end
+
+-- EntityListRowHeight is the title plus two lines, so the font offset is
+-- counted three times. The pool uses the offset-0 stride.
+local function ItemListMinStride()
+    return 52
+end
 local SOURCE_BTN_H     = 22
 local SOURCE_BTN_PAD_X = 10
 local SOURCE_BTN_GAP   = 3
@@ -166,34 +178,24 @@ local function ClearDetailElements()
 end
 
 local function ApplyItemRowBackdrop(row, index, selected, hover)
-    ns.CardChrome.ApplyRowChrome(row, {
-        selected = selected,
-        hover = hover,
-        borderKey = row._borderKey or "default",
-        zebraIndex = index,
-    })
+    if selected then
+        OneWoW_GUI:ApplyListRowFill(row, { selected = true })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_ACCENT")
+    elseif hover then
+        OneWoW_GUI:ApplyListRowFill(row, { hover = true })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+    else
+        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = index or row._zebraIndex })
+        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+    end
 end
 
 -- Resting (non-hovered) appearance for a single button, honoring availability
 -- and active selection. Shared by UpdateSourceButtonStates and OnLeave so the
 -- two never diverge.
 local function ApplySourceButtonResting(btn)
-    if not btn.available then
-        btn:SetAlpha(0.4)
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        btn.highlight:Hide()
-    elseif btn.sourceKey == currentSource then
-        btn:SetAlpha(1)
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        btn.highlight:Show()
-    else
-        btn:SetAlpha(1)
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        btn.highlight:Hide()
-    end
+    btn:SetEnabled(btn.available ~= false)
+    btn:SetActive(btn.available ~= false and btn.sourceKey == currentSource)
 end
 
 -- Recomputes each button's availability and resting style. Returns true if any
@@ -213,49 +215,13 @@ local function UpdateSourceButtonStates()
 end
 
 local function CreateSourceButton(parent, def)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetHeight(SOURCE_BTN_H)
-    btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-    local label = OneWoW_GUI:CreateFS(btn, 10)
-    label:SetPoint("CENTER", 0, 0)
-    label:SetText(L[def.labelKey])
-    label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    local textWidth = label:GetStringWidth()
-    btn:SetWidth(math.max(36, textWidth + SOURCE_BTN_PAD_X * 2))
-
-    btn.label     = label
-    btn.sourceKey = def.key
-    btn.available = true
-
-    btn.highlight = btn:CreateTexture(nil, "OVERLAY")
-    btn.highlight:SetAllPoints()
-    btn.highlight:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    btn.highlight:SetAlpha(0.15)
-    btn.highlight:Hide()
-
-    btn:SetScript("OnEnter", function(self)
-        if self.available then
-            self:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-            self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-        end
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L[def.labelKey], 1, 1, 1)
-        if self.available then
-            GameTooltip:AddLine(L[def.descKey], 0.7, 0.7, 0.7, true)
-        else
-            GameTooltip:AddLine(L["ITEMSEARCH_SOURCE_UNAVAIL"], 1, 0.5, 0.5, true)
-        end
-        GameTooltip:Show()
-    end)
-    btn:SetScript("OnLeave", function(self)
-        ApplySourceButtonResting(self)
-        GameTooltip:Hide()
-    end)
-    btn:SetScript("OnClick", function(self)
+    local btn
+    btn = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = L[def.labelKey],
+        height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
+        minWidth = 36,
+        paddingX = 16,
+        onClick = function(self)
         ns.ItemSearch.EnsureFilterPacks(self.sourceKey, RefreshItemList, currentSearch)
         UpdateSourceButtonStates()
         if not ns.ItemSearch:IsSourceAvailable(self.sourceKey) then
@@ -270,50 +236,36 @@ local function CreateSourceButton(parent, def)
             emptyDetail:Show()
         end
         RefreshItemList()
+        end,
+    })
+    btn.sourceKey = def.key
+    btn.available = true
+    btn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L[def.labelKey], 1, 1, 1)
+        if self.available then
+            GameTooltip:AddLine(L[def.descKey], 0.7, 0.7, 0.7, true)
+        else
+            GameTooltip:AddLine(L["ITEMSEARCH_SOURCE_UNAVAIL"], 1, 0.5, 0.5, true)
+        end
+        GameTooltip:Show()
     end)
-
+    btn:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
     return btn
 end
 
 local function CreateItemListRow(parent)
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    row:SetHeight(ITEM_ROW_HEIGHT)
-    row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    ns.CardChrome.Attach(row, { skipBackground = true })
-    row._borderKey = "default"
-    ns.CardChrome.ApplyRowChrome(row, {
-        selected = false,
-        borderKey = "default",
-        fillTheme = "BG_SECONDARY",
-    })
-
-    local iconFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
-    iconFrame:SetSize(22, 22)
-    iconFrame:SetPoint("LEFT", 4, 0)
-    iconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-    local icon = iconFrame:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 1, -1)
-    icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    row.icon = icon
-    row.iconFrame = iconFrame
-
-    local rightCluster = CreateFrame("Frame", nil, row)
-    rightCluster:SetHeight(ITEM_ROW_HEIGHT)
-    rightCluster:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-    row.rightCluster = rightCluster
-
-    local favBtn
-    if ns.Favorites then
-        favBtn = OneWoW_GUI:CreateFavoriteToggleButton(rightCluster, {
+    local row = OneWoW_GUI:CreateListingRow(parent, {
+        linesSize = 2,
+        linesText = 2,
+        icon = true,
+        favorite = ns.Favorites and {
             size = 16,
-            favorite = false,
             tooltipTitle = L["CATALOG_FAVORITE"],
             tooltipText = L["CATALOG_FAVORITE_TT"],
-            onClick = function(_, on)
+            onChange = function(on)
                 local result = row.result
                 if not result or not result.itemID then
                     return
@@ -321,20 +273,16 @@ local function CreateItemListRow(parent)
                 ns.Favorites:SetFavorite("itemSearch", result.itemID, on)
                 RefreshItemList()
             end,
-        })
-        favBtn:SetPoint("RIGHT", rightCluster, "RIGHT", 0, 0)
-        row.favBtn = favBtn
+        } or false,
+    })
+    row.iconFrame = row
+    row.rightCluster = row.right
+    row.qtyBadge = row.rightText
+    if not row.qtyBadge then
+        row.qtyBadge = OneWoW_GUI:CreateFS(row.right, 10)
+        row.qtyBadge:SetPoint("RIGHT", row.favoriteBtn or row.right, "LEFT", -4, 0)
     end
-
-    local qtyBadge = OneWoW_GUI:CreateFS(rightCluster, 10)
-    qtyBadge:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
-    row.qtyBadge = qtyBadge
-
-    local nameText = OneWoW_GUI:CreateFS(row, 10)
-    nameText:SetPoint("LEFT", iconFrame, "RIGHT", 6, 0)
-    nameText:SetJustifyH("LEFT")
-    nameText:SetWordWrap(false)
-    row.nameText = nameText
+    OneWoW_GUI:BindThemeColor(row.qtyBadge, "text", "TEXT_FEATURES_ENABLED")
 
     -- Shift-click opens a note; normal click selection is wired by Virtualizer.
     row:SetScript("OnClick", function(myself)
@@ -362,17 +310,18 @@ local function CreateItemListRow(parent)
 end
 
 local function BindItemListRow(row, index, result, state)
+    local rowH = ItemListRowHeight()
+    row:SetHeight(rowH)
     if ns.BindCatalogListCapRow(row, result) then
         return
     end
     row.result = result
     row._rowSelected = state.selected and true or false
-    row._borderKey = "default"
     ApplyItemRowBackdrop(row, index, row._rowSelected, false)
 
     row.icon:SetTexture(result.icon or 134400)
     row.nameText:SetText(result.name or string.format(L["QUESTS_ITEM_UNNAMED"], result.itemID))
-    row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(result.quality))
+    row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(result.quality))
 
     if row.listBtn and result.itemID then
         ns.AttachListButton(row.rightCluster, result.itemID, {
@@ -387,53 +336,24 @@ local function BindItemListRow(row, index, result, state)
         row.listBtn:Hide()
     end
 
-    local hasOwned = result.ownedCount and result.ownedCount > 0
-    local showFav = row.favBtn and result.itemID
-    local useRightChrome = hasOwned or showFav or (row.listBtn and row.listBtn:IsShown())
-
-    if useRightChrome then
-        row.rightCluster:Show()
-        if row.favBtn then
-            if showFav then
-                row.favBtn:SetFavorite(ns.Favorites:IsFavorite("itemSearch", result.itemID))
-                row.favBtn:Show()
-            else
-                row.favBtn:Hide()
-            end
-        end
-        if hasOwned then
+    if row.favBtn and result.itemID then
+        row.favBtn:SetFavorite(ns.Favorites:IsFavorite("itemSearch", result.itemID))
+        row.favBtn:Show()
+    elseif row.favBtn then
+        row.favBtn:Hide()
+    end
+    if row.qtyBadge then
+        if result.ownedCount and result.ownedCount > 0 then
             row.qtyBadge:SetText("x" .. result.ownedCount)
-            row.qtyBadge:ClearAllPoints()
-            if row.favBtn and row.favBtn:IsShown() then
-                row.qtyBadge:SetPoint("RIGHT", row.favBtn, "LEFT", -4, 0)
-            else
-                row.qtyBadge:SetPoint("RIGHT", row.rightCluster, "RIGHT", 0, 0)
-            end
             row.qtyBadge:Show()
         else
             row.qtyBadge:Hide()
         end
-
-        local clusterW = 4
-        if row.favBtn and row.favBtn:IsShown() then
-            clusterW = clusterW + 20
-        end
-        if hasOwned then
-            clusterW = clusterW + math.max(22, row.qtyBadge:GetStringWidth() + 4)
-        end
-        row.rightCluster:SetWidth(math.max(clusterW, 28))
-        row.nameText:ClearAllPoints()
-        row.nameText:SetPoint("LEFT", row.iconFrame, "RIGHT", 6, 0)
-        row.nameText:SetPoint("RIGHT", row.rightCluster, "LEFT", -6, 0)
-    else
-        row.rightCluster:Hide()
-        if row.favBtn then
-            row.favBtn:Hide()
-        end
-        row.qtyBadge:Hide()
-        row.nameText:ClearAllPoints()
-        row.nameText:SetPoint("LEFT", row.iconFrame, "RIGHT", 6, 0)
-        row.nameText:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+    end
+    if row.line2 then
+        local owned = result.ownedCount and result.ownedCount > 0
+        row.line2:SetText(owned and COLLECTED or NOT_COLLECTED)
+        row.line2:SetTextColor(OneWoW_GUI:GetThemeColor(owned and "TEXT_FEATURES_ENABLED" or "TEXT_MUTED"))
     end
 
     if result.itemID and (not result.name or not result.icon) then
@@ -445,7 +365,7 @@ local function BindItemListRow(row, index, result, state)
             ApplyLoadedItemData(result, itemData)
             row.icon:SetTexture(result.icon or 134400)
             row.nameText:SetText(result.name or string.format(L["QUESTS_ITEM_UNNAMED"], result.itemID))
-            row.nameText:SetTextColor(OneWoW_GUI:GetItemQualityColor(result.quality))
+            row:SetTitleColor(OneWoW_GUI:GetItemQualityColor(result.quality))
 
             if selectedItem and selectedItem.itemID == result.itemID then
                 ApplyLoadedItemData(selectedItem, itemData)
@@ -969,7 +889,8 @@ function ns.UI.CreateItemSearchTab(parent)
             btnRow = btnRow + 1
             xOff   = padLeft
         end
-        local yOff = -padTop - (btnRow * (SOURCE_BTN_H + SOURCE_BTN_GAP))
+        local rowH = btn:GetHeight()
+        local yOff = -padTop - (btnRow * (rowH + SOURCE_BTN_GAP))
         btn:SetPoint("TOPLEFT", filterHeader, "TOPLEFT", xOff, yOff)
         xOff = xOff + btnWidth + SOURCE_BTN_GAP
     end
@@ -1044,7 +965,11 @@ function ns.UI.CreateItemSearchTab(parent)
 
     listAPI = OneWoW_GUI:CreateVirtualizer(panels.listPanel, {
         name = "CatalogItemSearchList",
-        rowHeight = ITEM_ROW_HEIGHT,
+        rowHeight = ItemListStride(),
+        minRowHeight = ItemListMinStride(),
+        getRowHeight = function()
+            return ItemListStride()
+        end,
         numVisibleRows = 24,
         rowInset = 0,
         scrollFrame = panels.listScrollFrame,
@@ -1074,6 +999,9 @@ function ns.UI.CreateItemSearchTab(parent)
         focusCompetitor = searchBox,
     })
     panels.virtualizedList = listAPI
+    OneWoW_GUI:AddFontReflow(panels.listScrollFrame, function()
+        listAPI.Refresh()
+    end)
 
     emptyList = OneWoW_GUI:CreateFS(panels.listScrollFrame, 12)
     emptyList:SetPoint("CENTER", panels.listScrollFrame, "CENTER", 0, 0)

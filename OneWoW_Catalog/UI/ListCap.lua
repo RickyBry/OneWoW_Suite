@@ -39,6 +39,8 @@ local HIDE_FIELDS = {
     "selectedAccent",
     "groupToggle",
     "checkHit",
+    "statusMark",
+    "iconHit",
     "bgTex",
 }
 
