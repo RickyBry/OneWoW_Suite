@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+  fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- OneWoW icon "move" - original artwork for OneWoW -->
+  <path d="M12 2.5V8"/><path d="M12 16V21.5"/><path d="M2.5 12H8"/><path d="M16 12H21.5"/><path d="M14.121 4.621L12 2.5L9.879 4.621"/><path d="M9.879 19.379L12 21.5L14.121 19.379"/><path d="M4.621 9.879L2.5 12L4.621 14.121"/><path d="M19.379 14.121L21.5 12L19.379 9.879"/><circle cx="12" cy="12" r="1.4" fill="#FFFFFF" stroke="none"/>
+</svg>

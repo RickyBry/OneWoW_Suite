@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+  fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- OneWoW icon "note_account_circle" - original artwork for OneWoW -->
+  <path d="M20.601 6.898A10 10 0 1 1 17.102 3.399"/>
+  <g transform="translate(12 12) scale(0.6) translate(-12 -12)" stroke-width="2.833">
+  <path d="M13.5 3H7A2.5 2.5 0 0 0 4.5 5.5V18.5A2.5 2.5 0 0 0 7 21H17A2.5 2.5 0 0 0 19.5 18.5V9Z"/><path d="M13.5 3V9H19.5"/><circle cx="12" cy="14.6" r="3.8"/><path d="M8.2 14.6H15.8"/><ellipse cx="12" cy="14.6" rx="1.6" ry="3.8"/>
+  </g>
+</svg>
