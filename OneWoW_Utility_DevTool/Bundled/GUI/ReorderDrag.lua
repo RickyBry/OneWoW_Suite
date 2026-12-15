@@ -40,28 +40,30 @@ local OneWoW_GUI = OneWoW_GUI
 -- callers; IndexOf(getItems(), frame) stays the default.
 --
 -- Usage:
---   controller = OneWoW_GUI:CreateReorderDrag({
---       getItems      = function() return list end,                           -- required
---       onReorder     = function(from, to, insertBefore) ... end,             -- required
---       onPickup      = function(item, idx) ... end,                          -- optional
---       onRestore     = function(item, idx) ... end,                          -- optional
---       onHover       = function(item, idx, insertBefore) ... end,            -- optional
---       onUnhover     = function(item, idx) ... end,                          -- optional
---       dropIndicator = { thickness = 2, horizontalPadding = 4,               -- optional
---                         color = { r, g, b, a } },
---       autoScroll    = { frame = scrollFrame,                                -- optional
---                         -- or getFrame = function() return sf end,
---                         edgeZone = 40, maxSpeed = 14, minSpeed = 2 },
---       minDistSq     = 36,
---       strata        = "TOOLTIP",
---       levelBoost    = 50,
---       dragAlpha     = 0.92,
---   })
---   controller:Attach(itemFrame, index)
---   controller:Detach(itemFrame)
---   controller:Cancel()
---   controller:IsActive()
---   controller:SetIndicatorVisible(bool)
+--[[
+  controller = OneWoW_GUI:CreateReorderDrag({
+      getItems      = function() return list end,                           -- required
+      onReorder     = function(from, to, insertBefore) ... end,             -- required
+      onPickup      = function(item, idx) ... end,                          -- optional
+      onRestore     = function(item, idx) ... end,                          -- optional
+      onHover       = function(item, idx, insertBefore) ... end,            -- optional
+      onUnhover     = function(item, idx) ... end,                          -- optional
+      dropIndicator = { thickness = 2, horizontalPadding = 4,               -- optional
+                        color = { r, g, b, a } },
+      autoScroll    = { frame = scrollFrame,                                -- optional
+                        -- or getFrame = function() return sf end,
+                        edgeZone = 40, maxSpeed = 14, minSpeed = 2 },
+      minDistSq     = 36,
+      strata        = "TOOLTIP",
+      levelBoost    = 50,
+      dragAlpha     = 0.92,
+  })
+  controller:Attach(itemFrame, index)
+  controller:Detach(itemFrame)
+  controller:Cancel()
+  controller:IsActive()
+  controller:SetIndicatorVisible(bool)
+]]
 
 local DEFAULT_MIN_DIST_SQ = 36
 local DEFAULT_STRATA = "TOOLTIP"

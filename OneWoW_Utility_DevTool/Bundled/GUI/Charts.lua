@@ -60,7 +60,7 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     panel:SetHeight(totalHeight)
     panel._baseHeight = height
-    panel:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(panel, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(panel, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(panel, "border", "BORDER_SUBTLE")
     panel.extraTooltipLines = {}
@@ -71,21 +71,21 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     rangeCol:Hide()
     panel.rangeCol = rangeCol
 
-    local rangeHigh = rangeCol:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rangeHigh = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     OneWoW_GUI:SetFontBaseSize(rangeHigh, 9)
     OneWoW_GUI:SafeSetFont(rangeHigh, OneWoW_GUI:GetFont(), 9)
-    rangeHigh:SetPoint("TOPRIGHT", rangeCol, "TOPRIGHT", 0, 0)
-    rangeHigh:SetJustifyH("RIGHT")
+    rangeHigh:SetJustifyH("LEFT")
+    rangeHigh:SetWordWrap(false)
     rangeHigh:SetText("")
     OneWoW_GUI:BindThemeColor(rangeHigh, "text", "TEXT_SECONDARY")
     rangeHigh:Hide()
     panel.rangeHigh = rangeHigh
 
-    local rangeLow = rangeCol:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local rangeLow = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     OneWoW_GUI:SetFontBaseSize(rangeLow, 9)
     OneWoW_GUI:SafeSetFont(rangeLow, OneWoW_GUI:GetFont(), 9)
-    rangeLow:SetPoint("TOPRIGHT", rangeHigh, "BOTTOMRIGHT", 0, -1)
-    rangeLow:SetJustifyH("RIGHT")
+    rangeLow:SetJustifyH("LEFT")
+    rangeLow:SetWordWrap(false)
     rangeLow:SetText("")
     OneWoW_GUI:BindThemeColor(rangeLow, "text", "TEXT_SECONDARY")
     rangeLow:Hide()
@@ -99,6 +99,7 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     label:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -6)
     label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -6)
     label:SetJustifyH("LEFT")
+    label:SetWordWrap(false)
     label:SetText(labelText)
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_SECONDARY")
     panel.label = label
@@ -107,6 +108,7 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     OneWoW_GUI:SetFontBaseSize(value, 14)
     OneWoW_GUI:SafeSetFont(value, OneWoW_GUI:GetFont(), 14)
     value:SetJustifyH("LEFT")
+    value:SetWordWrap(false)
     value:SetText("0")
     OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
     panel.value = value
@@ -115,36 +117,35 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
     OneWoW_GUI:SetFontBaseSize(delta, 10)
     OneWoW_GUI:SafeSetFont(delta, OneWoW_GUI:GetFont(), 10)
     delta:SetJustifyH("LEFT")
+    delta:SetWordWrap(false)
     delta:SetText("")
     OneWoW_GUI:BindThemeColor(delta, "text", "TEXT_SECONDARY")
     delta:Hide()
     panel.delta = delta
 
     local function layoutHeader()
-        local rangeShown = rangeCol:IsShown()
-        label:ClearAllPoints()
-        label:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -6)
-        if rangeShown then
-            label:SetPoint("RIGHT", rangeCol, "LEFT", -8, 0)
-        else
-            label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -6)
-        end
-
         value:ClearAllPoints()
-        value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
-        if rangeShown then
-            value:SetPoint("RIGHT", rangeCol, "LEFT", -8, 0)
-        else
-            value:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
-        end
+        value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
+        value:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, 0)
 
         delta:ClearAllPoints()
-        delta:SetPoint("TOPLEFT", value, "BOTTOMLEFT", 0, -2)
-        if rangeShown then
-            delta:SetPoint("RIGHT", rangeCol, "LEFT", -8, 0)
-        else
-            delta:SetPoint("RIGHT", panel, "RIGHT", -8, 0)
+        delta:SetPoint("TOPLEFT", value, "BOTTOMLEFT", 0, -1)
+        delta:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, 0)
+
+        local anchor = value
+        if delta:IsShown() then
+            anchor = delta
         end
+        rangeHigh:ClearAllPoints()
+        rangeHigh:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+        rangeHigh:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, 0)
+        rangeLow:ClearAllPoints()
+        if rangeHigh:IsShown() then
+            rangeLow:SetPoint("TOPLEFT", rangeHigh, "BOTTOMLEFT", 0, -1)
+        else
+            rangeLow:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+        end
+        rangeLow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, 0)
     end
     panel._layoutHeader = layoutHeader
     layoutHeader()
@@ -197,11 +198,13 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
         if not text or text == "" then
             self.delta:SetText("")
             self.delta:Hide()
+            self._layoutHeader()
             return
         end
         self.delta:SetText(text)
         self.delta:SetTextColor(toneColor(opts.tone or "neutral"))
         self.delta:Show()
+        self._layoutHeader()
     end
 
     ---@param highText string|nil
@@ -229,33 +232,12 @@ function OneWoW_GUI:CreateMetricPanel(parent, options)
         if hasLow then
             self.rangeLow:SetText(lowText)
             self.rangeLow:Show()
-            if hasHigh then
-                self.rangeLow:ClearAllPoints()
-                self.rangeLow:SetPoint("TOPRIGHT", self.rangeHigh, "BOTTOMRIGHT", 0, -1)
-            else
-                self.rangeLow:ClearAllPoints()
-                self.rangeLow:SetPoint("TOPRIGHT", self.rangeCol, "TOPRIGHT", 0, 0)
-            end
         else
             self.rangeLow:SetText("")
             self.rangeLow:Hide()
         end
 
-        local w = 0
-        local h = 0
-        if self.rangeHigh:IsShown() then
-            w = max(w, self.rangeHigh:GetStringWidth())
-            h = h + self.rangeHigh:GetStringHeight()
-        end
-        if self.rangeLow:IsShown() then
-            w = max(w, self.rangeLow:GetStringWidth())
-            if self.rangeHigh:IsShown() then
-                h = h + 1
-            end
-            h = h + self.rangeLow:GetStringHeight()
-        end
-        self.rangeCol:SetSize(max(1, w), max(1, h))
-        self.rangeCol:Show()
+        self.rangeCol:Hide()
         self._layoutHeader()
     end
 

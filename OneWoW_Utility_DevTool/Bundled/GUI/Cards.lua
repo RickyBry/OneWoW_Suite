@@ -30,18 +30,23 @@ function OneWoW_GUI:CreateCard(parent, options)
     local headerHeight = 24
     local padX, padTop, padBottom = 10, 8, 10
 
-    local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    card:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    local card = CreateFrame("Frame", nil, parent)
+    OneWoW_GUI:ApplyRoundChrome(card, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(card, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(card, "border", "BORDER_SUBTLE")
     card.collapsed = options.collapsed == true
 
-    local header = CreateFrame("Button", nil, card, "BackdropTemplate")
+    local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", card, "TOPRIGHT", -1, -1)
     header:SetHeight(headerHeight)
-    header:SetBackdrop(Constants.BACKDROP_SIMPLE)
-    OneWoW_GUI:BindThemeColor(header, "bg", "BG_TERTIARY")
+    local headerFill = OneWoW_GUI:PaintRoundBox(header, 1, "BG_TERTIARY", 1, "BACKGROUND", -6)
+    local function LayoutHeader()
+        OneWoW_GUI:LayoutCornerCap(header, headerFill)
+    end
+    LayoutHeader()
+    card:HookScript("OnSizeChanged", LayoutHeader)
+    header:HookScript("OnSizeChanged", LayoutHeader)
     card.header = header
 
     local arrow = header:CreateTexture(nil, "OVERLAY")
@@ -95,11 +100,11 @@ function OneWoW_GUI:CreateCard(parent, options)
         end
     end
 
-    header:SetScript("OnEnter", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
+    header:SetScript("OnEnter", function()
+        headerFill:SetFillKey("BG_HOVER")
     end)
-    header:SetScript("OnLeave", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "bg", "BG_TERTIARY")
+    header:SetScript("OnLeave", function()
+        headerFill:SetFillKey("BG_TERTIARY")
     end)
     header:SetScript("OnClick", function()
         card.collapsed = not card.collapsed
@@ -416,7 +421,7 @@ function OneWoW_GUI:CreateIconGrid(parent, options)
         for _, iconName in ipairs(cat.icons or {}) do
             local cell = CreateFrame("Button", nil, grid, "BackdropTemplate")
             cell:SetSize(cellSize, cellSize)
-            cell:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+            OneWoW_GUI:ApplyRoundChrome(cell, Constants.BACKDROP_INNER_NO_INSETS)
             OneWoW_GUI:BindThemeColor(cell, "bg", "BG_TERTIARY")
             OneWoW_GUI:BindThemeColor(cell, "border", "BORDER_SUBTLE")
 
@@ -564,7 +569,7 @@ function OneWoW_GUI:CreatePositionGrid(parent, options)
     local slot = CreateFrame("Frame", nil, widget, "BackdropTemplate")
     slot:SetSize(slotSize, slotSize)
     slot:SetPoint("TOPLEFT", widget, "TOPLEFT", 0, -(outerH + gap))
-    slot:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(slot, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(slot, "bg", "BG_PRIMARY")
     OneWoW_GUI:BindThemeColor(slot, "border", "BORDER_DEFAULT")
 
@@ -574,7 +579,7 @@ function OneWoW_GUI:CreatePositionGrid(parent, options)
         local btn = CreateFrame("Button", nil, parentFrame, "BackdropTemplate")
         btn:SetSize(w, h)
         btn:SetPoint("TOPLEFT", parentFrame, "TOPLEFT", x, y)
-        btn:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+        OneWoW_GUI:ApplyRoundChrome(btn, Constants.BACKDROP_INNER_NO_INSETS)
 
         local function Restyle()
             if widget._value == pos then

@@ -23,6 +23,7 @@ local function RetireWidget(frame)
     if not frame then
         return
     end
+    OneWoW_GUI:UnregisterFontRoot(frame)
     OneWoW_GUI:UnbindThemeSubtree(frame)
     frame:Hide()
     frame:ClearAllPoints()
@@ -114,7 +115,6 @@ function OneWoW_GUI:CreateDialog(config)
         showBrand = showBrand,
         shortBrand = true,
         factionTheme = config.factionTheme,
-        noFill = true,
     }
     local titleBar = self:CreateTitleBar(frame, titleBarOpts)
     result.titleBar = titleBar
@@ -208,6 +208,10 @@ function OneWoW_GUI:CreateDialog(config)
     end)
 
     frame:Hide()
+    self:NoteBuiltWidget("dialogs", title, nil, function()
+        frame:Show()
+        frame:Raise()
+    end)
     return result
 end
 
@@ -290,6 +294,7 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     -- message; the checkbox and buttons stay on screen. A frame name still
     -- registers Escape via UISpecialFrames.
     local layout
+    self._suppressUITest = true
     local result = self:CreateDialog({
         name = config.name,
         title = barTitle,
@@ -513,6 +518,11 @@ function OneWoW_GUI:CreateConfirmDialog(config)
     end
 
     layout()
+    self._suppressUITest = false
+    self:NoteBuiltWidget("confirmations", headingText, nil, function()
+        result.frame:Show()
+        result.frame:Raise()
+    end)
     return result
 end
 
@@ -862,7 +872,10 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     local name = options.name
     local width = options.width
     local scrollFrame = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    local edge = OneWoW_GUI:GetSpacing("SM")
+    local edge = options.edge
+    if edge == nil then
+        edge = OneWoW_GUI:GetSpacing("SM")
+    end
     scrollFrame:SetPoint("TOPLEFT", edge, -edge)
     scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
 
@@ -915,8 +928,9 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     return scrollFrame, content
 end
 
--- Hub pages share one origin. The scroll inset lives in CreateScrollFrame.
--- The first bubble is SettingsPageGap() from the scroll content, on every hub page.
+-- Space between bubbles on a hub page. The hub content box already sits
+-- in from the window, so a page fills that box. This gap is only between
+-- bubbles, not a second margin around the page.
 local SETTINGS_PAGE_GAP = 10
 
 function OneWoW_GUI:SettingsPageGap()
@@ -929,20 +943,29 @@ end
 ---@return ScrollFrame scroll
 ---@return Frame content
 function OneWoW_GUI:CreateSettingsPage(parent, name)
-    return self:CreateScrollFrame(parent, { name = name })
+    return self:CreateScrollFrame(parent, { name = name, edge = 0 })
 end
 
 --- Stack full-width settings bubbles. Each card supplies Measure() -> height.
 ---@param content Frame
 ---@param cards Frame[]
 function OneWoW_GUI:LayoutSettingsCards(content, cards)
+    content._settingsCards = cards
+    if not content._settingsCardsFont then
+        content._settingsCardsFont = true
+        self:AddFontReflow(content, function()
+            if content._settingsCards then
+                OneWoW_GUI:LayoutSettingsCards(content, content._settingsCards)
+            end
+        end)
+    end
     local gap = SETTINGS_PAGE_GAP
-    local y = -gap
+    local y = 0
     for i = 1, #cards do
         local card = cards[i]
         card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", content, "TOPLEFT", gap, y)
-        card:SetPoint("TOPRIGHT", content, "TOPRIGHT", -gap, y)
+        card:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+        card:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
         local h = card.Measure and card:Measure() or 48
         if not h or h < 48 then h = 48 end
         card:SetHeight(h)
@@ -1041,6 +1064,12 @@ function OneWoW_GUI:CreateCardGrid(parent, columns)
                     card:ClearAllPoints()
                     card:SetPoint("TOPLEFT", self, "TOPLEFT", c * (colW + gap), -y)
                     card:SetWidth(colW)
+                    -- Cards that measure themselves snap back to that height.
+                    -- Forcing the row height on them retriggers layout until the
+                    -- client locks. Home cards do not measure themselves.
+                    if rowH > 0 and type(card._relayout) ~= "function" then
+                        card:SetHeight(rowH)
+                    end
                 end
             end
             y = y + rowH
@@ -1066,6 +1095,9 @@ function OneWoW_GUI:CreateCardGrid(parent, columns)
             self:Layout(w)
         end
     end)
+    self:AddFontReflow(grid, function()
+        grid:Layout()
+    end)
     Schedule()
     return grid
 end
@@ -1089,7 +1121,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     listPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     listPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 35)
     listPanel:SetWidth(Constants.GUI.LEFT_PANEL_WIDTH)
-    listPanel:SetBackdrop(backdrop)
+    OneWoW_GUI:ApplyRoundChrome(listPanel, backdrop)
     OneWoW_GUI:BindThemeColor(listPanel, "bg", "BG_PRIMARY")
     OneWoW_GUI:BindThemeColor(listPanel, "border", "BORDER_DEFAULT")
 
@@ -1108,6 +1140,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     if showSearch then
         searchBox = self:CreateEditBox(listPanel, {
             placeholderText = options.searchPlaceholder or "",
+            onTextChanged = options.onTextChanged,
         })
         local searchY = hideTitles and -8 or -30
         searchBox:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, searchY)
@@ -1166,7 +1199,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     local detailPanel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     detailPanel:SetPoint("TOPLEFT", listPanel, "TOPRIGHT", panelGap, 0)
     detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 35)
-    detailPanel:SetBackdrop(backdrop)
+    OneWoW_GUI:ApplyRoundChrome(detailPanel, backdrop)
     OneWoW_GUI:BindThemeColor(detailPanel, "bg", "BG_PRIMARY")
     OneWoW_GUI:BindThemeColor(detailPanel, "border", "BORDER_DEFAULT")
 
@@ -1229,7 +1262,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     leftStatusBar:SetPoint("TOPLEFT", listPanel, "BOTTOMLEFT", 0, -5)
     leftStatusBar:SetPoint("TOPRIGHT", listPanel, "BOTTOMRIGHT", 0, -5)
     leftStatusBar:SetHeight(25)
-    leftStatusBar:SetBackdrop(backdrop)
+    OneWoW_GUI:ApplyRoundChrome(leftStatusBar, backdrop)
     OneWoW_GUI:BindThemeColor(leftStatusBar, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(leftStatusBar, "border", "BORDER_SUBTLE")
 
@@ -1244,7 +1277,7 @@ function OneWoW_GUI:CreateSplitPanel(parent, options)
     rightStatusBar:SetPoint("TOPLEFT", detailPanel, "BOTTOMLEFT", 0, -5)
     rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
     rightStatusBar:SetHeight(25)
-    rightStatusBar:SetBackdrop(backdrop)
+    OneWoW_GUI:ApplyRoundChrome(rightStatusBar, backdrop)
     OneWoW_GUI:BindThemeColor(rightStatusBar, "bg", "BG_SECONDARY")
     OneWoW_GUI:BindThemeColor(rightStatusBar, "border", "BORDER_SUBTLE")
 
@@ -1503,6 +1536,292 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         UpdateAllRowCells()
     end
 
+    -- Widest text seen for a column key. Raised as rows are measured, cleared
+    -- when the column set or the row set changes. Keeps a long value from
+    -- clipping again after it scrolls out of a pooled list.
+    local contentWidth = {}
+    local followQueued = false
+
+    local CELL_PAD = 10
+    local HEADER_PAD = 10
+    local HEADER_SORT_PAD = 22
+    local CHROME_MAX = 48
+
+    local function UnboundedWidth(fs)
+        local w = fs:GetUnboundedStringWidth() or 0
+        if w <= 0 then
+            w = fs:GetStringWidth() or 0
+        end
+        return w
+    end
+
+    local function TextWidth(fs)
+        local text = fs:GetText()
+        if not text or text == "" then
+            return 0
+        end
+        return UnboundedWidth(fs)
+    end
+
+    local function WalkText(frame, depth)
+        if not frame or depth > 4 or not frame.GetRegions then
+            return 0
+        end
+        local best = 0
+        local regions = { frame:GetRegions() }
+        for i = 1, #regions do
+            local region = regions[i]
+            if region:GetObjectType() == "FontString" then
+                local w = TextWidth(region)
+                if w > best then
+                    best = w
+                end
+            end
+        end
+        if frame.GetChildren then
+            local kids = { frame:GetChildren() }
+            for i = 1, #kids do
+                local w = WalkText(kids[i], depth + 1)
+                if w > best then
+                    best = w
+                end
+            end
+        end
+        return best
+    end
+
+    -- Icons and dots that sit beside the text. Full-bleed textures are wider
+    -- than CHROME_MAX, so a row background does not inflate the column.
+    local function ChromeWidth(frame)
+        local extra = 0
+        if frame.GetRegions then
+            local regions = { frame:GetRegions() }
+            for i = 1, #regions do
+                local region = regions[i]
+                if region:GetObjectType() == "Texture" then
+                    local w = region:GetWidth() or 0
+                    if w > 4 and w <= CHROME_MAX then
+                        extra = extra + w + 4
+                    end
+                end
+            end
+        end
+        if frame.GetChildren then
+            local kids = { frame:GetChildren() }
+            for i = 1, #kids do
+                local kid = kids[i]
+                local w = kid:GetWidth() or 0
+                if w > 4 and w <= CHROME_MAX then
+                    extra = extra + w + 4
+                end
+            end
+        end
+        return extra
+    end
+
+    local function CellNeed(cell)
+        if not cell or not cell.GetObjectType then
+            return 0
+        end
+        if cell:GetObjectType() == "FontString" then
+            local w = TextWidth(cell)
+            if w <= 0 then
+                return 0
+            end
+            return math.ceil(w + CELL_PAD)
+        end
+        local textW = WalkText(cell, 0)
+        if textW <= 0 then
+            return 0
+        end
+        return math.ceil(textW + ChromeWidth(cell) + CELL_PAD)
+    end
+
+    local function HeaderNeed(col, btn)
+        if not btn or not btn.text then
+            return 0
+        end
+        local w = TextWidth(btn.text)
+        if w <= 0 then
+            return 0
+        end
+        local pad = HEADER_PAD
+        if col.sortable ~= false then
+            pad = HEADER_SORT_PAD
+        end
+        return math.ceil(w + pad)
+    end
+
+    local function EachDataRow(fn)
+        local seen = {}
+        for r = 1, #state.rows do
+            local row = state.rows[r]
+            if RowIsLive(row) and not seen[row] then
+                seen[row] = true
+                fn(row)
+            end
+        end
+        if not scrollContent or not scrollContent.GetChildren then
+            return
+        end
+        local kids = { scrollContent:GetChildren() }
+        for i = 1, #kids do
+            local row = kids[i]
+            if row and not seen[row] and row:IsShown() and (row.cells or row.cellsByKey) then
+                seen[row] = true
+                fn(row)
+            end
+        end
+    end
+
+    -- One pass over the visible rows. Icon columns keep the header width only.
+    local function MeasureVisible()
+        local fresh = {}
+        local icon = {}
+        for i, col in ipairs(columns) do
+            fresh[i] = HeaderNeed(col, headerRow.columnButtons[i])
+            icon[i] = col.align == "icon"
+        end
+        EachDataRow(function(row)
+            local byKey = row.cellsByKey
+            if not byKey and row.cells then
+                for n = 1, #row.cells do
+                    local cell = row.cells[n]
+                    if cell and cell.columnKey then
+                        if not byKey then
+                            byKey = {}
+                        end
+                        byKey[cell.columnKey] = cell
+                    end
+                end
+            end
+            for i, col in ipairs(columns) do
+                if not icon[i] then
+                    local cell
+                    if byKey and col.key then
+                        cell = byKey[col.key]
+                    elseif row.cells then
+                        cell = row.cells[i]
+                    end
+                    local w = CellNeed(cell)
+                    if w > fresh[i] then
+                        fresh[i] = w
+                    end
+                end
+            end
+        end)
+        for i, col in ipairs(columns) do
+            local key = col.key or i
+            local prev = contentWidth[key] or 0
+            if fresh[i] > prev then
+                contentWidth[key] = fresh[i]
+                prev = fresh[i]
+            end
+            fresh[i] = prev
+        end
+        return fresh
+    end
+
+    local function WipeContentWidth()
+        wipe(contentWidth)
+    end
+
+    -- Extra pixels go to columns whose text is still cut off, each stopping
+    -- once its header and cells fit. Leftover width is then split evenly.
+    local function FillToNeed(resolved, target, grow, remaining)
+        remaining = math.floor(remaining)
+        local deficitSum = 0
+        local deficits = {}
+        local growList = {}
+        for i = 1, #resolved do
+            if grow[i] then
+                local deficit = target[i] - resolved[i]
+                if deficit < 0 then
+                    deficit = 0
+                end
+                deficits[i] = deficit
+                deficitSum = deficitSum + deficit
+                growList[#growList + 1] = i
+            end
+        end
+        if deficitSum <= 0 or remaining <= 0 then
+            return remaining
+        end
+        if remaining >= deficitSum then
+            for n = 1, #growList do
+                local i = growList[n]
+                resolved[i] = target[i]
+            end
+            return remaining - deficitSum
+        end
+        local lo, hi = 0, remaining
+        while lo < hi do
+            local mid = math.floor((lo + hi + 1) / 2)
+            local used = 0
+            for n = 1, #growList do
+                local deficit = deficits[growList[n]]
+                if deficit < mid then
+                    used = used + deficit
+                else
+                    used = used + mid
+                end
+            end
+            if used <= remaining then
+                lo = mid
+            else
+                hi = mid - 1
+            end
+        end
+        local used = 0
+        for n = 1, #growList do
+            local i = growList[n]
+            local add = deficits[i]
+            if add > lo then
+                add = lo
+            end
+            resolved[i] = resolved[i] + add
+            used = used + add
+        end
+        remaining = remaining - used
+        for n = 1, #growList do
+            if remaining < 1 then
+                break
+            end
+            local i = growList[n]
+            if resolved[i] < target[i] then
+                resolved[i] = resolved[i] + 1
+                remaining = remaining - 1
+            end
+        end
+        return remaining
+    end
+
+    local function ShareRemainder(resolved, grow, remaining)
+        remaining = math.floor(remaining)
+        local count = 0
+        for i = 1, #resolved do
+            if grow[i] then
+                count = count + 1
+            end
+        end
+        if count == 0 or remaining <= 0 then
+            return
+        end
+        local share = math.floor(remaining / count)
+        local extra = remaining - (share * count)
+        local given = 0
+        for i = 1, #resolved do
+            if grow[i] then
+                local add = share
+                if given < extra then
+                    add = add + 1
+                    given = given + 1
+                end
+                resolved[i] = resolved[i] + add
+            end
+        end
+    end
+
     local function RunColumnLayout()
         local headerWidth = FrameWidth(headerRow)
         if headerWidth <= 1 then
@@ -1511,30 +1830,36 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         if headerWidth <= 1 then
             headerWidth = FrameWidth(container)
         end
-        local availableWidth = headerWidth - 10
+        -- Whole pixels only. A fractional row width rounded up by one pixel
+        -- and the fit check then hid the last column on every table.
+        local availableWidth = math.floor(headerWidth - 10)
+        if availableWidth < 0 then
+            availableWidth = 0
+        end
 
         local resolvedWidths = {}
-        local fixedWidth = 0
-        local flexMinTotal = 0
-        local flexWeightTotal = 0
+        local targetWidths = {}
+        local grow = {}
+        local measured = MeasureVisible()
         for i, col in ipairs(columns) do
-            if col.fixed then
-                local w = col.width or minFlexWidth
-                local btn = headerRow.columnButtons[i]
-                if availableWidth > 0 and btn and btn.text and btn.text.GetStringWidth then
-                    local textW = btn.text:GetStringWidth() + 14
-                    if textW > w then w = math.ceil(textW) end
-                end
-                resolvedWidths[i] = w
-                fixedWidth = fixedWidth + w
-            else
-                local minW = col.minWidth or col.width or minFlexWidth
-                local weight = col.flexWeight or 1
-                if weight < 0 then weight = 0 end
-                resolvedWidths[i] = minW
-                flexMinTotal = flexMinTotal + minW
-                flexWeightTotal = flexWeightTotal + weight
+            local floorW = col.minWidth or col.width or minFlexWidth
+            if floorW < 1 then
+                floorW = minFlexWidth
             end
+            local content = measured[i] or 0
+            local target = floorW
+            if content > target then
+                target = content
+            end
+            local expands = col.align ~= "icon" and content > 0
+            if expands then
+                resolvedWidths[i] = floorW
+                targetWidths[i] = target
+            else
+                resolvedWidths[i] = target
+                targetWidths[i] = target
+            end
+            grow[i] = expands
         end
 
         if scrollFrame and scrollContent then
@@ -1549,19 +1874,21 @@ function OneWoW_GUI:CreateDataTable(parent, options)
 
         local canCull = availableWidth >= 200 and container:IsVisible()
         if canCull then
-            local totalGaps = (#columns - 1) * colGap
-            local remainingWidth = availableWidth - fixedWidth - flexMinTotal - totalGaps
-            if remainingWidth < 0 then remainingWidth = 0 end
-
-            if flexWeightTotal > 0 and remainingWidth > 0 then
-                for i, col in ipairs(columns) do
-                    if not col.fixed then
-                        local weight = col.flexWeight or 1
-                        if weight < 0 then weight = 0 end
-                        local extra = math.floor(remainingWidth * (weight / flexWeightTotal))
-                        resolvedWidths[i] = resolvedWidths[i] + extra
-                    end
-                end
+            local totalGaps = 0
+            if #columns > 1 then
+                totalGaps = (#columns - 1) * colGap
+            end
+            local used = totalGaps
+            for i = 1, #resolvedWidths do
+                used = used + resolvedWidths[i]
+            end
+            local remainingWidth = availableWidth - used
+            if remainingWidth < 0 then
+                remainingWidth = 0
+            end
+            if remainingWidth > 0 then
+                remainingWidth = FillToNeed(resolvedWidths, targetWidths, grow, remainingWidth)
+                ShareRemainder(resolvedWidths, grow, remainingWidth)
             end
             ApplyHeaderGeometry(resolvedWidths, availableWidth)
         else
@@ -1571,25 +1898,61 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         return availableWidth > 0
     end
 
-    local function UpdateColumnLayout()
-        if RunColumnLayout() then
-            layoutWatch:Hide()
+    local laidOutOnce = false
+    local function NoteLaidOut()
+        if laidOutOnce then
             return
         end
-        if container:IsVisible() then
-            layoutWatch:Show()
-        else
-            layoutWatch:Hide()
+        if not container:IsVisible() or (container:GetWidth() or 0) <= 1 then
+            return
         end
+        laidOutOnce = true
+        if options.onReady then
+            -- The caller finishes wiring the table after CreateDataTable
+            -- returns. A direct call here runs before that wiring.
+            C_Timer.After(0, options.onReady)
+        end
+    end
+
+    local function UpdateColumnLayout(fromFollowUp)
+        -- Stay armed until the table is on screen with a real width. Init
+        -- often runs while hidden or at width 0, and OnSizeChanged does not
+        -- fire again for the size that arrives with the first Show.
+        -- Do not measure columns until that width exists. Measuring every
+        -- frame is what made the Items tab lag while it sat empty.
+        local wide = container:IsVisible() and (container:GetWidth() or 0) > 1
+        if wide and RunColumnLayout() then
+            layoutWatch:Hide()
+            NoteLaidOut()
+        else
+            layoutWatch:Show()
+        end
+        -- Pooled lists rebind row text after this layout. One follow-up
+        -- measures that text. Further size changes in the same turn share it.
+        if fromFollowUp or followQueued then
+            return
+        end
+        followQueued = true
+        C_Timer.After(0, function()
+            followQueued = false
+            if container:IsVisible() then
+                dataTable.UpdateColumnLayout(true)
+            else
+                layoutWatch:Show()
+            end
+        end)
     end
 
     layoutWatch:SetScript("OnUpdate", function(myself)
         if not container:IsVisible() then
-            myself:Hide()
+            return
+        end
+        if (container:GetWidth() or 0) <= 1 then
             return
         end
         if RunColumnLayout() then
             myself:Hide()
+            NoteLaidOut()
         end
     end)
 
@@ -1844,9 +2207,9 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     container:HookScript("OnShow", function()
         dataTable.UpdateColumnLayout()
     end)
-    if container:IsVisible() then
-        dataTable.UpdateColumnLayout()
-    end
+    -- A hidden container's own OnShow already ran at create. Arm the watch
+    -- now so the first time it is actually visible still lays out.
+    dataTable.UpdateColumnLayout()
 
     dataTable.container = container
     dataTable.inner = inner
@@ -1875,12 +2238,14 @@ function OneWoW_GUI:CreateDataTable(parent, options)
                 end
             end
         end
+        WipeContentWidth()
         dataTable.UpdateColumnLayout()
     end
 
     function dataTable:SetColumns(newColumns)
         columns = newColumns
         headerRow.columns = newColumns
+        WipeContentWidth()
         -- Rebuild the header buttons for the new set: retire the old ones,
         -- recreate from newColumns (re-running onHeaderCreate), then relayout.
         -- Callers clear and re-add their data rows separately.
@@ -1907,12 +2272,34 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         UpdateSortIndicators()
     end
 
+    local function QueueColumnLayout()
+        if followQueued then
+            return
+        end
+        followQueued = true
+        C_Timer.After(0, function()
+            followQueued = false
+            if container:IsVisible() then
+                dataTable.UpdateColumnLayout(true)
+            else
+                layoutWatch:Show()
+            end
+        end)
+    end
+
+    -- Pooled lists rebind on scroll, after this table is created. Measure the
+    -- rows that just became visible so a longer value can widen its column.
+    scrollFrame._oneWoWAfterVirtualScroll = QueueColumnLayout
+
     function dataTable:RegisterRow(row)
         tinsert(state.rows, row)
+        QueueColumnLayout()
     end
 
     function dataTable:ClearRows()
         state.rows = {}
+        WipeContentWidth()
+        QueueColumnLayout()
     end
 
     function dataTable:GetColumnLayout()
@@ -2127,8 +2514,8 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
     local pad = gap
 
     local panel = CreateFrame("Frame", nil, parent)
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, -5)
-    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, -5)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
     panel:SetHeight(options.height or 88)
 
     local titleFS
@@ -2346,8 +2733,8 @@ function OneWoW_GUI:CreateStatusBar(parent, anchorFrame, options)
         shadow = true,
     })
     if anchorPoint == "BOTTOM" then
-        statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 5, 5)
-        statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 5)
+        statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+        statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     else
         statusBar:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -5)
         statusBar:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -5)
@@ -2371,7 +2758,7 @@ end
 function OneWoW_GUI:CreateRosterPanel(parent, anchorFrame)
     local rosterPanel = CreateFrame("Frame", nil, parent)
     rosterPanel:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -8)
-    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
     return rosterPanel
 end
 
@@ -2379,19 +2766,46 @@ local function RetireExpandedPanel(panel)
     RetireWidget(panel)
 end
 
-local measureFS
-
-local function MeasuredTextHeight(text, width, fontSize, fallback)
-    if not measureFS then
-        measureFS = UIParent:CreateFontString(nil, "OVERLAY")
-        measureFS:SetAlpha(0)
-        measureFS:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+local function IsThemeColorKey(key)
+    if type(key) ~= "string" then
+        return false
     end
-    OneWoW_GUI:SetFontBaseSize(measureFS, fontSize)
-    OneWoW_GUI:SafeSetFont(measureFS, OneWoW_GUI:GetFont(), fontSize)
-    measureFS:SetWidth(width)
-    measureFS:SetText(text)
-    local h = measureFS:GetStringHeight()
+    local fallback = Constants.FALLBACK_THEME
+    if fallback and rawget(fallback, key) ~= nil then
+        return true
+    end
+    local active = Constants.ACTIVE_THEME
+    if active and rawget(active, key) ~= nil then
+        return true
+    end
+    return false
+end
+
+-- A theme color key in the second slot colors that one line. Any other string
+-- is the value joined onto the label, with the color in the third slot.
+-- An RGB table is a data color (skill progress, and the same kind of value).
+local function ResolveExpandedLine(a1, a2, a3)
+    if a3 == nil and IsThemeColorKey(a2) then
+        return a1, a2
+    end
+    if type(a2) == "string" then
+        return (a1 or "") .. " " .. a2, a3
+    end
+    return a1, a2
+end
+
+local function PaintExpandedLine(fs, color)
+    if type(color) == "string" then
+        OneWoW_GUI:BindThemeColor(fs, "text", color)
+    elseif type(color) == "table" then
+        fs:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+    else
+        OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
+    end
+end
+
+local function MeasuredLineHeight(fs, fallback)
+    local h = fs:GetStringHeight()
     if not h or h < 1 then
         return fallback
     end
@@ -2405,6 +2819,8 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
     local lineHeight = options.lineHeight or 14
     local minRows = options.minRows or 5
     local maxRows = options.maxRows or 50
+    local textInsetLeft = 6
+    local textInsetRight = 4
 
     -- Release panels from a previous render so re-rendering the same expand
     -- frame (e.g. a SHIFT toggle) does not stack new panels on top of old ones.
@@ -2416,12 +2832,16 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
     end
 
     local panels = {}
+    local token = {}
     ef._gridPanels = panels
+    ef._gridToken = token
 
     local grid = {
         ef = ef,
         panels = panels,
     }
+    local busy = false
+    local arranging = false
 
     function grid:AddPanel(title)
         local p = OneWoW_GUI:CreateFrame(ef, {
@@ -2430,97 +2850,145 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
             borderColor = "BORDER_SUBTLE",
             shadow = true,
         })
-        p:SetWidth(100)
         local titleFS = OneWoW_GUI:CreateFS(p, 10)
         titleFS:SetJustifyH("LEFT")
         titleFS:SetWordWrap(true)
         OneWoW_GUI:BindThemeColor(titleFS, "text", "ACCENT_PRIMARY")
-        local textWidth = math.max(1, p:GetWidth() - 10)
-        local titleH = MeasuredTextHeight(title, textWidth, 10, lineHeight)
-        titleFS:SetPoint("TOPLEFT", p, "TOPLEFT", 6, -5)
-        titleFS:SetPoint("TOPRIGHT", p, "TOPRIGHT", -4, -5)
-        titleFS:SetText(title)
         p.titleFS = titleFS
-        p.dy = -(5 + titleH + 4)
+        p.titleText = title
         p.lines = {}
+        titleFS:SetText(title or "")
+        local titleH = titleFS:GetStringHeight() or lineHeight
+        if titleH < lineHeight then titleH = lineHeight end
+        -- Cursor for column layouts (raid bosses, vault slots) that place
+        -- their own lines under the title.
+        p.dy = -(5 + titleH + 4)
         tinsert(panels, p)
         return p
     end
 
     function grid:AddLine(panel, a1, a2, a3)
-        local text, color
-        if type(a2) == "string" then
-            text = a1 .. " " .. a2
-            color = a3
-        else
-            text = a1
-            color = a2
-        end
-
-        if not panel.dy then
-            panel.dy = -18
-        end
-
+        local text, color = ResolveExpandedLine(a1, a2, a3)
         local fs = OneWoW_GUI:CreateFS(panel, 10)
         fs:SetJustifyH("LEFT")
         fs:SetWordWrap(true)
-        if type(color) == "string" then
-            OneWoW_GUI:BindThemeColor(fs, "text", color)
-        elseif type(color) == "table" then
-            fs:SetTextColor(unpack(color))
-        else
-            OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_PRIMARY")
-        end
-        local textWidth = math.max(1, (panel:GetWidth() or 100) - 10)
-        local h = MeasuredTextHeight(text, textWidth, 10, lineHeight)
-        fs:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, panel.dy)
-        fs:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, panel.dy)
-        fs:SetText(text)
-        panel.dy = panel.dy - h - 2
+        PaintExpandedLine(fs, color)
         tinsert(panel.lines, { fs = fs, text = text })
         return fs
     end
 
-    function grid:LayoutPanels()
-        local w = ef:GetWidth()
-        if w <= 10 then return end
+    function grid:AddGap(panel, px)
+        tinsert(panel.lines, { gap = px or 4 })
+    end
+
+    -- Width first, then the text, then the height. A line measured before the
+    -- panel has its real width wraps against a placeholder and leaves a gap.
+    function grid:Reflow()
+        if busy then
+            return
+        end
+        local w = ef:GetWidth() or 0
+        if w <= 10 then
+            return
+        end
         local numPanels = #panels
-        if numPanels == 0 then return end
+        if numPanels == 0 then
+            return
+        end
+
+        busy = true
         local panelWidth = (w - gap * (numPanels + 1)) / numPanels
+        local textWidth = math.max(1, panelWidth - textInsetLeft - textInsetRight)
+        local maxBottom = 0
+        local tallest = lineHeight
+
+        for _, p in ipairs(panels) do
+            p:SetWidth(panelWidth)
+
+            local titleFS = p.titleFS
+            titleFS:ClearAllPoints()
+            titleFS:SetWidth(textWidth)
+            titleFS:SetPoint("TOPLEFT", p, "TOPLEFT", textInsetLeft, -5)
+            titleFS:SetText(p.titleText)
+            local titleH = MeasuredLineHeight(titleFS, lineHeight)
+            if titleH > tallest then
+                tallest = titleH
+            end
+            local dy = -(5 + titleH + 4)
+
+            for _, line in ipairs(p.lines) do
+                if line.gap then
+                    dy = dy - line.gap
+                else
+                    local fs = line.fs
+                    fs:ClearAllPoints()
+                    fs:SetWidth(textWidth)
+                    fs:SetPoint("TOPLEFT", p, "TOPLEFT", textInsetLeft, dy)
+                    fs:SetText(line.text)
+                    local h = MeasuredLineHeight(fs, lineHeight)
+                    if h > tallest then
+                        tallest = h
+                    end
+                    dy = dy - h - 2
+                end
+            end
+            if p.dy and p.dy < dy then
+                dy = p.dy
+            end
+
+            local bottom = math.abs(dy) + 8
+            if bottom > maxBottom then
+                maxBottom = bottom
+            end
+        end
+
+        local minH = 18 + (minRows * tallest) + 12
+        local cap = 18 + (maxRows * tallest) + 12
+        local dynamicHeight = math.max(minH, maxBottom + (inset * 2))
+        if dynamicHeight > cap then
+            dynamicHeight = cap
+        end
+
+        local heightChanged = math.abs((ef:GetHeight() or 0) - dynamicHeight) > 0.5
+        if heightChanged then
+            ef:SetHeight(dynamicHeight)
+        end
         for i, p in ipairs(panels) do
-            p:ClearAllPoints()
             local xOff = gap + (i - 1) * (panelWidth + gap)
+            p:ClearAllPoints()
             p:SetPoint("TOPLEFT", ef, "TOPLEFT", xOff, -inset)
             p:SetPoint("BOTTOMLEFT", ef, "BOTTOMLEFT", xOff, inset)
             p:SetWidth(panelWidth)
         end
+        busy = false
+
+        if heightChanged and ef._relayoutRows and not arranging then
+            arranging = true
+            ef._relayoutRows()
+            arranging = false
+        end
+        return dynamicHeight
     end
 
     function grid:Finish()
-        local maxBottom = 0
-        for _, p in ipairs(panels) do
-            local bottom = math.abs(p.dy or -18) + 12
-            if bottom > maxBottom then maxBottom = bottom end
-        end
-        local minH = 18 + (minRows * lineHeight) + 12
-        local cap = 18 + (maxRows * lineHeight) + 12
-        local dynamicHeight = math.max(minH, maxBottom + inset)
-        if dynamicHeight > cap then
-            dynamicHeight = cap
-        end
-        ef:SetHeight(dynamicHeight)
-
-        ef:SetScript("OnSizeChanged", function() grid:LayoutPanels() end)
-        grid:LayoutPanels()
+        OneWoW_GUI:RegisterFontRoot(ef, function()
+            local parent = ef:GetParent()
+            if parent and not parent:IsShown() then
+                OneWoW_GUI:UnregisterFontRoot(ef)
+                return
+            end
+            grid:Reflow()
+        end)
+        ef:SetScript("OnSizeChanged", function()
+            grid:Reflow()
+        end)
+        local h = grid:Reflow()
         C_Timer.After(0, function()
-            if ef and grid.LayoutPanels then
-                grid:LayoutPanels()
+            if ef._gridToken == token then
+                grid:Reflow()
             end
         end)
-        if ef._relayoutRows then
-            ef._relayoutRows()
-        end
-        return dynamicHeight
+        return h
     end
 
     return grid

@@ -139,7 +139,7 @@ function OneWoW_GUI:GetThemeDisplayName()
     local raw = GetRawThemeKeyFromSources(self, nil)
     if raw == "random" then
         local eff = self:GetEffectiveThemeKey()
-        local fmt = ns.Locale:GetOptional("OneWoW", "THEME_RANDOM_CURRENT") or "Random (%s)"
+        local fmt = ns.Locale:GetTable("OneWoW")["THEME_RANDOM_CURRENT"]
         return string.format(fmt, self:GetThemeName(eff))
     end
     return self:GetThemeName(raw)
@@ -157,16 +157,18 @@ end
 local SLOT_SETTERS = {
     bg = "SetBackdropColor",
     border = "SetBackdropBorderColor",
-    text = "SetTextColor",
     vertex = "SetVertexColor",
     texture = "SetColorTexture",
 }
 local SLOT_GETTERS = {
     bg = "GetBackdropColor",
     border = "GetBackdropBorderColor",
-    text = "GetTextColor",
     vertex = "GetVertexColor",
 }
+-- Method names for the text slot. Not player copy.
+local textSlot = "text"
+SLOT_SETTERS[textSlot] = "SetTextColor"
+SLOT_GETTERS[textSlot] = "GetTextColor"
 local COLOR_TOLERANCE = 0.006
 
 local themeBindings = {}
@@ -393,6 +395,40 @@ function OneWoW_GUI:CreateResizeGrip(parent, options)
             parent:StopMovingOrSizing()
         end
     end)
+    return grip
+end
+
+--- Two muted vertical lines that mark a row as draggable.
+--- The host does not take mouse clicks. Reorder drag stays on the row.
+---@param parent Frame
+---@param options table|nil lineWidth, lineHeight, gap, inset, alpha, colorKey
+---@return Frame
+function OneWoW_GUI:CreateReorderGrip(parent, options)
+    options = options or {}
+    local lineWidth = options.lineWidth or 2
+    local lineHeight = options.lineHeight or 12
+    local gap = options.gap or 3
+    local inset = options.inset or 10
+    local alpha = options.alpha or 0.55
+    local colorKey = options.colorKey or "TEXT_MUTED"
+
+    local grip = CreateFrame("Frame", nil, parent)
+    grip:EnableMouse(false)
+    grip:SetSize(lineWidth * 2 + gap, lineHeight)
+    grip:SetPoint("RIGHT", parent, "RIGHT", -inset, 0)
+
+    local right = grip:CreateTexture(nil, "ARTWORK")
+    right:SetSize(lineWidth, lineHeight)
+    right:SetPoint("RIGHT", grip, "RIGHT", 0, 0)
+    OneWoW_GUI:BindThemeColor(right, "texture", colorKey)
+    right:SetAlpha(alpha)
+
+    local left = grip:CreateTexture(nil, "ARTWORK")
+    left:SetSize(lineWidth, lineHeight)
+    left:SetPoint("RIGHT", right, "LEFT", -gap, 0)
+    OneWoW_GUI:BindThemeColor(left, "texture", colorKey)
+    left:SetAlpha(alpha)
+
     return grip
 end
 

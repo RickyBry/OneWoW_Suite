@@ -12,6 +12,9 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 -- The 1px edge is the fill lifted 13% toward white. That is a hairline on a
 -- dark theme color. Vertex alpha is the caller's, so a theme color's own
 -- alpha is not applied a second time.
+--
+-- Constants.GUI.CORNER_RADIUS is the only corner. FitRadius shrinks it when a
+-- frame is shorter than that, so the corner slices do not overlap.
 -- ============================================================================
 
 local OneWoW_GUI = OneWoW_GUI
@@ -38,12 +41,29 @@ local function TintSlices(slices, r, g, b, a)
     end
 end
 
-local function LayoutSlices(slices, frame, radius, inset, dy)
+local function LayoutSlices(slices, frame, radius, inset, dy, bottomRadius)
     local o = inset or 0
     local y = dy or 0
+    local bottom = bottomRadius
+    if bottom == nil then bottom = radius end
+    -- A square bottom keeps the top radius so the side strips stay full width.
+    -- Those corners use the opaque center texel instead of a quarter disc.
+    -- A 1px bottom corner collapses the side strip and leaves a hard rectangle.
+    local solidBottom = bottom == 0
+    if solidBottom then bottom = radius end
+    local tl, tr = COORDS[1], COORDS[3]
+    slices[1]:SetTexCoord(tl[1], tl[2], tl[3], tl[4])
+    slices[3]:SetTexCoord(tr[1], tr[2], tr[3], tr[4])
+    local bl, br = COORDS[7], COORDS[9]
+    if solidBottom then
+        bl, br = COORDS[5], COORDS[5]
+    end
+    slices[7]:SetTexCoord(bl[1], bl[2], bl[3], bl[4])
+    slices[9]:SetTexCoord(br[1], br[2], br[3], br[4])
+    local size = { [1] = radius, [3] = radius, [7] = bottom, [9] = bottom }
     for _, index in ipairs({ 1, 3, 7, 9 }) do
         slices[index]:ClearAllPoints()
-        slices[index]:SetSize(radius, radius)
+        slices[index]:SetSize(size[index], size[index])
     end
     slices[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", o, -o - y)
     slices[3]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -o, -o - y)
@@ -66,7 +86,7 @@ end
 ---@field SetFillKey fun(self: OneWoWRoundBox, key: string)
 ---@field SetRGBA fun(self: OneWoWRoundBox, r: number, g: number, b: number, a: number)
 ---@field SetShown fun(self: OneWoWRoundBox, shown: boolean)
----@field Layout fun(self: OneWoWRoundBox, radius: number, inset: number|nil, dy: number|nil)
+---@field Layout fun(self: OneWoWRoundBox, radius: number, inset: number|nil, dy: number|nil, bottomRadius: number|nil)
 
 --- Nine-slice disc painted on a frame. `tex` is "circle" or "soft".
 --- `owner` draws the textures when they must sit on a parent (a slider track).
@@ -99,8 +119,8 @@ function OneWoW_GUI:PaintRoundBox(frame, radius, fillKey, alpha, layer, sublevel
         vertexAlpha = alpha,
     }
 
-    function box:Layout(r, inset, dy)
-        LayoutSlices(slices, frame, r, inset, dy)
+    function box:Layout(r, inset, dy, bottom)
+        LayoutSlices(slices, frame, r, inset, dy, bottom)
     end
 
     function box:SetRGBA(r, g, b, a)
@@ -160,18 +180,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
         alpha = alpha,
     }
 
-    local LEFT_EDGE = { 1, 4, 7 }
-
-    local function paintSide()
-        if not surface.sideKey then
-            return
-        end
-        local r, g, b, a = OneWoW_GUI:GetThemeColor(surface.sideKey)
-        local alpha = a or 1
-        edge:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
-        fill:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
-    end
-
     local function paintEdge()
         local r = surface.fillR or 0
         local g = surface.fillG or 0
@@ -185,7 +193,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
             local lift = 0.13
             edge:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, a)
         end
-        paintSide()
     end
 
     local function apply()
@@ -205,15 +212,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
     function surface:SetEdgeKey(key)
         self.edgeKey = key
         paintEdge()
-    end
-
-    function surface:SetSideAccent(key)
-        self.sideKey = key
-        if not key then
-            paintEdge()
-            return
-        end
-        paintSide()
     end
 
     function surface:SetShown(shown)
@@ -238,7 +236,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
 
     function surface:SetEdgeRGBA(r, g, b, a)
         edge:SetRGBA(r, g, b, a)
-        paintSide()
     end
 
     OneWoW_GUI:BindThemePainter(frame, function()
@@ -248,10 +245,10 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
 end
 
 local ROUND_ROLES = {
-    window = { radius = 16, alpha = 0.97, shadow = 26, dy = 12, shadowAlpha = 0.55 },
-    menu   = { radius = 9,  alpha = 0.98, shadow = 14, dy = 6,  shadowAlpha = 0.5 },
-    panel  = { radius = 9,  alpha = 1 },
-    fill   = { radius = 6,  alpha = 1, noEdge = true },
+    window = { alpha = 0.97, shadow = 26, dy = 12, shadowAlpha = 0.55 },
+    menu   = { alpha = 0.98, shadow = 14, dy = 6,  shadowAlpha = 0.5 },
+    panel  = { alpha = 1 },
+    fill   = { alpha = 1, noEdge = true },
 }
 
 local function RoundRoleFor(backdrop)
@@ -323,19 +320,104 @@ local function FitRadius(frame, want)
     return want
 end
 
+--- Suite corner for a frame. `Constants.GUI.CORNER_RADIUS`, fitted when the
+--- frame is shorter than that so the slices do not overlap.
+---@param frame Frame|nil
+---@return number
+function OneWoW_GUI:GetCornerRadius(frame)
+    local want = self.Constants.GUI.CORNER_RADIUS
+    if not frame then
+        return want
+    end
+    return FitRadius(frame, want)
+end
+
+--- Top band inside a rounded parent. `inset` is how far the band sits inside
+--- the parent (title bars use 1). Top corners share the parent's corner center.
+--- The bottom edge stays square. The radius is also limited so the solid bottom
+--- corners cannot cover the top discs.
+---@param frame Frame
+---@param box OneWoWRoundBox
+---@param inset number|nil
+function OneWoW_GUI:LayoutCornerCap(frame, box, inset)
+    local pad = inset
+    if pad == nil then pad = 1 end
+    local outer = self:GetCornerRadius(frame:GetParent())
+    local inner = outer - pad
+    if inner < 1 then inner = 1 end
+    local h = frame:GetHeight()
+    if h and h > 4 then
+        local limit = math.floor(h / 2) - 1
+        if limit < 1 then limit = 1 end
+        if inner > limit then inner = limit end
+    end
+    box:Layout(inner, 0, 0, 0)
+end
+
+--- Filled top band at the suite corner. Later SetBackdropColor tints the band.
+---@param frame Frame
+---@param fillKey string|nil
+---@param inset number|nil
+---@return OneWoWRoundBox
+function OneWoW_GUI:PaintCornerCap(frame, fillKey, inset)
+    local box = frame._cornerCap
+    if not box then
+        if inset == nil then inset = 1 end
+        box = self:PaintRoundBox(frame, 1, fillKey, 1, "BACKGROUND", -6)
+        frame._cornerCap = box
+        frame._capInset = inset
+        local function layout()
+            OneWoW_GUI:LayoutCornerCap(frame, box, frame._capInset)
+        end
+        layout()
+        frame:HookScript("OnSizeChanged", layout)
+        local parent = frame:GetParent()
+        if parent then
+            parent:HookScript("OnSizeChanged", layout)
+        end
+        function frame:SetBackdropColor(r, g, b, a)
+            self._capR, self._capG, self._capB, self._capA = r, g, b, a or 1
+            box:SetRGBA(r, g, b, self._capA)
+        end
+        function frame:GetBackdropColor()
+            return self._capR or 0, self._capG or 0, self._capB or 0, self._capA or 1
+        end
+        function frame:SetBackdropBorderColor() end
+        function frame:GetBackdropBorderColor()
+            return 0, 0, 0, 0
+        end
+        function frame:SetBackdrop() end
+    elseif fillKey then
+        box:SetFillKey(fillKey)
+    end
+    if inset ~= nil then
+        frame._capInset = inset
+        OneWoW_GUI:LayoutCornerCap(frame, box, inset)
+    end
+    return box
+end
+
+--- Filled disc at the suite corner. Refits when the frame changes size.
+---@param frame Frame
+---@param fillKey string|nil
+---@param alpha number|nil
+---@param layer string|nil
+---@param sublevel number|nil
+---@return OneWoWRoundBox
+function OneWoW_GUI:PaintStandardBox(frame, fillKey, alpha, layer, sublevel)
+    local box = self:PaintRoundBox(frame, self:GetCornerRadius(frame), fillKey, alpha, layer, sublevel)
+    frame:HookScript("OnSizeChanged", function(region)
+        box:Layout(OneWoW_GUI:GetCornerRadius(region), 0, 0)
+    end)
+    return box
+end
+
 --- Shared chrome for every suite frame. Replaces the tooltip border and the
 --- square 1px edge. Later SetBackdropColor / SetBackdropBorderColor retint the
 --- disc, so existing hover and theme calls keep working.
 ---@param frame Frame
 ---@param backdrop table|nil
 ---@param role "window"|"menu"|"panel"|"fill"|nil
-function OneWoW_GUI:SetRoundSideAccent(frame, colorKey)
-    local surface = frame._roundChrome and frame._roundChrome.surface
-    if surface and surface.SetSideAccent then
-        surface:SetSideAccent(colorKey)
-    end
-end
-
 function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
     role = role or RoundRoleFor(backdrop)
     local spec = ROUND_ROLES[role] or ROUND_ROLES.panel
@@ -344,10 +426,11 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
     if not chrome then
         chrome = { role = role, spec = spec }
         frame._roundChrome = chrome
+        local radius = OneWoW_GUI:GetCornerRadius(frame)
         if spec.noEdge then
-            chrome.box = OneWoW_GUI:PaintRoundBox(frame, spec.radius, nil, spec.alpha, "BACKGROUND", -6)
+            chrome.box = OneWoW_GUI:PaintRoundBox(frame, radius, nil, spec.alpha, "BACKGROUND", -6)
         else
-            chrome.surface = OneWoW_GUI:PaintRoundSurface(frame, spec.radius, "BG_PRIMARY", spec.alpha)
+            chrome.surface = OneWoW_GUI:PaintRoundSurface(frame, radius, "BG_PRIMARY", spec.alpha)
             LayoutShadow(frame, chrome, spec)
         end
         local fillR, fillG, fillB, fillA = 0, 0, 0, spec.alpha
@@ -392,7 +475,7 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
     chrome.role = role
     chrome.spec = spec
     function chrome:Fit()
-        local radius = FitRadius(frame, spec.radius)
+        local radius = OneWoW_GUI:GetCornerRadius(frame)
         if chrome.surface then
             chrome.surface:Layout(radius)
         elseif chrome.box then
@@ -417,30 +500,39 @@ function OneWoW_GUI:PaintRoundSwitch(cb)
     hideTexture(cb:GetDisabledTexture())
     hideTexture(cb:GetDisabledCheckedTexture())
 
-    cb:SetSize(32, 19)
     local track = OneWoW_GUI:PaintRoundBox(cb, 9.5, nil, 1, "BACKGROUND", -5)
     local knob = cb:CreateTexture(nil, "ARTWORK")
     knob:SetTexture(CIRCLE)
-    knob:SetSize(14, 14)
 
     local function paint()
+        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+        local h = math.max(16, 19 + math.floor(offset * 0.65))
+        local w = math.max(26, 32 + offset)
+        local knobSize = math.max(10, h - 5)
+        cb:SetSize(w, h)
+        knob:SetSize(knobSize, knobSize)
+        if track.Layout then
+            track:Layout(h / 2, 0, 0)
+        end
         local on = cb:GetChecked() and true or false
+        local travel = w - knobSize - 5
+        if travel < 2 then travel = 2 end
+        knob:ClearAllPoints()
         if on then
             local r, g, b = OneWoW_GUI:GetThemeColor("BG_FEATURES_ENABLED")
             track:SetRGBA(r, g, b, 1)
             knob:SetVertexColor(1, 1, 1, 1)
-            knob:ClearAllPoints()
-            knob:SetPoint("LEFT", 15.5, 0)
+            knob:SetPoint("LEFT", travel, 0)
         else
             local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
             local lift = 0.13
             track:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, 1)
             local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
             knob:SetVertexColor(mr, mg, mb, 1)
-            knob:ClearAllPoints()
             knob:SetPoint("LEFT", 2.5, 0)
         end
     end
+    OneWoW_GUI:AddFontReflow(cb, paint)
     local setChecked = cb.SetChecked
     function cb:SetChecked(on)
         setChecked(self, on)
@@ -696,14 +788,32 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
     slider.Low = endpoint(lo, "TOPLEFT", "BOTTOMLEFT", 0)
     slider.High = endpoint(hi, "TOPRIGHT", "BOTTOMRIGHT", 0)
 
+    -- A default between the ends stays put, so the thumb can leave it and come back.
+    local defaultMark
+    if defaultValue ~= nil and defaultValue ~= lo and defaultValue ~= hi then
+        defaultMark = OneWoW_GUI:CreateFS(slider, 10)
+        OneWoW_GUI:BindThemeColor(defaultMark, "text", "TEXT_ACCENT")
+        defaultMark:SetText(defaultValue)
+        slider.Default = defaultMark
+    end
+
     local valueLabel = OneWoW_GUI:CreateFS(slider, 10)
     OneWoW_GUI:BindThemeColor(valueLabel, "text", "TEXT_ACCENT")
     slider.valueLabel = valueLabel
 
+    local function placeDefault()
+        if not defaultMark then return end
+        local span = hi - lo
+        local trackW = liveWidth()
+        local x = span == 0 and 0 or (defaultValue - lo) / span * (trackW - 15) + 7.5
+        defaultMark:ClearAllPoints()
+        defaultMark:SetPoint("TOP", slider, "BOTTOMLEFT", x, -1)
+    end
+
     local function placeValue(value)
-        local atEnd = value == lo or value == hi
-        valueLabel:SetShown(not atEnd)
-        if atEnd then return end
+        local parked = value == lo or value == hi or value == defaultValue
+        valueLabel:SetShown(not parked)
+        if parked then return end
         local text = slider.formatValue and slider.formatValue(value) or tostring(value)
         valueLabel:SetText(text)
         local span = hi - lo
@@ -720,10 +830,15 @@ function OneWoW_GUI:CreateRoundSlider(parent, width, lo, hi, defaultValue)
     slider:HookScript("OnSizeChanged", function(myself)
         local value = myself:GetValue() or lo
         paintFill(value)
+        placeDefault()
         placeValue(value)
     end)
+    placeDefault()
     placeValue(defaultValue or lo)
 
+    self:NoteBuiltWidget("controls", "Slider", function(parent)
+        return self:CreateRoundSlider(parent, width, lo, hi, defaultValue)
+    end)
     return slider
 end
 
@@ -775,3 +890,49 @@ local function SkinOwnerTooltip(tip)
 end
 
 hooksecurefunc(GameTooltip, "Show", SkinOwnerTooltip)
+
+--- Four straight edges around a square host. Round chrome would curve the corners.
+--- `SetThickness` lays the edges out. `SetEdgeColor` paints them. The caller anchors the frame.
+---@param parent Frame
+---@param options table|nil { name?: string, thickness?: number }
+---@return Frame
+function OneWoW_GUI:CreateSquareEdgeRing(parent, options)
+    options = options or {}
+    local frame = CreateFrame("Frame", options.name, parent)
+    local edges = {}
+    for i = 1, 4 do
+        edges[i] = frame:CreateTexture(nil, "BORDER")
+    end
+    frame.edges = edges
+
+    function frame:SetThickness(bw)
+        bw = bw or 1
+        if bw < 1 then bw = 1 end
+        local top, right, bottom, left = edges[1], edges[2], edges[3], edges[4]
+        top:ClearAllPoints()
+        top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+        top:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+        top:SetHeight(bw)
+        bottom:ClearAllPoints()
+        bottom:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+        bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+        bottom:SetHeight(bw)
+        left:ClearAllPoints()
+        left:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 0)
+        left:SetPoint("BOTTOMLEFT", bottom, "TOPLEFT", 0, 0)
+        left:SetWidth(bw)
+        right:ClearAllPoints()
+        right:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, 0)
+        right:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT", 0, 0)
+        right:SetWidth(bw)
+    end
+
+    function frame:SetEdgeColor(r, g, b, a)
+        for i = 1, 4 do
+            edges[i]:SetColorTexture(r, g, b, a or 1)
+        end
+    end
+
+    frame:SetThickness(options.thickness or 1)
+    return frame
+end

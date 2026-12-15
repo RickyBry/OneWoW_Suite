@@ -70,6 +70,33 @@ local function CreateEdgeBorder(frame, edgeSize)
     return border
 end
 
+--- Square quality edge for a Blizzard item button. SetBackdrop runs only when
+--- the thickness changes, so a repaint does not rebuild the edge textures.
+---@param parent Frame
+---@param quality number
+---@param edgeSize number
+---@param alpha number|nil
+---@return Frame
+function OneWoW_GUI:PaintQualityEdge(parent, quality, edgeSize, alpha)
+    local border = parent.onewow_qualityBorderFrame
+    if not border then
+        border = CreateEdgeBorder(parent, edgeSize)
+        border.onewow_overlayManaged = true
+        parent.onewow_qualityBorderFrame = border
+    elseif border._edgeSize ~= edgeSize then
+        ApplyBorderBackdrop(border, edgeSize)
+    end
+    if border:GetParent() ~= parent then
+        border:SetParent(parent)
+        border:SetAllPoints(parent)
+    end
+    border:SetFrameLevel(parent:GetFrameLevel() + 1)
+    local r, g, b = self:GetItemQualityColor(quality)
+    border:SetBackdropBorderColor(r, g, b, alpha or 1)
+    border:Show()
+    return border
+end
+
 function OneWoW_GUI:CreateItemIcon(parent, options)
     options = options or {}
     local size = options.size or 48
@@ -197,6 +224,37 @@ function OneWoW_GUI:CreatePortraitWithFaction(parent, options)
     function frame:SetClassBorder(classFile)
         local color = (classFile and RAID_CLASS_COLORS[classFile]) or { r = 1, g = 1, b = 1 }
         self:SetBackdropBorderColor(color.r, color.g, color.b, 1)
+    end
+
+    return frame
+end
+
+--- Round frame with a creature portrait. The model is inset so the round
+--- edge stays visible. SetCreature on the frame forwards to the model.
+---@param parent Frame
+---@param options table|nil width, height, camera, portraitZoom, borderColor
+---@return Frame portrait
+function OneWoW_GUI:CreateModelPortrait(parent, options)
+    options = options or {}
+    local width = options.width or 60
+    local height = options.height or 60
+    local frame = OneWoW_GUI:CreateFrame(parent, {
+        width = width,
+        height = height,
+        borderColor = options.borderColor or "BORDER_DEFAULT",
+        shadow = true,
+    })
+
+    local model = CreateFrame("PlayerModel", nil, frame)
+    local inset = 3
+    model:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+    model:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+    model:SetCamera(options.camera or 0)
+    model:SetPortraitZoom(options.portraitZoom or 0.8)
+    frame.model = model
+
+    function frame:SetCreature(creatureID)
+        self.model:SetCreature(creatureID)
     end
 
     return frame
@@ -347,6 +405,127 @@ function OneWoW_GUI:SkinIconFrame(frame, options)
     frame._skinOptions = options
 
     return frame
+end
+
+--- Bag or bank slot. The button stays on the container item template so
+--- drag, stack count, and Masque still see a container item button.
+---@param parent Frame|nil
+---@param options table|nil name, size, template, preset
+---@return ItemButton button
+function OneWoW_GUI:CreateContainerItemButton(parent, options)
+    options = options or {}
+    local size = options.size or 37
+    local template = options.template or "ContainerFrameItemButtonTemplate"
+    local button = CreateFrame("ItemButton", options.name, parent or UIParent, template)
+    button:SetSize(size, size)
+
+    local normalTexture = button:GetNormalTexture()
+    if normalTexture then
+        normalTexture:SetTexture(nil)
+    end
+    local highlightTexture = button:GetHighlightTexture()
+    if highlightTexture then
+        highlightTexture:SetTexture(nil)
+    end
+    button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+    local pushedTexture = button:GetPushedTexture()
+    if pushedTexture then
+        pushedTexture:SetAllPoints()
+    end
+
+    if button.IconBorder then button.IconBorder:Hide() end
+    if button.IconOverlay then button.IconOverlay:Hide() end
+    if button.ItemContextOverlay then button.ItemContextOverlay:Hide() end
+    if button.ExtendedSlot then button.ExtendedSlot:Hide() end
+    if button.IconQuestTexture then button.IconQuestTexture:Hide() end
+
+    button._skinnedIcon = button.icon
+    OneWoW_GUI:SkinIconFrame(button, { preset = options.preset or "clean" })
+    if button.icon then
+        button.icon:SetDrawLayer("ARTWORK")
+    end
+    return button
+end
+
+--- Skin a wide button that shows a square icon beside a label.
+--- Trim, border, and hover light stay on the icon. The highlight texture is
+--- parented to the button so hover lights the icon and not the label.
+--- Does not set click or tooltip scripts. `button.icon` is the spell texture.
+--- `button.label`, when present, is placed to the right of the icon.
+---@param button Button|Frame
+---@param options table|nil preset, iconSize, gap, iconTexture, quality, desaturate, borderColorKey, hoverBorderColorKey
+---@return Button|Frame button
+function OneWoW_GUI:SkinIconLabelRow(button, options)
+    options = options or {}
+    local presetName = options.preset or "clean"
+    local preset = ICON_STYLE_PRESETS[presetName] or ICON_STYLE_PRESETS.clean
+    local iconSize = options.iconSize or 36
+    local gap = options.gap or self:GetSpacing("SM")
+    local showHighlight = options.showHighlight
+    if showHighlight == nil then
+        showHighlight = preset.showHighlight
+    end
+
+    local host = button._iconLabelHost
+    if not host then
+        host = CreateFrame("Frame", nil, button)
+        host:EnableMouse(false)
+        button._iconLabelHost = host
+    end
+    host:SetSize(iconSize, iconSize)
+    host:ClearAllPoints()
+    host:SetPoint("LEFT", button, "LEFT", gap, 0)
+
+    local icon = button.icon or button._skinnedIcon
+    if not icon then
+        icon = host:CreateTexture(nil, "ARTWORK")
+    else
+        icon:SetParent(host)
+    end
+    button.icon = icon
+    host._skinnedIcon = icon
+
+    self:SkinIconFrame(host, {
+        preset = presetName,
+        iconTexture = options.iconTexture,
+        quality = options.quality,
+        desaturate = options.desaturate,
+        borderColorKey = options.borderColorKey,
+        hoverBorderColorKey = options.hoverBorderColorKey,
+        showHighlight = false,
+    })
+    button._skinnedIcon = icon
+    button._skinBorder = host._skinBorder
+
+    local highlight = button._iconLabelHighlight
+    if showHighlight then
+        if not highlight then
+            highlight = button:CreateTexture(nil, "HIGHLIGHT")
+            highlight:SetBlendMode("ADD")
+            button._iconLabelHighlight = highlight
+        end
+        highlight:ClearAllPoints()
+        highlight:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+        highlight:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
+        highlight:SetColorTexture(1, 1, 1, preset.highlightAlpha)
+        highlight:Show()
+    elseif highlight then
+        highlight:Hide()
+    end
+
+    if button.cooldown then
+        button.cooldown:SetFrameLevel(host:GetFrameLevel() + 2)
+    end
+
+    local label = button.label
+    if label then
+        label:ClearAllPoints()
+        label:SetPoint("LEFT", host, "RIGHT", gap, 0)
+        label:SetPoint("RIGHT", button, "RIGHT", -gap, 0)
+    end
+
+    button._iconLabelOptions = options
+    return button
 end
 
 function OneWoW_GUI:UpdateIconQuality(frame, quality)
@@ -704,4 +883,84 @@ function OneWoW_GUI:CreateFeatureIcon(parent, options)
         texCoords = options.texCoords,
     })
     return host
+end
+
+-- Radio grid. icons = { { key, texture } or { key, atlas } }.
+-- The selected cell uses BORDER_ACCENT.
+function OneWoW_GUI:CreateIconPicker(parent, options)
+    options = options or {}
+    local icons = options.icons or {}
+    local size = options.size or 26
+    local perRow = options.perRow or 7
+    local gap = options.gap or 4
+    local picker = CreateFrame("Frame", nil, parent)
+    picker._selectedKey = options.selectedKey
+    picker._buttons = {}
+
+    local function paint()
+        for i = 1, #picker._buttons do
+            local cell = picker._buttons[i]
+            local key = (cell._iconKey == picker._selectedKey) and "BORDER_ACCENT" or "BORDER_SUBTLE"
+            OneWoW_GUI:BindThemeColor(cell, "border", key)
+        end
+    end
+
+    for i = 1, #icons do
+        local def = icons[i]
+        local col = (i - 1) % perRow
+        local rowN = math.floor((i - 1) / perRow)
+        local cell = CreateFrame("Button", nil, picker, "BackdropTemplate")
+        cell:SetSize(size, size)
+        cell:SetPoint("TOPLEFT", picker, "TOPLEFT", col * (size + gap), -rowN * (size + gap))
+        OneWoW_GUI:ApplyRoundChrome(cell, Constants.BACKDROP_INNER_NO_INSETS)
+        cell:SetBackdropColor(0, 0, 0, 0)
+        cell._iconKey = def.key
+
+        local tex = cell:CreateTexture(nil, "ARTWORK")
+        tex:SetPoint("TOPLEFT", 2, -2)
+        tex:SetPoint("BOTTOMRIGHT", -2, 2)
+        if def.atlas then
+            tex:SetAtlas(def.atlas)
+        else
+            tex:SetTexture(def.texture)
+            tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        end
+
+        local hl = cell:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        local function paintHl()
+            local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+            hl:SetColorTexture(r, g, b, 0.25)
+        end
+        OneWoW_GUI:BindThemePainter(hl, paintHl)
+
+        cell:SetScript("OnClick", function(self)
+            picker._selectedKey = self._iconKey
+            paint()
+            if options.onSelect then
+                options.onSelect(self._iconKey)
+            end
+        end)
+        picker._buttons[i] = cell
+    end
+
+    if #icons == 0 then
+        picker:SetSize(1, 1)
+    else
+        local rows = math.ceil(#icons / perRow)
+        picker:SetWidth(perRow * (size + gap) - gap)
+        picker:SetHeight(rows * (size + gap) - gap)
+    end
+    paint()
+
+    function picker:SetSelectedKey(key)
+        self._selectedKey = key
+        paint()
+    end
+
+    function picker:GetSelectedKey()
+        return self._selectedKey
+    end
+
+    return picker
 end

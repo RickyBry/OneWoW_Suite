@@ -14,42 +14,53 @@ local Constants = OneWoW_GUI.Constants
 local FONT_BASE = Constants.FONT_BASE
 
 local FONTS = {
-    { key = "default",                label = "WoW Default",          file = nil },
-    { key = "actionman",              label = "Action Man",           file = FONT_BASE .. "ActionMan.ttf" },
-    { key = "adventure",              label = "Adventure",            file = FONT_BASE .. "Adventure.ttf" },
-    { key = "atkinsonhyperlegible",   label = "Atkinson Hyperlegible", file = FONT_BASE .. "AtkinsonHyperlegibleNext-Regular.otf" },
-    { key = "bazooka",                label = "Bazooka",              file = FONT_BASE .. "Bazooka.ttf" },
-    { key = "blackchancery",          label = "Black Chancery",       file = FONT_BASE .. "BlackChancery.ttf" },
-    { key = "celestia",               label = "Celestia Medium Redux", file = FONT_BASE .. "CelestiaMediumRedux1.55.ttf" },
-    { key = "continuum",              label = "Continuum Medium",     file = FONT_BASE .. "ContinuumMedium.ttf" },
-    { key = "dejavusans",             label = "DejaVu Sans",          file = FONT_BASE .. "DejaVuLGCSans.ttf" },
-    { key = "dejavuserif",            label = "DejaVu Serif",         file = FONT_BASE .. "DejaVuLGCSerif.ttf" },
-    { key = "diabloheavy",            label = "Diablo Heavy",         file = FONT_BASE .. "DiabloHeavy.ttf" },
-    { key = "diedidie",               label = "DieDieDie",            file = FONT_BASE .. "DieDieDie.ttf" },
-    { key = "dorispp",                label = "DorisPP",              file = FONT_BASE .. "DorisPP.ttf" },
-    { key = "expressway",             label = "Expressway",           file = FONT_BASE .. "Expressway.ttf" },
-    { key = "fitzgerald",             label = "Fitzgerald",           file = FONT_BASE .. "Fitzgerald.ttf" },
-    { key = "gentiumplus",            label = "Gentium Plus",         file = FONT_BASE .. "GentiumPlus-Regular.ttf" },
-    { key = "hack",                   label = "Hack",                 file = FONT_BASE .. "Hack-Regular.ttf" },
-    { key = "homespun",               label = "Homespun",             file = FONT_BASE .. "Homespun.ttf" },
-    { key = "hookedup",               label = "All Hooked Up",        file = FONT_BASE .. "HookedUp.ttf" },
-    { key = "lato",                   label = "Lato",                 file = FONT_BASE .. "Lato-Regular.ttf" },
-    { key = "liberationmono",         label = "Liberation Mono",      file = FONT_BASE .. "LiberationMono-Regular.ttf" },
-    { key = "liberationsans",         label = "Liberation Sans",      file = FONT_BASE .. "LiberationSans-Regular.ttf" },
-    { key = "liberationserif",        label = "Liberation Serif",     file = FONT_BASE .. "LiberationSerif-Regular.ttf" },
-    { key = "poppinssemibold",        label = "Poppins SemiBold",     file = FONT_BASE .. "Poppins-SemiBold.ttf" },
-    { key = "ptsansnarrow",           label = "PT Sans Narrow",       file = FONT_BASE .. "PTSansNarrow.ttf" },
-    { key = "robotocondensedbold",    label = "Roboto Condensed Bold", file = FONT_BASE .. "RobotoCondensed-Bold.ttf" },
-    { key = "sfatarian",              label = "SF Atarian System",    file = FONT_BASE .. "SFAtarianSystem.ttf" },
-    { key = "sfcovington",            label = "SF Covington",         file = FONT_BASE .. "SFCovington.ttf" },
-    { key = "sfmovieposter",          label = "SF Movie Poster",      file = FONT_BASE .. "SFMoviePoster-Bold.ttf" },
-    { key = "sfwondercomic",          label = "SF Wonder Comic",      file = FONT_BASE .. "SFWonderComic.ttf" },
-    { key = "swfit",                  label = "SWF!T",                file = FONT_BASE .. "SWFIT.ttf" },
-    { key = "texgyreadventor",        label = "TeX Gyre Adventor",    file = FONT_BASE .. "texgyreadventor-regular.otf" },
-    { key = "texgyreadventorbold",    label = "TeX Gyre Adventor Bold", file = FONT_BASE .. "texgyreadventor-bold.otf" },
-    { key = "wenquanyi",              label = "WenQuanYi Zen Hei",    file = FONT_BASE .. "wqy-zenhei.ttf" },
-    { key = "yellowjacket",           label = "Yellowjacket",         file = FONT_BASE .. "yellow.ttf" },
+    { key = "default",                labelKey = "FONT_FACE_DEFAULT",             file = nil },
+    { key = "actionman",              labelKey = "FONT_FACE_ACTIONMAN",           file = FONT_BASE .. "ActionMan.ttf" },
+    { key = "adventure",              labelKey = "FONT_FACE_ADVENTURE",           file = FONT_BASE .. "Adventure.ttf" },
+    { key = "atkinson hyperlegible",   labelKey = "FONT_FACE_ATKINSON",            file = FONT_BASE .. "AtkinsonHyperlegibleNext-Regular.otf" },
+    { key = "bazooka",                labelKey = "FONT_FACE_BAZOOKA",             file = FONT_BASE .. "Bazooka.ttf" },
+    { key = "blackchancery",          labelKey = "FONT_FACE_BLACKCHANCERY",       file = FONT_BASE .. "BlackChancery.ttf" },
+    { key = "celestia",               labelKey = "FONT_FACE_CELESTIA",            file = FONT_BASE .. "CelestiaMediumRedux1.55.ttf" },
+    { key = "continuum",              labelKey = "FONT_FACE_CONTINUUM",           file = FONT_BASE .. "ContinuumMedium.ttf" },
+    { key = "dejavusans",             labelKey = "FONT_FACE_DEJAVUSANS",          file = FONT_BASE .. "DejaVuLGCSans.ttf" },
+    { key = "dejavuserif",            labelKey = "FONT_FACE_DEJAVUSERIF",         file = FONT_BASE .. "DejaVuLGCSerif.ttf" },
+    { key = "diabloheavy",            labelKey = "FONT_FACE_DIABLOHEAVY",         file = FONT_BASE .. "DiabloHeavy.ttf" },
+    { key = "diedidie",               labelKey = "FONT_FACE_DIEDIDIE",            file = FONT_BASE .. "DieDieDie.ttf" },
+    { key = "dorispp",                labelKey = "FONT_FACE_DORISPP",             file = FONT_BASE .. "DorisPP.ttf" },
+    { key = "expressway",             labelKey = "FONT_FACE_EXPRESSWAY",          file = FONT_BASE .. "Expressway.ttf" },
+    { key = "fitzgerald",             labelKey = "FONT_FACE_FITZGERALD",          file = FONT_BASE .. "Fitzgerald.ttf" },
+    { key = "gentiumplus",            labelKey = "FONT_FACE_GENTIUMPLUS",         file = FONT_BASE .. "GentiumPlus-Regular.ttf" },
+    { key = "hack",                   labelKey = "FONT_FACE_HACK",                file = FONT_BASE .. "Hack-Regular.ttf" },
+    { key = "homespun",               labelKey = "FONT_FACE_HOMESPUN",            file = FONT_BASE .. "Homespun.ttf" },
+    { key = "hookedup",               labelKey = "FONT_FACE_HOOKEDUP",            file = FONT_BASE .. "HookedUp.ttf" },
+    { key = "lato",                   labelKey = "FONT_FACE_LATO",                file = FONT_BASE .. "Lato-Regular.ttf" },
+    { key = "liberationmono",         labelKey = "FONT_FACE_LIBERATIONMONO",      file = FONT_BASE .. "LiberationMono-Regular.ttf" },
+    { key = "liberationsans",         labelKey = "FONT_FACE_LIBERATIONSANS",      file = FONT_BASE .. "LiberationSans-Regular.ttf" },
+    { key = "liberationserif",        labelKey = "FONT_FACE_LIBERATIONSERIF",     file = FONT_BASE .. "LiberationSerif-Regular.ttf" },
+    { key = "poppinssemibold",        labelKey = "FONT_FACE_POPPINSSEMIBOLD",     file = FONT_BASE .. "Poppins-SemiBold.ttf" },
+    { key = "ptsansnarrow",           labelKey = "FONT_FACE_PTSANS",              file = FONT_BASE .. "PTSansNarrow.ttf" },
+    { key = "robotocondensedbold",    labelKey = "FONT_FACE_ROBOTOCONDENSED",     file = FONT_BASE .. "RobotoCondensed-Bold.ttf" },
+    { key = "sfatarian",              labelKey = "FONT_FACE_SFATARIAN",           file = FONT_BASE .. "SFAtarianSystem.ttf" },
+    { key = "sfcovington",            labelKey = "FONT_FACE_SFCOVINGTON",         file = FONT_BASE .. "SFCovington.ttf" },
+    { key = "sfmovieposter",          labelKey = "FONT_FACE_SFMOVIEPOSTER",       file = FONT_BASE .. "SFMoviePoster-Bold.ttf" },
+    { key = "sfwondercomic",          labelKey = "FONT_FACE_SFWONDERCOMIC",       file = FONT_BASE .. "SFWonderComic.ttf" },
+    { key = "swfit",                  labelKey = "FONT_FACE_SWFIT",               file = FONT_BASE .. "SWFIT.ttf" },
+    { key = "texgyreadventor",        labelKey = "FONT_FACE_TEXGYRE",             file = FONT_BASE .. "texgyreadventor-regular.otf" },
+    { key = "texgyreadventorbold",    labelKey = "FONT_FACE_TEXGYREBOLD",         file = FONT_BASE .. "texgyreadventor-bold.otf" },
+    { key = "wenquanyi",              labelKey = "FONT_FACE_WENQUANYI",           file = FONT_BASE .. "wqy-zenhei.ttf" },
+    { key = "yellowjacket",           labelKey = "FONT_FACE_YELLOWJACKET",        file = FONT_BASE .. "yellow.ttf" },
 }
+
+local function PublishFont(entry)
+    if not entry.labelKey then
+        return entry
+    end
+    return {
+        key = entry.key,
+        label = OneWoW.Locale:GetTable("OneWoW")[entry.labelKey],
+        file = entry.file,
+    }
+end
 
 local FONT_LOOKUP = {}
 for _, f in ipairs(FONTS) do
@@ -124,10 +135,11 @@ function OneWoW_GUI:GetFontList()
     local list = {}
     local rest = {}
     for _, entry in ipairs(FONTS) do
+        local published = PublishFont(entry)
         if entry.key == "default" then
-            tinsert(list, entry)
+            tinsert(list, published)
         else
-            tinsert(rest, entry)
+            tinsert(rest, published)
         end
     end
     local LSM = type(LibStub) == "table" and LibStub("LibSharedMedia-3.0", true) or nil
@@ -161,7 +173,7 @@ end
 function OneWoW_GUI:GetFontInfoByKey(key)
     if not key then return nil end
     local fontData = FONT_LOOKUP[key]
-    if fontData then return fontData end
+    if fontData then return PublishFont(fontData) end
     local path = FetchLSMFont(key)
     if path then
         return { key = key, label = key, file = path }
@@ -285,7 +297,7 @@ end
 
 local function ActiveScript()
     local locale = OneWoW.Locale
-    local lang = locale:GetLanguage()
+    local lang = locale._previewLang or locale:GetLanguage()
     for _, entry in ipairs(locale.SUPPORTED) do
         if entry.code == lang then
             return entry.script
@@ -335,20 +347,35 @@ end
 local warmedFontPaths = {}
 
 local function ApplyFontFile(fontString, path, size, flags)
-    local ok, success = TrySetFont(fontString, path, size, flags)
+    flags = flags or ""
+    -- Same file and flags: SetFont keeps the previous size, so a smaller
+    -- setting never replaces a larger one. A different flag forces the size,
+    -- then the real flags are put back.
+    local nudge = (flags == "") and "OUTLINE" or ""
+    local ok = pcall(fontString.SetFont, fontString, path, size, nudge)
     if not ok then
         return false
     end
-    if not warmedFontPaths[path] then
-        ok, success = TrySetFont(fontString, path, size, flags)
-        if not ok then
-            return false
-        end
-        if success ~= false then
-            warmedFontPaths[path] = true
-        end
+    local success
+    ok, success = TrySetFont(fontString, path, size, flags)
+    if not ok then
+        return false
+    end
+    if success ~= false then
+        warmedFontPaths[path] = true
     end
     return success ~= false
+end
+
+--- Live GetFont size already includes the offset once SafeSetFont has run.
+--- Subtract it so the stored base stays the design size and can shrink again.
+local function DesignSize(liveSize)
+    local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+    local base = (liveSize or 12) - offset
+    if base < 6 then
+        return liveSize or 12
+    end
+    return base
 end
 
 local fontMetadata = setmetatable({}, { __mode = "k" })
@@ -466,6 +493,51 @@ function OneWoW_GUI:CreateFS(parent, size, layer)
     return fs
 end
 
+--- Wash sized to the glyphs, not the hit frame. `Refit` hides it when the string has no size.
+---@param fontString FontString
+---@param options table|nil { parent?: Frame, padX?: number, padY?: number, justifyH?: string, rgba?: table, shown?: boolean }
+---@return Texture
+function OneWoW_GUI:CreateTextWash(fontString, options)
+    options = options or {}
+    local parent = options.parent or fontString:GetParent()
+    local tex = parent:CreateTexture(nil, "BACKGROUND", nil, -1)
+
+    function tex:Refit(opts)
+        opts = opts or {}
+        local shown = opts.shown
+        if shown == nil then shown = true end
+        if not shown then
+            self:Hide()
+            return
+        end
+        local padX = opts.padX or 4
+        local padY = opts.padY or 2
+        local justifyH = opts.justifyH or "CENTER"
+        local rgba = opts.rgba
+        local tw = fontString.GetUnboundedStringWidth and fontString:GetUnboundedStringWidth()
+            or fontString:GetStringWidth()
+        local th = fontString:GetStringHeight()
+        if not tw or not th or tw <= 0 or th <= 0 then
+            self:Hide()
+            return
+        end
+        self:ClearAllPoints()
+        if justifyH == "LEFT" then
+            self:SetPoint("LEFT", fontString, "LEFT", -padX, 0)
+        elseif justifyH == "RIGHT" then
+            self:SetPoint("RIGHT", fontString, "RIGHT", padX, 0)
+        else
+            self:SetPoint("CENTER", fontString, "CENTER", 0, 0)
+        end
+        self:SetSize(tw + padX * 2, th + padY * 2)
+        self:SetColorTexture(rgba and rgba[1] or 0, rgba and rgba[2] or 0, rgba and rgba[3] or 0, rgba and rgba[4] or 0.6)
+        self:Show()
+    end
+
+    tex:Refit(options)
+    return tex
+end
+
 function OneWoW_GUI:ApplyFont(fs, size)
     if not fs then return end
     local metadata = self:GetFontMetadata(fs)
@@ -473,7 +545,7 @@ function OneWoW_GUI:ApplyFont(fs, size)
         metadata = self:SetFontBaseSize(fs, size)
     elseif not metadata and fs.GetFont then
         local _, currentSize = fs:GetFont()
-        metadata = self:SetFontBaseSize(fs, currentSize or 13)
+        metadata = self:SetFontBaseSize(fs, DesignSize(currentSize or 13))
     end
     self:SafeSetFont(fs, self:GetFont(), (metadata and metadata.baseSize) or 13)
 end
@@ -505,7 +577,7 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
             if not metadata then
                 local _, sz = region:GetFont()
                 if sz and sz > 0 then
-                    metadata = self:SetFontBaseSize(region, sz)
+                    metadata = self:SetFontBaseSize(region, DesignSize(sz))
                 end
             end
             if metadata and metadata.baseSize then
@@ -530,7 +602,7 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
             if not metadata then
                 local _, sz = child:GetFont()
                 if sz and sz > 0 then
-                    metadata = self:SetFontBaseSize(child, sz)
+                    metadata = self:SetFontBaseSize(child, DesignSize(sz))
                 end
             end
             if metadata and metadata.baseSize then
@@ -573,6 +645,36 @@ function OneWoW_GUI:RegisterFontRoot(frame, relayout)
     fontRoots[frame] = relayout or true
 end
 
+--- Extra re-flow after the new font size is applied. Several callbacks can
+--- share one frame. Children run before their parent.
+---@param frame Frame
+---@param fn fun()
+function OneWoW_GUI:AddFontReflow(frame, fn)
+    if not frame or type(fn) ~= "function" then return end
+    local list = frame._fontReflows
+    if not list then
+        list = {}
+        frame._fontReflows = list
+    end
+    list[#list + 1] = fn
+end
+
+local function ReflowFontTree(frame)
+    if not frame or not frame.GetChildren then return end
+    local children = { frame:GetChildren() }
+    for i = 1, #children do
+        ReflowFontTree(children[i])
+    end
+    local list = frame._fontReflows
+    if not list or frame._inFontReflow then return end
+    frame._inFontReflow = true
+    for i = 1, #list do
+        local ok, err = pcall(list[i])
+        if not ok then geterrorhandler()(err) end
+    end
+    frame._inFontReflow = false
+end
+
 --- Stop tracking a frame. Rarely needed thanks to weak keys, but available for
 --- panels that are explicitly torn down.
 ---@param frame Frame
@@ -584,8 +686,22 @@ end
 -- panel's relayout must not stop the others from updating, so relayouts are
 -- isolated via pcall; the error still surfaces through the normal handler.
 local function RefreshFontRoots()
+    -- Apply every face first, then reflow. A child root that measures its text
+    -- has to see the new size even when the parent root is visited later.
+    local frames, relayouts, n = {}, {}, 0
     for frame, relayout in pairs(fontRoots) do
-        OneWoW_GUI:ApplyFontToFrame(frame)
+        n = n + 1
+        frames[n] = frame
+        relayouts[n] = relayout
+    end
+    for i = 1, n do
+        OneWoW_GUI:ApplyFontToFrame(frames[i])
+    end
+    for i = 1, n do
+        ReflowFontTree(frames[i])
+    end
+    for i = 1, n do
+        local relayout = relayouts[i]
         if type(relayout) == "function" then
             local ok, err = pcall(relayout)
             if not ok then geterrorhandler()(err) end

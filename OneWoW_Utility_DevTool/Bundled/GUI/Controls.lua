@@ -21,8 +21,9 @@ function OneWoW_GUI:CreateToggleRow(parent, options)
     local value = options.value
     local isEnabled = options.isEnabled
     local onValueChange = options.onValueChange
-    local onLabel = options.onLabel or "On"
-    local offLabel = options.offLabel or "Off"
+    local hubL = OneWoW.Locale:GetTable("OneWoW")
+    local onLabel = options.onLabel or hubL["GUI_TOGGLE_ON"]
+    local offLabel = options.offLabel or hubL["GUI_TOGGLE_OFF"]
     local buttonWidth = options.buttonWidth or Constants.GUI.TOGGLE_BUTTON_WIDTH
     local buttonHeight = options.buttonHeight or Constants.GUI.TOGGLE_BUTTON_HEIGHT
     local alignLeft = (options.align == "left")
@@ -41,6 +42,7 @@ function OneWoW_GUI:CreateToggleRow(parent, options)
         labelFs:Hide()
     end
 
+    self._suppressUITest = true
     local btn, refresh = self:CreateOnOffToggleButtons(parent, {
         onLabel = onLabel,
         offLabel = offLabel,
@@ -51,6 +53,19 @@ function OneWoW_GUI:CreateToggleRow(parent, options)
         onValueChange = onValueChange,
         clickTooltipFormat = options.clickTooltipFormat,
     })
+    self._suppressUITest = false
+    if label ~= "" then
+        local capturedOn, capturedOff = onLabel, offLabel
+        self:NoteBuiltWidget("controls", label, function(parent)
+            return self:CreateOnOffToggleButtons(parent, {
+                onLabel = capturedOn,
+                offLabel = capturedOff,
+                value = true,
+                isEnabled = true,
+                onValueChange = function() end,
+            })
+        end)
+    end
 
     -- Card hosts often have width 0 when rows are built (scroll child not sized
     -- yet). Prefer options.contentWidth so wrap/measure is not a collapsed column
@@ -217,6 +232,30 @@ function OneWoW_GUI:CreateCheckbox(parent, options)
         cb.label:SetWordWrap(false)
     end
 
+    if options.status then
+        cb.label:ClearAllPoints()
+        if labelSide == "left" then
+            cb.label:SetPoint("TOPRIGHT", cb, "TOPLEFT", -labelGap, 1)
+            cb.label:SetJustifyH("RIGHT")
+        else
+            cb.label:SetPoint("TOPLEFT", cb, "TOPRIGHT", labelGap, 1)
+            cb.label:SetJustifyH("LEFT")
+        end
+        cb.status = OneWoW_GUI:CreateFS(cb, 10)
+        cb.status:SetPoint("TOPLEFT", cb.label, "BOTTOMLEFT", 0, -1)
+        cb.status:SetPoint("TOPRIGHT", cb.label, "BOTTOMRIGHT", 0, -1)
+        cb.status:SetJustifyH(labelSide == "left" and "RIGHT" or "LEFT")
+        cb.status:SetWordWrap(false)
+        cb.status:SetText(options.status)
+        OneWoW_GUI:BindThemeColor(cb.status, "text", options.statusColor or "TEXT_SECONDARY")
+        function cb:SetStatus(text, colorKey)
+            self.status:SetText(text or "")
+            if colorKey then
+                OneWoW_GUI:BindThemeColor(self.status, "text", colorKey)
+            end
+        end
+    end
+
     cb._labelSide = labelSide
     cb._labelGap = labelGap
 
@@ -239,8 +278,27 @@ function OneWoW_GUI:CreateCheckbox(parent, options)
     function cb:GetMeasuredHeight()
         local boxH = self:GetHeight() or Constants.GUI.CHECKBOX_SIZE
         local textH = self.label and (self.label:GetStringHeight() or 0) or 0
+        if self.status then
+            textH = textH + 1 + (self.status:GetStringHeight() or 0)
+        end
         if textH > boxH then return textH end
         return boxH
+    end
+
+    function cb:SetLabelWidth(width)
+        if not self.label or not width or width < 20 then return end
+        self.label:SetWidth(width)
+        self.label:SetText(self.label:GetText() or "")
+        if self.status then
+            self.status:SetWidth(width)
+            self.status:SetText(self.status:GetText() or "")
+        end
+        local textW = self:GetLabelStringWidth()
+        local extraH = 0
+        if self.status then
+            extraH = 1 + (self.status:GetStringHeight() or 0)
+        end
+        self:SetHitRectInsets(0, -(self._labelGap + textW), 0, -extraH)
     end
 
     if type(onClick) == "function" then
@@ -248,6 +306,34 @@ function OneWoW_GUI:CreateCheckbox(parent, options)
     end
 
     OneWoW_GUI:PaintRoundSwitch(cb)
+
+    cb.tooltipTitle = options.tooltipTitle
+    cb.tooltipText = options.tooltipText
+    if cb.tooltipTitle or cb.tooltipText then
+        cb:SetScript("OnEnter", function(myself)
+            local title = myself.tooltipTitle
+            local tip = myself.tooltipText
+            if not title and not tip then return end
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            if title then
+                GameTooltip:SetText(title, 1, 1, 1)
+            end
+            if tip then
+                GameTooltip:AddLine(tip, 0.8, 0.8, 0.8, true)
+            end
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+    end
+    self:NoteBuiltWidget("controls", label, function(parent)
+        return self:CreateCheckbox(parent, {
+            label = label,
+            checked = false,
+            onClick = function() end,
+        })
+    end)
     return cb
 end
 
@@ -259,8 +345,7 @@ function OneWoW_GUI:CreateDropdown(parent, options)
 
     local dropdown = CreateFrame("Button", nil, parent)
     dropdown:SetSize(width, height)
-    -- Button disc: 7px once the control is at least 26px tall, otherwise 6.
-    dropdown.round = OneWoW_GUI:PaintRoundBox(dropdown, height >= 26 and 7 or 6, "BTN_NORMAL", 1, "BACKGROUND", -5)
+    dropdown.round = OneWoW_GUI:PaintStandardBox(dropdown, "BTN_NORMAL", 1, "BACKGROUND", -5)
 
     local text = dropdown:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     OneWoW_GUI:SetFontBaseSize(text, 10)
@@ -295,7 +380,29 @@ function OneWoW_GUI:CreateDropdown(parent, options)
 
     dropdown._text = text
     dropdown._activeValue = nil
+    dropdown._baseHeight = height
+    function dropdown:FitToFont()
+        local _, size = text:GetFont()
+        size = size or 10
+        local h = math.ceil(size + 12)
+        if h < 22 then h = 22 end
+        if math.abs((self:GetHeight() or 0) - h) > 0.5 then
+            self:SetHeight(h)
+        end
+        local arrowSize = math.max(8, math.floor(size * 0.7))
+        arrow:SetSize(arrowSize, arrowSize)
+    end
+    self:AddFontReflow(dropdown, function()
+        dropdown:FitToFont()
+    end)
 
+    self:NoteBuiltWidget("controls", defaultText, function(parent)
+        return self:CreateDropdown(parent, {
+            text = defaultText,
+            width = width,
+            height = height,
+        })
+    end)
     return dropdown, text
 end
 
@@ -339,7 +446,7 @@ end
 
 local function BuildCheckRow()
     local row = CreateFrame("Button", nil, FM.scrollChild)
-    row.hover = OneWoW_GUI:PaintRoundBox(row, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    row.hover = OneWoW_GUI:PaintStandardBox(row, "BG_HOVER", 1, "BACKGROUND", -3)
     row.hover:SetShown(false)
     local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
     cb:SetSize(18, 18)
@@ -354,7 +461,7 @@ end
 
 local function BuildItemButton()
     local btn = CreateFrame("Button", nil, FM.scrollChild)
-    btn.hover = OneWoW_GUI:PaintRoundBox(btn, 5, "BG_HOVER", 1, "BACKGROUND", -3)
+    btn.hover = OneWoW_GUI:PaintStandardBox(btn, "BG_HOVER", 1, "BACKGROUND", -3)
     btn.hover:SetShown(false)
     btn._icon = btn:CreateTexture(nil, "ARTWORK")
     btn._icon:SetPoint("LEFT", btn, "LEFT", 8, 0)
@@ -429,8 +536,7 @@ local function EnsureFilterMenu()
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     menu:Hide()
-    OneWoW_GUI:PaintRoundShadow(menu, 14, 6, 0.5)
-    OneWoW_GUI:PaintRoundSurface(menu, 9, "BG_PRIMARY", 0.98)
+    OneWoW_GUI:ApplyRoundChrome(menu, nil, "menu")
     FM.menu = menu
 
     overlay:SetScript("OnClick", function()
@@ -467,7 +573,8 @@ local function EnsureFilterMenu()
     searchBox:SetTextInsets(8, 8, 0, 0)
     searchBox:SetAutoFocus(false)
     searchBox:SetMaxLetters(50)
-    OneWoW_GUI:PaintRoundSurface(searchBox, 7, "BG_TERTIARY", 1)
+    OneWoW_GUI:ApplyRoundChrome(searchBox, nil, "panel")
+    searchBox._roundChrome.surface:SetFillKey("BG_TERTIARY")
     searchBox:SetScript("OnTextChanged", function(s)
         RenderFilterList(s:GetText():lower())
     end)
@@ -613,11 +720,14 @@ local function AddItem(item, activeValue, dropdown, onSelect)
         swatch:Hide()
     end
 
+    local disabled = item.disabled and true or false
+    local labelKey = disabled and "TEXT_MUTED" or "TEXT_PRIMARY"
+    local rightKey = item.rightColor or "TEXT_SECONDARY"
     local hasRight = item.rightText and item.rightText ~= ""
     if hasRight then
         OneWoW_GUI:SafeSetFont(rightFS, OneWoW_GUI:GetFont(), item.fontSize or 12)
         rightFS:SetText(item.rightText)
-        OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_SECONDARY")
+        OneWoW_GUI:BindThemeColor(rightFS, "text", rightKey)
         rightFS:Show()
     else
         rightFS:SetText("")
@@ -634,15 +744,17 @@ local function AddItem(item, activeValue, dropdown, onSelect)
     end
     local label = item.text or item.value or ""
     txt:SetText(label)
-    OneWoW_GUI:BindThemeColor(txt, "text", "TEXT_PRIMARY")
+    OneWoW_GUI:BindThemeColor(txt, "text", labelKey)
 
     btn:SetScript("OnEnter", function(b)
-        if not isActive then
+        if not isActive and not disabled then
             btn.hover:SetShown(true)
             OneWoW_GUI:BindThemeColor(txt, "text", "TEXT_ACCENT")
             if hasRight then
                 OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_ACCENT")
             end
+        elseif not isActive and disabled then
+            btn.hover:SetShown(true)
         end
         local tip = item.tooltip
         if tip then
@@ -663,12 +775,14 @@ local function AddItem(item, activeValue, dropdown, onSelect)
         if item.onEnter then item.onEnter(b) end
     end)
     btn:SetScript("OnLeave", function(b)
-        if not isActive then
+        if not isActive and not disabled then
             btn.hover:SetShown(false)
-            OneWoW_GUI:BindThemeColor(txt, "text", "TEXT_PRIMARY")
+            OneWoW_GUI:BindThemeColor(txt, "text", labelKey)
             if hasRight then
-                OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_SECONDARY")
+                OneWoW_GUI:BindThemeColor(rightFS, "text", rightKey)
             end
+        elseif not isActive and disabled then
+            btn.hover:SetShown(false)
         end
         if item.tooltip then
             GameTooltip:Hide()
@@ -676,6 +790,9 @@ local function AddItem(item, activeValue, dropdown, onSelect)
         if item.onLeave then item.onLeave(b) end
     end)
     btn:SetScript("OnClick", function()
+        if disabled then
+            return
+        end
         menu:Hide()
         dropdown._activeValue = item.value
         if onSelect then
@@ -685,7 +802,31 @@ local function AddItem(item, activeValue, dropdown, onSelect)
 
     btn.filterKey = tostring(item.filterKey or label):lower()
     btn:Hide()
-    tinsert(FM.elements, { frame = btn, type = "item", height = rowHeight + 2, filterKey = btn.filterKey })
+    tinsert(FM.elements, {
+        frame = btn,
+        type = "item",
+        height = rowHeight + 2,
+        filterKey = btn.filterKey,
+        active = isActive or nil,
+    })
+end
+
+local function ScrollFilterToActive(viewH)
+    local fromTop = 2
+    for _, elem in ipairs(FM.elements) do
+        if elem.frame:IsShown() then
+            if elem.active then
+                local contentH = FM.scrollChild:GetHeight() or 0
+                local maxScroll = math.max(0, contentH - viewH)
+                local scrollTo = fromTop - (viewH - (elem.height or 0)) / 2
+                if scrollTo < 0 then scrollTo = 0 end
+                if scrollTo > maxScroll then scrollTo = maxScroll end
+                FM.scrollFrame:SetVerticalScroll(scrollTo)
+                return
+            end
+            fromTop = fromTop + (elem.height or 0)
+        end
+    end
 end
 
 function OneWoW_GUI:AttachFilterMenu(dropdown, options)
@@ -801,10 +942,17 @@ function OneWoW_GUI:AttachFilterMenu(dropdown, options)
         local finalHeight = math.min(dynamicHeight, menuHeight)
         finalHeight = math.max(finalHeight, 40)
         menu:SetHeight(finalHeight)
+        local viewH = finalHeight - math.abs(contentTopY) - 2
 
         overlay:Show()
         menu:Show()
         menu:Raise()
+        ScrollFilterToActive(viewH)
+        C_Timer.After(0, function()
+            if menu:IsShown() and FM.owner == myself then
+                ScrollFilterToActive(viewH)
+            end
+        end)
         if searchable then
             searchBox:SetFocus()
         end
@@ -897,6 +1045,16 @@ function OneWoW_GUI:CreateSlider(parent, options)
 
     container.slider = slider
     container.valLabel = valLabel
+    self:NoteBuiltWidget("controls", "Slider", function(parent)
+        return self:CreateSlider(parent, {
+            minVal = minVal,
+            maxVal = maxVal,
+            step = step,
+            currentVal = currentVal,
+            width = width,
+            onChange = function() end,
+        })
+    end)
     return container
 end
 
@@ -992,6 +1150,9 @@ function OneWoW_GUI:CreateProgressBar(parent, options)
     local min = options.min or 0
     local max = options.max or 100
     local value = options.value or 0
+    local showText = options.showText ~= false
+    local colorKey = options.colorKey
+    local trackKey = options.trackKey
     local bgColor = Constants.PROGRESS_BAR.BG_COLOR
 
     local bar = CreateFrame("StatusBar", nil, parent)
@@ -1000,14 +1161,30 @@ function OneWoW_GUI:CreateProgressBar(parent, options)
     bar:SetMinMaxValues(min, max)
     bar:SetValue(value)
     bar:SetHeight(height)
+    bar._colorKey = colorKey
+    bar._showText = showText
 
-    local pR, pG, pB = self:GetProgressColor(value, max)
-    bar:SetStatusBarColor(pR, pG, pB)
+    if colorKey then
+        OneWoW_GUI:BindThemePainter(bar, function(region)
+            region:SetStatusBarColor(OneWoW_GUI:GetThemeColor(region._colorKey))
+        end)
+    else
+        local pR, pG, pB = self:GetProgressColor(value, max)
+        bar:SetStatusBarColor(pR, pG, pB)
+    end
 
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(bar)
-    bg:SetColorTexture(unpack(bgColor))
     bar._bg = bg
+    bar._trackKey = trackKey
+    if trackKey then
+        OneWoW_GUI:BindThemePainter(bg, function(region)
+            local r, g, b, a = OneWoW_GUI:GetThemeColor(bar._trackKey)
+            region:SetColorTexture(r, g, b, a or 1)
+        end)
+    else
+        bg:SetColorTexture(unpack(bgColor))
+    end
 
     local text = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     OneWoW_GUI:SafeSetFont(text, OneWoW_GUI:GetFont(), 10)
@@ -1017,13 +1194,20 @@ function OneWoW_GUI:CreateProgressBar(parent, options)
     text:SetShadowOffset(1, -1)
     text:SetShadowColor(0, 0, 0, 1)
     bar._text = text
+    text:SetShown(showText)
 
     function bar:UpdateProgress(current, maximum)
         self:SetMinMaxValues(0, maximum)
         self:SetValue(current)
-        local r, g, b = OneWoW_GUI:GetProgressColor(current, maximum)
-        self:SetStatusBarColor(r, g, b)
-        self._text:SetText(string.format("%d/%d", current, maximum))
+        if self._colorKey then
+            self:SetStatusBarColor(OneWoW_GUI:GetThemeColor(self._colorKey))
+        else
+            local r, g, b = OneWoW_GUI:GetProgressColor(current, maximum)
+            self:SetStatusBarColor(r, g, b)
+        end
+        if self._showText ~= false then
+            self._text:SetText(string.format("%d/%d", current, maximum))
+        end
     end
 
     return bar
@@ -1036,12 +1220,13 @@ function OneWoW_GUI:CreateIntegrationRow(parent, options)
     local height = options.height or 30
     local isEnabled = options.isEnabled
     local onToggle = options.onToggle
-    local notDetectedText = options.notDetectedText or "Not Detected"
-    local enabledText = options.enabledText or "Enabled"
-    local disabledText = options.disabledText or "Disabled"
+    local shared = OneWoW.Locale:GetTable("shared")
+    local notDetectedText = options.notDetectedText or shared["OVR_INT_NOT_DETECTED"]
+    local enabledText = options.enabledText or shared["FEATURE_ENABLED"]
+    local disabledText = options.disabledText or shared["FEATURE_DISABLED"]
     local notCompatible = options.notCompatible
-    local notCompatibleText = options.notCompatibleText or "Not Compatible"
-    local detectedText = options.detectedText or "Detected"
+    local notCompatibleText = options.notCompatibleText or shared["OVR_INT_NOT_COMPATIBLE"]
+    local detectedText = options.detectedText or shared["OVR_INT_DETECTED"]
     local isDetected = options.isDetected
 
     local detected = isDetected and isDetected() or (not isDetected and C_AddOns.IsAddOnLoaded(addonName))
@@ -1049,7 +1234,7 @@ function OneWoW_GUI:CreateIntegrationRow(parent, options)
 
     local row = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     row:SetHeight(height)
-    row:SetBackdrop(Constants.BACKDROP_INNER_NO_INSETS)
+    OneWoW_GUI:ApplyRoundChrome(row, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(row, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
 
@@ -1104,12 +1289,9 @@ function OneWoW_GUI:CreateFeatureHeaderToggle(parent, options)
     local isEnabledFn = options.isEnabled
     local onToggle = options.onToggle
     local selectedRow = options.selectedRow
-    local onLabel = options.onLabel
-        or OneWoW.Locale:GetOptional("shared", "FEATURE_ENABLED")
-        or "Enabled"
-    local offLabel = options.offLabel
-        or OneWoW.Locale:GetOptional("shared", "FEATURE_DISABLED")
-        or "Disabled"
+    local shared = OneWoW.Locale:GetTable("shared")
+    local onLabel = options.onLabel or shared["FEATURE_ENABLED"]
+    local offLabel = options.offLabel or shared["FEATURE_DISABLED"]
 
     local current = isEnabledFn and isEnabledFn() or false
 
@@ -1138,7 +1320,8 @@ function OneWoW_GUI:CreateFeatureHeaderToggle(parent, options)
 end
 
 --- Round chrome flyout tree menu. Entries: { kind="title"|"check"|"submenu"|nil,
----   label, checked, action, openSub(row), flyoutLevel }. Caller builds entries.
+---   label, checked, alert, action, openSub(row), flyoutLevel }.
+--- alert shows the warning icon and indents the label.
 ---@return table api Close(), Show(anchor, entries, preferRight), ShowFlyout(level, row, entries)
 function OneWoW_GUI:CreateTreeMenu()
     local ROW_HEIGHT = 22
@@ -1301,12 +1484,14 @@ function OneWoW_GUI:CreateTreeMenu()
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -y)
             row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -y)
-            row.alertIcon:Hide()
+            local showAlert = entry.alert == true and not isDivider and not isTitle
+            row.alertIcon:SetShown(showAlert)
             row.rule:SetShown(isDivider)
             row.text:SetShown(not isDivider)
             row.arrow:SetShown(hasSub)
             row.text:ClearAllPoints()
-            row.text:SetPoint("LEFT", row, "LEFT", 8, 0)
+            local textLeft = showAlert and 24 or 8
+            row.text:SetPoint("LEFT", row, "LEFT", textLeft, 0)
             if hasSub then
                 row.text:SetPoint("RIGHT", row.arrow, "LEFT", -4, 0)
             else
@@ -1360,7 +1545,7 @@ function OneWoW_GUI:CreateTreeMenu()
             end)
             row:Show()
             if not isDivider then
-                local textW = row.text:GetStringWidth() + 28 + (hasSub and 18 or 0)
+                local textW = row.text:GetStringWidth() + 28 + (hasSub and 18 or 0) + (showAlert and 16 or 0)
                 if textW > maxWidth then
                     maxWidth = textW
                 end

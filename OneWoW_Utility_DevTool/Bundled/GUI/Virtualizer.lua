@@ -24,23 +24,25 @@ local OneWoW_GUI = OneWoW_GUI
 -- on UIParent. Skip reposition/bind so auto-scroll does not steal the ghost.
 --
 -- Usage:
---   api = OneWoW_GUI:CreateVirtualizer(parent, {
---       getCount = function() return #data end,          -- required
---       getEntry = function(i) return data[i] end,       -- required
---       onSelect = function(i, entry) ... end,           -- optional
---       isSelectable = function(i, entry) return true end, -- optional; default all
---       rowHeight = 22,                                  -- default stride
---       getRowHeight = function(i) return heights[i] end, -- optional variable
---       createRow = function(content, api) ... end,      -- optional factory
---       bindRow = function(row, i, entry, state) ... end,-- optional rebind
---       renderRow = function(row, i, entry, selected) end,-- legacy alias
---       numVisibleRows = 40,
---       enableKeyboardNav = true,
---       focusCompetitor = searchEditBox,
---       -- scrollFrame / content = adopt an existing scroll pair (optional)
---   })
---   api.Refresh()
---   api.SetSelectedIndex(1)
+--[[
+  api = OneWoW_GUI:CreateVirtualizer(parent, {
+      getCount = function() return #data end,          -- required
+      getEntry = function(i) return data[i] end,       -- required
+      onSelect = function(i, entry) ... end,           -- optional
+      isSelectable = function(i, entry) return true end, -- optional; default all
+      rowHeight = 22,                                  -- default stride
+      getRowHeight = function(i) return heights[i] end, -- optional variable
+      createRow = function(content, api) ... end,      -- optional factory
+      bindRow = function(row, i, entry, state) ... end,-- optional rebind
+      renderRow = function(row, i, entry, selected) end,-- legacy alias
+      numVisibleRows = 40,
+      enableKeyboardNav = true,
+      focusCompetitor = searchEditBox,
+      -- scrollFrame / content = adopt an existing scroll pair (optional)
+  })
+  api.Refresh()
+  api.SetSelectedIndex(1)
+]]
 
 local CreateFrame = CreateFrame
 local tinsert = tinsert
@@ -114,7 +116,8 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     end
 
     local name = options.name
-    local rowHeight = options.rowHeight or DEFAULT_ROW_HEIGHT
+    local baseRowHeight = options.rowHeight or DEFAULT_ROW_HEIGHT
+    local rowHeight = baseRowHeight
     local getRowHeight = options.getRowHeight
     local numVisibleRows = options.numVisibleRows or DEFAULT_NUM_VISIBLE
     local onSelect = options.onSelect
@@ -132,7 +135,17 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     if rowInset == nil then
         rowInset = DEFAULT_ROW_INSET
     end
-    local minStride = options.minRowHeight or rowHeight
+    local baseMinStride = options.minRowHeight or baseRowHeight
+    local minStride = baseMinStride
+    local function ApplyFontRowHeight()
+        if getRowHeight then return end
+        local extra = OneWoW_GUI:GetFontSizeOffset() or 0
+        rowHeight = math.max(8, baseRowHeight + extra)
+        if not options.minRowHeight then
+            minStride = rowHeight
+        end
+    end
+    ApplyFontRowHeight()
 
     -- Legacy: renderRow(btn, index, entry, isSelected) → bindRow with state table.
     if not bindRow and renderRow then
@@ -475,6 +488,10 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
         -- hook so we do not clobber any pre-existing handler.
         local function onScroll(myself)
             myself._oneWoWVirtualizerScroll()
+            -- Data tables measure the rows that were just bound.
+            if myself._oneWoWAfterVirtualScroll then
+                myself._oneWoWAfterVirtualScroll()
+            end
         end
         if ownedScroll then
             scrollFrame:SetScript("OnVerticalScroll", onScroll)
@@ -535,6 +552,13 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
             else
                 myself:SetPropagateKeyboardInput(true)
             end
+        end)
+    end
+
+    if not getRowHeight then
+        self:AddFontReflow(scrollFrame, function()
+            ApplyFontRowHeight()
+            api.Refresh()
         end)
     end
 

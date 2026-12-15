@@ -118,6 +118,7 @@ function OneWoW_GUI:AttachClearButton(box, options)
     box:UpdateClearButton()
 end
 
+--- Edit box. `chrome = false` skips the round panel so the box can sit in a bar that already paints.
 function OneWoW_GUI:CreateEditBox(parent, options)
     options = options or {}
     local name = options.name
@@ -133,8 +134,10 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     end
     local clearTooltip = options.clearTooltip
     local spacing = OneWoW_GUI:GetSpacing("SM")
+    local bare = options.chrome == false
+    local fontSize = options.fontSize or 12
 
-    local box = CreateFrame("EditBox", name, parent, "BackdropTemplate")
+    local box = CreateFrame("EditBox", name, parent, bare and nil or "BackdropTemplate")
     box.placeholderText = placeholderText
 
     if width then
@@ -142,15 +145,29 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     else
         box:SetHeight(height)
     end
-    OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
-    OneWoW_GUI:BindThemeColor(box, "bg", "BG_TERTIARY")
-    OneWoW_GUI:BindThemeColor(box, "border", "BORDER_SUBTLE")
-    OneWoW_GUI:SetFontBaseSize(box, 12)
-    OneWoW_GUI:SafeSetFont(box, OneWoW_GUI:GetFont(), 12)
-    box:SetTextInsets(spacing, spacing, 0, 0)
+    if not bare then
+        OneWoW_GUI:ApplyRoundChrome(box, nil, "panel")
+        OneWoW_GUI:BindThemeColor(box, "bg", "BG_TERTIARY")
+        OneWoW_GUI:BindThemeColor(box, "border", "BORDER_SUBTLE")
+    end
+    OneWoW_GUI:SetFontBaseSize(box, fontSize)
+    OneWoW_GUI:SafeSetFont(box, OneWoW_GUI:GetFont(), fontSize)
+    if options.textInsets then
+        local inset = options.textInsets
+        box:SetTextInsets(inset[1], inset[2], inset[3], inset[4])
+    else
+        box:SetTextInsets(spacing, spacing, 0, 0)
+    end
     box:SetAutoFocus(false)
     box:EnableMouse(true)
-    OneWoW_GUI:BindThemeColor(box, "text", "TEXT_MUTED")
+    -- textColor keeps coin digits on the money input. Theme text would
+    -- repaint them on focus and ignore Display - Currency.
+    if options.textColor then
+        box._fixedTextColor = options.textColor
+        box:SetTextColor(options.textColor[1], options.textColor[2], options.textColor[3])
+    else
+        OneWoW_GUI:BindThemeColor(box, "text", "TEXT_MUTED")
+    end
     box:SetText(placeholderText)
 
     if maxLetters then
@@ -165,22 +182,44 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     end)
 
     box:SetScript("OnEditFocusGained", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_ACCENT")
+        if not bare then
+            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_ACCENT")
+        end
         if myself:GetText() == myself.placeholderText then
             myself:SetText("")
-            OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
+            if not myself._fixedTextColor then
+                OneWoW_GUI:BindThemeColor(myself, "text", "TEXT_PRIMARY")
+            end
+        end
+        if myself._fixedTextColor then
+            local c = myself._fixedTextColor
+            myself:SetTextColor(c[1], c[2], c[3])
+        end
+        if options.onFocusGained then
+            options.onFocusGained(myself)
         end
     end)
 
     box:SetScript("OnEditFocusLost", function(myself)
-        OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
+        if not bare then
+            OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_SUBTLE")
+        end
         myself:RestorePlaceholder()
+        if myself._fixedTextColor then
+            local c = myself._fixedTextColor
+            myself:SetTextColor(c[1], c[2], c[3])
+        end
+        if options.onFocusLost then
+            options.onFocusLost(myself)
+        end
     end)
 
     function box:RestorePlaceholder()
         if self:GetText() == "" and self.placeholderText and self.placeholderText ~= "" then
             self:SetText(self.placeholderText)
-            OneWoW_GUI:BindThemeColor(self, "text", "TEXT_MUTED")
+            if not self._fixedTextColor then
+                OneWoW_GUI:BindThemeColor(self, "text", "TEXT_MUTED")
+            end
         end
         if self.UpdateClearButton then
             self:UpdateClearButton()
@@ -201,10 +240,10 @@ function OneWoW_GUI:CreateEditBox(parent, options)
     end
 
     if onTextChanged then
-        box:HookScript("OnTextChanged", function(myself)
+        box:HookScript("OnTextChanged", function(myself, userInput)
             local text = myself:GetText()
             if text == myself.placeholderText then text = "" end
-            onTextChanged(text)
+            onTextChanged(text, userInput)
         end)
     end
 
@@ -212,6 +251,44 @@ function OneWoW_GUI:CreateEditBox(parent, options)
         box:SetScript("OnEnterPressed", options.onEnterPressed)
     end
 
+    if options.onKeyDown then
+        box:SetScript("OnKeyDown", options.onKeyDown)
+    end
+
+    box._baseHeight = height
+    function box:FitTextInside()
+        local _, size = self:GetFont()
+        size = size or fontSize
+        local want = math.ceil(size + 8)
+        local minH = self._baseHeight or height
+        if want < minH then want = minH end
+        if math.abs((self:GetHeight() or 0) - want) > 0.5 then
+            self:SetHeight(want)
+        end
+        local boxH = self:GetHeight() or want
+        local v = math.max(1, math.floor((boxH - size) / 2))
+        local left, right = self:GetTextInsets()
+        self:SetTextInsets(left, right, v, v)
+        if self.SetJustifyV then
+            self:SetJustifyV("MIDDLE")
+        end
+    end
+    self:AddFontReflow(box, function()
+        box:FitTextInside()
+    end)
+    box:FitTextInside()
+
+    local caption = placeholderText
+    if caption == "" then caption = OneWoW.Locale:GetTable("OneWoW")["GUI_EDIT_BOX"] end
+    self:NoteBuiltWidget("controls", caption, function(parent)
+        return self:CreateEditBox(parent, {
+            placeholderText = placeholderText,
+            width = width or 200,
+            height = height,
+            chrome = options.chrome,
+            fontSize = fontSize,
+        })
+    end)
     return box
 end
 
@@ -289,4 +366,193 @@ function OneWoW_GUI:CreateScrollEditBox(parent, options)
     end
 
     return scrollFrame, editBox
+end
+
+local MONEY_BOX_MARK = 3
+local MONEY_GROUP_GAP = 8
+local MONEY_MARK = 14
+
+local function MoneyDigits(box)
+    local text = box:GetText() or ""
+    if text == box.placeholderText then
+        text = ""
+    end
+    return tonumber((text:gsub("%D", ""))) or 0
+end
+
+local function CoinIconPath(fmt)
+    return (fmt:match("|T([^:|]+)"))
+end
+
+--- Gold, silver, and copper boxes. Icons or g/s/c, grouping, regional
+--- separators, and digit color follow Display - Currency (moneyDisplay.*).
+--- Focus shows raw digits so a separator is not part of the edit.
+---@param parent Frame
+---@param options table|nil { onEnterPressed?: fun(input: Frame), onReflow?: fun(input: Frame) }
+---@return Frame input gold/silver/copper edit boxes, GetCopper(), SetCopper(copper)
+function OneWoW_GUI:CreateMoneyInput(parent, options)
+    options = options or {}
+    local height = Constants.GUI.SEARCH_HEIGHT
+
+    local host = CreateFrame("Frame", nil, parent)
+    host:SetHeight(height)
+    host._onReflow = options.onReflow
+
+    local specs = {
+        { key = "gold", letter = "g", minWidth = 72, maxLetters = 15, iconFmt = GOLD_AMOUNT_TEXTURE_STRING },
+        { key = "silver", letter = "s", minWidth = 40, maxLetters = 6, iconFmt = SILVER_AMOUNT_TEXTURE },
+        { key = "copper", letter = "c", minWidth = 40, maxLetters = 6, iconFmt = COPPER_AMOUNT_TEXTURE },
+    }
+
+    local function Submit()
+        if options.onEnterPressed then
+            options.onEnterPressed(host)
+        end
+    end
+
+    local function Layout()
+        local useLetters = OneWoW_GUI:GetSetting("moneyDisplay.useLetters")
+        local x = 0
+        for i, field in ipairs(host._fields) do
+            local dR, dG, dB, lR, lG, lB = OneWoW.Format.CoinRGB(field.key)
+            field.box._fixedTextColor = { dR, dG, dB }
+            field.box:SetTextColor(dR, dG, dB)
+            field.letter:SetTextColor(lR, lG, lB)
+            field.icon:SetShown(not useLetters)
+            field.letter:SetShown(useLetters)
+            local iconSize = math.max(10, OneWoW.Format.CoinIconSize(13))
+            field.icon:SetSize(iconSize, iconSize)
+
+            local markW = MONEY_MARK
+            if useLetters then
+                markW = math.max(MONEY_MARK, field.letter:GetStringWidth())
+            end
+            local textW = field.box:GetStringWidth() or 0
+            local boxW = math.max(field.minWidth, textW + 20)
+            field.box:SetWidth(boxW)
+            field.mark:SetWidth(markW)
+            x = x + boxW + MONEY_BOX_MARK + markW
+            if i < #host._fields then
+                x = x + MONEY_GROUP_GAP
+            end
+        end
+        host:SetWidth(math.max(1, x))
+        if host._onReflow then
+            host._onReflow(host)
+        end
+    end
+
+    host._fields = {}
+    local prevMark
+    for _, spec in ipairs(specs) do
+        local box = self:CreateEditBox(host, {
+            width = spec.minWidth,
+            showClear = false,
+            maxLetters = spec.maxLetters,
+            textColor = { 1, 1, 1 },
+            onEnterPressed = Submit,
+        })
+        box:SetJustifyH("RIGHT")
+
+        local mark = CreateFrame("Frame", nil, host)
+        mark:SetSize(MONEY_MARK, height)
+        local icon = mark:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(13, 13)
+        icon:SetPoint("CENTER")
+        icon:SetTexture(CoinIconPath(spec.iconFmt))
+        local letter = self:CreateFS(mark, 12, "OVERLAY")
+        letter:SetPoint("CENTER")
+        letter:SetText(spec.letter)
+        if prevMark then
+            box:SetPoint("LEFT", prevMark, "RIGHT", MONEY_GROUP_GAP, 0)
+        else
+            box:SetPoint("LEFT", host, "LEFT", 0, 0)
+        end
+        mark:SetPoint("LEFT", box, "RIGHT", MONEY_BOX_MARK, 0)
+        prevMark = mark
+
+        local field = {
+            key = spec.key,
+            minWidth = spec.minWidth,
+            box = box,
+            mark = mark,
+            icon = icon,
+            letter = letter,
+        }
+        host._fields[#host._fields + 1] = field
+        host[spec.key] = box
+
+        box:HookScript("OnTextChanged", function(myself, userInput)
+            if not userInput or not myself:HasFocus() then return end
+            local text = myself:GetText() or ""
+            local digits = text:gsub("%D", "")
+            if digits ~= text then
+                myself:SetText(digits)
+                return
+            end
+            Layout()
+        end)
+        box:HookScript("OnEditFocusGained", function(myself)
+            local digits = (myself:GetText() or ""):gsub("%D", "")
+            if myself:GetText() ~= digits then
+                myself:SetText(digits)
+            end
+            Layout()
+        end)
+        box:HookScript("OnEditFocusLost", function(myself)
+            host:SetCopper(host:GetCopper(), myself)
+        end)
+    end
+
+    local n = #host._fields
+    for i, field in ipairs(host._fields) do
+        local prev = host._fields[i == 1 and n or (i - 1)]
+        local nxt = host._fields[i == n and 1 or (i + 1)]
+        field.box:SetScript("OnTabPressed", function()
+            local target = IsShiftKeyDown() and prev.box or nxt.box
+            target:SetFocus()
+        end)
+    end
+
+    function host:GetCopper()
+        local gold = MoneyDigits(self.gold)
+        local silver = MoneyDigits(self.silver)
+        local copper = MoneyDigits(self.copper)
+        return gold * 10000 + silver * 100 + copper
+    end
+
+    function host:SetCopper(copper, leaving)
+        if self._settingCopper then return end
+        self._settingCopper = true
+        copper = math.floor(tonumber(copper) or 0)
+        if copper < 0 then
+            copper = 0
+        end
+        local amounts = {
+            gold = math.floor(copper / 10000),
+            silver = math.floor((copper % 10000) / 100),
+            copper = copper % 100,
+        }
+        for _, field in ipairs(self._fields) do
+            local amount = amounts[field.key]
+            local editing = field.box:HasFocus() and field.box ~= leaving
+            local text = editing and tostring(amount) or OneWoW.Format.FormatNumber(amount)
+            if field.box:GetText() ~= text then
+                field.box:SetText(text)
+            end
+        end
+        Layout()
+        self._settingCopper = false
+    end
+
+    local function Repaint()
+        host:SetCopper(host:GetCopper())
+    end
+    self:RegisterSettingsCallback("OnMoneyDisplayChanged", host, Repaint)
+    -- Font root relayout runs after the face and size are applied.
+    self:RegisterFontRoot(host, Repaint)
+    host:SetScript("OnShow", Repaint)
+
+    host:SetCopper(0)
+    return host
 end
