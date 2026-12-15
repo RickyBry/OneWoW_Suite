@@ -344,20 +344,35 @@ end
 local warmedFontPaths = {}
 
 local function ApplyFontFile(fontString, path, size, flags)
-    local ok, success = TrySetFont(fontString, path, size, flags)
+    flags = flags or ""
+    -- Same file and flags: SetFont keeps the previous size, so a smaller
+    -- setting never replaces a larger one. A different flag forces the size,
+    -- then the real flags are put back.
+    local nudge = (flags == "") and "OUTLINE" or ""
+    local ok = pcall(fontString.SetFont, fontString, path, size, nudge)
     if not ok then
         return false
     end
-    if not warmedFontPaths[path] then
-        ok, success = TrySetFont(fontString, path, size, flags)
-        if not ok then
-            return false
-        end
-        if success ~= false then
-            warmedFontPaths[path] = true
-        end
+    local success
+    ok, success = TrySetFont(fontString, path, size, flags)
+    if not ok then
+        return false
+    end
+    if success ~= false then
+        warmedFontPaths[path] = true
     end
     return success ~= false
+end
+
+--- Live GetFont size already includes the offset once SafeSetFont has run.
+--- Subtract it so the stored base stays the design size and can shrink again.
+local function DesignSize(liveSize)
+    local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+    local base = (liveSize or 12) - offset
+    if base < 6 then
+        return liveSize or 12
+    end
+    return base
 end
 
 local fontMetadata = setmetatable({}, { __mode = "k" })
@@ -527,7 +542,7 @@ function OneWoW_GUI:ApplyFont(fs, size)
         metadata = self:SetFontBaseSize(fs, size)
     elseif not metadata and fs.GetFont then
         local _, currentSize = fs:GetFont()
-        metadata = self:SetFontBaseSize(fs, currentSize or 13)
+        metadata = self:SetFontBaseSize(fs, DesignSize(currentSize or 13))
     end
     self:SafeSetFont(fs, self:GetFont(), (metadata and metadata.baseSize) or 13)
 end
@@ -559,7 +574,7 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
             if not metadata then
                 local _, sz = region:GetFont()
                 if sz and sz > 0 then
-                    metadata = self:SetFontBaseSize(region, sz)
+                    metadata = self:SetFontBaseSize(region, DesignSize(sz))
                 end
             end
             if metadata and metadata.baseSize then
@@ -584,7 +599,7 @@ function OneWoW_GUI:ApplyFontToFrame(frame)
             if not metadata then
                 local _, sz = child:GetFont()
                 if sz and sz > 0 then
-                    metadata = self:SetFontBaseSize(child, sz)
+                    metadata = self:SetFontBaseSize(child, DesignSize(sz))
                 end
             end
             if metadata and metadata.baseSize then
@@ -627,6 +642,36 @@ function OneWoW_GUI:RegisterFontRoot(frame, relayout)
     fontRoots[frame] = relayout or true
 end
 
+--- Extra re-flow after the new font size is applied. Several callbacks can
+--- share one frame. Children run before their parent.
+---@param frame Frame
+---@param fn fun()
+function OneWoW_GUI:AddFontReflow(frame, fn)
+    if not frame or type(fn) ~= "function" then return end
+    local list = frame._fontReflows
+    if not list then
+        list = {}
+        frame._fontReflows = list
+    end
+    list[#list + 1] = fn
+end
+
+local function ReflowFontTree(frame)
+    if not frame or not frame.GetChildren then return end
+    local children = { frame:GetChildren() }
+    for i = 1, #children do
+        ReflowFontTree(children[i])
+    end
+    local list = frame._fontReflows
+    if not list or frame._inFontReflow then return end
+    frame._inFontReflow = true
+    for i = 1, #list do
+        local ok, err = pcall(list[i])
+        if not ok then geterrorhandler()(err) end
+    end
+    frame._inFontReflow = false
+end
+
 --- Stop tracking a frame. Rarely needed thanks to weak keys, but available for
 --- panels that are explicitly torn down.
 ---@param frame Frame
@@ -648,6 +693,9 @@ local function RefreshFontRoots()
     end
     for i = 1, n do
         OneWoW_GUI:ApplyFontToFrame(frames[i])
+    end
+    for i = 1, n do
+        ReflowFontTree(frames[i])
     end
     for i = 1, n do
         local relayout = relayouts[i]

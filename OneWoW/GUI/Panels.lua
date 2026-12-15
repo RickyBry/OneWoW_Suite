@@ -869,7 +869,10 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     local name = options.name
     local width = options.width
     local scrollFrame = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    local edge = OneWoW_GUI:GetSpacing("SM")
+    local edge = options.edge
+    if edge == nil then
+        edge = OneWoW_GUI:GetSpacing("SM")
+    end
     scrollFrame:SetPoint("TOPLEFT", edge, -edge)
     scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
 
@@ -922,8 +925,9 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     return scrollFrame, content
 end
 
--- Hub pages share one origin. The scroll inset lives in CreateScrollFrame.
--- The first bubble is SettingsPageGap() from the scroll content, on every hub page.
+-- Space between bubbles on a hub page. The hub content box already sits
+-- in from the window, so a page fills that box. This gap is only between
+-- bubbles, not a second margin around the page.
 local SETTINGS_PAGE_GAP = 10
 
 function OneWoW_GUI:SettingsPageGap()
@@ -936,20 +940,29 @@ end
 ---@return ScrollFrame scroll
 ---@return Frame content
 function OneWoW_GUI:CreateSettingsPage(parent, name)
-    return self:CreateScrollFrame(parent, { name = name })
+    return self:CreateScrollFrame(parent, { name = name, edge = 0 })
 end
 
 --- Stack full-width settings bubbles. Each card supplies Measure() -> height.
 ---@param content Frame
 ---@param cards Frame[]
 function OneWoW_GUI:LayoutSettingsCards(content, cards)
+    content._settingsCards = cards
+    if not content._settingsCardsFont then
+        content._settingsCardsFont = true
+        self:AddFontReflow(content, function()
+            if content._settingsCards then
+                OneWoW_GUI:LayoutSettingsCards(content, content._settingsCards)
+            end
+        end)
+    end
     local gap = SETTINGS_PAGE_GAP
-    local y = -gap
+    local y = 0
     for i = 1, #cards do
         local card = cards[i]
         card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", content, "TOPLEFT", gap, y)
-        card:SetPoint("TOPRIGHT", content, "TOPRIGHT", -gap, y)
+        card:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+        card:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
         local h = card.Measure and card:Measure() or 48
         if not h or h < 48 then h = 48 end
         card:SetHeight(h)
@@ -1048,6 +1061,12 @@ function OneWoW_GUI:CreateCardGrid(parent, columns)
                     card:ClearAllPoints()
                     card:SetPoint("TOPLEFT", self, "TOPLEFT", c * (colW + gap), -y)
                     card:SetWidth(colW)
+                    -- Cards that measure themselves snap back to that height.
+                    -- Forcing the row height on them retriggers layout until the
+                    -- client locks. Home cards do not measure themselves.
+                    if rowH > 0 and type(card._relayout) ~= "function" then
+                        card:SetHeight(rowH)
+                    end
                 end
             end
             y = y + rowH
@@ -1072,6 +1091,9 @@ function OneWoW_GUI:CreateCardGrid(parent, columns)
         if w and w >= 80 then
             self:Layout(w)
         end
+    end)
+    self:AddFontReflow(grid, function()
+        grid:Layout()
     end)
     Schedule()
     return grid
@@ -1873,13 +1895,34 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         return availableWidth > 0
     end
 
+    local laidOutOnce = false
+    local function NoteLaidOut()
+        if laidOutOnce then
+            return
+        end
+        if not container:IsVisible() or (container:GetWidth() or 0) <= 1 then
+            return
+        end
+        laidOutOnce = true
+        if options.onReady then
+            -- The caller finishes wiring the table after CreateDataTable
+            -- returns. A direct call here runs before that wiring.
+            C_Timer.After(0, options.onReady)
+        end
+    end
+
     local function UpdateColumnLayout(fromFollowUp)
-        if RunColumnLayout() then
+        -- Stay armed until the table is on screen with a real width. Init
+        -- often runs while hidden or at width 0, and OnSizeChanged does not
+        -- fire again for the size that arrives with the first Show.
+        -- Do not measure columns until that width exists. Measuring every
+        -- frame is what made the Items tab lag while it sat empty.
+        local wide = container:IsVisible() and (container:GetWidth() or 0) > 1
+        if wide and RunColumnLayout() then
             layoutWatch:Hide()
-        elseif container:IsVisible() then
-            layoutWatch:Show()
+            NoteLaidOut()
         else
-            layoutWatch:Hide()
+            layoutWatch:Show()
         end
         -- Pooled lists rebind row text after this layout. One follow-up
         -- measures that text. Further size changes in the same turn share it.
@@ -1891,17 +1934,22 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             followQueued = false
             if container:IsVisible() then
                 dataTable.UpdateColumnLayout(true)
+            else
+                layoutWatch:Show()
             end
         end)
     end
 
     layoutWatch:SetScript("OnUpdate", function(myself)
         if not container:IsVisible() then
-            myself:Hide()
+            return
+        end
+        if (container:GetWidth() or 0) <= 1 then
             return
         end
         if RunColumnLayout() then
             myself:Hide()
+            NoteLaidOut()
         end
     end)
 
@@ -2156,9 +2204,9 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     container:HookScript("OnShow", function()
         dataTable.UpdateColumnLayout()
     end)
-    if container:IsVisible() then
-        dataTable.UpdateColumnLayout()
-    end
+    -- A hidden container's own OnShow already ran at create. Arm the watch
+    -- now so the first time it is actually visible still lays out.
+    dataTable.UpdateColumnLayout()
 
     dataTable.container = container
     dataTable.inner = inner
@@ -2230,6 +2278,8 @@ function OneWoW_GUI:CreateDataTable(parent, options)
             followQueued = false
             if container:IsVisible() then
                 dataTable.UpdateColumnLayout(true)
+            else
+                layoutWatch:Show()
             end
         end)
     end
@@ -2461,8 +2511,8 @@ function OneWoW_GUI:CreateOverviewPanel(parent, options)
     local pad = gap
 
     local panel = CreateFrame("Frame", nil, parent)
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 5, -5)
-    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -5, -5)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
     panel:SetHeight(options.height or 88)
 
     local titleFS
@@ -2680,8 +2730,8 @@ function OneWoW_GUI:CreateStatusBar(parent, anchorFrame, options)
         shadow = true,
     })
     if anchorPoint == "BOTTOM" then
-        statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 5, 5)
-        statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 5)
+        statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+        statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     else
         statusBar:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -5)
         statusBar:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -5)
@@ -2705,7 +2755,7 @@ end
 function OneWoW_GUI:CreateRosterPanel(parent, anchorFrame)
     local rosterPanel = CreateFrame("Frame", nil, parent)
     rosterPanel:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -8)
-    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+    rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
     return rosterPanel
 end
 
@@ -2804,6 +2854,12 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
         p.titleFS = titleFS
         p.titleText = title
         p.lines = {}
+        titleFS:SetText(title or "")
+        local titleH = titleFS:GetStringHeight() or lineHeight
+        if titleH < lineHeight then titleH = lineHeight end
+        -- Cursor for column layouts (raid bosses, vault slots) that place
+        -- their own lines under the title.
+        p.dy = -(5 + titleH + 4)
         tinsert(panels, p)
         return p
     end
@@ -2872,6 +2928,9 @@ function OneWoW_GUI:CreateExpandedPanelGrid(ef, options)
                     end
                     dy = dy - h - 2
                 end
+            end
+            if p.dy and p.dy < dy then
+                dy = p.dy
             end
 
             local bottom = math.abs(dy) + 8

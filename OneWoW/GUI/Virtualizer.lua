@@ -113,7 +113,8 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     end
 
     local name = options.name
-    local rowHeight = options.rowHeight or DEFAULT_ROW_HEIGHT
+    local baseRowHeight = options.rowHeight or DEFAULT_ROW_HEIGHT
+    local rowHeight = baseRowHeight
     local getRowHeight = options.getRowHeight
     local numVisibleRows = options.numVisibleRows or DEFAULT_NUM_VISIBLE
     local onSelect = options.onSelect
@@ -131,7 +132,17 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
     if rowInset == nil then
         rowInset = DEFAULT_ROW_INSET
     end
-    local minStride = options.minRowHeight or rowHeight
+    local baseMinStride = options.minRowHeight or baseRowHeight
+    local minStride = baseMinStride
+    local function ApplyFontRowHeight()
+        if getRowHeight then return end
+        local extra = OneWoW_GUI:GetFontSizeOffset() or 0
+        rowHeight = math.max(8, baseRowHeight + extra)
+        if not options.minRowHeight then
+            minStride = rowHeight
+        end
+    end
+    ApplyFontRowHeight()
 
     -- Legacy: renderRow(btn, index, entry, isSelected) → bindRow with state table.
     if not bindRow and renderRow then
@@ -538,6 +549,13 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
             else
                 myself:SetPropagateKeyboardInput(true)
             end
+        end)
+    end
+
+    if not getRowHeight then
+        self:AddFontReflow(scrollFrame, function()
+            ApplyFontRowHeight()
+            api.Refresh()
         end)
     end
 

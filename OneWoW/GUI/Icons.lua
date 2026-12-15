@@ -725,7 +725,7 @@ function OneWoW_GUI:CreateRoundIcon(parent, options)
     tex:SetAllPoints()
     local mask = btn:CreateMaskTexture()
     mask:SetAllPoints(tex)
-    mask:SetTexture(Constants.MEDIA_BASE .. "ui-round.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetTexture(Constants.UI_TGA .. "ui-round.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     tex:AddMaskTexture(mask)
     btn._icon = tex
 

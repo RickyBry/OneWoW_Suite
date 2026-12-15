@@ -118,6 +118,25 @@ function OneWoW_GUI:CreateButton(parent, options)
         btn:SetScript("OnClick", options.onClick)
     end
 
+    btn._baseHeight = height
+    function btn:FitToFont()
+        if not self.text or not self.text:IsShown() then
+            return
+        end
+        local _, size = self.text:GetFont()
+        size = size or 12
+        local h = math.ceil(size + 12)
+        if h < (self._baseHeight or 22) then
+            h = self._baseHeight or 22
+        end
+        if math.abs((self:GetHeight() or 0) - h) > 0.5 then
+            self:SetHeight(h)
+        end
+    end
+    OneWoW_GUI:AddFontReflow(btn, function()
+        btn:FitToFont()
+    end)
+
     return btn
 end
 
@@ -704,6 +723,9 @@ function OneWoW_GUI:CreateIconButton(parent, options)
         btn:SetSize(width, height)
         btn:EnableMouse(true)
         btn:RegisterForClicks("LeftButtonUp")
+        btn._idleTexture = iconTexture
+        btn._activeTexture = options.activeTexture
+        btn._tint = tint
 
         local normalTex = btn:CreateTexture(nil, "BACKGROUND")
         normalTex:SetAllPoints()
@@ -725,14 +747,40 @@ function OneWoW_GUI:CreateIconButton(parent, options)
         function btn:SetActiveVisual(active)
             local on = active and true or false
             self._active = on
-            local tex = self:GetNormalTexture()
+            local normal = self:GetNormalTexture()
+            local checked = self:GetCheckedTexture()
+            if self._activeTexture then
+                local path = on and self._activeTexture or self._idleTexture
+                local key = on and "ACCENT_PRIMARY" or "TEXT_MUTED"
+                for _, tex in ipairs({ normal, checked }) do
+                    tex:SetTexture(path)
+                    tex:SetDesaturated(false)
+                    tex:SetAlpha(1)
+                    OneWoW_GUI:BindThemeColor(tex, "vertex", key)
+                end
+                local highlight = self:GetHighlightTexture()
+                if highlight then
+                    highlight:SetTexture(path)
+                    OneWoW_GUI:BindThemeColor(highlight, "vertex", "ACCENT_PRIMARY")
+                end
+                self:SetChecked(on)
+                return
+            end
+            if self._tint then
+                local key = on and "ACCENT_PRIMARY" or "TEXT_MUTED"
+                normal:SetDesaturated(false)
+                normal:SetAlpha(1)
+                OneWoW_GUI:BindThemeColor(normal, "vertex", key)
+                self:SetChecked(on)
+                return
+            end
             if on then
-                tex:SetDesaturated(false)
-                tex:SetAlpha(1)
+                normal:SetDesaturated(false)
+                normal:SetAlpha(1)
                 self:SetChecked(true)
             else
-                tex:SetDesaturated(true)
-                tex:SetAlpha(0.3)
+                normal:SetDesaturated(true)
+                normal:SetAlpha(0.3)
                 self:SetChecked(false)
             end
         end
@@ -817,7 +865,13 @@ function OneWoW_GUI:CreateFitTextButton(parent, options)
         self.text:SetText(newText)
         local w = self.text:GetStringWidth()
         self:SetWidth(math.max(self._minWidth, w + self._paddingX))
+        if self.FitToFont then
+            self:FitToFont()
+        end
     end
+    OneWoW_GUI:AddFontReflow(btn, function()
+        btn:SetFitText(btn.text:GetText() or "")
+    end)
 
     if danger then
         local function applyNormal(myself)
@@ -1444,10 +1498,11 @@ function OneWoW_GUI:GetFavoriteAtlas()
     return Constants.FAVORITE_ATLAS or "auctionhouse-icon-favorite"
 end
 
---- Apply the standard OneWoW favorite atlas to an existing texture.
+--- Paint the filled favorite star. Name kept for existing callers.
 function OneWoW_GUI:SetFavoriteAtlasTexture(tex)
-    if not tex or not tex.SetAtlas then return end
-    tex:SetAtlas(self:GetFavoriteAtlas())
+    if not tex or not tex.SetTexture then return end
+    tex:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite_filled.tga")
+    self:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
 end
 
 --- Small icon-only favorite toggle (auction house star).
@@ -1460,8 +1515,9 @@ function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
     local hitWidth = options.hitWidth or size
     local hitHeight = options.hitHeight or size
     local iconSize = options.iconSize
-    local atlasOn = options.atlasOn or self:GetFavoriteAtlas()
-    local atlasOff = options.atlasOff or "auctionhouse-icon-favorite-off"
+    local useAtlas = options.atlasOn and options.atlasOff
+    local texOff = Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite.tga"
+    local texOn = Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite_filled.tga"
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(hitWidth, hitHeight)
     btn:EnableMouse(true)
@@ -1477,14 +1533,13 @@ function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
 
     local function applyVisual(on)
         btn._favorite = on and true or false
-        if on then
-            tex:SetAtlas(atlasOn)
+        if useAtlas then
+            tex:SetAtlas(on and options.atlasOn or options.atlasOff)
             tex:SetDesaturated(false)
             tex:SetAlpha(1)
         else
-            tex:SetAtlas(atlasOff)
-            tex:SetDesaturated(false)
-            tex:SetAlpha(1)
+            tex:SetTexture(on and texOn or texOff)
+            OneWoW_GUI:BindThemeColor(tex, "vertex", on and "ACCENT_PRIMARY" or "TEXT_MUTED")
         end
     end
 

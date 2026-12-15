@@ -2,9 +2,9 @@
 -- Round surfaces
 -- ============================================================================
 -- Same construction as a disc cut into nine slices. The art is a 64px disc
--- (Media/ui-round.tga). The center strip is one texel wide (2/128 of the
+-- (Media/ui/tga/ui-round.tga). The center strip is one texel wide (2/128 of the
 -- texture) so it stretches, and each corner keeps a quarter of the disc.
--- Media/ui-round-soft.tga is that disc blurred, used for the drop shadow.
+-- Media/ui/tga/ui-round-soft.tga is that disc blurred, used for the drop shadow.
 --
 -- The 1px edge is the fill lifted 13% toward white. That is a hairline on a
 -- dark theme color. Vertex alpha is the caller's, so a theme color's own
@@ -16,9 +16,9 @@
 
 local OneWoW_GUI = OneWoW_GUI
 
-local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
-local CIRCLE = MEDIA .. "ui-round.tga"
-local SOFT = MEDIA .. "ui-round-soft.tga"
+local UI = OneWoW_GUI.Constants.UI_TGA
+local CIRCLE = UI .. "ui-round.tga"
+local SOFT = UI .. "ui-round-soft.tga"
 
 local E = 1 / 128
 local COORDS = {
@@ -177,18 +177,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
         alpha = alpha,
     }
 
-    local LEFT_EDGE = { 1, 4, 7 }
-
-    local function paintSide()
-        if not surface.sideKey then
-            return
-        end
-        local r, g, b, a = OneWoW_GUI:GetThemeColor(surface.sideKey)
-        local alpha = a or 1
-        edge:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
-        fill:SetSliceRGBA(LEFT_EDGE, r, g, b, alpha)
-    end
-
     local function paintEdge()
         local r = surface.fillR or 0
         local g = surface.fillG or 0
@@ -202,7 +190,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
             local lift = 0.13
             edge:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, a)
         end
-        paintSide()
     end
 
     local function apply()
@@ -222,15 +209,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
     function surface:SetEdgeKey(key)
         self.edgeKey = key
         paintEdge()
-    end
-
-    function surface:SetSideAccent(key)
-        self.sideKey = key
-        if not key then
-            paintEdge()
-            return
-        end
-        paintSide()
     end
 
     function surface:SetShown(shown)
@@ -255,7 +233,6 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
 
     function surface:SetEdgeRGBA(r, g, b, a)
         edge:SetRGBA(r, g, b, a)
-        paintSide()
     end
 
     OneWoW_GUI:BindThemePainter(frame, function()
@@ -438,13 +415,6 @@ end
 ---@param frame Frame
 ---@param backdrop table|nil
 ---@param role "window"|"menu"|"panel"|"fill"|nil
-function OneWoW_GUI:SetRoundSideAccent(frame, colorKey)
-    local surface = frame._roundChrome and frame._roundChrome.surface
-    if surface and surface.SetSideAccent then
-        surface:SetSideAccent(colorKey)
-    end
-end
-
 function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
     role = role or RoundRoleFor(backdrop)
     local spec = ROUND_ROLES[role] or ROUND_ROLES.panel
@@ -527,30 +497,39 @@ function OneWoW_GUI:PaintRoundSwitch(cb)
     hideTexture(cb:GetDisabledTexture())
     hideTexture(cb:GetDisabledCheckedTexture())
 
-    cb:SetSize(32, 19)
     local track = OneWoW_GUI:PaintRoundBox(cb, 9.5, nil, 1, "BACKGROUND", -5)
     local knob = cb:CreateTexture(nil, "ARTWORK")
     knob:SetTexture(CIRCLE)
-    knob:SetSize(14, 14)
 
     local function paint()
+        local offset = OneWoW_GUI:GetFontSizeOffset() or 0
+        local h = math.max(16, 19 + math.floor(offset * 0.65))
+        local w = math.max(26, 32 + offset)
+        local knobSize = math.max(10, h - 5)
+        cb:SetSize(w, h)
+        knob:SetSize(knobSize, knobSize)
+        if track.Layout then
+            track:Layout(h / 2, 0, 0)
+        end
         local on = cb:GetChecked() and true or false
+        local travel = w - knobSize - 5
+        if travel < 2 then travel = 2 end
+        knob:ClearAllPoints()
         if on then
             local r, g, b = OneWoW_GUI:GetThemeColor("BG_FEATURES_ENABLED")
             track:SetRGBA(r, g, b, 1)
             knob:SetVertexColor(1, 1, 1, 1)
-            knob:ClearAllPoints()
-            knob:SetPoint("LEFT", 15.5, 0)
+            knob:SetPoint("LEFT", travel, 0)
         else
             local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
             local lift = 0.13
             track:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, 1)
             local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
             knob:SetVertexColor(mr, mg, mb, 1)
-            knob:ClearAllPoints()
             knob:SetPoint("LEFT", 2.5, 0)
         end
     end
+    OneWoW_GUI:AddFontReflow(cb, paint)
     local setChecked = cb.SetChecked
     function cb:SetChecked(on)
         setChecked(self, on)

@@ -377,6 +377,21 @@ function OneWoW_GUI:CreateDropdown(parent, options)
 
     dropdown._text = text
     dropdown._activeValue = nil
+    dropdown._baseHeight = height
+    function dropdown:FitToFont()
+        local _, size = text:GetFont()
+        size = size or 10
+        local h = math.ceil(size + 12)
+        if h < 22 then h = 22 end
+        if math.abs((self:GetHeight() or 0) - h) > 0.5 then
+            self:SetHeight(h)
+        end
+        local arrowSize = math.max(8, math.floor(size * 0.7))
+        arrow:SetSize(arrowSize, arrowSize)
+    end
+    self:AddFontReflow(dropdown, function()
+        dropdown:FitToFont()
+    end)
 
     self:NoteBuiltWidget("controls", defaultText, function(parent)
         return self:CreateDropdown(parent, {

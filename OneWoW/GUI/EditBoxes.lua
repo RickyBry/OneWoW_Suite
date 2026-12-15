@@ -252,6 +252,29 @@ function OneWoW_GUI:CreateEditBox(parent, options)
         box:SetScript("OnKeyDown", options.onKeyDown)
     end
 
+    box._baseHeight = height
+    function box:FitTextInside()
+        local _, size = self:GetFont()
+        size = size or fontSize
+        local want = math.ceil(size + 8)
+        local minH = self._baseHeight or height
+        if want < minH then want = minH end
+        if math.abs((self:GetHeight() or 0) - want) > 0.5 then
+            self:SetHeight(want)
+        end
+        local boxH = self:GetHeight() or want
+        local v = math.max(1, math.floor((boxH - size) / 2))
+        local left, right = self:GetTextInsets()
+        self:SetTextInsets(left, right, v, v)
+        if self.SetJustifyV then
+            self:SetJustifyV("MIDDLE")
+        end
+    end
+    self:AddFontReflow(box, function()
+        box:FitTextInside()
+    end)
+    box:FitTextInside()
+
     local caption = placeholderText
     if caption == "" then caption = OneWoW.Locale:GetTable("OneWoW")["GUI_EDIT_BOX"] end
     self:NoteBuiltWidget("controls", caption, function(parent)
@@ -394,6 +417,8 @@ function OneWoW_GUI:CreateMoneyInput(parent, options)
             field.letter:SetTextColor(lR, lG, lB)
             field.icon:SetShown(not useLetters)
             field.letter:SetShown(useLetters)
+            local iconSize = math.max(10, OneWoW.Format.CoinIconSize(13))
+            field.icon:SetSize(iconSize, iconSize)
 
             local markW = MONEY_MARK
             if useLetters then

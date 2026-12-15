@@ -93,6 +93,11 @@ function OneWoW_GUI:GetSetting(key)
     elseif key == "popupTrim" then return db.popupTrim ~= false
     elseif key == "dropShadow" then return db.dropShadow ~= false
     elseif key == "titleBarFill" then return db.titleBarFill == true
+    elseif key == "titleBarMode" then
+        if db.titleBarMode == "normal" or db.titleBarMode == "none" or db.titleBarMode == "thin" then
+            return db.titleBarMode
+        end
+        return "thin"
     elseif key == "hubNav" then
         if db.hubNav == "tabs" then return "tabs" end
         return "dropdown"
@@ -131,6 +136,14 @@ function OneWoW_GUI:SetSetting(key, value)
         db.titleBarFill = value and true or false
         self:ApplyTitleBarFills()
         FireCallbacks("OnTitleBarFillChanged", db.titleBarFill)
+    elseif key == "titleBarMode" then
+        if value ~= "normal" and value ~= "none" then
+            value = "thin"
+        end
+        db.titleBarMode = value
+        db.titleBarModes = {}
+        self:ApplyTitleBarModes()
+        FireCallbacks("OnTitleBarModeChanged", value)
     elseif key == "hubNav" then
         if value ~= "tabs" then value = "dropdown" end
         if db.hubNav == value then return end

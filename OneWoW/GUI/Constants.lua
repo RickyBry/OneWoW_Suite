@@ -1,10 +1,13 @@
 local OneWoW_GUI = OneWoW_GUI
 
 local MEDIA_BASE = "Interface\\AddOns\\OneWoW\\Media\\"
+local UI_TGA = MEDIA_BASE .. "ui\\tga\\"
+local ICON_TGA = MEDIA_BASE .. "Icons\\tga\\"
+local ICON_TGA_32 = MEDIA_BASE .. "Icons\\tga_32\\"
 
 OneWoW_GUI.Constants = {
-    -- progress bar
-    BAR_TEXTURE = MEDIA_BASE .. "bar.tga",
+    -- progress bar (native 256x32; tga_32 is 32x4)
+    BAR_TEXTURE = UI_TGA .. "bar.tga",
 
     PROGRESS_COLORS = {
         NONE    = { 0.35, 0.35, 0.35 },
@@ -26,12 +29,26 @@ OneWoW_GUI.Constants = {
 
     -- media
     MEDIA_BASE = MEDIA_BASE,
+    UI_TGA = UI_TGA,
+    ICON_TGA = ICON_TGA,
+    ICON_TGA_32 = ICON_TGA_32,
     FONT_BASE = MEDIA_BASE .. "Fonts\\",
 
     ICON_TEXTURES = {
-        horde    = MEDIA_BASE .. "horde-mini.png",
-        alliance = MEDIA_BASE .. "alliance-mini.png",
-        neutral  = MEDIA_BASE .. "neutral-mini.png",
+        horde    = ICON_TGA_32 .. "Shield-One-Red.tga",
+        alliance = ICON_TGA_32 .. "Shield-One-Blue.tga",
+        neutral  = ICON_TGA_32 .. "Shield-One-Gold.tga",
+        silver   = ICON_TGA_32 .. "Shield-One-Silver.tga",
+        black    = ICON_TGA_32 .. "Shield-One-Black.tga",
+    },
+
+    -- Same crests at native size for the minimap button.
+    ICON_TEXTURES_LARGE = {
+        horde    = ICON_TGA .. "Shield-One-Red.tga",
+        alliance = ICON_TGA .. "Shield-One-Blue.tga",
+        neutral  = ICON_TGA .. "Shield-One-Gold.tga",
+        silver   = ICON_TGA .. "Shield-One-Silver.tga",
+        black    = ICON_TGA .. "Shield-One-Black.tga",
     },
 
     BRAND_NAME = "OneWoW",

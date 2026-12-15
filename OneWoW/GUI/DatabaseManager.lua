@@ -2,9 +2,6 @@ local OneWoW_GUI = OneWoW_GUI
 
 local Constants = OneWoW_GUI.Constants
 
-local ROW_HEIGHT = 60
-local ROW_GAP = 8
-
 local function SharedL()
     return OneWoW.Locale:GetTable("shared")
 end
@@ -23,9 +20,10 @@ end
 
 --- Database Manager row: name + description left; Entries + Reset right-aligned column.
 --- Used by Catalog and AltTracker settings (identical chrome and layout).
+--- The row grows with the font. Call GetMeasuredHeight after a font change.
 ---@param parent Frame
 ---@param options OneWoW_GUI_DatabaseManagerRowOptions
----@return number height  row height + gap for stacking (caller: y = y - height)
+---@return Frame row
 function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
     options = options or {}
     local name = options.name or ""
@@ -36,7 +34,7 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
     local L = SharedL()
 
     local container = OneWoW_GUI:CreateFrame(parent, {
-        height = ROW_HEIGHT,
+        height = 60,
         backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_DEFAULT",
@@ -78,19 +76,78 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
 
     local nameText = OneWoW_GUI:CreateFS(container, 12)
     nameText:SetJustifyH("LEFT")
-    nameText:SetWordWrap(false)
-    nameText:SetPoint("TOPLEFT", container, "TOPLEFT", 12, -10)
-    nameText:SetPoint("RIGHT", sizeText, "LEFT", -12, 0)
+    nameText:SetWordWrap(true)
     nameText:SetText(name)
     OneWoW_GUI:BindThemeColor(nameText, "text", "TEXT_PRIMARY")
 
     local descText = OneWoW_GUI:CreateFS(container, 10)
     descText:SetJustifyH("LEFT")
     descText:SetWordWrap(true)
-    descText:SetPoint("TOPLEFT", container, "TOPLEFT", 12, -28)
-    descText:SetPoint("RIGHT", sizeText, "LEFT", -12, 0)
     descText:SetText(description)
     OneWoW_GUI:BindThemeColor(descText, "text", "TEXT_SECONDARY")
+
+    local function Reflow()
+        local width = container:GetWidth() or 0
+        if width < 80 then
+            container:SetHeight(60)
+            return 60
+        end
+        local resetW = resetBtn:GetWidth() or 40
+        local sizeW = sizeText:GetStringWidth() or 0
+        if sizeW < 8 then sizeW = 48 end
+        local inlineW = width - sizeW - resetW - 48
+        local stacked = inlineW < 80
+        local textW = stacked and (width - 24) or inlineW
+        if textW < 40 then textW = 40 end
+
+        nameText:ClearAllPoints()
+        nameText:SetPoint("TOPLEFT", container, "TOPLEFT", 12, -10)
+        nameText:SetWidth(textW)
+        local nameRaw = nameText:GetText()
+        if nameRaw then nameText:SetText(nameRaw) end
+        local nameH = nameText:GetStringHeight() or 0
+        if nameH < 12 then nameH = 14 end
+
+        local descTop = 10 + nameH + 4
+        descText:ClearAllPoints()
+        descText:SetPoint("TOPLEFT", container, "TOPLEFT", 12, -descTop)
+        descText:SetWidth(textW)
+        local descRaw = descText:GetText()
+        if descRaw then descText:SetText(descRaw) end
+        local descH = descText:GetStringHeight() or 0
+        if descH < 10 then descH = 12 end
+
+        local textBottom = descTop + descH
+        resetBtn:ClearAllPoints()
+        sizeText:ClearAllPoints()
+        local h
+        if stacked then
+            local btnTop = textBottom + 8
+            resetBtn:SetPoint("TOPRIGHT", container, "TOPRIGHT", -12, -btnTop)
+            sizeText:SetPoint("RIGHT", resetBtn, "LEFT", -12, 0)
+            h = btnTop + (resetBtn:GetHeight() or 28) + 12
+        else
+            resetBtn:SetPoint("RIGHT", container, "RIGHT", -12, 0)
+            sizeText:SetPoint("RIGHT", resetBtn, "LEFT", -12, 0)
+            h = textBottom + 12
+            local btnH = (resetBtn:GetHeight() or 28) + 20
+            if btnH > h then h = btnH end
+        end
+        if h < 48 then h = 48 end
+        container:SetHeight(h)
+        return h
+    end
+
+    function container:GetMeasuredHeight()
+        return Reflow()
+    end
+    OneWoW_GUI:AddFontReflow(container, Reflow)
+    container:HookScript("OnSizeChanged", function()
+        if container._measuring then return end
+        container._measuring = true
+        Reflow()
+        container._measuring = false
+    end)
 
     local function UpdateSize()
         local count = getEntryCount and getEntryCount()
@@ -118,5 +175,6 @@ function OneWoW_GUI:CreateDatabaseManagerRow(parent, options)
         end)
     end
 
-    return ROW_HEIGHT + ROW_GAP
+    Reflow()
+    return container
 end
