@@ -1155,7 +1155,7 @@ function ns.UI.RefreshSummaryStats(summaryTab)
         if statBoxes[1] then statBoxes[1].value:SetText(stats.attention or "-") end
         if statBoxes[2] then statBoxes[2].value:SetText(tostring(stats.characters)) end
         if statBoxes[3] then
-            statBoxes[3].value:SetText(FormatGoldAmount(stats.totalGold))
+            statBoxes[3].value:SetText(OneWoW.Format.FormatGold(stats.totalGold, nil, 10))
             statBoxes[3].fillTooltip = function(tip)
                 local warbandGold = 0
                 if OneWoW_AltTracker_Storage_API then

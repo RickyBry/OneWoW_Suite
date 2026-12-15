@@ -6,9 +6,18 @@ local OneWoW_GUI = OneWoW_GUI
 ns.UI = ns.UI or {}
 
 local TABLE_ID = "AltTracker.professions"
-local HEADER_H = 26
-local ROW_H = 32
+-- Initial sizes until a font string has width. Live height is the text plus inset.
+local HEADER_FALLBACK = 26
+local ROW_FALLBACK = 32
+local HEADER_PAD = 16
+local ROW_PAD = 16
 local ROW_GAP = 2
+
+local headerHeight = HEADER_FALLBACK
+local rowHeight = ROW_FALLBACK
+local syncing = false
+local applying = false
+local reopenKey = nil
 
 local currentSortColumn = nil
 local currentSortAscending = true
@@ -210,6 +219,9 @@ local function DefaultColumns()
 end
 
 local function OnHeaderCreate(btn, col)
+    if btn.text then
+        btn.text:SetWordWrap(false)
+    end
     if col.key == "expand" then
         local icon = btn:CreateTexture(nil, "ARTWORK")
         icon:SetSize(14, 14)
@@ -726,8 +738,9 @@ end
 
 local function CreateSkillCell(charRow, slot, col, ctx)
     local frame = CreateFrame("Frame", nil, charRow)
-    frame:SetHeight(ROW_H)
+    frame:SetHeight(rowHeight)
     local text = OneWoW_GUI:CreateFS(frame, 12)
+    frame.text = text
     AnchorLabel(text, frame, col.align)
     local prof = ctx.professions[slot]
     if prof and prof.name then
@@ -746,8 +759,9 @@ end
 
 local function CreateConcCell(charRow, slot, col, ctx)
     local frame = CreateFrame("Frame", nil, charRow)
-    frame:SetHeight(ROW_H)
+    frame:SetHeight(rowHeight)
     local text = OneWoW_GUI:CreateFS(frame, 12)
+    frame.text = text
     AnchorLabel(text, frame, col.align)
     local prof = ctx.professions[slot]
     local conc = ctx.concentration and ctx.concentration[slot]
@@ -844,6 +858,278 @@ local function SortValue(charKey, charData, col)
     return charData.name or ""
 end
 
+local function StringWidth(fs)
+    local text = fs:GetText()
+    if not text or text == "" then
+        return 0
+    end
+    local w = fs:GetUnboundedStringWidth() or 0
+    if w <= 1 then
+        w = fs:GetStringWidth() or 0
+    end
+    if w <= 1 then
+        return 0
+    end
+    return w
+end
+
+local function StringHeight(fs)
+    if StringWidth(fs) <= 0 then
+        return 0
+    end
+    local h = fs:GetStringHeight() or 0
+    if h < 1 then
+        return 0
+    end
+    return math.ceil(h)
+end
+
+local function CellTextWidth(cell)
+    if not cell then
+        return 0
+    end
+    if cell:GetObjectType() == "FontString" then
+        return StringWidth(cell)
+    end
+    local best = 0
+    local regions = { cell:GetRegions() }
+    for i = 1, #regions do
+        local region = regions[i]
+        if region:GetObjectType() == "FontString" then
+            local w = StringWidth(region)
+            if w > best then
+                best = w
+            end
+        end
+    end
+    return best
+end
+
+local function CellTextHeight(cell)
+    if not cell then
+        return 0
+    end
+    if cell:GetObjectType() == "FontString" then
+        return StringHeight(cell)
+    end
+    local best = 0
+    if cell.text then
+        best = StringHeight(cell.text)
+    end
+    local regions = { cell:GetRegions() }
+    for i = 1, #regions do
+        local region = regions[i]
+        if region:GetObjectType() == "FontString" then
+            local h = StringHeight(region)
+            if h > best then
+                best = h
+            end
+        end
+    end
+    return best
+end
+
+local function HeaderHeight(tab)
+    local header = tab.headerRow
+    local buttons = header and header.columnButtons
+    local best = 0
+    if buttons then
+        for i = 1, #buttons do
+            local btn = buttons[i]
+            local h = btn.text and StringHeight(btn.text) or 0
+            if h > best then
+                best = h
+            end
+        end
+    end
+    if best < 1 then
+        return headerHeight
+    end
+    return best + HEADER_PAD
+end
+
+local function RowHeightFromText()
+    local best = 0
+    for i = 1, #characterRows do
+        local cells = characterRows[i].cells
+        if cells then
+            for c = 1, #cells do
+                local h = CellTextHeight(cells[c])
+                if h > best then
+                    best = h
+                end
+            end
+        end
+    end
+    if best < 1 then
+        return rowHeight
+    end
+    return best + ROW_PAD
+end
+
+local function ApplyHeaderHeight(tab, h)
+    if h < 1 then
+        return
+    end
+    headerHeight = h
+    local header = tab.headerRow
+    if not header then
+        return
+    end
+    if math.abs((header:GetHeight() or 0) - h) > 0.5 then
+        header:SetHeight(h)
+    end
+    local buttons = header.columnButtons
+    if not buttons then
+        return
+    end
+    local btnH = h - 4
+    if btnH < 1 then
+        btnH = h
+    end
+    local known = {}
+    for i = 1, #buttons do
+        local btn = buttons[i]
+        known[btn] = true
+        if math.abs((btn:GetHeight() or 0) - btnH) > 0.5 then
+            btn:SetHeight(btnH)
+        end
+    end
+    local kids = { header:GetChildren() }
+    for i = 1, #kids do
+        local kid = kids[i]
+        if not known[kid] and kid.text and math.abs((kid:GetHeight() or 0) - btnH) > 0.5 then
+            kid:SetHeight(btnH)
+        end
+    end
+end
+
+local function ApplyRowChrome(tab)
+    local cols = tab.columnsConfig
+    for i = 1, #characterRows do
+        local row = characterRows[i]
+        if math.abs((row:GetHeight() or 0) - rowHeight) > 0.5 then
+            row:SetHeight(rowHeight)
+        end
+        local cells = row.cells
+        if cells and cols then
+            for c = 1, #cells do
+                local col = cols[c]
+                local cell = cells[c]
+                if cell and col and (col.align == "icon" or cell.text) then
+                    if math.abs((cell:GetHeight() or 0) - rowHeight) > 0.5 then
+                        cell:SetHeight(rowHeight)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function ApplyStatusChrome(tab)
+    local text = tab.statusText
+    local bar = tab.statusBar
+    local roster = tab.rosterPanel
+    local overview = tab.overviewPanel
+    if not text or not bar or not roster or not overview then
+        return
+    end
+    local textH = StringHeight(text)
+    local barH = (textH < 1) and (bar:GetHeight() or 25) or (textH + 10)
+    local inset = barH + 5
+    local heightChanged = math.abs((bar:GetHeight() or 0) - barH) > 0.5
+    local insetChanged = math.abs((tab._rosterInset or 30) - inset) > 0.5
+    if not heightChanged and not insetChanged then
+        return
+    end
+    if heightChanged then
+        bar:SetHeight(barH)
+    end
+    tab._rosterInset = inset
+    roster:ClearAllPoints()
+    roster:SetPoint("TOPLEFT", overview, "BOTTOMLEFT", 0, -8)
+    roster:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, inset)
+end
+
+-- Floors follow the live text so a wider face takes width or yields the column,
+-- instead of drawing across the next cell.
+local function RaiseColumnFloors(tab)
+    local cols = tab.columnsConfig
+    local header = tab.headerRow
+    if not cols or not header or not header.columnButtons then
+        return
+    end
+    local need = {}
+    for i = 1, #cols do
+        local col = cols[i]
+        if col.align ~= "icon" then
+            local btn = header.columnButtons[i]
+            local w = btn and btn.text and StringWidth(btn.text) or 0
+            if w > 0 then
+                local pad = (col.sortable ~= false) and 22 or 10
+                need[i] = math.ceil(w + pad)
+            end
+        end
+    end
+    for r = 1, #characterRows do
+        local cells = characterRows[r].cells
+        if cells then
+            for i = 1, #cols do
+                if cols[i].align ~= "icon" then
+                    local w = CellTextWidth(cells[i])
+                    if w > 0 then
+                        local padded = math.ceil(w + 10)
+                        if not need[i] or padded > need[i] then
+                            need[i] = padded
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for i = 1, #cols do
+        local col = cols[i]
+        local want = need[i]
+        if col.align ~= "icon" and want and want > 0 then
+            local base = col.width or want
+            col.minWidth = math.max(base, want)
+        end
+    end
+end
+
+local function RememberExpanded()
+    for i = 1, #characterRows do
+        if characterRows[i].isExpanded then
+            reopenKey = characterRows[i].charKey
+            return
+        end
+    end
+end
+
+local function RebuildForRowHeight(tab, measured)
+    if #characterRows == 0 or math.abs(measured - rowHeight) <= 0.5 then
+        return false
+    end
+    RememberExpanded()
+    rowHeight = measured
+    syncing = true
+    ns.UI.RefreshProfessionsTab(tab)
+    syncing = false
+    return true
+end
+
+local function ReflowProfessions(tab)
+    if syncing or applying then
+        return
+    end
+    if RebuildForRowHeight(tab, RowHeightFromText()) then
+        return
+    end
+    if tab.dataTable then
+        tab.dataTable.UpdateColumnLayout()
+    end
+end
+
 function ns.UI.CreateProfessionsTab(parent)
     local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
         height = 110,
@@ -872,8 +1158,8 @@ function ns.UI.CreateProfessionsTab(parent)
     local dt
     dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = columns,
-        headerHeight = HEADER_H,
-        rowHeight = ROW_H,
+        headerHeight = headerHeight,
+        rowHeight = rowHeight,
         reorderColumns = true,
         tableId = TABLE_ID,
         tabName = L["SUBTAB_PROFESSIONS"],
@@ -926,11 +1212,37 @@ function ns.UI.CreateProfessionsTab(parent)
     parent.headerRow = dt.headerRow
     parent.scrollContent = dt.scrollContent
     parent.rosterPanel = rosterPanel
+    parent.overviewPanel = overview.panel
     parent.statBoxes = overview.statBoxes
     parent.statusText = statusBar.text
     parent.statusBar = statusBar.bar
+    parent._rosterInset = 30
+
+    local runLayout = dt.UpdateColumnLayout
+    dt.UpdateColumnLayout = function(fromFollowUp)
+        if applying then
+            return
+        end
+        applying = true
+        ApplyStatusChrome(parent)
+        RaiseColumnFloors(parent)
+        runLayout(fromFollowUp)
+        ApplyHeaderHeight(parent, HeaderHeight(parent))
+        ApplyRowChrome(parent)
+        applying = false
+        if syncing or not fromFollowUp then
+            return
+        end
+        RebuildForRowHeight(parent, RowHeightFromText())
+    end
 
     OneWoW_GUI:ApplyFontToFrame(parent)
+
+    -- MainWindow is already the font root and rebuilds this tab when the face
+    -- changes. Size changes keep the open page, so remeasure on that walk.
+    OneWoW_GUI:AddFontReflow(parent, function()
+        ReflowProfessions(parent)
+    end)
 
     ns.UI.RegisterRosterTabFrame("professions", parent)
 
@@ -984,6 +1296,9 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
 
     if #allChars == 0 then
         ns.UI.RefreshProfessionsStats(professionsTab)
+        if dt and not syncing then
+            dt.UpdateColumnLayout()
+        end
         return
     end
 
@@ -1000,7 +1315,7 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         local concentration = professionData.concentration or {}
 
         local charRow = OneWoW_GUI:CreateDataRow(scrollContent, {
-            rowHeight = ROW_H,
+            rowHeight = rowHeight,
             rowGap = ROW_GAP,
             data = {
                 charKey = charKey,
@@ -1042,9 +1357,18 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
         end
     end
 
-    OneWoW_GUI:LayoutDataRows(scrollContent, { rowHeight = ROW_H, rowGap = ROW_GAP })
+    OneWoW_GUI:LayoutDataRows(scrollContent, { rowHeight = rowHeight, rowGap = ROW_GAP })
 
-    if not professionsTab._didInitialExpand and characterRows[1] then
+    if reopenKey then
+        local key = reopenKey
+        reopenKey = nil
+        for i = 1, #characterRows do
+            if characterRows[i].charKey == key then
+                characterRows[i]:Expand()
+                break
+            end
+        end
+    elseif not professionsTab._didInitialExpand and characterRows[1] then
         characterRows[1]:Expand()
         professionsTab._didInitialExpand = true
     end
@@ -1058,6 +1382,9 @@ function ns.UI.RefreshProfessionsTab(professionsTab)
     if dt then
         dt.UpdateColumnLayout()
         dt.UpdateSortIndicators()
+    end
+    if not syncing then
+        RebuildForRowHeight(professionsTab, RowHeightFromText())
     end
 end
 

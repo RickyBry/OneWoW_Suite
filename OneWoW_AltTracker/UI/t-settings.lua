@@ -51,93 +51,6 @@ local function MakeCard(parent)
     })
 end
 
--- The shared database row is a fixed 60px. A half-width column wraps the
--- description, so measure the text and grow the row to fit.
-local function BindDatabaseRow(row)
-    local left = {}
-    local regions = { row:GetRegions() }
-    for i = 1, #regions do
-        local region = regions[i]
-        if region:GetObjectType() == "FontString" then
-            if region:GetJustifyH() == "RIGHT" then
-                row._sizeText = region
-            else
-                left[#left + 1] = region
-            end
-        end
-    end
-    row._nameText = left[1]
-    row._descText = left[2]
-    local kids = { row:GetChildren() }
-    for i = 1, #kids do
-        local child = kids[i]
-        if child:GetObjectType() == "Button" then
-            row._resetBtn = child
-            break
-        end
-    end
-end
-
-local function MeasureDatabaseRow(row)
-    local nameText = row._nameText
-    local descText = row._descText
-    local sizeText = row._sizeText
-    local resetBtn = row._resetBtn
-    local width = row:GetWidth() or 0
-    if not nameText or not descText or not sizeText or not resetBtn or width < 80 then
-        local h = row:GetHeight() or 60
-        if h < 48 then h = 60 end
-        return h
-    end
-
-    local resetW = resetBtn:GetWidth() or 40
-    local sizeW = sizeText:GetStringWidth() or 0
-    if sizeW < 8 then sizeW = 48 end
-    local inlineW = width - sizeW - resetW - 48
-    local stacked = inlineW < 80
-    local textW = stacked and (width - 24) or inlineW
-    if textW < 40 then textW = 40 end
-
-    nameText:ClearAllPoints()
-    nameText:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -10)
-    nameText:SetWidth(textW)
-    nameText:SetWordWrap(true)
-    local nameRaw = nameText:GetText()
-    if nameRaw then nameText:SetText(nameRaw) end
-    local nameH = nameText:GetStringHeight() or 0
-    if nameH < 12 then nameH = 14 end
-
-    local descTop = 10 + nameH + 4
-    descText:ClearAllPoints()
-    descText:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -descTop)
-    descText:SetWidth(textW)
-    descText:SetWordWrap(true)
-    local descRaw = descText:GetText()
-    if descRaw then descText:SetText(descRaw) end
-    local descH = descText:GetStringHeight() or 0
-    if descH < 10 then descH = 12 end
-
-    local textBottom = descTop + descH
-    resetBtn:ClearAllPoints()
-    sizeText:ClearAllPoints()
-    local h
-    if stacked then
-        local btnTop = textBottom + 8
-        resetBtn:SetPoint("TOPRIGHT", row, "TOPRIGHT", -12, -btnTop)
-        sizeText:SetPoint("RIGHT", resetBtn, "LEFT", -12, 0)
-        h = btnTop + (resetBtn:GetHeight() or 28) + 12
-    else
-        resetBtn:SetPoint("RIGHT", row, "RIGHT", -12, 0)
-        sizeText:SetPoint("RIGHT", resetBtn, "LEFT", -12, 0)
-        h = textBottom + 12
-        local btnH = (resetBtn:GetHeight() or 28) + 20
-        if btnH > h then h = btnH end
-    end
-    if h < 48 then h = 48 end
-    row:SetHeight(h)
-    return h
-end
-
 function ns.UI.CreateSettingsTab(parent)
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_AltTrackerSettingsScroll")
 
@@ -262,8 +175,7 @@ function ns.UI.CreateSettingsTab(parent)
     local dbGrid = OneWoW_GUI:CreateCardGrid(dbCard, 2)
     for _, dbData in ipairs(databases) do
         local key = dbData.key
-        local before = { dbGrid:GetChildren() }
-        OneWoW_GUI:CreateDatabaseManagerRow(dbGrid, {
+        local row = OneWoW_GUI:CreateDatabaseManagerRow(dbGrid, {
             name = dbData.name,
             description = dbData.desc,
             addonKey = key,
@@ -272,23 +184,7 @@ function ns.UI.CreateSettingsTab(parent)
                 return GetEntryCount(key)
             end,
         })
-        local seen = {}
-        for i = 1, #before do
-            seen[before[i]] = true
-        end
-        local kids = { dbGrid:GetChildren() }
-        local row
-        for i = 1, #kids do
-            if not seen[kids[i]] then
-                row = kids[i]
-                break
-            end
-        end
         row:ClearAllPoints()
-        BindDatabaseRow(row)
-        function row:GetMeasuredHeight()
-            return MeasureDatabaseRow(self)
-        end
         dbGrid:Add(row)
     end
     function dbCard:Measure()

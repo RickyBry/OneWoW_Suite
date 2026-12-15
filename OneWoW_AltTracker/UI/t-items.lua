@@ -615,7 +615,7 @@ function ns.UI.CreateItemsTab(parent)
     AnchorRoster = function(anchor)
         rosterPanel:ClearAllPoints()
         rosterPanel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
-        rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+        rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
     end
 
     columnsConfig = ColumnsFromKeys(itemColumnCatalog, SavedColumnKeys(ITEM_TABLE_ID))
@@ -680,6 +680,11 @@ function ns.UI.CreateItemsTab(parent)
                 parent.columnsConfig = columnsConfig
                 dt:SetColumns(columnsConfig)
             end
+            if ns.UI.RefreshItemsTab then
+                ns.UI.RefreshItemsTab(parent)
+            end
+        end,
+        onReady = function()
             if ns.UI.RefreshItemsTab then
                 ns.UI.RefreshItemsTab(parent)
             end
@@ -1380,10 +1385,10 @@ function ns.UI.RefreshItemsTab(itemsTab)
             itemsTab.statBoxes[2].value:SetText(tostring(totalQuantity))
         end
         if itemsTab.statBoxes[3] then
-            itemsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(totalVendorValue))
+            itemsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(totalVendorValue, nil, 10))
         end
         if itemsTab.statBoxes[4] then
-            itemsTab.statBoxes[4].value:SetText(OneWoW.Format.FormatGold(totalAHValue))
+            itemsTab.statBoxes[4].value:SetText(OneWoW.Format.FormatGold(totalAHValue, nil, 10))
         end
         if itemsTab.statBoxes[5] then
             itemsTab.statBoxes[5].value:SetText(tostring(totalBoundItems))

@@ -48,15 +48,21 @@ local function ResolveWalletEndBalance(characterFilter)
     return GetMoney()
 end
 
+local DASH_COIN = 8
+
+local function DashGold(copper)
+    return OneWoW.Format.FormatGold(copper or 0, nil, DASH_COIN)
+end
+
 local function FormatBucketDelta(series)
     if not series or #series < 2 then
         return nil, "neutral"
     end
     local diff = series[#series] - series[#series - 1]
     if diff == 0 then
-        return OneWoW.Format.FormatGold(0), "neutral"
+        return DashGold(0), "neutral"
     end
-    local text = OneWoW.Format.FormatGold(math.abs(diff))
+    local text = DashGold(math.abs(diff))
     if diff > 0 then
         return "+" .. text, "up"
     end
@@ -113,6 +119,7 @@ local function CreateSummaryChip(parent, labelText)
     value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
     value:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -6, 0)
     value:SetJustifyH("LEFT")
+    value:SetWordWrap(false)
     value:SetText("0")
     OneWoW_GUI:BindThemeColor(value, "text", "TEXT_PRIMARY")
     chip.value = value
@@ -185,7 +192,7 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
     end
 
     local function setFlowPanel(panel, values, total, colorKey, bipolar)
-        panel:SetValue(OneWoW.Format.FormatGold(total or 0), { color = colorKey })
+        panel:SetValue(DashGold(total or 0), { color = colorKey })
         local deltaText, tone = FormatBucketDelta(values)
         if panel == panels.expense then
             if tone == "up" then
@@ -218,8 +225,8 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
         else
             local hi, lo = api.SeriesRange(values)
             panel:SetRange(
-                string.format(L["FIN_HIGH"], OneWoW.Format.FormatGold(hi)),
-                string.format(L["FIN_LOW"], OneWoW.Format.FormatGold(lo))
+                string.format(L["FIN_HIGH"], DashGold(hi)),
+                string.format(L["FIN_LOW"], DashGold(lo))
             )
             panel:SetSparkline(values, { bipolar = bipolar })
         end
@@ -238,15 +245,15 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
         timeEnd = timeEnd,
         characterFilter = characterFilter,
     })
-    panels.wallet:SetValue(OneWoW.Format.FormatGold(endBalance), { color = "TEXT_PRIMARY" })
+    panels.wallet:SetValue(DashGold(endBalance), { color = "TEXT_PRIMARY" })
     panels.wallet:SetDelta(nil)
     if #walletTxs == 0 then
         panels.wallet:SetRange(nil, nil)
         panels.wallet:SetSparkline(nil)
     else
         panels.wallet:SetRange(
-            string.format(L["FIN_HIGH"], OneWoW.Format.FormatGold(wallet.high or endBalance)),
-            string.format(L["FIN_LOW"], OneWoW.Format.FormatGold(wallet.low or endBalance))
+            string.format(L["FIN_HIGH"], DashGold(wallet.high or endBalance)),
+            string.format(L["FIN_LOW"], DashGold(wallet.low or endBalance))
         )
         panels.wallet:SetSparkline(wallet.points)
     end
@@ -258,15 +265,15 @@ local function RefreshDashboardPanels(financialsTab, allTransactions, timeStart,
     local strip = financialsTab.dashboardSummary
     if strip and strip.chips then
         local chips = strip.chips
-        chips.earned:SetValue(OneWoW.Format.FormatGold(summary.avgIncomePerDay or 0), "TEXT_FEATURES_ENABLED")
+        chips.earned:SetValue(DashGold(summary.avgIncomePerDay or 0), "TEXT_FEATURES_ENABLED")
         chips.earned:SetSub(FormatTopSubtitle(summary.topIncomeCategory, summary.topItemSold))
 
-        chips.spent:SetValue(OneWoW.Format.FormatGold(summary.avgExpensePerDay or 0), "TEXT_WARNING")
+        chips.spent:SetValue(DashGold(summary.avgExpensePerDay or 0), "TEXT_WARNING")
         chips.spent:SetSub(FormatTopSubtitle(summary.topExpenseCategory, summary.topItemBought))
 
         local profitPerDay = summary.avgProfitPerDay or 0
         local profitDayColor = profitPerDay >= 0 and "TEXT_FEATURES_ENABLED" or "TEXT_FEATURES_DISABLED"
-        chips.profit:SetValue(OneWoW.Format.FormatGold(profitPerDay), profitDayColor)
+        chips.profit:SetValue(DashGold(profitPerDay), profitDayColor)
         chips.profit:SetSub(nil)
     end
 end
@@ -1141,7 +1148,7 @@ function ns.UI.CreateFinancialsTab(parent)
     })
 
     local fontOffset = OneWoW_GUI:GetFontSizeOffset() or 0
-    local metricHeight = 88
+    local metricHeight = 112
     local summaryHeight = 44 + math.max(0, fontOffset) * 4
     local dashInnerHeight = metricHeight + math.max(0, fontOffset) * 6 + 4 + summaryHeight
     local dashHostHeight = dashInnerHeight + 10
@@ -1540,13 +1547,13 @@ function ns.UI.CreateFinancialsTab(parent)
             optionsPanel:Show()
             rosterPanel:ClearAllPoints()
             rosterPanel:SetPoint("TOPLEFT", optionsPanel, "BOTTOMLEFT", 0, -8)
-            rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+            rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
         else
             optionsPanel:Hide()
             optionsPanel:SetHeight(1)
             rosterPanel:ClearAllPoints()
             rosterPanel:SetPoint("TOPLEFT", filterPanel, "BOTTOMLEFT", 0, -8)
-            rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -5, 30)
+            rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
         end
     end
 
@@ -1824,7 +1831,7 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
         end
 
         if financialsTab.statBoxes[1] then
-            financialsTab.statBoxes[1].value:SetText(OneWoW.Format.FormatGold(stats.income))
+            financialsTab.statBoxes[1].value:SetText(OneWoW.Format.FormatGold(stats.income, nil, 10))
             OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[1].value, "text", "TEXT_FEATURES_ENABLED")
 
             local topIncome = {}
@@ -1848,7 +1855,7 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
         end
 
         if financialsTab.statBoxes[2] then
-            financialsTab.statBoxes[2].value:SetText(OneWoW.Format.FormatGold(stats.expense))
+            financialsTab.statBoxes[2].value:SetText(OneWoW.Format.FormatGold(stats.expense, nil, 10))
             OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[2].value, "text", "TEXT_WARNING")
 
             local topExpense = {}
@@ -1872,7 +1879,7 @@ function ns.UI.RefreshFinancialsTab(financialsTab)
         end
 
         if financialsTab.statBoxes[3] then
-            financialsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(stats.profit))
+            financialsTab.statBoxes[3].value:SetText(OneWoW.Format.FormatGold(stats.profit, nil, 10))
             if stats.profit >= 0 then
                 OneWoW_GUI:BindThemeColor(financialsTab.statBoxes[3].value, "text", "TEXT_FEATURES_ENABLED")
             else

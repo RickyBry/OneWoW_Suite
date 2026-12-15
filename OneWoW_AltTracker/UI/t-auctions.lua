@@ -1337,12 +1337,12 @@ function ns.UI.CreateAuctionsTab(parent)
             { label = L["AUCTIONS_TOTAL"], value = "0", ttTitle = L["AUCTIONS_TOTAL"], ttDesc = L["TT_AUCTIONS_TOTAL_DESC"] },
             { label = L["AUCTIONS_ACTIVE"], value = "0", ttTitle = L["TT_AUCTIONS_ACTIVE"], ttDesc = L["TT_AUCTIONS_ACTIVE_DESC"] },
             { label = L["AUCTIONS_LIKELY_SOLD"], value = "0", ttTitle = L["AUCTIONS_LIKELY_SOLD"], ttDesc = L["TT_AUCTIONS_LIKELY_SOLD_DESC"] },
-            { label = L["AUCTIONS_VALUE"], value = OneWoW.Format.FormatGold(0), ttTitle = L["AUCTIONS_VALUE"], ttDesc = L["TT_AUCTIONS_VALUE_DESC"] },
+            { label = L["AUCTIONS_VALUE"], value = OneWoW.Format.FormatGold(0, nil, 10), ttTitle = L["AUCTIONS_VALUE"], ttDesc = L["TT_AUCTIONS_VALUE_DESC"] },
             { label = L["CHARACTERS"], value = "0", ttTitle = L["CHARACTERS"], ttDesc = L["TT_AUCTIONS_CHARACTERS_DESC"] },
             { label = L["AUCTIONS_EXPIRING"], value = "0", ttTitle = L["AUCTIONS_EXPIRING"], ttDesc = L["TT_AUCTIONS_EXPIRING_DESC"] },
             { label = L["AUCTIONS_EXPIRED"], value = "0", ttTitle = L["TT_AUCTIONS_EXPIRED"], ttDesc = L["TT_AUCTIONS_EXPIRED_DESC"] },
-            { label = L["MAIL_GOLD_WAITING"], value = OneWoW.Format.FormatGold(0), ttTitle = L["TT_MAIL_GOLD_WAITING"], ttDesc = L["TT_MAIL_GOLD_WAITING_DESC"] },
-            { label = L["HISTORY_GOLD_EARNED"], value = OneWoW.Format.FormatGold(0), ttTitle = L["TT_HISTORY_GOLD_EARNED"], ttDesc = L["TT_HISTORY_GOLD_EARNED_DESC"] },
+            { label = L["MAIL_GOLD_WAITING"], value = OneWoW.Format.FormatGold(0, nil, 10), ttTitle = L["TT_MAIL_GOLD_WAITING"], ttDesc = L["TT_MAIL_GOLD_WAITING_DESC"] },
+            { label = L["HISTORY_GOLD_EARNED"], value = OneWoW.Format.FormatGold(0, nil, 10), ttTitle = L["TT_HISTORY_GOLD_EARNED"], ttDesc = L["TT_HISTORY_GOLD_EARNED_DESC"] },
         },
     })
 
@@ -1948,14 +1948,14 @@ function ns.UI.RefreshAuctionsStats(auctionsTab)
             statBoxes[4].value:SetText(displayText)
         end
         if statBoxes[5] then
-            local goldFormatted = OneWoW.Format.FormatGold(stats.value)
+            local goldFormatted = OneWoW.Format.FormatGold(stats.value, nil, 10)
             statBoxes[5].value:SetText(goldFormatted)
         end
         if statBoxes[6] then statBoxes[6].value:SetText(tostring(stats.characters)) end
         if statBoxes[7] then statBoxes[7].value:SetText(tostring(stats.expiring)) end
         if statBoxes[8] then statBoxes[8].value:SetText(tostring(stats.expired)) end
         if statBoxes[9] then
-            local goldWaitingFormatted = OneWoW.Format.FormatGold(stats.goldWaiting)
+            local goldWaitingFormatted = OneWoW.Format.FormatGold(stats.goldWaiting, nil, 10)
             statBoxes[9].value:SetText(goldWaitingFormatted)
             if stats.goldWaiting > 0 then
                 OneWoW_GUI:BindThemeColor(statBoxes[9].value, "text", "ACCENT_PRIMARY")
@@ -1964,7 +1964,7 @@ function ns.UI.RefreshAuctionsStats(auctionsTab)
             end
         end
         if statBoxes[10] then
-            local goldEarnedFormatted = OneWoW.Format.FormatGold(stats.goldEarned)
+            local goldEarnedFormatted = OneWoW.Format.FormatGold(stats.goldEarned, nil, 10)
             statBoxes[10].value:SetText(goldEarnedFormatted)
         end
     end
