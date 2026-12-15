@@ -1088,7 +1088,7 @@ local function AddObjectiveRow(dialog, obj)
     row._typeDD = typeDD
 
     local removeBtn = OneWoW_GUI:CreateIconButton(row, {
-        iconTexture = MEDIA .. "icon-trash.png",
+        iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
         size = 18,
         tooltipTitle = DELETE,
         onClick = function()

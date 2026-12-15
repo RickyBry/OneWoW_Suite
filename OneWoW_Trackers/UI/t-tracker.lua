@@ -305,15 +305,16 @@ function ns.UI.CreateTrackerTab(parent)
     emptyLabel:SetText(L["TRACKER_SELECT"])
     emptyLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
-    local LIST_ROW_HEIGHT = 56
+    local LIST_ROW_HEIGHT = OneWoW_GUI:StandardListRowHeight(2)
     local LIST_ROW_PAD = 8
 
     local function CreateListRow(content)
-        local row = OneWoW_GUI:CreateListRowBasic(content, {
-            height = LIST_ROW_HEIGHT,
-            favoriteToggle = {
+        local row = OneWoW_GUI:CreateListingRow(content, {
+            linesSize = 2,
+            linesText = 2,
+            icon = true,
+            favorite = {
                 size = 18,
-                isFavorite = false,
                 tooltipTitle = L["TRACKER_FAV"],
                 tooltipText = L["TRACKER_FAV_TT"],
                 onChange = function(isFav)
@@ -324,36 +325,11 @@ function ns.UI.CreateTrackerTab(parent)
                 end,
             },
         })
-
-        local typeIcon = row:CreateTexture(nil, "ARTWORK")
-        typeIcon:SetSize(24, 24)
-        typeIcon:SetPoint("TOPLEFT", row, "TOPLEFT", LIST_ROW_PAD, -LIST_ROW_PAD)
-        row._typeIcon = typeIcon
-
-        local favAnchor = row.favoriteBtn
-        row.label:ClearAllPoints()
-        row.label:SetPoint("TOPLEFT", typeIcon, "TOPRIGHT", LIST_ROW_PAD, 0)
-        if favAnchor then
-            row.label:SetPoint("RIGHT", favAnchor, "LEFT", -LIST_ROW_PAD, 0)
-            favAnchor:SetFrameLevel((row:GetFrameLevel() or 0) + 15)
-        else
-            row.label:SetPoint("RIGHT", row, "RIGHT", -LIST_ROW_PAD, 0)
+        row._typeIcon = row.icon
+        row._meta = row.detail
+        if row.favoriteBtn then
+            row.favoriteBtn:SetFrameLevel((row:GetFrameLevel() or 0) + 15)
         end
-        row.label:SetJustifyH("LEFT")
-        row.label:SetJustifyV("TOP")
-        row.label:SetWordWrap(false)
-
-        local metaLabel = OneWoW_GUI:CreateFS(row, 10)
-        metaLabel:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -2)
-        if favAnchor then
-            metaLabel:SetPoint("RIGHT", favAnchor, "LEFT", -LIST_ROW_PAD, 0)
-        else
-            metaLabel:SetPoint("RIGHT", row, "RIGHT", -LIST_ROW_PAD, 0)
-        end
-        metaLabel:SetJustifyH("LEFT")
-        metaLabel:SetWordWrap(false)
-        metaLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        row._meta = metaLabel
 
         local progressLabel = OneWoW_GUI:CreateFS(row, 10)
         progressLabel:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -LIST_ROW_PAD, LIST_ROW_PAD)
@@ -723,7 +699,7 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = MEDIA .. "icon-gears.png",
+            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
             size = ICON_BTN,
             tooltipTitle = EDIT,
             onClick = function()
@@ -735,7 +711,7 @@ function ns.UI.CreateTrackerTab(parent)
         }))
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = MEDIA .. "icon-flag.png",
+            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-flag.tga",
             size = ICON_BTN,
             tooltipTitle = L["TRACKER_EXPORT"],
             onClick = function()
@@ -773,7 +749,7 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = MEDIA .. "icon-trash.png",
+            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
             size = ICON_BTN,
             tooltipTitle = DELETE,
             onClick = function()
@@ -789,7 +765,7 @@ function ns.UI.CreateTrackerTab(parent)
 
         if list.listType ~= "farmvalue" then
             PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-                iconTexture = MEDIA .. "icon-add.png",
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-add.tga",
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_ADD_SECTION"],
                 onClick = function()
@@ -936,7 +912,7 @@ function ns.UI.CreateTrackerTab(parent)
             local secDone, secTotal = TD:GetSectionCompletion(list.id, sec.key)
 
             local addStepBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = MEDIA .. "icon-add.png",
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-add.tga",
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_ADD_STEP"],
                 onClick = function()
@@ -955,7 +931,7 @@ function ns.UI.CreateTrackerTab(parent)
             addStepBtn:SetPoint("RIGHT", secCount, "LEFT", -4, 0)
 
             local secEditBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = MEDIA .. "icon-gears.png",
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_EDIT_SECTION"],
                 onClick = function()
@@ -969,7 +945,7 @@ function ns.UI.CreateTrackerTab(parent)
             secEditBtn:SetPoint("RIGHT", addStepBtn, "LEFT", -2, 0)
 
             local secDeleteBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = MEDIA .. "icon-trash.png",
+                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
                 size = ICON_BTN,
                 tooltipTitle = DELETE,
                 onClick = function()
@@ -1049,7 +1025,7 @@ function ns.UI.CreateTrackerTab(parent)
                 stepRow._trackerComplete = isComplete
 
                 local stepEditBtn = OneWoW_GUI:CreateIconButton(stepRow, {
-                    iconTexture = MEDIA .. "icon-gears.png",
+                    iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
                     size = ICON_BTN,
                     tooltipTitle = L["TRACKER_EDIT_STEP"],
                     onClick = function()

@@ -71,6 +71,18 @@ local function HideAllRows(pool)
     end
 end
 
+-- Item names are often still uncached on the first paint. One repaint per open.
+local itemNameRefreshSerial = 0
+local function ScheduleItemNameRefresh()
+    itemNameRefreshSerial = itemNameRefreshSerial + 1
+    local serial = itemNameRefreshSerial
+    C_Timer.After(1.5, function()
+        if serial ~= itemNameRefreshSerial then return end
+        if not MainWindow:IsShown() then return end
+        MainWindow:RefreshItemList()
+    end)
+end
+
 local function PaintShoppingSidebarRow(row, hover)
     if row.data and row.data.isSelected then
         OneWoW_GUI:ApplyListRowFill(row, { selected = true })
@@ -82,12 +94,12 @@ local function PaintShoppingSidebarRow(row, hover)
 end
 
 local function CreateListRow(parent)
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    row:SetHeight(32)
-    row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    local row = OneWoW_GUI:CreateListingRow(parent, {
+        linesSize = 1,
+        linesText = 1,
+    })
     row._zebraIndex = 1
-    OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = 1 })
-    row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    row.label:Hide()
 
     row.starBtn = CreateFrame("Button", nil, row)
     row.starBtn:SetSize(16, 16)
@@ -316,6 +328,9 @@ function MainWindow:Create()
     mainFrame:RegisterForDrag("LeftButton")
     mainFrame:SetScript("OnDragStart", function(myself) myself:StartMoving() end)
     mainFrame:SetScript("OnDragStop",  function(myself) myself:StopMovingOrSizing() end)
+    mainFrame:HookScript("OnShow", function()
+        ScheduleItemNameRefresh()
+    end)
     mainFrame:SetScript("OnHide", function()
         OneWoW_GUI:SaveWindowPosition(mainFrame, GetDB().global.mainFramePosition)
     end)

@@ -341,13 +341,11 @@ OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateCheckbox	6
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateCheckbox	7
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateCheckbox	8
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateCheckbox	9
+OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateDialog	1
+OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateDropdown	1
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateEditBox	1
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateEditBox	2
 OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateEditBox	3
-OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateFitTextButton	1
-OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateFitTextButton	2
-OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateFitTextButton	3
-OneWoW_DirectDeposit/GUI/MainWindow.lua	CreateFitTextButton	4
 OneWoW_Mail/Engine/AutoRun.lua	CreateDialog	1
 OneWoW_Mail/UI/Activity.lua	CreateCheckbox	1
 OneWoW_Mail/UI/Activity.lua	CreateFitTextButton	1
@@ -872,7 +870,6 @@ OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	2
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	3
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	4
-OneWoW_Trackers/UI/t-tracker.lua	CreateListRowBasic	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	2
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	3

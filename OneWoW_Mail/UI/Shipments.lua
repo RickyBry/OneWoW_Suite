@@ -275,15 +275,12 @@ local function AcquireListRow()
             return row
         end
     end
-    local row = CreateFrame("Button", nil, listChild, "BackdropTemplate")
-    row:SetHeight(28)
-    row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    row.label = OneWoW_GUI:CreateFS(row, 12)
-    row.statusDot = row:CreateTexture(nil, "ARTWORK")
-    row.statusDot:SetSize(7, 7)
-    row.statusDot:SetPoint("LEFT", row, "LEFT", 8, 0)
-    row.label:SetPoint("LEFT", row.statusDot, "RIGHT", 6, 0)
+    local row = OneWoW_GUI:CreateListingRow(listChild, {
+        linesSize = 1,
+        linesText = 1,
+        statusDot = true,
+    })
+    row.statusDot = row.dot
     row:SetScript("OnClick", function(myself)
         selectedId = myself.shipmentId
         ShipmentsUI:Refresh()
