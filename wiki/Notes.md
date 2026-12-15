@@ -22,7 +22,7 @@
 
 ## OneWay Pins
 
-OneWay Pins are custom map landmarks: banks, craft tables, vendors, and anything you come back to. They stay on the world map and minimap with your own icons until you delete them. Click a pin for a **live waypoint** that clears when you arrive; the icon stays. That live waypoint follows **Waypoint arrow** under QoL → Waypoints.
+OneWay Pins are custom map landmarks: banks, craft tables, vendors, and anything you come back to. They stay on the world map and minimap with your own icons until you delete them. Click a pin for a **live waypoint** that clears when you arrive; the icon stays. That live waypoint follows **Waypoint arrow** under Settings.
 
 Each expansion's treasures, rares, vendors, glyphs, holidays, portals, and the other pin kinds are their own pack on the Pins tab. Turn a pack on or off there. Packs for expansions you were not already using start off. Pins you saved yourself stay yours.
 

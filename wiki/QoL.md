@@ -28,7 +28,7 @@ QoL has a **Tooltips** tab (not a module toggle). **Collections** puts Collected
 
 ## Waypoints
 
-QoL has a **Waypoints** tab (not a module). **Waypoint arrow** chooses where a click sends a coordinate: the Blizzard map pin, or TomTom when that addon is enabled. TomTom shows Not Detected until it is loaded, and cannot be turned on then. One row is Enabled. Turning TomTom off uses the Blizzard map pin again. The same choice covers tracker steps, OneWay Pins, vendors, NPCs, and hearth. The arrow name is the step, pin, vendor, NPC, or place you clicked.
+**Waypoint arrow** is in Settings (not a QoL tab). It chooses where a click sends a coordinate: the Blizzard map pin, or TomTom when that addon is enabled. TomTom shows Not Detected until it is loaded, and cannot be turned on then. One row is Enabled. Turning TomTom off uses the Blizzard map pin again. The same choice covers tracker steps, OneWay Pins, vendors, NPCs, and hearth. The arrow name is the step, pin, vendor, NPC, or place you clicked.
 
 ---
 
