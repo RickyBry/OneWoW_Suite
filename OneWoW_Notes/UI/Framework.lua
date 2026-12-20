@@ -27,18 +27,18 @@ function ns.UI.SyncWaypinMapClick()
     end
 end
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
-local GLYPH = MEDIA .. "Icons\\tga_32\\"
+local SYMBOLS = MEDIA .. "Icons\\pngs\\symbols\\"
 ns.UI.Glyph = {
-    categories = GLYPH .. "categories.tga",
-    sort = GLYPH .. "sort.tga",
-    question = GLYPH .. "question.tga",
-    notify = GLYPH .. "notify.tga",
-    favorite = GLYPH .. "favorite.tga",
-    favoriteFilled = GLYPH .. "favorite_filled.tga",
-    edit = GLYPH .. "edit.tga",
-    trash = GLYPH .. "TrashCan-Open.tga",
-    minimap = GLYPH .. "minimap.tga",
-    pin = GLYPH .. "pin.tga",
+    categories = SYMBOLS .. "manage.png",
+    sort = SYMBOLS .. "sort.png",
+    question = SYMBOLS .. "help.png",
+    notify = SYMBOLS .. "alert.png",
+    favorite = SYMBOLS .. "fav.png",
+    favoriteFilled = SYMBOLS .. "fav-filled.png",
+    edit = SYMBOLS .. "settings.png",
+    trash = SYMBOLS .. "trash.png",
+    minimap = SYMBOLS .. "showpath.png",
+    pin = SYMBOLS .. "pin.png",
 }
 
 function ns.UI.CreateSplitPanel(parent)
@@ -267,6 +267,119 @@ end
 
 ns.UI.SyncListRowMetrics()
 
+ns.UI.NoteListRefresh = {}
+
+--- Preserve links and their snapshots; invalid designs fall back to native art.
+---@param section string
+---@param record table
+---@return table|nil
+function ns.UI.NoteIconDesign(section, record)
+    if record.iconDesign and OneWoW_GUI:ResolveIconDesign(record.iconDesign) then
+        return record.iconDesign
+    end
+    local inherited = OneWoW_GUI.DB:Read(ns.db, "global", "categoryIconDesigns", section, record.category or "General")
+    if inherited and OneWoW_GUI:ResolveIconDesign(inherited) then return inherited end
+    return nil
+end
+
+--- Use the note's own class, quality or pin color even for inherited designs.
+---@param section string
+---@param record table
+---@param itemID number|string|nil
+---@return table|nil
+function ns.UI.NoteIconContext(section, record, itemID)
+    if section == "players" then
+        local c = RAID_CLASS_COLORS[record.class]
+        if c then return { class = { c.r, c.g, c.b } } end
+    elseif section == "items" or section == "collectibles" then
+        local quality = itemID and C_Item.GetItemQualityByID(itemID) or record.rarity
+        if section == "items" then quality = quality or Enum.ItemQuality.Common end
+        if quality then
+            local r, g, b = OneWoW_GUI:GetItemQualityColor(quality)
+            return { quality = { r, g, b } }
+        end
+    else
+        local config = ns.Config:GetResolvedColorConfig(record.pinColor or "hunter")
+        return { note = config.border }
+    end
+end
+
+--- Keep the native icon's layout footprint when the designer replaces its art.
+---@param host Frame
+---@param texture Texture
+---@param design table|nil
+---@param context table|nil
+function ns.UI.PaintNoteIcon(host, texture, design, context)
+    local canvas = OneWoW_GUI:ApplyIconDesign(host, design, texture:GetWidth(), context)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("CENTER", texture, "CENTER")
+    end
+    local alpha = canvas and 0 or 1
+    texture:SetAlpha(alpha)
+    if texture._ring then texture._ring:SetAlpha(alpha) end
+end
+
+local function SetNativeIconVisible(btn, visible)
+    if visible then
+        if btn.noteNativeAlpha then
+            for texture, alpha in pairs(btn.noteNativeAlpha) do texture:SetAlpha(alpha) end
+            btn.noteNativeAlpha = nil
+        end
+        return
+    end
+    if not btn.noteNativeAlpha then
+        local textures = { btn:GetNormalTexture(), btn:GetPushedTexture(), btn:GetHighlightTexture() }
+        if btn:IsObjectType("CheckButton") then textures[4] = btn:GetCheckedTexture() end
+        btn.noteNativeAlpha = {}
+        for _, texture in pairs(textures) do btn.noteNativeAlpha[texture] = texture:GetAlpha() end
+    end
+    for texture in pairs(btn.noteNativeAlpha) do texture:SetAlpha(0) end
+end
+
+local function PaintAlertState(btn, active)
+    if not btn.noteAlertCanvas then return end
+    SetNativeIconVisible(btn, false)
+    btn.noteAlertCanvas:SetAlpha(active and 1 or 0.35)
+end
+
+--- Keep the check button and its on/off behavior independent of the artwork.
+---@param btn CheckButton
+---@param record table
+---@param context table|nil
+---@param active boolean|nil
+function ns.UI.PaintNoteAlert(btn, record, context, active)
+    local canvas = OneWoW_GUI:ApplyIconDesign(btn, record.alertIconDesign, btn:GetWidth(), context)
+    if canvas and not btn.noteAlertHook then
+        hooksecurefunc(btn, "SetActiveVisual", PaintAlertState)
+        btn.noteAlertHook = true
+    end
+    btn.noteAlertCanvas = canvas
+    if not canvas then SetNativeIconVisible(btn, true) end
+    btn:SetActiveVisual(active)
+end
+
+--- Reuse section headers across searches, edits and reorders.
+---@param parent Frame
+---@param opts table
+---@return Frame
+function ns.UI.NotesListHeader(parent, opts)
+    local headers = parent.noteHeaders or {}
+    parent.noteHeaders = headers
+    local header = headers[opts.title]
+    if not header then
+        header = OneWoW_GUI:CreateSectionHeader(parent, opts)
+        headers[opts.title] = header
+    else
+        header:ClearAllPoints()
+        header:SetPoint("TOPLEFT", 0, opts.yOffset)
+        header:SetPoint("TOPRIGHT", 0, opts.yOffset)
+        header.rightText:SetText(opts.rightText)
+        header:Show()
+    end
+    return header
+end
+
 -- opts:
 --   yOffset, height, selected, onSelect
 --   barColor = {r,g,b} | nil          -- left accent bar
@@ -278,11 +391,12 @@ ns.UI.SyncListRowMetrics()
 --     Prefer shouldSuppressSelect (active drag OR completed drag this click).
 --     Selection runs on MouseUp so MouseDown can start a reorder without
 --     rebuilding the list and killing the drag ghost.
-function ns.UI.CreateNotesListRow(scrollChild, opts)
-    opts = opts or {}
+local function BuildListRow(scrollChild, opts)
+    local row
     local icons = {}
     local function add(id, iconPath, spec, isToggle, activeTexture)
         if not spec then return end
+        local action = id == "goto" and "gotoAction" or id
         icons[#icons + 1] = {
             id = id,
             iconTexture = iconPath,
@@ -291,8 +405,8 @@ function ns.UI.CreateNotesListRow(scrollChild, opts)
             size = 18,
             toggle = isToggle and true or false,
             active = spec.active,
-            onClick = spec.onClick,
-            onToggle = spec.onToggle,
+            onClick = spec.onClick and function(...) row.noteOptions[action].onClick(...) end,
+            onToggle = spec.onToggle and function(...) row.noteOptions[action].onToggle(...) end,
             tooltip = spec.tooltip,
         }
     end
@@ -306,38 +420,13 @@ function ns.UI.CreateNotesListRow(scrollChild, opts)
     add("alert", glyph.notify, opts.alert, true)
     add("goto", glyph.minimap, opts.gotoAction, false)
 
-    local texts = { opts.title or "", opts.storageText or "" }
-    local frame
-    if opts.barColor then
-        frame = { background = opts.barColor, highlight = opts.barColor, hover = opts.barColor }
-    end
-
-    local atlas = opts.iconAtlas
-    if atlas and not C_Texture.GetAtlasInfo(atlas) then
-        atlas = nil
-    end
-    local row = OneWoW_GUI:CreateListingRow(scrollChild, {
+    row = OneWoW_GUI:CreateListingRow(scrollChild, {
         linesSize = 2,
         linesText = 2,
-        texts = texts,
         icon = true,
-        iconTexture = opts.icon,
-        iconAtlas = atlas,
         optionalIcons = icons,
-        titleColor = opts.titleColor,
-        ringColor = opts.ringColor,
-        frame = frame,
         sortable = true,
-        expand = opts.expand,
-        zebraIndex = opts.zebraIndex,
     })
-    if opts.yOffset ~= nil then
-        row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, opts.yOffset)
-        row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, opts.yOffset)
-    end
-    if opts.selected then
-        row:SetActive(true)
-    end
     row.deleteBtn = row.optionalIcons and row.optionalIcons.delete
     row.propsBtn = row.optionalIcons and row.optionalIcons.props
     row.favBtn = row.optionalIcons and row.optionalIcons.fav
@@ -348,18 +437,68 @@ function ns.UI.CreateNotesListRow(scrollChild, opts)
     row.iconTexture = row.icon
 
     row:SetScript("OnClick", nil)
-    row:SetScript("OnMouseUp", function()
-        local suppress = opts.shouldSuppressSelect or opts.getReorderActive
+    row:SetScript("OnMouseUp", function(myself)
+        local current = myself.noteOptions
+        local suppress = current.shouldSuppressSelect or current.getReorderActive
         if suppress and suppress() then return end
-        if opts.onSelect then opts.onSelect() end
+        if current.onSelect then current.onSelect() end
     end)
-    row._notesListSelected = opts.selected and true or false
     return row
 end
 
--- Curated icon set for the per-note icon picker (NPC/Zone notes). Every entry
--- uses a guaranteed-present texture (evergreen Blizzard art or shipped Media),
--- and the key is what gets persisted in SavedVariables.
+--- Drag hooks belong to one section; never recycle a row across controllers.
+---@param scrollChild Frame
+---@param opts table
+---@param sectionKey string
+---@param frames table
+---@param reorder table
+---@return Button
+function ns.UI.CreateNotesListRow(scrollChild, opts, sectionKey, frames, reorder)
+    local index = #frames + 1
+    local pools = scrollChild.noteRows or {}
+    scrollChild.noteRows = pools
+    local key = sectionKey .. (opts.pin and ":pin" or "")
+    local pool = pools[key] or {}
+    pools[key] = pool
+    local row = pool[index]
+    if not row then
+        row = BuildListRow(scrollChild, opts)
+        pool[index] = row
+        reorder:Attach(row, index)
+    else
+        row._zebraIndex = OneWoW_GUI:NextZebraIndex(scrollChild)
+    end
+    frames[index] = row
+    row.noteOptions = opts
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, opts.yOffset)
+    row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, opts.yOffset)
+    row:SetText(1, opts.title or "")
+    row:SetText(2, opts.storageText or "")
+    local atlas = opts.iconAtlas
+    if atlas and not C_Texture.GetAtlasInfo(atlas) then atlas = nil end
+    if atlas then
+        row:SetIcon(nil, atlas)
+    else
+        row:SetIcon(opts.icon)
+    end
+    local color = opts.barColor
+    row._titleRGB = nil
+    row:SetFrameStyle(color and { background = color, highlight = color, hover = color })
+    if opts.titleColor then row:SetTitleColor(unpack(opts.titleColor)) end
+    if opts.ringColor then row:SetIconRing(unpack(opts.ringColor)) end
+    row:SetActive(opts.selected)
+    local context = opts.iconContext
+    ns.UI.PaintNoteIcon(row, row.icon, ns.UI.NoteIconDesign(opts.section, opts.record), context)
+    if row.alertBtn then ns.UI.PaintNoteAlert(row.alertBtn, opts.record, context, opts.alert.active) end
+    if row.favBtn then row.favBtn:SetActiveVisual(opts.fav.active) end
+    if row.pinBtn and opts.pin.toggle ~= false then row.pinBtn:SetActiveVisual(opts.pin.active) end
+    row._notesListSelected = opts.selected and true or false
+    row:Show()
+    return row
+end
+
+-- Legacy NPC/zone keys remain the fallback after clearing a design.
 ns.UI.NOTE_ICONS = {
     { key = "gossip",   texture = "Interface\\GossipFrame\\GossipGossipIcon" },
     { key = "quest",    texture = "Interface\\GossipFrame\\AvailableQuestIcon" },
@@ -367,11 +506,11 @@ ns.UI.NOTE_ICONS = {
     { key = "map",      texture = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "vendor",   texture = "Interface\\Icons\\INV_Misc_Coin_01" },
     { key = "question", texture = "Interface\\Icons\\INV_Misc_QuestionMark" },
-    { key = "flag",     texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-flag.tga" },
-    { key = "compass",  texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-compass.tga" },
-    { key = "pin",      texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-pin.tga" },
-    { key = "alert",    texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-alert.tga" },
-    { key = "star",     texture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-fav.tga" },
+    { key = "flag",     texture = MEDIA .. "icon-flag.png" },
+    { key = "compass",  texture = MEDIA .. "icon-compass.png" },
+    { key = "pin",      texture = ns.UI.Glyph.pin },
+    { key = "alert",    texture = ns.UI.Glyph.notify },
+    { key = "star",     texture = ns.UI.Glyph.favorite },
     { key = "horde",    texture = OneWoW_GUI.Constants.ICON_TEXTURES.horde },
     { key = "alliance", texture = OneWoW_GUI.Constants.ICON_TEXTURES.alliance },
     { key = "neutral",  texture = OneWoW_GUI.Constants.ICON_TEXTURES.neutral },
