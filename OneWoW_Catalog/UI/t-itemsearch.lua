@@ -257,7 +257,8 @@ local function CreateSourceButton(parent, def)
 end
 
 local function CreateItemListRow(parent)
-    local row = OneWoW_GUI:CreateListingRow(parent, {
+    local row
+    row = OneWoW_GUI:CreateListingRow(parent, {
         linesSize = 2,
         linesText = 2,
         icon = true,
@@ -275,7 +276,8 @@ local function CreateItemListRow(parent)
             end,
         } or false,
     })
-    row.iconFrame = row
+    row.favBtn = row.favoriteBtn
+    row.statusText = row.detail
     row.rightCluster = row.right
     row.qtyBadge = row.rightText
     if not row.qtyBadge then
@@ -309,6 +311,13 @@ local function CreateItemListRow(parent)
     return row
 end
 
+local function IsOwned(result)
+    if ns.ItemSearch:IsSourceAvailable("owned") and result.ownedCount ~= nil then
+        return result.ownedCount > 0
+    end
+    return nil
+end
+
 local function BindItemListRow(row, index, result, state)
     local rowH = ItemListRowHeight()
     row:SetHeight(rowH)
@@ -337,7 +346,7 @@ local function BindItemListRow(row, index, result, state)
     end
 
     if row.favBtn and result.itemID then
-        row.favBtn:SetFavorite(ns.Favorites:IsFavorite("itemSearch", result.itemID))
+        ns.CardChrome.SetFavorite(row.favBtn, "itemSearch", ns.Favorites:IsFavorite("itemSearch", result.itemID))
         row.favBtn:Show()
     elseif row.favBtn then
         row.favBtn:Hide()
@@ -350,10 +359,13 @@ local function BindItemListRow(row, index, result, state)
             row.qtyBadge:Hide()
         end
     end
-    if row.line2 then
-        local owned = result.ownedCount and result.ownedCount > 0
-        row.line2:SetText(owned and COLLECTED or NOT_COLLECTED)
-        row.line2:SetTextColor(OneWoW_GUI:GetThemeColor(owned and "TEXT_FEATURES_ENABLED" or "TEXT_MUTED"))
+    local owned = IsOwned(result)
+    ns.CardChrome.SetCollectionBadge(row, row.icon, owned)
+    if owned ~= nil then
+        row.statusText:SetText(owned and COLLECTED or NOT_COLLECTED)
+        row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor(owned and "TEXT_FEATURES_ENABLED" or "TEXT_MUTED"))
+    else
+        row.statusText:SetText("")
     end
 
     if result.itemID and (not result.name or not result.icon) then
@@ -407,6 +419,7 @@ ShowItemDetail = function(result)
     hIcon:SetPoint("BOTTOMRIGHT", -1, 1)
     hIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     hIcon:SetTexture(result.icon or 134400)
+    ns.CardChrome.SetCollectionBadge(hIconFrame, hIcon, IsOwned(result))
 
     hIconFrame:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

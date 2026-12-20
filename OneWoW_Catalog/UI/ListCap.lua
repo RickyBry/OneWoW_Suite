@@ -29,6 +29,7 @@ local HIDE_FIELDS = {
     "subText",
     "icon",
     "iconFrame",
+    "collectionBadge",
     "portrait",
     "favBtn",
     "pinBtn",
@@ -46,6 +47,7 @@ local HIDE_FIELDS = {
 
 local HIDE_ARRAYS = {
     "catTexts",
+    "catIcons",
     "bountifulCorners",
     "statusIcons",
 }

@@ -316,6 +316,7 @@ OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	2
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	3
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	4
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	5
+OneWoW_Catalog/UI/t-settings.lua	CreateFitTextButton	1
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	1
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	2
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	3

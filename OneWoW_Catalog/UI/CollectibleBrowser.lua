@@ -25,6 +25,10 @@ local SOURCE_BTN_GAP = 3
 local ROW_ICON_LEFT = 10
 local ROW_ICON_SIZE = 36
 local ROW_TEXT_X = ROW_ICON_LEFT + ROW_ICON_SIZE + 8
+local GROUP_SLOTS = {
+    appearance = "group:TMog", mount = "group:Mount", pet = "group:Pet",
+    toy = "group:Toy", decor = "group:Housing",
+}
 
 local function ListRowHeight()
     return OneWoW_GUI:StandardListRowHeight(2)
@@ -122,6 +126,7 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         end
 
         ns.CollectibleBrowse.RefreshCollected(result)
+        ns.CardChrome.SetCollectionBadge(row, row.icon, result.collected)
 
         row.nameText:SetText(result.name or result.key or "")
         if result.quality then
@@ -195,7 +200,6 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
             linesText = 2,
             icon = true,
         })
-        row.iconFrame = row
         row.statusText = row.detail
 
         row:SetScript("OnEnter", function(myself)
@@ -266,6 +270,7 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         else
             hIcon:SetTexture(entry.icon or 134400)
         end
+        ns.CardChrome.SetCollectionBadge(hIconFrame, hIcon, entry.collected)
 
         hIconFrame:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -680,25 +685,47 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         tinsert(filterButtons, CreateFilterButton(filterHeader, def))
     end
 
-    local containerWidth = filterHeader:GetWidth()
-    if containerWidth < 100 then
-        containerWidth = 900
-    end
-    local padLeft = 6
-    local padTop = 5
-    local xOff = padLeft
-    local btnRow = 0
-    for _, btn in ipairs(filterButtons) do
-        local btnWidth = btn:GetWidth()
-        if xOff + btnWidth + SOURCE_BTN_GAP > containerWidth - padLeft and xOff > padLeft then
-            btnRow = btnRow + 1
-            xOff = padLeft
+    local function LayoutFilters()
+        local width = filterHeader:GetWidth()
+        if width < 100 then return end
+        local x, y, rowH = 6, 5, 0
+        for _, btn in ipairs(filterButtons) do
+            local w = btn:GetWidth()
+            if x > 6 and x + w > width - 6 then
+                x, y, rowH = 6, y + rowH + SOURCE_BTN_GAP, 0
+            end
+            rowH = math.max(rowH, btn:GetHeight())
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", filterHeader, "TOPLEFT", x, -y)
+            x = x + w + SOURCE_BTN_GAP
         end
-        local rowH = btn:GetHeight()
-        local yOff = -padTop - (btnRow * (rowH + SOURCE_BTN_GAP))
-        btn:SetPoint("TOPLEFT", filterHeader, "TOPLEFT", xOff, yOff)
-        xOff = xOff + btnWidth + SOURCE_BTN_GAP
+        local height = math.max(HEADER_H, y + rowH + 5)
+        if filterHeader:GetHeight() ~= height then
+            filterHeader:SetHeight(height)
+            searchHeader:SetHeight(height)
+        end
     end
+    local function PaintFilters()
+        for _, btn in ipairs(filterButtons) do
+            local slot = GROUP_SLOTS[btn.filterKey]
+            if slot then
+                local canvas = ns.CardChrome.PaintSlot(btn, slot, 16)
+                if canvas then
+                    canvas:ClearAllPoints()
+                    canvas:SetPoint("LEFT", btn, "LEFT", 8, 0)
+                end
+                btn.text:ClearAllPoints()
+                btn.text:SetPoint("CENTER", btn, "CENTER", canvas and 10 or 0, 0)
+                btn._paddingX = canvas and 36 or 16
+                btn:SetFitText(btn.text:GetText())
+            end
+        end
+        LayoutFilters()
+    end
+    filterHeader:HookScript("OnSizeChanged", LayoutFilters)
+    OneWoW_GUI:AddFontReflow(filterHeader, LayoutFilters)
+    parent:HookScript("OnShow", PaintFilters)
+    PaintFilters()
     UpdateFilterButtons()
 
     local clearBtn = OneWoW_GUI:CreateFitTextButton(searchHeader, {

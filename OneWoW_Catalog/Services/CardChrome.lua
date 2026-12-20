@@ -38,6 +38,73 @@ local tinsert = tinsert
 ns.CardChrome = ns.CardChrome or {}
 local CardChrome = ns.CardChrome
 
+--- Reuse the host canvas on rebind. Unstyled list rows need no extra frame.
+---@param host Frame
+---@param slot string|nil
+---@param size number
+---@return Frame|nil
+function CardChrome.PaintSlot(host, slot, size)
+    local design = slot and OneWoW_GUI:GetIconSlot("catalog:" .. slot)
+    if not design and not host._catalogDesign then return nil end
+    host._catalogDesign = design
+    return OneWoW_GUI:ApplyIconDesign(host, design, size, nil, false)
+end
+
+local function PaintFavorite(button)
+    local slot = button:GetFavorite() and button._favoriteSlot or nil
+    local canvas = CardChrome.PaintSlot(button, slot, button._favoriteStar:GetWidth())
+    button._favoriteStar:SetShown(not canvas)
+end
+
+--- Leave the empty star and toggle behavior intact; only the selected art changes.
+---@param button Button
+---@param category string
+---@param on boolean|nil
+function CardChrome.SetFavorite(button, category, on)
+    if not button._favoriteSlot then
+        for _, region in ipairs({ button:GetRegions() }) do
+            if region:GetObjectType() == "Texture" then
+                button._favoriteStar = region
+                break
+            end
+        end
+        button:HookScript("OnClick", PaintFavorite)
+        button:HookScript("OnShow", PaintFavorite)
+    end
+    button._favoriteSlot = "favorite:" .. category
+    button:SetFavorite(on)
+    PaintFavorite(button)
+end
+
+local function PaintCollectionBadge(host)
+    if host._catalogListCapActive then return end
+    local canvas = CardChrome.PaintSlot(host, host._collectionSlot, 14)
+    local point = host._replaceStatus and "CENTER" or "BOTTOMRIGHT"
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint(point, host._collectionAnchor, point)
+    end
+    if host._replaceStatus then host._collectionAnchor:SetShown(not canvas) end
+    host.collectionBadge = canvas
+end
+
+--- Supplement item art or replace an active status glyph. Unknown is not missing.
+---@param host Frame
+---@param anchor Texture
+---@param collected boolean|nil
+---@param replaceStatus boolean|nil
+function CardChrome.SetCollectionBadge(host, anchor, collected, replaceStatus)
+    if not host._collectionAnchor then
+        host:HookScript("OnShow", PaintCollectionBadge)
+    elseif host._replaceStatus and host._collectionAnchor ~= anchor then
+        host._collectionAnchor:Show()
+    end
+    host._collectionAnchor = anchor
+    host._replaceStatus = replaceStatus
+    host._collectionSlot = collected ~= nil and (collected and "collected" or "missing") or nil
+    PaintCollectionBadge(host)
+end
+
 local BG_ALPHA = 0.3
 local BG_ALPHA_HOVER = 0.5
 
