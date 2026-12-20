@@ -65,6 +65,11 @@ end)
 Row("CORE-WhatsNew-D01", "Core/WhatsNew.lua", "dialogs", function() return L()["HOME_WHATS_NEW"] end, function()
     ns.WhatsNew:Show(true)
 end)
+ns.UITest("CORE-IconPicker-D01", "dialogs", function() return L()["ICON_DESIGNER"] end, {
+    file = "GUI/IconPickerDialog.lua",
+    preview = false,
+    open = function() OneWoW_GUI:ShowIconPickerDialog() end,
+})
 Row("CORE-DebugPanel-D01", "UI/DebugPanel.lua", "dialogs", function() return L()["DEBUG_PANEL_TITLE"] end, function()
     ns.DebugPanel:Show()
 end)

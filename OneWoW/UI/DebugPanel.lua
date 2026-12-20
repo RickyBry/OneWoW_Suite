@@ -10,14 +10,6 @@ ns.DebugPanel = DebugPanel
 
 local dialog = nil
 
-local ICON_THEMES = {
-    { key = "horde",    label = FACTION_HORDE },
-    { key = "alliance", label = FACTION_ALLIANCE },
-    { key = "neutral",  label = FACTION_NEUTRAL },
-    { key = "silver",   label = ns.L["ICON_THEME_SILVER"] },
-    { key = "black",    label = ns.L["ICON_THEME_BLACK"] },
-}
-
 local function LangNative(code)
     for _, entry in ipairs(ns.Locale.SUPPORTED) do
         if entry.code == code then
@@ -345,6 +337,31 @@ local function Build(frame)
     iconWatch.box = watchBox
     rows[#rows + 1] = { widget = watchBox, height = 26 }
 
+    -- Keep the designer in DIALOG with Blizzard's color picker. Raising it to
+    -- Debug's FULLSCREEN_DIALOG would cover the native picker.
+    local hookedPicker, previousStrata
+    local function RaisePicker(picker)
+        DebugPanel:SetIconWatch(false)
+        if hookedPicker ~= picker then
+            hookedPicker = picker
+            picker:HookScript("OnHide", function()
+                if previousStrata then
+                    dialog:SetFrameStrata(previousStrata)
+                    previousStrata = nil
+                end
+            end)
+        end
+        previousStrata = previousStrata or dialog:GetFrameStrata()
+        dialog:SetFrameStrata(picker:GetFrameStrata())
+        picker:Raise()
+    end
+
+    local pickerButton = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ICON_DESIGNER"],
+        onClick = function() RaisePicker(OneWoW_GUI:ShowIconPickerDialog()) end,
+    })
+    rows[#rows + 1] = { widget = pickerButton, height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT }
+
     Heading(LANGUAGE)
     local langDropdown, langText = OneWoW_GUI:CreateDropdown(content, {
         width = 280,
@@ -430,43 +447,8 @@ local function Build(frame)
         end),
         height = 26,
     }
-    local iconKey = OneWoW_GUI:GetSetting("minimap.theme") or "horde"
-    local iconLabel = FACTION_HORDE
-    for _, icon in ipairs(ICON_THEMES) do
-        if icon.key == iconKey then
-            iconLabel = icon.label
-        end
-    end
-    local iconDropdown, iconText = OneWoW_GUI:CreateDropdown(content, {
-        width = 280,
-        height = 28,
-        text = iconLabel,
-    })
-    OneWoW_GUI:AttachFilterMenu(iconDropdown, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            local textures = OneWoW_GUI.Constants.ICON_TEXTURES
-            for _, icon in ipairs(ICON_THEMES) do
-                items[#items + 1] = {
-                    text = icon.label,
-                    value = icon.key,
-                    icon = textures[icon.key],
-                    iconSize = 18,
-                }
-            end
-            return items
-        end,
-        onSelect = function(value, text)
-            iconText:SetText(text)
-            OneWoW_GUI:SetSetting("minimap.theme", value)
-        end,
-        getActiveValue = function()
-            return OneWoW_GUI:GetSetting("minimap.theme") or "horde"
-        end,
-    })
-    rows[#rows + 1] = { widget = iconDropdown, height = 28, fill = true }
+    local iconButton = ns.UI:CreateThemeIconButton(content, RaisePicker)
+    rows[#rows + 1] = { widget = iconButton, height = 28, fill = true }
 
     Heading(L["THEME_SECTION"])
     local themeDropdown, themeText = OneWoW_GUI:CreateDropdown(content, {

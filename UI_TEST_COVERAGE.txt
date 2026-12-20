@@ -33,7 +33,7 @@ OneWoW/UI/DebugPanel.lua	CreateDropdown	2
 OneWoW/UI/DebugPanel.lua	CreateDropdown	3
 OneWoW/UI/DebugPanel.lua	CreateDropdown	4
 OneWoW/UI/DebugPanel.lua	CreateDropdown	5
-OneWoW/UI/DebugPanel.lua	CreateDropdown	6
+OneWoW/UI/DebugPanel.lua	CreateFitTextButton	1
 OneWoW/UI/DebugPanel.lua	CreateRoundSlider	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	2
