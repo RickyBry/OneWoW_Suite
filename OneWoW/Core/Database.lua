@@ -34,6 +34,16 @@ local DEFAULTS = {
     featureIcons = {
         style = "ring", -- "ring" | "ringless"
     },
+    iconSlots = {},
+    iconDesigner = {
+        presets = {},
+        presetNames = {},
+        retired = {},
+        nextPresetId = 1,
+        favorites = {},
+        recent = {},
+        paused = false,
+    },
     moneyDisplay = {
         useLetters = false,
         useGrouping = true,
