@@ -1,4 +1,5 @@
 local _, ns = ...
+local OneWoW_GUI = OneWoW_GUI
 
 ns.OverlayIcons = {}
 local OverlayIcons = ns.OverlayIcons
@@ -283,9 +284,9 @@ end
 function OverlayIcons:GetTexturePath(iconName)
     if iconName:match("^icon%-") then
         if iconName == "icon-trash" then
-            return OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga"
+            return OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png"
         end
-        return OneWoW_GUI.Constants.ICON_TGA_32 .. iconName .. ".tga"
+        return OneWoW_GUI.Constants.MEDIA_BASE .. iconName .. ".png"
     end
     return nil
 end

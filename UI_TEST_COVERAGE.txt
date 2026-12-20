@@ -744,6 +744,7 @@ OneWoW_QoL/UI/t-overlays.lua	CreateEditBox	4
 OneWoW_QoL/UI/t-overlays.lua	CreateEditBox	5
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	1
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	10
+OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	11
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	2
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	3
 OneWoW_QoL/UI/t-overlays.lua	CreateFitTextButton	4

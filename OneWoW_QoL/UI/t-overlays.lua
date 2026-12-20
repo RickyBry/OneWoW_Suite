@@ -34,16 +34,22 @@ local BG_STYLE_OPTIONS = {
     "auctionhouse-itemicon-border-account", "auctionhouse-itemicon-border-artifact",
 }
 
--- Item link used only for the preview's rarity-colored background (matches
--- engine: C_Item.GetItemQualityColor).
-local PREVIEW_BG_RARITY_ITEM_LINK = "|cff0070dd|Hitem:19019::::::::60:::::::::|h[]|h|r"
-
 local PREVIEW_SLOT_SIZE = 44
 local PREVIEW_ICONS = {
     "Interface\\Icons\\INV_Chest_Plate06",
     "Interface\\Icons\\INV_Misc_Food_11",
 }
 local PREVIEW_QUALITIES = { Enum.ItemQuality.Epic, Enum.ItemQuality.Poor }
+local previewContext
+
+local function PreviewContext()
+    if not previewContext then
+        local r, g, b = OneWoW_GUI:GetItemQualityColor(PREVIEW_QUALITIES[1])
+        local rgb = { r, g, b }
+        previewContext = { quality = rgb, rarity = rgb }
+    end
+    return previewContext
+end
 
 local ICON_CATEGORIES = {
     {
@@ -255,6 +261,39 @@ local function NewCardStack(split, dsc)
     return stack
 end
 
+-- Keep the link when opening the editor, but don't let an unusable override
+-- hide the working legacy controls.
+local function StoredDesign(acc)
+    local design = acc.get("iconDesign")
+    if design and OneWoW_GUI:ResolveIconDesign(design) then return design end
+end
+
+local function AttachRowIcon(row, spec, design)
+    local host = OneWoW_GUI:CreateLayoutFrame(row, { width = 18, height = 18 })
+    host:SetPoint("LEFT", row, "LEFT", 8, 0)
+    local texture = host:CreateTexture(nil, "ARTWORK")
+    texture:SetAllPoints(host)
+    row.label:ClearAllPoints()
+    row.label:SetPoint("LEFT", host, "RIGHT", 6, 0)
+    row.label:SetPoint("RIGHT", row.dot, "LEFT", -8, 0)
+    row.label:SetJustifyH("LEFT")
+
+    local function Paint()
+        local canvas = OneWoW_GUI:ApplyIconDesign(host, design, 18, PreviewContext(), false)
+        texture:SetShown(not canvas)
+        if not canvas then OneWoW.OverlayIcons:ApplyIconSpec(texture, spec) end
+    end
+    function row:UpdateOverlayIcon(newSpec, newDesign)
+        spec, design = newSpec, newDesign
+        Paint()
+    end
+    host:HookScript("OnHide", function()
+        if design then OneWoW_GUI:ApplyIconDesign(host, nil, 18) end
+    end)
+    host:HookScript("OnShow", Paint)
+    Paint()
+end
+
 -- ----------------------------------------------------------------------------
 -- Hero block: preview slots + name + enable toggle
 -- ----------------------------------------------------------------------------
@@ -345,14 +384,22 @@ local function AddHeroBlock(stack, opts)
         bottomY = bottomY - 8 - desc:GetStringHeight()
     end
 
+    if opts.onDesign then
+        local designer = OneWoW_GUI:CreateFitTextButton(hero, { text = L["ICON_DESIGNER"] })
+        designer:SetPoint("TOPLEFT", hero, "TOPLEFT", 10, bottomY - 8)
+        designer:SetScript("OnClick", opts.onDesign)
+        bottomY = bottomY - 8 - designer:GetHeight()
+    end
     hero:SetHeight(math.abs(bottomY) + 10)
 
     local function RefreshPreview()
+        local acc = opts.tintAccessor
+        if acc and opts.selectedRow then
+            opts.selectedRow:UpdateOverlayIcon(acc.getIconSpec(), acc.get("iconDesign"))
+        end
         if sidePreview then
             sidePreview:SetPainter(opts.paintSlot)
-            if sidePreview.SetTintAccessor then
-                sidePreview:SetTintAccessor(opts.tintAccessor)
-            end
+            sidePreview:SetTintAccessor(acc)
             return
         end
         for i = 1, 2 do
@@ -362,6 +409,12 @@ local function AddHeroBlock(stack, opts)
                 Renderer:ShowContainer(slots[i])
             end
         end
+    end
+    if not sidePreview then
+        hero:HookScript("OnHide", function()
+            for _, slot in ipairs(slots) do Renderer:CleanButton(slot) end
+        end)
+        hero:HookScript("OnShow", RefreshPreview)
     end
     RefreshPreview()
 
@@ -517,6 +570,10 @@ local function CreateSidePreviewPanel(split)
         self._paint = fn
         self:Refresh()
     end
+    panel:HookScript("OnHide", function()
+        for _, entry in ipairs(panel._slots) do Renderer:CleanButton(entry.slot) end
+    end)
+    panel:HookScript("OnShow", panel.Refresh)
 
     --- Show/hide the background color controls based on the current overlay's
     --- Add Background state, and update vendor/AH status lights. Called on
@@ -525,11 +582,12 @@ local function CreateSidePreviewPanel(split)
         local acc = self._tintAccessor
         -- Background color only applies to a plain color fill, not when
         -- rarity color overrides it.
-        local bgOn = acc ~= nil and acc.bgGet ~= nil and acc.bgGet("enabled") == true
+        local bgOn = acc ~= nil and not StoredDesign(acc) and acc.bgGet("enabled") == true
         local showColor = bgOn and acc.bgGet("useRarityColor") ~= true
         bgColorLabel:SetShown(showColor)
         bgSwatch:SetShown(showColor)
         bgReset:SetShown(showColor)
+        if showColor then bgSwatch.refresh() end
 
         local hasSurface = acc ~= nil and acc.get ~= nil
         vendorDot:SetShown(hasSurface)
@@ -544,10 +602,11 @@ local function CreateSidePreviewPanel(split)
 
     function panel:SetTintAccessor(acc)
         self._tintAccessor = acc
-        local shown = acc ~= nil and acc.getTint ~= nil
+        local shown = acc ~= nil and not StoredDesign(acc)
         tintLabel:SetShown(shown)
         tintSwatch:SetShown(shown)
         tintReset:SetShown(shown)
+        if shown then tintSwatch.refresh() end
         self:SyncAppearance()
     end
     panel:SetTintAccessor(nil)
@@ -695,9 +754,16 @@ local function UpgradeAccessor(refreshPreview)
     }
 end
 
+-- Both lists use the same upgrade settings and thumbnail.
+function ns.UI.AttachUpgradeRowIcon(row)
+    local acc = UpgradeAccessor()
+    AttachRowIcon(row, acc.getIconSpec(), acc.get("iconDesign"))
+end
+
 --- Renderer paint config from an accessor (drives the hero preview).
 local function AccessorPaint(acc)
     return {
+        iconDesign = acc.get("iconDesign"),
         iconSpec = acc.getIconSpec(),
         position = acc.get("position"),
         scale = acc.get("scale"),
@@ -712,6 +778,72 @@ local function AccessorPaint(acc)
             effect = acc.bgGet("effect"),
         } or nil,
     }
+end
+
+-- Make a first-edit draft only. Never replace a legacy icon or its independent
+-- background settings: clearing the design must restore both exactly.
+local function LegacyDraft(acc)
+    local spec = acc.getIconSpec()
+    local value = spec.value
+    local icon = "none"
+    if value and value ~= "" and value ~= "BLANK" then
+        if spec.kind == "file" or (spec.kind ~= "atlas" and OneWoW.OverlayIcons:IsCustomTexture(value)) then
+            local path = spec.kind == "file" and OneWoW.OverlayIcons:GetCustomFilePath(value)
+                or OneWoW.OverlayIcons:GetTexturePath(value)
+            local key = path:sub(#OneWoW_GUI.Constants.MEDIA_BASE + 1):gsub("[A-Z]", string.lower)
+            if OneWoW_GUI.MediaFiles[key] then icon = "media:" .. key end
+        else
+            icon = "atlas:" .. value
+        end
+    end
+
+    local draft = {
+        icon = icon, background = "none", frame = "none",
+        position = acc.get("position"),
+        style = {
+            icon = { color = spec.tint and "custom" or "original", tint = spec.tint, effect = acc.get("effect") },
+        },
+    }
+    if acc.bgGet("enabled") then
+        local style = acc.bgGet("style") or "Solid-Circle"
+        local effect = acc.bgGet("effect")
+        local tint = acc.bgGet("color")
+        local circle = style == "Solid-Circle" or style == "Glow Pulse"
+        if circle or style == "Solid-Square" then
+            draft.background = "texture:interface\\buttons\\white8x8"
+        elseif style == "Spinning Orbs" then
+            draft.background = "atlas:ArtifactsFX-SpinningGlowys-Purple"
+        elseif style == "Portal Spiral" then
+            draft.background = "atlas:UI-Frame-jailerstower-Portrait-QualityEpic"
+        else
+            draft.background = "atlas:" .. style
+        end
+        if not effect or effect == "none" then
+            if style == "Glow Pulse" then
+                effect = "pulse"
+            elseif style == "Spinning Orbs" or style == "Portal Spiral"
+                or style:find("PowerSwirlAnimation", 1, true) or style:find("ArtifactsFX", 1, true) then
+                effect = "both"
+            end
+        end
+        draft.style.background = {
+            shape = circle and "circle" or "original",
+            color = acc.bgGet("useRarityColor") and "rarity" or (tint and "custom" or "original"),
+            tint = tint, scale = acc.bgGet("scale"), effect = effect,
+        }
+    end
+    return draft
+end
+
+local function OpenDesigner(acc, scene, onAccept)
+    OneWoW_GUI:ShowIconPickerDialog({
+        current = StoredDesign(acc) or LegacyDraft(acc),
+        context = PreviewContext(),
+        scene = scene,
+        special = { position = true },
+        allowClear = true,
+        onAccept = onAccept,
+    })
 end
 
 -- ----------------------------------------------------------------------------
@@ -891,20 +1023,26 @@ local function BuildIconCard(content, acc, w)
 end
 
 local function BuildPlacementCard(content, acc)
-    local posGrid = OneWoW_GUI:CreatePositionGrid(content, {
-        value = acc.get("position") or "TOPRIGHT",
-        onChange = function(pos)
-            acc.set("position", pos)
-        end,
-    })
-    posGrid:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -14)
+    -- The designer owns the anchor, including linked preset changes. Slot
+    -- scale and opacity still apply to the entire composition.
+    local rightX, gridHeight = 0, 0
+    if not StoredDesign(acc) then
+        local posGrid = OneWoW_GUI:CreatePositionGrid(content, {
+            value = acc.get("position") or "TOPRIGHT",
+            onChange = function(pos)
+                acc.set("position", pos)
+            end,
+        })
+        posGrid:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -14)
 
-    local posLbl = OneWoW_GUI:CreateFS(content, 12)
-    posLbl:SetPoint("BOTTOMLEFT", posGrid, "TOPLEFT", 0, 3)
-    posLbl:SetText(L["OVR_POSITION_LABEL"])
-    posLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        local posLbl = OneWoW_GUI:CreateFS(content, 12)
+        posLbl:SetPoint("BOTTOMLEFT", posGrid, "TOPLEFT", 0, 3)
+        posLbl:SetText(L["OVR_POSITION_LABEL"])
+        posLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+        rightX = posGrid:GetWidth() + 24
+        gridHeight = 14 + posGrid:GetHeight() + 4
+    end
 
-    local rightX = posGrid:GetWidth() + 24
     local y = 0
 
     local scaleLbl = OneWoW_GUI:CreateFS(content, 12)
@@ -939,7 +1077,7 @@ local function BuildPlacementCard(content, acc)
     alphaSlider:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
     y = y - 34
 
-    return math.max(math.abs(y), 14 + posGrid:GetHeight() + 4)
+    return math.max(math.abs(y), gridHeight)
 end
 
 -- Effect picker as radio rows (no dropdown) — its own card between Placement
@@ -1069,6 +1207,31 @@ local function BuildBackgroundCard(content, acc, w)
     y = AddNote(content, y, L["OVR_BG_COLOR_SIDE_NOTE"], w)
 
     return math.abs(y)
+end
+
+local function AddAppearanceCards(stack, key, acc, rebuild)
+    local legacy = not StoredDesign(acc)
+    if legacy and acc.supportsSources then
+        stack:AddCard(key .. "-icon-type", L["OVR_ICON_TYPE_LABEL"], function(content, w)
+            return BuildIconTypeCard(content, acc, w, rebuild)
+        end)
+    end
+    if legacy and (acc.getIconSpec().kind or "list") == "list" then
+        stack:AddCard(key .. "-icon", L["OVR_ICON_LABEL"], function(content, w)
+            return BuildIconCard(content, acc, w)
+        end)
+    end
+    stack:AddCard(key .. "-placement", L["OVR_CARD_PLACEMENT"], function(content)
+        return BuildPlacementCard(content, acc)
+    end)
+    if legacy then
+        stack:AddCard(key .. "-effect", L["OVR_EFFECT_LABEL"], function(content, w)
+            return BuildEffectCard(content, acc, w)
+        end)
+        stack:AddCard(key .. "-bg", L["OVR_CARD_BACKGROUND"], function(content, w)
+            return BuildBackgroundCard(content, acc, w)
+        end)
+    end
 end
 
 --- Vendor + Auction House visibility toggles. getFn/setFn take (key) /
@@ -1482,8 +1645,16 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         onToggle = function(newState) reg:SetEnabled("overlays", featureId, newState) end,
         selectedRow = selectedRow,
         tintAccessor = acc,
-        paintSlot = function(slot)
-            Renderer:ApplyOverlay(slot, AccessorPaint(acc), 1, PREVIEW_BG_RARITY_ITEM_LINK)
+        onDesign = function()
+            OpenDesigner(acc, feature.scene or "item", function(design)
+                reg:SetOverlaySetting(featureId, "iconDesign", design)
+                if selectedRow and selectedRow:IsVisible() then
+                    split.RefreshList()
+                end
+            end)
+        end,
+        paintSlot = function(slot, quality)
+            Renderer:ApplyOverlay(slot, AccessorPaint(acc), 1, nil, quality)
         end,
     })
 
@@ -1865,21 +2036,7 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         return math.abs(y)
     end)
 
-    stack:AddCard("upgrade-icon", L["OVR_ICON_LABEL"], function(content, w)
-        return BuildIconCard(content, acc, w)
-    end)
-
-    stack:AddCard("upgrade-placement", L["OVR_CARD_PLACEMENT"], function(content)
-        return BuildPlacementCard(content, acc)
-    end)
-
-    stack:AddCard("upgrade-effect", L["OVR_EFFECT_LABEL"], function(content, w)
-        return BuildEffectCard(content, acc, w)
-    end)
-
-    stack:AddCard("upgrade-bg", L["OVR_CARD_BACKGROUND"], function(content, w)
-        return BuildBackgroundCard(content, acc, w)
-    end)
+    AddAppearanceCards(stack, "upgrade", acc)
 
     stack:AddCard("upgrade-surfaces", L["OVR_CARD_SURFACES"], function(content)
         return BuildSurfacesCard(content, acc.get, acc.set)
@@ -1949,8 +2106,19 @@ ShowUserOverlayDetail = function(split, id, selectedRow)
         onToggle = function(newState) SetEntryField(id, entry, "enabled", newState) end,
         selectedRow = selectedRow,
         tintAccessor = acc,
-        paintSlot = function(slot)
-            Renderer:ApplyOverlay(slot, AccessorPaint(acc), 1, PREVIEW_BG_RARITY_ITEM_LINK)
+        onDesign = function()
+            OpenDesigner(acc, "item", function(design)
+                if GetUserOverlays()[id] ~= entry then return end
+                local updated = CopyTable(entry)
+                updated.iconDesign = design
+                SaveEntry(id, updated)
+                if selectedRow and selectedRow:IsVisible() then
+                    split.RefreshList()
+                end
+            end)
+        end,
+        paintSlot = function(slot, quality)
+            Renderer:ApplyOverlay(slot, AccessorPaint(acc), 1, nil, quality)
         end,
     })
 
@@ -2088,36 +2256,12 @@ ShowUserOverlayDetail = function(split, id, selectedRow)
         return math.abs(y)
     end)
 
-    stack:AddCard("user-icon-type", L["OVR_ICON_TYPE_LABEL"], function(content, w)
-        return BuildIconTypeCard(content, acc, w, function()
-            ShowUserOverlayDetail(split, id, selectedRow)
-        end)
-    end)
-
-    -- The system-icon gallery only applies to the "list" icon type; atlas and
-    -- custom-file types use the inputs inside the Icon Type card instead.
-    if (acc.getIconSpec().kind or "list") == "list" then
-        stack:AddCard("user-icon", L["OVR_ICON_LABEL"], function(content, w)
-            return BuildIconCard(content, acc, w)
-        end)
-    end
-
-    stack:AddCard("user-placement", L["OVR_CARD_PLACEMENT"], function(content)
-        return BuildPlacementCard(content, acc)
-    end)
-
-    stack:AddCard("user-effect", L["OVR_EFFECT_LABEL"], function(content, w)
-        return BuildEffectCard(content, acc, w)
-    end)
-
-    stack:AddCard("user-bg", L["OVR_CARD_BACKGROUND"], function(content, w)
-        return BuildBackgroundCard(content, acc, w)
+    AddAppearanceCards(stack, "user", acc, function()
+        ShowUserOverlayDetail(split, id, selectedRow)
     end)
 
     stack:AddCard("user-surfaces", L["OVR_CARD_SURFACES"], function(content)
-        return BuildSurfacesCard(content,
-            function(key) return entry[key] end,
-            function(key, value) SetEntryField(id, entry, key, value) end)
+        return BuildSurfacesCard(content, acc.get, acc.set)
     end)
 
     stack:AddCard("user-manage", L["OVR_CARD_MANAGE"], function(content)
@@ -2134,7 +2278,11 @@ ShowUserOverlayDetail = function(split, id, selectedRow)
                         -- Shipped preset ids need a false tombstone; nil is
                         -- refilled by the defaults merge on the next load.
                         local shipped = OneWoW:GetSettingsDefaults("overlays").userOverlays[id] ~= nil
-                        Reg():SetSetting("overlays", "userOverlays", id, shipped and false or nil)
+                        if shipped then
+                            SaveEntry(id, false)
+                        else
+                            SaveEntry(id, nil)
+                        end
                         RefreshList("general")
                     end },
                     { text = CANCEL, onClick = function(d) d:Hide() end },
@@ -2287,19 +2435,7 @@ local function CreateOverlayRow(parent, opts)
         onClick = opts.onClick,
     })
 
-    if opts.iconSpec then
-        local icoFrame = CreateFrame("Frame", nil, row)
-        icoFrame:SetSize(18, 18)
-        icoFrame:SetPoint("LEFT", row, "LEFT", 8, 0)
-        local icoTex = icoFrame:CreateTexture(nil, "ARTWORK")
-        icoTex:SetAllPoints(icoFrame)
-        OneWoW.OverlayIcons:ApplyIconSpec(icoTex, opts.iconSpec)
-
-        row.label:ClearAllPoints()
-        row.label:SetPoint("LEFT", icoFrame, "RIGHT", 6, 0)
-        row.label:SetPoint("RIGHT", row.dot or row, row.dot and "LEFT" or "RIGHT", -8, 0)
-        row.label:SetJustifyH("LEFT")
-    end
+    AttachRowIcon(row, opts.iconSpec, opts.iconDesign)
 
     if opts.canMove then
         row:HookScript("OnEnter", function(myself)
@@ -2440,6 +2576,7 @@ local function BuildOverlayList(split)
                     dotEnabled = IsRowEnabled(builtin.id),
                     onClick = RowClick(builtin.id),
                 })
+                if builtin.id == "upgrade" then ns.UI.AttachUpgradeRowIcon(row) end
                 PlaceRow(row, builtin.id)
             end
         end
@@ -2452,6 +2589,7 @@ local function BuildOverlayList(split)
                 local row = CreateOverlayRow(lsc, {
                     label = displayName,
                     enabled = item.entry.enabled == true,
+                    iconDesign = item.entry.iconDesign,
                     iconSpec = type(item.entry.icon) == "table" and item.entry.icon or nil,
                     canMove = canDrag,
                     onClick = RowClick(capturedId),

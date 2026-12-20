@@ -133,12 +133,8 @@ end
 
 --- Evaluate all active definitions for one item. Returns an array of matched
 --- defs, capped at MAX_ICON_OVERLAYS (priority = list order).
-local function EvaluateMatches(itemID, itemLink, itemLocation, context)
+local function EvaluateMatches(itemID, itemLink, itemLocation, context, bagID, slotID)
     local matches = {}
-    local bagID, slotID
-    if itemLocation and itemLocation.IsBagAndSlot and itemLocation:IsBagAndSlot() then
-        bagID, slotID = itemLocation:GetBagAndSlot()
-    end
 
     local props
     for _, def in ipairs(GetActiveDefs()) do
@@ -166,10 +162,13 @@ end
 
 -- User overlays store the 2.0 shape (icon table, bg table); the upgrade
 -- built-in keeps its 1.0 flat keys (icon string, iconColor, bgEnabled, ...).
+---@param def table
+---@return table paint
 local function BuildPaint(def)
     local entry = def.entry
     if def.upgrade then
         return {
+            iconDesign = entry.iconDesign,
             iconSpec = { kind = "list", value = entry.icon or "Professions-Icon-Quality-Tier3-Small", tint = entry.iconColor },
             position = entry.position,
             scale = entry.scale,
@@ -186,6 +185,7 @@ local function BuildPaint(def)
         }
     end
     return {
+        iconDesign = entry.iconDesign,
         iconSpec = entry.icon,
         position = entry.position,
         scale = entry.scale,
@@ -252,12 +252,14 @@ end
 -- (C_Container.UseContainerItem) is then blocked until /reload. Blizzard
 -- refreshes its own dim layer; only the open bank re-syncs (see surfaces).
 local function PaintButton(button, itemID, itemLink, itemLocation, context, classID)
-    local matches = EvaluateMatches(itemID, itemLink, itemLocation, context)
-    for i, def in ipairs(matches) do
-        Renderer:ApplyOverlay(button, BuildPaint(def), i, itemLink)
-    end
-
+    local matches = EvaluateMatches(itemID, itemLink, itemLocation, context, button._owbOverlayBagID, button._owbOverlaySlotID)
     local quality = select(3, C_Item.GetItemInfo(itemLink))
+    for i, def in ipairs(matches) do
+        -- Definitions are discarded on settings changes. Share one immutable
+        -- paint config across all slots matching the same rule.
+        def.paint = def.paint or BuildPaint(def)
+        Renderer:ApplyOverlay(button, def.paint, i, nil, quality)
+    end
 
     local ilvlCfg = GetItemLevelCfg()
     if ilvlCfg.enabled and BuiltinAppliesToContext(ilvlCfg, context) then
@@ -325,13 +327,22 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
         end
     end
 
+    local bagID, slotID
+    if itemLocation and itemLocation.IsBagAndSlot and itemLocation:IsBagAndSlot() then
+        bagID, slotID = itemLocation:GetBagAndSlot()
+    end
+
     -- Guild bank tab-query waves re-fire ProcessButton on unchanged slots.
     -- Skip Clean+rebuild when this generation already painted this item and
     -- Quality Border is either done (and still shown) or not required. Settings
     -- rebuild bumps paintGeneration so live updates still repaint.
     -- Require IsShown(): layout cleanup Hide()s buttons and can leave the QB
     -- child hidden while _owbQbQuality stays set — skip_same must not strand it.
-    if sameItem
+    -- A recycled slot can keep the item ID but change the variant, binding,
+    -- upgrade eligibility or surface. Only the border can be kept in that case.
+    if sameItem and button.onewow_itemLink == itemLink
+        and button._owbOverlayContext == context
+        and button._owbOverlayBagID == bagID and button._owbOverlaySlotID == slotID
         and button._owbOverlayPaintGen == paintGeneration
         and C_Item.IsItemDataCachedByID(itemID) then
         local qbCfg = GetQualityBorderCfg()
@@ -344,7 +355,7 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
             if flashNote then
                 flashNote("skip_same")
             end
-            button.onewow_itemLink = itemLink
+            Renderer:ShowContainer(button)
             if needsQb and qbFrame then
                 qbFrame:SetFrameLevel(button:GetFrameLevel() + 1)
             end
@@ -354,6 +365,8 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
 
     Renderer:CleanButton(button, sameItem)
     button.onewow_itemLink = itemLink
+    button._owbOverlayContext = context
+    button._owbOverlayBagID, button._owbOverlaySlotID = bagID, slotID
 
     if not classID then
         local _, _, _, _, _, cID = C_Item.GetItemInfoInstant(itemLink)
@@ -369,7 +382,10 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
         end
         C_Item.RequestLoadItemDataByID(itemID)
         local item = Item:CreateFromItemID(itemID)
+        button._owbOverlayRequest = item
         item:ContinueOnItemLoad(function()
+            if button._owbOverlayRequest ~= item then return end
+            button._owbOverlayRequest = nil
             if not IsGlobalEnabled() then return end
             -- Re-check the button still shows this item (async load can
             -- outlive a slot change).
@@ -395,15 +411,22 @@ end
 --- For surfaces that only know an itemID (mail, Auction House). An uncached
 --- item loads first, then paints unless the button was repainted or cleaned.
 function Engine:ProcessButtonForItemID(button, itemID, location, context)
+    if not button or not itemID or not IsGlobalEnabled() then
+        Renderer:CleanButton(button)
+        return
+    end
     local _, link = C_Item.GetItemInfo(itemID)
     if link then
         BuildOverlaysForButton(button, link, location, context)
         return
     end
     Renderer:CleanButton(button)
-    button.onewow_pendingItemID = itemID
-    Item:CreateFromItemID(itemID):ContinueOnItemLoad(function()
-        if button.onewow_pendingItemID ~= itemID or not IsGlobalEnabled() then return end
+    local item = Item:CreateFromItemID(itemID)
+    button._owbOverlayRequest = item
+    item:ContinueOnItemLoad(function()
+        if button._owbOverlayRequest ~= item then return end
+        button._owbOverlayRequest = nil
+        if not IsGlobalEnabled() then return end
         local _, loaded = C_Item.GetItemInfo(itemID)
         BuildOverlaysForButton(button, loaded, location, context)
     end)

@@ -283,7 +283,7 @@ end
 OneWoW.TooltipEngine:RegisterProvider({
     id           = "gearupgrades",
     order        = 910,
-    featureId    = nil,
+    featureId    = "gearupgrades",
     tooltipTypes = {"item"},
     callback     = GearUpgradeProvider,
 })

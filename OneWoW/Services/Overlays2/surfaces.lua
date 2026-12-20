@@ -345,6 +345,8 @@ local function RefreshLootFrame()
                     else
                         CleanButton(frame.Item)
                     end
+                else
+                    CleanButton(frame.Item)
                 end
             end
         end
@@ -366,6 +368,8 @@ local function RefreshGreatVault()
                 else
                     CleanButton(v.ItemFrame)
                 end
+            elseif v and v.ItemFrame then
+                CleanButton(v.ItemFrame)
             end
         end
     end
@@ -389,16 +393,15 @@ local function RefreshWorldQuestPins()
                         end
                     end
                 end
-                if pin.onewow_overlayContainer then
-                    pin.onewow_overlayContainer:Hide()
-                end
                 local bestIdx, bestType = QuestUtils_GetBestQualityItemRewardIndex(pin.questID)
-                if bestIdx and bestType then
-                    local link = GetQuestLogItemLink(bestType, bestIdx, pin.questID)
-                    if link then
-                        ProcessButton(pin, link, nil)
-                    end
+                local link = bestIdx and bestType and GetQuestLogItemLink(bestType, bestIdx, pin.questID)
+                if link then
+                    ProcessButton(pin, link, nil)
+                else
+                    CleanButton(pin)
                 end
+            elseif pin then
+                CleanButton(pin)
             end
         end
     end)
@@ -454,9 +457,64 @@ end
 -- Wiring
 -- ----------------------------------------------------------------------------
 
+-- The initializer has populated the row and its dimensions. Release cancels
+-- pending item loads before the same frame can be reused by another result.
+local function HookOverlayRows(scrollBox, paint)
+    scrollBox:RegisterCallback("OnInitializedFrame", function(_, row, data)
+        paint(row, data)
+    end, Engine)
+    scrollBox:RegisterCallback("OnReleasedFrame", function(_, row)
+        CleanButton(row)
+    end, Engine)
+    local function RefreshRows()
+        scrollBox:ForEachFrame(paint)
+    end
+    Engine:RegisterSurfaceRefresher(RefreshRows)
+    RefreshRows()
+end
+
+local function PaintJournalRow(row)
+    if row.icon then Renderer:PresetContainerOnIcon(row, row.icon, 4) end
+    ProcessButton(row, row.link, nil)
+end
+
+local function PaintAuctionRow(row)
+    local key = row.rowData and row.rowData.itemKey
+    if not key or not key.itemID or not Engine.IsGlobalEnabled() or not Engine:AnyAHOverlayEnabled() then
+        CleanButton(row)
+        return
+    end
+    Renderer:PresetContainerFixed(row, row, 36, 36, "LEFT", row, 4, 0)
+    Engine:ProcessButtonForItemID(row, key.itemID, nil, "auctionhouse")
+end
+
+local function PaintBlackMarketRow(row, data)
+    if row.Item then Renderer:PresetContainerOnIcon(row, row.Item, 0) end
+    ProcessButton(row, data and data.link, nil)
+end
+
+-- Event-driven surfaces also need a pass when a rule is edited or disabled
+-- without changing the item under it.
+local function RefreshEventSurfaces()
+    RefreshGuildBank()
+    if MailFrame and MailFrame:IsShown() then RefreshMailbox() end
+    RefreshGroupLoot()
+    RefreshLootFrame()
+    RefreshGreatVault()
+    if WorldMapFrame and WorldMapFrame:IsShown() then
+        RefreshWorldQuestPins()
+        if MapQuestInfoRewardsFrame and MapQuestInfoRewardsFrame:IsVisible() then
+            ProcessQuestRewardFrame(MapQuestInfoRewardsFrame)
+        end
+    elseif QuestInfoRewardsFrame and QuestInfoRewardsFrame:IsVisible() then
+        ProcessQuestRewardFrame(QuestInfoRewardsFrame)
+    end
+end
+
 Engine:RegisterSurfaceRefresher(RefreshBags)
 Engine:RegisterSurfaceRefresher(RefreshBank)
 Engine:RegisterSurfaceRefresher(RefreshVendor)
+Engine:RegisterSurfaceRefresher(RefreshEventSurfaces)
 
 local initialized = false
 
@@ -510,19 +568,7 @@ local function InitializeSurfaces()
         if not EncounterJournalEncounterFrameInfo then return end
         if not EncounterJournalEncounterFrameInfo.LootContainer then return end
         if not EncounterJournalEncounterFrameInfo.LootContainer.ScrollBox then return end
-        EncounterJournalEncounterFrameInfo.LootContainer.ScrollBox:RegisterCallback("OnAcquiredFrame", function(_, v)
-            RunNextFrame(function()
-                if not v then return end
-                if v.icon and not v.onewow_overlayContainer then
-                    Renderer:PresetContainerOnIcon(v, v.icon, 4)
-                end
-                if v.link then
-                    ProcessButton(v, v.link, nil)
-                else
-                    CleanButton(v)
-                end
-            end)
-        end)
+        HookOverlayRows(EncounterJournalEncounterFrameInfo.LootContainer.ScrollBox, PaintJournalRow)
         ejHooked = true
     end
     if EncounterJournal then
@@ -543,25 +589,7 @@ local function InitializeSurfaces()
         if not AuctionHouseFrame.BrowseResultsFrame then return end
         if not AuctionHouseFrame.BrowseResultsFrame.ItemList then return end
         if not AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox then return end
-        AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox:RegisterCallback("OnAcquiredFrame", function(_, v)
-            C_Timer.After(0.1, function()
-                if not v then return end
-                if not Engine:AnyAHOverlayEnabled() then
-                    CleanButton(v)
-                    return
-                end
-                Renderer:PresetContainerFixed(v, v, 36, 36, "LEFT", v, 4, 0)
-                local rowData = v.rowData
-                if rowData and rowData.itemKey then
-                    local itemID = rowData.itemKey.itemID
-                    if itemID then
-                        Engine:ProcessButtonForItemID(v, itemID, nil, "auctionhouse")
-                    end
-                else
-                    CleanButton(v)
-                end
-            end)
-        end)
+        HookOverlayRows(AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox, PaintAuctionRow)
         ahHooked = true
     end
 
@@ -570,20 +598,7 @@ local function InitializeSurfaces()
         if bmHooked then return end
         if not BlackMarketFrame then return end
         if not BlackMarketFrame.ScrollBox then return end
-        BlackMarketFrame.ScrollBox:RegisterCallback("OnAcquiredFrame", function(_, v, data)
-            C_Timer.After(0.1, function()
-                if not v then return end
-                if v.Item and not v.onewow_overlayContainer then
-                    Renderer:PresetContainerOnIcon(v, v.Item, 0)
-                end
-                local link = data and data.link
-                if link then
-                    ProcessButton(v, link, nil)
-                else
-                    CleanButton(v)
-                end
-            end)
-        end)
+        HookOverlayRows(BlackMarketFrame.ScrollBox, PaintBlackMarketRow)
         bmHooked = true
     end
     if BlackMarketFrame then

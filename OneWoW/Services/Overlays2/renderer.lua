@@ -23,6 +23,39 @@ local Renderer = ns.Overlays2Renderer
 local ipairs, math_min = ipairs, math.min
 local CreateFrame = CreateFrame
 
+-- Preset artwork updates on the canvas, but its anchor belongs to the slot.
+local linkedEntries = setmetatable({}, { __mode = "k" })
+local designPositions = setmetatable({}, { __mode = "k" })
+local qualityContexts = {}
+
+--- Reuse the same color inputs for every item of a given quality.
+---@param quality number|nil
+---@return table|nil
+local function QualityContext(quality)
+    if not quality then return nil end
+    local context = qualityContexts[quality]
+    if not context then
+        local r, g, b = OneWoW_GUI:GetItemQualityColor(quality)
+        local rgb = { r, g, b }
+        context = { quality = rgb, rarity = rgb }
+        qualityContexts[quality] = context
+    end
+    return context
+end
+
+--- Resolve a linked design once for the entire bag, never per matching slot.
+---@param design table
+---@return string|nil
+local function DesignPosition(design)
+    local position = designPositions[design]
+    if not position then
+        local resolved = OneWoW_GUI:ResolveIconDesign(design)
+        position = resolved and resolved.position
+        designPositions[design] = position
+    end
+    return position
+end
+
 local PositionOffsets = {
     TOPLEFT     = {1, -1},
     TOPRIGHT    = {-1, -1},
@@ -130,13 +163,14 @@ end
 
 function Renderer:CleanButton(button, keepQualityBorder)
     if not button then return end
-    -- Any repaint or clean supersedes a pending Engine:ProcessButtonForItemID load.
-    button.onewow_pendingItemID = nil
+    -- Any repaint or clean supersedes both forms of asynchronous item load.
+    button._owbOverlayRequest = nil
 
     -- Empty-slot repaint storms call Clean on every guild button. Skip when
     -- there is nothing painted (avoids 600+ no-op cleans per wave).
     if not keepQualityBorder
         and not button.onewow_itemLink
+        and not button._owbOverlayHasIcons
         and not button._owbQbQuality
         and (not button.onewow_qualityBorderFrame or not button.onewow_qualityBorderFrame:IsShown())
         and (not button.onewow_overlayContainer or not button.onewow_overlayContainer:IsShown())
@@ -148,6 +182,11 @@ function Renderer:CleanButton(button, keepQualityBorder)
         return
     end
 
+    button._owbOverlayPaintGen = nil
+    button._owbOverlayContext = nil
+    button._owbOverlayBagID = nil
+    button._owbOverlaySlotID = nil
+    button._owbOverlayHasIcons = nil
     local flashNote = OneWoW._overlayFlashNote
     if flashNote then
         flashNote("clean", { keep = keepQualityBorder and true or false })
@@ -165,6 +204,11 @@ function Renderer:CleanButton(button, keepQualityBorder)
             if entry.bgAnim then entry.bgAnim:Stop() end
             if entry.bgPulseAnim then entry.bgPulseAnim:Stop() end
             if entry.bgFrame then entry.bgFrame:Hide() end
+            if entry.hasDesign then
+                OneWoW_GUI:ApplyIconDesign(entry.iconFrame, nil, entry.iconFrame:GetWidth())
+                entry.hasDesign = nil
+                linkedEntries[entry] = nil
+            end
         end
     end
     if button.onewow_ilvl then
@@ -180,7 +224,6 @@ function Renderer:CleanButton(button, keepQualityBorder)
         button._owbQbEdge = nil
         button._owbQbAlpha = nil
         button.onewow_itemLink = nil
-        button._owbOverlayPaintGen = nil
     end
 end
 
@@ -201,7 +244,7 @@ local function GetOrCreatePoolEntry(button, index)
         iconFr:SetFrameLevel(f:GetFrameLevel() + 1)
         local t = iconFr:CreateTexture(nil, "OVERLAY", nil, 3)
         t:SetAllPoints(iconFr)
-        button.onewow_overlayPool[index] = { frame = f, iconFrame = iconFr, texture = t }
+        button.onewow_overlayPool[index] = { frame = f, iconFrame = iconFr, texture = t, button = button }
     end
     return button.onewow_overlayPool[index]
 end
@@ -363,7 +406,7 @@ local function SyncEntryLayerLevels(entry)
     end
 end
 
-local function ApplyBackground(entry, bg, referenceIconSize, itemLink)
+local function ApplyBackground(entry, bg, referenceIconSize, quality)
     if not bg or not bg.enabled then
         if entry.bgFrame then
             entry.bgAnim:Stop()
@@ -378,15 +421,8 @@ local function ApplyBackground(entry, bg, referenceIconSize, itemLink)
 
     local style = bg.style or "Solid-Circle"
     local bgScale = bg.scale or 1.0
-    local bgColor = bg.color or {1, 1, 1}
-
-    if bg.useRarityColor and itemLink then
-        local quality = select(3, C_Item.GetItemInfo(itemLink))
-        if quality then
-            local r, g, b = OneWoW_GUI:GetItemQualityColor(quality)
-            bgColor = {r, g, b}
-        end
-    end
+    local context = bg.useRarityColor and QualityContext(quality)
+    local bgColor = context and context.rarity or bg.color
 
     local baseSize = (referenceIconSize or 20) * 1.6
     local finalSize = baseSize * bgScale
@@ -394,7 +430,11 @@ local function ApplyBackground(entry, bg, referenceIconSize, itemLink)
     entry.bgFrame:SetSize(finalSize, finalSize)
     entry.bgTexture:ClearAllPoints()
     entry.bgTexture:SetAllPoints(entry.bgFrame)
-    entry.bgTexture:SetVertexColor(bgColor[1], bgColor[2], bgColor[3])
+    if bgColor then
+        entry.bgTexture:SetVertexColor(bgColor[1], bgColor[2], bgColor[3])
+    else
+        entry.bgTexture:SetVertexColor(1, 1, 1)
+    end
 
     local function ApplyCircleMask()
         if not entry.bgMask then
@@ -474,20 +514,13 @@ end
 -- Paint one icon overlay
 -- ----------------------------------------------------------------------------
 
---- Paint one icon overlay into pool slot `index`.
---- paint = { iconSpec = {kind, value, tint}, position, scale, alpha, effect,
----           bg = {enabled, style, scale, color, useRarityColor, effect}|nil }
-function Renderer:ApplyOverlay(button, paint, index, itemLink)
-    local container = GetOrCreateContainer(button)
-    local entry = GetOrCreatePoolEntry(button, index)
-
-    local position  = paint.position or "TOPRIGHT"
-    local scale     = paint.scale or 1.0
-    local alpha     = math_min(paint.alpha or 1.0, 1.0)
-    local bw, bh    = GetButtonVisualSize(button)
-    local baseSize  = math_min(bw or 37, bh or 37) * 0.54
-    local finalSize = baseSize * scale
-
+--- The designer owns artwork; the slot owns its anchor and layer order.
+---@param entry table
+---@param position string
+local function AnchorEntry(entry, position)
+    local button, baseSize = entry.button, entry.baseSize
+    local container = button.onewow_overlayContainer
+    entry.position = position
     entry.frame:ClearAllPoints()
     local outerData = OuterPositionData[position]
     if outerData then
@@ -503,19 +536,64 @@ function Renderer:ApplyOverlay(button, paint, index, itemLink)
         entry.frame:SetFrameStrata(container:GetFrameStrata())
         entry.frame:SetFrameLevel(button:GetFrameLevel() + 3)
     end
-    entry.frame:SetSize(finalSize, finalSize)
+    SyncEntryLayerLevels(entry)
+end
 
-    local visible = ns.OverlayIcons:ApplyIconSpec(entry.texture, paint.iconSpec)
-    if visible then
-        entry.texture:SetAlpha(alpha)
+--- Paint one icon overlay into pool slot `index`.
+---@param button Frame
+---@param paint table Optional iconDesign replaces the legacy icon, effect and background together.
+---@param index number
+---@param itemLink string|nil
+---@param quality number|nil Known item quality or the preview slot's sample quality.
+function Renderer:ApplyOverlay(button, paint, index, itemLink, quality)
+    local entry = GetOrCreatePoolEntry(button, index)
+    button._owbOverlayHasIcons = true
+    local scale = paint.scale or 1.0
+    local alpha = math_min(paint.alpha or 1.0, 1.0)
+    local bw, bh = GetButtonVisualSize(button)
+    local baseSize = math_min(bw or 37, bh or 37) * 0.54
+    local finalSize = baseSize * scale
+    local design = paint.iconDesign
+    if not quality and itemLink and (design or (paint.bg and paint.bg.useRarityColor)) then
+        quality = select(3, C_Item.GetItemInfo(itemLink))
+    end
+    entry.baseSize = baseSize
+    entry.frame:SetSize(finalSize, finalSize)
+    AnchorEntry(entry, (design and DesignPosition(design)) or paint.position or "TOPRIGHT")
+
+    local canvas
+    if design or entry.hasDesign then
+        canvas = OneWoW_GUI:ApplyIconDesign(entry.iconFrame, design, finalSize, QualityContext(quality))
+        entry.hasDesign = canvas ~= nil
+        linkedEntries[entry] = canvas and design.presetId and design or nil
+    end
+
+    if canvas then
+        entry.texture:Hide()
+        entry.iconFrame:SetAlpha(alpha)
+    else
+        entry.iconFrame:SetAlpha(1)
+        entry.texture:Show()
+        local visible = ns.OverlayIcons:ApplyIconSpec(entry.texture, paint.iconSpec)
+        if visible then
+            entry.texture:SetAlpha(alpha)
+        end
     end
     entry.frame:Show()
     entry.iconFrame:Show()
-
-    ApplyIconEffect(entry, paint.effect)
-    ApplyBackground(entry, paint.bg, baseSize, itemLink)
-    SyncEntryLayerLevels(entry)
+    ApplyIconEffect(entry, not canvas and paint.effect)
+    ApplyBackground(entry, not canvas and paint.bg, baseSize, quality)
 end
+
+OneWoW_GUI:RegisterIconDesignCallback(Renderer, function()
+    wipe(designPositions)
+    for entry, design in pairs(linkedEntries) do
+        local position = DesignPosition(design)
+        if position and position ~= entry.position then
+            AnchorEntry(entry, position)
+        end
+    end
+end)
 
 -- ----------------------------------------------------------------------------
 -- Item level

@@ -1371,10 +1371,11 @@ local function ShowFeatureDetail(split, feature, tabName, selectedRow)
         -- 1:1 mirror of Overlays > Gear Upgrade Overlay. We hand the overlay
         -- detail builder a feature whose id points at the overlays-side key
         -- ("upgrade") so enable state + every setting reads/writes the same
-        -- storage used by the Overlays tab. Only the displayed title/desc
-        -- are overridden with the Tooltips-flavored locale keys.
+        -- storage used by the Overlays tab. Only the title, description
+        -- and initial designer preview scene differ here.
         local overlayFeature = {
             id          = "upgrade",
+            scene       = "tip",
             title       = feature.title,
             description = feature.description,
         }
@@ -1467,6 +1468,7 @@ local function BuildFeatureList(split, tabName)
                         ShowFeatureDetail(split, capturedFeature, tabName, self)
                     end,
                 })
+                if feature.id == "gearupgrades" then ns.UI.AttachUpgradeRowIcon(row) end
                 row:SetPoint("TOPLEFT", lsc, "TOPLEFT", 4, yOffset)
                 row:SetPoint("TOPRIGHT", lsc, "TOPRIGHT", -4, yOffset)
                 split.featureRows[capturedFeature.id] = row
