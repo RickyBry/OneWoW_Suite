@@ -1,30 +1,68 @@
-local _, ns = ...
+local ADDON_NAME, ns = ...
+local OneWoW_GUI = OneWoW_GUI
 
 ns.Mail = {}
 local Module = ns.Mail
-
-local private = {
-    hooks = {},
-}
+local pendingSend
 
 local SECONDS_PER_DAY = 86400
+local DELIVERY_ALLOWANCE = 3600
+local MAX_INBOX_SIZE = 100 -- Blizzard InboxMixin:Update requests more headers below this limit.
 
 -- Compute live seconds-until-expiry for a stored mail entry. Returns nil if the
 -- entry is missing the data needed to compute it (e.g. a legacy/incomplete row).
-local function ComputeRemainingSeconds(mail)
+local function ComputeRemainingSeconds(mail, now)
     if not mail then return nil end
     local daysLeft = mail.daysLeft
     local collectedAt = mail.collectedAt
     if not daysLeft or not collectedAt then return nil end
-    return (daysLeft * SECONDS_PER_DAY) - (time() - collectedAt)
+    return (daysLeft * SECONDS_PER_DAY) - (now - collectedAt)
 end
 
--- Build a summary of a stored mailbox: number of non-expired entries, soonest
--- expiry in seconds, and flags. Entries with computed expiry already in the
--- past are excluded; the caller is expected to call PruneExpired for the
--- persistent cleanup pass.
-local function SummarizeMails(mailbox)
+-- Older saves timestamped every envelope check. Only a captured header can
+-- establish a scan time for those saves; an empty legacy table proves nothing.
+local function LastScan(mailbox)
+    if not mailbox then return nil end
+    if mailbox.lastScan then return mailbox.lastScan end
+    local latest
+    for _, mail in pairs(mailbox.mails or {}) do
+        if mail.collectedAt and (not latest or mail.collectedAt > latest) then
+            latest = mail.collectedAt
+        end
+    end
+    return latest
+end
+
+--- Keep in-flight mail for its return window plus the delivery delay.
+---@param shipments table[]|nil
+---@return table[] active
+function Module:GetInTransit(shipments)
+    local active = {}
+    if not shipments then return active end
+    local now = time()
+    for _, entry in ipairs(shipments) do
+        local days = (entry.CODAmount or 0) > 0 and 3 or 30
+        if entry.sentAt and now - entry.sentAt < days * SECONDS_PER_DAY + DELIVERY_ALLOWANCE then
+            tinsert(active, entry)
+        end
+    end
+    return active
+end
+
+--- Read-only view of received mail and shipments. Transit is not proof of delivery.
+---@param mailbox table|nil
+---@param shipments table|nil
+---@return OneWoWStorageMailSummary
+function Module:GetSummary(mailbox, shipments)
+    local now = time()
+    local active = self:GetInTransit(shipments)
     local summary = {
+        mails = {},
+        remainingSeconds = {},
+        lastScan = LastScan(mailbox),
+        hasNewMail = mailbox ~= nil and mailbox.hasNewMail == true,
+        inTransit = active,
+        inTransitCount = #active,
         count = 0,
         oldestExpirySeconds = nil,
         hasUnread = false,
@@ -32,22 +70,41 @@ local function SummarizeMails(mailbox)
         hasReturned = false,
         hasAttachment = false,
     }
-    if not mailbox or not mailbox.mails then return summary end
-
-    for _, mail in pairs(mailbox.mails) do
-        local remaining = ComputeRemainingSeconds(mail)
+    for id, mail in pairs(mailbox and mailbox.mails or {}) do
+        local remaining = ComputeRemainingSeconds(mail, now)
         if not remaining or remaining > 0 then
+            summary.mails[id] = mail
+            summary.remainingSeconds[id] = remaining
             summary.count = summary.count + 1
             if remaining and (not summary.oldestExpirySeconds or remaining < summary.oldestExpirySeconds) then
                 summary.oldestExpirySeconds = remaining
             end
-            if mail.wasRead == false then summary.hasUnread = true end
+            if not mail.wasRead then summary.hasUnread = true end
             if mail.CODAmount and mail.CODAmount > 0 then summary.hasCOD = true end
             if mail.wasReturned then summary.hasReturned = true end
-            if mail.hasItem then summary.hasAttachment = true end
+            if (mail.hasItem and mail.hasItem ~= 0) or (mail.items and next(mail.items)) then
+                summary.hasAttachment = true
+            end
         end
     end
 
+    -- Old scans also set hasNewMail for unread headers. Don't let an expired
+    -- header keep the icon lit, but retain genuine flag-only notifications.
+    if summary.count == 0 and summary.lastScan and not mailbox.lastScan then
+        summary.hasNewMail = false
+    end
+    summary.hasAnyMail = summary.count > 0 or summary.hasNewMail or summary.inTransitCount > 0
+    if summary.count > 0 then
+        summary.status = "waiting"
+    elseif summary.hasNewMail then
+        summary.status = "new"
+    elseif summary.inTransitCount > 0 then
+        summary.status = "transit"
+    elseif summary.lastScan then
+        summary.status = "empty"
+    else
+        summary.status = "unknown"
+    end
     return summary
 end
 
@@ -57,8 +114,9 @@ end
 local function PruneExpired(mailbox)
     if not mailbox or not mailbox.mails then return false end
     local removed = false
+    local now = time()
     for mailID, mail in pairs(mailbox.mails) do
-        local remaining = ComputeRemainingSeconds(mail)
+        local remaining = ComputeRemainingSeconds(mail, now)
         if remaining and remaining <= 0 then
             mailbox.mails[mailID] = nil
             removed = true
@@ -67,51 +125,128 @@ local function PruneExpired(mailbox)
     return removed
 end
 
-function Module:Initialize()
-    if self.initialized then return end
-    self.initialized = true
+-- A bare address always means the local realm, never the only same-name alt
+-- on another realm. Inbox senders are relative to the recipient's realm.
+local function AddressKey(address, localRealm)
+    if not address then return nil end
+    local name, realm = strsplit("-", strtrim(address), 2)
+    local key = OneWoW_GUI:GetCharacterKey(strtrim(name), realm or localRealm)
+    return key and strlower(key)
+end
 
-    -- Pre-hook, not hooksecurefunc: the take consumes this inbox slot, and
-    -- Accounting only skips a second gold row if ClaimAmount ran first.
-    private.hooks.TakeInboxItem = TakeInboxItem
-    TakeInboxItem = function(index, subIndex)
-        private.ScanCollectedMail("TakeInboxItem", index, subIndex)
-    end
-
-    private.hooks.TakeInboxMoney = TakeInboxMoney
-    TakeInboxMoney = function(index, subIndex)
-        private.ScanCollectedMail("TakeInboxMoney", index, subIndex)
-    end
-
-    private.hooks.AutoLootMailItem = AutoLootMailItem
-    AutoLootMailItem = function(index, subIndex)
-        private.ScanCollectedMail("AutoLootMailItem", index, subIndex)
+local function TrackedRecipient(address)
+    local wanted = AddressKey(address)
+    if not wanted then return nil end
+    for _, row in ipairs(OneWoW_GUI:GetCharacterRows()) do
+        if strlower(row.key) == wanted then return row.key end
     end
 end
 
-function private.ScanCollectedMail(oFunc, index, subIndex)
-    if not index then
-        return
+-- The server confirms one send at a time, without a recipient or message ID.
+-- Snapshot the native slots here, before MAIL_SEND_SUCCESS resets the form.
+local function SnapshotSend(address, subject)
+    pendingSend = nil
+    if not OneWoW_AltTracker_Storage_API.IsMailTrackingEnabled(false) then return end
+    local recipient = TrackedRecipient(address)
+    local sender = ns:GetCharacterKey()
+    if not recipient or not sender or recipient == sender then return end
+
+    local items = {}
+    for slot = 1, ATTACHMENTS_MAX_SEND do
+        if HasSendMailItem(slot) then
+            local _, itemID, _, count = GetSendMailItem(slot)
+            local link = GetSendMailItemLink(slot)
+            tinsert(items, {
+                itemID = itemID or (link and tonumber(link:match("item:(%d+)"))),
+                itemLink = link,
+                count = count or 1,
+            })
+        end
     end
 
-    -- Record while this index still belongs to the mail being taken. Never
-    -- hold the take for a retry: Accounting is a separate optional addon, and
-    -- waiting on it stalled every open by about a second per message.
-    local subject = select(4, GetInboxHeaderInfo(index))
-    if subject then
-        private.RecordMail(index)
-    end
-
-    private.hooks[oFunc](index, subIndex)
+    local entry = {
+        recipient = recipient,
+        sender = sender,
+        subject = subject or "",
+        money = GetSendMailMoney() or 0,
+        CODAmount = GetSendMailCOD() or 0,
+        items = items,
+    }
+    pendingSend = entry
+    -- Local rejections can lack MAIL_FAILED. Never expire a subsequent send.
+    C_Timer.After(30, function()
+        if pendingSend == entry then pendingSend = nil end
+    end)
 end
 
-function private.RecordMail(index)
+--- Publish a single shipment only on the dedicated send acknowledgement.
+---@param success boolean
+function Module:FinishSend(success)
+    local entry = pendingSend
+    pendingSend = nil
+    if not success or not entry then return end
+    local data = ns:GetCharacterData(entry.recipient)
+    entry.sentAt = time()
+    local shipments = self:GetInTransit(data.inTransitShipments)
+    tinsert(shipments, entry)
+    data.inTransitShipments = shipments
+    if data.mail then data.mail.hasAnyMail = true end
+    ns.DataManager:NotifyStorageChanged("mail", entry.recipient)
+end
+
+-- Slots can move between send and receipt, and links can be localized.
+-- Compare the complete multiset of item IDs and stack counts instead.
+local function LetterKey(letter, realm)
+    if letter.wasReturned or letter.isGM then return nil end
+    local sender = AddressKey(letter.sender, realm)
+    if not sender then return nil end
+    local stacks = {}
+    for _, item in pairs(letter.items or {}) do
+        if not item.itemID then return nil end
+        tinsert(stacks, string.format("%d:%d", item.itemID, item.count or 1))
+    end
+    sort(stacks)
+    return table.concat({ sender, letter.subject or "", letter.money or 0,
+        letter.CODAmount or 0, table.concat(stacks, ",") }, "\031")
+end
+
+-- Inbox indexes are not IDs. Only newly observed copies of a letter may
+-- retire pending copies, even after repeated scans or a reload.
+local function Reconcile(charKey, data, mailbox, previous)
+    local shipments = data.inTransitShipments
+    if not shipments or #shipments == 0 then return end
+    local _, realm = strsplit("-", charKey, 2)
+    local arrivals = {}
+    local function CountHeaders(snapshot, delta)
+        for _, mail in pairs(snapshot.mails or {}) do
+            local key = LetterKey(mail, realm)
+            if key then arrivals[key] = (arrivals[key] or 0) + delta end
+        end
+    end
+    CountHeaders(mailbox, 1)
+    if previous then CountHeaders(previous, -1) end
+
+    local remaining = {}
+    local scannedAt = LastScan(mailbox)
+    for _, entry in ipairs(Module:GetInTransit(shipments)) do
+        local key = LetterKey(entry, realm)
+        if scannedAt and entry.sentAt <= scannedAt and (arrivals[key] or 0) > 0 then
+            arrivals[key] = arrivals[key] - 1
+        else
+            tinsert(remaining, entry)
+        end
+    end
+    data.inTransitShipments = remaining
+end
+
+local function RecordMail(index)
     local Accounting = OneWoW_AltTracker_Accounting_API
-    if not Accounting or not Accounting.IsReady() then
+    if not index or not Accounting or not Accounting.IsReady() then
         return false
     end
 
-    local _, _, sender, _, money, CODAmount = GetInboxHeaderInfo(index)
+    local _, _, sender, subject, money, CODAmount = GetInboxHeaderInfo(index)
+    if not subject then return false end
     local invoiceType, itemName, buyer, bid, _, deposit, consignment, _, _, _, count = GetInboxInvoiceInfo(index)
     local quantity = count or 1
 
@@ -162,153 +297,114 @@ function private.RecordMail(index)
     return true
 end
 
--- Public summary accessor used by both Storage and AltTracker UI. Reads only
--- persisted state, so it's safe to call for any character key (current or alt).
-function Module:GetSummary(mailbox)
-    return SummarizeMails(mailbox)
+function Module:Initialize()
+    if self.initialized then return end
+    self.initialized = true
+
+    -- Legacy trackers kept delivered shipments until the mail was looted.
+    for key, data in pairs(ns:GetAllCharacters()) do
+        local mailbox = data.mail
+        if mailbox and not mailbox.transitReconciled then
+            Reconcile(key, data, mailbox)
+            mailbox.transitReconciled = true
+        end
+    end
+
+    hooksecurefunc("SendMail", SnapshotSend)
+    -- Inbox takes are asynchronous. Claim the amount during dispatch, before
+    -- the server's PLAYER_MONEY and MAIL_INBOX_UPDATE change the gold and slots.
+    hooksecurefunc("TakeInboxItem", RecordMail)
+    hooksecurefunc("TakeInboxMoney", RecordMail)
+    hooksecurefunc("AutoLootMailItem", RecordMail)
 end
 
--- Drops already-expired entries from the stored mailbox and refreshes the
--- derived flags. Called from the lightweight flag refresh path so the count
--- displayed in the UI never includes mail that the server has already deleted.
-function Module:RefreshDerived(mailbox)
-    if not mailbox then return end
-    PruneExpired(mailbox)
-    local summary = SummarizeMails(mailbox)
-    mailbox.numMails = summary.count
-    mailbox.hasAnyMail = summary.count > 0
-end
-
--- Lightweight refresh that works away from the mailbox. We do NOT trust
--- HasNewMail() as the authoritative signal for "this character has mail" --
--- it only reflects the minimap envelope, which the user clears just by looking
--- at the mailbox. Instead we derive "has mail" from the stored mail table
--- (filtered to drop already-expired entries), and OR in HasNewMail() as a
--- supplemental hint so a freshly arrived mail on the current character lights
--- up the icon even before we've had a chance to scan the inbox.
+-- The minimap envelope can change away from the mailbox. It cannot confirm
+-- an empty inbox, invalidate read mail, or advance the scan timestamp.
 function Module:UpdateHasNewMailFlag(charKey, charData)
     if not charKey or not charData then return false end
 
-    charData.mail = charData.mail or { mails = {}, numMails = 0 }
+    local hasNew = HasNewMail() == true
+    if not charData.mail and not hasNew then return false end
+    charData.mail = charData.mail or { mails = {} }
     local mailbox = charData.mail
-
-    PruneExpired(mailbox)
-    local summary = SummarizeMails(mailbox)
-
-    mailbox.numMails = summary.count
-    mailbox.hasAnyMail = summary.count > 0
-
-    local hasNew = false
-    if type(HasNewMail) == "function" then
-        hasNew = HasNewMail() == true
-    end
+    mailbox.lastScan = LastScan(mailbox)
+    local removed = PruneExpired(mailbox)
+    if not removed and mailbox.hasNewMail == hasNew then return false end
     mailbox.hasNewMail = hasNew
-
-    -- Server-side "new mail arrived" on the current character: light up the
-    -- icon even if we haven't scanned the inbox yet to confirm. The next
-    -- MAIL_SHOW will populate the actual list.
-    if hasNew then
-        mailbox.hasAnyMail = true
-    end
-
-    charData.mailLastUpdate = time()
+    local summary = self:GetSummary(mailbox, charData.inTransitShipments)
+    mailbox.numMails = summary.count
+    mailbox.hasAnyMail = summary.hasAnyMail
     return true
 end
 
-function Module:CollectData(charKey, charData)
-    if not charKey or not charData then return false end
-
-    -- If the mailbox UI isn't actually open, GetInboxNumItems() / GetInboxHeaderInfo()
-    -- return 0/nil. Wiping charData.mail in that case would destroy known mail state.
-    -- Instead refresh the derived flags from existing data plus HasNewMail().
-    local mailboxOpen = MailFrame and MailFrame:IsShown()
-    if not mailboxOpen then
-        return self:UpdateHasNewMailFlag(charKey, charData)
+local function CollectAttachments(mailID, items, expected)
+    local found = 0
+    for slot = 1, ATTACHMENTS_MAX_RECEIVE do
+        local name, itemID, texture, count, quality, canUse, isCurrency = GetInboxItem(mailID, slot)
+        if name or itemID then
+            found = found + 1
+            local link = GetInboxItemLink(mailID, slot)
+            itemID = itemID or (link and tonumber(link:match("item:(%d+)")))
+            if not isCurrency and (not itemID or not count) then return false end
+            local sellPrice = link and select(11, C_Item.GetItemInfo(link))
+            items[slot] = {
+                name = name,
+                itemLink = link,
+                itemID = itemID,
+                itemName = name,
+                texture = texture,
+                sellPrice = sellPrice or 0,
+                count = count,
+                quality = quality,
+                canUse = canUse,
+            }
+        end
     end
+    return found > 0 and (expected == true or found == expected)
+end
 
-    local existingMail = charData.mail or {mails = {}, numMails = 0}
-    local mailbox = {mails = {}, numMails = 0}
-    local numItems = GetInboxNumItems()
+function Module:CollectData(charKey, charData, inboxUpdated)
+    if not charKey or not charData or not MailFrame:IsShown() then return false end
 
-    for mailID = 1, math.min(numItems, 20) do
-        local _, _, sender, subject, money, CODAmount, daysLeft, hasItem,
+    -- MAIL_SHOW can precede the inbox response. Do not replace a known snapshot
+    -- with a loading zero or a shorter partial page. Slots shift after collection.
+    local numItems, total = GetInboxNumItems()
+    if numItems == 0 and not inboxUpdated then return false end
+    if total and numItems < total and numItems < MAX_INBOX_SIZE then return false end
+    local now = time()
+    local mailbox = { mails = {}, lastScan = now, hasNewMail = false, transitReconciled = true }
+    for mailID = 1, numItems do
+        local _, _, sender, subject, money, CODAmount, daysLeft, itemCount,
               wasRead, wasReturned, _, canReply, isGM = GetInboxHeaderInfo(mailID)
 
-        if sender then
-            mailbox.mails[mailID] = {
-                sender = sender,
-                subject = subject,
-                money = money,
-                CODAmount = CODAmount,
-                daysLeft = daysLeft,
-                hasItem = hasItem,
-                wasRead = wasRead,
-                wasReturned = wasReturned,
-                canReply = canReply,
-                isGM = isGM,
-                items = {},
-                collectedAt = time(),
-            }
-
-            if hasItem then
-                for attachmentIndex = 1, ATTACHMENTS_MAX_RECEIVE do
-                    local name, mailItemID, itemTexture, count, quality, canUse = GetInboxItem(mailID, attachmentIndex)
-                    if name then
-                        local itemLink = GetInboxItemLink(mailID, attachmentIndex)
-                        local itemID = mailItemID or (itemLink and tonumber(itemLink:match("item:(%d+)")))
-                        local itemName, sellPrice = nil, 0
-                        if itemLink then
-                            itemName, _, _, _, _, _, _, _, _, _, sellPrice = C_Item.GetItemInfo(itemLink)
-                            sellPrice = sellPrice or 0
-                        end
-                        mailbox.mails[mailID].items[attachmentIndex] = {
-                            name = name,
-                            itemLink = itemLink,
-                            itemID = itemID,
-                            itemName = itemName,
-                            texture = itemTexture,
-                            sellPrice = sellPrice,
-                            count = count,
-                            quality = quality,
-                            canUse = canUse,
-                        }
-                    end
-                end
-            end
+        if not subject or not daysLeft then return false end
+        local mail = {
+            sender = sender,
+            subject = subject,
+            money = money,
+            CODAmount = CODAmount,
+            daysLeft = daysLeft,
+            hasItem = itemCount == true or (itemCount or 0) > 0,
+            wasRead = wasRead == true,
+            wasReturned = wasReturned,
+            canReply = canReply,
+            isGM = isGM,
+            items = {},
+            collectedAt = now,
+        }
+        if money and money > 0 then
+            mail.invoiceType, mail.invoiceItemName = GetInboxInvoiceInfo(mailID)
         end
-    end
-
-    -- Beyond index 20, GetInboxHeaderInfo returns nil. Carry forward any
-    -- prior entries that are still not yet expired so we don't lose data
-    -- about mails the player has but hasn't scrolled to.
-    if numItems >= 20 then
-        for oldMailID, oldMail in pairs(existingMail.mails or {}) do
-            if not mailbox.mails[oldMailID] then
-                local remaining = ComputeRemainingSeconds(oldMail)
-                if not remaining or remaining > 0 then
-                    mailbox.mails[oldMailID] = oldMail
-                    mailbox.mails[oldMailID].isAwaitingCollection = true
-                end
-            end
-        end
+        if mail.hasItem and not CollectAttachments(mailID, mail.items, itemCount) then return false end
+        mailbox.mails[mailID] = mail
     end
 
     PruneExpired(mailbox)
-
-    local summary = SummarizeMails(mailbox)
+    Reconcile(charKey, charData, mailbox, charData.mail)
+    local summary = self:GetSummary(mailbox, charData.inTransitShipments)
     mailbox.numMails = summary.count
-    mailbox.hasAnyMail = summary.count > 0
-
-    -- Retain hasNewMail for compatibility with anything that still reads it.
-    -- It reflects "is there unread mail" rather than "is there mail" -- the
-    -- UI now uses hasAnyMail for the persistent icon state.
-    local hasUnread = summary.hasUnread
-    if type(HasNewMail) == "function" and HasNewMail() == true then
-        hasUnread = true
-    end
-    mailbox.hasNewMail = hasUnread
-
+    mailbox.hasAnyMail = summary.hasAnyMail
     charData.mail = mailbox
-    charData.mailLastUpdate = time()
+    charData.mailLastUpdate = now
     return true
 end

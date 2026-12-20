@@ -544,8 +544,7 @@ local function CreateEquipmentCell(charRow, col, charKey, charData, scan, rowHei
         return factionCell
     end
     if key == "mail" then
-        local hasMail = ns.UI.GetHasMailForChar(charKey)
-        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { plain = true })
         mailCell.columnKey = "mail"
         charRow.mailCell = mailCell
         ns.UI.RegisterMailIconCell(mailCell, charKey)

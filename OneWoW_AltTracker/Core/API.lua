@@ -60,7 +60,8 @@ local EXPIRED_PATTERN = (AUCTION_EXPIRED_MAIL_SUBJECT or ""):gsub("([%^%$%(%)%%%
 local REMOVED_PATTERN = (AUCTION_REMOVED_MAIL_SUBJECT or ""):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"):gsub("%%%%s", ".*")
 
 local function MailLooksLikeAuction(mailData)
-    if mailData.invoiceType == "seller" or mailData.invoiceType == "seller_temp_invoice" then
+    if mailData.invoiceType == "seller" or mailData.invoiceType == "seller_temp_invoice"
+        or mailData.invoiceType == "buyer" or mailData.sender == "Auction House" or mailData.sender == "The Auction House" then
         return true
     end
     local subject = mailData.subject
@@ -87,24 +88,40 @@ local function MailLooksLikeExpired(mailData)
     return subject:find(EXPIRED_PATTERN) ~= nil
 end
 
-local function MailHasItems(mailData)
-    if mailData.hasItem then
-        return true
+local function AddAuctionGold(byCharacter, charKey, mail)
+    local pickup = byCharacter[charKey]
+    if not pickup then
+        pickup = { gold = 0, byItem = {} }
+        byCharacter[charKey] = pickup
     end
-    local items = mailData.items
-    return type(items) == "table" and next(items) ~= nil
+    pickup.gold = pickup.gold + mail.money
+    local name = mail.invoiceItemName
+    if not name and mail.subject and SOLD_PREFIX ~= "" then
+        local _, last = mail.subject:find(SOLD_PREFIX, 1, true)
+        if last then
+            name = mail.subject:sub(last + 1):gsub("^[:%s]+", ""):gsub("%s*%(%d+%)$", "")
+        end
+    end
+    if name and name ~= "" then
+        pickup.byItem[name] = (pickup.byItem[name] or 0) + mail.money
+    end
 end
 
 --- Roster auction / mail attention for ESC and AFK alert cards.
 --- Expired is outstanding pickups only (ended listings still on the AH, or
 --- expired return mail), not the lifetime auctionHistory ledger.
----@return { expiring: number, expired: number, goldWaiting: number, altsWithMail: number }
-function OneWoW_AltTracker_API.GetAttentionSummary()
-    local summary = { expiring = 0, expired = 0, goldWaiting = 0, altsWithMail = 0 }
+---@param includePickups boolean|nil Include per-character and per-item gold for the Auctions tab.
+---@param onItemLoaded function|nil Request card previews and refresh them when an uncached name resolves.
+---@return { expiring: number, expired: number, goldWaiting: number, altsWithMail: number, altsWithInbox: number, playerMailStatus: string|nil, playerInTransit: number|nil, transitCount: number, transitPreview: string[]|nil, pickups: table|nil }
+function OneWoW_AltTracker_API.GetAttentionSummary(includePickups, onItemLoaded)
+    local summary = { expiring = 0, expired = 0, goldWaiting = 0, altsWithMail = 0, altsWithInbox = 0, transitCount = 0 }
+    local shipments = onItemLoaded and {}
+    if includePickups then summary.pickups = {} end
     if OneWoW:IsAddonEnabled("OneWoW_AltTracker_Auctions") then
         OneWoW:BringUp("OneWoW_AltTracker_Auctions")
     end
-    if OneWoW:IsAddonEnabled("OneWoW_AltTracker_Storage") then
+    local storageEnabled = OneWoW:IsAddonEnabled("OneWoW_AltTracker_Storage")
+    if storageEnabled then
         OneWoW:BringUp("OneWoW_AltTracker_Storage")
     end
 
@@ -127,27 +144,48 @@ function OneWoW_AltTracker_API.GetAttentionSummary()
     end
 
     local storageAPI = OneWoW_AltTracker_Storage_API
-    if storageAPI and storageAPI.GetCharacters then
+    if storageEnabled and storageAPI then
         local selfKey = OneWoW_GUI:GetCharacterKey() or ""
-        for charKey, storageData in pairs(storageAPI.GetCharacters()) do
-            local mail = storageData.mail
-            if mail and mail.mails then
-                local hasMail = false
-                for _, mailData in pairs(mail.mails) do
-                    if type(mailData) == "table" then
-                        hasMail = true
-                        if (mailData.money or 0) > 0 and MailLooksLikeAuction(mailData) then
-                            summary.goldWaiting = summary.goldWaiting + mailData.money
-                        end
-                        if MailLooksLikeExpired(mailData) and MailHasItems(mailData) then
-                            summary.expired = summary.expired + 1
-                        end
+        summary.playerMailStatus = "unknown"
+        for charKey in pairs(storageAPI.GetCharacters()) do
+            local mail = storageAPI.GetMailSummary(charKey)
+            if mail then
+                if charKey == selfKey then
+                    summary.playerMailStatus = mail.status
+                    summary.playerInTransit = mail.inTransitCount
+                elseif mail.hasAnyMail then
+                    summary.altsWithMail = summary.altsWithMail + 1
+                    if mail.count > 0 or mail.hasNewMail then
+                        summary.altsWithInbox = summary.altsWithInbox + 1
                     end
                 end
-                if hasMail and charKey ~= selfKey then
-                    summary.altsWithMail = summary.altsWithMail + 1
+                summary.transitCount = summary.transitCount + mail.inTransitCount
+                if shipments then
+                    for _, ship in ipairs(mail.inTransit) do
+                        tinsert(shipments, { recipient = charKey, mail = ship })
+                    end
+                end
+                for _, row in pairs(mail.mails) do
+                    if (row.money or 0) > 0 and MailLooksLikeAuction(row) then
+                        summary.goldWaiting = summary.goldWaiting + row.money
+                        if includePickups then AddAuctionGold(summary.pickups, charKey, row) end
+                    end
+                    local hasItems = (row.hasItem and row.hasItem ~= 0) or (row.items and next(row.items))
+                    if hasItems and MailLooksLikeExpired(row) then
+                        summary.expired = summary.expired + 1
+                    end
                 end
             end
+        end
+    end
+    if shipments and #shipments > 0 then
+        sort(shipments, function(a, b)
+            return (a.mail.sentAt or 0) > (b.mail.sentAt or 0)
+        end)
+        summary.transitPreview = {}
+        for i = 1, math.min(3, #shipments) do
+            local entry = shipments[i]
+            tinsert(summary.transitPreview, ns.UI.MailPreview(entry.mail, entry.recipient, onItemLoaded))
         end
     end
     return summary

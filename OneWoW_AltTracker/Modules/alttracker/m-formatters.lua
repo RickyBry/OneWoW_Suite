@@ -322,53 +322,6 @@ function Formatters:GetRaceTexture(race, gender, size)
     return string.format("|T%s:%d:%d:0:0|t", icon, size, size)
 end
 
-function Formatters:GetMailIcon(mailCount, oldestExpiry, lastCheck, charKey)
-    local hasAuctionMail = false
-    local hasNewMailFlag = false
-
-    if charKey and ns.AuctionsModule then
-        local auctionSummary = ns.AuctionsModule:GetAuctionMailSummary(charKey)
-        if auctionSummary and auctionSummary.hasUncollectedMail then
-            hasAuctionMail = true
-        end
-    end
-
-    if charKey and OneWoW_AltTracker_Storage_API then
-        local mail = OneWoW_AltTracker_Storage_API.GetMail(charKey)
-        if mail and mail.hasNewMail then
-            hasNewMailFlag = true
-        end
-    end
-
-    if (not mailCount or mailCount == 0) and not hasAuctionMail and not hasNewMailFlag then
-        return "Interface\\Minimap\\Tracking\\Mailbox", {0.5, 0.5, 0.5}
-    end
-
-    local daysRemaining = oldestExpiry or 30
-    if lastCheck and oldestExpiry then
-        local daysSinceCheck = (time() - lastCheck) / 86400
-        daysRemaining = daysRemaining - daysSinceCheck
-    end
-
-    if daysRemaining <= 2 then
-        return "Interface\\Minimap\\Tracking\\Mailbox", {1, 0, 0}
-    elseif hasAuctionMail then
-        return "Interface\\Minimap\\Tracking\\Mailbox", {1, 1, 0}
-    elseif daysRemaining <= 7 then
-        return "Interface\\Minimap\\Tracking\\Mailbox", {1, 1, 0}
-    elseif hasNewMailFlag then
-        return "Interface\\Minimap\\Tracking\\Mailbox", {0, 1, 0}
-    else
-        return "Interface\\Minimap\\Tracking\\Mailbox", {1, 1, 1}
-    end
-end
-
-function Formatters:GetMailTexture(mailCount, oldestExpiry, lastCheck, size)
-    size = size or 16
-    local icon, color = self:GetMailIcon(mailCount, oldestExpiry, lastCheck)
-    return string.format("|T%s:%d:%d:0:0|t", icon, size, size), color
-end
-
 function Formatters:GetMythicPlusRatingColor(rating)
     local score = tonumber(rating) or 0
 

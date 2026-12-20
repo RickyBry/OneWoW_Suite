@@ -437,8 +437,7 @@ local function CreateCell(charRow, col, ctx)
         return Tag(OneWoW_GUI:CreateFactionIcon(charRow, { faction = ctx.charData.faction }), key)
     end
     if key == "mail" then
-        local hasMail = ns.UI.GetHasMailForChar(ctx.charKey)
-        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { plain = true })
         charRow.mailCell = mailCell
         ns.UI.RegisterMailIconCell(mailCell, ctx.charKey)
         return Tag(mailCell, key)

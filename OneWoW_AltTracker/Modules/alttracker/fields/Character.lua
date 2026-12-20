@@ -179,10 +179,14 @@ Reg({
     label = function() return L["MAIL"] end,
     tip = L["TT_COL_MAIL_DESC"],
     text = function(charKey)
-        if ns.UI and ns.UI.GetHasMailForChar and ns.UI.GetHasMailForChar(charKey) then
-            return L["MAIL"]
+        local summary = ns.UI.GetMailSummaryForChar(charKey)
+        if not summary or not summary.hasAnyMail then return "-" end
+        if summary.inTransitCount > 0 then
+            local incoming = L["MAIL_DETAIL_IN_TRANSIT"] .. ": " .. summary.inTransitCount
+            if summary.status == "transit" then return incoming end
+            return L["MAIL"] .. " + " .. incoming
         end
-        return "-"
+        return L["MAIL"]
     end,
 })
 

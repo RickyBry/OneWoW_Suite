@@ -403,30 +403,6 @@ local function GetMarketPriceText(itemID, itemLink)
     return nil
 end
 
-local function GetAHMailGoldForItem(charKey, itemName)
-    if not OneWoW_AltTracker_Storage_API or not itemName then
-        return 0
-    end
-    local storageData = OneWoW_AltTracker_Storage_API.GetCharacters()[charKey]
-    if not (storageData and storageData.mail and storageData.mail.mails) then
-        return 0
-    end
-    local total = 0
-    for _, mailData in pairs(storageData.mail.mails) do
-        if mailData.sender and (mailData.sender == "Auction House" or mailData.sender == "The Auction House")
-            and mailData.money and mailData.money > 0 then
-            local subjectItem = mailData.subject and mailData.subject:match("Auction successful: (.+)")
-            if subjectItem then
-                subjectItem = subjectItem:match("^(.-)%s*%(%d+%)$") or subjectItem
-                if subjectItem == itemName then
-                    total = total + mailData.money
-                end
-            end
-        end
-    end
-    return total
-end
-
 local function EntryEachAmount(entry)
     local history = entry.history
     local auction = entry.auction
@@ -829,7 +805,9 @@ local function BuildExpandDetailLines(entry)
         if history.itemLevel and history.itemLevel > 0 then
             tinsert(parts, ITEM_LEVEL_ABBR .. " " .. tostring(history.itemLevel))
         end
-        local mailGold = GetAHMailGoldForItem(entry.charKey, history.itemName)
+        local pickups = activeAuctionsTab.pickups
+        local pickup = pickups and pickups[entry.charKey]
+        local mailGold = pickup and pickup.byItem[history.itemName] or 0
         if mailGold > 0 then
             tinsert(parts, L["AUCTIONS_EXP_MAIL_GOLD"] .. " " .. OneWoW.Format.FormatGold(mailGold))
         end
@@ -1306,6 +1284,7 @@ end
 
 local function FinishAuctionsList(auctionsTab, allAuctions)
     auctionsTab._auctions = allAuctions
+    ns.UI.RefreshAuctionsStats(auctionsTab)
     BuildAuctionListEntries(allAuctions)
     if listAPI then
         listAPI.Refresh()
@@ -1317,12 +1296,6 @@ local function FinishAuctionsList(auctionsTab, allAuctions)
         else
             auctionsTab.statusText:SetText(string.format(L["AUCTIONS_STATUS_COUNT"], #allAuctions))
         end
-    end
-
-    ns.UI.RefreshAuctionsStats(auctionsTab)
-
-    if auctionsTab.UpdateMailIcon then
-        auctionsTab.UpdateMailIcon()
     end
 
     OneWoW_GUI:ApplyFontToFrame(auctionsTab)
@@ -1393,69 +1366,28 @@ function ns.UI.CreateAuctionsTab(parent)
         PaintMailIcon()
     end)
 
-    local function UpdateMailIcon()
-        if not OneWoW_AltTracker_Storage_API then return end
-
-        local totalGold = 0
-        for _, storageData in pairs(OneWoW_AltTracker_Storage_API.GetCharacters()) do
-            if storageData.mail and storageData.mail.mails then
-                for _, mailData in pairs(storageData.mail.mails) do
-                    if mailData.sender and (mailData.sender == "Auction House" or mailData.sender == "The Auction House") and mailData.money and mailData.money > 0 then
-                        totalGold = totalGold + mailData.money
-                    end
-                end
-            end
-        end
-
-        mailIconButton._hasMail = totalGold > 0
+    local function UpdateMailIcon(attention)
+        parent.pickups = attention.pickups
+        mailIconButton._hasMail = attention.goldWaiting > 0
         PaintMailIcon()
     end
 
     mailIconButton:HookScript("OnEnter", function(myself)
-        if not OneWoW_AltTracker_Storage_API then return end
-
-        local hasAnyMail = false
         local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
         local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
         GameTooltip:SetOwner(myself, "ANCHOR_TOP")
         GameTooltip:SetText(L["MAIL_PENDING_PICKUP"], tr, tg, tb)
 
-        for charKey, storageData in pairs(OneWoW_AltTracker_Storage_API.GetCharacters()) do
-            if storageData.mail and storageData.mail.mails then
-                local auctionGold = 0
-                local auctionItems = {}
-
-                for _, mailData in pairs(storageData.mail.mails) do
-                    if (mailData.sender == "Auction House" or mailData.sender == "The Auction House") and mailData.money and mailData.money > 0 then
-                        auctionGold = auctionGold + mailData.money
-
-                        local itemName = mailData.subject and mailData.subject:match("Auction successful: (.+)")
-                        if itemName then
-                            itemName = itemName:match("^(.-)%s*%(%d+%)$") or itemName
-                            tinsert(auctionItems, {
-                                name = itemName,
-                                gold = mailData.money
-                            })
-                        end
-                    end
-                end
-
-                if auctionGold > 0 then
-                    hasAnyMail = true
-                    local charName = charKey:match("^([^%-]+)")
-                    local goldFormatted = OneWoW.Format.FormatGold(auctionGold)
-                    GameTooltip:AddLine(" ")
-                    GameTooltip:AddLine(charName .. " - " .. goldFormatted, tr, tg, tb)
-
-                    for _, item in ipairs(auctionItems) do
-                        local itemGold = OneWoW.Format.FormatGold(item.gold)
-                        GameTooltip:AddLine("  " .. item.name .. " - " .. itemGold, dr, dg, db)
-                    end
-                end
+        for charKey, pickup in pairs(parent.pickups or {}) do
+            local charName = charKey:match("^([^%-]+)")
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(charName .. " - " .. OneWoW.Format.FormatGold(pickup.gold), tr, tg, tb)
+            for name, gold in pairs(pickup.byItem) do
+                GameTooltip:AddLine("  " .. name .. " - " .. OneWoW.Format.FormatGold(gold), dr, dg, db)
             end
         end
 
-        if not hasAnyMail then
+        if not mailIconButton._hasMail then
             GameTooltip:AddLine(L["NO_AUCTION_MAIL"], dr, dg, db)
         end
 
@@ -1524,14 +1456,15 @@ function ns.UI.CreateAuctionsTab(parent)
         tinsert(filterButtons, btn)
     end
 
+    local altList = {}
     local function InitializeAltDropdown()
+        wipe(altList)
         local auctionChars = OneWoW_AltTracker_Auctions_API and OneWoW_AltTracker_Auctions_API.GetCharacters()
         if not auctionChars then
             altDropdownText:SetText(L["AUCTIONS_ALL_ALTS"])
             return
         end
 
-        local altList = {}
         for charKey, auctionData in pairs(auctionChars) do
             local hasData = false
             if auctionData.activeAuctions and #auctionData.activeAuctions > 0 then hasData = true end
@@ -1539,59 +1472,41 @@ function ns.UI.CreateAuctionsTab(parent)
             if auctionData.auctionHistory and #auctionData.auctionHistory > 0 then hasData = true end
             if hasData then
                 local charInfo = OneWoW_AltTracker_Character_API and OneWoW_AltTracker_Character_API.GetCharacterData(charKey)
-                local charName = (charInfo and charInfo.name) or charKey:match("^([^%-]+)") or charKey
-                tinsert(altList, { key = charKey, name = charName })
-            end
-        end
-
-        sort(altList, function(a, b) return a.name < b.name end)
-
-        if not selectedAltKey then
-            altDropdownText:SetText(L["AUCTIONS_ALL_ALTS"])
-        else
-            local found = false
-            for _, alt in ipairs(altList) do
-                if alt.key == selectedAltKey then
-                    altDropdownText:SetText(alt.name)
-                    found = true
-                    break
-                end
-            end
-            if not found then
-                selectedAltKey = nil
-                altDropdownText:SetText(L["AUCTIONS_ALL_ALTS"])
-            end
-        end
-
-        OneWoW_GUI:AttachFilterMenu(altDropdown, {
-            searchable = (#altList > 5),
-            menuHeight = 314,
-            buildItems = function()
-                local items = {}
-                tinsert(items, {
-                    text = L["AUCTIONS_ALL_ALTS"],
-                    value = nil,
+                tinsert(altList, {
+                    key = charKey,
+                    class = charInfo and charInfo.class,
+                    level = charInfo and charInfo.level,
                 })
-                for _, alt in ipairs(altList) do
-                    tinsert(items, {
-                        text = alt.name,
-                        value = alt.key,
-                    })
+            end
+        end
+
+        if selectedAltKey then
+            for _, row in ipairs(OneWoW_GUI:GetCharacterRows({ characters = altList })) do
+                if row.key == selectedAltKey then
+                    altDropdownText:SetText(row.text)
+                    return
                 end
-                return items
-            end,
-            getActiveValue = function()
-                return selectedAltKey
-            end,
-            onSelect = function(value, text)
-                selectedAltKey = value
-                altDropdown._text:SetText(text)
-                if ns.UI.RefreshAuctionsTab then
-                    ns.UI.RefreshAuctionsTab(parent)
-                end
-            end,
-        })
+            end
+            selectedAltKey = nil
+        end
+        altDropdownText:SetText(L["AUCTIONS_ALL_ALTS"])
     end
+
+    OneWoW_GUI:AttachCharacterPicker(altDropdown, {
+        characters = altList,
+        menuWidth = OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH,
+        prefixItems = function()
+            return { { text = L["AUCTIONS_ALL_ALTS"], value = nil } }
+        end,
+        getActiveValue = function()
+            return selectedAltKey
+        end,
+        onSelect = function(value, text)
+            selectedAltKey = value
+            altDropdownText:SetText(text)
+            ns.UI.RefreshAuctionsTab(parent)
+        end,
+    })
 
     local function RebuildRealmDropdown(realmList)
         local realms = realmList or {}
@@ -1766,7 +1681,23 @@ function ns.UI.CreateAuctionsTab(parent)
         end
     end
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Auctions", RefreshAuctions)
-    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", RefreshAuctions)
+    local storageSubscribed = false
+    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
+        if storageSubscribed then return end
+        storageSubscribed = true
+        local pending = false
+        OneWoW_AltTracker_Storage_API.RegisterStorageChanged(function(info)
+            if info.scope ~= "mail" or pending or not parent:IsVisible() then return end
+            pending = true
+            C_Timer.After(0.2, function()
+                pending = false
+                if not parent:IsVisible() then return end
+                ns.UI.RefreshAuctionsStats(parent)
+                if listAPI then listAPI.Refresh() end
+            end)
+        end)
+        RefreshAuctions()
+    end)
 end
 
 function ns.UI.RefreshAuctionsTab(auctionsTab)
@@ -1884,7 +1815,8 @@ function ns.UI.RefreshAuctionsStats(auctionsTab)
     local totalSold = 0
     local totalPosted = 0
 
-    local attention = OneWoW_AltTracker_API.GetAttentionSummary()
+    local attention = OneWoW_AltTracker_API.GetAttentionSummary(true)
+    auctionsTab.UpdateMailIcon(attention)
     stats.expiring = attention.expiring
     stats.expired = attention.expired
     stats.goldWaiting = attention.goldWaiting

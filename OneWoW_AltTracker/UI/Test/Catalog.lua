@@ -1136,10 +1136,10 @@ local function ItemsStat(id, label, spec)
     ns.UITest(id, "controls", label, {
         file = "UI/t-items.lua",
         show = function(parent)
-            local card = ns.UI.CreateItemsStatCard(parent, spec())
-            card:SetWidth(160)
-            card:GetMeasuredHeight()
-            return card
+            local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
+                columns = 1, height = 70, stats = { spec() },
+            })
+            return overview.panel
         end,
     })
 end

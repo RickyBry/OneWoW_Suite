@@ -161,16 +161,16 @@ local DESCRIPTORS = {
         gather = function(ctx, emit)
             for charKey in pairs(ctx.charSet) do
                 local cd = ctx.db.characters[charKey]
-                if cd and cd.mail and cd.mail.mails then
+                if cd and cd.mail then
                     local name = GetCharMeta(charKey)
-                    local lastSeen = cd.mailLastUpdate or 0
-                    for mailID, mail in pairs(cd.mail.mails) do
+                    local summary = ns.Mail:GetSummary(cd.mail)
+                    for mailID, mail in pairs(summary.mails) do
                         if mail.items then
                             for attachmentIndex, slot in pairs(mail.items) do
                                 emit(MakeInstance(slot, "mail", {
                                     charKey = charKey, charName = name,
                                     mailID = mailID, slotID = attachmentIndex,
-                                }, lastSeen))
+                                }, mail.collectedAt or summary.lastScan))
                             end
                         end
                     end

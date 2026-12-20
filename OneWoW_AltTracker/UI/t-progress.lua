@@ -1323,14 +1323,11 @@ CreateCellForColumn = function(charRow, col, charKey, charData, endgameData)
         return
     end
     if key == "mail" then
-        local hasMail = ns.UI.GetHasMailForChar(charKey)
-        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { plain = true })
         mailCell.columnKey = "mail"
         table.insert(charRow.cells, mailCell)
         charRow.mailCell = mailCell
-        if ns.UI.RegisterMailIconCell then
-            ns.UI.RegisterMailIconCell(mailCell, charKey)
-        end
+        ns.UI.RegisterMailIconCell(mailCell, charKey)
         return
     end
     if key == "vaultRaid" or key == "vaultDungeon" or key == "vaultWorld" then

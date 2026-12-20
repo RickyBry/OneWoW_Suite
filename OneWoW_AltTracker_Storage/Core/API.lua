@@ -83,6 +83,14 @@ function OneWoW_AltTracker_Storage_API.GetMail(charKey)
     return charData and charData.mail or nil
 end
 
+--- Whether outgoing mail and, for top-ups, recipient bag snapshots are tracked.
+---@param requireBags boolean
+---@return boolean
+function OneWoW_AltTracker_Storage_API.IsMailTrackingEnabled(requireBags)
+    local settings = OneWoW_AltTracker_Storage_DB.settings
+    return settings.enableDataCollection and settings.trackMail and (not requireBags or settings.trackBags)
+end
+
 ---@class OneWoWStorageMailSummary
 ---@field count number non-expired stored entries
 ---@field oldestExpirySeconds number|nil soonest expiry across entries
@@ -90,9 +98,14 @@ end
 ---@field hasCOD boolean
 ---@field hasReturned boolean
 ---@field hasAttachment boolean
----@field hasNewMail boolean login-captured new-mail flag
----@field hasAnyMail boolean count > 0 or hasNewMail
+---@field hasNewMail boolean new-mail notification not yet confirmed by a scan
+---@field hasAnyMail boolean active inbox headers, envelope hint or in-transit mail
 ---@field lastScan number|nil epoch seconds of the last inbox scan
+---@field status "waiting"|"new"|"transit"|"empty"|"unknown"
+---@field mails table<number,table> non-expired headers keyed by inbox index
+---@field remainingSeconds table<number,number> time to expiry where known
+---@field inTransit table[] shipments tracked separately from the inbox
+---@field inTransitCount number
 
 --- Live summary of a character's stored mailbox. Drops already-expired entries
 --- on the fly (without persisting).
@@ -101,16 +114,8 @@ end
 function OneWoW_AltTracker_Storage_API.GetMailSummary(charKey)
     if not charKey then return nil end
     local charData = OneWoW_AltTracker_Storage_DB.characters[charKey]
-    if not charData or not charData.mail then return nil end
-
-    local summary = ns.Mail:GetSummary(charData.mail)
-    summary.lastScan = charData.mailLastUpdate
-    -- HasNewMail() captured at login (persisted as mail.hasNewMail) lights the
-    -- icon even before the inbox has been scanned into mail.mails, so a
-    -- character with freshly arrived mail shows up without visiting the box.
-    summary.hasNewMail = charData.mail.hasNewMail == true
-    summary.hasAnyMail = summary.count > 0 or summary.hasNewMail
-    return summary
+    if not charData or (not charData.mail and not charData.inTransitShipments) then return nil end
+    return ns.Mail:GetSummary(charData.mail, charData.inTransitShipments)
 end
 
 --- The shared item index module (inverted item -> location lookups across all
@@ -130,62 +135,12 @@ function OneWoW_AltTracker_Storage_API.RegisterStorageChanged(callback)
     ns.DataManager:RegisterStorageChanged(callback)
 end
 
---- In-transit shipments awaiting collection on a character (sibling of inbox mail).
+--- Confirmed sends not yet seen in a recipient inbox scan.
 ---@param charKey string
 ---@return table list
 function OneWoW_AltTracker_Storage_API.GetInTransitShipments(charKey)
     if not charKey then return {} end
     local charData = OneWoW_AltTracker_Storage_DB.characters[charKey]
     if not charData then return {} end
-    charData.inTransitShipments = charData.inTransitShipments or {}
-    return charData.inTransitShipments
-end
-
---- Append an in-transit shipment record for a suite alt recipient.
----@param charKey string
----@param entry table
-function OneWoW_AltTracker_Storage_API.AddInTransitShipment(charKey, entry)
-    if not charKey or not entry then return end
-    local chars = OneWoW_AltTracker_Storage_DB.characters
-    chars[charKey] = chars[charKey] or {}
-    local list = chars[charKey].inTransitShipments
-    if not list then
-        list = {}
-        chars[charKey].inTransitShipments = list
-    end
-    tinsert(list, entry)
-    if ns.DataManager and ns.DataManager.NotifyStorageChanged then
-        ns.DataManager:NotifyStorageChanged("mail", charKey)
-    end
-end
-
---- Remove in-transit entries whose subject matches a collected mail.
----@param charKey string
----@param subject string
-function OneWoW_AltTracker_Storage_API.ClearInTransitBySubject(charKey, subject)
-    if not charKey or not subject then return end
-    local charData = OneWoW_AltTracker_Storage_DB.characters[charKey]
-    if not charData or not charData.inTransitShipments then return end
-    local list = charData.inTransitShipments
-    for i = #list, 1, -1 do
-        if list[i].subject == subject then
-            tremove(list, i)
-        end
-    end
-    if ns.DataManager and ns.DataManager.NotifyStorageChanged then
-        ns.DataManager:NotifyStorageChanged("mail", charKey)
-    end
-end
-
---- Drop every in-transit row for a character (inbox fully empty after collect).
----@param charKey string
-function OneWoW_AltTracker_Storage_API.ClearAllInTransit(charKey)
-    if not charKey then return end
-    local charData = OneWoW_AltTracker_Storage_DB.characters[charKey]
-    if not charData or not charData.inTransitShipments then return end
-    if #charData.inTransitShipments == 0 then return end
-    wipe(charData.inTransitShipments)
-    if ns.DataManager and ns.DataManager.NotifyStorageChanged then
-        ns.DataManager:NotifyStorageChanged("mail", charKey)
-    end
+    return ns.Mail:GetInTransit(charData.inTransitShipments)
 end

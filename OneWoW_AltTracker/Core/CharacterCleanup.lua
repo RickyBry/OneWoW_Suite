@@ -195,7 +195,7 @@ function ns_CharacterCleanup:Purge(charKey)
         tinsert(purgedFrom, "Tradeskill Scans")
     end
 
-    OneWoW.AltScope:RemoveCharFromAllRoles(charKey)
+    OneWoW.AltScope:ForgetCharacter(charKey)
 
     return purgedFrom
 end

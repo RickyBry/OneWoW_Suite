@@ -92,8 +92,7 @@ mean it keeps its own write path and record shape (see the Mail module below).
 - Warband Bank tabs 1-5
 - Total account money stored in warband bank
 - For each tab:
-  - Tab name and icon
-  - Up to 98 slots per tab
+    - Up to 98 slots per tab
   - Each slot contains:
     - Item ID, Link, Name
     - Quality, Item Level
@@ -143,7 +142,7 @@ mean it keeps its own write path and record shape (see the Mail module below).
 
 **Collects:**
 - Total number of mail items
-- Up to 20 most recent mail items
+- All available headers in the client inbox, without carrying old slots forward
 - For each mail:
   - Sender name
   - Subject line
@@ -164,11 +163,27 @@ mean it keeps its own write path and record shape (see the Mail module below).
 - Last update timestamp
 
 **Event Triggers:**
-- `MAIL_SHOW` - collected when mailbox opened (0.5s delay)
-- `MAIL_INBOX_UPDATE` - updates when mail changes (0.2s delay)
-- `UPDATE_PENDING_MAIL` - updates when pending mail indicator changes (0.2s delay)
+- A secure `SendMail` hook snapshots outgoing mail to known account characters, without the body. Only `MAIL_SEND_SUCCESS` publishes it to the recipient's Storage record. `MAIL_FAILED` discards the snapshot. The Mail addon is not required.
+- `MAIL_SHOW` - delayed fallback for an already populated inbox
+- `MAIL_INBOX_UPDATE` - scan immediately while open, retry incomplete headers after 0.2s. Only an inbox response can confirm an empty mailbox.
+- `UPDATE_PENDING_MAIL`, entering world, close and logout - refresh the envelope hint and prune expired mail without advancing the scan time. Closing cancels any queued inbox scan.
 
-**Stored In:** `charData.mail`
+Newly observed copies of a letter retire pending copies one for one by
+sender (including realm), subject, money, COD and unordered attachment stacks.
+An unchanged scan cannot retire another identical shipment. Neither collection
+nor an empty scan clears unrelated mail. Unmatched shipments expire after the
+return window (30 days, 3 for COD) plus one hour for delivery.
+
+Use `GetMailSummary(charKey)` for live counts and expiry. Status is `waiting`
+for active headers, `new` for an arrival hint without headers, `transit` for
+shipments alone, `empty` for a known scan with nothing left, or `unknown`
+when no scan can be established. No data returns nil. `hasAnyMail` includes
+shipments, but `count` and `mails` only cover inbox headers. Use `inTransit`
+and `inTransitCount` separately. Older saves can recover a scan time from stored headers,
+but legacy `mailLastUpdate` also included envelope checks and is not evidence
+of an inbox visit.
+
+**Stored In:** `charData.mail` and `charData.inTransitShipments`
 
 ## Database Structure
 
@@ -230,6 +245,7 @@ characters["CharName-RealmName"] = {
 
     -- Mail keeps its own (non-canonical) attachment shape.
     mail = {
+        lastScan = timestamp,
         numMails = number,
         hasAnyMail = boolean,
         hasNewMail = boolean,
@@ -237,6 +253,8 @@ characters["CharName-RealmName"] = {
             [mailID] = {
                 sender = string,
                 subject = string,
+                invoiceType = string,
+                invoiceItemName = string,
                 money = number,
                 CODAmount = number,
                 daysLeft = number,
@@ -263,6 +281,17 @@ characters["CharName-RealmName"] = {
         },
     },
     mailLastUpdate = timestamp,
+    inTransitShipments = {
+        {
+            sender = "Name-Realm",
+            recipient = "Name-Realm",
+            sentAt = timestamp,
+            subject = string,
+            money = number,
+            CODAmount = number,
+            items = { { itemID = number, itemLink = string, count = number } },
+        },
+    },
 }
 ```
 
@@ -396,10 +425,10 @@ if API then
     end
 
     -- Mail
-    local mail = API.GetMail(charKey)
-    if mail and mail.mails then
-        print("Total mail items:", mail.numMails)
-        for mailID, mailData in ipairs(mail.mails) do
+    local mail = API.GetMailSummary(charKey)
+    if mail then
+        print("Mailbox:", mail.status, mail.count)
+        for mailID, mailData in pairs(mail.mails) do
             print("From:", mailData.sender, "Subject:", mailData.subject)
         end
     end

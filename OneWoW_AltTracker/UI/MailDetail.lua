@@ -1,12 +1,7 @@
 -- ============================================================================
 -- OneWoW_AltTracker/UI/MailDetail.lua
---   Per-character mail detail popup. Opened by clicking the Summary tab's
---   mail icon. Built from OneWoW_GUI helpers (CreateDialog +
---   showScrollFrame); each row is a small horizontal layout of FontStrings.
---
---   Data source: OneWoW_AltTracker_Storage_API.GetMail(charKey) -> reads the
---   Storage unit directly (no new collectors). Expiry is computed live from the stored
---   `daysLeft` + `collectedAt` fields.
+--   All roster mail icons and the shared detail dialog follow Storage's
+--   mail summary. Shipments are separate from the received inbox.
 -- ============================================================================
 local _, ns = ...
 local L = ns.L
@@ -15,65 +10,45 @@ local OneWoW_GUI = OneWoW_GUI
 
 ns.UI = ns.UI or {}
 
-local SECONDS_PER_DAY = 86400
 local ROW_HEIGHT = 30
 local DIALOG_WIDTH = 660
 local DIALOG_HEIGHT = 480
+local TEXT_INSET = 12
+local COLUMN_GAP = 8
+local COLUMNS = {
+    { key = "sender", label = "MAIL_DETAIL_COL_SENDER", fraction = 0.22 },
+    { key = "subject", label = "MAIL_DETAIL_COL_SUBJECT", fraction = 0.32 },
+    { key = "contents", label = "MAIL_DETAIL_COL_CONTENTS", fraction = 0.28 },
+    { key = "expires", label = "TT_COL_EXPIRES", fraction = 0.18 },
+}
 
 local dialogResult -- single reused dialog instance
 local rowPool = {}
-local rowHost
+local rowCount = 0
 local openMailDetailCharKey
-local mailDetailStorageSubscribed = false
 local mailDetailRefreshPending = false
 
-local function ScheduleMailDetailRefresh(info)
-    if not openMailDetailCharKey then
-        return
-    end
+local function OnStorageChanged(info)
     if info and info.scope and info.scope ~= "mail" then
         return
     end
-    if info and info.charKey and info.charKey ~= openMailDetailCharKey then
-        return
-    end
-    if mailDetailRefreshPending then
+    local charKey = info and info.charKey
+    ns.UI.RefreshMailIcons(charKey)
+    if not openMailDetailCharKey or mailDetailRefreshPending or (charKey and charKey ~= openMailDetailCharKey) then
         return
     end
     mailDetailRefreshPending = true
     C_Timer.After(0.3, function()
         mailDetailRefreshPending = false
-        if openMailDetailCharKey and dialogResult and dialogResult.frame and dialogResult.frame:IsShown() then
+        if openMailDetailCharKey and dialogResult.frame:IsShown() then
             ns.UI.ShowMailDetail(openMailDetailCharKey)
         end
     end)
 end
 
-local function EnsureMailDetailStorageWatch()
-    if mailDetailStorageSubscribed then
-        return
-    end
-    OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
-        if mailDetailStorageSubscribed then
-            return
-        end
-        if OneWoW_AltTracker_Storage_API and OneWoW_AltTracker_Storage_API.RegisterStorageChanged then
-            mailDetailStorageSubscribed = true
-            OneWoW_AltTracker_Storage_API.RegisterStorageChanged(ScheduleMailDetailRefresh)
-        end
-    end)
-end
-
-local function ComputeRemaining(mail)
-    if not mail or not mail.daysLeft or not mail.collectedAt then return nil end
-    return (mail.daysLeft * SECONDS_PER_DAY) - (time() - mail.collectedAt)
-end
-
 local function ExpiryColorKey(seconds)
-    if not seconds or seconds <= 0 then
-        return "TEXT_FEATURES_DISABLED"
-    end
-    local daysFloat = seconds / SECONDS_PER_DAY
+    if not seconds then return "TEXT_MUTED" end
+    local daysFloat = seconds / 86400
     if daysFloat < 1 then
         return "TEXT_FEATURES_DISABLED"
     end
@@ -83,150 +58,164 @@ local function ExpiryColorKey(seconds)
     return "TEXT_FEATURES_ENABLED"
 end
 
-local function FormatExpiry(seconds)
-    if not seconds then return NEVER, "TEXT_MUTED" end
-    if seconds <= 0 then return L["FMT_LESS_THAN_MINUTE"], ExpiryColorKey(seconds) end
-    local days = math.floor(seconds / SECONDS_PER_DAY)
-    local hours = math.floor((seconds % SECONDS_PER_DAY) / 3600)
-    local minutes = math.floor((seconds % 3600) / 60)
-    local text
-    if days > 0 then
-        text = string.format("%d%s %d%s", days, L["FMT_DAY_SHORT"], hours, L["FMT_HOUR_SHORT"])
-    elseif hours > 0 then
-        text = string.format("%d%s %d%s", hours, L["FMT_HOUR_SHORT"], minutes, L["FMT_MINUTE_SHORT"])
-    else
-        text = string.format("%d%s", math.max(minutes, 1), L["FMT_MINUTE_SHORT"])
+local loadingItems = {}
+
+-- Saved links retain the exact item name even before the client cache is warm.
+local function AttachmentName(item, onLoaded)
+    local name = item.itemLink and item.itemLink:match("%[([^%]]+)%]")
+    if name then return name end
+    name = item.itemName or item.name
+    if name and name ~= "" then return name end
+    local id = item.itemID
+    if not id then return "?" end
+    name = C_Item.GetItemNameByID(id) or C_Item.GetItemInfo(id)
+    if name and name ~= "" then return name end
+    if onLoaded and not loadingItems[id] then
+        loadingItems[id] = { [onLoaded] = true }
+        Item:CreateFromItemID(id):ContinueOnItemLoad(function()
+            local callbacks = loadingItems[id]
+            loadingItems[id] = nil
+            if C_Item.GetItemNameByID(id) then
+                for callback in pairs(callbacks) do callback() end
+            end
+        end)
+    elseif onLoaded then
+        loadingItems[id][onLoaded] = true
     end
-    return text, ExpiryColorKey(seconds)
+    return string.format(L["AB_ITEM_ID"], id)
 end
 
-local function FormatAgo(epoch)
-    if not epoch or epoch <= 0 then return NEVER end
-    local diff = time() - epoch
-    if diff < 60 then return L["FMT_NOW"] end
-    local days = math.floor(diff / SECONDS_PER_DAY)
-    local hours = math.floor((diff % SECONDS_PER_DAY) / 3600)
-    local minutes = math.floor((diff % 3600) / 60)
-    if days > 0 then return string.format("%d%s", days, L["FMT_DAY_SHORT"]) end
-    if hours > 0 then return string.format("%d%s", hours, L["FMT_HOUR_SHORT"]) end
-    return string.format("%d%s", math.max(minutes, 1), L["FMT_MINUTE_SHORT"])
-end
-
-local function ContentsLabel(mail)
+local function ContentsLabel(mail, separator, onLoaded)
     local parts = {}
     if mail.CODAmount and mail.CODAmount > 0 then
-        parts[#parts + 1] = string.format(L["MAIL_DETAIL_COD_PREFIX"], OneWoW.Format.FormatGold(mail.CODAmount))
+        tinsert(parts, string.format(L["MAIL_DETAIL_COD_PREFIX"], OneWoW.Format.FormatGold(mail.CODAmount)))
     elseif mail.money and mail.money > 0 then
-        parts[#parts + 1] = string.format(L["MAIL_DETAIL_GOLD_PREFIX"], OneWoW.Format.FormatGold(mail.money))
+        tinsert(parts, string.format(L["MAIL_DETAIL_GOLD_PREFIX"], OneWoW.Format.FormatGold(mail.money)))
     end
     if mail.items then
-        local n = 0
-        for _ in pairs(mail.items) do n = n + 1 end
-        if n > 0 then
-            local label = n == 1 and L["MAIL_DETAIL_ITEM_COUNT"] or L["MAIL_DETAIL_ITEM_COUNT_PLURAL"]
-            parts[#parts + 1] = string.format(label, n)
+        local slots = {}
+        for slot in pairs(mail.items) do tinsert(slots, slot) end
+        sort(slots)
+        for _, slot in ipairs(slots) do
+            local item = mail.items[slot]
+            tinsert(parts, string.format("%s x%d", AttachmentName(item, onLoaded), item.count or 1))
         end
     end
-    if #parts == 0 then return "-" end
-    return table.concat(parts, "  ")
+    return table.concat(parts, separator)
 end
 
-local function AcquireRow(parent)
-    for _, row in ipairs(rowPool) do
-        if not row:IsShown() then
-            row:Show()
-            return row
+--- Compact preview for a single envelope. Account-wide cards also identify its recipient.
+---@param mail table
+---@param recipient string|nil
+---@param onLoaded function|nil
+---@return string
+function ns.UI.MailPreview(mail, recipient, onLoaded)
+    local sender = L["MAIL_DETAIL_COL_SENDER"] .. ": " .. (mail.sender or "?")
+    if recipient then sender = recipient .. " - " .. sender end
+    local contents = ContentsLabel(mail, ", ", onLoaded or OnStorageChanged)
+    if contents == "" then contents = mail.subject or "" end
+    if contents == "" then return sender end
+    return sender .. " - " .. contents
+end
+
+local function AcquireRow()
+    rowCount = rowCount + 1
+    local row = rowPool[rowCount]
+    if not row then
+        row = OneWoW_GUI:CreateDataRow(dialogResult.scrollContent, { rowHeight = ROW_HEIGHT, expandable = false })
+        for _, col in ipairs(COLUMNS) do
+            local fs = OneWoW_GUI:CreateFS(row, 12)
+            fs:SetJustifyH(col.key == "expires" and "RIGHT" or "LEFT")
+            fs:SetWordWrap(true)
+            fs:SetNonSpaceWrap(true)
+            row[col.key] = fs
         end
+        rowPool[rowCount] = row
     end
-
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(ROW_HEIGHT)
-
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints(row)
-    OneWoW_GUI:BindThemeColor(row.bg, "texture", "BG_SECONDARY")
-
-    row.sender = OneWoW_GUI:CreateFS(row, 12)
-    row.sender:SetPoint("LEFT", row, "LEFT", 8, 0)
-    row.sender:SetWidth(140)
-    row.sender:SetJustifyH("LEFT")
-
-    row.subject = OneWoW_GUI:CreateFS(row, 12)
-    row.subject:SetPoint("LEFT", row.sender, "RIGHT", 8, 0)
-    row.subject:SetWidth(220)
-    row.subject:SetJustifyH("LEFT")
-    row.subject:SetWordWrap(false)
-
-    row.contents = OneWoW_GUI:CreateFS(row, 12)
-    row.contents:SetPoint("LEFT", row.subject, "RIGHT", 8, 0)
-    row.contents:SetWidth(170)
-    row.contents:SetJustifyH("LEFT")
-
-    row.expires = OneWoW_GUI:CreateFS(row, 12)
-    row.expires:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-    row.expires:SetWidth(80)
-    row.expires:SetJustifyH("RIGHT")
-
-    rowPool[#rowPool + 1] = row
+    row:Show()
     return row
 end
 
-local function RowHost()
-    if not rowHost then
-        rowHost = CreateFrame("Frame", nil, UIParent)
-        rowHost:Hide()
-    end
-    return rowHost
+local function LayoutText(fs, width, offset)
+    if not fs:GetText() or fs:GetText() == "" then return offset end
+    local content = dialogResult.scrollContent
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", content, "TOPLEFT", TEXT_INSET, -offset)
+    fs:SetPoint("TOPRIGHT", content, "TOPRIGHT", -TEXT_INSET, -offset)
+    fs:SetWidth(width - 2 * TEXT_INSET)
+    return offset + math.ceil(fs:GetStringHeight()) + TEXT_INSET
 end
 
-local function ReleaseAllRows()
-    local host = RowHost()
-    for _, row in ipairs(rowPool) do
-        row:Hide()
+-- The scroll frame owns the child anchors and width. Measure only its contents.
+local function Relayout()
+    local content = dialogResult.scrollContent
+    local width = content:GetWidth()
+    local available = width - (#COLUMNS + 1) * COLUMN_GAP
+    if available <= 0 then return end
+    local offset = LayoutText(dialogResult._subtitle, width, TEXT_INSET)
+    offset = LayoutText(dialogResult._message, width, offset)
+    for i = 1, rowCount do
+        local row = rowPool[i]
         row:ClearAllPoints()
-        row:SetParent(host)
+        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -offset)
+        row:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -offset)
+        local x, height = COLUMN_GAP, ROW_HEIGHT
+        for _, col in ipairs(COLUMNS) do
+            local fs = row[col.key]
+            local w = math.floor(available * col.fraction)
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", row, "LEFT", x, 0)
+            fs:SetWidth(w)
+            height = math.max(height, math.ceil(fs:GetStringHeight()) + COLUMN_GAP)
+            x = x + w + COLUMN_GAP
+        end
+        row:SetHeight(height)
+        offset = offset + height + 1
     end
+    content:SetHeight(offset)
 end
 
-local function BuildHeader(scrollContent)
-    local header = CreateFrame("Frame", nil, scrollContent)
-    header:SetHeight(24)
-    header:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, 0)
-    header:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, 0)
+local function CreateStatusText(parent, size, justify)
+    local fs = OneWoW_GUI:CreateFS(parent, size)
+    fs:SetJustifyH(justify)
+    fs:SetWordWrap(true)
+    fs:SetNonSpaceWrap(true)
+    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
+    return fs
+end
 
-    local bg = header:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(header)
-    OneWoW_GUI:BindThemeColor(bg, "texture", "BG_TERTIARY")
-
-    local sender = OneWoW_GUI:CreateFS(header, 12)
-    sender:SetPoint("LEFT", header, "LEFT", 8, 0)
-    sender:SetWidth(140); sender:SetJustifyH("LEFT")
-    sender:SetText(L["MAIL_DETAIL_COL_SENDER"])
-    OneWoW_GUI:BindThemeColor(sender, "text", "TEXT_ACCENT")
-
-    local subject = OneWoW_GUI:CreateFS(header, 12)
-    subject:SetPoint("LEFT", sender, "RIGHT", 8, 0)
-    subject:SetWidth(220); subject:SetJustifyH("LEFT")
-    subject:SetText(L["MAIL_DETAIL_COL_SUBJECT"])
-    OneWoW_GUI:BindThemeColor(subject, "text", "TEXT_ACCENT")
-
-    local contents = OneWoW_GUI:CreateFS(header, 12)
-    contents:SetPoint("LEFT", subject, "RIGHT", 8, 0)
-    contents:SetWidth(170); contents:SetJustifyH("LEFT")
-    contents:SetText(L["MAIL_DETAIL_COL_CONTENTS"])
-    OneWoW_GUI:BindThemeColor(contents, "text", "TEXT_ACCENT")
-
-    local expires = OneWoW_GUI:CreateFS(header, 12)
-    expires:SetPoint("RIGHT", header, "RIGHT", -8, 0)
-    expires:SetWidth(80); expires:SetJustifyH("RIGHT")
-    expires:SetText(L["TT_COL_EXPIRES"])
-    OneWoW_GUI:BindThemeColor(expires, "text", "TEXT_ACCENT")
-
-    return header
+local function SetStatus(dialog, summary)
+    local status = summary and summary.status or "unknown"
+    local age = summary and summary.lastScan and ns.UI.FormatMailDuration(time() - summary.lastScan)
+    local subtitle = age and string.format(L["TT_MAIL_LAST_SCAN"], age) or ""
+    local message = ""
+    if status == "waiting" then
+        local oldest = summary.oldestExpirySeconds and ns.UI.FormatMailDuration(summary.oldestExpirySeconds)
+        if oldest and age then
+            subtitle = string.format(L["MAIL_DETAIL_SUBTITLE"], summary.count, oldest, age)
+        else
+            local parts = { string.format(L["TT_MAIL_COUNT"], summary.count) }
+            if oldest then tinsert(parts, string.format(L["TT_MAIL_OLDEST"], oldest)) end
+            if age then tinsert(parts, subtitle) end
+            subtitle = table.concat(parts, "  ")
+        end
+    elseif status == "new" then
+        message = L["TT_MAIL_NEW_UNSCANNED"]
+    elseif status == "empty" then
+        message = L["TT_MAIL_NONE"]
+    elseif status == "unknown" then
+        message = L["MAIL_DETAIL_NEVER_SCANNED"]
+    end
+    if summary and summary.inTransitCount > 0 then
+        local transit = L["MAIL_DETAIL_IN_TRANSIT"] .. ": " .. summary.inTransitCount
+        message = message == "" and transit or message .. "\n" .. transit
+    end
+    dialog._subtitle:SetText(subtitle)
+    dialog._message:SetText(message)
 end
 
 local function EnsureDialog()
-    if dialogResult and dialogResult.frame then return dialogResult end
+    if dialogResult then return dialogResult end
 
     dialogResult = OneWoW_GUI:CreateDialog({
         name = "OneWoW_AltTrackerMailDetailDialog",
@@ -234,6 +223,7 @@ local function EnsureDialog()
         width = DIALOG_WIDTH,
         height = DIALOG_HEIGHT,
         showScrollFrame = true,
+        relayout = Relayout,
         escClose = true,
         buttons = {
             { text = CLOSE, onClick = function(dialog) dialog:Hide() end },
@@ -244,126 +234,76 @@ local function EnsureDialog()
         openMailDetailCharKey = nil
     end)
 
-    local subtitle = OneWoW_GUI:CreateFS(dialogResult.contentFrame, 12)
-    subtitle:SetPoint("TOPLEFT", dialogResult.contentFrame, "TOPLEFT", 12, -8)
-    subtitle:SetPoint("TOPRIGHT", dialogResult.contentFrame, "TOPRIGHT", -12, -8)
-    subtitle:SetJustifyH("LEFT")
-    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_SECONDARY")
-    dialogResult._subtitle = subtitle
+    dialogResult._subtitle = CreateStatusText(dialogResult.scrollContent, 12, "LEFT")
+    dialogResult._message = CreateStatusText(dialogResult.scrollContent, 13, "CENTER")
+    dialogResult.scrollFrame:HookScript("OnSizeChanged", Relayout)
 
     return dialogResult
 end
 
+local function FillRow(mail, remaining, inTransit)
+    local row = AcquireRow()
+    local color = inTransit and "TEXT_ACCENT" or "TEXT_PRIMARY"
+    local sender = mail.sender or "?"
+    if mail.wasReturned then sender = sender .. L["MAIL_DETAIL_RETURNED_FLAG"] end
+    row.sender:SetText(sender)
+    row.subject:SetText(mail.subject or "")
+    local contents = ContentsLabel(mail, "\n", OnStorageChanged)
+    row.contents:SetText(contents ~= "" and contents or "-")
+    row.expires:SetText(inTransit and L["MAIL_DETAIL_IN_TRANSIT"] or (remaining and ns.UI.FormatMailDuration(remaining) or "-"))
+    OneWoW_GUI:BindThemeColor(row.sender, "text", color)
+    OneWoW_GUI:BindThemeColor(row.subject, "text", color)
+    OneWoW_GUI:BindThemeColor(row.contents, "text", "TEXT_SECONDARY")
+    OneWoW_GUI:BindThemeColor(row.expires, "text", inTransit and "TEXT_ACCENT" or ExpiryColorKey(remaining))
+end
+
+--- Show the character's current inbox and any shipments still in transit.
+---@param charKey string
 function ns.UI.ShowMailDetail(charKey)
     if not charKey then return end
-    EnsureMailDetailStorageWatch()
-    openMailDetailCharKey = charKey
     local dialog = EnsureDialog()
+    local resetScroll = openMailDetailCharKey ~= charKey
+    openMailDetailCharKey = charKey
 
     local charData = OneWoW_AltTracker_Character_API
         and OneWoW_AltTracker_Character_API.GetCharacterData(charKey)
     local charName = (charData and charData.name) or charKey
     dialog.titleBar._titleText:SetText(string.format(L["MAIL_DETAIL_TITLE"], charName))
 
-    local summary = ns.UI.GetMailSummaryForChar and ns.UI.GetMailSummaryForChar(charKey)
-    local lastScanText = summary and summary.lastScan and FormatAgo(summary.lastScan) or NEVER
-    if summary and summary.count > 0 then
-        local oldestText = summary.oldestExpirySeconds and (select(1, FormatExpiry(summary.oldestExpirySeconds))) or "-"
-        dialog._subtitle:SetText(string.format(L["MAIL_DETAIL_SUBTITLE"], summary.count, oldestText, lastScanText))
-    else
-        dialog._subtitle:SetText(L["TT_MAIL_NONE"])
-    end
-
-    ReleaseAllRows()
-    OneWoW_GUI:ClearFrame(dialog.scrollContent)
-
-    local scrollContent = dialog.scrollContent
-    scrollContent:SetPoint("TOPLEFT", dialog.contentFrame, "TOPLEFT", 0, -32)
-
-    local mailData = OneWoW_AltTracker_Storage_API and OneWoW_AltTracker_Storage_API.GetMail(charKey)
-    local inTransit = OneWoW_AltTracker_Storage_API
-        and OneWoW_AltTracker_Storage_API.GetInTransitShipments
-        and OneWoW_AltTracker_Storage_API.GetInTransitShipments(charKey)
-    local hasMail = mailData and mailData.mails and next(mailData.mails)
-    local hasTransit = inTransit and #inTransit > 0
-
-    if not hasMail and not hasTransit then
-        local empty = OneWoW_GUI:CreateFS(scrollContent, 13)
-        empty:SetPoint("TOP", scrollContent, "TOP", 0, -20)
-        empty:SetText(L["MAIL_DETAIL_NEVER_SCANNED"])
-        OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_SECONDARY")
-        dialog.frame:Show()
-        return
-    end
-
-    BuildHeader(scrollContent)
-
-    local rows = {}
-    if hasMail then
-        for mailID, mail in pairs(mailData.mails) do
-            local remaining = ComputeRemaining(mail)
-            if not remaining or remaining > 0 then
-                rows[#rows + 1] = { mailID = mailID, mail = mail, remaining = remaining or math.huge }
-            end
+    local summary = ns.UI.GetMailSummaryForChar(charKey)
+    SetStatus(dialog, summary)
+    local previousCount = rowCount
+    rowCount = 0
+    if summary and (summary.count > 0 or summary.inTransitCount > 0) then
+        local header = AcquireRow()
+        for _, col in ipairs(COLUMNS) do
+            header[col.key]:SetText(L[col.label])
+            OneWoW_GUI:BindThemeColor(header[col.key], "text", "TEXT_ACCENT")
+        end
+        for i = summary.inTransitCount, 1, -1 do
+            FillRow(summary.inTransit[i], nil, true)
+        end
+        local ids = {}
+        for id in pairs(summary.mails) do tinsert(ids, id) end
+        local remaining = summary.remainingSeconds
+        sort(ids, function(a, b)
+            return (remaining[a] or math.huge) < (remaining[b] or math.huge)
+        end)
+        for _, id in ipairs(ids) do
+            FillRow(summary.mails[id], remaining[id], false)
         end
     end
-
-    table.sort(rows, function(a, b) return a.remaining < b.remaining end)
-
-    local yOffset = -28
-    for _, entry in ipairs(rows) do
-        local row = AcquireRow(scrollContent)
-        row:SetParent(scrollContent)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOffset)
-        row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, yOffset)
-
-        local senderText = entry.mail.sender or "?"
-        if entry.mail.wasReturned then
-            senderText = senderText .. L["MAIL_DETAIL_RETURNED_FLAG"]
-        end
-        row.sender:SetText(senderText)
-        OneWoW_GUI:BindThemeColor(row.sender, "text", "TEXT_PRIMARY")
-
-        row.subject:SetText(entry.mail.subject or "")
-        OneWoW_GUI:BindThemeColor(row.subject, "text", "TEXT_PRIMARY")
-
-        row.contents:SetText(ContentsLabel(entry.mail))
-        OneWoW_GUI:BindThemeColor(row.contents, "text", "TEXT_SECONDARY")
-
-        local expiryText, colorKey = FormatExpiry(entry.remaining ~= math.huge and entry.remaining or nil)
-        row.expires:SetText(expiryText)
-        OneWoW_GUI:BindThemeColor(row.expires, "text", colorKey)
-
-        yOffset = yOffset - (ROW_HEIGHT + 1)
-    end
-
-    if hasTransit then
-        for _, ship in ipairs(inTransit) do
-            local row = AcquireRow(scrollContent)
-            row:SetParent(scrollContent)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOffset)
-            row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, yOffset)
-
-            row.sender:SetText(ship.sender or L["MAIL_DETAIL_IN_TRANSIT"])
-            OneWoW_GUI:BindThemeColor(row.sender, "text", "TEXT_ACCENT")
-            row.subject:SetText(ship.subject or L["MAIL_DETAIL_IN_TRANSIT"])
-            OneWoW_GUI:BindThemeColor(row.subject, "text", "TEXT_ACCENT")
-
-            local n = 0
-            for _, it in ipairs(ship.items or {}) do
-                n = n + (it.count or 1)
-            end
-            row.contents:SetText(string.format(L["MAIL_DETAIL_IN_TRANSIT_ITEMS"], n))
-            OneWoW_GUI:BindThemeColor(row.contents, "text", "TEXT_SECONDARY")
-            row.expires:SetText(L["MAIL_DETAIL_IN_TRANSIT"])
-            OneWoW_GUI:BindThemeColor(row.expires, "text", "TEXT_ACCENT")
-
-            yOffset = yOffset - (ROW_HEIGHT + 1)
-        end
-    end
-
-    scrollContent:SetHeight(math.max(1, -yOffset))
+    for i = rowCount + 1, previousCount do rowPool[i]:Hide() end
     dialog.frame:Show()
+    Relayout()
+    if resetScroll or rowCount == 0 then dialog.scrollFrame:SetVerticalScroll(0) end
 end
+
+-- Register before any roster tabs build, even if nobody opens the dialog.
+local subscribed = false
+OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
+    if subscribed then return end
+    subscribed = true
+    OneWoW_AltTracker_Storage_API.RegisterStorageChanged(OnStorageChanged)
+    OnStorageChanged()
+end)

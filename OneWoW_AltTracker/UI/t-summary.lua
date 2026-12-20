@@ -221,8 +221,7 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
         return factionCell
     end
     if key == "mail" then
-        local hasMail = ns.UI.GetHasMailForChar(charKey)
-        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { hasMail = hasMail })
+        local mailCell = OneWoW_GUI:CreateMailIcon(charRow, { plain = true })
         mailCell.columnKey = "mail"
         charRow.mailCell = mailCell
         ns.UI.RegisterMailIconCell(mailCell, charKey)

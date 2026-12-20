@@ -37,9 +37,9 @@ end
 -- cells (from rebuilt tabs) be garbage collected automatically.
 ns.UI.mailIconCells = ns.UI.mailIconCells or setmetatable({}, { __mode = "k" })
 
--- Returns the live mail summary for a character or nil if no data exists.
--- Drops already-expired entries on the fly, so the count never includes mail
--- the server has deleted.
+--- Storage owns expiry, inbox state and shipments, including before the first scan.
+---@param charKey string
+---@return table|nil
 function ns.UI.GetMailSummaryForChar(charKey)
     if not charKey then return nil end
     local api = OneWoW_AltTracker_Storage_API
@@ -49,37 +49,19 @@ function ns.UI.GetMailSummaryForChar(charKey)
     return nil
 end
 
--- True if the character has any non-expired mail in storage. Falls back to the
--- legacy hasNewMail flag for characters whose data hasn't been re-scanned
--- since the fix landed.
-function ns.UI.GetHasMailForChar(charKey)
-    if not charKey then return false end
-
-    local summary = ns.UI.GetMailSummaryForChar(charKey)
-    if summary then
-        return summary.hasAnyMail == true or summary.count > 0
+local function MailCellColor(summary)
+    if not summary or not summary.hasAnyMail then return "TEXT_MUTED" end
+    if summary.inTransitCount > 0 then
+        return summary.status == "transit" and "TEXT_ACCENT" or "TEXT_WARNING"
     end
-
-    local mail = OneWoW_AltTracker_Storage_API and OneWoW_AltTracker_Storage_API.GetMail(charKey)
-    if mail then
-        return mail.hasAnyMail == true or mail.hasNewMail == true
-    end
-    return false
+    return "TEXT_FEATURES_ENABLED"
 end
 
-local function ApplyMailCellState(cell, hasMail)
-    if not cell or not cell.icon then return end
-    if hasMail then
-        cell.icon:SetVertexColor(1, 1, 0, 1)
-    else
-        cell.icon:SetVertexColor(0.3, 0.3, 0.3, 0.5)
-    end
-end
-
--- Formats seconds remaining as a compact "Xd Yh" / "Xh Ym" / "<1m" string
--- using the existing FMT_* locale tokens.
-local function FormatRemaining(seconds)
-    if not seconds or seconds <= 0 then return ns.L["FMT_LESS_THAN_MINUTE"] end
+--- Shared by the mail tooltip and detail dialog for both scan age and expiry.
+---@param seconds number
+---@return string
+function ns.UI.FormatMailDuration(seconds)
+    if seconds < 60 then return ns.L["FMT_LESS_THAN_MINUTE"] end
     local days = math.floor(seconds / 86400)
     local hours = math.floor((seconds % 86400) / 3600)
     local minutes = math.floor((seconds % 3600) / 60)
@@ -87,21 +69,18 @@ local function FormatRemaining(seconds)
         return string.format("%d%s %d%s", days, ns.L["FMT_DAY_SHORT"], hours, ns.L["FMT_HOUR_SHORT"])
     elseif hours > 0 then
         return string.format("%d%s %d%s", hours, ns.L["FMT_HOUR_SHORT"], minutes, ns.L["FMT_MINUTE_SHORT"])
-    elseif minutes > 0 then
-        return string.format("%d%s", minutes, ns.L["FMT_MINUTE_SHORT"])
     end
-    return ns.L["FMT_LESS_THAN_MINUTE"]
+    return string.format("%d%s", minutes, ns.L["FMT_MINUTE_SHORT"])
 end
 
-local function FormatAgo(epoch)
-    if not epoch or epoch <= 0 then return NEVER end
-    local diff = time() - epoch
-    if diff < 60 then return ns.L["FMT_NOW"] end
-    return FormatRemaining(diff)
+local function AddMailLine(text, colorKey)
+    local r, g, b = OneWoW_GUI:GetThemeColor(colorKey)
+    GameTooltip:AddLine(text, r, g, b, true)
 end
 
--- Shared tooltip renderer for mail icons. Public so the detail popup helper
--- (UI/MailDetail.lua) can reuse the exact same formatting.
+--- Show inbox status and any shipments separately for every roster mail column.
+---@param anchor Frame
+---@param charKey string
 function ns.UI.ShowMailTooltip(anchor, charKey)
     if not anchor or not charKey then return end
     GameTooltip:SetOwner(anchor, "ANCHOR_RIGHT")
@@ -117,57 +96,49 @@ function ns.UI.ShowMailTooltip(anchor, charKey)
     end
 
     local summary = ns.UI.GetMailSummaryForChar(charKey)
-    if not summary or summary.count == 0 then
-        -- New mail flagged by HasNewMail() but the inbox hasn't been scanned
-        -- into mail.mails yet (e.g. fresh login): icon is lit but we have no
-        -- per-mail detail. Tell the user to open the mailbox.
-        if summary and summary.hasNewMail then
-            GameTooltip:AddLine(ns.L["TT_MAIL_NEW_UNSCANNED"], 1, 0.85, 0.2, true)
-        else
-            GameTooltip:AddLine(ns.L["TT_MAIL_NONE"], 0.7, 0.7, 0.7)
+    local status = summary and summary.status or "unknown"
+    if status == "waiting" then
+        AddMailLine(string.format(ns.L["TT_MAIL_COUNT"], summary.count), "TEXT_PRIMARY")
+        if summary.oldestExpirySeconds then
+            local days = summary.oldestExpirySeconds / 86400
+            local color = days < 1 and "TEXT_FEATURES_DISABLED" or days < 5 and "TEXT_WARNING" or "TEXT_FEATURES_ENABLED"
+            AddMailLine(string.format(ns.L["TT_MAIL_OLDEST"], ns.UI.FormatMailDuration(summary.oldestExpirySeconds)), color)
         end
-        if summary and summary.lastScan and summary.lastScan > 0 then
-            GameTooltip:AddLine(string.format(ns.L["TT_MAIL_LAST_SCAN"], FormatAgo(summary.lastScan)), 0.5, 0.5, 0.5)
-        else
-            GameTooltip:AddLine(ns.L["TT_MAIL_NEVER_SCANNED"], 0.5, 0.5, 0.5)
+        if summary.hasCOD then
+            AddMailLine(ns.L["TT_MAIL_HAS_COD"], "TEXT_WARNING")
         end
-        GameTooltip:Show()
-        return
-    end
-
-    GameTooltip:AddLine(string.format(ns.L["TT_MAIL_COUNT"], summary.count), 1, 1, 1)
-
-    if summary.oldestExpirySeconds then
-        local color = { 0.5, 1, 0.5 }
-        local days = summary.oldestExpirySeconds / 86400
-        if days < 1 then color = { 1, 0.4, 0.4 }
-        elseif days < 5 then color = { 1, 0.8, 0.2 }
+        if summary.hasReturned then
+            AddMailLine(ns.L["TT_MAIL_HAS_RETURNED"], "TEXT_WARNING")
         end
-        GameTooltip:AddLine(
-            string.format(ns.L["TT_MAIL_OLDEST"], FormatRemaining(summary.oldestExpirySeconds)),
-            color[1], color[2], color[3]
-        )
+    elseif status == "new" then
+        AddMailLine(ns.L["TT_MAIL_NEW_UNSCANNED"], "TEXT_WARNING")
+    elseif status == "empty" then
+        AddMailLine(ns.L["TT_MAIL_NONE"], "TEXT_SECONDARY")
+    elseif status == "unknown" then
+        AddMailLine(ns.L["TT_MAIL_NEVER_SCANNED"], "TEXT_SECONDARY")
     end
 
-    if summary.hasCOD then
-        GameTooltip:AddLine(ns.L["TT_MAIL_HAS_COD"], 1, 0.6, 0.2)
+    if summary and summary.inTransitCount > 0 then
+        AddMailLine(ns.L["MAIL_DETAIL_IN_TRANSIT"] .. ": " .. summary.inTransitCount, "TEXT_ACCENT")
+        for i = summary.inTransitCount, math.max(1, summary.inTransitCount - 2), -1 do
+            AddMailLine(ns.UI.MailPreview(summary.inTransit[i]), "TEXT_PRIMARY")
+        end
+        if summary.inTransitCount > 3 then AddMailLine("...", "TEXT_MUTED") end
     end
-    if summary.hasReturned then
-        GameTooltip:AddLine(ns.L["TT_MAIL_HAS_RETURNED"], 0.9, 0.7, 0.4)
+    if summary and summary.lastScan then
+        AddMailLine(string.format(ns.L["TT_MAIL_LAST_SCAN"], ns.UI.FormatMailDuration(time() - summary.lastScan)), "TEXT_MUTED")
     end
-
-    if summary.lastScan and summary.lastScan > 0 then
-        GameTooltip:AddLine(string.format(ns.L["TT_MAIL_LAST_SCAN"], FormatAgo(summary.lastScan)), 0.5, 0.5, 0.5)
+    if summary and (summary.count > 0 or summary.inTransitCount > 0) then
+        GameTooltip:AddLine(" ")
+        AddMailLine(ns.L["TT_MAIL_CLICK_HINT"], "TEXT_ACCENT")
     end
-
-    GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(ns.L["TT_MAIL_CLICK_HINT"], 0.7, 0.85, 1)
     GameTooltip:Show()
 end
 
 function ns.UI.RegisterMailIconCell(cell, charKey)
     if not cell or not charKey then return end
     ns.UI.mailIconCells[cell] = charKey
+    OneWoW_GUI:BindThemeColor(cell.icon, "vertex", MailCellColor(ns.UI.GetMailSummaryForChar(charKey)))
 
     cell:EnableMouse(true)
     cell:SetScript("OnEnter", function(self)
@@ -177,26 +148,28 @@ function ns.UI.RegisterMailIconCell(cell, charKey)
         GameTooltip:Hide()
     end)
     cell:SetScript("OnMouseUp", function(_, button)
-        if button == "LeftButton" and ns.UI.ShowMailDetail then
+        if button == "LeftButton" then
             ns.UI.ShowMailDetail(charKey)
         end
     end)
 end
 
--- Cheap in-place refresh: walks the registered mail icon cells and re-skins
--- each one from current storage. Does NOT rebuild rows, so it's safe to call
--- any time (e.g. from UPDATE_PENDING_MAIL) without flashing the UI.
-function ns.UI.RefreshMailIcons()
-    if not ns.UI.mailIconCells then return end
+--- Refresh registered cells in place without rebuilding their roster rows.
+---@param changedCharKey string|nil
+function ns.UI.RefreshMailIcons(changedCharKey)
+    local states = {}
     for cell, charKey in pairs(ns.UI.mailIconCells) do
-        ApplyMailCellState(cell, ns.UI.GetHasMailForChar(charKey))
+        if not changedCharKey or changedCharKey == charKey then
+            if states[charKey] == nil then
+                states[charKey] = MailCellColor(ns.UI.GetMailSummaryForChar(charKey))
+            end
+            OneWoW_GUI:BindThemeColor(cell.icon, "vertex", states[charKey])
+            if GameTooltip:IsOwned(cell) then
+                ns.UI.ShowMailTooltip(cell, charKey)
+            end
+        end
     end
 end
-
--- Expose the refresh to other addons (Storage calls this from DataManager).
-OneWoW_AltTracker = OneWoW_AltTracker or {}
-OneWoW_AltTracker.UI = OneWoW_AltTracker.UI or {}
-OneWoW_AltTracker.UI.RefreshMailIcons = ns.UI.RefreshMailIcons
 
 --- True when this flavor is in games. Omitted games means every shipped game.
 ---@param games string[]|nil

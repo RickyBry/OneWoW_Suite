@@ -8,6 +8,7 @@ local Inventory = OneWoW.Inventory
 local eventFrame = nil
 local initialized = false
 local inventoryArmed = false
+local inboxTimer
 
 -- Post-write storage-change subscribers (ItemIndex, the AltTracker Items tab).
 local storageListeners = {}
@@ -49,6 +50,8 @@ function DataManager:RegisterEvents()
         "MAIL_SHOW",
         "MAIL_CLOSED",
         "MAIL_INBOX_UPDATE",
+        "MAIL_SEND_SUCCESS",
+        "MAIL_FAILED",
         "UPDATE_PENDING_MAIL",
         "PLAYER_LOGOUT",
     }
@@ -121,34 +124,35 @@ function DataManager:OnGuildBankSlotsChanged()
     end)
 end
 
-function DataManager:HandleEvent(event)
-    if event == "MAIL_SHOW" then
-        C_Timer.After(0.5, function()
-            self:CollectMail()
-        end)
+local function CancelInboxTimer()
+    if inboxTimer then
+        inboxTimer:Cancel()
+        inboxTimer = nil
+    end
+end
 
-    elseif event == "MAIL_INBOX_UPDATE" then
-        -- Inbox contents actually changed while the mailbox is open: full scan is safe.
-        C_Timer.After(0.2, function()
-            self:CollectMail()
+function DataManager:HandleEvent(event)
+    if event == "MAIL_SEND_SUCCESS" or event == "MAIL_FAILED" then
+        ns.Mail:FinishSend(event == "MAIL_SEND_SUCCESS")
+
+    elseif event == "MAIL_SHOW" or event == "MAIL_INBOX_UPDATE" then
+        CancelInboxTimer()
+        local updated = event == "MAIL_INBOX_UPDATE"
+        -- Capture confirmed changes before a quick close makes headers unavailable.
+        -- Retry incomplete headers once, or pick up an already-loaded mailbox.
+        if updated and self:CollectMail(true) then return end
+        inboxTimer = C_Timer.NewTimer(updated and 0.2 or 0.5, function()
+            inboxTimer = nil
+            self:CollectMail(updated)
         end)
 
     elseif event == "UPDATE_PENDING_MAIL" then
-        -- Fires whenever the server flips the "you have new mail" indicator.
-        -- This fires away from the mailbox too, so we MUST NOT do a full inbox
-        -- scan here (that would return 0 items and wipe the flag). Just refresh
-        -- hasNewMail from HasNewMail() and tell the UI to re-skin its icons.
         C_Timer.After(0.2, function()
             self:UpdateMailFlag()
         end)
 
-    elseif event == "MAIL_CLOSED" then
-        C_Timer.After(0.2, function()
-            self:CollectMail()
-        end)
-
-    elseif event == "PLAYER_LOGOUT" then
-        -- Persist final state so other alts can see "Alt X had mail at logout".
+    elseif event == "MAIL_CLOSED" or event == "PLAYER_LOGOUT" then
+        CancelInboxTimer()
         self:UpdateMailFlag()
     end
 end
@@ -249,44 +253,30 @@ function DataManager:CollectGuildBank()
     return true
 end
 
-function DataManager:CollectMail()
+function DataManager:CollectMail(inboxUpdated)
+    if not OneWoW_AltTracker_Storage_DB.settings.trackMail then return false end
     local charKey = ns:GetCharacterKey()
     if not charKey then return false end
 
     local charData = ns:GetCharacterData(charKey)
     if not charData then return false end
 
-    if OneWoW_AltTracker_Storage_DB.settings.trackMail then
-        ns.Mail:CollectData(charKey, charData)
-        self:NotifyStorageChanged("mail", charKey)
-    end
-
-    self:NotifyMailChanged()
+    if not ns.Mail:CollectData(charKey, charData, inboxUpdated) then return false end
+    self:NotifyStorageChanged("mail", charKey)
     return true
 end
 
 function DataManager:UpdateMailFlag()
+    if not OneWoW_AltTracker_Storage_DB.settings.trackMail then return false end
     local charKey = ns:GetCharacterKey()
     if not charKey then return false end
 
     local charData = ns:GetCharacterData(charKey)
     if not charData then return false end
 
-    if ns.Mail and ns.Mail.UpdateHasNewMailFlag then
-        ns.Mail:UpdateHasNewMailFlag(charKey, charData)
-    end
-
-    self:NotifyMailChanged()
+    if not ns.Mail:UpdateHasNewMailFlag(charKey, charData) then return false end
+    self:NotifyStorageChanged("mail", charKey)
     return true
-end
-
--- Ask AltTracker's UI (if present and loaded) to re-skin any mail icons it has on
--- screen. We don't rebuild tabs here; AltTracker exposes a cheap in-place refresh.
-function DataManager:NotifyMailChanged()
-    local atUI = OneWoW_AltTracker and OneWoW_AltTracker.UI
-    if atUI and type(atUI.RefreshMailIcons) == "function" then
-        atUI.RefreshMailIcons()
-    end
 end
 
 -- Subscribe to post-write storage-change signals. Listeners receive a
