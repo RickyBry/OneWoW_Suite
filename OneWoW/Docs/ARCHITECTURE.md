@@ -506,12 +506,20 @@ Two layers:
 |---|---|---|
 | Soft disable (Apply) | set `featureOptOut`; orchestrator skips next load | No (loaded unit stays until reload) |
 | Soft enable | clear opt-out + `EnsureLoaded` / Load Addon | No |
-| Hard disable (Apply & Reload) | `DisableAddOn` + clear opt-out + `ReloadUI` | Yes |
+| Hard disable (Apply & Reload, current character) | `DisableAddOn` + save selection + `ReloadUI` | Yes |
 | Hard re-enable | `EnableAddOn` + `ReloadUI` | Yes |
 | Load at login | orchestrator `BringUp` during core `ADDON_LOADED` | n/a |
 
-Scope: Manage Features selects account vs current character for both layers. Home is
-**read-only** — links to Manage Features for writes.
+Manage Features saves account defaults, role choices, and character exceptions.
+Each key resolves independently: character, first matching role in priority order
+with a choice, account. Missing keys inherit. The role owns its override map so
+deleting it also retires its choices. Topic overrides use `addon:topic` keys;
+the existing Catalog topic table supplies their account defaults. Required
+stores follow their consumers after resolution.
+
+Offline character and role edits write OneWoW preferences only. They cannot
+load units, reload the current session, or edit Blizzard flags. Account-wide
+disables are soft so a character can still opt in. Home is **read-only**.
 
 **Opt-out clears at the intent source, never in the generic load path.** The
 `C_AddOns.LoadAddOn` post-hook runs init for every load but makes no policy
@@ -636,22 +644,17 @@ sits on its own line under those commands.
 
 ## 5. Hub UI
 
-The hub chrome under the title bar is a **toolbar**: a **section dropdown** (L1)
-on the left (Home → always-show hub modules by `tabOrder` → Settings), then a
-mirrored breadcrumb chevron and **context sub-nav dropdown** (L2) for the active
-section’s tabs, a **favorite star** that pins the current sub-tab, and **search**
-on the right (live index; see §5.3). Settings does not use that page menu: its
-pages are a split list on the left of the Settings page, and the selected page
-fills the right. Selecting a section calls `UI:SelectModuleTab`. Unloaded modules
-still appear (placeholders unchanged). The star and L2 hide when the section has ≤1
-sub-tab (e.g. Home); L2 still opens when overflow pins need the menu. Row 2 is one
-shared favorites strip for every loaded section, including Home: a pin saved
-in Settings stays visible in AltTracker. A pin whose addon is not loaded
-stays in the saved order and stays hidden. Drag-reorder via
-`CreateReorderDrag` moves the visible pins and leaves hidden ones in their
-slots. Pins that do not fit stay favorited and appear under a Favorites
-group at the top of the L2 menu; that menu also opens when a section has no
-sub-nav and something spilled. Order persists in `ns.db.global.subTabFavorites`
+The hub toolbar uses dropdowns or tabs for sections (L1) and pages (L2).
+Sections are Home, loaded modules by `tabOrder`, Settings, then Favorites
+when at least one saved page is available. Settings normally lists its pages
+in a split view instead of L2. The star pins or unpins the current page.
+
+Favorites is a navigation view, not a registered module. Selecting it leaves
+the current content open and lists saved pages in L2, even for a single pin.
+The **Favs** tab uses the page tab slot for draggable buttons with custom icons.
+Both modes route selections to the owning module and page, so history, content
+caches and last-page settings use the real IDs. `CreateReorderDrag` moves
+visible pins and leaves hidden ones in their saved slots. Order persists in `ns.db.global.subTabFavorites`
 (`{ { module, tab }, ... }`). `MigrateSubTabFavorites` flattens the old
 per-section map once. Last section/sub-tab selection persists in
 `ns.db.global.lastModuleTab` / `lastSubTabs`.

@@ -481,7 +481,7 @@ function UI:CreateSearchShortcutsTab(parent)
     local function TextWidth(card)
         local w = card and card:GetWidth() or 0
         if w < 80 then
-            w = (root:GetWidth() or 0) - 20
+            w = root:GetWidth() or 0
         end
         w = w - 30
         if w < 40 then w = 180 end

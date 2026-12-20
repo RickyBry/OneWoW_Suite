@@ -158,24 +158,97 @@ end
 -- addon list shows it enabled with a "Load Addon" button), but the startup
 -- orchestrator skips loading it. Because it stays enabled it can be LoadAddOn'd
 -- later the same session with no reload. Stored in OneWoW_DB.global
--- (account-wide SV) with a per-character override map; current-character
--- resolution mirrors Blizzard's char-overrides-account model (char entry:
--- true = out, false = in; nil = inherit account). GUI-free: the char key is
--- built locally so the loader keeps no GUI dependency.
+-- (account-wide SV). Targets: false = account, true = current, a canonical
+-- key = offline character, a live role object = role. Only nil inherits.
 local function OptOutStore()
     return ns.db.global.featureOptOut
 end
 
---- Effective opt-out for the current character (char override wins, else account).
+local orderedRoles
+
+function ns:InitializeFeatureScopes()
+    local oo = OptOutStore()
+    -- Previous Apply wrote every row. Collapse only complete snapshots, not
+    -- isolated choices from the Blizzard addon list.
+    if not oo.sparse then
+        for key, map in pairs(oo.char) do
+            local snapshot = true
+            for _, entry in ipairs(self.FirstRun.CATALOG) do
+                if map[entry.addonName] == nil then snapshot = false; break end
+            end
+            if snapshot then
+                for name, value in pairs(map) do
+                    if value == (oo.account[name] == true) then map[name] = nil end
+                end
+                if not next(map) then oo.char[key] = nil end
+            end
+        end
+        oo.sparse = true
+    end
+    orderedRoles = self.AltScope:GetRolesByPriority()
+    self.AltScope:RegisterChangedCallback("featureScopes", function()
+        orderedRoles = self.AltScope:GetRolesByPriority()
+        EventRegistry:TriggerEvent("ns.FeatureStateChanged")
+    end)
+end
+
+local function TargetKey(target)
+    if target == true then return OneWoW_GUI:BuildCharKey() end
+    return target
+end
+
+--- Explicit choices only, without inherited values.
+---@param target boolean|string|table
+---@return table|nil
+function ns:GetFeatureOverrides(target)
+    if type(target) == "table" then return target.featureOptOut end
+    if target then return OptOutStore().char[TargetKey(target)] end
+    return OptOutStore().account
+end
+
+--- Resolve priority independently for each feature. Catalog topics supply
+--- their own expansion-specific account defaults.
+---@param name string
+---@param target boolean|string|table
+---@param inheritedOnly boolean?
+---@param accountDefault boolean?
+---@return boolean
+function ns:ResolveFeatureOptOut(name, target, inheritedOnly, accountDefault)
+    if target then
+        if not inheritedOnly then
+            local map = self:GetFeatureOverrides(target)
+            if map and map[name] ~= nil then return map[name] end
+        end
+        if type(target) ~= "table" then
+            local key = TargetKey(target)
+            for _, role in ipairs(orderedRoles) do
+                local map = role.featureOptOut
+                if map and map[name] ~= nil and role.members[key] then return map[name] end
+            end
+        end
+    end
+    if accountDefault ~= nil then return accountDefault end
+    return OptOutStore().account[name] == true
+end
+
+--- Clear the selected layer without disturbing its parent or siblings.
+---@param target boolean|string|table
+function ns:ResetFeatureOverrides(target)
+    if not target then return end
+    if type(target) == "table" then
+        target.featureOptOut = nil
+    else
+        OptOutStore().char[TargetKey(target)] = nil
+    end
+    EventRegistry:TriggerEvent("ns.FeatureStateChanged")
+end
+
+--- Effective opt-out for the current character.
 ---@param name string addon (folder/TOC) name
 ---@return boolean optedOut true when OneWoW should not load this unit for this character
 function ns:IsFeatureOptedOut(name)
     if not name then return false end
-    local oo = OptOutStore()
-    local charMap = oo.char[OneWoW_GUI:BuildCharKey()]
-    local charVal = charMap and charMap[name]
-    if charVal ~= nil then return charVal end
-    return oo.account[name] == true
+    return self:ResolveFeatureOptOut(name, true) and not self.FirstRun:IsRequiredStore(name, true)
 end
 
 --- Opt-out as it applies in a specific scope (drives the Manage Features checkboxes).
@@ -194,14 +267,26 @@ end
 --- boolean so it can re-enable an account-wide opt-out for one character.
 ---@param name string addon (folder/TOC) name
 ---@param optedOut boolean desired opt-out state
----@param perCharacter boolean? true = current-character override; false/nil = account-wide
-function ns:SetFeatureOptOut(name, optedOut, perCharacter)
+---@param target boolean|string|table|nil
+---@param accountDefault boolean? account opt-out for a Catalog topic
+function ns:SetFeatureOptOut(name, optedOut, target, accountDefault)
     if not name then return end
     local oo = OptOutStore()
-    if perCharacter then
-        local key = OneWoW_GUI:BuildCharKey()
-        oo.char[key] = oo.char[key] or {}
-        oo.char[key][name] = optedOut and true or false
+    if target then
+        local map = self:GetFeatureOverrides(target)
+        if optedOut == self:ResolveFeatureOptOut(name, target, true, accountDefault) then
+            if map then map[name] = nil end
+        else
+            if not map then
+                map = {}
+                if type(target) == "table" then
+                    target.featureOptOut = map
+                else
+                    oo.char[TargetKey(target)] = map
+                end
+            end
+            map[name] = optedOut
+        end
     else
         oo.account[name] = optedOut and true or nil
     end
@@ -210,29 +295,27 @@ function ns:SetFeatureOptOut(name, optedOut, perCharacter)
     EventRegistry:TriggerEvent("ns.FeatureStateChanged", name)
 end
 
---- Blizzard-enabled in scope AND not soft-opted-out in that scope.
+--- Runtime consumers follow the logged-in character. Only explicit false
+--- asks for account defaults.
 ---@param name string addon (folder/TOC) name
----@param perCharacter boolean? true = current-character scope; false/nil = account-wide
+---@param perCharacter boolean? false = account-wide
 ---@return boolean wanted
 function ns:IsFeatureWanted(name, perCharacter)
     if not name then return false end
+    if perCharacter == nil then perCharacter = true end
     if not self:IsAddonEnabled(name, perCharacter) then return false end
     return not self:IsFeatureOptedOutInScope(name, perCharacter)
 end
 
---- Effective opt-out for a stored character key (char override wins, else account).
+--- Effective opt-out for a stored character key, including role defaults.
 ---@param name string addon (folder/TOC) name
 ---@param charKey string canonical or legacy character key
 ---@return boolean optedOut
 function ns:IsFeatureOptedOutForCharKey(name, charKey)
     if not name or not charKey then return false end
-    local oo = OptOutStore()
     local key = OneWoW_GUI:CanonicalizeCharacterKey(charKey)
     if not key then return false end
-    local charMap = oo.char[key]
-    local charVal = charMap and charMap[name]
-    if charVal ~= nil then return charVal end
-    return oo.account[name] == true
+    return self:ResolveFeatureOptOut(name, key) and not self.FirstRun:IsRequiredStore(name, key)
 end
 
 --- Wanted for one character: Blizzard-enabled for that toon AND not soft-opted-out.
@@ -249,8 +332,7 @@ function ns:IsFeatureWantedForCharKey(name, charKey)
     return not self:IsFeatureOptedOutForCharKey(name, key)
 end
 
---- Char keys that can affect aggregate wanted state: current toon plus any toon
---- with an explicit opt-out entry for this addon.
+--- Include inheriting characters even if no individual choices exist.
 ---@param name string addon (folder/TOC) name
 ---@return string[] keys canonical character keys
 local function CollectCharKeysForFeature(name)
@@ -265,6 +347,10 @@ local function CollectCharKeysForFeature(name)
         end
     end
     add(OneWoW_GUI:BuildCharKey())
+    for key in pairs(ns.db.root.chars) do add(key) end
+    for _, role in ipairs(orderedRoles) do
+        for key in pairs(role.members) do add(key) end
+    end
     local oo = OptOutStore()
     for charKey, charMap in pairs(oo.char) do
         if charMap[name] ~= nil then

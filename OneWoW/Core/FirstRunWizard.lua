@@ -56,23 +56,16 @@ FirstRun.CATALOG = {
         summaryKey  = "WIZARD_FEATURE_NOTES_DESC",
         group       = "feature",
         datastores  = {},
-        -- In-unit toggles (not TOC load units). Same sub-row chrome as stores;
-        -- Apply calls setEnabled instead of SetFeatureOptOut / EnsureLoaded.
+        -- In-unit toggles use the same inheritance as load units, but no TOC.
         inUnitFeatures = {
             {
                 id         = "waypins",
                 labelKey   = "WIZARD_FEATURE_WAYPINS",
                 summaryKey = "WIZARD_FEATURE_WAYPINS_DESC",
                 iconKey    = "OneWoW_Notes_WayPins",
-                isEnabled  = function()
+                refresh = function()
                     if OneWoW_Notes_API then
-                        return OneWoW_Notes_API.IsWayPinsEnabled()
-                    end
-                    return true
-                end,
-                setEnabled = function(enabled)
-                    if OneWoW_Notes_API then
-                        OneWoW_Notes_API.SetWayPinsEnabled(enabled)
+                        OneWoW_Notes_API.RefreshWayPinsEnabled()
                     end
                 end,
             },
@@ -170,22 +163,12 @@ local function ForEachInUnitFeature(fn)
     end
 end
 
-function FirstRun:GetInUnitFeatureSelections()
+function FirstRun:GetInUnitFeatureSelections(target, inheritedOnly)
     local selections = {}
     ForEachInUnitFeature(function(_, feat)
-        selections[feat.id] = feat.isEnabled() and true or false
+        selections[feat.id] = not ns:ResolveFeatureOptOut(feat.iconKey, target, inheritedOnly)
     end)
     return selections
-end
-
-function FirstRun:ApplyInUnitFeatures(featureSelections)
-    if not featureSelections then return end
-    ForEachInUnitFeature(function(_, feat)
-        local want = featureSelections[feat.id]
-        if want ~= nil then
-            feat.setEnabled(want and true or false)
-        end
-    end)
 end
 
 local STORE_AFFECTED_KEYS = {
@@ -401,15 +384,48 @@ local function ComputeDatastoreState(selections, storeSelections)
     return wanted
 end
 
-function FirstRun:GetCurrentSelections(perCharacter)
+-- Resolve consumer pulls at read time. A role can enable a consumer without
+-- owning the store, and disabling that consumer must restore the store choice.
+---@param name string
+---@param target boolean|string
+---@return boolean
+function FirstRun:IsRequiredStore(name, target)
+    local owner = ns:GetManifestStoreOwner(name)
+    if not owner then return false end
+    if ns:StoreRequiresParent(name) and ns:ResolveFeatureOptOut(owner.addon, target) then return false end
+    for _, entry in ipairs(self.CATALOG) do
+        for _, ds in ipairs(entry.datastores) do
+            if ResolveCatalogDatastore(ds) == name and not ns:ResolveFeatureOptOut(entry.addonName, target) then
+                if target == true then
+                    if ns:IsAddonEnabled(entry.addonName, true) then return true end
+                elseif ns:IsFeatureWantedForCharKey(entry.addonName, target) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function IsLiveTarget(target)
+    return type(target) == "boolean"
+end
+
+-- Offline rows express intent, not the current session's Blizzard load flags.
+local function Selected(name, target, inheritedOnly)
+    if IsLiveTarget(target) and not ns:IsAddonEnabled(name, target) then return false end
+    return not ns:ResolveFeatureOptOut(name, target, inheritedOnly)
+end
+
+function FirstRun:GetCurrentSelections(target, inheritedOnly)
     local selections = {}
     for _, entry in ipairs(FirstRun.CATALOG) do
-        selections[entry.addonName] = ns:IsFeatureWanted(entry.addonName, perCharacter)
+        selections[entry.addonName] = Selected(entry.addonName, target, inheritedOnly)
     end
     return selections
 end
 
-function FirstRun:GetCurrentStoreSelections(perCharacter)
+function FirstRun:GetCurrentStoreSelections(target, inheritedOnly)
     local selections = {}
     for _, manifest in ipairs(ns:GetManifestParentsWithStores()) do
         if manifest.storePolicy == "optional" then
@@ -417,7 +433,7 @@ function FirstRun:GetCurrentStoreSelections(perCharacter)
                 if ns:IsHiddenStore(store) then
                     selections[store] = true
                 else
-                    selections[store] = ns:IsFeatureWanted(store, perCharacter)
+                    selections[store] = Selected(store, target, inheritedOnly)
                 end
             end
         end
@@ -425,45 +441,25 @@ function FirstRun:GetCurrentStoreSelections(perCharacter)
     return selections
 end
 
--- Apply the staged selections in `perCharacter` scope.
---
--- `hard == false` (soft, the "Apply" button): writes only OneWoW's opt-out layer,
--- never Blizzard's flag. Unchecked features are opted out (they drop next reload;
--- a loaded one stays this session since WoW can't evict it). Checked features are
--- opted in and, if Blizzard-enabled but not loaded, loaded on the fly + their
--- stores, so the enable arms reload-free. Never reloads.
---
--- `hard == true` (the "Apply & Reload" button): writes Blizzard's enable flags
--- (the only way to truly unload, or to re-enable a Blizzard-disabled unit) and
--- clears the soft opt-out (Blizzard becomes authoritative for these), then prompts
--- a reload. Returns true when a reload was prompted.
-function FirstRun:Apply(selections, perCharacter, hard, storeSelections, featureSelections)
-    storeSelections = storeSelections or {}
-
-    local datastoreState = ComputeDatastoreState(selections, storeSelections)
-
+-- Save explicit edits only. Effective dependencies are calculated after
+-- inheritance; saving a whole resolved snapshot would freeze unrelated rows.
+function FirstRun:Apply(selections, target, hard, storeSelections, original, originalStores)
+    local live = IsLiveTarget(target)
+    local function Save(name, want, baseline)
+        if baseline and baseline[name] == want then return end
+        -- An account-wide hard disable would prevent every character and
+        -- role from opting back in through OneWoW.
+        if hard and live and (target or want) and C_AddOns.DoesAddOnExist(name) then
+            ns:SetAddonEnabled(name, want, target)
+        end
+        ns:SetFeatureOptOut(name, not want, target)
+    end
+    for name, want in pairs(selections) do Save(name, want, original) end
+    for name, want in pairs(storeSelections) do
+        if not ns:IsHiddenStore(name) then Save(name, want, originalStores) end
+    end
+    if not live then return end
     if hard then
-        local desired = {}
-        for _, entry in ipairs(FirstRun.CATALOG) do
-            desired[entry.addonName] = selections[entry.addonName] and true or false
-        end
-        for _, ds in ipairs(DATASTORE_ADDONS) do
-            desired[ds] = datastoreState[ds] and true or false
-        end
-        for name, want in pairs(desired) do
-            ns:SetAddonEnabled(name, want, perCharacter)
-            ns:SetFeatureOptOut(name, false, perCharacter)
-        end
-
-        -- In-unit setters need the parent loaded so they can write SavedVariables
-        -- before the reload (hard Apply does not otherwise BringUp opted-in units).
-        for _, entry in ipairs(FirstRun.CATALOG) do
-            if entry.inUnitFeatures and selections[entry.addonName]
-                and not C_AddOns.IsAddOnLoaded(entry.addonName) then
-                LoadFeatureNow(entry.addonName)
-            end
-        end
-        FirstRun:ApplyInUnitFeatures(featureSelections)
         local reloadDialog = OneWoW_GUI:CreateConfirmDialog({
             title = L["WIZARD_APPLY_RELOAD"],
             message = L["WIZARD_RELOAD_TEXT"],
@@ -478,17 +474,10 @@ function FirstRun:Apply(selections, perCharacter, hard, storeSelections, feature
         return true
     end
 
-    for _, entry in ipairs(FirstRun.CATALOG) do
-        local want = selections[entry.addonName] and true or false
-        ns:SetFeatureOptOut(entry.addonName, not want, perCharacter)
-    end
-    for _, ds in ipairs(DATASTORE_ADDONS) do
-        ns:SetFeatureOptOut(ds, not datastoreState[ds], perCharacter)
-    end
-
+    local datastoreState = ComputeDatastoreState(selections, storeSelections)
     for _, entry in ipairs(FirstRun.CATALOG) do
         local name = entry.addonName
-        if selections[name] and ns:IsAddonEnabled(name, perCharacter)
+        if selections[name] and ns:IsFeatureWanted(name, true)
             and not C_AddOns.IsAddOnLoaded(name) then
             LoadFeatureNow(name)
         end
@@ -498,11 +487,10 @@ function FirstRun:Apply(selections, perCharacter, hard, storeSelections, feature
     -- Catalog lazyStores stay unloaded until a tab / quest event / Item Search
     -- source asks; ShoppingList still BringUp-pulls the resolved tradeskills pack.
     for _, ds in ipairs(DATASTORE_ADDONS) do
-        if datastoreState[ds] and not C_AddOns.IsAddOnLoaded(ds) and not ns:IsLazyStore(ds) then
+        if datastoreState[ds] and not C_AddOns.IsAddOnLoaded(ds) and not ns:IsLazyStore(ds) and ns:IsFeatureWanted(ds, true) then
             ns:EnsureLoaded(ds)
         end
     end
-    FirstRun:ApplyInUnitFeatures(featureSelections)
     return false
 end
 
@@ -591,13 +579,25 @@ function FirstRun:BuildPanel(parent, opts)
     -- Scope of every read/write in this panel. First-run defaults to account-wide
     -- (initial setup intent); the Settings sub-tab defaults to the current
     -- character (mirrors Blizzard's addon list). Owned here, read by Apply.
-    local perCharacter = not (opts and opts.defaultScope == "all")
-    local function ScopeText(pc)
-        return pc and UnitName("player") or L["MANAGE_SCOPE_ALL"]
+    local target = not (opts and opts.defaultScope == "all")
+    local currentKey = OneWoW_GUI:BuildCharKey()
+    local resetPending = false
+    local function RoleMissing()
+        return type(target) == "table" and ns.AltScope:GetRole(target.id) ~= target
+    end
+    local function Customized(scope)
+        local map = scope and ns:GetFeatureOverrides(scope)
+        return map and next(map) ~= nil
+    end
+    local function ScopeText(scope)
+        if not scope then return L["MANAGE_SCOPE_ALL"] end
+        if scope == true then return format(L["MANAGE_CURRENT"], UnitName("player")) end
+        if type(scope) == "table" then return format(L["MANAGE_ROLE_PREFIX"], scope.name) end
+        return scope
     end
 
-    local selections = FirstRun:GetCurrentSelections(perCharacter)
-    local storeSelections = FirstRun:GetCurrentStoreSelections(perCharacter)
+    local selections = FirstRun:GetCurrentSelections(target)
+    local storeSelections = FirstRun:GetCurrentStoreSelections(target)
     for _, manifest in ipairs(ns:GetManifestParentsWithStores()) do
         if manifest.storePolicy == "optional" then
             for _, store in ipairs(manifest.stores) do
@@ -625,7 +625,7 @@ function FirstRun:BuildPanel(parent, opts)
         end
     end
 
-    local featureSelections = FirstRun:GetInUnitFeatureSelections()
+    local featureSelections = FirstRun:GetInUnitFeatureSelections(target)
     local originalFeatureSelections = {}
     ForEachInUnitFeature(function(_, feat)
         originalFeatureSelections[feat.id] = featureSelections[feat.id] and true or false
@@ -644,16 +644,25 @@ function FirstRun:BuildPanel(parent, opts)
         topicSelections[era.addon] = {}
         originalTopics[era.addon] = {}
         for _, topic in ipairs(ns.CatalogData:GetTopics()) do
-            local on = ns.CatalogData:IsTopicEnabled(era.addon, topic)
+            local on = ns.CatalogData:IsTopicEnabled(era.addon, topic, target)
             topicSelections[era.addon][topic] = on
             originalTopics[era.addon][topic] = on
         end
     end
 
-    local function CommitTopics()
+    local function CommitDetails()
+        ForEachInUnitFeature(function(_, feat)
+            local on = featureSelections[feat.id]
+            if on ~= originalFeatureSelections[feat.id] then
+                if not target and feat.id == "waypins" then ns.db.global.featureOptOut.wayPinsConfigured = true end
+                ns:SetFeatureOptOut(feat.iconKey, not on, target)
+            end
+        end)
         for addon, topics in pairs(topicSelections) do
             for topic, on in pairs(topics) do
-                ns.CatalogData:SetTopicEnabled(addon, topic, on)
+                if originalTopics[addon][topic] ~= on then
+                    ns.CatalogData:SetTopicEnabled(addon, topic, on, target)
+                end
             end
         end
     end
@@ -698,6 +707,7 @@ function FirstRun:BuildPanel(parent, opts)
     end
 
     local function HasChanges()
+        if resetPending then return true end
         for _, entry in ipairs(FirstRun.CATALOG) do
             local addonName = entry.addonName
             if (selections[addonName] and true or false) ~= originalSelections[addonName] then
@@ -861,6 +871,8 @@ function FirstRun:BuildPanel(parent, opts)
             key = "WIZARD_APPLY_NO_CHANGES_TOOLTIP"
         elseif not myself._enabled then
             key = "WIZARD_APPLY_BLOCKED_TOOLTIP"
+        elseif not IsLiveTarget(target) then
+            key = type(target) == "table" and "MANAGE_ROLE_HINT" or "MANAGE_OFFLINE_HINT"
         else
             key = "WIZARD_APPLY_TOOLTIP"
         end
@@ -900,9 +912,9 @@ function FirstRun:BuildPanel(parent, opts)
     dontShowCB:SetPoint("LEFT", dontShowRow, "LEFT", 0, 0)
 
     local scopeDD, scopeDDText = OneWoW_GUI:CreateDropdown(dontShowRow, {
-        width = 180,
+        width = 232,
         height = 28,
-        text = ScopeText(perCharacter),
+        text = ScopeText(target),
     })
     scopeDD:SetPoint("RIGHT", dontShowRow, "RIGHT", 0, 0)
 
@@ -910,11 +922,31 @@ function FirstRun:BuildPanel(parent, opts)
     scopeLabel:SetText(L["MANAGE_SCOPE_LABEL"])
     OneWoW_GUI:BindThemeColor(scopeLabel, "text", "TEXT_SECONDARY")
     scopeLabel:SetPoint("RIGHT", scopeDD, "LEFT", -8, 0)
+    local StageReset
+    local resetBtn = OneWoW_GUI:CreateFitTextButton(dontShowRow, {
+        text = L["MANAGE_INHERIT"],
+        height = 26,
+        onClick = function() StageReset() end,
+    })
+    resetBtn:SetPoint("BOTTOMRIGHT", dontShowRow, "BOTTOMRIGHT")
+    local scopeHint = OneWoW_GUI:CreateFS(dontShowRow, 12)
+    scopeHint:SetJustifyH("LEFT")
+    scopeHint:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(scopeHint, "text", "TEXT_SECONDARY")
     function dontShowRow:_relayout()
-        local h = dontShowCB:GetMeasuredHeight() or 28
-        local dropH = scopeDD:GetHeight() or 28
-        if dropH > h then h = dropH end
-        self:SetHeight(h)
+        local gap = OneWoW_GUI:GetSpacing("SM")
+        local w = self:GetWidth()
+        local h = math.max(dontShowCB:GetMeasuredHeight() or 28, scopeDD:GetHeight())
+        local stacked = w < scopeDD:GetWidth() + scopeLabel:GetStringWidth() + dontShowCB:GetMeasuredWidth() + 3 * gap
+        dontShowCB:ClearAllPoints()
+        dontShowCB:SetPoint("TOPLEFT", self)
+        scopeDD:ClearAllPoints()
+        scopeDD:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, stacked and -h - gap or 0)
+        if stacked then h = h * 2 + gap end
+        scopeHint:ClearAllPoints()
+        scopeHint:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -h - gap)
+        scopeHint:SetWidth(math.max(80, w - (resetBtn:IsShown() and resetBtn:GetWidth() + gap or 0)))
+        self:SetHeight(h + gap + math.max(26, scopeHint:GetStringHeight()))
     end
     function dontShowRow:GetMeasuredHeight()
         self:_relayout()
@@ -1133,33 +1165,8 @@ function FirstRun:BuildPanel(parent, opts)
                     end or nil,
                     onToggle = function(_, checked)
                         selections[addon] = checked and true or false
-                        local manifest = ns:GetManifestByAddon(addon)
-                        if manifest and manifest.storePolicy == "optional" and manifest.stores then
-                            if not checked then
-                                -- Unticking the hub clears parent-required stores
-                                -- (every AltTracker store and every Catalog pack).
-                                for _, store in ipairs(manifest.stores) do
-                                    if ns:StoreRequiresParent(store) then
-                                        storeSelections[store] = false
-                                    end
-                                end
-                            else
-                                -- Enabling the hub defaults all owned stores on
-                                -- when none are selected yet.
-                                local anySelected = false
-                                for _, store in ipairs(manifest.stores) do
-                                    if storeSelections[store] then
-                                        anySelected = true
-                                        break
-                                    end
-                                end
-                                if not anySelected then
-                                    for _, store in ipairs(manifest.stores) do
-                                        storeSelections[store] = true
-                                    end
-                                end
-                            end
-                        end
+                        -- Parent requirements mute children without turning
+                        -- inherited store choices into character overrides.
                         presetButtons.SetActiveByValue("manual")
                         RefreshRow(addon)
                         RefreshAllStoreRows()
@@ -1179,7 +1186,8 @@ function FirstRun:BuildPanel(parent, opts)
                     minWidth = 60,
                     paddingX = 14,
                     onClick = function()
-                    ns:SetFeatureOptOut(addon, false, perCharacter)
+                    if not IsLiveTarget(target) or resetPending then return end
+                    ns:SetFeatureOptOut(addon, false, target)
                     -- Clear soft opt-out on owned stores and CATALOG consumer pulls
                     -- so BringUp's EnsureLoaded can load them.
                     local effective = ComputeDatastoreState(selections, storeSelections)
@@ -1187,7 +1195,7 @@ function FirstRun:BuildPanel(parent, opts)
                     if manifest and manifest.stores then
                         for _, store in ipairs(manifest.stores) do
                             if effective[store] then
-                                ns:SetFeatureOptOut(store, false, perCharacter)
+                                ns:SetFeatureOptOut(store, false, target)
                                 originalStoreSelections[store] = storeSelections[store] and true or false
                             end
                         end
@@ -1197,7 +1205,7 @@ function FirstRun:BuildPanel(parent, opts)
                             for _, ds in ipairs(catalogEntry.datastores) do
                                 ds = ResolveCatalogDatastore(ds)
                                 if effective[ds] then
-                                    ns:SetFeatureOptOut(ds, false, perCharacter)
+                                    ns:SetFeatureOptOut(ds, false, target)
                                 end
                             end
                             break
@@ -1439,10 +1447,10 @@ function FirstRun:BuildPanel(parent, opts)
     -- True when a unit is checked + Blizzard-enabled but not actually loaded in this
     -- session (never loaded, or soft-opted-out so it was skipped at startup).
     local function NeedsSoftLoad(unit)
-        return ns:IsAddonEnabled(unit, perCharacter)
+        return ns:IsAddonEnabled(unit, target)
             and (
                 not C_AddOns.IsAddOnLoaded(unit)
-                or ns:IsFeatureOptedOutInScope(unit, perCharacter)
+                or ns:IsFeatureOptedOutInScope(unit, target)
             )
     end
 
@@ -1452,11 +1460,15 @@ function FirstRun:BuildPanel(parent, opts)
     RefreshRow = function(addonName)
         local card = cards[addonName]
         if not card or not card.loadBtn then return end
+        if not IsLiveTarget(target) or resetPending then
+            card.loadBtn:Hide()
+            return
+        end
 
         local parentNeedsLoad = card._checked and NeedsSoftLoad(addonName)
 
         local childNeedsLoad = false
-        if card._checked and ns:IsAddonEnabled(addonName, perCharacter) then
+        if card._checked and ns:IsAddonEnabled(addonName, target) then
             local effective = ComputeDatastoreState(selections, storeSelections)
             local manifest = ns:GetManifestByAddon(addonName)
             if manifest and manifest.stores then
@@ -1619,26 +1631,38 @@ function FirstRun:BuildPanel(parent, opts)
     -- change needs a Blizzard flag write (hard disable or re-enable). Soft re-enable
     -- alone greys out Apply & Reload; Blizzard-disabled re-enable greys out Apply.
     RefreshActions = function()
-        local hasChanges = HasChanges()
+        local live = IsLiveTarget(target)
+        local missing = RoleMissing()
+        local hasChanges = not missing and HasChanges()
+        local hint = not target and "MANAGE_ACCOUNT_HINT"
+            or type(target) == "table" and "MANAGE_ROLE_HINT"
+            or live and "MANAGE_SCOPE_HELP" or "MANAGE_OFFLINE_HINT"
+        if missing then hint = "MANAGE_ROLE_MISSING"
+        elseif resetPending then hint = "MANAGE_RESET_PENDING" end
+        scopeHint:SetText(L[hint])
+        resetBtn:SetShown(not missing and not resetPending and Customized(target) or false)
+        hardApplyBtn:SetShown(live)
+        actionBar.right:SetWidth(softApplyBtn:GetWidth() + (live and hardApplyBtn:GetWidth() + btnGap or 0))
+        softApplyBtn:ClearAllPoints()
+        if live then
+            softApplyBtn:SetPoint("TOPRIGHT", hardApplyBtn, "TOPLEFT", -btnGap, 0)
+        else
+            softApplyBtn:SetPoint("TOPRIGHT", actionBar.right)
+        end
         local needsHardApply = false
         local softApplyBlocked = false
-        if hasChanges then
-            for _, entry in ipairs(FirstRun.CATALOG) do
-                local name = entry.addonName
-                local want = selections[name] and true or false
-                local was = originalSelections[name] and true or false
-                if want == was then
-                    -- skip unchanged rows
-                else
-                    local blizz = ns:IsAddonEnabled(name, perCharacter)
-                    if want and not blizz then
+        if live and hasChanges then
+            local function CheckFlags(values, baseline)
+                for name, want in pairs(values) do
+                    if (target or want) and want ~= baseline[name] and C_AddOns.DoesAddOnExist(name)
+                        and want ~= ns:IsAddonEnabled(name, target) then
                         needsHardApply = true
-                        softApplyBlocked = true
-                    elseif not want and blizz then
-                        needsHardApply = true
+                        if want then softApplyBlocked = true end
                     end
                 end
             end
+            CheckFlags(selections, originalSelections)
+            CheckFlags(storeSelections, originalStoreSelections)
         end
         hardApplyBtn._hasChanges = hasChanges
         SetHardApplyEnabled(needsHardApply)
@@ -1709,134 +1733,134 @@ function FirstRun:BuildPanel(parent, opts)
         mainStack:Layout()
     end
 
-    local function RebaseOriginal()
-        for _, entry in ipairs(FirstRun.CATALOG) do
-            originalSelections[entry.addonName] = selections[entry.addonName] and true or false
+    -- Carry deltas only, never the source character's untouched settings.
+    -- Reset is staged, and cannot be transferred to another target.
+    local function LoadTarget(newTarget, keepChanges, reset)
+        target = newTarget
+        resetPending = reset == true
+        local function Load(values, baseline, fresh)
+            for key, on in pairs(fresh) do
+                if not keepChanges or values[key] == baseline[key] then values[key] = on end
+                baseline[key] = on
+            end
         end
-        for store, wanted in pairs(storeSelections) do
-            originalStoreSelections[store] = wanted and true or false
-        end
-        ForEachInUnitFeature(function(_, feat)
-            originalFeatureSelections[feat.id] = featureSelections[feat.id] and true or false
-        end)
+        Load(selections, originalSelections, FirstRun:GetCurrentSelections(target, reset))
+        Load(storeSelections, originalStoreSelections, FirstRun:GetCurrentStoreSelections(target, reset))
+        Load(featureSelections, originalFeatureSelections, FirstRun:GetInUnitFeatureSelections(target, reset))
         for addon, topics in pairs(topicSelections) do
-            originalTopics[addon] = originalTopics[addon] or {}
-            for topic, on in pairs(topics) do
-                originalTopics[addon][topic] = on and true or false
+            local fresh = {}
+            for topic in pairs(topics) do
+                fresh[topic] = ns.CatalogData:IsTopicEnabled(addon, topic, target, reset)
             end
+            Load(topics, originalTopics[addon], fresh)
         end
-    end
-
-    -- Re-read the live enable state for `pc` into the staged selections and push
-    -- it onto the cards (each scope can have different per-addon flags).
-    local function LoadSelectionsForScope(pc)
-        local fresh = FirstRun:GetCurrentSelections(pc)
-        local freshStores = FirstRun:GetCurrentStoreSelections(pc)
         for _, entry in ipairs(FirstRun.CATALOG) do
-            local want = fresh[entry.addonName] and true or false
-            selections[entry.addonName] = want
             if cards[entry.addonName] then
-                cards[entry.addonName]:SetChecked(want, true)
+                cards[entry.addonName]:SetChecked(selections[entry.addonName], true)
             end
         end
-        for store, want in pairs(freshStores) do
-            storeSelections[store] = want and true or false
-        end
-        for store in pairs(storeCards) do
-            if storeSelections[store] == nil then
-                storeSelections[store] = false
-            end
-        end
-        local freshFeatures = FirstRun:GetInUnitFeatureSelections()
-        ForEachInUnitFeature(function(_, feat)
-            featureSelections[feat.id] = freshFeatures[feat.id] and true or false
-        end)
+        scopeDDText:SetText(ScopeText(target))
         presetButtons.SetActiveByValue("manual")
         RefreshAllRows()
         RefreshAllStoreRows()
-        RefreshAllTopicRows()
-        RefreshAllFeatureRows()
-    end
-
-    -- Commit a scope change. keepChanges = carry the staged checkbox intent into
-    -- the new scope (rebase baseline to the new scope's live state); otherwise
-    -- discard staged edits and reload the new scope's actual state.
-    local function SwitchScope(newPC, keepChanges)
-        perCharacter = newPC
-        if keepChanges then
-            RebaseOriginal()
-        else
-            LoadSelectionsForScope(newPC)
-            RebaseOriginal()
-        end
-        scopeDDText:SetText(ScopeText(newPC))
-        RefreshAllRows()
         RefreshAllFeatureRows()
         RefreshActions()
         RefreshSummary()
+        RelayoutPanel()
     end
 
-    local pendingScopePC
-    local function ConfirmScopeSwitch()
+    StageReset = function()
+        if target and not RoleMissing() then LoadTarget(target, false, true) end
+    end
+
+    local function ConfirmScopeSwitch(newTarget)
         local confirm = OneWoW_GUI:CreateConfirmDialog({
             title = L["MANAGE_SCOPE_LABEL"],
-            message = L["MANAGE_SCOPE_SWITCH_TEXT"],
+            shortBrand = true,
+            message = L["MANAGE_KEEP_EDITS"],
             buttons = {
                 { text = L["KEEP"], onClick = function(d)
                     d:Hide()
-                    if pendingScopePC ~= nil then SwitchScope(pendingScopePC, true) end
-                    pendingScopePC = nil
+                    LoadTarget(newTarget, true)
                 end },
                 { text = L["DISCARD"], onClick = function(d)
                     d:Hide()
-                    if pendingScopePC ~= nil then SwitchScope(pendingScopePC, false) end
-                    pendingScopePC = nil
+                    LoadTarget(newTarget, false)
                 end },
+                { text = CANCEL, onClick = function(d) d:Hide() end },
             },
         })
         confirm.frame:Show()
     end
 
-    OneWoW_GUI:AttachFilterMenu(scopeDD, {
-        searchable = false,
-        getActiveValue = function() return perCharacter and "char" or "all" end,
-        buildItems = function()
-            return {
-                { value = "all",  text = L["MANAGE_SCOPE_ALL"] },
-                { value = "char", text = UnitName("player") },
-            }
+    local function MenuItem(value, text)
+        return {
+            value = value, text = text,
+            filterKey = type(value) == "string" and value or text,
+            rightText = Customized(value) and L["MANAGE_CUSTOMIZED"] or nil,
+        }
+    end
+    OneWoW_GUI:AttachCharacterPicker(scopeDD, {
+        menuWidth = 360,
+        getActiveValue = function()
+            if target == true then return currentKey end
+            return target or "all"
+        end,
+        prefixItems = function()
+            local items = { { value = "all", text = L["MANAGE_SCOPE_ALL"] } }
+            for _, role in ipairs(ns.AltScope:GetRolesByPriority()) do
+                tinsert(items, MenuItem(role, ScopeText(role)))
+            end
+            return items
+        end,
+        makeItem = function(row)
+            local text = row.key == currentKey and format(L["MANAGE_CURRENT"], row.text) or row.text
+            return MenuItem(row.key, text)
         end,
         onSelect = function(value)
-            local newPC = (value == "char")
-            if newPC == perCharacter then return end
+            scopeDDText:SetText(ScopeText(target))
+            if value == currentKey then value = true elseif value == "all" then value = false end
+            if value == target then return end
             if HasChanges() then
-                pendingScopePC = newPC
-                ConfirmScopeSwitch()
+                ConfirmScopeSwitch(value)
             else
-                SwitchScope(newPC, false)
+                LoadTarget(value, false)
             end
         end,
     })
 
+    local function Commit(hard)
+        if RoleMissing() then RefreshActions(); return end
+        if resetPending then ns:ResetFeatureOverrides(target) end
+        CommitDetails()
+        FirstRun:Apply(selections, target, hard, storeSelections, originalSelections, originalStoreSelections)
+        if IsLiveTarget(target) then
+            ForEachInUnitFeature(function(_, feat)
+                if resetPending or originalFeatureSelections[feat.id] ~= featureSelections[feat.id] then feat.refresh() end
+            end)
+            for addon, topics in pairs(topicSelections) do
+                if C_AddOns.IsAddOnLoaded(addon) then
+                    for topic, on in pairs(topics) do
+                        if (resetPending or on ~= originalTopics[addon][topic]) and ns.CatalogData:IsTopicEnabled(addon, topic) then
+                            ns.CatalogData:ActivateTopic(addon, topic)
+                        end
+                    end
+                end
+            end
+        end
+        LoadTarget(target, false)
+    end
+
     CommitSoftApply = function()
-        if not softApplyBtn._enabled then return end
-        CommitTopics()
-        FirstRun:Apply(selections, perCharacter, false, storeSelections, featureSelections)
-        RebaseOriginal()
-        RefreshAllRows()
-        RefreshAllStoreRows()
-        RefreshAllTopicRows()
-        RefreshAllFeatureRows()
-        RefreshActions()
-        RefreshSummary()
+        if softApplyBtn._enabled then Commit(false) end
     end
-
     CommitHardApply = function()
-        if not hardApplyBtn._enabled then return end
-        CommitTopics()
-        FirstRun:Apply(selections, perCharacter, true, storeSelections, featureSelections)
+        if hardApplyBtn._enabled and IsLiveTarget(target) then Commit(true) end
     end
 
+    parent:HookScript("OnShow", function()
+        if not RoleMissing() and not HasChanges() then LoadTarget(target, false) else RefreshActions() end
+    end)
     RefreshAllRows()
     RefreshAllStoreRows()
     RefreshAllTopicRows()
@@ -1861,6 +1885,7 @@ function FirstRun:ShowWizard()
     local relayoutPanel
     local result = OneWoW_GUI:CreateDialog({
         name            = "OneWoW_FirstRunWizard",
+        shortBrand      = true,
         title           = ns.L["WIZARD_TITLE"],
         width           = C.WIZARD_DIALOG_WIDTH,
         height          = C.WIZARD_DIALOG_HEIGHT,

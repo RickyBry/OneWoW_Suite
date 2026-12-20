@@ -6,19 +6,15 @@ local UI = ns.UI
 local pairs, ipairs = pairs, ipairs
 local sort = sort
 
-local function GetClassColoredName(name, class)
-    name = name or "?"
-    if class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then
-        local c = RAID_CLASS_COLORS[class]
-        return string.format("|cFF%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, name)
-    end
-    return name
-end
-
--- Small modal: a single text field + Save/Cancel. Used for New Role / Rename.
-local function ShowNamePrompt(titleText, labelText, initial, onAccept)
+--- Shared by role creation, rename and their non-writing previews.
+---@param titleText string
+---@param labelText string
+---@param initial string
+---@param onAccept fun(name: string)
+function UI:ShowRoleNamePrompt(titleText, labelText, initial, onAccept)
     local result = OneWoW_GUI:GetOrCreateDialog({
         name = "OneWoW_RoleNamePrompt",
+        shortBrand = true,
         width = 380,
         height = 150,
     }, function(built)
@@ -75,65 +71,6 @@ local function ShowNamePrompt(titleText, labelText, initial, onAccept)
     dialog._box:SetFocus()
 end
 
--- Sorted (name) list of every known character, or empty when AltTracker is
--- absent. Shape mirrors OneWoW_AltTracker_API.CollectAllCharacters.
-local function GetKnownCharacters()
-    if OneWoW_AltTracker_API and OneWoW_AltTracker_API.CollectAllCharacters then
-        return OneWoW_AltTracker_API.CollectAllCharacters()
-    end
-    return nil
-end
-
-local ALT_ADDON = "OneWoW_AltTracker"
-local ALT_URL = "https://www.curseforge.com/wow/addons/onewow-alttracker"
-local loadNote
-
-local function AltInstalled()
-    return C_AddOns.DoesAddOnExist(ALT_ADDON)
-end
-
-local function AltReady()
-    return C_AddOns.IsAddOnLoaded(ALT_ADDON)
-        and OneWoW_AltTracker_API
-        and OneWoW_AltTracker_API.CollectAllCharacters
-end
-
-local function EnableAltTracker()
-    local names = { ALT_ADDON }
-    local entry = ns:GetManifestByAddon(ALT_ADDON)
-    if entry and entry.stores then
-        for _, store in ipairs(entry.stores) do
-            names[#names + 1] = store
-        end
-    end
-    for _, name in ipairs(names) do
-        if C_AddOns.DoesAddOnExist(name) then
-            if not ns:IsAddonEnabled(name) then
-                ns:SetAddonEnabled(name, true)
-            end
-            ns:SetFeatureOptOut(name, false, false)
-            ns:SetFeatureOptOut(name, false, true)
-        end
-    end
-    ns:BringUp(ALT_ADDON)
-    if AltReady() then
-        loadNote = nil
-    else
-        local _, reason = ns:EnsureLoaded(ALT_ADDON)
-        loadNote = ns:GetLoadFailureText(reason)
-    end
-end
-
-local function RoleNamesForChar(charKey)
-    local names = {}
-    for _, role in ipairs(ns.AltScope:GetRolesSorted()) do
-        if role.members and role.members[charKey] then
-            names[#names + 1] = role.name
-        end
-    end
-    return names
-end
-
 function UI:CreateRolesAndAltsTab(parent)
     local L = ns.L
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_RolesAltsScroll")
@@ -143,7 +80,20 @@ function UI:CreateRolesAndAltsTab(parent)
     local lastW
     local Render
     local Relayout
-    local charEntries = {}
+    local characters, byKey, charEntries, roles, roleEntries
+
+    local function RefreshCharacterRoles()
+        for charKey, entry in pairs(charEntries) do
+            local names = {}
+            for _, role in ipairs(roles) do
+                if ns.AltScope:IsCharInRole(role.id, charKey) then
+                    names[#names + 1] = role.name
+                end
+            end
+            local text = #names > 0 and table.concat(names, ", ") or L["CHARS_NO_ROLES"]
+            entry.roleFS:SetText(L["CHARS_ROLES_LABEL"] .. " " .. text)
+        end
+    end
 
     local function LineHeight(fs)
         local h = fs:GetStringHeight() or 0
@@ -157,7 +107,7 @@ function UI:CreateRolesAndAltsTab(parent)
     local function TextWidth(card)
         local w = card and card:GetWidth() or 0
         if w < 80 then
-            w = (content:GetWidth() or 0) - 20
+            w = content:GetWidth() or 0
         end
         w = w - 30
         if w < 40 then w = 180 end
@@ -212,49 +162,113 @@ function UI:CreateRolesAndAltsTab(parent)
         end
     end
 
+    local function BuildCharacterListsCard()
+        local card = MakeCard()
+        local title = Title(card, L["CHAR_LIST_TITLE"])
+        local desc = Body(card, L["CHAR_LIST_DESC"])
+        local settings = ns.db.global.characterLists
+        local sample = OneWoW_GUI:CreateFrame(card, {
+            backdrop = C.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_TERTIARY",
+            shadow = true,
+        })
+        local label = Body(sample, PREVIEW, "TEXT_MUTED")
+        label:SetPoint("TOPLEFT", sample, "TOPLEFT", 12, -10)
+        local preview = Body(sample, "", "TEXT_PRIMARY")
+        preview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -5)
+
+        local function RefreshPreview()
+            local rows = settings.guild and OneWoW_GUI:GetCharacterRows({ includeGuild = true }) or characters
+            local text = rows[1] and rows[1].text or L["CHARS_NONE"]
+            for i = 2, #rows do
+                if rows[i].source == "guild" then
+                    text = text .. "\n" .. rows[i].text
+                    break
+                end
+            end
+            preview:SetText(text)
+        end
+        RefreshPreview()
+
+        local toggles = {}
+        local function Toggle(key, label)
+            toggles[#toggles + 1] = OneWoW_GUI:CreateCheckbox(card, {
+                label = label,
+                checked = settings[key],
+                wrap = true,
+                onClick = function(box)
+                    settings[key] = box:GetChecked() and true or false
+                    -- Reformat the same account roster, including duplicate-name realm disambiguation.
+                    characters = OneWoW_GUI:GetCharacterRows({ characters = characters })
+                    for _, info in ipairs(characters) do
+                        byKey[info.key] = info
+                        charEntries[info.key].nameFS:SetText(info.text)
+                    end
+                    for _, entry in pairs(roleEntries) do
+                        entry.refreshMembers()
+                    end
+                    RefreshPreview()
+                    Relayout()
+                end,
+            })
+        end
+        Toggle("guild", L["CHAR_LIST_GUILD"])
+        Toggle("color", L["CHAR_LIST_COLOR"])
+        Toggle("realm", L["CHAR_LIST_REALM"])
+        Toggle("level", L["CHAR_LIST_LEVEL"])
+        Toggle("rank", L["CHAR_LIST_RANK"])
+
+        function card:Measure()
+            local width = TextWidth(self)
+            title:SetPoint("TOPLEFT", self, "TOPLEFT", 15, -14)
+            local y = -14 - LineHeight(title) - 8
+            desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
+            y = y - WrapHeight(desc, width) - 10
+            local cols = width >= 480 and 2 or 1
+            local colW = math.floor((width + 12) / cols)
+            local rowH = 0
+            for i, box in ipairs(toggles) do
+                local col = (i - 1) % cols
+                box:SetLabelWidth(colW - 12 - box:GetWidth() - OneWoW_GUI:GetSpacing("XS"))
+                local h = box:GetMeasuredHeight()
+                box:ClearAllPoints()
+                box:SetPoint("LEFT", self, "TOPLEFT", 15 + col * colW, y - h / 2)
+                rowH = math.max(rowH, h)
+                if col == cols - 1 or i == #toggles then
+                    y = y - rowH - 6
+                    rowH = 0
+                end
+            end
+            sample:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y - 4)
+            sample:SetWidth(width)
+            local h = 25 + LineHeight(label) + WrapHeight(preview, width - 24)
+            sample:SetHeight(h)
+            return -y + h + 18
+        end
+    end
+
     local function BuildRolesCard()
         local card = MakeCard()
         local title = Title(card, L["ROLES_SECTION"])
-        local desc = Body(card, L["ROLES_SECTION_DESC"])
-        if not AltReady() then
-            card:SetAlpha(0.4)
-            MeasureTitleDesc(card, title, desc)
-            return
-        end
+        local desc = Body(card, L["ROLES_SECTION_DESC"] .. "\n" .. L["ROLE_PRIORITY_DESC"])
         local newBtn = OneWoW_GUI:CreateFitTextButton(card, {
             text = L["ROLES_NEW_BTN"],
             height = 28,
             onClick = function()
-                ShowNamePrompt(L["ROLES_NEW_TITLE"], L["ROLES_NAME_LABEL"], "", function(name)
+                UI:ShowRoleNamePrompt(L["ROLES_NEW_TITLE"], L["ROLES_NAME_LABEL"], "", function(name)
                     ns.AltScope:CreateRole(name)
                     Render()
                 end)
             end,
         })
 
-        local rows = {}
-        local roles = ns.AltScope:GetRolesSorted()
-        local characters = GetKnownCharacters()
-        if #roles == 0 then
-            local none = Body(card, L["ROLES_NONE"], "TEXT_MUTED")
-            function card:Measure()
-                local width = TextWidth(self)
-                local y = -14
-                title:ClearAllPoints()
-                title:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - LineHeight(title) - 8
-                desc:ClearAllPoints()
-                desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - WrapHeight(desc, width) - 10
-                none:ClearAllPoints()
-                none:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - WrapHeight(none, width) - 10
-                newBtn:ClearAllPoints()
-                newBtn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - (newBtn:GetHeight() or 28) - 14
-                return math.abs(y)
-            end
-            return
+        local none = #roles == 0 and Body(card, L["ROLES_NONE"], "TEXT_MUTED")
+
+        local function Move(roleId, direction)
+            ns.AltScope:MoveRole(roleId, direction)
+            roles = ns.AltScope:GetRolesByPriority()
+            RefreshCharacterRoles()
+            Relayout()
         end
 
         for _, role in ipairs(roles) do
@@ -267,58 +281,39 @@ function UI:CreateRolesAndAltsTab(parent)
             local nameFS = OneWoW_GUI:CreateFS(row, 13)
             nameFS:SetJustifyH("LEFT")
             nameFS:SetWordWrap(true)
-            nameFS:SetText(role.name)
             OneWoW_GUI:BindThemeColor(nameFS, "text", "ACCENT_SECONDARY")
             local countFS = OneWoW_GUI:CreateFS(row, 11)
             local membersFS = OneWoW_GUI:CreateFS(row, 12)
             membersFS:SetJustifyH("LEFT")
             membersFS:SetWordWrap(true)
             membersFS:SetSpacing(2)
-            local function refreshCount()
-                countFS:SetText(string.format(L["ROLES_MEMBER_COUNT"], ns.AltScope:GetRoleMemberCount(roleId)))
-            end
             local function refreshMembers()
-                local roleData = ns.AltScope:GetRole(roleId)
-                local named = {}
-                local lookup = {}
-                if characters then
-                    for _, info in ipairs(characters) do
-                        lookup[info.key] = info
-                    end
+                local keys = {}
+                if role.members then
+                    for key in pairs(role.members) do keys[#keys + 1] = key end
                 end
-                if roleData and roleData.members then
-                    for charKey in pairs(roleData.members) do
-                        local info = lookup[charKey]
-                        local plain = info and info.name or charKey
-                        named[#named + 1] = {
-                            plain = plain,
-                            text = info and GetClassColoredName(info.name or charKey, info.class) or charKey,
-                        }
-                    end
-                end
-                sort(named, function(a, b) return a.plain < b.plain end)
+                sort(keys)
                 local parts = {}
-                for i = 1, #named do
-                    parts[#parts + 1] = named[i].text
+                for i, key in ipairs(keys) do
+                    parts[i] = byKey[key] and byKey[key].text or key
                 end
-                if #parts == 0 then
-                    membersFS:SetText("")
-                    membersFS:Hide()
-                else
-                    membersFS:SetText(table.concat(parts, ", "))
-                    membersFS:Show()
-                end
-                for i = 1, #charEntries do
-                    local entry = charEntries[i]
-                    local roleNames = RoleNamesForChar(entry.charKey)
-                    local roleStr = (#roleNames > 0) and (L["CHARS_ROLES_LABEL"] .. " " .. table.concat(roleNames, ", ")) or (L["CHARS_ROLES_LABEL"] .. " " .. L["CHARS_NO_ROLES"])
-                    entry.roleFS:SetText(roleStr)
-                end
+                countFS:SetText(string.format(L["ROLES_MEMBER_COUNT"], #keys))
+                membersFS:SetText(table.concat(parts, ", "))
+                membersFS:SetShown(#keys > 0)
             end
-            refreshCount()
             refreshMembers()
             OneWoW_GUI:BindThemeColor(countFS, "text", "TEXT_MUTED")
 
+            local up = OneWoW_GUI:CreateFitTextButton(row, {
+                text = L["ROLE_MOVE_UP"],
+                height = 22,
+                onClick = function() Move(roleId, -1) end,
+            })
+            local down = OneWoW_GUI:CreateFitTextButton(row, {
+                text = L["ROLE_MOVE_DOWN"],
+                height = 22,
+                onClick = function() Move(roleId, 1) end,
+            })
             local deleteBtn = OneWoW_GUI:CreateFitTextButton(row, {
                 text = DELETE,
                 height = 22,
@@ -339,47 +334,40 @@ function UI:CreateRolesAndAltsTab(parent)
                 text = L["RENAME"],
                 height = 22,
                 onClick = function()
-                    ShowNamePrompt(L["ROLES_RENAME_TITLE"], L["ROLES_NAME_LABEL"], role.name, function(name)
+                    UI:ShowRoleNamePrompt(L["ROLES_RENAME_TITLE"], L["ROLES_NAME_LABEL"], role.name, function(name)
                         ns.AltScope:RenameRole(roleId, name)
                         Render()
                     end)
                 end,
             })
-            local assignBtn = OneWoW_GUI:CreateDropdown(row, { width = 130, height = 22, text = L["ROLES_ASSIGN_BTN"] })
-            OneWoW_GUI:AttachFilterMenu(assignBtn, {
-                searchable = (characters ~= nil and #characters > 8),
-                buildItems = function()
-                    local items = {}
-                    if not characters or #characters == 0 then
-                        items[#items + 1] = { type = "header", text = L["ROLES_ASSIGN_NONE"] }
-                        return items
-                    end
-                    for _, info in ipairs(characters) do
-                        local charKey = info.key
-                        items[#items + 1] = {
-                            type = "checkbox",
-                            text = GetClassColoredName(info.name, info.class),
-                            filterKey = info.name,
-                            checked = ns.AltScope:IsCharInRole(roleId, charKey),
-                            onToggle = function(isOn)
-                                ns.AltScope:SetCharInRole(roleId, charKey, isOn)
-                                refreshCount()
-                                refreshMembers()
-                                if Relayout then Relayout() end
-                            end,
-                        }
-                    end
-                    return items
+            local assignBtn, assignText = OneWoW_GUI:CreateDropdown(row, { height = 22, text = L["ROLES_ASSIGN_BTN"] })
+            OneWoW_GUI:AttachCharacterPicker(assignBtn, {
+                menuWidth = 340,
+                characters = function() return characters end,
+                makeItem = function(info)
+                    local charKey = info.key
+                    return {
+                        type = "checkbox",
+                        text = info.text,
+                        filterKey = charKey,
+                        checked = ns.AltScope:IsCharInRole(roleId, charKey),
+                        onToggle = function(isOn)
+                            ns.AltScope:SetCharInRole(roleId, charKey, isOn)
+                            refreshMembers()
+                            RefreshCharacterRoles()
+                            Relayout()
+                        end,
+                    }
                 end,
             })
-            rows[#rows + 1] = {
+            roleEntries[roleId] = {
                 row = row,
                 nameFS = nameFS,
                 countFS = countFS,
                 membersFS = membersFS,
-                deleteBtn = deleteBtn,
-                renameBtn = renameBtn,
-                assignBtn = assignBtn,
+                refreshMembers = refreshMembers,
+                assignText = assignText,
+                buttons = { up, down, assignBtn, renameBtn, deleteBtn },
             }
         end
 
@@ -392,19 +380,24 @@ function UI:CreateRolesAndAltsTab(parent)
             desc:ClearAllPoints()
             desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
             y = y - WrapHeight(desc, width) - 10
+            if none then
+                none:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
+                y = y - WrapHeight(none, width) - 10
+            end
             newBtn:ClearAllPoints()
             newBtn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
             y = y - (newBtn:GetHeight() or 28) - 10
-            local colGap = 8
-            local colW = math.floor((width - colGap) / 2)
-            if colW < 260 then colW = width end
-            local function PlaceRole(entry, x)
+            for index, role in ipairs(roles) do
+                local entry = roleEntries[role.id]
                 local row = entry.row
                 row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", self, "TOPLEFT", x, y)
-                row:SetWidth(colW)
-                local rowW = colW - 24
-                if rowW < 40 then rowW = 40 end
+                row:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
+                row:SetWidth(width)
+                local rowW = math.max(40, width - 24)
+                entry.nameFS:SetText(index .. ". " .. role.name)
+                entry.buttons[1]:SetEnabled(index > 1)
+                entry.buttons[2]:SetEnabled(index < #roles)
+                entry.buttons[3]:SetWidth(math.min(rowW, math.max(100, entry.assignText:GetUnboundedStringWidth() + 38)))
                 entry.countFS:ClearAllPoints()
                 entry.countFS:SetPoint("TOPRIGHT", row, "TOPRIGHT", -12, -10)
                 local countW = entry.countFS:GetStringWidth() or 40
@@ -417,36 +410,26 @@ function UI:CreateRolesAndAltsTab(parent)
                 local countH = LineHeight(entry.countFS)
                 if countH > textH then textH = countH end
                 local by = -10 - textH - 8
-                entry.deleteBtn:ClearAllPoints()
-                entry.deleteBtn:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, by)
-                entry.renameBtn:ClearAllPoints()
-                entry.renameBtn:SetPoint("TOPRIGHT", entry.deleteBtn, "TOPLEFT", -6, 0)
-                entry.assignBtn:ClearAllPoints()
-                entry.assignBtn:SetPoint("TOPRIGHT", entry.renameBtn, "TOPLEFT", -6, 0)
-                local btnH = entry.deleteBtn:GetHeight() or 22
-                local membersH = 0
+                local x, btnH = 0, 0
+                for _, button in ipairs(entry.buttons) do
+                    local w = button:GetWidth()
+                    if x > 0 and x + w > rowW then
+                        by = by - btnH - 6
+                        x, btnH = 0, 0
+                    end
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", row, "TOPLEFT", 12 + x, by)
+                    x = x + w + 6
+                    btnH = math.max(btnH, button:GetHeight())
+                end
+                by = by - btnH
                 if entry.membersFS:IsShown() then
                     entry.membersFS:ClearAllPoints()
-                    entry.membersFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, by - btnH - 6)
-                    membersH = WrapHeight(entry.membersFS, rowW) + 6
+                    entry.membersFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, by - 6)
+                    by = by - WrapHeight(entry.membersFS, rowW) - 6
                 end
-                local h = 10 + textH + 8 + btnH + membersH + 10
-                row:SetHeight(h)
-                return h
-            end
-            local i = 1
-            while i <= #rows do
-                local leftH = PlaceRole(rows[i], 15)
-                local rightH = 0
-                if colW < width and rows[i + 1] then
-                    rightH = PlaceRole(rows[i + 1], 15 + colW + colGap)
-                    i = i + 2
-                else
-                    i = i + 1
-                end
-                local h = leftH
-                if rightH > h then h = rightH end
-                y = y - h - 8
+                row:SetHeight(10 - by)
+                y = y + by - 18
             end
             return math.abs(y) + 6
         end
@@ -455,46 +438,27 @@ function UI:CreateRolesAndAltsTab(parent)
     local function BuildCharactersCard()
         local card = MakeCard()
         local title = Title(card, L["CHARS_SECTION"])
-        local desc = Body(card, L["CHARS_SECTION_DESC"])
-        if not AltReady() then
-            card:SetAlpha(0.4)
-            MeasureTitleDesc(card, title, desc)
-            return
-        end
-        local characters = GetKnownCharacters() or {}
         if #characters == 0 then
             local none = Body(card, L["CHARS_NONE"], "TEXT_MUTED")
-            function card:Measure()
-                local width = TextWidth(self)
-                local y = -14
-                title:ClearAllPoints()
-                title:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - LineHeight(title) - 8
-                desc:ClearAllPoints()
-                desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - WrapHeight(desc, width) - 8
-                none:ClearAllPoints()
-                none:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - WrapHeight(none, width) - 14
-                return math.abs(y)
-            end
+            MeasureTitleDesc(card, title, none)
             return
         end
 
+        local canPurge = OneWoW_AltTracker_API ~= nil
+        local desc = canPurge and Body(card, L["CHARS_SECTION_DESC"])
         local selected = {}
-        charEntries = {}
         local count = OneWoW_GUI:CreateFS(card, 11)
         count:SetText(string.format(L["CHARS_COUNT"], #characters))
         OneWoW_GUI:BindThemeColor(count, "text", "TEXT_MUTED")
-        local charRows = {}
+        local grid = OneWoW_GUI:CreateCardGrid(card, 2)
         for _, info in ipairs(characters) do
             local charKey = info.key
-            local row = OneWoW_GUI:CreateFrame(card, {
+            local row = OneWoW_GUI:CreateFrame(grid, {
                 backdrop = C.BACKDROP_INNER_NO_INSETS,
                 bgColor = "BG_TERTIARY",
                 shadow = true,
             })
-            local cb = OneWoW_GUI:CreateCheckbox(row, {
+            local cb = canPurge and OneWoW_GUI:CreateCheckbox(row, {
                 label = "",
                 onClick = function(box)
                     selected[charKey] = box:GetChecked() or nil
@@ -503,28 +467,27 @@ function UI:CreateRolesAndAltsTab(parent)
             local nameFS = OneWoW_GUI:CreateFS(row, 12)
             nameFS:SetJustifyH("LEFT")
             nameFS:SetWordWrap(true)
-            local nameStr = info.name or charKey
-            if info.realm and info.realm ~= "" then nameStr = nameStr .. "-" .. info.realm end
-            nameFS:SetText(nameStr)
-            local classColor = info.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[info.class]
-            if classColor then
-                nameFS:SetTextColor(classColor.r, classColor.g, classColor.b)
-            else
-                OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
-            end
-            local roleNames = RoleNamesForChar(charKey)
-            local roleStr = (#roleNames > 0) and (L["CHARS_ROLES_LABEL"] .. " " .. table.concat(roleNames, ", ")) or (L["CHARS_ROLES_LABEL"] .. " " .. L["CHARS_NO_ROLES"])
+            nameFS:SetText(info.text)
+            OneWoW_GUI:BindThemeColor(nameFS, "text", "TEXT_PRIMARY")
             local roleFS = OneWoW_GUI:CreateFS(row, 10)
             roleFS:SetJustifyH("LEFT")
             roleFS:SetWordWrap(true)
-            roleFS:SetText(roleStr)
             OneWoW_GUI:BindThemeColor(roleFS, "text", "TEXT_SECONDARY")
-            local entry = { row = row, cb = cb, nameFS = nameFS, roleFS = roleFS, charKey = charKey }
-            charRows[#charRows + 1] = entry
-            charEntries[#charEntries + 1] = entry
+            charEntries[charKey] = { nameFS = nameFS, roleFS = roleFS }
+            if cb then cb:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -8) end
+            local inset = cb and cb:GetWidth() + 14 or 12
+            nameFS:SetPoint("TOPLEFT", row, "TOPLEFT", inset, -8)
+            function row:GetMeasuredHeight()
+                local width = self:GetWidth() - 12
+                local topH = math.max(cb and cb:GetHeight() or 0, WrapHeight(nameFS, width - inset))
+                roleFS:SetPoint("TOPLEFT", self, "TOPLEFT", 12, -12 - topH)
+                return 20 + topH + WrapHeight(roleFS, width - 12)
+            end
+            grid:Add(row)
         end
+        RefreshCharacterRoles()
 
-        local removeBtn = OneWoW_GUI:CreateFitTextButton(card, {
+        local removeBtn = canPurge and OneWoW_GUI:CreateFitTextButton(card, {
             text = L["CHARS_REMOVE_BTN"],
             height = 30,
             danger = true,
@@ -565,57 +528,21 @@ function UI:CreateRolesAndAltsTab(parent)
             title:ClearAllPoints()
             title:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
             y = y - LineHeight(title) - 8
-            desc:ClearAllPoints()
-            desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-            y = y - WrapHeight(desc, width) - 6
+            if desc then
+                desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
+                y = y - WrapHeight(desc, width) - 6
+            end
             count:ClearAllPoints()
             count:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
             y = y - LineHeight(count) - 8
-            local colGap = 8
-            local colW = math.floor((width - colGap) / 2)
-            if colW < 120 then colW = width end
-            local function PlaceChar(entry, x)
-                local row = entry.row
-                row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", self, "TOPLEFT", x, y)
-                row:SetWidth(colW)
-                local rowW = colW - 24
-                if rowW < 40 then rowW = 40 end
-                entry.cb:ClearAllPoints()
-                entry.cb:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -8)
-                local nameW = rowW - 46
-                if nameW < 40 then nameW = 40 end
-                entry.nameFS:ClearAllPoints()
-                entry.nameFS:SetPoint("TOPLEFT", entry.cb, "TOPRIGHT", 6, 0)
-                local nameH = WrapHeight(entry.nameFS, nameW)
-                local topH = nameH
-                if topH < 19 then topH = 19 end
-                entry.roleFS:ClearAllPoints()
-                entry.roleFS:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -(8 + topH + 4))
-                local roleH = WrapHeight(entry.roleFS, rowW)
-                local h = 8 + topH + 4 + roleH + 8
-                row:SetHeight(h)
-                return h
+            grid:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
+            grid:SetWidth(width)
+            y = y - grid:GetMeasuredHeight()
+            if removeBtn then
+                removeBtn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y - 10)
+                y = y - removeBtn:GetHeight() - 10
             end
-            local i = 1
-            while i <= #charRows do
-                local leftH = PlaceChar(charRows[i], 15)
-                local rightH = 0
-                if colW < width and charRows[i + 1] then
-                    rightH = PlaceChar(charRows[i + 1], 15 + colW + colGap)
-                    i = i + 2
-                else
-                    i = i + 1
-                end
-                local h = leftH
-                if rightH > h then h = rightH end
-                y = y - h - 6
-            end
-            y = y - 4
-            removeBtn:ClearAllPoints()
-            removeBtn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-            y = y - (removeBtn:GetHeight() or 30) - 14
-            return math.abs(y)
+            return -y + 14
         end
     end
 
@@ -629,56 +556,22 @@ function UI:CreateRolesAndAltsTab(parent)
         lastW = content:GetWidth() or 0
         OneWoW_GUI:ClearFrame(content)
         cards = {}
+        roles = ns.AltScope:GetRolesByPriority()
+        roleEntries, charEntries = {}, {}
+        characters, byKey = {}, {}
+        for _, info in ipairs(OneWoW_GUI:GetCharacterRows({})) do
+            if info.source == "alt" then
+                characters[#characters + 1] = info
+                byKey[info.key] = info
+            end
+        end
 
         local intro = MakeCard()
         local title = Title(intro, L["ROLES_ALTS_TITLE"])
         local desc = Body(intro, L["ROLES_ALTS_DESC"], "TEXT_PRIMARY")
-        local warn, actionBtn
-        if not AltReady() then
-            warn = Body(intro, loadNote or L["ROLES_ALTS_NEED_AT"], "TEXT_WARNING")
-            if AltInstalled() then
-                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, {
-                    text = ENABLE,
-                    height = 28,
-                    onClick = function()
-                        EnableAltTracker()
-                        Render()
-                    end,
-                })
-            else
-                actionBtn = OneWoW_GUI:CreateFitTextButton(intro, {
-                    text = L["ROLES_ALTS_INSTALL"],
-                    height = 28,
-                    onClick = function()
-                        OneWoW_GUI:ShowCopyURLDialog(L["MODULE_ALTTRACKER"], ALT_URL)
-                    end,
-                })
-            end
-        end
-        function intro:Measure()
-            local width = TextWidth(self)
-            local y = -14
-            title:ClearAllPoints()
-            title:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-            y = y - LineHeight(title) - 8
-            desc:ClearAllPoints()
-            desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-            y = y - WrapHeight(desc, width) - 8
-            if warn then
-                warn:ClearAllPoints()
-                warn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - WrapHeight(warn, width) - 10
-            end
-            if actionBtn then
-                actionBtn:ClearAllPoints()
-                actionBtn:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-                y = y - (actionBtn:GetHeight() or 28) - 14
-            else
-                y = y - 6
-            end
-            return math.abs(y)
-        end
+        MeasureTitleDesc(intro, title, desc)
 
+        BuildCharacterListsCard()
         BuildRolesCard()
         BuildCharactersCard()
         OneWoW_GUI:ApplyFontToFrame(content)

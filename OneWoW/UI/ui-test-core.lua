@@ -160,10 +160,11 @@ Reg("confirms", 50, function() return L()["MANAGE_SCOPE_LABEL"] end, function()
     local loc = L()
     OneWoW_GUI:ShowPreviewConfirm({
         title = loc["MANAGE_SCOPE_LABEL"],
-        message = loc["MANAGE_SCOPE_SWITCH_TEXT"],
+        message = loc["MANAGE_KEEP_EDITS"],
         buttons = {
             { text = loc["KEEP"] },
             { text = loc["DISCARD"] },
+            { text = CANCEL },
         },
     })
 end)

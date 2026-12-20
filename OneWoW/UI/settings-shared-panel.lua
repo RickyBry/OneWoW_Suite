@@ -84,29 +84,12 @@ function UI:CreateThemeIconButton(parent, onOpen)
     return button
 end
 
-local function SectionTitle(parent, text)
-    local fs = OneWoW_GUI:CreateFS(parent, 16)
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, -12)
-    fs:SetText(text)
-    OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
-    return fs
-end
-
-local function SectionBody(parent, text)
-    local fs = OneWoW_GUI:CreateFS(parent, 12)
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, -38)
-    fs:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -15, -38)
+local function SectionText(parent, text, size, color)
+    local fs = OneWoW_GUI:CreateFS(parent, size)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(true)
     fs:SetText(text)
-    OneWoW_GUI:BindThemeColor(fs, "text", "TEXT_SECONDARY")
-    return fs
-end
-
-local function CurrentLine(parent, y)
-    local fs = OneWoW_GUI:CreateFS(parent, 12)
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 15, y)
-    OneWoW_GUI:BindThemeColor(fs, "text", "ACCENT_PRIMARY")
+    OneWoW_GUI:BindThemeColor(fs, "text", color)
     return fs
 end
 
@@ -119,41 +102,38 @@ local function ShiftDropdownText(dropdown, text, left)
     text:SetWordWrap(false)
 end
 
-function UI:BuildSharedSettingsPanel(parent)
+function UI:BuildSharedSettingsPanel(parent, resetContainer)
     local L = ns.L
-    local function Current(value)
-        return string.format(L["CURRENT_VALUE"], value)
-    end
-
     local settingLang = OneWoW_GUI:GetSetting("language")
     local currentLang = type(settingLang) == "string" and settingLang or "enUS"
-    local currentIconTheme = OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
     local currentFontKey = OneWoW_GUI:GetSetting("font") or "default"
     local currentFontData = OneWoW_GUI:GetFontInfoByKey(currentFontKey)
     local currentFontLabel = currentFontData and currentFontData.label or currentFontKey
     local currentOffset = OneWoW_GUI:GetSetting("fontSizeOffset") or 0
 
     local isMinimapHidden = OneWoW_GUI:GetSetting("minimap.hide")
-    local cards = {}
+    local grid = OneWoW_GUI:CreateCardGrid(parent, 2)
+    local leftStack = OneWoW_GUI:CreateLayoutFrame(grid)
+    local cards = { grid, resetContainer }
     local layingOut = false
 
-    local function LineHeight(fs)
-        local h = fs:GetStringHeight() or 0
-        if h < 1 then
-            local _, size = fs:GetFont()
-            h = (size or 12) + 2
-        end
-        return h
+    local function Relayout()
+        if layingOut then return end
+        layingOut = true
+        OneWoW_GUI:LayoutSettingsCards(parent, cards)
+        layingOut = false
     end
 
-    local function MakeCard(span)
-        local card = OneWoW_GUI:CreateFrame(parent, {
+    local function MakeCard(host, title, description)
+        local card = OneWoW_GUI:CreateFrame(host, {
             backdrop = Constants.BACKDROP_INNER_NO_INSETS,
             bgColor = "BG_SECONDARY",
             shadow = true,
         })
-        card._span = span or "half"
-        tinsert(cards, card)
+        card.heading = SectionText(card, title, 16, "ACCENT_PRIMARY")
+        if description then
+            card.description = SectionText(card, description, 12, "TEXT_SECONDARY")
+        end
         return card
     end
 
@@ -166,135 +146,55 @@ function UI:BuildSharedSettingsPanel(parent)
         return h
     end
 
-    local function FitDropdown(dropdown)
-        local h = DropdownHeight()
-        dropdown:SetHeight(h)
-        dropdown.round:Layout(h >= 26 and 7 or 6, 0, 0)
-        return h
-    end
-
     local function Flow(card, rows)
-        local y = -14
+        local width = card:GetWidth() - 30
+        local y = 14
+        local function TextLine(fs, gap)
+            fs:ClearAllPoints()
+            fs:SetWidth(width)
+            fs:SetText(fs:GetText())
+            fs:SetPoint("TOPLEFT", card, "TOPLEFT", 15, -y)
+            y = y + fs:GetStringHeight() + gap
+        end
+        TextLine(card.heading, 6)
+        if card.description then
+            TextLine(card.description, 10)
+        end
         for _, row in ipairs(rows) do
+            local gap = row.gap or 8
             if row.fs then
-                row.fs:ClearAllPoints()
-                if row.wrap then
-                    local width = (card:GetWidth() or 0) - 30
-                    if width < 40 then width = 180 end
-                    row.fs:SetWidth(width)
-                    local text = row.fs:GetText()
-                    if text then row.fs:SetText(text) end
-                end
-                row.fs:SetPoint("TOPLEFT", card, "TOPLEFT", 15, y)
-                local h = LineHeight(row.fs)
-                if row.rightFs then
-                    row.rightFs:ClearAllPoints()
-                    row.rightFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -15, y)
-                    local rightH = LineHeight(row.rightFs)
-                    if rightH > h then h = rightH end
-                end
-                y = y - h - (row.gap or 8)
+                TextLine(row.fs, gap)
+            elseif row.check then
+                local cb = row.check
+                cb.label:SetWordWrap(true)
+                cb:SetLabelWidth(width - cb:GetWidth() - cb._labelGap)
+                local h = cb:GetMeasuredHeight()
+                cb:ClearAllPoints()
+                cb:SetPoint("LEFT", card, "TOPLEFT", 15, -y - h / 2)
+                y = y + h + gap
             else
-                row.widget:ClearAllPoints()
-                row.widget:SetPoint("TOPLEFT", card, "TOPLEFT", row.x or 15, y)
-                local h = row.height
-                if not h then
-                    h = row.widget:GetHeight() or 28
+                local widget = row.dropdown or row.widget
+                widget:ClearAllPoints()
+                widget:SetWidth(width)
+                widget:SetPoint("TOPLEFT", card, "TOPLEFT", 15, -y)
+                if row.dropdown then
+                    local h = DropdownHeight()
+                    widget:SetHeight(h)
+                    widget.round:Layout(h >= 26 and 7 or 6, 0, 0)
                 end
-                if row.extra then
-                    h = h + row.extra()
-                end
-                y = y - h - (row.gap or 10)
+                y = y + widget:GetHeight() + (row.extra or 0) + gap
             end
         end
-        return math.abs(y) + 8
+        return y - (rows[#rows].gap or 8) + 14
     end
 
-    local function Relayout()
-        if layingOut then return end
-        layingOut = true
-        local gap = OneWoW_GUI:SettingsPageGap()
-        local y = 0
-        local i = 1
-        while i <= #cards do
-            local card = cards[i]
-            local nxt = cards[i + 1]
-            local third = cards[i + 2]
-            -- Two left panels stacked beside one right panel. The row is as
-            -- tall as the right panel, and the lower left panel fills whatever
-            -- is left under the upper one.
-            local stack = card._span == "stack" and nxt and nxt._span == "stack"
-                and third and third._span ~= "full"
-            card:ClearAllPoints()
-            if stack then
-                nxt:ClearAllPoints()
-                third:ClearAllPoints()
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-                card:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
-                nxt:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-                nxt:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
-                third:SetPoint("TOPLEFT", parent, "TOP", gap / 2, y)
-                third:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
-                local hTop = card.Measure and card:Measure() or 48
-                local hBot = nxt.Measure and nxt:Measure() or 48
-                local hRight = third.Measure and third:Measure() or 48
-                if hTop < 48 then hTop = 48 end
-                if hBot < 48 then hBot = 48 end
-                if hRight < 48 then hRight = 48 end
-                local stackH = hTop + gap + hBot
-                local rowH = math.max(stackH, hRight)
-                if rowH > stackH then
-                    hBot = hBot + (rowH - stackH)
-                else
-                    hRight = rowH
-                end
-                card:SetHeight(hTop)
-                nxt:ClearAllPoints()
-                nxt:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -gap)
-                nxt:SetPoint("TOPRIGHT", card, "BOTTOMRIGHT", 0, -gap)
-                nxt:SetHeight(hBot)
-                third:SetHeight(hRight)
-                y = y - rowH - gap
-                i = i + 3
-            elseif card._span ~= "full" and nxt and nxt._span ~= "full" and nxt._span ~= "stack" then
-                nxt:ClearAllPoints()
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-                card:SetPoint("TOPRIGHT", parent, "TOP", -gap / 2, y)
-                nxt:SetPoint("TOPLEFT", parent, "TOP", gap / 2, y)
-                nxt:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
-                local h1 = card.Measure and card:Measure() or 48
-                local h2 = nxt.Measure and nxt:Measure() or 48
-                local h = math.max(h1, h2, 48)
-                card:SetHeight(h)
-                nxt:SetHeight(h)
-                y = y - h - gap
-                i = i + 2
-            else
-                card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-                card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
-                local h = card.Measure and card:Measure() or 48
-                if h < 48 then h = 48 end
-                card:SetHeight(h)
-                y = y - h - gap
-                i = i + 1
-            end
-        end
-        parent:SetHeight(math.abs(y) + 16)
-        layingOut = false
-    end
-
-    local langCard = MakeCard("stack")
-    local langTitle = SectionTitle(langCard, LANGUAGE)
-    local langDesc = SectionBody(langCard, L["LANGUAGE_DESC"])
-    local currentLangLabel = CurrentLine(langCard, -90)
-    currentLangLabel:SetText(Current(LangNative(currentLang)))
+    local langCard = MakeCard(leftStack, LANGUAGE, L["LANGUAGE_DESC"])
 
     local langDropdown, langDropText = OneWoW_GUI:CreateDropdown(langCard, {
         width = 190,
         height = 30,
         text = LangNative(currentLang),
     })
-    langDropdown:SetPoint("TOPLEFT", langCard, "TOPLEFT", 15, -115)
     OneWoW_GUI:AttachFilterMenu(langDropdown, {
         searchable = false,
         menuWidth = 220,
@@ -311,14 +211,13 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
         onSelect = function(value, text)
             langDropText:SetText(text)
-            currentLangLabel:SetText(Current(LangNative(value)))
             OneWoW_GUI:SetSetting("language", value)
         end,
         getActiveValue = function()
             return OneWoW_GUI:GetSetting("language") or "enUS"
         end,
     })
-    function langCard:Measure()
+    function langCard:GetMeasuredHeight()
         local code = OneWoW_GUI:GetSetting("language") or "enUS"
         local face
         for _, lang in ipairs(ns.Locale.SUPPORTED) do
@@ -329,19 +228,8 @@ function UI:BuildSharedSettingsPanel(parent)
         end
         if face then
             OneWoW_GUI:SafeSetFont(langDropText, face, 10)
-            OneWoW_GUI:SafeSetFont(currentLangLabel, face, 12)
         end
-        local controlW = (self:GetWidth() or 0) - 30
-        if controlW >= 80 then
-            langDropdown:SetWidth(controlW)
-        end
-        local dropH = FitDropdown(langDropdown)
-        return Flow(self, {
-            { fs = langTitle },
-            { fs = langDesc, wrap = true },
-            { fs = currentLangLabel },
-            { widget = langDropdown, height = dropH, gap = 14 },
-        })
+        return Flow(self, { { dropdown = langDropdown } })
     end
 
     local function HubNavLabel(value)
@@ -349,9 +237,7 @@ function UI:BuildSharedSettingsPanel(parent)
         return L["HUB_NAV_DROPDOWNS"]
     end
 
-    local navCard = MakeCard("stack")
-    local hubNavTitle = SectionTitle(navCard, L["HUB_NAV"])
-    local hubNavDesc = SectionBody(navCard, L["HUB_NAV_DESC"])
+    local navCard = MakeCard(leftStack, L["HUB_NAV"], L["HUB_NAV_DESC"])
     local hubNavDropdown, hubNavDropText = OneWoW_GUI:CreateDropdown(navCard, {
         width = 210,
         height = 30,
@@ -375,61 +261,31 @@ function UI:BuildSharedSettingsPanel(parent)
             return OneWoW_GUI:GetSetting("hubNav")
         end,
     })
-    local designerMenu = OneWoW_GUI:CreateDropdown(navCard, {
-        width = 210,
-        height = 30,
-        text = L["ICON_DESIGNER"],
-    })
-    OneWoW_GUI:AttachFilterMenu(designerMenu, {
-        searchable = true,
-        menuWidth = 320,
-        menuHeight = 360,
-        buildItems = function()
-            local items = UI:BuildNavigationIconItems()
-            tinsert(items, { type = "header", text = L["HOME_TAB"] })
-            for _, entry in ipairs(ns.FirstRun.CATALOG) do
-                tinsert(items, { value = "feature:" .. entry.addonName, text = L[entry.labelKey] })
-            end
-            tinsert(items, { type = "header", text = L["TOAST_ALERTS_SUBTAB"] })
-            tinsert(items, { value = "core:toast:loot", text = L["TOAST_DETECTIONTYPES_TITLE"] })
-            tinsert(items, { value = "core:toast:notes", text = L["TOAST_NOTEALERTS_TITLE"] })
-            tinsert(items, { value = "core:toast:upgrade", text = L["TOAST_UPGRADES_TITLE"] })
-            tinsert(items, { value = "core:toast:instance", text = L["TOAST_INSTANCES_TITLE"] })
-            return items
-        end,
-        onSelect = function(slot)
-            OneWoW_GUI:ShowIconSlotPicker(slot, { allowClear = true })
-        end,
-    })
-    function navCard:Measure()
-        local controlW = (self:GetWidth() or 0) - 30
-        if controlW >= 80 then
-            hubNavDropdown:SetWidth(controlW)
-            designerMenu:SetWidth(controlW)
-        end
-        local dropH = FitDropdown(hubNavDropdown)
-        return Flow(self, {
-            { fs = hubNavTitle },
-            { fs = hubNavDesc, wrap = true },
-            { widget = hubNavDropdown, height = dropH, gap = 14 },
-            { widget = designerMenu, height = FitDropdown(designerMenu) },
-        })
+    function navCard:GetMeasuredHeight()
+        return Flow(self, { { dropdown = hubNavDropdown } })
     end
 
-    local themeCard = MakeCard()
-    local themeTitle = SectionTitle(themeCard, L["THEME_SECTION"])
-    local themeDesc = SectionBody(themeCard, L["THEME_DESC"])
+    local mmCard = MakeCard(leftStack, L["MINIMAP_SECTION"])
+    local mmCheckbox = OneWoW_GUI:CreateCheckbox(mmCard, {
+        label = L["MINIMAP_SHOW_BTN"],
+        checked = not isMinimapHidden,
+        onClick = function(cb)
+            OneWoW_GUI:SetSetting("minimap.hide", not cb:GetChecked())
+        end,
+    })
+    function mmCard:GetMeasuredHeight()
+        return Flow(self, { { check = mmCheckbox } })
+    end
+
+    local themeCard = MakeCard(grid, L["THEME_SECTION"], L["THEME_DESC"])
     OneWoW_GUI:ApplyTheme()
     local currentThemeName = OneWoW_GUI:GetThemeDisplayName()
-    local currentThemeLabel = CurrentLine(themeCard, -90)
-    currentThemeLabel:SetText(Current(currentThemeName))
 
     local themeDropdown, themeDropText = OneWoW_GUI:CreateDropdown(themeCard, {
         width = 210,
         height = 30,
         text = currentThemeName,
     })
-    themeDropdown:SetPoint("TOPLEFT", themeCard, "TOPLEFT", 15, -115)
     local themeColorPreview = themeDropdown:CreateTexture(nil, "OVERLAY")
     themeColorPreview:SetSize(14, 14)
     themeColorPreview:SetPoint("LEFT", themeDropdown, "LEFT", 8, 0)
@@ -474,9 +330,7 @@ function UI:BuildSharedSettingsPanel(parent)
                 Constants.SESSION_RANDOM_THEME_KEY = nil
             end
             OneWoW_GUI:SetSetting("theme", value)
-            local name = OneWoW_GUI:GetThemeDisplayName()
-            currentThemeLabel:SetText(Current(name))
-            themeDropText:SetText(name)
+            themeDropText:SetText(OneWoW_GUI:GetThemeDisplayName())
         end,
         getActiveValue = function()
             return OneWoW_GUI:GetSetting("theme")
@@ -490,7 +344,6 @@ function UI:BuildSharedSettingsPanel(parent)
             OneWoW_GUI:SetSetting("popupTrim", self:GetChecked() and true or false)
         end,
     })
-    trimBox:SetPoint("TOPLEFT", themeCard, "TOPLEFT", 12, -156)
 
     local shadowBox = OneWoW_GUI:CreateCheckbox(themeCard, {
         label = L["DROP_SHADOW"],
@@ -508,7 +361,7 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
     })
 
-    local settingsTitle = SectionTitle(themeCard, L["THEME_SETTINGS"])
+    local settingsTitle = SectionText(themeCard, L["THEME_SETTINGS"], 16, "ACCENT_PRIMARY")
 
     local function TitleBarModeLabel(mode)
         if mode == "normal" then return L["TITLE_BAR_NORMAL"] end
@@ -516,10 +369,7 @@ function UI:BuildSharedSettingsPanel(parent)
         return L["TITLE_BAR_THIN"]
     end
 
-    local barStyleLabel = OneWoW_GUI:CreateFS(themeCard, 12)
-    barStyleLabel:SetJustifyH("LEFT")
-    barStyleLabel:SetText(L["TITLE_BAR_STYLE"])
-    OneWoW_GUI:BindThemeColor(barStyleLabel, "text", "TEXT_PRIMARY")
+    local barStyleLabel = SectionText(themeCard, L["TITLE_BAR_STYLE"], 12, "TEXT_PRIMARY")
 
     local barModeDrop, barModeText = OneWoW_GUI:CreateDropdown(themeCard, {
         width = 190,
@@ -545,92 +395,42 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
     })
 
-    local barStyleNotice = SectionBody(themeCard, L["TITLE_BAR_STYLE_NOTICE"])
-
-    local function CheckHeight(cb)
-        local box = cb:GetHeight() or 24
-        local text = cb.label and (cb.label:GetStringHeight() or 0) or 0
-        if text < 1 then text = 16 end
-        if text > box then return text end
-        return box
-    end
-
-    local function FitCheck(card, cb)
-        local width = (card:GetWidth() or 0) - 62
-        if width < 40 then width = 140 end
-        cb.label:SetWidth(width)
-        cb.label:SetWordWrap(true)
-        local text = cb.label:GetText()
-        if text then cb.label:SetText(text) end
-    end
-
-    local iconTitle = SectionTitle(themeCard, L["MINIMAP_ICON_SECTION"])
-    local iconDesc = SectionBody(themeCard, L["MINIMAP_ICON_DESC"])
-    local mmCurrentLabel = CurrentLine(themeCard, -90)
-    mmCurrentLabel:SetText(Current(CrestLabel(currentIconTheme)))
+    local barStyleNotice = SectionText(themeCard, L["TITLE_BAR_STYLE_NOTICE"], 12, "TEXT_SECONDARY")
+    local iconTitle = SectionText(themeCard, L["MINIMAP_ICON_SECTION"], 16, "ACCENT_PRIMARY")
+    local iconDesc = SectionText(themeCard, L["MINIMAP_ICON_DESC"], 12, "TEXT_SECONDARY")
     local iconButton = UI:CreateThemeIconButton(themeCard)
 
-    function themeCard:Measure()
-        FitCheck(self, trimBox)
-        FitCheck(self, shadowBox)
-        FitCheck(self, fillBox)
-        local sliderW = (self:GetWidth() or 0) - 30
-        if sliderW >= 80 then
-            themeDropdown:SetWidth(sliderW)
-            iconButton:SetWidth(sliderW)
-            barModeDrop:SetWidth(sliderW)
-        end
-        local dropH = FitDropdown(themeDropdown)
+    function themeCard:GetMeasuredHeight()
         iconButton:SetHeight(DropdownHeight())
         return Flow(self, {
-            { fs = themeTitle },
-            { fs = themeDesc, wrap = true },
-            { fs = currentThemeLabel },
-            { widget = themeDropdown, height = dropH, gap = 16 },
-            { fs = iconTitle },
-            { fs = iconDesc, wrap = true },
-            { fs = mmCurrentLabel },
-            { widget = iconButton, gap = 16 },
+            { dropdown = themeDropdown, gap = 18 },
+            { fs = iconTitle, gap = 6 },
+            { fs = iconDesc, gap = 10 },
+            { widget = iconButton, gap = 18 },
             { fs = settingsTitle },
-            { widget = trimBox, height = CheckHeight(trimBox) },
-            { widget = shadowBox, height = CheckHeight(shadowBox) },
-            { widget = fillBox, height = CheckHeight(fillBox) },
-            { fs = barStyleLabel },
-            { widget = barModeDrop, height = FitDropdown(barModeDrop) },
-            { fs = barStyleNotice, wrap = true, gap = 14 },
+            { check = trimBox },
+            { check = shadowBox },
+            { check = fillBox, gap = 14 },
+            { fs = barStyleLabel, gap = 6 },
+            { dropdown = barModeDrop },
+            { fs = barStyleNotice },
         })
     end
 
-    local fontCard = MakeCard()
-    local fontTitle = SectionTitle(fontCard, L["FONT_SECTION"])
-    local fontDesc = SectionBody(fontCard, L["FONT_DESC"])
-    local fontCurrentLabel = CurrentLine(fontCard, -90)
-    fontCurrentLabel:SetText(Current(currentFontLabel))
+    local fontCard = MakeCard(grid, L["FONT_SECTION"], L["FONT_DESC"])
 
     local fontDropdown = OneWoW_GUI:CreateDropdown(fontCard, {
         width = 210,
         height = 30,
         text = currentFontLabel,
     })
-    local fsTitle = SectionTitle(fontCard, L["FONT_SIZE_SECTION"])
+    local fsTitle = SectionText(fontCard, L["FONT_SIZE_SECTION"], 16, "ACCENT_PRIMARY")
 
-    local fontPreview = OneWoW_GUI:CreateFS(fontCard, 14)
+    local fontPreview = SectionText(fontCard, "AaBbCc 123", 14, "TEXT_PRIMARY")
     fontPreview._sampleFont = (currentFontData and currentFontData.file) or false
     OneWoW_GUI:SafeSetFont(fontPreview, currentFontData and currentFontData.file, 14)
-    fontPreview:SetText("AaBbCc 123")
-    OneWoW_GUI:BindThemeColor(fontPreview, "text", "TEXT_PRIMARY")
-
-    local fsDesc = OneWoW_GUI:CreateFS(fontCard, 12)
-    fsDesc:SetJustifyH("LEFT")
-    fsDesc:SetWordWrap(true)
-    fsDesc:SetText(L["FONT_SIZE_DESC"])
-    OneWoW_GUI:BindThemeColor(fsDesc, "text", "TEXT_SECONDARY")
-
-    local fsWarning = OneWoW_GUI:CreateFS(fontCard, 12)
-    fsWarning:SetJustifyH("LEFT")
-    fsWarning:SetWordWrap(true)
-    fsWarning:SetText(L["FONT_SIZE_WARNING"])
-    OneWoW_GUI:BindThemeColor(fsWarning, "text", "TEXT_WARNING")
+    local fsDesc = SectionText(fontCard, L["FONT_SIZE_DESC"], 12, "TEXT_SECONDARY")
+    local fsWarning = SectionText(fontCard, L["FONT_SIZE_WARNING"], 12, "TEXT_WARNING")
 
     local function FormatOffset(v)
         if v > 0 then return "+" .. v
@@ -654,26 +454,14 @@ function UI:BuildSharedSettingsPanel(parent)
         OneWoW_GUI:SetSetting("fontSizeOffset", val)
     end)
     fontSizeSlider:SetValue(currentOffset)
-    function fontCard:Measure()
-        local function labelExtra()
-            local h = fontSizeSlider.Low and fontSizeSlider.Low:GetStringHeight() or 0
-            if h < 1 then h = 14 end
-            return h + 6
-        end
-        local sliderW = (self:GetWidth() or 0) - 30
-        if sliderW < 80 then sliderW = 160 end
-        fontDropdown:SetWidth(sliderW)
-        fontSizeSlider:SetWidth(sliderW)
-        local dropH = FitDropdown(fontDropdown)
+    function fontCard:GetMeasuredHeight()
         return Flow(self, {
-            { fs = fontTitle },
-            { fs = fontDesc, wrap = true },
-            { fs = fontCurrentLabel },
-            { widget = fontDropdown, height = dropH, gap = 16 },
-            { fs = fsTitle, rightFs = fontPreview },
-            { widget = fontSizeSlider, height = 18, extra = labelExtra, gap = 8 },
-            { fs = fsDesc, wrap = true },
-            { fs = fsWarning, wrap = true, gap = 14 },
+            { dropdown = fontDropdown },
+            { fs = fontPreview, gap = 18 },
+            { fs = fsTitle, gap = 6 },
+            { fs = fsDesc, gap = 10 },
+            { widget = fontSizeSlider, extra = fontSizeSlider.Low:GetStringHeight() + 6 },
+            { fs = fsWarning },
         })
     end
 
@@ -697,7 +485,6 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
         onSelect = function(value, text)
             fontDropdown._text:SetText(text)
-            fontCurrentLabel:SetText(Current(text))
             local info = OneWoW_GUI:GetFontInfoByKey(value)
             fontPreview._sampleFont = (info and info.file) or false
             OneWoW_GUI:SafeSetFont(fontPreview, info and info.file, 14)
@@ -707,29 +494,7 @@ function UI:BuildSharedSettingsPanel(parent)
         getActiveValue = function() return OneWoW_GUI:GetSetting("font") or "default" end,
     })
 
-    local mmCard = MakeCard()
-    local mmTitle = SectionTitle(mmCard, L["MINIMAP_SECTION"])
-    local mmDesc = SectionBody(mmCard, L["MINIMAP_SECTION_DESC"])
-
-    local mmCheckbox = OneWoW_GUI:CreateCheckbox(mmCard, {
-        label = L["MINIMAP_SHOW_BTN"],
-        checked = not isMinimapHidden,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("minimap.hide", not cb:GetChecked())
-        end,
-    })
-    function mmCard:Measure()
-        FitCheck(self, mmCheckbox)
-        return Flow(self, {
-            { fs = mmTitle },
-            { fs = mmDesc, wrap = true },
-            { widget = mmCheckbox, height = CheckHeight(mmCheckbox), gap = 14 },
-        })
-    end
-
-    local valueCard = MakeCard()
-    local valueTitle = SectionTitle(valueCard, L["VALUE_DISPLAY_SECTION"])
-    local valueDesc = SectionBody(valueCard, L["VALUE_DISPLAY_DESC"])
+    local valueCard = MakeCard(grid, L["VALUE_DISPLAY_SECTION"], L["VALUE_DISPLAY_DESC"])
 
     local VALUE_PREVIEW_COPPER = 123456 * 10000 + 78 * 100 + 90
 
@@ -776,11 +541,8 @@ function UI:BuildSharedSettingsPanel(parent)
         end,
     })
 
-    local previewLabel = OneWoW_GUI:CreateFS(valueCard, 12)
-    previewLabel:SetText(PREVIEW)
-    OneWoW_GUI:BindThemeColor(previewLabel, "text", "TEXT_SECONDARY")
-
-    local previewGold = OneWoW_GUI:CreateFS(valueCard, 12)
+    local previewLabel = SectionText(valueCard, PREVIEW, 12, "TEXT_SECONDARY")
+    local previewGold = SectionText(valueCard, "", 14, "TEXT_PRIMARY")
 
     function RefreshValuePreview()
         previewGold:SetText(OneWoW.Format.FormatGold(VALUE_PREVIEW_COPPER))
@@ -792,44 +554,58 @@ function UI:BuildSharedSettingsPanel(parent)
             regionalCb:Disable()
             OneWoW_GUI:BindThemeColor(regionalCb.label, "text", "TEXT_MUTED")
         end
+        Relayout()
     end
-    RefreshValuePreview()
 
-    function valueCard:Measure()
-        FitCheck(self, lettersCb)
-        FitCheck(self, groupingCb)
-        FitCheck(self, regionalCb)
-        FitCheck(self, whiteValuesCb)
-        local h = Flow(self, {
-            { fs = valueTitle, wrap = true },
-            { fs = valueDesc, wrap = true },
-            { widget = lettersCb, height = CheckHeight(lettersCb), gap = 6 },
-            { widget = groupingCb, height = CheckHeight(groupingCb), gap = 6 },
-            { widget = regionalCb, height = CheckHeight(regionalCb), gap = 6 },
-            { widget = whiteValuesCb, height = CheckHeight(whiteValuesCb), gap = 8 },
-            { fs = previewLabel, gap = 14 },
+    function valueCard:GetMeasuredHeight()
+        return Flow(self, {
+            { check = lettersCb },
+            { check = groupingCb },
+            { check = regionalCb },
+            { check = whiteValuesCb, gap = 18 },
+            { fs = previewLabel, gap = 6 },
+            { fs = previewGold },
         })
-        previewGold:ClearAllPoints()
-        previewGold:SetPoint("LEFT", previewLabel, "RIGHT", 8, 0)
-        return h
     end
 
-    parent._displayCards = cards
-    parent._displayRelayout = Relayout
+    -- The grid sizes the whole left stack as one cell opposite Theme.
+    local leftCards = { langCard, navCard, mmCard }
+    local gap = OneWoW_GUI:SettingsPageGap()
+    local heights = {}
+    local stackHeight = 0
+    function leftStack:GetMeasuredHeight()
+        stackHeight = (#leftCards - 1) * gap
+        for i, card in ipairs(leftCards) do
+            card:SetWidth(self:GetWidth())
+            heights[i] = card:GetMeasuredHeight()
+            stackHeight = stackHeight + heights[i]
+        end
+        return stackHeight
+    end
+
+    grid:Add(leftStack)
+    grid:Add(themeCard)
+    grid:Add(fontCard)
+    grid:Add(valueCard)
+    function grid:Measure()
+        local height = self:GetMeasuredHeight()
+        if stackHeight == 0 then return height end
+        local extra = (leftStack:GetHeight() - stackHeight) / #leftCards
+        local y = 0
+        for i, card in ipairs(leftCards) do
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", leftStack, "TOPLEFT", 0, -y)
+            card:SetHeight(heights[i] + extra)
+            y = y + heights[i] + extra + gap
+        end
+        return height
+    end
 
     local function refreshThemePickerLabels()
         OneWoW_GUI:ApplyTheme()
-        local name = OneWoW_GUI:GetThemeDisplayName()
-        currentThemeLabel:SetText(Current(name))
-        themeDropText:SetText(name)
-        C_Timer.After(0, Relayout)
-    end
-    local function reflowFonts()
-        C_Timer.After(0, Relayout)
+        themeDropText:SetText(OneWoW_GUI:GetThemeDisplayName())
     end
     OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", parent, reflowFonts)
-    OneWoW_GUI:RegisterSettingsCallback("OnFontSizeChanged", parent, reflowFonts)
     parent:HookScript("OnSizeChanged", function(_, w)
         if layingOut then return end
         if w and parent._displayWidth and math.abs(w - parent._displayWidth) < 1 then
@@ -839,5 +615,5 @@ function UI:BuildSharedSettingsPanel(parent)
         C_Timer.After(0, Relayout)
     end)
 
-    C_Timer.After(0, Relayout)
+    RefreshValuePreview()
 end

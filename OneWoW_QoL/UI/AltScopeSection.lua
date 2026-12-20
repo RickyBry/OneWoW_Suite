@@ -4,37 +4,24 @@ local OneWoW = OneWoW
 local OneWoW_GUI = OneWoW_GUI
 
 local pairs, ipairs = pairs, ipairs
-local sort = sort
 
 ns.UI = ns.UI or {}
 
-local function GetClassColoredName(name, class)
-    name = name or "?"
-    if class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then
-        local c = RAID_CLASS_COLORS[class]
-        return string.format("|cFF%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, name)
-    end
-    return name
-end
-
--- Sorted array of every tracked character, or nil when AltTracker is absent.
+-- Alt scopes only apply to tracked characters, not the core fallback roster.
 local function GetCharacters()
     local api = OneWoW_AltTracker_Character_API
     if not api or not api.GetAllCharacters then return nil end
-    local currentKey = api.GetCurrentCharacterKey and api.GetCurrentCharacterKey()
     local out = {}
     for charKey, data in pairs(api.GetAllCharacters() or {}) do
         if type(data) == "table" then
-            out[#out + 1] = {
+            tinsert(out, {
                 key = charKey,
-                name = data.name or charKey:match("^(.+)-") or charKey,
                 class = data.class,
-                isCurrent = (charKey == currentKey),
-            }
+                level = data.level,
+            })
         end
     end
-    sort(out, function(a, b) return (a.name or ""):lower() < (b.name or ""):lower() end)
-    return out
+    return OneWoW_GUI:GetCharacterRows({ characters = out })
 end
 
 local function OpenRolesAndAltsTab()
@@ -132,7 +119,7 @@ function ns.UI.BuildAltScopeSection(parent, opts)
         if characters then
             for _, info in ipairs(characters) do
                 if scope.chars[info.key] then
-                    parts[#parts + 1] = GetClassColoredName(info.name, info.class)
+                    parts[#parts + 1] = info.text
                 end
             end
         else
@@ -176,28 +163,28 @@ function ns.UI.BuildAltScopeSection(parent, opts)
         ApplyMode()
     end)
 
-    OneWoW_GUI:AttachFilterMenu(addAltBtn, {
-        searchable = (characters ~= nil and #characters > 8),
-        buildItems = function()
-            local items = {}
+    OneWoW_GUI:AttachCharacterPicker(addAltBtn, {
+        characters = characters or {},
+        menuWidth = OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH,
+        prefixItems = function()
             if not characters or #characters == 0 then
-                items[#items + 1] = { type = "header", text = L["TIPS_SCOPE_NO_ALTS"] }
-                return items
+                return { { type = "header", text = L["TIPS_SCOPE_NO_ALTS"] } }
             end
-            for _, info in ipairs(characters) do
-                local charKey = info.key
-                items[#items + 1] = {
-                    type = "checkbox",
-                    text = GetClassColoredName(info.name, info.class),
-                    checked = scope.chars[charKey] and true or false,
-                    onToggle = function(isOn)
-                        scope.chars[charKey] = isOn and true or nil
-                        persist()
-                        RefreshSummary()
-                    end,
-                }
-            end
-            return items
+            return {}
+        end,
+        makeItem = function(row)
+            local charKey = row.key
+            return {
+                type = "checkbox",
+                text = row.text,
+                filterKey = charKey,
+                checked = scope.chars[charKey] and true or false,
+                onToggle = function(isOn)
+                    scope.chars[charKey] = isOn and true or nil
+                    persist()
+                    RefreshSummary()
+                end,
+            }
         end,
     })
 

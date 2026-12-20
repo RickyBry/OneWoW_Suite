@@ -2,10 +2,9 @@ local _, ns = ...
 
 -- AltScope owns user-defined character roles and resolves per-feature "alt
 -- scope" configs into a character-inclusion test. Roles are stored account-wide
--- on core OneWoW_DB (global.roles); characters are read from AltTracker's
--- public API (optional dependency — absent means "no alts to group").
+-- on core OneWoW_DB (global.roles), independent of AltTracker.
 --
--- Role shape:  roles[id] = { id = id, name = "Crafter", members = { [charKey] = true } }
+-- Role shape:  roles[id] = { id = id, name = "Crafter", priority = 1, members = { [charKey] = true } }
 -- Scope shape: { mode = "all" | "selected", chars = { [charKey] = true }, roles = { [roleId] = true } }
 --   mode "all" (or nil / missing scope) includes every character.
 --   mode "selected" includes a character when it is explicitly listed OR is a
@@ -14,7 +13,7 @@ local _, ns = ...
 local AltScope = {}
 ns.AltScope = AltScope
 
-local pairs, type, next = pairs, type, next
+local pairs, ipairs, type, next = pairs, ipairs, type, next
 local sort = sort
 
 local changeCallbacks = {}
@@ -62,17 +61,55 @@ function AltScope:GetRole(id)
     return GetRolesStore()[id]
 end
 
+local function SortedRoles(less)
+    local out = {}
+    for _, role in pairs(GetRolesStore()) do
+        out[#out + 1] = role
+    end
+    sort(out, less)
+    return out
+end
+
 --- Roles as an array sorted by display name (allocates; not for hot paths).
 ---@return table[] roles
 function AltScope:GetRolesSorted()
-    local out = {}
-    for _, role in pairs(self:GetRoles()) do
-        out[#out + 1] = role
-    end
-    sort(out, function(a, b)
+    return SortedRoles(function(a, b)
         return (a.name or ""):lower() < (b.name or ""):lower()
     end)
-    return out
+end
+
+--- Highest priority first (1). Unranked roles come last; IDs break ties so
+--- renaming a role never changes which role supplies a feature setting.
+---@return table[] roles
+function AltScope:GetRolesByPriority()
+    return SortedRoles(function(a, b)
+        local ap, bp = a.priority or math.huge, b.priority or math.huge
+        if ap == bp then return a.id < b.id end
+        return ap < bp
+    end)
+end
+
+local function SaveOrder(ordered)
+    for index, role in ipairs(ordered) do
+        role.priority = index
+    end
+    FireChanged()
+end
+
+--- Move one position in the feature precedence order.
+---@param id string
+---@param direction -1|1
+function AltScope:MoveRole(id, direction)
+    local ordered = self:GetRolesByPriority()
+    for index, role in ipairs(ordered) do
+        if role.id == id then
+            local target = index + direction
+            if not ordered[target] then return end
+            ordered[index], ordered[target] = ordered[target], role
+            SaveOrder(ordered)
+            return
+        end
+    end
 end
 
 --- Create a role with the given display name.
@@ -82,8 +119,10 @@ function AltScope:CreateRole(name)
     local roles = GetRolesStore()
     if not roles or type(name) ~= "string" or name:trim() == "" then return nil end
     local id = NextRoleId(roles)
+    local ordered = self:GetRolesByPriority()
     roles[id] = { id = id, name = name:trim(), members = {} }
-    FireChanged()
+    ordered[#ordered + 1] = roles[id]
+    SaveOrder(ordered)
     return id
 end
 
@@ -102,7 +141,7 @@ function AltScope:DeleteRole(id)
     local roles = GetRolesStore()
     if roles then
         roles[id] = nil
-        FireChanged()
+        SaveOrder(self:GetRolesByPriority())
     end
 end
 
@@ -151,7 +190,15 @@ function AltScope:IsCharIncluded(charKey, scope)
     return false
 end
 
---- Drop a character from every role's member list (e.g. after a database purge).
+--- Remove the core roster entry and preferences along with AltTracker data.
+---@param charKey string
+function AltScope:ForgetCharacter(charKey)
+    ns.db.root.chars[charKey] = nil
+    ns:ResetFeatureOverrides(charKey)
+    self:RemoveCharFromAllRoles(charKey)
+end
+
+--- Drop a character from every role's member list.
 ---@param charKey string
 function AltScope:RemoveCharFromAllRoles(charKey)
     if not charKey then return end

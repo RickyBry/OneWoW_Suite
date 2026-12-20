@@ -294,8 +294,29 @@ local function CollectEndeavor(request)
     return { current = current, maximum = maximum }
 end
 
+local attentionPanels = setmetatable({}, { __mode = "k" })
+local refreshPending = false
+local RefreshAttentionPanels
+
+local function ScheduleAttentionRefresh(info)
+    if refreshPending or (info and info.scope and info.scope ~= "mail") or not next(attentionPanels) then return end
+    refreshPending = true
+    C_Timer.After(0, function()
+        refreshPending = false
+        RefreshAttentionPanels()
+    end)
+end
+
+local subscribed = false
+ns:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
+    if subscribed then return end
+    subscribed = true
+    OneWoW_AltTracker_Storage_API.RegisterStorageChanged(ScheduleAttentionRefresh)
+    ScheduleAttentionRefresh()
+end)
+
 local function CollectAttention()
-    local empty = { expiring = 0, expired = 0, goldWaiting = 0, altsWithMail = 0 }
+    local empty = { expiring = 0, expired = 0, goldWaiting = 0, altsWithMail = 0, altsWithInbox = 0, transitCount = 0 }
     if not OneWoW:IsAddonEnabled("OneWoW_AltTracker") then
         return empty
     end
@@ -304,7 +325,23 @@ local function CollectAttention()
     if not api then
         return empty
     end
-    return api.GetAttentionSummary()
+    return api.GetAttentionSummary(nil, ScheduleAttentionRefresh)
+end
+
+local function TransitText(attention)
+    local altL = ns.Locale:GetTable("OneWoW_AltTracker")
+    local lines = { altL["MAIL_DETAIL_IN_TRANSIT"] .. ": " .. attention.transitCount }
+    for _, text in ipairs(attention.transitPreview) do tinsert(lines, text) end
+    if #attention.transitPreview < attention.transitCount then tinsert(lines, "...") end
+    return table.concat(lines, "\n")
+end
+
+local function SetAttention(data, attention)
+    local status = attention.playerMailStatus
+    if not status and HasNewMail() then status = "new" end
+    data.mailStatus = status
+    data.hasMail = status == "waiting" or status == "new" or status == "transit"
+    data.attention = attention
 end
 
 local function HasAuctionAttention(attention)
@@ -323,8 +360,7 @@ function StatusCards:CollectYou(opts)
     end
     local guild, _, guildRank = GetGuildInfo("player")
     local _, itemLevelEquipped = GetAverageItemLevel()
-    local attention = CollectAttention()
-    return {
+    local data = {
         name = name,
         realm = realm,
         className = className,
@@ -337,18 +373,17 @@ function StatusCards:CollectYou(opts)
         itemLevel = math.floor(itemLevelEquipped or 0),
         mythicPlusRating = C_ChallengeMode.GetOverallDungeonScore() or 0,
         money = GetMoney(),
-        hasMail = HasNewMail() and true or false,
         durability = EquippedDurabilityPercent(),
-        attention = attention,
         vault = opts.vault ~= false and CollectVault() or nil,
         trading = opts.cache ~= false and CollectTradingPost() or nil,
         endeavor = opts.endeavors and CollectEndeavor(opts.requestEndeavors ~= false) or nil,
     }
+    SetAttention(data, CollectAttention())
+    return data
 end
 
-function StatusCards:CollectAlerts()
+local function AlertRows(sum)
     local rows = {}
-    local sum = CollectAttention()
     if sum.expiring > 0 then
         rows[#rows + 1] = {
             key = "ah_expiring",
@@ -376,16 +411,29 @@ function StatusCards:CollectAlerts()
             colorKey = "TEXT_ACCENT",
         }
     end
-    if sum.altsWithMail > 0 then
+    if sum.altsWithInbox > 0 then
         rows[#rows + 1] = {
             key = "alts_mail",
             icon = "Interface\\Minimap\\Tracking\\Mailbox",
             overlay = "Mailbox",
-            text = string.format(L["STATUSCARD_ALTS_MAIL_FORMAT"], sum.altsWithMail),
+            text = string.format(L["STATUSCARD_ALTS_MAIL_FORMAT"], sum.altsWithInbox),
             colorKey = "TEXT_PRIMARY",
         }
     end
+    if sum.transitCount > 0 then
+        rows[#rows + 1] = {
+            key = "mail_transit",
+            icon = "Interface\\Minimap\\Tracking\\Mailbox",
+            overlay = "Mailbox",
+            text = TransitText(sum),
+            colorKey = "TEXT_ACCENT",
+        }
+    end
     return rows
+end
+
+function StatusCards:CollectAlerts()
+    return AlertRows(CollectAttention())
 end
 
 local function CompactDuration(seconds)
@@ -658,6 +706,7 @@ function StatusCards:CollectInfo(opts)
     end
     return {
         alerts = alerts,
+        idleOptions = opts,
         meta = CollectBonusEventLine(),
         weekly = CompactDuration(C_DateAndTime.GetSecondsUntilWeeklyReset()),
         daily = CompactDuration(C_DateAndTime.GetSecondsUntilDailyReset()),
@@ -667,6 +716,31 @@ function StatusCards:CollectInfo(opts)
         hearth = CollectHearth(),
         idle = idle,
     }
+end
+
+RefreshAttentionPanels = function()
+    local attention
+    for panel, kind in pairs(attentionPanels) do
+        if panel:IsVisible() then
+            attention = attention or CollectAttention()
+            if kind == "you" then
+                SetAttention(panel.youData, attention)
+                StatusCards:RefreshYou(panel, panel.youData)
+                if GameTooltip:IsOwned(panel.mailBtn) then
+                    GameTooltip:ClearLines()
+                    panel.BuildMailTooltip()
+                    GameTooltip:Show()
+                end
+            elseif kind == "info" then
+                local data = panel._infoData
+                data.alerts = AlertRows(attention)
+                data.idle = #data.alerts == 0 and CollectIdleLine(data.idleOptions) or nil
+                StatusCards:RefreshInfo(panel, data)
+            else
+                StatusCards:RefreshAlerts(panel, AlertRows(attention))
+            end
+        end
+    end
 end
 
 local function MapParent(mapID)
@@ -1324,23 +1398,35 @@ function StatusCards:CreateYou(parent, opts)
     mailBtn:SetPoint("TOPRIGHT", duraBtn, "TOPLEFT", -6, 1)
     panel.mailBtn = mailBtn
     panel.mailIcon = mailBtn.icon
-    WireYouChip(mailBtn, function()
+    panel.BuildMailTooltip = function()
         local data = panel.youData
         local r, g, b, sr, sg, sb = ChipTooltipColors()
         GameTooltip:SetText(MAIL_LABEL, r, g, b)
-        if data and data.hasMail then
-            GameTooltip:AddLine(HAVE_MAIL, sr, sg, sb, true)
-        else
-            GameTooltip:AddLine(L["STATUSCARD_NO_MAIL"], sr, sg, sb, true)
+        local status = data and data.mailStatus
+        local text = L["STATUSCARD_NO_MAIL"]
+        if status == "waiting" then
+            text = L["STATUSCARD_MAIL_WAITING"]
+        elseif status == "new" then
+            text = HAVE_MAIL
+        elseif status == "empty" then
+            text = L["TT_MAIL_NONE"]
+        elseif status == "unknown" then
+            text = L["TT_MAIL_NEVER_SCANNED"]
         end
-        local alts = data and data.attention and data.attention.altsWithMail or 0
+        if status ~= "transit" then GameTooltip:AddLine(text, sr, sg, sb, true) end
+        local attention = data and data.attention
+        local alts = attention and attention.altsWithInbox or 0
         if alts > 0 then
             GameTooltip:AddLine(string.format(L["STATUSCARD_ALTS_MAIL_FORMAT"], alts), sr, sg, sb)
+        end
+        if attention and attention.transitCount > 0 then
+            GameTooltip:AddLine(TransitText(attention), r, g, b, true)
         end
         if panel.interactive then
             GameTooltip:AddLine(string.format(L["STATUSCARD_CLICK_OPEN_FORMAT"], MAIL_LABEL), sr, sg, sb, true)
         end
-    end, function()
+    end
+    WireYouChip(mailBtn, panel.BuildMailTooltip, function()
         if panel.onMailClick then
             panel.onMailClick()
         end
@@ -1443,6 +1529,7 @@ function StatusCards:SetYouTimer(panel, elapsed)
 end
 
 function StatusCards:RefreshYou(panel, data)
+    attentionPanels[panel] = "you"
     PaintCard(panel, false)
     panel.youData = data
     panel.portraitFrame:SetUnit("player")
@@ -1452,13 +1539,15 @@ function StatusCards:RefreshYou(panel, data)
     local classColor = (data.classFile and RAID_CLASS_COLORS[data.classFile]) or { r = 1, g = 1, b = 1 }
     if panel.showMail then
         panel.mailBtn:Show()
-        if data.hasMail or (data.attention and data.attention.altsWithMail > 0) then
-            panel.mailIcon:SetAlpha(1)
-            panel.mailIcon:SetVertexColor(1, 1, 1)
-        else
-            panel.mailIcon:SetAlpha(1)
-            OneWoW_GUI:BindThemeColor(panel.mailIcon, "vertex", "TEXT_MUTED")
+        local attention = data.attention
+        local color = "TEXT_MUTED"
+        if attention and attention.transitCount > 0 then
+            local inbox = attention.altsWithInbox > 0 or data.mailStatus == "waiting" or data.mailStatus == "new"
+            color = inbox and "TEXT_WARNING" or "TEXT_ACCENT"
+        elseif data.hasMail or (attention and attention.altsWithMail > 0) then
+            color = "TEXT_FEATURES_ENABLED"
         end
+        OneWoW_GUI:BindThemeColor(panel.mailIcon, "vertex", color)
     else
         panel.mailBtn:Hide()
     end
@@ -1666,6 +1755,7 @@ function StatusCards:CreateAlerts(parent, opts)
 end
 
 function StatusCards:RefreshAlerts(panel, rows)
+    attentionPanels[panel] = "alerts"
     panel._alertRows = rows
     PaintCard(panel, false)
     for i = 1, #panel.rows do
@@ -1697,7 +1787,7 @@ function StatusCards:RefreshAlerts(panel, rows)
             text:SetPoint("LEFT", icon, "RIGHT", 8, 0)
             text:SetPoint("RIGHT", row, "RIGHT", 0, 0)
             text:SetJustifyH("LEFT")
-            text:SetWordWrap(false)
+            text:SetWordWrap(true)
             row.text = text
             panel.rows[i] = row
         end
@@ -1706,7 +1796,7 @@ function StatusCards:RefreshAlerts(panel, rows)
         row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PANEL_PADDING, -y)
         row.icon:SetTexture(rows[i].icon)
         row.text:SetText(rows[i].text)
-        OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(row.text, "text", rows[i].colorKey or "TEXT_PRIMARY")
         local rowH = math.max(22, StringHeight(row.text, 12))
         row:SetHeight(rowH)
         row:Show()
@@ -1832,6 +1922,7 @@ end
 ---@param data table
 ---@return Frame
 function StatusCards:RefreshInfo(panel, data)
+    attentionPanels[panel] = "info"
     PaintCard(panel, false)
     data = data or { alerts = {}, professions = {} }
     panel._infoData = data
@@ -1907,6 +1998,7 @@ function StatusCards:RefreshInfo(panel, data)
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
         row.label:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+        row.label:SetWordWrap(true)
         row.label:SetText(alerts[i].text)
         OneWoW_GUI:BindThemeColor(row.label, "text", alerts[i].colorKey or "TEXT_PRIMARY")
         FinishRow(row, math.max(INFO_ROW_ICON, row.label:GetStringHeight() or 12))

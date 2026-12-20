@@ -461,6 +461,7 @@ local DEFAULTS = {
     -- scoping. Map keyed by generated role id: roles[id] = { id, name,
     -- members = { [charKey] = true } }. Owned by OneWoW.AltScope.
     roles = {},
+    characterLists = { guild = true, color = true, realm = true, level = false, rank = false },
     -- Soft feature opt-out (Manage Features). Account map + per-character
     -- override maps; owned by AddonLoader OptOutStore.
     featureOptOut = { account = {}, char = {} },
@@ -515,6 +516,7 @@ function ns:InitializeDatabase()
 
     self:MigrateSubTabFavorites()
     self:MigrateAltScope()
+    self:InitializeFeatureScopes()
     self:MigrateOverlays2()
     ns.CatalogData:MigrateTopicDefaults()
     ns.SearchCatalog:MigrateFromSearchShortcuts()

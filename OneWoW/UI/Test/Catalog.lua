@@ -40,6 +40,19 @@ local function OpenSettings(subtab)
     UI:SelectSubTab("settings", subtab)
 end
 
+ns.UITest("CORE-Layout-TitleActions", "buttons", function() return CONTEXT_ACTION_LABEL_MORE_ACTIONS end, {
+    file = "GUI/Layout.lua",
+    show = function(parent)
+        local button = OneWoW_GUI:CreateIconButton(parent, {
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\menu.png",
+            size = 22,
+        })
+        OneWoW_GUI:BindThemeColor(button.icon, "vertex", "TEXT_PRIMARY")
+        OneWoW_GUI:BindThemeColor(button:GetPushedTexture(), "vertex", "ACCENT_PRIMARY")
+        return button
+    end,
+})
+
 Row("CORE-t-home-M01", "UI/t-home.lua", "main", function() return L()["HOME_TAB"] end, function()
     UI:Show("home")
 end)
@@ -69,6 +82,14 @@ ns.UITest("CORE-IconPicker-D01", "dialogs", function() return L()["ICON_DESIGNER
     file = "GUI/IconPickerDialog.lua",
     preview = false,
     open = function() OneWoW_GUI:ShowIconPickerDialog() end,
+})
+ns.UITest("CORE-ColorPicker-D01", "dialogs", function() return COLOR_PICKER end, {
+    file = "GUI/ColorPicker.lua",
+    preview = false,
+    open = function()
+        local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+        OneWoW_GUI:ShowColorPicker({ r = r, g = g, b = b, opacity = 0.75 })
+    end,
 })
 Row("CORE-DebugPanel-D01", "UI/DebugPanel.lua", "dialogs", function() return L()["DEBUG_PANEL_TITLE"] end, function()
     ns.DebugPanel:Show()
@@ -205,20 +226,22 @@ end)
 Row("CORE-FirstRunWizard-C02", "Core/FirstRunWizard.lua", "confirmations", function() return L()["MANAGE_SCOPE_LABEL"] end, function()
     OneWoW_GUI:ShowPreviewConfirm({
         title = L()["MANAGE_SCOPE_LABEL"],
-        message = L()["MANAGE_SCOPE_SWITCH_TEXT"],
+        message = L()["MANAGE_KEEP_EDITS"],
         buttons = {
             { text = L()["KEEP"] },
             { text = L()["DISCARD"] },
+            { text = CANCEL },
         },
     })
 end)
 Row("CORE-t-managefeatures-C01", "UI/t-managefeatures.lua", "confirmations", function() return L()["MANAGE_SCOPE_LABEL"] end, function()
     OneWoW_GUI:ShowPreviewConfirm({
         title = L()["MANAGE_SCOPE_LABEL"],
-        message = L()["MANAGE_SCOPE_SWITCH_TEXT"],
+        message = L()["MANAGE_KEEP_EDITS"],
         buttons = {
             { text = L()["KEEP"] },
             { text = L()["DISCARD"] },
+            { text = CANCEL },
         },
     })
 end)
@@ -422,8 +445,11 @@ Button("CORE-t-rolesandalts-W03", "UI/t-rolesandalts.lua", function() return L()
 Button("CORE-t-rolesandalts-W04", "UI/t-rolesandalts.lua", function() return DELETE end, { text = DELETE, height = 22 })
 Button("CORE-t-rolesandalts-W05", "UI/t-rolesandalts.lua", function() return L()["RENAME"] end, { text = L()["RENAME"], height = 22 })
 Button("CORE-t-rolesandalts-W07", "UI/t-rolesandalts.lua", function() return L()["CHARS_REMOVE_BTN"] end, { text = L()["CHARS_REMOVE_BTN"], height = 30, danger = true })
-Button("CORE-t-rolesandalts-W08", "UI/t-rolesandalts.lua", function() return ENABLE end, { text = ENABLE, height = 28 })
-Button("CORE-t-rolesandalts-W09", "UI/t-rolesandalts.lua", function() return L()["ROLES_ALTS_INSTALL"] end, { text = L()["ROLES_ALTS_INSTALL"], height = 28 })
+Button("CORE-t-rolesandalts-W08", "UI/t-rolesandalts.lua", function() return L()["ROLE_MOVE_UP"] end, { text = L()["ROLE_MOVE_UP"], height = 22 })
+Button("CORE-t-rolesandalts-W09", "UI/t-rolesandalts.lua", function() return L()["ROLE_MOVE_DOWN"] end, { text = L()["ROLE_MOVE_DOWN"], height = 22 })
+for _, key in ipairs({ "CHAR_LIST_GUILD", "CHAR_LIST_COLOR", "CHAR_LIST_REALM", "CHAR_LIST_LEVEL", "CHAR_LIST_RANK" }) do
+    Check("CORE-t-rolesandalts-" .. key, "UI/t-rolesandalts.lua", function() return L()[key] end, { label = L()[key] })
+end
 Dropdown("CORE-t-searchshortcuts-W01", "UI/t-searchshortcuts.lua", function() return L()["SEARCH_SHORTCUTS_FILTER_ALL_TYPES"] end, { text = L()["SEARCH_SHORTCUTS_FILTER_ALL_TYPES"], width = 140 })
 Button("CORE-t-searchshortcuts-W02", "UI/t-searchshortcuts.lua", function() return NEW end, { text = NEW, height = 28, minWidth = 56 })
 Button("CORE-t-searchshortcuts-W03", "UI/t-searchshortcuts.lua", function() return L()["SEARCH_SHORTCUTS_LINT_LINK"] end, { text = L()["SEARCH_SHORTCUTS_LINT_LINK"], height = 28 })
@@ -505,7 +531,19 @@ ns.UITest("CORE-FirstRunWizard-W11", "buttons", function() return FILTERS end, {
         })
     end,
 })
-Dropdown("CORE-FirstRunWizard-W12", "Core/FirstRunWizard.lua", function() return L()["MANAGE_SCOPE_LABEL"] end, { text = L()["MANAGE_SCOPE_ALL"], width = 180, height = 28 })
+ns.UITest("CORE-FirstRunWizard-W12", "controls", function() return L()["MANAGE_SCOPE_LABEL"] end, {
+    file = "Core/FirstRunWizard.lua",
+    show = function(parent)
+        local dropdown, text = OneWoW_GUI:CreateDropdown(parent, { text = L()["MANAGE_SCOPE_ALL"], width = 232, height = 28 })
+        OneWoW_GUI:AttachCharacterPicker(dropdown, {
+            prefixItems = function() return { { text = L()["MANAGE_SCOPE_ALL"], value = "all" } } end,
+            onSelect = function(_, label) text:SetText(label) end,
+            menuWidth = 360,
+        })
+        return dropdown
+    end,
+})
+Button("CORE-FirstRunWizard-W21", "Core/FirstRunWizard.lua", function() return L()["MANAGE_INHERIT"] end, { text = L()["MANAGE_INHERIT"], height = 26 })
 Check("CORE-FirstRunWizard-W13", "Core/FirstRunWizard.lua", function() return L()["CAT_MOD_TOPIC_HUBS"] end, { label = L()["CAT_MOD_TOPIC_HUBS"] })
 Check("CORE-FirstRunWizard-W14", "Core/FirstRunWizard.lua", function() return L()["CAT_MOD_TOPIC_ZONE"] end, { label = L()["CAT_MOD_TOPIC_ZONE"] })
 Check("CORE-FirstRunWizard-W15", "Core/FirstRunWizard.lua", function() return L()["CAT_MOD_TOPIC_ZONE_EXTRA"] end, { label = L()["CAT_MOD_TOPIC_ZONE_EXTRA"] })
@@ -873,8 +911,8 @@ ns.UITest("CORE-MainWindow-W03", "buttons", function() return FAVORITES end, {
         })
     end,
 })
-Button("CORE-MainWindow-W04", MAIN_FILE, function() return L()["HOME_TAB"] end, {
-    height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
+Button("CORE-MainWindow-W04", MAIN_FILE, function() return L()["PROFILES_SUBTAB"] end, {
+    height = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT,
     toggleable = true,
 })
 ns.UITest("CORE-MainWindow-W05", "buttons", function() return L()["RESET_UI_SECTION"] end, {
@@ -887,11 +925,11 @@ ns.UITest("CORE-MainWindow-W05", "buttons", function() return L()["RESET_UI_SECT
     end,
 })
 
-Dropdown("CORE-MainWindow-C01", MAIN_FILE, function() return L()["HOME_TAB"] end, {
+Dropdown("CORE-MainWindow-C01", MAIN_FILE, function() return FAVORITES end, {
     width = 170,
     height = 26,
 })
-Dropdown("CORE-MainWindow-C02", MAIN_FILE, function() return FAVORITES end, {
+Dropdown("CORE-MainWindow-C02", MAIN_FILE, function() return L()["HUB_NAV_CHOOSE_FAVORITE"] end, {
     width = 190,
     height = 26,
 })
@@ -901,7 +939,8 @@ ns.UITest("CORE-MainWindow-C03", "controls", function() return L()["HUB_NAV_TABS
         return ShowTabBar(parent, {
             { id = "home", label = L()["HOME_TAB"] },
             { id = "settings", label = SETTINGS },
-        }, "home")
+            { id = "favorites", label = L()["HUB_NAV_FAVS"] },
+        }, "favorites")
     end,
 })
 ns.UITest("CORE-MainWindow-C04", "controls", function() return L()["PROFILES_SUBTAB"] end, {

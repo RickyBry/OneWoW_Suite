@@ -9,8 +9,6 @@ function UI:CreateSettingsMainTab(parent)
 
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_SettingsScroll")
 
-    UI:BuildSharedSettingsPanel(content)
-
     local resetContainer = OneWoW_GUI:CreateFrame(content, {
         backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
@@ -18,6 +16,8 @@ function UI:CreateSettingsMainTab(parent)
     })
 
     local resetTitle = OneWoW_GUI:CreateFS(resetContainer, 16)
+    resetTitle:SetJustifyH("LEFT")
+    resetTitle:SetWordWrap(true)
     resetTitle:SetText(L["RESET_UI_SECTION"])
     OneWoW_GUI:BindThemeColor(resetTitle, "text", "ACCENT_PRIMARY")
 
@@ -36,40 +36,37 @@ function UI:CreateSettingsMainTab(parent)
     })
 
     function resetContainer:Measure()
-        local y = -14
-        local function line(fs, wrap)
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", resetContainer, "TOPLEFT", 15, y)
-            if wrap then
-                local width = (resetContainer:GetWidth() or 0) - 30
-                if width < 40 then width = 180 end
-                fs:SetWidth(width)
-                local text = fs:GetText()
-                if text then fs:SetText(text) end
-            end
-            local h = fs:GetStringHeight() or 0
-            if h < 1 then
-                local _, size = fs:GetFont()
-                h = (size or 12) + 2
-            end
-            y = y - h - 8
+        local width = self:GetWidth() - 30
+        if width < 80 then return 48 end
+        resetBtn.text:SetWidth(0)
+        resetBtn:SetFitText(L["RESET_UI_BTN"])
+        if resetBtn:GetWidth() > width then
+            resetBtn:SetWidth(width)
+            resetBtn.text:SetWidth(width - resetBtn._paddingX)
+            resetBtn.text:SetWordWrap(true)
+            resetBtn.text:SetText(L["RESET_UI_BTN"])
+            resetBtn:SetHeight(resetBtn.text:GetStringHeight() + 14)
         end
-        line(resetTitle, true)
-        line(resetDesc, true)
+        local beside = width - resetBtn:GetWidth() - 16
+        local inline = beside >= width / 2
+        local textWidth = inline and beside or width
+        resetTitle:SetWidth(textWidth)
+        resetTitle:SetText(L["RESET_UI_SECTION"])
+        resetTitle:SetPoint("TOPLEFT", self, "TOPLEFT", 15, -14)
+        resetDesc:SetWidth(textWidth)
+        resetDesc:SetText(L["RESET_UI_DESC"])
+        resetDesc:SetPoint("TOPLEFT", resetTitle, "BOTTOMLEFT", 0, -6)
+        local textHeight = resetTitle:GetStringHeight() + 6 + resetDesc:GetStringHeight()
         resetBtn:ClearAllPoints()
-        resetBtn:SetPoint("TOPLEFT", resetContainer, "TOPLEFT", 15, y)
-        y = y - (resetBtn:GetHeight() or 28) - 14
-        return math.abs(y)
+        if inline then
+            resetBtn:SetPoint("RIGHT", self, "RIGHT", -15, 0)
+            return math.max(textHeight, resetBtn:GetHeight()) + 28
+        end
+        resetBtn:SetPoint("TOPLEFT", resetDesc, "BOTTOMLEFT", 0, -10)
+        return textHeight + 10 + resetBtn:GetHeight() + 28
     end
 
-    resetContainer._span = "half"
-    local cards = content._displayCards
-    if cards then
-        cards[#cards + 1] = resetContainer
-    end
-    if content._displayRelayout then
-        content._displayRelayout()
-    end
+    UI:BuildSharedSettingsPanel(content, resetContainer)
 end
 
 local coreSettingsTabs = {
@@ -122,9 +119,7 @@ function UI:BuildSettingsShell(parent)
     panels.detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     panels.detailScrollFrame:Hide()
 
-    local host = CreateFrame("Frame", nil, panels.detailPanel)
-    host:SetPoint("TOPLEFT", panels.detailPanel, "TOPLEFT", 8, -8)
-    host:SetPoint("BOTTOMRIGHT", panels.detailPanel, "BOTTOMRIGHT", -8, 8)
+    local host = OneWoW_GUI:CreatePageHost(panels.detailPanel)
 
     local listChild = panels.listScrollChild
     local rows = {}

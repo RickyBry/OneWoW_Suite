@@ -247,7 +247,7 @@ function CatalogData:IsTopic(topic)
     return TOPIC_SET[topic] == true
 end
 
-function CatalogData:IsTopicEnabled(addon, topic)
+local function AccountTopicEnabled(addon, topic)
     if not TOPIC_SET[topic] then
         return false
     end
@@ -256,22 +256,35 @@ function CatalogData:IsTopicEnabled(addon, topic)
     if row and row[topic] ~= nil then
         return row[topic] and true or false
     end
-    local era = self:GetEra(addon)
+    local era = CatalogData:GetEra(addon)
     if not era then
         return false
     end
     return DefaultTopicOn(era.expansionID, topic)
 end
 
-function CatalogData:SetTopicEnabled(addon, topic, enabled)
+--- Omitted target reads the current character; false edits the account.
+---@param addon string
+---@param topic string
+---@param target boolean|string|table|nil
+---@param inheritedOnly boolean?
+---@return boolean
+function CatalogData:IsTopicEnabled(addon, topic, target, inheritedOnly)
+    if not TOPIC_SET[topic] then return false end
+    if target == nil then target = true end
+    return not ns:ResolveFeatureOptOut(addon .. ":" .. topic, target, inheritedOnly, not AccountTopicEnabled(addon, topic))
+end
+
+function CatalogData:SetTopicEnabled(addon, topic, enabled, target)
     if not TOPIC_SET[topic] then
         return
     end
-    local store = TopicsStore()
-    store[addon] = store[addon] or {}
-    store[addon][topic] = enabled and true or false
-    if enabled and C_AddOns.IsAddOnLoaded(addon) then
-        self:ActivateTopic(addon, topic)
+    if target then
+        ns:SetFeatureOptOut(addon .. ":" .. topic, not enabled, target, not AccountTopicEnabled(addon, topic))
+    else
+        local store = TopicsStore()
+        store[addon] = store[addon] or {}
+        store[addon][topic] = enabled and true or false
     end
 end
 
