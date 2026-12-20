@@ -1,5 +1,6 @@
 local _, ns = ...
 
+local OneWoW_GUI = OneWoW_GUI
 local PE = OneWoW.PredicateEngine
 local SE = OneWoW.SearchExpand
 local Inventory = OneWoW.Inventory
@@ -28,6 +29,24 @@ DirectDeposit.progressCallback = nil
 
 local function GetDB()
     return ns.db
+end
+
+-- Chat supports only the foreground layer. Keep the stock check for resets.
+local CHECKMARK = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+local function DepositMark(stored)
+    local design = OneWoW_GUI:ResolveIconDesign(stored)
+    if not design or not design.style.icon.visible then return CHECKMARK end
+    local kind, path = design.icon:match("^(%a+):(.+)$")
+    if not path then return CHECKMARK end
+    if kind == "atlas" then return "|A:" .. path .. ":16:16|a" end
+    if kind == "file" then path = OneWoW_GUI.Constants.MEDIA_BASE .. "Picker\\" .. path end
+    if kind == "media" then path = OneWoW_GUI.Constants.MEDIA_BASE .. path end
+    return "|T" .. path .. ":16|t"
+end
+
+local function ItemMark(itemID, fallback)
+    local rule = GetDB().global.directDeposit.itemList[tostring(itemID)]
+    return rule and rule.iconDesign and DepositMark(rule.iconDesign) or fallback
 end
 
 function DirectDeposit:Initialize()
@@ -310,7 +329,7 @@ function DirectDeposit:SweepAutoDeposits()
     end
 
     C_Timer.After(delay + 0.3, function()
-        local checkmark = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+        local checkmark = DepositMark(dd.sweepIconDesign)
         if depositedWarbound > 0 then
             print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. format(L["WARBOUND_SWEEP_CHAT"], depositedWarbound))
         end
@@ -341,7 +360,7 @@ function DirectDeposit:NormalizeGold()
             local excess = currentGold - targetCopper
             C_Bank.DepositMoney(bankType, excess)
 
-            local checkmark = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+            local checkmark = DepositMark(settings.goldIconDesign)
             print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFFE67E22Deposited|r " .. OneWoW.Format.FormatGold(excess) .. " to |cFF50C878Warband Bank|r")
         end
     end
@@ -355,7 +374,7 @@ function DirectDeposit:NormalizeGold()
             if toWithdraw > 0 then
                 C_Bank.WithdrawMoney(bankType, toWithdraw)
 
-                local checkmark = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+                local checkmark = DepositMark(settings.goldIconDesign)
                 print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFF4A90E2Withdrew|r " .. OneWoW.Format.FormatGold(toWithdraw) .. " from |cFF50C878Warband Bank|r")
             end
         end
@@ -453,7 +472,7 @@ function DirectDeposit:DepositItemsToBank(manualTrigger)
             end
             self.currentDepositIndex = i
             if self.progressCallback then
-                self.progressCallback(i, #slotsToDeposit, slotInfo.itemName)
+                self.progressCallback(i, #slotsToDeposit, slotInfo.itemName, slotInfo.itemID)
             end
             self:DepositSingleSlot(slotInfo)
 
@@ -508,7 +527,7 @@ function DirectDeposit:StartGuildDeposit(slotsToDeposit, manualTrigger)
             onProgress = function(i, total, op)
                 self.currentDepositIndex = i
                 if self.progressCallback then
-                    self.progressCallback(i, total, op.itemName)
+                    self.progressCallback(i, total, op.itemName, op.itemID)
                 end
             end,
             onOpComplete = function(op, moved)
@@ -685,7 +704,7 @@ function DirectDeposit:DepositItemByID(itemID, targetBankType, itemName)
         table.insert(self.depositedItems, {itemID = itemID, itemName = resolvedItemName, count = depositedCount, bankType = targetBankType})
 
         if not self.isDepositing then
-            local checkmark = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+            local checkmark = ItemMark(itemID, DepositMark(GetDB().global.directDeposit.itemIconDesign))
             print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFFE67E22Deposited|r |cFFFFFFFF" .. depositedCount .. "x " .. resolvedItemName .. "|r to " .. bankTypeText)
         end
     elseif hadError then
@@ -850,7 +869,7 @@ function DirectDeposit:FinishDeposit()
         return
     end
 
-    local checkmark = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t"
+    local checkmark = DepositMark(GetDB().global.directDeposit.itemIconDesign)
     local errorIcon = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:16|t"
 
     if successCount > 0 then
@@ -860,7 +879,7 @@ function DirectDeposit:FinishDeposit()
             local bankTypeText = item.bankType == "warband" and "|cFF50C878Warband|r"
                               or item.bankType == "personal" and "|cFF4A90E2Personal|r"
                               or "|cFFFF8C00Guild|r"
-            print("  " .. checkmark .. " |cFFFFFFFF" .. item.count .. "x " .. item.itemName .. "|r to " .. bankTypeText)
+            print("  " .. ItemMark(item.itemID, checkmark) .. " |cFFFFFFFF" .. item.count .. "x " .. item.itemName .. "|r to " .. bankTypeText)
         end
     end
 
