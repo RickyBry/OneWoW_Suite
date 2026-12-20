@@ -12,15 +12,14 @@ local rowPool = {}
 local statusMail
 local statusGold
 local statusItems
-local selectedBtn
-local returnBtn
-local deleteBtn
-local cancelBtn
+local syncActions
 local expandedRow -- exclusive accordion
 local expandRestoreKey -- survive Blizzard CheckInbox / MAIL_INBOX_UPDATE rebuilds
 
 local ROW_H = ns.Constants.GUI.ROW_HEIGHT
 local ROW_GAP = 2
+local ROW_ICON_SIZE = 28
+local LETTER_ICON = "Interface\\Icons\\INV_Letter_02"
 local DETAIL_PAD = 8
 local ATTACH_SIZE = 32
 local ATTACH_GAP = 4
@@ -40,28 +39,16 @@ local function MailKey(sender, subject, money, attachments, CODAmount)
     }, "\0")
 end
 
-local FILTERS = {
-    { id = "all", labelKey = "FILTER_ALL", tipKey = "TT_FILTER_ALL" },
-    { id = "gold", labelKey = "FILTER_GOLD", tipKey = "TT_FILTER_GOLD" },
-    { id = "items", labelKey = "FILTER_ITEMS", tipKey = "TT_FILTER_ITEMS" },
+local COLLECT_BY = {
     { id = "sold", labelKey = "FILTER_SOLD", tipKey = "TT_FILTER_SOLD" },
     { id = "bought", labelKey = "FILTER_BOUGHT", tipKey = "TT_FILTER_BOUGHT" },
     { id = "canceled", labelKey = "FILTER_CANCELED", tipKey = "TT_FILTER_CANCELED" },
     { id = "expired", labelKey = "FILTER_EXPIRED", tipKey = "TT_FILTER_EXPIRED" },
     { id = "other", labelKey = "FILTER_OTHER", tipKey = "TT_FILTER_OTHER" },
-    { id = "selected", labelKey = "FILTER_SELECTED", tipKey = "TT_FILTER_SELECTED" },
 }
 
-local function AttachTooltip(btn, title, body)
-    btn:HookScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(title, 1, 1, 1)
-        if body and body ~= "" then
-            GameTooltip:AddLine(body, 0.85, 0.85, 0.85, true)
-        end
-        GameTooltip:Show()
-    end)
-    btn:HookScript("OnLeave", GameTooltip_Hide)
+local function StartCollect(id)
+    ns.Collect:Start(id, ns.Shell:GetSelected())
 end
 
 local function FormatCount(n, oneKey, manyKey)
@@ -250,6 +237,38 @@ local function RestoreExpandedRow()
     expandRestoreKey = nil
 end
 
+-- Remeasure the displayed content without reopening a letter during a resize.
+local function LayoutDetail(detail)
+    local width = math.max(100, scrollChild:GetWidth() - 2 * DETAIL_PAD)
+    local y = DETAIL_PAD
+    if detail.moneyLine:IsShown() then
+        detail.moneyLine:SetWidth(width)
+        detail.moneyLine:SetText(detail.moneyLine:GetText())
+        y = y + detail.moneyLine:GetStringHeight()
+    end
+    if detail.bodyScroll:IsShown() then
+        if detail.moneyLine:IsShown() then y = y + 6 end
+        detail.bodyScroll:ClearAllPoints()
+        detail.bodyScroll:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_PAD, -y)
+        detail.bodyScroll:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -y)
+        detail.bodyText:SetWidth(math.max(100, width - ScrollGutter()))
+        detail.bodyText:SetText(detail.bodyText:GetText())
+        local bodyH = math.max(12, detail.bodyText:GetStringHeight())
+        detail.bodyChild:SetHeight(bodyH)
+        local viewH = math.min(96, math.max(36, bodyH + 4))
+        detail.bodyScroll:SetHeight(viewH)
+        y = y + viewH
+    end
+    if detail.attachRow:IsShown() then
+        y = y + ATTACH_GAP * 2
+        detail.attachRow:ClearAllPoints()
+        detail.attachRow:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_PAD, -y)
+        detail.attachRow:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -y)
+        y = y + ATTACH_SIZE
+    end
+    detail:SetHeight(y + DETAIL_PAD)
+end
+
 local function RelayoutRows()
     if not scrollChild then
         return
@@ -260,12 +279,17 @@ local function RelayoutRows()
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -y)
             row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, -y)
-            y = y + ROW_H
+            local height = math.max(ROW_H, 2 * math.max(row.sender:GetStringHeight(), row.subject:GetStringHeight()) + 6)
+            row:SetHeight(height)
+            row.expireHit:SetSize(math.max(44, row.expire:GetStringWidth() + 2), height)
+            row.expandBtn:SetHeight(height)
+            y = y + height
             if row.isExpanded and row.detail and row.detail:IsShown() then
                 row.detail:ClearAllPoints()
                 row.detail:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -ROW_GAP)
                 row.detail:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -ROW_GAP)
-                y = y + ROW_GAP + (row.detail:GetHeight() or 0)
+                LayoutDetail(row.detail)
+                y = y + ROW_GAP + row.detail:GetHeight()
             end
             y = y + ROW_GAP
         end
@@ -277,37 +301,29 @@ local function EnsureDetail(row)
     if row.detail then
         return row.detail
     end
-    local detail = CreateFrame("Frame", nil, scrollChild, "BackdropTemplate")
-    detail:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    detail:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    detail:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local detail = OneWoW_GUI:CreateFrame(scrollChild, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_TERTIARY", borderColor = "BORDER_SUBTLE", shadow = true,
+    })
     detail:Hide()
 
     detail.moneyLine = OneWoW_GUI:CreateFS(detail, 11)
     detail.moneyLine:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_PAD, -DETAIL_PAD)
-    detail.moneyLine:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -DETAIL_PAD)
     detail.moneyLine:SetJustifyH("LEFT")
     detail.moneyLine:SetJustifyV("TOP")
     detail.moneyLine:SetWordWrap(true)
-    detail.moneyLine:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(detail.moneyLine, "text", "TEXT_SECONDARY")
 
     detail.bodyScroll, detail.bodyChild = OneWoW_GUI:CreateScrollFrame(detail, {})
     detail.bodyScroll:ClearAllPoints()
-    detail.bodyScroll:SetPoint("TOPLEFT", detail.moneyLine, "BOTTOMLEFT", 0, -6)
-    detail.bodyScroll:SetPoint("TOPRIGHT", detail.moneyLine, "BOTTOMRIGHT", 0, -6)
-    detail.bodyScroll:SetHeight(72)
 
     detail.bodyText = OneWoW_GUI:CreateFS(detail.bodyChild, 11)
     detail.bodyText:SetPoint("TOPLEFT", detail.bodyChild, "TOPLEFT", 0, 0)
     detail.bodyText:SetJustifyH("LEFT")
     detail.bodyText:SetJustifyV("TOP")
     detail.bodyText:SetWordWrap(true)
-    detail.bodyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-    detail.attachRow = CreateFrame("Frame", nil, detail)
-    detail.attachRow:SetPoint("TOPLEFT", detail.bodyScroll, "BOTTOMLEFT", 0, -8)
-    detail.attachRow:SetPoint("TOPRIGHT", detail.bodyScroll, "BOTTOMRIGHT", 0, -8)
-    detail.attachRow:SetHeight(ATTACH_SIZE)
+    detail.attachRow = OneWoW_GUI:CreateLayoutFrame(detail, { height = ATTACH_SIZE })
     detail.slots = {}
 
     for i = 1, MAX_RECV do
@@ -375,55 +391,17 @@ local function PopulateDetail(row)
         tinsert(parts, COD .. ": " .. OneWoW.Format.FormatGold(CODAmount))
     end
 
-    local contentW = math.max(100, (detail:GetWidth() or 600) - DETAIL_PAD * 2)
-    local moneyH = 0
-    if #parts > 0 then
-        detail.moneyLine:SetWidth(contentW)
-        detail.moneyLine:SetText(table.concat(parts, "\n"))
-        detail.moneyLine:Show()
-        moneyH = detail.moneyLine:GetStringHeight() or 12
-    else
-        detail.moneyLine:SetText("")
-        detail.moneyLine:Hide()
-    end
+    detail.moneyLine:SetText(table.concat(parts, "\n"))
+    detail.moneyLine:SetShown(#parts > 0)
 
     local body = GetInboxText(index)
     body = body and strtrim(body) or ""
     -- Invoice-first: skip empty-body placeholder when the breakdown is shown.
     local showBody = body ~= "" or not invoiceText
-    local bodyScrollH = 0
+    detail.bodyScroll:SetShown(showBody)
     if showBody then
-        if body == "" then
-            detail.bodyText:SetText(L["INBOX_NO_BODY"])
-            detail.bodyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        else
-            detail.bodyText:SetText(body)
-            detail.bodyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-
-        local scrollW = math.max(100, (detail.bodyChild:GetWidth() or 0))
-        if scrollW <= 1 then
-            scrollW = math.max(100, contentW - ScrollGutter())
-            detail.bodyChild:SetWidth(scrollW)
-        end
-        detail.bodyText:SetWidth(scrollW)
-        local bodyH = detail.bodyText:GetStringHeight() or 12
-        detail.bodyChild:SetHeight(math.max(bodyH, 12))
-        bodyScrollH = math.min(96, math.max(36, bodyH + 4))
-        detail.bodyScroll:SetHeight(bodyScrollH)
-        detail.bodyScroll:Show()
-
-        detail.bodyScroll:ClearAllPoints()
-        if detail.moneyLine:IsShown() then
-            detail.bodyScroll:SetPoint("TOPLEFT", detail.moneyLine, "BOTTOMLEFT", 0, -6)
-            detail.bodyScroll:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -(DETAIL_PAD + moneyH + 6))
-        else
-            detail.bodyScroll:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_PAD, -DETAIL_PAD)
-            detail.bodyScroll:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -DETAIL_PAD)
-        end
-    else
-        detail.bodyScroll:Hide()
-        detail.bodyScroll:SetHeight(1)
+        detail.bodyText:SetText(body ~= "" and body or L["INBOX_NO_BODY"])
+        OneWoW_GUI:BindThemeColor(detail.bodyText, "text", body ~= "" and "TEXT_PRIMARY" or "TEXT_MUTED")
     end
 
     local shown = 0
@@ -449,36 +427,7 @@ local function PopulateDetail(row)
         end
     end
 
-    detail.attachRow:ClearAllPoints()
-    if showBody then
-        detail.attachRow:SetPoint("TOPLEFT", detail.bodyScroll, "BOTTOMLEFT", 0, -8)
-        detail.attachRow:SetPoint("TOPRIGHT", detail.bodyScroll, "BOTTOMRIGHT", 0, -8)
-    elseif detail.moneyLine:IsShown() then
-        detail.attachRow:SetPoint("TOPLEFT", detail.moneyLine, "BOTTOMLEFT", 0, -8)
-        detail.attachRow:SetPoint("TOPRIGHT", detail.moneyLine, "BOTTOMRIGHT", 0, -8)
-    else
-        detail.attachRow:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_PAD, -DETAIL_PAD)
-        detail.attachRow:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -DETAIL_PAD, -DETAIL_PAD)
-    end
-
-    local height = DETAIL_PAD
-    if detail.moneyLine:IsShown() then
-        height = height + moneyH + (showBody and 6 or 0)
-    end
-    if showBody then
-        height = height + bodyScrollH
-    end
-    if shown > 0 then
-        detail.attachRow:Show()
-        detail.attachRow:SetHeight(ATTACH_SIZE)
-        height = height + 8 + ATTACH_SIZE + DETAIL_PAD
-    else
-        detail.attachRow:Hide()
-        detail.attachRow:SetHeight(1)
-        height = height + DETAIL_PAD
-    end
-    detail:SetHeight(height)
-
+    detail.attachRow:SetShown(shown > 0)
     detail:Show()
 end
 
@@ -495,11 +444,6 @@ ExpandRow = function(row)
     end
     expandedRow = row
     expandRestoreKey = row.mailKey
-    local detail = EnsureDetail(row)
-    detail:ClearAllPoints()
-    detail:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -ROW_GAP)
-    detail:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -ROW_GAP)
-    detail:SetWidth(row:GetWidth() or scrollChild:GetWidth() or 1)
     PopulateDetail(row)
     RelayoutRows()
 end
@@ -594,16 +538,21 @@ local function AcquireRow(parent)
     row.expireHit:SetScript("OnLeave", GameTooltip_Hide)
 
     row.expire = OneWoW_GUI:CreateFS(row.expireHit, 11)
-    row.expire:SetAllPoints()
+    row.expire:SetPoint("RIGHT")
     row.expire:SetJustifyH("RIGHT")
     row.expire:SetJustifyV("MIDDLE")
 
-    row.check = OneWoW_GUI:CreateCheckbox(row, { label = "" })
-    row.check:SetSize(OneWoW_GUI.Constants.GUI.CHECKBOX_SIZE, OneWoW_GUI.Constants.GUI.CHECKBOX_SIZE)
+    row.check = OneWoW_GUI:CreateCheckbox(row, {
+        onClick = function(myself)
+            local selected = ns.Shell:GetSelected()
+            selected[row.mailIndex] = myself:GetChecked() or nil
+            Inbox:SyncActionButtons()
+        end,
+    })
     row.check:SetPoint("LEFT", row, "LEFT", 6, 0)
 
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(28, 28)
+    row.icon:SetSize(ROW_ICON_SIZE, ROW_ICON_SIZE)
     row.icon:SetPoint("LEFT", row.check, "RIGHT", 4, 0)
 
     row.iconHit = CreateFrame("Button", nil, row)
@@ -618,17 +567,15 @@ local function AcquireRow(parent)
     row.iconHit:SetScript("OnLeave", GameTooltip_Hide)
 
     row.sender = OneWoW_GUI:CreateFS(row, 12)
-    row.sender:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, -2)
-    row.sender:SetPoint("TOPRIGHT", row.expireHit, "TOPLEFT", -8, -2)
+    row.sender:SetPoint("BOTTOMLEFT", row.icon, "RIGHT", 8, 0)
     row.sender:SetJustifyH("LEFT")
     row.sender:SetWordWrap(false)
 
     row.subject = OneWoW_GUI:CreateFS(row, 11)
-    row.subject:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, 2)
-    row.subject:SetPoint("BOTTOMRIGHT", row.expireHit, "BOTTOMLEFT", -8, 2)
+    row.subject:SetPoint("TOPLEFT", row.icon, "RIGHT", 8, 0)
     row.subject:SetJustifyH("LEFT")
     row.subject:SetWordWrap(false)
-    row.subject:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    OneWoW_GUI:BindThemeColor(row.subject, "text", "TEXT_SECONDARY")
 
     row.money = OneWoW_GUI:CreateFS(row, 12)
     row.money:SetPoint("RIGHT", row.expireHit, "LEFT", -8, 0)
@@ -636,6 +583,8 @@ local function AcquireRow(parent)
 
     row.badge = OneWoW_GUI:CreateFS(row, 10)
     row.badge:SetPoint("RIGHT", row.money, "LEFT", -8, 0)
+    row.sender:SetPoint("BOTTOMRIGHT", row.badge, "LEFT", -8, 0)
+    row.subject:SetPoint("TOPRIGHT", row.badge, "LEFT", -8, 0)
 
     rowPool[#rowPool + 1] = row
     return row
@@ -656,6 +605,92 @@ local function ReleaseRows()
     end
 end
 
+-- Keep the empty illustration outside the scroll child and the actionable row pool.
+local function CreateEmptyState(parent, scroll)
+    local state = OneWoW_GUI:CreateLayoutFrame(parent)
+    state:Hide()
+    state:SetAllPoints(scroll)
+    local inset = OneWoW_GUI:GetSpacing("SM")
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local hero = OneWoW_GUI:CreateFrame(state, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY", borderColor = "BORDER_DEFAULT", shadow = true,
+    })
+    hero:SetPoint("TOPLEFT")
+    hero:SetPoint("TOPRIGHT")
+    local letter = OneWoW_GUI:CreateFeatureIcon(hero, { texture = LETTER_ICON, size = ROW_H, plate = true })
+    letter:SetPoint("LEFT", hero, "LEFT", OneWoW_GUI:GetSpacing("LG"), 0)
+    OneWoW_GUI:BindThemeColor(letter, "border", "BORDER_ACCENT")
+
+    local text = OneWoW_GUI:CreateLayoutFrame(hero)
+    text:SetPoint("LEFT", letter, "RIGHT", OneWoW_GUI:GetSpacing("MD"), 0)
+    text:SetPoint("RIGHT", hero, "RIGHT", -inset, 0)
+    local title = OneWoW_GUI:CreateFS(text, 18)
+    title:SetPoint("TOPLEFT")
+    title:SetPoint("TOPRIGHT")
+    title:SetJustifyH("LEFT")
+    title:SetText(INBOX)
+    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
+    local subtitle = OneWoW_GUI:CreateFS(text, 12)
+    subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -gap)
+    subtitle:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -gap)
+    subtitle:SetJustifyH("LEFT")
+    subtitle:SetText(EMPTY)
+    OneWoW_GUI:BindThemeColor(subtitle, "text", "TEXT_PRIMARY")
+
+    local function LayoutBanner()
+        local textHeight = title:GetStringHeight() + gap + subtitle:GetStringHeight()
+        text:SetHeight(textHeight)
+        hero:SetHeight(math.max(letter:GetHeight(), textHeight) + 2 * inset)
+    end
+    hero:HookScript("OnShow", LayoutBanner)
+    OneWoW_GUI:AddFontReflow(hero, LayoutBanner)
+    LayoutBanner()
+
+    local stack = OneWoW_GUI:CreateLayoutFrame(state)
+    stack:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", 0, -inset)
+    stack:SetPoint("BOTTOMRIGHT", state, "BOTTOMRIGHT")
+    local rows = {}
+    local iconX = 6 + ns.Constants.GUI.CHECKBOX_SIZE + 4
+    for i = 1, 5 do
+        local row = OneWoW_GUI:CreateFrame(stack, {
+            height = ROW_H, backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_SECONDARY", borderColor = "BORDER_DEFAULT", shadow = true,
+        })
+        local y = -(i - 1) * (ROW_H + ROW_GAP)
+        row:SetPoint("TOPLEFT", stack, "TOPLEFT", 0, y)
+        row:SetPoint("TOPRIGHT", stack, "TOPRIGHT", 0, y)
+        row:SetAlpha(0.45 - (i - 1) * 0.08)
+
+        local icon = row:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(ROW_ICON_SIZE, ROW_ICON_SIZE)
+        icon:SetPoint("LEFT", row, "LEFT", iconX, 0)
+        icon:SetTexture(LETTER_ICON)
+        icon:SetDesaturated(true)
+        row.sender = row:CreateTexture(nil, "ARTWORK")
+        row.sender:SetPoint("BOTTOMLEFT", icon, "RIGHT", inset, ROW_GAP)
+        OneWoW_GUI:BindThemeColor(row.sender, "texture", "TEXT_MUTED")
+        row.subject = row:CreateTexture(nil, "ARTWORK")
+        row.subject:SetPoint("TOPLEFT", icon, "RIGHT", inset, -ROW_GAP)
+        row.subject:SetAlpha(0.55)
+        OneWoW_GUI:BindThemeColor(row.subject, "texture", "TEXT_MUTED")
+        rows[i] = row
+    end
+
+    local function LayoutPlaceholders()
+        local width = math.max(1, stack:GetWidth() - iconX - ROW_ICON_SIZE - 2 * inset)
+        local count = math.floor((stack:GetHeight() + ROW_GAP) / (ROW_H + ROW_GAP))
+        for i, row in ipairs(rows) do
+            row:SetShown(i <= count)
+            row.sender:SetSize(width * (0.16 + i % 3 * 0.04), inset)
+            row.subject:SetSize(width * (0.32 + i % 2 * 0.12), inset)
+        end
+    end
+    stack:HookScript("OnSizeChanged", LayoutPlaceholders)
+    stack:HookScript("OnShow", LayoutPlaceholders)
+    return state
+end
+
 function Inbox:Reset()
     panel = nil
     scrollChild = nil
@@ -663,191 +698,176 @@ function Inbox:Reset()
     statusMail = nil
     statusGold = nil
     statusItems = nil
-    selectedBtn = nil
-    returnBtn = nil
-    deleteBtn = nil
-    cancelBtn = nil
+    syncActions = nil
     expandedRow = nil
     expandRestoreKey = nil
 end
 
-local function HasSelection()
-    local selected = ns.Shell:GetSelected()
-    for _, on in pairs(selected) do
-        if on then
-            return true
-        end
-    end
-    return false
-end
-
---- Keep mouse/tooltips; gate clicks + dim when inactive (same pattern as expand).
-local function SetActionInteractive(btn, interactive)
-    if not btn then
-        return
-    end
-    btn._interactive = interactive and true or false
-    btn:Enable()
-    btn:SetAlpha(interactive and 1 or 0.45)
-end
-
 function Inbox:SyncActionButtons()
-    local hasSel = HasSelection()
-    SetActionInteractive(selectedBtn, hasSel)
-    SetActionInteractive(returnBtn, hasSel)
-    SetActionInteractive(deleteBtn, hasSel)
-    -- Cancel stops an in-flight collect; not tied to checkboxes.
-    SetActionInteractive(cancelBtn, ns.Collect:IsRunning())
+    if syncActions then
+        syncActions(next(ns.Shell:GetSelected()) ~= nil, ns.Collect:IsRunning())
+    end
 end
 
 function Inbox:Create(parent)
     panel = parent
     local btnH = ns.Constants.GUI.BUTTON_HEIGHT
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local inset = OneWoW_GUI:GetSpacing("SM")
 
-    local btnBar = CreateFrame("Frame", nil, parent)
-    btnBar:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    btnBar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    btnBar:SetHeight(56)
+    local header = OneWoW_GUI:CreateLayoutFrame(parent)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    local btnBar = OneWoW_GUI:CreateFrame(header, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE", shadow = true,
+    })
+    btnBar:SetPoint("TOPLEFT")
+    btnBar:SetPoint("TOPRIGHT")
+    local collectLabel = OneWoW_GUI:CreateFS(btnBar, 12)
+    collectLabel:SetText(L["COLLECT_LABEL"])
+    OneWoW_GUI:BindThemeColor(collectLabel, "text", "TEXT_ACCENT")
 
-    local prev
-    for _, def in ipairs(FILTERS) do
-        local btn = OneWoW_GUI:CreateFitTextButton(btnBar, {
-            text = L[def.labelKey],
-            height = btnH,
+    local function Action(text, tip, onClick, danger, tipTitle)
+        return OneWoW_GUI:CreateFitTextButton(btnBar, {
+            text = text, height = btnH, danger = danger,
+            tooltipTitle = tipTitle or text, tooltipText = tip, tooltipAnchor = "ANCHOR_BOTTOM",
+            onClick = onClick,
         })
-        if not prev then
-            btn:SetPoint("TOPLEFT", btnBar, "TOPLEFT", 0, 0)
-        else
-            btn:SetPoint("LEFT", prev, "RIGHT", 3, 0)
-        end
-        local filterId = def.id
-        if filterId == "selected" then
-            selectedBtn = btn
-            btn:SetScript("OnClick", function(myself)
-                if not myself._interactive then
-                    return
-                end
-                ns.Collect:Start(filterId, ns.Shell:GetSelected())
-            end)
-        else
-            btn:SetScript("OnClick", function()
-                ns.Collect:Start(filterId, ns.Shell:GetSelected())
-            end)
-        end
-        AttachTooltip(btn, L[def.labelKey], L[def.tipKey])
-        prev = btn
     end
-
-    returnBtn = OneWoW_GUI:CreateFitTextButton(btnBar, { text = L["BTN_RETURN"], height = btnH })
-    returnBtn:SetPoint("TOPLEFT", btnBar, "TOPLEFT", 0, -28)
-    returnBtn:SetScript("OnClick", function(myself)
-        if not myself._interactive then
-            return
-        end
+    local all = Action(ALL, L["TT_FILTER_ALL"], function() StartCollect("all") end, false, L["FILTER_ALL"])
+    local gold = Action(L["FILTER_GOLD"], L["TT_FILTER_GOLD"], function() StartCollect("gold") end)
+    local items = Action(L["FILTER_ITEMS"], L["TT_FILTER_ITEMS"], function() StartCollect("items") end)
+    local collectBy = OneWoW_GUI:CreateDropdown(btnBar, { text = L["COLLECT_BY"], height = btnH })
+    OneWoW_GUI:AttachPlatedTooltip(collectBy, {
+        tooltipTitle = L["COLLECT_BY"], tooltipText = L["TT_COLLECT_BY"], tooltipAnchor = "ANCHOR_BOTTOM",
+    })
+    OneWoW_GUI:AttachFilterMenu(collectBy, {
+        searchable = false,
+        menuWidth = 320,
+        buildItems = function()
+            local actions = {}
+            for _, def in ipairs(COLLECT_BY) do
+                tinsert(actions, { value = def.id, text = L[def.labelKey], tooltip = L[def.tipKey] })
+            end
+            return actions
+        end,
+        -- These are commands, not a persistent list filter.
+        getActiveValue = function() return "" end,
+        onSelect = StartCollect,
+    })
+    local selectedBtn = Action(L["FILTER_SELECTED"], L["TT_FILTER_SELECTED"], function() StartCollect("selected") end)
+    local returnBtn = Action(L["BTN_RETURN"], L["TT_BTN_RETURN"], function()
         ns.Collect:ReturnSelected(ns.Shell:GetSelected())
     end)
-    AttachTooltip(returnBtn, L["BTN_RETURN"], L["TT_BTN_RETURN"])
-
-    deleteBtn = OneWoW_GUI:CreateFitTextButton(btnBar, { text = DELETE, height = btnH })
-    deleteBtn:SetPoint("LEFT", returnBtn, "RIGHT", 4, 0)
-    deleteBtn:SetScript("OnClick", function(myself)
-        if not myself._interactive then
-            return
-        end
+    local deleteBtn = Action(DELETE, L["TT_BTN_DELETE"], function()
         ns.Collect:DeleteSelected(ns.Shell:GetSelected())
-    end)
-    AttachTooltip(deleteBtn, DELETE, L["TT_BTN_DELETE"])
+    end, true)
+    local cancelBtn = Action(CANCEL, L["TT_BTN_CANCEL"], function() ns.Collect:Cancel() end)
+    local buttons = { all, gold, items, collectBy, selectedBtn, returnBtn, deleteBtn, cancelBtn }
 
-    cancelBtn = OneWoW_GUI:CreateFitTextButton(btnBar, { text = CANCEL, height = btnH })
-    cancelBtn:SetPoint("LEFT", deleteBtn, "RIGHT", 4, 0)
-    cancelBtn:SetScript("OnClick", function(myself)
-        if not myself._interactive then
-            return
-        end
-        ns.Collect:Cancel()
-    end)
-    AttachTooltip(cancelBtn, CANCEL, L["TT_BTN_CANCEL"])
-
-    -- Auto-collect: [] Gold [] Items — right-aligned on the action row.
-    local autoItems = OneWoW_GUI:CreateCheckbox(btnBar, {
-        label = L["FILTER_ITEMS"],
-        checked = ns.db.global.mail.autoCollectItems,
-        onClick = function(myself)
-            ns.db.global.mail.autoCollectItems = myself:GetChecked() and true or false
-        end,
-    })
-    local itemsInset = (autoItems._labelGap or 0) + autoItems:GetLabelStringWidth()
-    autoItems:SetPoint("TOPRIGHT", btnBar, "TOPRIGHT", -itemsInset, -26)
-    AttachTooltip(autoItems, L["FILTER_ITEMS"], L["TT_AUTO_COLLECT_ITEMS"])
-
-    local autoGold = OneWoW_GUI:CreateCheckbox(btnBar, {
-        label = L["FILTER_GOLD"],
-        checked = ns.db.global.mail.autoCollectGold,
-        onClick = function(myself)
-            ns.db.global.mail.autoCollectGold = myself:GetChecked() and true or false
-        end,
-    })
-    local goldInset = 8 + (autoGold._labelGap or 0) + autoGold:GetLabelStringWidth()
-    autoGold:SetPoint("TOPRIGHT", autoItems, "TOPLEFT", -goldInset, 0)
-    AttachTooltip(autoGold, L["FILTER_GOLD"], L["TT_AUTO_COLLECT_GOLD"])
-
-    local autoLabel = OneWoW_GUI:CreateFS(btnBar, 11)
-    autoLabel:SetText(L["AUTO_COLLECT"])
-    autoLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    autoLabel:SetPoint("RIGHT", autoGold, "LEFT", -6, 0)
-
-    -- Expiry sort — left of Auto-collect cluster; same TOP row as Gold/Items.
     local sortExpiry = OneWoW_GUI:CreateCheckbox(btnBar, {
         label = L["SORT_BY_EXPIRY"],
         checked = ns.db.global.mail.sortByExpiry,
+        tooltipTitle = L["SORT_BY_EXPIRY"],
+        tooltipText = L["TT_SORT_BY_EXPIRY"],
         onClick = function(myself)
             ns.db.global.mail.sortByExpiry = myself:GetChecked() and true or false
             Inbox:Refresh()
         end,
     })
-    local sortInset = 12
-        + (sortExpiry._labelGap or 0) + sortExpiry:GetLabelStringWidth()
-        + 6 + (autoLabel:GetStringWidth() or 0) + 6
-    sortExpiry:SetPoint("TOPRIGHT", autoGold, "TOPLEFT", -sortInset, 0)
-    AttachTooltip(sortExpiry, L["SORT_BY_EXPIRY"], L["TT_SORT_BY_EXPIRY"])
-
-    local hint = OneWoW_GUI:CreateFS(parent, 11)
-    hint:SetPoint("TOPLEFT", btnBar, "BOTTOMLEFT", 0, -6)
-    hint:SetPoint("TOPRIGHT", btnBar, "BOTTOMRIGHT", 0, -6)
-    hint:SetJustifyH("LEFT")
+    local hint = OneWoW_GUI:CreateFS(header, 11)
+    hint:SetPoint("TOPLEFT", btnBar, "BOTTOMLEFT", 0, -gap)
+    hint:SetPoint("TOPRIGHT", btnBar, "BOTTOMRIGHT", 0, -gap)
     hint:SetText(L["INBOX_ROW_HINT"])
-    hint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(hint, "text", "TEXT_SECONDARY")
 
-    local statusBar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local function LayoutActions()
+        local width = parent:GetWidth() - 2 * inset
+        if width <= 1 then return end
+        local sortX = width - sortExpiry:GetMeasuredWidth()
+        local height = math.max(all:GetHeight(), sortExpiry:GetMeasuredHeight(), collectLabel:GetStringHeight())
+        local x, y, limit = collectLabel:GetStringWidth() + inset, 0, sortX - inset
+        collectLabel:SetPoint("LEFT", btnBar, "TOPLEFT", inset, -inset - height / 2)
+        sortExpiry:SetPoint("LEFT", btnBar, "TOPLEFT", inset + sortX, -inset - height / 2)
+        local selectionWidth = selectedBtn:GetWidth() + returnBtn:GetWidth() + deleteBtn:GetWidth() + 2 * gap
+        for _, button in ipairs(buttons) do
+            if button:IsShown() then
+                local w = button:GetWidth()
+                local needed = button == selectedBtn and selectionWidth or w
+                if x > 0 and x + needed > limit then
+                    x, y, limit = 0, y + height + gap, width
+                end
+                button:ClearAllPoints()
+                button:SetPoint("LEFT", btnBar, "TOPLEFT", inset + x, -inset - y - height / 2)
+                x = x + w + gap
+            end
+        end
+        local barHeight = y + height + 2 * inset
+        btnBar:SetHeight(barHeight)
+        header:SetHeight(barHeight + (hint:IsShown() and gap + hint:GetStringHeight() or 0))
+    end
+    local function FitActions()
+        for _, button in ipairs(buttons) do
+            button:FitToFont()
+        end
+        collectBy:SetWidth(OneWoW_GUI:MeasureStringWidth(L["COLLECT_BY"], 10) + 40)
+        collectBy:SetHeight(all:GetHeight())
+        LayoutActions()
+    end
+    syncActions = function(hasSelection, running)
+        selectedBtn:SetShown(hasSelection)
+        returnBtn:SetShown(hasSelection)
+        deleteBtn:SetShown(hasSelection)
+        cancelBtn:SetShown(running)
+        LayoutActions()
+    end
+    parent:HookScript("OnSizeChanged", LayoutActions)
+    parent:HookScript("OnShow", LayoutActions)
+    OneWoW_GUI:AddFontReflow(parent, FitActions)
+    FitActions()
+
+    local statusBar = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE", shadow = true,
+    })
     statusBar:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
     statusBar:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     statusBar:SetHeight(26)
-    statusBar:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    statusBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    statusBar:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
     statusMail = OneWoW_GUI:CreateFS(statusBar, 11)
     statusMail:SetPoint("LEFT", statusBar, "LEFT", 10, 0)
     statusMail:SetJustifyH("LEFT")
-    statusMail:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(statusMail, "text", "TEXT_PRIMARY")
 
     statusGold = OneWoW_GUI:CreateFS(statusBar, 11)
     statusGold:SetPoint("CENTER", statusBar, "CENTER", 0, 0)
     statusGold:SetJustifyH("CENTER")
-    statusGold:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(statusGold, "text", "TEXT_PRIMARY")
 
     statusItems = OneWoW_GUI:CreateFS(statusBar, 11)
     statusItems:SetPoint("RIGHT", statusBar, "RIGHT", -10, 0)
     statusItems:SetJustifyH("RIGHT")
-    statusItems:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(statusItems, "text", "TEXT_PRIMARY")
 
     local scroll, child = OneWoW_GUI:CreateScrollFrame(parent, {})
     scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -6)
+    scroll:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -inset)
     scroll:SetPoint("BOTTOMRIGHT", statusBar, "TOPRIGHT", 0, -4)
     scrollChild = child
     panel.scroll = scroll
+    panel.emptyState = CreateEmptyState(parent, scroll)
+    panel.rowHint = hint
     panel.statusBar = statusBar
+    local lastWidth
+    child:HookScript("OnSizeChanged", function(_, width)
+        if width == lastWidth then return end
+        lastWidth = width
+        if expandedRow then RelayoutRows() end
+    end)
+    OneWoW_GUI:AddFontReflow(child, RelayoutRows)
 
     self:SyncActionButtons()
 end
@@ -860,6 +880,8 @@ function Inbox:Refresh()
     ReleaseRows()
     local selected = ns.Shell:GetSelected()
     local num = GetInboxNumItems() or 0
+    panel.emptyState:SetShown(num == 0)
+    panel.rowHint:SetShown(num > 0)
     local totalGold = 0
     local totalItems = 0
 
@@ -892,14 +914,6 @@ function Inbox:Refresh()
 
         row.check:SetChecked(selected[i] == true)
         local index = i
-        row.check:SetScript("OnClick", function(myself)
-            if myself:GetChecked() then
-                selected[index] = true
-            else
-                selected[index] = nil
-            end
-            Inbox:SyncActionButtons()
-        end)
 
         local tex
         if attachments > 0 then
@@ -911,7 +925,7 @@ function Inbox:Refresh()
             row.iconHit.mailIndex = nil
             row.iconHit.attachIndex = nil
         end
-        row.icon:SetTexture(tex or stationeryIcon or "Interface\\Icons\\INV_Letter_02")
+        row.icon:SetTexture(tex or stationeryIcon or LETTER_ICON)
 
         local senderText = sender or "?"
         if isGM then
@@ -921,14 +935,10 @@ function Inbox:Refresh()
             senderText = senderText .. " [COD]"
         end
         row.sender:SetText(senderText)
-        if wasRead == false then
-            row.sender:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            row.sender:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+        OneWoW_GUI:BindThemeColor(row.sender, "text", wasRead == false and "TEXT_ACCENT" or "TEXT_PRIMARY")
 
         row.subject:SetText(subject or "")
-        row.badge:SetText(L["CAT_" .. strupper(category)] or category)
+        row.badge:SetText(L["CAT_" .. strupper(category)])
         if money > 0 then
             row.money:SetText(OneWoW.Format.FormatGold(money))
         else
@@ -947,9 +957,6 @@ function Inbox:Refresh()
                 -- Blizzard's modified click opens the letter, which also marks read).
                 GetInboxText(index)
                 AutoLootMailItem(index)
-                if ns.InTransit then
-                    ns.InTransit:ClearMatching(nil, subject)
-                end
             elseif IsControlKeyDown() then
                 local _, _, _, _, _, cod, _, _, _, wasReturned, _, canReply = GetInboxHeaderInfo(index)
                 if canReply and not wasReturned and (cod or 0) == 0 then

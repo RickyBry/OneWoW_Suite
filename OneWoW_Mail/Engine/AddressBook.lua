@@ -148,6 +148,43 @@ function AddressBook:RecipientRealm(recipient)
     return NormRealm(realm)
 end
 
+local function RecipientKey(recipient)
+    local name = strsplit("-", strtrim(recipient), 2)
+    return strlower(name) .. "-" .. AddressBook:RecipientRealm(recipient)
+end
+
+-- An unsolicited whisper must not be enough to bypass the prompt. Only
+-- remember the names the player whispered or replied to, never the messages.
+local whispered = {}
+local whisperEvents = CreateFrame("Frame")
+whisperEvents:RegisterEvent("CHAT_MSG_WHISPER_INFORM")
+whisperEvents:SetScript("OnEvent", function(_, _, _, recipient)
+    if OneWoW.Restriction.IsSecretValue(recipient) or not recipient or recipient == "" then return end
+    local now = GetTime()
+    for key, expires in pairs(whispered) do
+        if expires <= now then whispered[key] = nil end
+    end
+    whispered[RecipientKey(recipient)] = now + 30 * 60
+end)
+
+--- Safe Mode is based on character identity, not how the address was entered.
+---@param recipient string
+---@return boolean
+function AddressBook:IsKnownRecipient(recipient)
+    if self:IsSuiteAlt(recipient) then return true end
+    local key = RecipientKey(recipient)
+    if whispered[key] and whispered[key] > GetTime() then return true end
+    if IsInGuild() then
+        for i = 1, GetNumGuildMembers() do
+            local name = GetGuildRosterInfo(i)
+            if not OneWoW.Restriction.IsSecretValue(name) and name and RecipientKey(name) == key then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 --- True when `recipient` is on this realm or a connected realm.
 --- Connected realms share mail with this character (gold and non-Warbound items).
 ---@param recipient string|nil
@@ -173,62 +210,55 @@ function AddressBook:IsSameRealmGroup(recipient)
 end
 
 --- Build address suggestions: alts → favorites → recent → contacts → friends → guild.
----@return table entries { { text, source, classFile? }, ... }
-function AddressBook:GetSuggestions()
+---@param characters OneWoWCharacterRow[]? Prebuilt roster from the full picker.
+---@return table entries { { address, text, source }, ... } Only address is a mail recipient.
+function AddressBook:GetSuggestions(characters)
     local out = {}
     local seen = {}
+    local selfKey = RecipientKey(UnitName("player"))
 
-    local function add(text, source, classFile)
-        if not text or text == "" then
+    local function add(address, source, text)
+        if OneWoW.Restriction.IsSecretValue(address) or not address or address == "" then
             return
         end
-        local key = strlower(text)
-        if seen[key] then
+        local key = RecipientKey(address)
+        if key == selfKey or seen[key] then
             return
         end
         seen[key] = true
-        tinsert(out, { text = text, source = source, classFile = classFile })
+        tinsert(out, { address = address, text = text or address, source = source })
     end
 
-    local playerName = UnitName("player")
-    local API = OneWoW_AltTracker_Character_API
-    if API and API.GetAllCharacters then
-        for charKey, data in pairs(API.GetAllCharacters()) do
-            local name = data and data.name
-            local realm = data and (data.realm or data.realmName)
-            if name and name ~= playerName then
-                local display = (name and realm and OneWoW_GUI:GetCharacterKey(name, realm)) or charKey
-                add(display, "alt", data.classFile or data.class)
-            end
+    -- Guild visibility affects suggestions only, not Safe Mode's identity check.
+    characters = characters or OneWoW_GUI:GetCharacterRows({ includeGuild = true })
+    for _, row in ipairs(characters) do
+        if row.source == "alt" then
+            add(row.key, row.source, row.text)
         end
     end
 
     local mail = ns.db.global.mail
-    for _, fav in ipairs(mail.favorites or {}) do
+    for _, fav in ipairs(mail.favorites) do
         add(fav, "favorite")
     end
-    for _, recent in ipairs(mail.recent or {}) do
+    for _, recent in ipairs(mail.recent) do
         add(recent, "recent")
     end
-    for _, contact in ipairs(mail.contacts or {}) do
+    for _, contact in ipairs(mail.contacts) do
         add(contact.name, "contact")
     end
 
     local numFriends = C_FriendList.GetNumFriends()
     for i = 1, numFriends do
         local info = C_FriendList.GetFriendInfoByIndex(i)
-        if info and info.name then
+        if info then
             add(info.name, "friend")
         end
     end
 
-    if IsInGuild() then
-        local numMembers = GetNumGuildMembers()
-        for i = 1, numMembers do
-            local name = GetGuildRosterInfo(i)
-            if name then
-                add(name, "guild")
-            end
+    for _, row in ipairs(characters) do
+        if row.source == "guild" then
+            add(row.key, row.source, row.text)
         end
     end
 
@@ -259,12 +289,13 @@ end
 --- Filter suggestions by typed prefix.
 --- Empty prefix returns the full GetSuggestions() list (alts first) for browse-on-focus.
 ---@param prefix string
+---@param suggestions table[]? Address list for this editing session.
 ---@return table
-function AddressBook:Autocomplete(prefix)
+function AddressBook:Autocomplete(prefix, suggestions)
     prefix = strlower(strtrim(prefix or ""))
     local out = {}
-    for _, entry in ipairs(self:GetSuggestions()) do
-        if prefix == "" or strfind(strlower(entry.text), prefix, 1, true) == 1 then
+    for _, entry in ipairs(suggestions or self:GetSuggestions()) do
+        if prefix == "" or strfind(strlower(entry.address), prefix, 1, true) == 1 then
             tinsert(out, entry)
         end
     end

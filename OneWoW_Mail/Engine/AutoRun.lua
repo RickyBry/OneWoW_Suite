@@ -7,7 +7,7 @@ local OneWoW_GUI = OneWoW_GUI
 -- ============================================================================
 -- Orchestrates per-shipment auto-run when the mailbox opens. Two phases:
 --
---   Phase A: sends every eligible `mode == "auto"` shipment immediately.
+--   Phase A: retires satisfied orders and sends eligible `mode == "auto"` shipments.
 --   Phase B: after A, dry-run plans eligible `mode == "auto_preview"` shipments
 --   into display-only Activity intents.
 --
@@ -40,7 +40,7 @@ local pendingIntents = {} -- display rows
 local sessionDone = {} -- [shipmentId] = true (char targets, or role fully complete)
 -- Role session successes: [shipmentId] = { [roleId] = { [charKey] = true } }
 local sessionTargetDone = {}
-local activeJobShipmentIds = {} -- ids touched by the in-flight auto/process run
+local activeShipmentIds = {} -- plans still valid for session bookkeeping
 local closeDialog
 
 local function NotifyActivity()
@@ -89,33 +89,26 @@ local SKIP_MSG = {
     ["cross-realm-other"] = "LOG_SKIP_CROSS_REALM_OTHER",
 }
 
-local function LogSkippedPlans(result)
+function AutoRun:LogSkippedPlan(plan)
     local L = ns.L
-    for _, plan in ipairs(result.plans or {}) do
-        if not plan.error and #(plan.jobs or {}) == 0 then
-            local reason = plan.skipReason or "nothing"
-            local key = SKIP_MSG[reason] or "LOG_SKIP_NOTHING"
-            local name = plan.shipment and (plan.shipment.name or plan.shipment.id) or nil
-            ns.RunLog:Add("info", name, plan.target, L[key], {
-                code = reason,
-                detail = plan.skipDetail,
-            })
-        end
-        if plan.omitDetail then
-            local name = plan.shipment and (plan.shipment.name or plan.shipment.id) or nil
-            ns.RunLog:Add("info", name, plan.target, plan.omitDetail, {
-                code = "cross-realm-omit",
-            })
-        end
+    local name = plan.shipment and (plan.shipment.name or plan.shipment.id) or nil
+    if not plan.error and #(plan.jobs or {}) == 0 then
+        local reason = plan.skipReason or "nothing"
+        local key = SKIP_MSG[reason] or "LOG_SKIP_NOTHING"
+        ns.RunLog:Add("info", name, plan.target, L[key], {
+            code = reason,
+            detail = plan.skipDetail,
+        })
+    end
+    if plan.omitDetail then
+        ns.RunLog:Add("info", name, plan.target, plan.omitDetail, {
+            code = "cross-realm-omit",
+        })
     end
 end
 
-local function GetShipment(id)
-    for _, s in ipairs(ns.db.global.mail.shipments or {}) do
-        if s.id == id then
-            return s
-        end
-    end
+local function LogSkippedPlans(result)
+    for _, plan in ipairs(result.plans) do AutoRun:LogSkippedPlan(plan) end
 end
 
 local function ShipmentFrequency(shipment)
@@ -187,7 +180,7 @@ end
 local function BuildSkipTargets(ids)
     local skip = {}
     for id in pairs(ids) do
-        local shipment = GetShipment(id)
+        local shipment = ns.Shipments:Get(id)
         if shipment and IsRoleTarget(shipment) then
             local roleId = shipment.targetRoleId
             local done = sessionTargetDone[id] and roleId and sessionTargetDone[id][roleId]
@@ -202,7 +195,7 @@ end
 --- Eligible for auto-run this open: matching mode, and session not yet done.
 local function CollectEligibleIds(mode)
     local ids = {}
-    for _, shipment in ipairs(ns.db.global.mail.shipments or {}) do
+    for _, shipment in ipairs(ns.db.global.mail.shipments) do
         if (shipment.mode or "manual") == mode then
             local freq = ShipmentFrequency(shipment)
             if freq == "visit" then
@@ -238,7 +231,7 @@ local function MarkSessionResults(result, summary)
     for _, plan in ipairs(result.plans or {}) do
         local shipment = plan.shipment
         local id = shipment and shipment.id
-        if id and ShipmentFrequency(shipment) == "session" and not plan.error then
+        if activeShipmentIds[id] and ShipmentFrequency(shipment) == "session" and not plan.error then
             local targetKey = PlanTargetKey(plan)
             local failed = failedTargets[id] and targetKey and failedTargets[id][targetKey]
             if plan.skipReason == "cross-realm-cancel" then
@@ -251,19 +244,10 @@ local function MarkSessionResults(result, summary)
     end
 end
 
-local function MarkActiveIncomplete()
-    for id in pairs(activeJobShipmentIds) do
-        sessionDone[id] = nil
-    end
-    wipe(activeJobShipmentIds)
-end
-
-local function TrackJobs(jobs)
-    wipe(activeJobShipmentIds)
-    for _, job in ipairs(jobs or {}) do
-        if job.shipmentId then
-            activeJobShipmentIds[job.shipmentId] = true
-        end
+local function TrackPlans(result)
+    wipe(activeShipmentIds)
+    for _, plan in ipairs(result.plans) do
+        activeShipmentIds[plan.shipment.id] = true
     end
 end
 
@@ -319,11 +303,19 @@ function AutoRun:GetPendingGroupCount()
     return #self:GetPendingGroups()
 end
 
-function AutoRun:ClearSessionFlags(shipmentId)
-    if shipmentId then
-        sessionDone[shipmentId] = nil
-        sessionTargetDone[shipmentId] = nil
+--- Edits invalidate both the held review and any earlier run's pending result.
+---@param id string
+function AutoRun:ShipmentChanged(id)
+    activeShipmentIds[id] = nil
+    sessionDone[id] = nil
+    sessionTargetDone[id] = nil
+    local before = #pendingIntents
+    for index = #pendingIntents, 1, -1 do
+        if pendingIntents[index].shipmentId == id then
+            tremove(pendingIntents, index)
+        end
     end
+    if before ~= #pendingIntents then NotifyActivity() end
 end
 
 --- Apply forced-close / Exit rules: cancel sends, session keeps retry, visit pending wiped.
@@ -331,7 +323,7 @@ function AutoRun:OnMailboxClosing(forced)
     Trace("mail_closed", { forced = forced and true or false })
     if ns.SendQueue:IsRunning() then
         ns.SendQueue:Cancel()
-        MarkActiveIncomplete()
+        wipe(activeShipmentIds)
     end
 
     local hadVisitPending = false
@@ -381,10 +373,10 @@ local function PhaseB(token)
     CaptureIntents(result)
     -- Session shipments with nothing to send (and no plan error) mark per-target success.
     for id in pairs(ids) do
-        local shipment = GetShipment(id)
+        local shipment = ns.Shipments:Get(id)
         if shipment and ShipmentFrequency(shipment) == "session" then
             for _, plan in ipairs(result.plans) do
-                if plan.shipment.id == id and not plan.error then
+                if plan.shipment.id == id and not plan.error and plan.skipReason ~= "cross-realm-cancel" then
                     if #(plan.jobs or {}) == 0 then
                         MarkTargetSuccess(shipment, PlanTargetKey(plan))
                     end
@@ -399,7 +391,12 @@ local function PhaseB(token)
 end
 
 local function PhaseA(token)
-    if ns.Shell and ns.Shell:UsesBlizzardUI() then
+    if not ns.Shell:IsMailboxOpen() or ns.Shell:UsesBlizzardUI() then
+        return
+    end
+    ns.Shipments:FinishSatisfied()
+    if not ns.SendQueue:CanStart() then
+        PhaseB(token)
         return
     end
     local ids = CollectEligibleIds("auto")
@@ -414,10 +411,10 @@ local function PhaseA(token)
     })
     LogPlanErrors(result)
     LogSkippedPlans(result)
-    TrackJobs(result.jobs)
+    TrackPlans(result)
     if #result.jobs == 0 then
         MarkSessionResults(result, { sent = 0, failed = {} })
-        wipe(activeJobShipmentIds)
+        wipe(activeShipmentIds)
         PhaseB(token)
         return
     end
@@ -426,7 +423,7 @@ local function PhaseA(token)
             return
         end
         MarkSessionResults(result, summary)
-        wipe(activeJobShipmentIds)
+        wipe(activeShipmentIds)
         if summary.sent > 0 then
             ns.RunLog:Add("info", nil, nil, string.format(ns.L["LOG_AUTO_DONE"], summary.sent))
         end
@@ -453,7 +450,7 @@ end
 
 --- Kick Collect once when the mailbox opens; AutoRun waits via TryStart busy-retry.
 local function MaybeStartAutoCollect()
-    if ns.Collect:IsRunning() or ns.SendQueue:IsRunning() then
+    if ns.Collect:IsRunning() or ns.SendQueue:IsBusy() then
         return
     end
     local filter = ResolveAutoCollectFilter()
@@ -470,10 +467,10 @@ local function TryStart(token)
     if ns.Shell and ns.Shell:UsesBlizzardUI() then
         return
     end
-    if ns.Collect:IsRunning() or ns.SendQueue:IsRunning() then
+    if ns.Collect:IsRunning() or ns.SendQueue:IsBusy() then
         Trace("busy_retry", {
             collect = ns.Collect:IsRunning(),
-            send = ns.SendQueue:IsRunning(),
+            send = ns.SendQueue:IsBusy(),
         })
         C_Timer.After(BUSY_RETRY, function()
             TryStart(token)
@@ -517,32 +514,11 @@ function AutoRun:StandDownEngine()
     end
 end
 
---- Narrow Preview result to one mail target (role shipments plan every member).
-local function FilterResultToTarget(result, target)
-    if not target then
-        return
-    end
-    local plans = {}
-    for _, plan in ipairs(result.plans or {}) do
-        if plan.target == target then
-            tinsert(plans, plan)
-        end
-    end
-    result.plans = plans
-    local jobs = {}
-    for _, job in ipairs(result.jobs or {}) do
-        if job.target == target then
-            tinsert(jobs, job)
-        end
-    end
-    result.jobs = jobs
-end
-
 --- Process held preview intents. Optional filter = { shipmentId=, target= } for one group.
 ---@param onDone fun(ok: boolean)|nil
 ---@param filter { shipmentId?: string, target?: string }|nil
 function AutoRun:Process(onDone, filter)
-    if processing or ns.SendQueue:IsRunning() or ns.Collect:IsRunning() then
+    if processing or not ns.SendQueue:CanStart() then
         if onDone then onDone(false) end
         return
     end
@@ -551,18 +527,19 @@ function AutoRun:Process(onDone, filter)
         return
     end
 
-    local ids = {}
+    local review = {}
     local kept = {}
-    local matched = false
     for _, intent in ipairs(pendingIntents) do
         if IntentMatchesFilter(intent, filter) then
-            ids[intent.shipmentId] = true
-            matched = true
+            local id, target = intent.shipmentId, intent.target
+            review[id] = review[id] or {}
+            review[id][target] = review[id][target] or {}
+            review[id][target][intent.itemID or "money"] = intent.quantity or intent.money
         else
             tinsert(kept, intent)
         end
     end
-    if filter and not matched then
+    if not next(review) then
         if onDone then onDone(true) end
         return
     end
@@ -580,36 +557,36 @@ function AutoRun:Process(onDone, filter)
     end
     NotifyActivity()
 
+    local token = visitToken
     local result = ns.ShipmentEvaluator:Preview({
-        shipmentIds = ids,
-        skipTargets = BuildSkipTargets(ids),
+        shipmentIds = review,
+        skipTargets = BuildSkipTargets(review),
+        review = review,
     })
-    if filter and filter.target then
-        FilterResultToTarget(result, filter.target)
-    end
-    TrackJobs(result.jobs)
+    TrackPlans(result)
     if #result.jobs == 0 then
         processing = false
         MarkSessionResults(result, { sent = 0, failed = {} })
-        wipe(activeJobShipmentIds)
+        wipe(activeShipmentIds)
         LogPlanErrors(result)
         LogSkippedPlans(result)
         NotifyActivity()
-        if onDone then onDone(true) end
+        if onDone then onDone(#result.errors == 0) end
         return
     end
-    ns.SendQueue:Start(result.jobs, function(_, summary)
+    ns.SendQueue:Start(result.jobs, function(ok, summary)
         processing = false
+        if token ~= visitToken then return end
         LogPlanErrors(result)
         -- Skips among the held set that re-planned empty (e.g. bags changed).
         LogSkippedPlans(result)
         MarkSessionResults(result, summary)
-        wipe(activeJobShipmentIds)
+        wipe(activeShipmentIds)
         if summary.sent > 0 then
             ns.RunLog:Add("info", nil, nil, string.format(ns.L["LOG_PROCESS_DONE"], summary.sent))
         end
         NotifyActivity()
-        if onDone then onDone(#summary.failed == 0) end
+        if onDone then onDone(ok and #result.errors == 0) end
     end, { stopOnFailure = false })
 end
 
@@ -683,12 +660,10 @@ function AutoRun:RequestClose(proceed)
 
     local L = ns.L
     if not closeDialog then
-        closeDialog = OneWoW_GUI:CreateDialog({
+        closeDialog = OneWoW_GUI:CreateConfirmDialog({
             name = "OneWoW_MailPendingClose",
             title = L["CLOSE_PENDING_TITLE"],
-            width = 420,
-            height = 160,
-            escClose = false,
+            message = L["CLOSE_PENDING_BODY"],
             buttons = {
                 {
                     text = L["CLOSE_PENDING_BACK"],
@@ -712,22 +687,15 @@ function AutoRun:RequestClose(proceed)
                     onClick = function(frame)
                         frame:Hide()
                         closing = true
-                        AutoRun:Process(function()
+                        AutoRun:Process(function(ok)
                             closing = false
-                            proceed()
+                            if ok or not AutoRun:HasPending() then proceed() end
                         end)
                     end,
                 },
             },
         })
-        local msg = OneWoW_GUI:CreateFS(closeDialog.contentFrame, 12)
-        msg:SetPoint("TOPLEFT", closeDialog.contentFrame, "TOPLEFT", 16, -16)
-        msg:SetPoint("TOPRIGHT", closeDialog.contentFrame, "TOPRIGHT", -16, -16)
-        msg:SetJustifyH("LEFT")
-        msg:SetWordWrap(true)
-        closeDialog.message = msg
     end
-    closeDialog.message:SetText(L["CLOSE_PENDING_BODY"])
     closeDialog.frame:Show()
     closeDialog.frame:Raise()
 end

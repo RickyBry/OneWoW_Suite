@@ -46,22 +46,40 @@ local MAIL_SEND_UI_ERRORS = {
 }
 
 local pending
+
+-- A local rejection may only produce UI_ERROR_MESSAGE. MAIL_FAILED may
+-- also arrive first, with the localized reason one frame later.
+local function FailAfterDispatch(p)
+    if p.failureQueued then return end
+    p.failureQueued = true
+    C_Timer.After(0, function()
+        if pending ~= p or p.settled then return end
+        C_Timer.After(0, function()
+            if pending ~= p or p.settled then return end
+            pending = nil
+            p.onFail("failed", p.uiError)
+        end)
+    end)
+end
+
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("MAIL_SEND_SUCCESS")
 eventFrame:RegisterEvent("MAIL_FAILED")
 eventFrame:RegisterEvent("UI_ERROR_MESSAGE")
 eventFrame:SetScript("OnEvent", function(_, event, ...)
+    local p = pending
+    if not p or p.settled then return end
     if event == "UI_ERROR_MESSAGE" then
         local _, message = ...
-        local p = pending
-        if p and message and MAIL_SEND_UI_ERRORS[message] then
+        if not OneWoW.Restriction.IsSecretValue(message) and MAIL_SEND_UI_ERRORS[message] then
             p.uiError = message
+            FailAfterDispatch(p)
         end
         return
     end
 
-    local p = pending
-    if not p or p.settled then
+    if event == "MAIL_FAILED" then
+        FailAfterDispatch(p)
         return
     end
     p.settled = true
@@ -69,32 +87,16 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
     -- Defer out of the event dispatch: Blizzard runs SendMailFrame_Reset on
     -- MAIL_SEND_SUCCESS, and calling ClearSendMail from inside that handler
     -- re-enters the reset path (stack overflow — see Compose.lua WireEvents).
-    -- Fail path uses a second frame so a UI_ERROR_MESSAGE that trails
-    -- MAIL_FAILED in the same or next frame is still captured.
-    if event == "MAIL_SEND_SUCCESS" then
-        C_Timer.After(0, function()
-            if pending ~= p then
-                return
-            end
-            pending = nil
-            p.onSuccess()
-        end)
-        return
-    end
-
     C_Timer.After(0, function()
-        if pending ~= p then
-            return
-        end
-        C_Timer.After(0, function()
-            if pending ~= p then
-                return
-            end
-            pending = nil
-            p.onFail("failed", p.uiError)
-        end)
+        if pending ~= p then return end
+        pending = nil
+        p.onSuccess()
     end)
 end)
+
+function SendResult:IsPending()
+    return pending ~= nil
+end
 
 --- Clamped send-ack wait from SavedVariables (seconds).
 ---@return number
@@ -127,7 +129,7 @@ function SendResult:Listen(onSuccess, onFail)
     pending = token
     local timeout = self:GetAckTimeout()
     C_Timer.After(timeout, function()
-        if pending == token then
+        if pending == token and not token.settled and not token.failureQueued then
             pending = nil
             onFail("timeout")
         end

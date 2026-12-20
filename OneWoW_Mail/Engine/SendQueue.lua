@@ -3,7 +3,8 @@ local _, ns = ...
 ns.SendQueue = {}
 local SendQueue = ns.SendQueue
 
-local running = false
+local queuedJobs
+local currentIndex = 1
 local cancelRequested = false
 
 local MT = ns.MailTrace
@@ -16,8 +17,16 @@ end
 
 local ResolveItemLabel = ns.ItemLabel.ResolveLabel
 
-local function ClearCompose()
-    ClearSendMail()
+local function HasDraft()
+    if (GetSendMailMoney() or 0) > 0 or (GetSendMailCOD() or 0) > 0 then return true end
+    for index = 1, ns.Constants.SEND_ATTACH_SLOTS do
+        if HasSendMailItem(index) then return true end
+    end
+    return false
+end
+
+local function Interrupted()
+    return cancelRequested or not ns.Shell:IsMailboxOpen()
 end
 
 -- Send acks are tracked by the shared ns.SendResult listener (Engine/SendResult.lua).
@@ -91,7 +100,7 @@ local function AttachBagSlot(loc, attachIndex, onDone)
     local function waitFor(check, timeoutReason, next)
         local tries = 0
         local function tick()
-            if cancelRequested then
+            if Interrupted() then
                 fail("cancelled")
                 return
             end
@@ -137,6 +146,11 @@ local function AttachBagSlot(loc, attachIndex, onDone)
                 attachIndex = attachIndex,
             })
             stageMark = MT.enabled and MT:Mark() or nil
+            if HasSendMailItem(attachIndex) then
+                ClearCursor()
+                onDone(false, "draft")
+                return
+            end
             ClickSendMailItemButton(attachIndex)
             waitFor(function()
                 if HasSendMailItem(attachIndex) then
@@ -172,6 +186,7 @@ local function AttachBagSlot(loc, attachIndex, onDone)
                     })
                     onDone(false, why)
                 else
+                    loc.count = take
                     Trace("verify_ok", {
                         bag = fromBag,
                         slot = fromSlot,
@@ -243,7 +258,7 @@ local function AttachBagSlot(loc, attachIndex, onDone)
     })
     local lockTries = 0
     local function pickupWhenUnlocked()
-        if cancelRequested then
+        if Interrupted() then
             fail("cancelled")
             return
         end
@@ -303,7 +318,6 @@ end
 ---@param onDone fun(ok: boolean, reason?: string, detail?: string)
 local function SendJob(job, onDone)
     ns.NativeSend:Activate("sendqueue")
-    ClearCompose()
 
     local sendTo = ns.AddressBook:NormalizeRecipient(job.target)
     if sendTo == "" then
@@ -325,16 +339,34 @@ local function SendJob(job, onDone)
     })
 
     local function finishSend()
+        -- Another attachment can be added while bag operations are pending.
+        -- Confirm the entire envelope, including slots outside the plan.
+        for index = 1, maxSlots do
+            local loc = slots[index]
+            if HasSendMailItem(index) then
+                local _, itemID, _, count = GetSendMailItem(index)
+                if not loc then
+                    onDone(false, "draft")
+                    return
+                elseif itemID ~= loc.itemID or count ~= loc.count then
+                    onDone(false, "attach", "wrong-item", loc and loc.link, itemID)
+                    return
+                end
+            elseif loc then
+                onDone(false, "attach", "item-moved", loc.link, loc.itemID)
+                return
+            end
+        end
+        if (GetSendMailMoney() or 0) > 0 or (GetSendMailCOD() or 0) > 0 then
+            onDone(false, "draft")
+            return
+        end
         if job.money and job.money > 0 then
             SetSendMailMoney(job.money)
         end
 
-        local _, charKey = ns.AddressBook:IsSuiteAlt(job.target)
         ns.SendResult:Listen(function()
             ns.AddressBook:RememberRecipient(sendTo)
-            if charKey and ns.InTransit then
-                ns.InTransit:RecordSend(charKey, job)
-            end
             if ns.Compose and ns.Compose.Refresh then
                 ns.Compose:Refresh()
             end
@@ -366,7 +398,7 @@ local function SendJob(job, onDone)
     end
 
     local function attachNext()
-        if cancelRequested then
+        if Interrupted() then
             Trace("job_fail", {
                 reason = "cancelled",
                 target = job.target,
@@ -380,10 +412,18 @@ local function SendJob(job, onDone)
             finishSend()
             return
         end
+        if HasSendMailItem(attachIndex) then
+            onDone(false, "draft")
+            return
+        end
         local loc = slots[i]
         i = i + 1
         AttachBagSlot(loc, attachIndex, function(ok, why)
             if not ok then
+                if why == "draft" then
+                    onDone(false, why)
+                    return
+                end
                 -- Missing attachments would silently mail an incomplete (or
                 -- wrong-quantity) shipment; stop instead.
                 Trace("job_fail", {
@@ -415,14 +455,8 @@ end
 --- Resolve a job's shipment name for log entries (jobs from the evaluator
 --- carry shipmentId; ad-hoc jobs may not).
 local function JobShipmentName(job)
-    if not job.shipmentId then
-        return nil
-    end
-    for _, s in ipairs(ns.db.global.mail.shipments) do
-        if s.id == job.shipmentId then
-            return s.name or s.id
-        end
-    end
+    local s = job.shipmentId and ns.Shipments:Get(job.shipmentId)
+    return s and (s.name or s.id)
 end
 
 --- Map an attach-stage reason code to a localized detail line.
@@ -450,6 +484,23 @@ local function FormatAttachDetail(code, itemID, itemLink)
     end
 end
 
+--- Keep an in-flight letter locked through its acknowledgement.
+---@param id string
+---@return boolean
+function SendQueue:HasShipment(id)
+    if not queuedJobs or not id then return false end
+    for index = currentIndex, #queuedJobs do
+        if queuedJobs[index].shipmentId == id then return true end
+    end
+    return false
+end
+
+--- Held Activity reviews must survive a blocked attempt to process them.
+---@return boolean
+function SendQueue:CanStart()
+    return ns.Shell:IsMailboxOpen() and not self:IsBusy() and not ns.Collect:IsRunning() and not HasDraft()
+end
+
 --- Queue jobs and send sequentially.
 ---
 --- Stop-on-failure (default): the first failed job aborts the whole queue —
@@ -463,30 +514,37 @@ end
 ---@param onDone fun(ok: boolean, summary: table)|nil summary = { sent = n, failed = { { job, reason, detail? } } }
 ---@param opts { stopOnFailure?: boolean }|nil
 function SendQueue:Start(jobs, onDone, opts)
-    if running then
-        return
-    end
     local summary = { sent = 0, failed = {} }
     if not jobs or #jobs == 0 then
         if onDone then onDone(true, summary) end
         return
     end
+    local function interruptedFrom(index)
+        for j = index, #jobs do
+            tinsert(summary.failed, { job = jobs[j], reason = "cancelled" })
+        end
+    end
+    if not self:CanStart() then
+        interruptedFrom(1)
+        if onDone then onDone(false, summary) end
+        return
+    end
 
     local L = ns.L
-    running = true
+    queuedJobs = jobs
+    currentIndex = 1
     cancelRequested = false
+    ns.ShipmentsUI:RefreshVisible()
     local stopOnFailure = not opts or opts.stopOnFailure ~= false
     local failedTargets = {} -- lowercased normalized target -> true after a "send" failure
     local passGold, passItems = 0, 0
     Trace("queue_start", { jobs = #jobs, stopOnFailure = stopOnFailure })
 
-    local i = 1
-
     local function finish(ok)
-        running = false
+        queuedJobs = nil
         ns.SendResult:Cancel()
-        ClearCompose()
         ns.NativeSend:Deactivate("sendqueue")
+        ns.ShipmentsUI:RefreshVisible()
         Trace("queue_done", {
             ok = ok,
             sent = summary.sent,
@@ -505,6 +563,9 @@ function SendQueue:Start(jobs, onDone, opts)
     end
 
     local function recordSuccess(job)
+        -- The final letter may retire its shipment before the log is rendered.
+        local name = JobShipmentName(job)
+        if job.shipmentId then ns.Shipments:OnSent(job) end
         local items = {}
         for _, loc in ipairs(job.slots or {}) do
             if loc.link then
@@ -516,7 +577,7 @@ function SendQueue:Start(jobs, onDone, opts)
         if short == "" then
             short = "-"
         end
-        ns.RunLog:Add("info", JobShipmentName(job), job.target, string.format(L["LOG_SEND_OK"], short), {
+        ns.RunLog:Add("info", name, job.target, string.format(L["LOG_SEND_OK"], short), {
             detail = full ~= "" and full or nil,
         })
         passGold = passGold + gold
@@ -562,16 +623,16 @@ function SendQueue:Start(jobs, onDone, opts)
     end
 
     local function step()
-        if cancelRequested then
-            finish(false)
-            return
-        end
-        if i > #jobs then
+        if currentIndex > #jobs then
             finish(#summary.failed == 0)
             return
         end
-        local job = jobs[i]
-        i = i + 1
+        if Interrupted() or HasDraft() then
+            interruptedFrom(currentIndex)
+            finish(false)
+            return
+        end
+        local job = jobs[currentIndex]
 
         local targetKey = strlower(ns.AddressBook:NormalizeRecipient(job.target or ""))
         if failedTargets[targetKey] then
@@ -580,6 +641,7 @@ function SendQueue:Start(jobs, onDone, opts)
                 code = "skipped",
                 detail = L["LOG_TARGET_SKIPPED"],
             })
+            currentIndex = currentIndex + 1
             step()
             return
         end
@@ -587,14 +649,17 @@ function SendQueue:Start(jobs, onDone, opts)
         SendJob(job, function(ok, reason, detail, itemLink, itemID)
             if ok then
                 recordSuccess(job)
+                currentIndex = currentIndex + 1
                 C_Timer.After(0.3, step)
                 return
             end
-            if reason == "cancelled" then
+            if reason == "cancelled" or reason == "draft" or Interrupted() then
+                interruptedFrom(currentIndex)
                 finish(false)
                 return
             end
             recordFailure(job, reason, detail, itemLink, itemID)
+            ClearSendMail()
             if reason == "send" then
                 failedTargets[targetKey] = true
             end
@@ -602,7 +667,7 @@ function SendQueue:Start(jobs, onDone, opts)
                 finish(false)
                 return
             end
-            ClearCompose()
+            currentIndex = currentIndex + 1
             C_Timer.After(0.3, step)
         end)
     end
@@ -610,12 +675,15 @@ function SendQueue:Start(jobs, onDone, opts)
     step()
 end
 
---- True while a cancel has been requested but the current job may still be
---- finishing its in-flight attach/send step.
+--- Stop further jobs without dropping an acknowledgement already in flight.
 function SendQueue:Cancel()
     cancelRequested = true
 end
 
 function SendQueue:IsRunning()
-    return running
+    return queuedJobs ~= nil
+end
+
+function SendQueue:IsBusy()
+    return self:IsRunning() or ns.SendResult:IsPending()
 end

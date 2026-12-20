@@ -17,6 +17,7 @@ local defaults = {
             keepFreeSlots = 1,
             autoCollectGold = false,
             autoCollectItems = false,
+            safeMode = false,
             sortByExpiry = false,
             mirrorLogToChat = false,
             sendAckTimeout = 8,
@@ -41,12 +42,28 @@ function ns:InitializeDatabase()
     })
     ns.db = db
 
-    if #db.global.mail.shipments == 0 then
+    local mail = db.global.mail
+    local shipments = mail.shipments
+    if not shipments.schema_version and #shipments == 0 then
         ns:EnsurePresetShipments()
     end
 
-    local shipments = db.global.mail.shipments
-    if shipments.schema_version == nil then
+    -- Keep the previous sender, automatic consent, realm policy and acknowledged
+    -- quantities. A partially completed import can resume by stable order ID.
+    if mail.farmActivities then
+        for _, order in ipairs(mail.farmActivities) do
+            if not ns.Shipments:Get(order.id) then
+                local items = { { itemID = order.itemID, quantity = order.quantity, sent = order.sent or 0 } }
+                local shipment = ns.Shipments:NewQuick(order.id, order.sender, order.target, items,
+                    order.restock, order.repeatUntilStopped, false)
+                shipment.crossRealm = "cancel"
+                tinsert(shipments, shipment)
+            end
+        end
+        mail.farmActivities = nil
+    end
+    mail.farmActivitySerial = nil
+    if (shipments.schema_version or 0) < ns.Constants.SHIPMENTS_SCHEMA_VERSION then
         shipments.schema_version = ns.Constants.SHIPMENTS_SCHEMA_VERSION
     end
 
@@ -68,6 +85,7 @@ function ns:InitializeDatabase()
         if not shipment.kind then
             shipment.kind = "items"
         end
+        shipment.matchMode = shipment.matchMode or "search"
         if not shipment.targetKind then
             shipment.targetKind = "char"
         end

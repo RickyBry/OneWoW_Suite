@@ -11,12 +11,13 @@ local toSuggest
 local sendMoneyMode = true -- true = Send Money, false = COD
 local eventsWired = false
 
-local SLOT_SIZE = 42 -- scaled ShipMission equipment atlases (native 78)
-local SLOT_ICON_INSET = 7
+local SLOT_SIZE = 37
 local SLOT_GAP = 4
 local MAX_SLOTS = ns.Constants.SEND_ATTACH_SLOTS
-local ATLAS_SLOT_BG = "ShipMission_ShipFollower-EquipmentBG"
-local ATLAS_SLOT_FRAME = "ShipMission_ShipFollower-EquipmentFrame"
+
+local function DismissRecipientDialog()
+    ns.AddressSuggest:DismissConfirmation()
+end
 
 local function GetFieldText(box)
     if not box then
@@ -53,18 +54,13 @@ end
 local function SyncAttachmentSlot(slot, slotIndex)
     local name, _, texture, count = GetSendMailItem(slotIndex)
     if name and texture then
-        slot.Icon:SetTexture(texture)
-        slot.Icon:Show()
+        slot._skinnedIcon:SetTexture(texture)
+        slot._skinnedIcon:Show()
         slot.itemLink = GetSendMailItemLink(slotIndex)
-        if count and count > 1 then
-            slot.Count:SetText(count)
-            slot.Count:Show()
-        else
-            slot.Count:Hide()
-        end
+        slot._countText:SetText(count and count > 1 and count or "")
     else
-        slot.Icon:Hide()
-        slot.Count:Hide()
+        slot._skinnedIcon:Hide()
+        slot._countText:SetText("")
         slot.itemLink = nil
     end
 end
@@ -82,11 +78,12 @@ local function RefreshAllSlots()
 end
 
 local function UpdatePostage()
-    if not ui.postage then
-        return
-    end
+    if not ui.sendBtn then return end
     local cost = GetSendMailPrice() or 0
-    ui.postage:SetText(SEND_MAIL_COST .. " " .. OneWoW.Format.FormatGold(cost))
+    if cost == ui.postageCost then return end
+    ui.postageCost = cost
+    ui.sendBtn:SetFitText(SEND_LABEL .. " (" .. SEND_MAIL_COST .. " " .. OneWoW.Format.FormatGold(cost) .. ")")
+    ui.LayoutActions()
 end
 
 local function MoneyCopper()
@@ -119,6 +116,7 @@ local function StyleMoneyBox(box, color)
 end
 
 local function ClearFormFields()
+    DismissRecipientDialog()
     SetFieldText(ui.toBox, "")
     SetFieldText(ui.subjectBox, "")
     if ui.bodyBox then
@@ -134,68 +132,32 @@ local function ClearFormFields()
     UpdatePostage()
 end
 
+local function ChangeAttachment(slot, button)
+    if button == "RightButton" and not CursorHasItem() then
+        ClickSendMailItemButton(slot.slotIndex, true)
+    else
+        ClickSendMailItemButton(slot.slotIndex)
+    end
+end
+
 local function CreateAttachmentSlot(parent, slotIndex)
-    local slot = CreateFrame("Button", nil, parent)
-    slot:SetSize(SLOT_SIZE, SLOT_SIZE)
+    -- Use the Bags skin without the container template's bag-use handlers.
+    local slot = OneWoW_GUI:CreateSkinnedIcon(parent, {
+        preset = "clean", size = SLOT_SIZE, showCount = true,
+        onClick = ChangeAttachment,
+    })
+    slot.slotIndex = slotIndex
+    slot._skinnedIcon:Hide()
     slot:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     slot:RegisterForDrag("LeftButton")
-    slot.slotIndex = slotIndex
-
-    slot.Bg = slot:CreateTexture(nil, "BACKGROUND")
-    slot.Bg:SetAllPoints()
-    slot.Bg:SetAtlas(ATLAS_SLOT_BG)
-
-    slot.Icon = slot:CreateTexture(nil, "ARTWORK")
-    slot.Icon:SetPoint("TOPLEFT", SLOT_ICON_INSET, -SLOT_ICON_INSET)
-    slot.Icon:SetPoint("BOTTOMRIGHT", -SLOT_ICON_INSET, SLOT_ICON_INSET)
-    slot.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    slot.Icon:Hide()
-
-    slot.Frame = slot:CreateTexture(nil, "OVERLAY")
-    slot.Frame:SetAllPoints()
-    slot.Frame:SetAtlas(ATLAS_SLOT_FRAME)
-
-    slot.Count = slot:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-    slot.Count:SetPoint("BOTTOMRIGHT", -SLOT_ICON_INSET + 1, SLOT_ICON_INSET - 1)
-    slot.Count:SetJustifyH("RIGHT")
-    slot.Count:Hide()
-
-    slot:SetScript("OnEnter", function(myself)
-        if myself.itemLink then
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(myself.itemLink)
-            GameTooltip:Show()
-        end
-        myself.Frame:SetVertexColor(1.15, 1.15, 1.15)
+    slot:SetScript("OnReceiveDrag", ChangeAttachment)
+    slot:HookScript("OnEnter", function(myself)
+        if not myself.itemLink then return end
+        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink(myself.itemLink)
+        GameTooltip:Show()
     end)
-    slot:SetScript("OnLeave", function(myself)
-        GameTooltip_Hide()
-        myself.Frame:SetVertexColor(1, 1, 1)
-    end)
-    slot:SetScript("OnReceiveDrag", function(myself)
-        ClickSendMailItemButton(myself.slotIndex)
-        C_Timer.After(0.05, function()
-            SyncAttachmentSlot(myself, myself.slotIndex)
-            UpdatePostage()
-        end)
-    end)
-    slot:SetScript("OnClick", function(myself, button)
-        local hasCursor = CursorHasItem and CursorHasItem()
-        if button == "RightButton" then
-            if hasCursor then
-                ClickSendMailItemButton(myself.slotIndex)
-            else
-                ClickSendMailItemButton(myself.slotIndex, true)
-            end
-        else
-            ClickSendMailItemButton(myself.slotIndex)
-        end
-        C_Timer.After(0.05, function()
-            SyncAttachmentSlot(myself, myself.slotIndex)
-            UpdatePostage()
-        end)
-    end)
-
+    slot:HookScript("OnLeave", GameTooltip_Hide)
     return slot
 end
 
@@ -258,38 +220,14 @@ function Compose.ResolveSendSubject(subject, moneyCopper)
     return L["SUBJECT_NONE"]
 end
 
-local function DoSend()
-    local to = ns.AddressBook:NormalizeRecipient(GetFieldText(ui.toBox))
-    local subject = GetFieldText(ui.subjectBox)
-    local body = ui.bodyBox and ui.bodyBox:GetText() or ""
-
-    if to == "" then
-        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["ERR_NO_TARGET"])
-        return
-    end
-
-    local isRoster = ns.AddressBook:IsSuiteAlt(to)
-    if not isRoster then
-        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["WARN_NON_ROSTER"])
-    end
-
+local function SendDraft(sendTo, draftSubject, body, copper, stillCurrent)
     ns.NativeSend:Activate("compose")
-
-    local copper = MoneyCopper()
     if not sendMoneyMode then
-        if copper <= 0 then
-            print(L["ADDON_CHAT_PREFIX"] .. " " .. AMOUNT_TO_SEND)
-            return
-        end
         SetSendMailMoney(0)
         SetSendMailCOD(copper)
     else
         SetSendMailCOD(0)
-        if copper > 0 then
-            SetSendMailMoney(copper)
-        else
-            SetSendMailMoney(0)
-        end
+        SetSendMailMoney(copper)
     end
 
     -- Snapshot before SendMail — Blizzard clears the send frame on success.
@@ -305,10 +243,15 @@ local function DoSend()
     end
     local gold = sendMoneyMode and copper or 0
     local cod = (not sendMoneyMode) and copper or 0
-    local sendTo = to
-    subject = Compose.ResolveSendSubject(subject, gold)
+    local subject = Compose.ResolveSendSubject(draftSubject, gold)
 
     ns.SendResult:Listen(function()
+        ns.AddressBook:RememberRecipient(sendTo)
+        -- A shipment or a later draft must not be cleared by this acknowledgement.
+        if stillCurrent() then
+            ClearFormFields()
+            ui.toBox:ClearFocus()
+        end
         local short, full = ns.RunLog.FormatLoot(gold, items)
         if short == "" then
             short = "-"
@@ -341,7 +284,38 @@ local function DoSend()
         ns.RunLog:Add("error", nil, sendTo, message, logOpts)
     end)
 
-    SendMail(to, subject, body)
+    SendMail(sendTo, subject, body)
+end
+
+local function DoSend()
+    if ns.SendQueue:IsBusy() or ns.Collect:IsRunning() then return end
+    local box = ui.toBox
+    local to = ns.AddressBook:NormalizeRecipient(GetFieldText(box))
+    if to == "" then
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["ERR_NO_TARGET"])
+        return
+    end
+    if ns.AddressBook:IsSelfRecipient(to) then
+        ns.RunLog:Add("error", nil, to, ERR_MAIL_TO_SELF)
+        return
+    end
+    local copper, moneyMode = MoneyCopper(), sendMoneyMode
+    if not moneyMode and copper <= 0 then
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. AMOUNT_TO_SEND)
+        return
+    end
+    local subject, body = GetFieldText(ui.subjectBox), ui.bodyBox:GetText()
+    local function StillCurrent()
+        return ui.toBox == box and ns.AddressBook:NormalizeRecipient(GetFieldText(box)) == to
+            and GetFieldText(ui.subjectBox) == subject and ui.bodyBox:GetText() == body
+            and MoneyCopper() == copper and sendMoneyMode == moneyMode
+    end
+    HideSuggestions()
+    ns.AddressSuggest:ConfirmRecipient(to, function()
+        if not StillCurrent() or not box:IsVisible() then return end
+        if ns.SendQueue:IsBusy() or ns.Collect:IsRunning() then return end
+        SendDraft(to, subject, body, copper, StillCurrent)
+    end)
 end
 
 local function WireEvents()
@@ -354,71 +328,44 @@ local function WireEvents()
     f:RegisterEvent("MAIL_FAILED")
     f:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     f:SetScript("OnEvent", function(_, event)
-        if event == "MAIL_SEND_SUCCESS" then
-            -- Fires for EVERY successful send, not just Compose's. Queue sends
-            -- (SendQueue teardown is deferred, so IsRunning is still true here)
-            -- must not wipe a half-typed draft or remember whatever happens to
-            -- sit in the To box.
-            if ns.SendQueue:IsRunning() then
-                RefreshAllSlots()
-                UpdatePostage()
-                return
-            end
-            -- Blizzard MailFrame already runs SendMailFrame_Reset on this event.
-            -- Calling ClearSendMail here re-enters the same path and overflows the stack.
-            local to = ns.AddressBook:NormalizeRecipient(GetFieldText(ui.toBox))
-            if to ~= "" then
-                ns.AddressBook:RememberRecipient(to)
-            end
-            ClearFormFields()
-            RefreshAllSlots()
-            UpdatePostage()
-            if ui.toBox then
-                ui.toBox:ClearFocus()
-            end
-        elseif event == "MAIL_FAILED" then
-            RefreshAllSlots()
-            UpdatePostage()
-        elseif event == "MAIL_SEND_INFO_UPDATE" then
-            RefreshAllSlots()
-            UpdatePostage()
-        end
+        if event == "MAIL_SEND_INFO_UPDATE" then DismissRecipientDialog() end
+        RefreshAllSlots()
+        UpdatePostage()
     end)
 end
 
 function Compose:Reset()
+    DismissRecipientDialog()
+    HideSuggestions()
     wipe(ui)
     toSuggest = nil
-    HideSuggestions()
 end
 
 function Compose:Create(parent)
     wipe(ui)
 
-    local TOP_PAD = 10
-    local FOOTER_PAD = 0
-    local SECTION_GAP = 12
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local SECTION_GAP = ns.Constants.GUI.PADDING
     local btnH = ns.Constants.GUI.BUTTON_HEIGHT
 
-    ui.sendBtn = OneWoW_GUI:CreateFitTextButton(parent, { text = SEND_LABEL, height = 28 })
-    ui.sendBtn:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", FOOTER_PAD, FOOTER_PAD)
-    ui.sendBtn:SetScript("OnClick", DoSend)
+    local footer = OneWoW_GUI:CreateLayoutFrame(parent)
+    footer:SetPoint("BOTTOMLEFT")
+    footer:SetPoint("BOTTOMRIGHT")
+    ui.sendBtn = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = SEND_LABEL, height = 28, onClick = DoSend,
+    })
 
     ui.clearBtn = OneWoW_GUI:CreateFitTextButton(parent, { text = CLEAR_ALL, height = 28 })
+    ui.clearBtn:FitToFont()
     ui.clearBtn:SetPoint("RIGHT", ui.sendBtn, "LEFT", -6, 0)
     ui.clearBtn:SetScript("OnClick", function()
         ClearSendMail()
         ClearFormFields()
     end)
 
-    ui.postage = OneWoW_GUI:CreateFS(parent, 12)
-    ui.postage:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", FOOTER_PAD, FOOTER_PAD + 6)
-    ui.postage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
     local toLabel = OneWoW_GUI:CreateFS(parent, 12)
-    toLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -TOP_PAD)
     toLabel:SetText(MAIL_TO_LABEL)
-    toLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(toLabel, "text", "TEXT_PRIMARY")
 
     ui.toBox = OneWoW_GUI:CreateEditBox(parent, {
         width = 320,
@@ -426,7 +373,7 @@ function Compose:Create(parent)
         placeholderText = "",
         showClear = true,
     })
-    ui.toBox:SetPoint("TOPLEFT", toLabel, "BOTTOMLEFT", 0, -4)
+    toLabel:SetPoint("RIGHT", ui.toBox, "LEFT", -gap, 0)
     toSuggest = ns.AddressSuggest:Attach(ui.toBox, {
         onAdvance = function()
             if ui.subjectBox then
@@ -434,32 +381,44 @@ function Compose:Create(parent)
             end
         end,
     })
+    local safeMode = OneWoW_GUI:CreateCheckbox(parent, {
+        label = L["SAFE_MODE"],
+        checked = ns.db.global.mail.safeMode,
+        tooltipTitle = L["SAFE_MODE"],
+        tooltipText = L["TT_SAFE_MODE"],
+        onClick = function(box)
+            ns.db.global.mail.safeMode = box:GetChecked() and true or false
+            DismissRecipientDialog()
+        end,
+    })
+    safeMode:SetPoint("LEFT", toSuggest.chevron, "RIGHT", SECTION_GAP, 0)
 
     local subLabel = OneWoW_GUI:CreateFS(parent, 12)
-    subLabel:SetPoint("TOPLEFT", ui.toBox, "BOTTOMLEFT", 0, -10)
     subLabel:SetText(MAIL_SUBJECT_LABEL)
-    subLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+    OneWoW_GUI:BindThemeColor(subLabel, "text", "TEXT_PRIMARY")
 
     ui.subjectBox = OneWoW_GUI:CreateEditBox(parent, {
-        width = 420,
         height = btnH,
         placeholderText = "",
     })
-    ui.subjectBox:SetPoint("TOPLEFT", subLabel, "BOTTOMLEFT", 0, -4)
+    subLabel:SetPoint("RIGHT", ui.subjectBox, "LEFT", -gap, 0)
+    ui.subjectBox:SetPoint("TOPLEFT", ui.toBox, "BOTTOMLEFT", 0, -gap)
+    ui.subjectBox:SetPoint("RIGHT", parent, "RIGHT")
     ui.subjectBox:HookScript("OnTabPressed", function()
         if ui.bodyBox then
             ui.bodyBox:SetFocus()
         end
     end)
 
-    -- Money / COD — fixed block above the footer row.
+    -- Money / COD
     ui.sendMoneyBtn = OneWoW_GUI:CreateFitTextButton(parent, {
         text = SEND_MONEY,
         height = 22,
         toggleable = true,
     })
-    ui.sendMoneyBtn:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 28 + SECTION_GAP + 4)
+    ui.sendMoneyBtn:FitToFont()
     ui.sendMoneyBtn:SetScript("OnClick", function()
+        DismissRecipientDialog()
         sendMoneyMode = true
         SyncMoneyModeButtons()
     end)
@@ -469,8 +428,10 @@ function Compose:Create(parent)
         height = 22,
         toggleable = true,
     })
+    ui.codBtn:FitToFont()
     ui.codBtn:SetPoint("LEFT", ui.sendMoneyBtn, "RIGHT", 6, 0)
     ui.codBtn:SetScript("OnClick", function()
+        DismissRecipientDialog()
         sendMoneyMode = false
         SyncMoneyModeButtons()
     end)
@@ -478,7 +439,6 @@ function Compose:Create(parent)
 
     local moneyColors = ns.Constants.MONEY_COLORS
     ui.goldBox = OneWoW_GUI:CreateEditBox(parent, { width = 56, height = 22, placeholderText = GOLD_AMOUNT_SYMBOL })
-    ui.goldBox:SetPoint("LEFT", ui.codBtn, "RIGHT", 12, 0)
     ui.goldBox:SetNumeric(true)
     StyleMoneyBox(ui.goldBox, moneyColors.GOLD)
 
@@ -492,35 +452,31 @@ function Compose:Create(parent)
     ui.copperBox:SetNumeric(true)
     StyleMoneyBox(ui.copperBox, moneyColors.COPPER)
 
-    local slotRow = CreateFrame("Frame", nil, parent)
-    slotRow:SetPoint("BOTTOMLEFT", ui.sendMoneyBtn, "TOPLEFT", 0, SECTION_GAP)
-    slotRow:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
-    slotRow:SetHeight(SLOT_SIZE * 2 + SLOT_GAP)
+    local slotRow = OneWoW_GUI:CreateLayoutFrame(parent)
+    slotRow:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, SECTION_GAP)
+    slotRow:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, SECTION_GAP)
     ui.slotRow = slotRow
     ui.slots = {}
 
     for i = 1, MAX_SLOTS do
-        local slot = CreateAttachmentSlot(slotRow, i)
-        local col = (i - 1) % 6
-        local row = math.floor((i - 1) / 6)
-        slot:SetPoint("TOPLEFT", slotRow, "TOPLEFT", col * (SLOT_SIZE + SLOT_GAP), -row * (SLOT_SIZE + SLOT_GAP))
-        ui.slots[i] = slot
+        ui.slots[i] = CreateAttachmentSlot(slotRow, i)
     end
 
     local attachLabel = OneWoW_GUI:CreateFS(parent, 12)
     attachLabel:SetPoint("BOTTOMLEFT", slotRow, "TOPLEFT", 0, 6)
+    attachLabel:SetPoint("BOTTOMRIGHT", slotRow, "TOPRIGHT", 0, 6)
+    attachLabel:SetJustifyH("LEFT")
+    attachLabel:SetWordWrap(true)
     attachLabel:SetText(ATTACHMENT_TEXT)
     attachLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
     ui.attachLabel = attachLabel
 
     -- Message body fills the gap between Subject and Attachments.
-    local bodyWrap = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    bodyWrap:SetPoint("TOPLEFT", ui.subjectBox, "BOTTOMLEFT", 0, -10)
-    bodyWrap:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
-    bodyWrap:SetPoint("BOTTOM", attachLabel, "TOP", 0, SECTION_GAP)
-    bodyWrap:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    bodyWrap:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    bodyWrap:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local bodyWrap = OneWoW_GUI:CreateFrame(parent, {
+        bgColor = "BG_TERTIARY", borderColor = "BORDER_SUBTLE", shadow = true,
+    })
+    bodyWrap:SetPoint("TOPRIGHT", ui.subjectBox, "BOTTOMRIGHT", 0, -gap)
+    bodyWrap:SetPoint("BOTTOMLEFT", attachLabel, "TOPLEFT", 0, SECTION_GAP)
 
     local bodyScroll, bodyBox = OneWoW_GUI:CreateScrollEditBox(bodyWrap, {
         fontSize = 12,
@@ -531,7 +487,54 @@ function Compose:Create(parent)
     bodyScroll:SetPoint("BOTTOMRIGHT", bodyWrap, "BOTTOMRIGHT", -4, 4)
     ui.bodyBox = bodyBox
     ui.bodyWrap = bodyWrap
+    for _, box in ipairs({ ui.subjectBox, bodyBox, ui.goldBox, ui.silverBox, ui.copperBox }) do
+        box:HookScript("OnTextChanged", function(_, userInput)
+            if userInput then DismissRecipientDialog() end
+        end)
+    end
 
+    local columns
+    local function LayoutActions()
+        local width = parent:GetWidth()
+        if width <= 0 then return end
+        local labelWidth = math.max(toLabel:GetStringWidth(), subLabel:GetStringWidth()) + gap
+        ui.toBox:SetPoint("TOPLEFT", parent, "TOPLEFT", labelWidth, -gap)
+        local reserve = safeMode:GetMeasuredWidth() + SECTION_GAP + toSuggest.chevron:GetWidth() + 2
+        ui.toBox:SetWidth(math.max(1, width - labelWidth - reserve))
+
+        local modes = ui.sendMoneyBtn:GetWidth() + 6 + ui.codBtn:GetWidth()
+        local coins = ui.goldBox:GetWidth() + ui.silverBox:GetWidth() + ui.copperBox:GetWidth() + 12
+        local actions = ui.clearBtn:GetWidth() + 6 + ui.sendBtn:GetWidth()
+        local rowH = math.max(ui.sendBtn:GetHeight(), ui.clearBtn:GetHeight(), ui.sendMoneyBtn:GetHeight(),
+            ui.codBtn:GetHeight(), ui.goldBox:GetHeight())
+        local leftWidth = modes + SECTION_GAP + coins
+        local moneyY = leftWidth + SECTION_GAP + actions > width and rowH + gap or 0
+        ui.sendBtn:SetPoint("RIGHT", footer, "BOTTOMRIGHT", 0, rowH / 2)
+        ui.goldBox:ClearAllPoints()
+        if leftWidth > width then
+            ui.goldBox:SetPoint("LEFT", footer, "BOTTOMLEFT", 0, moneyY + rowH / 2)
+            moneyY = moneyY + rowH + gap
+        else
+            ui.goldBox:SetPoint("LEFT", ui.codBtn, "RIGHT", SECTION_GAP, 0)
+        end
+        ui.sendMoneyBtn:SetPoint("LEFT", footer, "BOTTOMLEFT", 0, moneyY + rowH / 2)
+        footer:SetHeight(moneyY + rowH)
+
+        local pitch = SLOT_SIZE + SLOT_GAP
+        local count = width >= MAX_SLOTS * pitch - SLOT_GAP and MAX_SLOTS or 6
+        if columns == count then return end
+        columns = count
+        slotRow:SetHeight(math.ceil(MAX_SLOTS / columns) * pitch - SLOT_GAP)
+        for i, slot in ipairs(ui.slots) do
+            local col = (i - 1) % columns
+            local row = math.floor((i - 1) / columns)
+            slot:SetPoint("TOPLEFT", slotRow, "TOPLEFT", col * pitch, -row * pitch)
+        end
+    end
+    ui.LayoutActions = LayoutActions
+    parent:HookScript("OnSizeChanged", LayoutActions)
+    parent:HookScript("OnShow", LayoutActions)
+    OneWoW_GUI:AddFontReflow(parent, LayoutActions)
     WireEvents()
     UpdatePostage()
 end
@@ -554,6 +557,7 @@ end
 
 --- Leave Compose tab (fields kept for this mailbox visit).
 function Compose:Deactivate()
+    DismissRecipientDialog()
     HideSuggestions()
     ns.NativeSend:Deactivate("compose")
 end

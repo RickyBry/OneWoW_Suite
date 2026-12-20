@@ -52,14 +52,16 @@ Engine\SendResult.lua
 Engine\RunLog.lua
 Engine\SendQueue.lua
 Engine\ShipmentEvaluator.lua
+Engine\Shipments.lua
 Engine\AutoRun.lua
-Engine\InTransit.lua
 
 # UI
 UI\Shell.lua
 UI\AddressSuggest.lua
 UI\Inbox.lua
 UI\Compose.lua
+UI\ShipmentItems.lua
+UI\QuickShipment.lua
 UI\Shipments.lua
 UI\Activity.lua
 UI\ui-test.lua

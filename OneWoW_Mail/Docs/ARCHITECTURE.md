@@ -1,6 +1,6 @@
 # OneWoW Mail — Architecture
 
-Standalone LoD load unit that replaces the Blizzard mailbox UI with a OneWoW_GUI shell and adds logistics **Shipments** powered by `OneWoW.PredicateEngine`.
+Standalone LoD load unit that replaces the Blizzard mailbox UI with a OneWoW_GUI shell. Mail owns the shipment model, editor and send queue for both Mail and Shopping List. Item selection uses an explicit list or `OneWoW.PredicateEngine` search rules.
 
 Player overview and install: [`../README.md`](../README.md).
 
@@ -20,17 +20,26 @@ Player overview and install: [`../README.md`](../README.md).
 | `UI/Inbox.lua` | Filtered collect buttons, selection, Shift-loot / Ctrl-return |
 | `UI/Compose.lua` | OneWoW Compose chrome; hidden native `SendMailFrame` via NativeSend; success/fail → RunLog |
 | `Engine/NativeSend.lua` | Activate/deactivate `SetSendMailShowing` + park Blizzard send frame |
-| `UI/Shipments.lua` | Shipment editor (char/role target, distribute, PE match, keep/max/restock, restockSources) |
+| `Core/Database.lua` | Migrate existing shipments and Farming orders into the shared shipment model |
+| `Engine/Shipments.lua` | Shipment records, edits, Quick-to-Advanced conversion and per-item progress |
+| `UI/Shipments.lua` | One panel instance per host: combined list, Quick summary, Advanced editor and delete confirmation |
+| `UI/QuickShipment.lua` | Named sender, tracked recipient, quantities, duration, personal top-up and review settings |
+| `UI/ShipmentItems.lua` | Exact item list editor shared by Quick and Advanced: ID input, item drops and quantities |
 | `UI/Activity.lua` | Pending-review groups, session activity log, process/discard, chat mirror |
 | `Engine/Collect.lua` | `C_Mail.IsCommandPending` paced take; COD/GM skip; per-mail + pass summary → RunLog |
 | `Engine/MailClassify.lua` | AH invoice + subject classification |
 | `Engine/AddressBook.lua` | Alts (all realms) + normalize + suggestions |
-| `Engine/ShipmentEvaluator.lua` | Expand role → per-member plans; PE match + keep/max/restock; role distribute modes → jobs |
+| `Engine/ShipmentEvaluator.lua` | Expand role → per-member plans; specific items or PE match; keep/max/restock and role distribution → jobs |
 | `Engine/AutoRun.lua` | Session success map `shipmentId → roleId → charKey`; skip already-successful role members; stands down while `useBlizzardUI` |
 | `Engine/SendResult.lua` | Ack listener for `MAIL_SEND_SUCCESS` / `MAIL_FAILED`; captures mail `UI_ERROR_MESSAGE` for the activity log |
 | `Engine/SendQueue.lua` | Sequential `SendMail` jobs; success/fail → RunLog |
 | `Engine/RunLog.lua` | Session activity log; optional chat mirror (`mirrorLogToChat`); errors always print |
-| `Engine/InTransit.lua` | Writes recipient Storage in-transit on suite-alt send (items + gold); restock planning counts in-transit toward the target |
+
+## Shipment model
+
+- Quick (crate) and Advanced (envelope) are views of the same records. A Quick shipment binds the creating sender to one tracked alt and stores a quantity for each item ID. **Advanced Settings** converts the record in place, retaining its sender and progress. Advanced shipments support role targets, gold, scheduling and either search rules or specific items.
+- New Quick shipments default to `auto_preview`. At the sender's OneWoW mailbox, **Activity > Process** releases the reviewed send. Disabling review allows automatic sending. Migration keeps automatic sending for existing Farming orders. Manual sending requires an open mailbox.
+- **Until Filled** carries outstanding quantities across visits. **Until Stopped** repeats each visit. Count progress on confirmed sends, not when a plan is built. Personal top-up limits the plan to the recipient's shortfall.
 
 ## Role-targeted shipments
 
@@ -42,8 +51,9 @@ Player overview and install: [`../README.md`](../README.md).
 ## Cross-unit
 
 - `OneWoW.Disenchant` — `#disenchantable` / `#de` (PE keyword)
-- `OneWoW_AltTracker_Storage_API` — `AddInTransitShipment` / `GetInTransitShipments` / `ClearInTransitBySubject` (recipient key via `AddressBook:ResolveCharKey` → `OneWoW_GUI:GetCharacterKey`)
-- Accounting / Storage loot hooks left intact (TakeInbox* still classified there)
+- `OneWoW_Mail_API.CreateShipmentsPanel(parent)` mounts the complete panel in each host. Mail and Shopping List have separate frames but share shipment records. The delete confirmation covers both hosts; it does not delete a Farming item or recall mail.
+- `OneWoW_Mail_API.OpenQuickShipment(itemID, quantity, parent)` opens the Quick editor from Shopping List's Farming tab with one item and quantity prefilled. After saving, the shipment is independent of the originating list.
+- Storage observes confirmed sends across mailbox UIs and reconciles the recipient's inbox. `GetMailSummary` separates incoming letters from scanned mail. Item top-ups count non-C.O.D. attachments in both sets. Quick shipments require a tracked recipient. Their top-ups require a bag snapshot and count personal bags and bank, not shared banks.
 
 ## Branding
 

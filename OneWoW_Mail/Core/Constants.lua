@@ -6,6 +6,8 @@ ns.Constants = {
     GUI = OneWoW_GUI:RegisterGUIConstants({
         WINDOW_WIDTH = 720,
         WINDOW_HEIGHT = 668,
+        MIN_WIDTH = 680,
+        MIN_HEIGHT = 520,
         LEFT_PANEL_WIDTH = 220,
         ROW_HEIGHT = 40,
         BUTTON_HEIGHT = 24,
@@ -22,7 +24,7 @@ ns.Constants = {
     SEND_ATTACH_SLOTS = ATTACHMENTS_MAX_SEND or 12,
     SUBJECT_PREFIX = "OneWoW Mail: ",
     -- Named key on the shipments array table (`shipments.schema_version`).
-    SHIPMENTS_SCHEMA_VERSION = 1,
+    SHIPMENTS_SCHEMA_VERSION = 2,
     -- Coin-tinted edit-box borders (Compose money row + gold shipment fields).
     MONEY_COLORS = {
         GOLD = { 1.00, 0.82, 0.10 },

@@ -130,19 +130,9 @@ local function SelectTab(tab)
     end
     HideSettingsPopover()
     for _, id in ipairs(TAB_ORDER) do
-        local panel = shellFrame.panels[id]
-        local btn = shellFrame.tabButtons[id]
-        if panel then
-            if id == tab then
-                panel:Show()
-            else
-                panel:Hide()
-            end
-        end
-        if btn then
-            btn:SetActive(id == tab)
-        end
+        shellFrame.panels[id]:SetShown(id == tab)
     end
+    Shell:UpdateActivityBadge()
 
     if tab == "compose" then
         if ns.Compose and ns.Compose.OnShow then
@@ -215,13 +205,6 @@ end
 function Shell:UpdateModeChrome()
     local useBlizzard = self:UsesBlizzardUI()
     local mailboxOpen = self:IsMailboxOpen()
-    if shellFrame and shellFrame.wowUiBtn then
-        if useBlizzard then
-            shellFrame.wowUiBtn:Hide()
-        else
-            shellFrame.wowUiBtn:Show()
-        end
-    end
     if shellFrame and shellFrame.settingsUseWowUI then
         shellFrame.settingsUseWowUI:SetChecked(useBlizzard)
     end
@@ -304,12 +287,10 @@ end
 
 local function ConfirmSwitchToBlizzard()
     if not switchDialog then
-        switchDialog = OneWoW_GUI:CreateDialog({
+        switchDialog = OneWoW_GUI:CreateConfirmDialog({
             name = "OneWoW_MailSwitchPending",
             title = L["CLOSE_PENDING_TITLE"],
-            width = 420,
-            height = 160,
-            escClose = true,
+            message = L["SWITCH_PENDING_BODY"],
             buttons = {
                 {
                     text = L["CLOSE_PENDING_BACK"],
@@ -330,14 +311,7 @@ local function ConfirmSwitchToBlizzard()
                 },
             },
         })
-        local msg = OneWoW_GUI:CreateFS(switchDialog.contentFrame, 12)
-        msg:SetPoint("TOPLEFT", switchDialog.contentFrame, "TOPLEFT", 16, -16)
-        msg:SetPoint("TOPRIGHT", switchDialog.contentFrame, "TOPRIGHT", -16, -16)
-        msg:SetJustifyH("LEFT")
-        msg:SetWordWrap(true)
-        switchDialog.message = msg
     end
-    switchDialog.message:SetText(L["SWITCH_PENDING_BODY"])
     switchDialog.frame:Show()
     switchDialog.frame:Raise()
 end
@@ -359,7 +333,7 @@ function Shell:SetUseBlizzardUI(wantBlizzard)
         end
         return
     end
-    if ns.SendQueue and ns.SendQueue:IsRunning() then
+    if ns.SendQueue:IsBusy() then
         print(L["ADDON_CHAT_PREFIX"] .. " " .. L["ERR_SWITCH_SEND_RUNNING"])
         self:UpdateModeChrome()
         return
@@ -385,16 +359,21 @@ function Shell:SetUseBlizzardUI(wantBlizzard)
     ApplyBlizzardMode()
 end
 
+function Shell:CreateSettingsButton(parent)
+    return OneWoW_GUI:CreateSettingsButton(parent)
+end
+
 function Shell:Ensure()
     if shellFrame then
         return shellFrame
     end
 
     local C = ns.Constants.GUI
+    local position = ns.db.global.mainFramePosition
     shellFrame = OneWoW_GUI:CreateFrame(UIParent, {
         name = "OneWoW_MailShell",
-        width = C.WINDOW_WIDTH,
-        height = C.WINDOW_HEIGHT,
+        width = math.max(C.MIN_WIDTH, position.width or C.WINDOW_WIDTH),
+        height = math.max(C.MIN_HEIGHT, position.height or C.WINDOW_HEIGHT),
         backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
     })
     do
@@ -402,23 +381,13 @@ function Shell:Ensure()
         shellFrame:SetBackdropColor(r, g, b, 1)
     end
     shellFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    if not OneWoW_GUI:RestoreWindowPosition(shellFrame, ns.db.global.mainFramePosition) then
-        shellFrame:SetPoint("CENTER")
-    end
-    -- Grow with the default if a saved size is shorter (e.g. Shipments form grew).
-    if (shellFrame:GetHeight() or 0) < C.WINDOW_HEIGHT then
-        shellFrame:SetHeight(C.WINDOW_HEIGHT)
-        OneWoW_GUI:SaveWindowPosition(shellFrame, ns.db.global.mainFramePosition)
-    end
-    shellFrame:SetMovable(true)
-    shellFrame:EnableMouse(true)
-    shellFrame:RegisterForDrag("LeftButton")
-    shellFrame:SetScript("OnDragStart", shellFrame.StartMoving)
-    shellFrame:SetScript("OnDragStop", function(myself)
-        myself:StopMovingOrSizing()
-        OneWoW_GUI:SaveWindowPosition(myself, ns.db.global.mainFramePosition)
-    end)
-    shellFrame:SetClampedToScreen(true)
+    shellFrame:SetResizable(true)
+    OneWoW_GUI:BindWindowFit(shellFrame, {
+        setBounds = function(frame, sw, sh)
+            frame:SetResizeBounds(C.MIN_WIDTH, C.MIN_HEIGHT, math.max(C.MIN_WIDTH, sw), math.max(C.MIN_HEIGHT, sh))
+        end,
+    })
+    OneWoW_GUI:RestoreWindowAnchor(shellFrame, position)
     shellFrame:SetFrameStrata("HIGH")
     shellFrame:SetToplevel(true)
     shellFrame:Hide()
@@ -444,117 +413,73 @@ function Shell:Ensure()
     local titleBar = OneWoW_GUI:CreateTitleBar(shellFrame, {
         title = L["ADDON_TITLE"],
         showBrand = true,
+        shortBrand = true,
         onClose = function()
             Shell:RequestClose()
         end,
     })
-    do
-        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
-        titleBar:SetBackdropColor(tr, tg, tb, 1)
-    end
     shellFrame.titleBar = titleBar
     -- Keep the X above title-bar drag chrome so clicks always reach it.
     if titleBar._closeBtn then
         titleBar._closeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 10)
     end
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function() shellFrame:StartMoving() end)
-    titleBar:SetScript("OnDragStop", function()
-        shellFrame:StopMovingOrSizing()
-        OneWoW_GUI:SaveWindowPosition(shellFrame, ns.db.global.mainFramePosition)
-    end)
+    OneWoW_GUI:BindWindowDrag(shellFrame, {
+        handles = { shellFrame, titleBar },
+        onStop = function(myself)
+            OneWoW_GUI:SaveWindowPosition(myself, ns.db.global.mainFramePosition)
+        end,
+    })
+    local grip = OneWoW_GUI:CreateResizeGrip(shellFrame, {
+        onMouseUp = function()
+            OneWoW_GUI:SaveWindowPosition(shellFrame, ns.db.global.mainFramePosition)
+            -- Expanded rows measure their details at the current content width.
+            if currentTab == "inbox" then
+                ns.Inbox:Refresh()
+            elseif currentTab == "activity" then
+                ns.ActivityUI:Refresh()
+            end
+        end,
+    })
 
-    local tabBar = CreateFrame("Frame", nil, shellFrame)
-    local pad = OneWoW_GUI.Constants.GUI.PADDING
+    local tabBar = OneWoW_GUI:CreateLayoutFrame(shellFrame)
     local tabH = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT
-    tabBar:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", pad - 4, -4)
-    tabBar:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -(pad - 4), -4)
     tabBar:SetHeight(tabH)
+    local pageHost = OneWoW_GUI:CreatePageHost(shellFrame, {
+        titleBar = titleBar, tabs = tabBar, topGap = OneWoW_GUI:GetSpacing("XS"),
+        bottomInset = grip:GetHeight(),
+    })
+    local settingsBtn = self:CreateSettingsButton(shellFrame)
+    titleBar:SetDockInsetTarget(tabBar, settingsBtn)
 
-    shellFrame.tabButtons = {}
+    local packed = OneWoW_GUI:CreatePackedTabBar(tabBar, {
+        height = tabH,
+        menuWidth = 320,
+        onSelect = SelectTab,
+    })
+    packed:SetAllPoints(tabBar)
+    shellFrame.tabBar = tabBar
+    shellFrame.packed = packed
+
     shellFrame.panels = {}
-
-    local labels = {
-        inbox = INBOX,
-        compose = L["TAB_COMPOSE"],
-        shipments = L["TAB_SHIPMENTS"],
-        activity = L["TAB_ACTIVITY"],
-    }
-
-    local prev
     for _, id in ipairs(TAB_ORDER) do
-        local btn = OneWoW_GUI:CreateFitTextButton(tabBar, {
-            text = labels[id],
-            height = math.max(22, tabH - 4),
-            toggleable = true,
-        })
-        if not prev then
-            btn:SetPoint("LEFT", tabBar, "LEFT", 0, 0)
-        else
-            btn:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-        end
-        btn:SetScript("OnClick", function()
-            SelectTab(id)
-        end)
-        shellFrame.tabButtons[id] = btn
-        prev = btn
-
-        if id == "activity" then
-            local badge = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-            badge:SetHeight(14)
-            badge:SetFrameLevel(btn:GetFrameLevel() + 5)
-            badge:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-            badge:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            badge:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            badge:SetPoint("TOPRIGHT", btn, "TOPRIGHT", 6, 6)
-            badge.text = OneWoW_GUI:CreateFS(badge, 9)
-            badge.text:SetPoint("CENTER", badge, "CENTER", 0, 0)
-            badge.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-            badge:Hide()
-            btn.pendingBadge = badge
-            btn._baseWidth = btn:GetWidth()
-        end
-
-        local panel = CreateFrame("Frame", nil, shellFrame)
-        panel:SetPoint("TOPLEFT", tabBar, "BOTTOMLEFT", 0, -6)
-        panel:SetPoint("BOTTOMRIGHT", shellFrame, "BOTTOMRIGHT", -(pad - 4), pad - 4)
+        local panel = OneWoW_GUI:CreateLayoutFrame(pageHost)
+        panel:SetAllPoints()
         panel:Hide()
         shellFrame.panels[id] = panel
     end
 
-    local settingsBtn = OneWoW_GUI:CreateAtlasIconButton(tabBar, {
-        atlas = "mechagon-projects",
-        width = 22,
-        height = 22,
+    local pending = OneWoW_GUI:CreateFitTextButton(tabBar, {
+        text = L["TAB_ACTIVITY"],
+        height = tabH,
+        toggleable = true,
+        tooltipTitle = L["ACTIVITY_PENDING_HEADER"],
+        onClick = function() SelectTab("activity") end,
     })
-    settingsBtn:SetPoint("RIGHT", tabBar, "RIGHT", 0, 0)
-
-    local wowUiBtn = OneWoW_GUI:CreateFitTextButton(tabBar, {
-        text = L["USE_WOWUI"],
-        height = 22,
-        minWidth = 48,
-        paddingX = 16,
-    })
-    wowUiBtn:SetPoint("RIGHT", settingsBtn, "LEFT", -4, 0)
-    wowUiBtn:SetScript("OnClick", function()
-        Shell:SetUseBlizzardUI(true)
-    end)
-    wowUiBtn:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L["USE_WOWUI"])
-        GameTooltip:AddLine(L["TT_USE_WOWUI"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        GameTooltip:Show()
-    end)
-    wowUiBtn:SetScript("OnLeave", GameTooltip_Hide)
-    shellFrame.wowUiBtn = wowUiBtn
-    settingsBtn:HookScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(SETTINGS, 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    settingsBtn:HookScript("OnLeave", GameTooltip_Hide)
+    pending:SetPoint("RIGHT", tabBar, "RIGHT", 0, 0)
+    pending:Hide()
+    shellFrame.pending = pending
     shellFrame.settingsBtn = settingsBtn
+    self:UpdateActivityBadge()
 
     local settingsDismisser = CreateFrame("Button", nil, shellFrame)
     settingsDismisser:SetAllPoints(shellFrame)
@@ -563,40 +488,64 @@ function Shell:Ensure()
     settingsDismisser:SetScript("OnClick", HideSettingsPopover)
     shellFrame.settingsDismisser = settingsDismisser
 
-    local popover = CreateFrame("Frame", nil, shellFrame, "BackdropTemplate")
-    popover:SetSize(300, 200)
+    local popover = OneWoW_GUI:CreateFrame(shellFrame, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     popover:SetPoint("TOPRIGHT", settingsBtn, "BOTTOMRIGHT", 0, -4)
     popover:SetFrameLevel(settingsDismisser:GetFrameLevel() + 1)
-    OneWoW_GUI:ApplyRoundChrome(popover, nil, "menu")
-    popover:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    popover:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     popover:EnableMouse(true)
     popover:Hide()
     shellFrame.settingsPopover = popover
 
-    local popTitle = OneWoW_GUI:CreateFS(popover, 12)
-    popTitle:SetPoint("TOPLEFT", popover, "TOPLEFT", 12, -10)
-    popTitle:SetPoint("TOPRIGHT", popover, "TOPRIGHT", -12, -10)
-    popTitle:SetJustifyH("LEFT")
-    popTitle:SetText(SETTINGS)
-    popTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    shellFrame.settingsPopoverTitle = popTitle
+    local inset = OneWoW_GUI:GetSpacing("MD")
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local _, content = OneWoW_GUI:CreateScrollFrame(popover, { edge = inset })
+    local popTitle = OneWoW_GUI:CreateFS(content, 12)
+    OneWoW_GUI:BindThemeColor(popTitle, "text", "ACCENT_PRIMARY")
+    local useWowUI = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["SETTINGS_USE_WOWUI"],
+        checked = Shell:UsesBlizzardUI(),
+        wrap = true,
+        tooltipTitle = L["SETTINGS_USE_WOWUI"],
+        tooltipText = L["TT_USE_WOWUI"],
+        onClick = function(myself)
+            Shell:SetUseBlizzardUI(myself:GetChecked())
+        end,
+    })
+    shellFrame.settingsUseWowUI = useWowUI
 
-    local ackLabel = OneWoW_GUI:CreateFS(popover, 11)
-    ackLabel:SetPoint("TOPLEFT", popTitle, "BOTTOMLEFT", 0, -10)
-    ackLabel:SetPoint("RIGHT", popover, "RIGHT", -12, 0)
-    ackLabel:SetJustifyH("LEFT")
-    ackLabel:SetText(L["SETTINGS_SEND_ACK_TIMEOUT"])
-    ackLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    shellFrame.settingsAckLabel = ackLabel
+    local autoLabel = OneWoW_GUI:CreateFS(content, 11)
+    OneWoW_GUI:BindThemeColor(autoLabel, "text", "TEXT_PRIMARY")
+    local autoGold = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["FILTER_GOLD"],
+        checked = ns.db.global.mail.autoCollectGold,
+        tooltipTitle = L["FILTER_GOLD"],
+        tooltipText = L["TT_AUTO_COLLECT_GOLD"],
+        onClick = function(myself)
+            ns.db.global.mail.autoCollectGold = myself:GetChecked() and true or false
+        end,
+    })
+    local autoItems = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["FILTER_ITEMS"],
+        checked = ns.db.global.mail.autoCollectItems,
+        tooltipTitle = L["FILTER_ITEMS"],
+        tooltipText = L["TT_AUTO_COLLECT_ITEMS"],
+        onClick = function(myself)
+            ns.db.global.mail.autoCollectItems = myself:GetChecked() and true or false
+        end,
+    })
 
+    local ackLabel = OneWoW_GUI:CreateFS(content, 11)
+    OneWoW_GUI:BindThemeColor(ackLabel, "text", "TEXT_PRIMARY")
     local Const = ns.Constants
-    local ackSlider = OneWoW_GUI:CreateSlider(popover, {
+    local ackSlider = OneWoW_GUI:CreateSlider(content, {
         minVal = Const.SEND_ACK_TIMEOUT_MIN,
         maxVal = Const.SEND_ACK_TIMEOUT_MAX,
         step = 1,
         currentVal = ns.SendResult:GetAckTimeout(),
-        width = 276,
         getLabel = function(pos)
             return string.format("%ds", pos)
         end,
@@ -604,57 +553,64 @@ function Shell:Ensure()
             ns.db.global.mail.sendAckTimeout = seconds
         end,
     })
-    ackSlider:SetPoint("TOPLEFT", ackLabel, "BOTTOMLEFT", 0, -6)
-    shellFrame.settingsAckSlider = ackSlider
-
-    local ackTip = OneWoW_GUI:CreateFS(popover, 10)
-    ackTip:SetPoint("TOPLEFT", ackSlider, "BOTTOMLEFT", 0, -8)
-    ackTip:SetPoint("RIGHT", popover, "RIGHT", -12, 0)
-    ackTip:SetJustifyH("LEFT")
-    ackTip:SetWordWrap(true)
-    ackTip:SetText(L["TT_SETTINGS_SEND_ACK_TIMEOUT"])
-    ackTip:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-    shellFrame.settingsAckTip = ackTip
-
-    local useWowUI = OneWoW_GUI:CreateCheckbox(popover, {
-        label = L["SETTINGS_USE_WOWUI"],
-        checked = Shell:UsesBlizzardUI(),
-        onClick = function(myself)
-            Shell:SetUseBlizzardUI(myself:GetChecked())
-        end,
-    })
-    useWowUI:SetPoint("TOPLEFT", ackTip, "BOTTOMLEFT", -4, -10)
-    useWowUI:HookScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-        GameTooltip:SetText(L["SETTINGS_USE_WOWUI"])
-        GameTooltip:AddLine(L["TT_USE_WOWUI"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-        GameTooltip:Show()
-    end)
-    useWowUI:HookScript("OnLeave", GameTooltip_Hide)
-    shellFrame.settingsUseWowUI = useWowUI
-
-    local designer = OneWoW_GUI:CreateFitTextButton(popover, {
+    local ackTip = OneWoW_GUI:CreateFS(content, 10)
+    OneWoW_GUI:BindThemeColor(ackTip, "text", "TEXT_MUTED")
+    local designer = OneWoW_GUI:CreateFitTextButton(content, {
         text = L["ICON_DESIGNER"],
         height = Const.GUI.BUTTON_HEIGHT,
         onClick = ShowMailIconMenu,
     })
-    designer:SetPoint("TOPLEFT", useWowUI, "BOTTOMLEFT", 4, -8)
     local function LayoutPopover()
-        popover:SetHeight(10 + popTitle:GetStringHeight() + 10 + ackLabel:GetStringHeight()
-            + 6 + ackSlider:GetHeight() + 8 + ackTip:GetStringHeight()
-            + 10 + useWowUI:GetHeight() + 8 + designer:GetHeight() + 12)
+        if not popover:IsShown() then return end
+        local width = math.min(tabBar:GetWidth() - 2 * inset, math.max(360, designer:GetWidth(),
+            autoGold:GetMeasuredWidth() + inset + autoItems:GetMeasuredWidth(),
+            OneWoW_GUI:MeasureStringWidth(L["SETTINGS_SEND_ACK_TIMEOUT"], 11)))
+        local y = 0
+        local function Place(widget, x, top)
+            widget:ClearAllPoints()
+            widget:SetPoint("TOPLEFT", content, "TOPLEFT", x, -top)
+        end
+        local function Label(fs, text)
+            Place(fs, 0, y)
+            fs:SetJustifyH("LEFT")
+            fs:SetWordWrap(true)
+            fs:SetWidth(width)
+            fs:SetText(text)
+            y = y + fs:GetStringHeight() + gap
+        end
+        Label(popTitle, SETTINGS)
+        useWowUI:SetLabelWidth(width - useWowUI:GetWidth() - useWowUI._labelGap)
+        Place(useWowUI, 0, y + (useWowUI:GetMeasuredHeight() - useWowUI:GetHeight()) / 2)
+        y = y + useWowUI:GetMeasuredHeight() + inset
+        Label(autoLabel, L["AUTO_COLLECT"])
+        Place(autoGold, 0, y)
+        Place(autoItems, autoGold:GetMeasuredWidth() + inset, y)
+        y = y + math.max(autoGold:GetMeasuredHeight(), autoItems:GetMeasuredHeight()) + inset
+        Label(ackLabel, L["SETTINGS_SEND_ACK_TIMEOUT"])
+        Place(ackSlider, 0, y)
+        ackSlider:SetWidth(width)
+        y = y + ackSlider:GetHeight() + gap
+        Label(ackTip, L["TT_SETTINGS_SEND_ACK_TIMEOUT"])
+        Place(designer, 0, y)
+        y = y + designer:GetHeight()
+        content:SetHeight(y)
+        local maxHeight = shellFrame:GetHeight() - titleBar:GetHeight() - tabBar:GetHeight() - grip:GetHeight() - 2 * inset
+        popover:SetSize(width + 2 * inset, math.min(maxHeight, y + 2 * inset))
     end
     popover:HookScript("OnShow", LayoutPopover)
+    shellFrame:HookScript("OnSizeChanged", LayoutPopover)
 
     -- Keep the gear above the dismisser so toggle still works while open.
     settingsBtn:SetFrameLevel(settingsDismisser:GetFrameLevel() + 2)
-    settingsBtn:SetScript("OnClick", function()
+    settingsBtn:HookScript("OnClick", function()
         if popover:IsShown() then
             HideSettingsPopover()
             return
         end
         ackSlider.slider:SetValue(ns.SendResult:GetAckTimeout())
         useWowUI:SetChecked(Shell:UsesBlizzardUI())
+        autoGold:SetChecked(ns.db.global.mail.autoCollectGold)
+        autoItems:SetChecked(ns.db.global.mail.autoCollectItems)
         settingsDismisser:Show()
         popover:Show()
     end)
@@ -674,11 +630,9 @@ function Shell:Ensure()
 
     tinsert(UISpecialFrames, "OneWoW_MailShell")
     -- Standalone mailbox window is outside the hub rebuild; opt in to live font changes.
-    OneWoW_GUI:RegisterFontRoot(shellFrame, LayoutPopover)
-    OneWoW_GUI:RegisterFontRoot(wowUiBtn, function()
-        if shellFrame and shellFrame.wowUiBtn then
-            shellFrame.wowUiBtn:SetFitText(L["USE_WOWUI"])
-        end
+    OneWoW_GUI:RegisterFontRoot(shellFrame, function()
+        Shell:UpdateActivityBadge()
+        LayoutPopover()
     end)
     self:EnsureModeButtons()
     return shellFrame
@@ -700,7 +654,6 @@ function Shell:Show()
         currentTab = "inbox"
     end
     SelectTab(currentTab or "inbox")
-    self:UpdateActivityBadge()
     self:UpdateModeChrome()
     if currentTab == "compose" and ns.NativeSend then
         C_Timer.After(0, function()
@@ -709,41 +662,35 @@ function Shell:Show()
     end
 end
 
---- Count badge on the Activity tab for pending review groups.
+-- Pin Activity outside the overflow menu while it has reviews waiting.
 function Shell:UpdateActivityBadge()
-    if not shellFrame or not shellFrame.tabButtons then
-        return
-    end
-    local btn = shellFrame.tabButtons.activity
-    if not btn or not btn.pendingBadge then
-        return
-    end
-    local count = 0
-    if ns.AutoRun and ns.AutoRun.GetPendingGroupCount then
-        count = ns.AutoRun:GetPendingGroupCount()
-    end
-    local badge = btn.pendingBadge
-    if count <= 0 then
-        badge:Hide()
-        if btn._baseWidth then
-            btn:SetWidth(btn._baseWidth)
+    if not shellFrame then return end
+    local tabs = {
+        { id = "inbox", label = INBOX },
+        { id = "compose", label = L["TAB_COMPOSE"] },
+        { id = "shipments", label = L["TAB_SHIPMENTS"] },
+    }
+    local count = ns.AutoRun:GetPendingGroupCount()
+    local pending = shellFrame.pending
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local reserve = 0
+    pending:SetShown(count > 0)
+    if count > 0 then
+        pending:SetFitText(string.format("%s (%d)", L["TAB_ACTIVITY"], count))
+        pending:SetActive(currentTab == "activity")
+        reserve = reserve + pending:GetWidth() + gap
+        local canvas = OneWoW_GUI:ApplyIconDesign(pending, OneWoW_GUI:GetIconSlot("mail:pending"), 16)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("RIGHT", pending, "LEFT", -gap, 0)
+            reserve = reserve + canvas:GetWidth() + gap
         end
-        return
+    else
+        tinsert(tabs, { id = "activity", label = L["TAB_ACTIVITY"] })
     end
-    local text = tostring(count)
-    badge.text:SetText(text)
-    local canvas = OneWoW_GUI:ApplyIconDesign(badge, OneWoW_GUI:GetIconSlot("mail:pending"), 12)
-    if canvas then
-        canvas:ClearAllPoints()
-        canvas:SetPoint("LEFT", badge, "LEFT", 2, 0)
-    end
-    badge.text:SetPoint("CENTER", badge, "CENTER", canvas and 7 or 0, 0)
-    local w = math.max(14, (badge.text:GetStringWidth() or 8) + 10) + (canvas and 14 or 0)
-    badge:SetWidth(w)
-    badge:Show()
-    if btn._baseWidth then
-        btn:SetWidth(btn._baseWidth + math.floor(w / 2))
-    end
+    pending:FitToFont()
+    shellFrame.tabBar:SetHeight(pending:GetHeight())
+    shellFrame.packed:SetState({ tabs = tabs, selected = currentTab, reserveRight = reserve })
 end
 
 function Shell:Hide()
@@ -790,14 +737,11 @@ function Shell:FullReset()
         ns.Compose:OnHide()
     end
     if shellFrame then
-        if shellFrame.wowUiBtn then
-            OneWoW_GUI:UnregisterFontRoot(shellFrame.wowUiBtn)
-        end
         OneWoW_GUI:UnregisterFontRoot(shellFrame)
         hideFromMailClosed = true
         shellFrame:Hide()
         hideFromMailClosed = false
-        shellFrame:SetParent(nil)
+        OneWoW_GUI:RetireFrame(shellFrame)
         for i = #UISpecialFrames, 1, -1 do
             if UISpecialFrames[i] == "OneWoW_MailShell" then
                 tremove(UISpecialFrames, i)
@@ -811,7 +755,7 @@ function Shell:FullReset()
     if blizzardModeBtn then
         OneWoW_GUI:UnregisterFontRoot(blizzardModeBtn)
         blizzardModeBtn:Hide()
-        blizzardModeBtn:SetParent(nil)
+        OneWoW_GUI:RetireFrame(blizzardModeBtn)
         blizzardModeBtn = nil
     end
     if ns.Inbox and ns.Inbox.Reset then
@@ -835,26 +779,6 @@ function Shell:ApplyTheme()
     local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
     shellFrame:SetBackdropColor(r, g, b, 1)
     shellFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    if shellFrame.titleBar then
-        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TITLEBAR_BG")
-        shellFrame.titleBar:SetBackdropColor(tr, tg, tb, 1)
-    end
-    if shellFrame.settingsPopover then
-        shellFrame.settingsPopover:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        shellFrame.settingsPopover:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    end
-    if shellFrame.settingsPopoverTitle then
-        shellFrame.settingsPopoverTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    end
-    if shellFrame.settingsAckLabel then
-        shellFrame.settingsAckLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
-    if shellFrame.settingsAckTip then
-        shellFrame.settingsAckTip:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-    end
-    if shellFrame.settingsUseWowUI and shellFrame.settingsUseWowUI.label then
-        shellFrame.settingsUseWowUI.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
     OneWoW_GUI:ApplyFontToFrame(shellFrame)
 end
 

@@ -12,7 +12,41 @@ local AddressSuggest = ns.AddressSuggest
 
 local MAX_SUGGESTIONS = 16
 local SUGGEST_ROW_H = 22
-local CHEVRON_W = 22
+local CHEVRON_W = 24
+
+local recipientDialog, pendingConfirm
+
+function AddressSuggest:DismissConfirmation()
+    pendingConfirm = nil
+    if recipientDialog then recipientDialog.frame:Hide() end
+end
+
+function AddressSuggest:ConfirmRecipient(recipient, onConfirm)
+    self:DismissConfirmation()
+    if not ns.db.global.mail.safeMode or ns.AddressBook:IsKnownRecipient(recipient) then
+        onConfirm()
+        return
+    end
+    if not recipientDialog then
+        recipientDialog = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_MailConfirmRecipient",
+            title = L["SAFE_MODE"],
+            buttons = {
+                { text = CANCEL, onClick = function(frame) frame:Hide() end },
+                { text = SEND_LABEL, onClick = function(frame)
+                    local confirm = pendingConfirm
+                    frame:Hide()
+                    if confirm and ns.Shell:IsMailboxOpen() then confirm() end
+                end },
+            },
+        })
+        recipientDialog.frame:HookScript("OnHide", function() pendingConfirm = nil end)
+    end
+    pendingConfirm = onConfirm
+    recipientDialog.messageLabel:SetText(string.format(L["CONFIRM_RECIPIENT"], recipient))
+    recipientDialog.frame:Show()
+    recipientDialog.frame:Raise()
+end
 
 local function GetBoxText(box)
     if box.GetSearchText then
@@ -34,33 +68,10 @@ local function SetBoxText(box, text)
     end
 end
 
-local function SetRowHighlight(btn, highlighted)
-    if highlighted then
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    else
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    end
-end
-
-local function CreateRow(parent)
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetHeight(SUGGEST_ROW_H - 2)
-    btn:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    btn:Hide()
-
-    btn.label = OneWoW_GUI:CreateFS(btn, 11)
-    btn.label:SetPoint("LEFT", 6, 0)
-    btn.label:SetPoint("RIGHT", -6, 0)
-    btn.label:SetJustifyH("LEFT")
-    btn.label:SetWordWrap(false)
-    btn.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    return btn
+function AddressSuggest:CreateBrowseButton(parent, height)
+    local button = OneWoW_GUI:CreateDropdown(parent, { width = CHEVRON_W, height = height })
+    OneWoW_GUI:AttachPlatedTooltip(button, { tooltipTitle = L["TT_ADDRESS_BROWSE"] })
+    return button
 end
 
 --- Attach autocomplete + arrow/enter selection to a OneWoW CreateEditBox (or EditBox).
@@ -80,19 +91,12 @@ function AddressSuggest:Attach(box, options)
         suppressFocusShow = false,
     }
 
-    local suggestionFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    suggestionFrame:SetSize(options.width or box:GetWidth() or 320, 200)
-    OneWoW_GUI:ApplyRoundChrome(suggestionFrame, nil, "menu")
-    do
-        local r, g, b = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
-        suggestionFrame:SetBackdropColor(r, g, b, 1)
-    end
-    suggestionFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
+    local suggestionFrame = OneWoW_GUI:CreateFrame(parent, {
+        width = options.width or box:GetWidth(), shadow = true, borderColor = "BORDER_DEFAULT",
+    })
     suggestionFrame:SetFrameStrata("DIALOG")
     suggestionFrame:SetFrameLevel(parent:GetFrameLevel() + 20)
-    if suggestionFrame.SetClipsChildren then
-        suggestionFrame:SetClipsChildren(true)
-    end
+    suggestionFrame:SetClampedToScreen(true)
     suggestionFrame:Hide()
     suggestionFrame.buttons = {}
     state.frame = suggestionFrame
@@ -100,6 +104,7 @@ function AddressSuggest:Attach(box, options)
     local function Hide()
         suggestionFrame:Hide()
         state.acIndex = 0
+        state.suggestions = nil
         wipe(state.acList)
     end
 
@@ -111,26 +116,30 @@ function AddressSuggest:Attach(box, options)
         end
         for i, btn in ipairs(suggestionFrame.buttons) do
             if btn:IsShown() then
-                SetRowHighlight(btn, i == state.acIndex)
+                btn.hover:SetShown(i == state.acIndex)
             end
         end
     end
 
-    local function Apply(text)
+    local function Apply(entry)
+        local address = entry.address
         state.suppressFocusShow = true
-        SetBoxText(box, text)
-        box:SetCursorPosition(#text)
+        SetBoxText(box, address)
+        box:SetCursorPosition(#address)
         box:SetFocus()
         Hide()
         state.suppressFocusShow = false
         if state.onCommit then
-            state.onCommit(ns.AddressBook:NormalizeRecipient(text))
+            state.onCommit(ns.AddressBook:NormalizeRecipient(address))
         end
     end
 
     local function Show(prefix)
         prefix = strtrim(prefix or "")
-        local matches = ns.AddressBook:Autocomplete(prefix)
+        -- Reuse the roster while typing instead of walking all guild members
+        -- and account stores for every character entered.
+        state.suggestions = state.suggestions or ns.AddressBook:GetSuggestions()
+        local matches = ns.AddressBook:Autocomplete(prefix, state.suggestions)
         wipe(state.acList)
         for i = 1, math.min(#matches, MAX_SUGGESTIONS) do
             state.acList[i] = matches[i]
@@ -144,93 +153,86 @@ function AddressSuggest:Attach(box, options)
         suggestionFrame:ClearAllPoints()
         suggestionFrame:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
         suggestionFrame:SetPoint("TOPRIGHT", anchorRight, "BOTTOMRIGHT", 0, -2)
-        suggestionFrame:SetHeight(6 + #state.acList * SUGGEST_ROW_H)
-        suggestionFrame:Show()
-
         for _, btn in ipairs(suggestionFrame.buttons) do
             btn:Hide()
         end
 
-        local frameW = math.max(120, suggestionFrame:GetWidth() or box:GetWidth() or 320)
+        local offset = 3
         for i, entry in ipairs(state.acList) do
             local btn = suggestionFrame.buttons[i]
             if not btn then
-                btn = CreateRow(suggestionFrame)
+                btn = OneWoW_GUI:CreateMenuRow(suggestionFrame, { height = SUGGEST_ROW_H - 2 })
+                btn.text:SetPoint("RIGHT", -6, 0)
+                btn.text:SetWordWrap(false)
                 suggestionFrame.buttons[i] = btn
-                btn:SetScript("OnEnter", function(myself)
-                    Highlight(myself.suggestIndex or 0)
+                btn:HookScript("OnEnter", function(myself)
+                    Highlight(myself.suggestIndex)
                 end)
-                btn:SetScript("OnLeave", function(myself)
-                    if state.acIndex ~= (myself.suggestIndex or 0) then
-                        SetRowHighlight(myself, false)
-                    end
+                btn:HookScript("OnLeave", function(myself)
+                    myself.hover:SetShown(state.acIndex == myself.suggestIndex)
                 end)
             end
             btn.suggestIndex = i
             btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", suggestionFrame, "TOPLEFT", 4, -3 - (i - 1) * SUGGEST_ROW_H)
-            btn:SetPoint("TOPRIGHT", suggestionFrame, "TOPRIGHT", -4, -3 - (i - 1) * SUGGEST_ROW_H)
-            btn:SetWidth(frameW - 8)
+            btn:SetPoint("TOPLEFT", suggestionFrame, "TOPLEFT", 4, -offset)
+            btn:SetPoint("TOPRIGHT", suggestionFrame, "TOPRIGHT", -4, -offset)
             local design = OneWoW_GUI:GetIconSlot("mail:source:" .. entry.source)
             local canvas = OneWoW_GUI:ApplyIconDesign(btn, design, SUGGEST_ROW_H - 6)
             if canvas then
                 canvas:ClearAllPoints()
                 canvas:SetPoint("LEFT", btn, "LEFT", 4, 0)
             end
-            btn.label:SetPoint("LEFT", btn, "LEFT", canvas and SUGGEST_ROW_H + 2 or 6, 0)
-            local src = L["SRC_" .. strupper(entry.source)] or entry.source
-            btn.label:SetText(entry.text .. " (" .. src .. ")")
-            local text = entry.text
-            btn:SetScript("OnClick", function()
-                Apply(text)
-            end)
+            btn.text:SetPoint("LEFT", btn, "LEFT", canvas and SUGGEST_ROW_H + 2 or 6, 0)
+            local src = L["SRC_" .. strupper(entry.source)]
+            btn.text:SetText(entry.text .. " (" .. src .. ")")
+            local height = math.max(SUGGEST_ROW_H, btn.text:GetStringHeight() + 4)
+            btn:SetHeight(height - 2)
+            offset = offset + height
+            btn.action = function() Apply(entry) end
             btn:Show()
         end
+        suggestionFrame:SetHeight(offset + 3)
+        suggestionFrame:Show()
         Highlight(0)
     end
 
     local chevron
     if options.showChevron ~= false then
-        chevron = CreateFrame("Button", nil, parent, "BackdropTemplate")
-        chevron:SetSize(CHEVRON_W, box:GetHeight() or 24)
+        chevron = self:CreateBrowseButton(parent, box:GetHeight())
         chevron:SetPoint("LEFT", box, "RIGHT", 2, 0)
-        chevron:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-        chevron:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        chevron:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        local arrow = chevron:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(12, 12)
-        arrow:SetPoint("CENTER")
-        arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-
-        chevron:SetScript("OnEnter", function(myself)
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_FOCUS"))
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["TT_ADDRESS_BROWSE"], 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        chevron:SetScript("OnLeave", function(myself)
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            GameTooltip:Hide()
-        end)
-        chevron:SetScript("OnClick", function()
-            if suggestionFrame:IsShown() then
+        OneWoW_GUI:AttachCharacterPicker(chevron, {
+            includeGuild = true,
+            menuWidth = 360,
+            buildItems = function(rows)
                 Hide()
-                return
-            end
-            state.suppressFocusShow = true
-            box:SetFocus()
-            -- Chevron always browses the full alts-first list (ignore typed filter).
-            Show("")
-            state.suppressFocusShow = false
+                local items = {}
+                for _, entry in ipairs(ns.AddressBook:GetSuggestions(rows)) do
+                    tinsert(items, {
+                        value = entry.address,
+                        text = entry.text,
+                        filterKey = entry.address,
+                        rightText = L["SRC_" .. strupper(entry.source)],
+                    })
+                end
+                return items
+            end,
+            onSelect = function(address) Apply({ address = address }) end,
+        })
+        chevron:HookScript("OnHide", function(myself)
+            if myself._menu then OneWoW_GUI:CloseAttachFilterMenu() end
         end)
         state.chevron = chevron
     end
 
+    box:HookScript("OnHide", function()
+        Hide()
+        AddressSuggest:DismissConfirmation()
+    end)
     box:HookScript("OnTextChanged", function(myself, userInput)
         if not userInput then
             return
         end
+        AddressSuggest:DismissConfirmation()
         Show(GetBoxText(myself))
     end)
     box:HookScript("OnEditFocusGained", function()
@@ -272,26 +274,24 @@ function AddressSuggest:Attach(box, options)
         end
     end
 
-    box:HookScript("OnEnterPressed", function()
-        if suggestionFrame:IsShown() and state.acIndex >= 1 and state.acList[state.acIndex] then
-            Apply(state.acList[state.acIndex].text)
+    local function AcceptOrAdvance()
+        local entry = state.acList[state.acIndex]
+        if suggestionFrame:IsShown() and entry then
+            Apply(entry)
             return
         end
         CommitAndAdvance()
-    end)
-    box:HookScript("OnTabPressed", function()
-        if suggestionFrame:IsShown() and state.acIndex >= 1 and state.acList[state.acIndex] then
-            Apply(state.acList[state.acIndex].text)
-            return
-        end
-        CommitAndAdvance()
-    end)
+    end
+    box:HookScript("OnEnterPressed", AcceptOrAdvance)
+    box:HookScript("OnTabPressed", AcceptOrAdvance)
     box:HookScript("OnEscapePressed", function()
         Hide()
     end)
     box:HookScript("OnEditFocusLost", function()
         C_Timer.After(0.15, function()
+            if box:HasFocus() or not box:IsVisible() then return end
             Hide()
+            if chevron and chevron._menu then return end
             local text = ns.AddressBook:NormalizeRecipient(GetBoxText(box))
             SetBoxText(box, text)
             if state.onCommit then

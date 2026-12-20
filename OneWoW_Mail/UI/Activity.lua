@@ -16,7 +16,6 @@ local expandedPendingRow
 local expandedLogRow
 local expandedPendingKey -- survive refresh
 
-local HEADER_H = 30
 local PENDING_H = 170
 local SECTION_GAP = 14
 local LINE_H = 16
@@ -635,54 +634,85 @@ function ActivityUI:Create(parent)
     local btnH = ns.Constants.GUI.BUTTON_HEIGHT
 
     local pendingHeader = OneWoW_GUI:CreateFS(parent, 13)
-    pendingHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -6)
     pendingHeader:SetText(L["ACTIVITY_PENDING_HEADER"])
     pendingHeader:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
 
     discardBtn = OneWoW_GUI:CreateFitTextButton(parent, { text = L["DISCARD"], height = btnH })
-    discardBtn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gutter, 0)
+    discardBtn:FitToFont()
     discardBtn:SetScript("OnClick", function()
         ns.AutoRun:Discard()
     end)
     AttachTooltip(discardBtn, L["DISCARD"], L["TT_BTN_DISCARD"])
 
     processBtn = OneWoW_GUI:CreateFitTextButton(parent, { text = L["BTN_PROCESS"], height = btnH })
-    processBtn:SetPoint("RIGHT", discardBtn, "LEFT", -6, 0)
+    processBtn:FitToFont()
     processBtn:SetScript("OnClick", function()
         ns.AutoRun:Process()
     end)
     AttachTooltip(processBtn, L["BTN_PROCESS"], L["TT_BTN_PROCESS"])
 
     pendingScroll, pendingChild = CreateSectionScroll(parent)
-    pendingScroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -HEADER_H)
-    pendingScroll:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -HEADER_H)
-    pendingScroll:SetHeight(PENDING_H)
 
     local logHeader = OneWoW_GUI:CreateFS(parent, 13)
-    logHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(HEADER_H + PENDING_H + SECTION_GAP + 6))
     logHeader:SetText(L["ACTIVITY_LOG_HEADER"])
     logHeader:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
 
     clearBtn = OneWoW_GUI:CreateFitTextButton(parent, { text = CLEAR_ALL, height = btnH })
-    clearBtn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gutter, -(HEADER_H + PENDING_H + SECTION_GAP))
+    clearBtn:FitToFont()
     clearBtn:SetScript("OnClick", function()
         ns.RunLog:Clear()
     end)
 
     mirrorChatCb = OneWoW_GUI:CreateCheckbox(parent, {
         label = L["LOG_MIRROR_CHAT"],
+        wrap = true,
         checked = ns.db.global.mail.mirrorLogToChat,
         onClick = function(myself)
             ns.db.global.mail.mirrorLogToChat = myself:GetChecked() and true or false
         end,
     })
-    local mirrorInset = 8 + (mirrorChatCb._labelGap or 0) + mirrorChatCb:GetLabelStringWidth()
-    mirrorChatCb:SetPoint("RIGHT", clearBtn, "LEFT", -mirrorInset, 0)
     AttachTooltip(mirrorChatCb, L["LOG_MIRROR_CHAT"], L["TT_LOG_MIRROR_CHAT"])
 
     logScroll, logChild = CreateSectionScroll(parent)
-    logScroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(HEADER_H + PENDING_H + SECTION_GAP + HEADER_H))
     logScroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+
+    local gap = 8
+    local function LayoutHeader(title, first, firstW, firstH, last, width, top)
+        local titleH = title:GetStringHeight()
+        local actionsW = firstW + gap + last:GetWidth()
+        local rowH = math.max(firstH, last:GetHeight())
+        if title:GetStringWidth() + gap + actionsW > width then
+            title:SetPoint("LEFT", parent, "TOPLEFT", 0, -top - titleH / 2)
+            top = top + titleH + 4
+        else
+            rowH = math.max(rowH, titleH)
+            title:SetPoint("LEFT", parent, "TOPLEFT", 0, -top - rowH / 2)
+        end
+        local center = -top - rowH / 2
+        last:SetPoint("RIGHT", parent, "TOPRIGHT", -gutter, center)
+        first:SetPoint("LEFT", parent, "TOPLEFT", width - actionsW, center)
+        return top + rowH + 6
+    end
+
+    local function LayoutSections()
+        local width = parent:GetWidth() - gutter
+        if parent ~= panel or width <= 0 then return end
+        local pendingTop = LayoutHeader(pendingHeader, processBtn, processBtn:GetWidth(),
+            processBtn:GetHeight(), discardBtn, width, 0)
+        pendingScroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -pendingTop)
+        pendingScroll:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -pendingTop)
+        pendingScroll:SetHeight(PENDING_H)
+
+        local labelRoom = width - clearBtn:GetWidth() - gap - mirrorChatCb:GetWidth() - mirrorChatCb._labelGap
+        mirrorChatCb:SetLabelWidth(math.min(labelRoom, math.ceil(mirrorChatCb.label:GetUnboundedStringWidth())))
+        local logTop = LayoutHeader(logHeader, mirrorChatCb, mirrorChatCb:GetMeasuredWidth(),
+            mirrorChatCb:GetMeasuredHeight(), clearBtn, width, pendingTop + PENDING_H + SECTION_GAP)
+        logScroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -logTop)
+    end
+    parent:HookScript("OnSizeChanged", LayoutSections)
+    parent:HookScript("OnShow", LayoutSections)
+    OneWoW_GUI:AddFontReflow(parent, LayoutSections)
+    LayoutSections()
 
     ns.RunLog:SetOnChanged(function()
         ActivityUI:Refresh()

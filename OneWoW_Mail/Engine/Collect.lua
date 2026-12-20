@@ -122,11 +122,6 @@ local function TakeOneMail(index, filter, after)
     if not canTakeGold and not canTakeItems then
         -- Stale item mail or nothing this filter wants — don't spin on it.
         if (money == 0 and attachCount == 0) or (hasItem and attachCount == 0) then
-            -- Empty suite shells still need in-transit cleared (subject may be
-            -- gone after DeleteInboxItem, so clear before delete).
-            if ns.InTransit then
-                ns.InTransit:ClearMatching(nil, subject)
-            end
             DeleteIfEmpty(index, function(ok)
                 after(ok and "skip" or false)
             end)
@@ -227,11 +222,6 @@ local function TakeOneMail(index, filter, after)
             after(false)
             return
         end
-        -- Subject must be captured before take: after loot/delete the inbox
-        -- index is often gone or points at a different mail.
-        if ns.InTransit then
-            ns.InTransit:ClearMatching(nil, subject)
-        end
         DeleteIfEmpty(index, function(deletedOk)
             if deletedOk then
                 after(true, loot)
@@ -269,7 +259,7 @@ local INBOX_EMPTY_GAP = 0.4
 function Collect:Start(filter, selected, onDone)
     -- Never overlap with an active send: both pipelines move bag items and
     -- fight over item locks (see Engine/AutoRun.lua for the other direction).
-    if running or ns.SendQueue:IsRunning() then
+    if running or ns.SendQueue:IsBusy() then
         return
     end
     running = true
@@ -291,9 +281,6 @@ function Collect:Start(filter, selected, onDone)
             items = passItems,
             mails = passMails,
         })
-        if ok and ns.InTransit then
-            ns.InTransit:ClearAllIfInboxEmpty()
-        end
         if passMails > 0 then
             local moneyStr = passGold > 0 and OneWoW.Format.FormatGold(passGold) or OneWoW.Format.FormatGold(0)
             ns.RunLog:Add("info", nil, nil, string.format(

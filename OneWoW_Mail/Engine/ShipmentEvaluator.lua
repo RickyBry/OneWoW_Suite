@@ -92,7 +92,22 @@ local function SourceEnabled(sources, key, defaultOn)
     return v and true or false
 end
 
---- Count recipient inventory for restock (bags/bank/warband/guild + in-transit).
+-- Storage retires transit records on arrival, not on collection. Keep counting
+-- those items while they're in the inbox, before they move into bags.
+local function CountMailItems(letters, itemID)
+    local count = 0
+    for _, letter in pairs(letters) do
+        if (letter.CODAmount or 0) == 0 then
+            for _, item in pairs(letter.items or {}) do
+                if item.itemID == itemID then
+                    count = count + SlotStackCount(item)
+                end
+            end
+        end
+    end
+    return count
+end
+
 local function CountTargetHave(charKey, itemID, sources)
     local API = OneWoW_AltTracker_Storage_API
     if not API or not charKey then
@@ -111,45 +126,50 @@ local function CountTargetHave(charKey, itemID, sources)
     if SourceEnabled(sources, "guild", false) then
         total = total + CountInBankTabs(API.GetGuildBank(charKey), itemID)
     end
-    for _, ship in ipairs(API.GetInTransitShipments(charKey) or {}) do
-        for _, it in ipairs(ship.items or {}) do
-            if it.itemID == itemID then
-                total = total + (it.count or it.stackCount or 1)
-            end
-        end
+    local mail = API.GetMailSummary(charKey)
+    if mail then
+        total = total + CountMailItems(mail.mails, itemID) + CountMailItems(mail.inTransit, itemID)
     end
     return total
 end
 
---- Scan bags for mailable (non-soulbound) slots matching a compiled predicate.
----@param pred fun(props: table): boolean
+--- An Until Filled top-up can finish without a send if the alt obtained the item.
+---@param shipment table
+---@param item table
+---@return boolean
+function ShipmentEvaluator:HasStock(shipment, item)
+    local key = ns.AddressBook:ResolveCharKey(shipment.target)
+    return key ~= nil and CountTargetHave(key, item.itemID, shipment.restockSources) >= item.quantity
+end
+
+--- Only unallocated units of a physical stack can be offered to another rule.
+---@param pred? fun(props: table): boolean
 ---@param blacklist table
 ---@param exclusions table
+---@param specific table|nil
+---@param reservedSlots table
 ---@return table slots
-local function ScanMatchingSlots(pred, blacklist, exclusions)
+local function ScanMatchingSlots(pred, blacklist, exclusions, specific, reservedSlots)
     local out = {}
-    local bags = { 0, 1, 2, 3, 4 }
-    if Enum.BagIndex and Enum.BagIndex.ReagentBag then
-        tinsert(bags, Enum.BagIndex.ReagentBag)
-    end
-
-    for _, bag in ipairs(bags) do
-        local num = C_Container.GetContainerNumSlots(bag) or 0
+    for bag = 0, Enum.BagIndex.ReagentBag do
+        local num = C_Container.GetContainerNumSlots(bag)
+        local used = reservedSlots[bag]
         for slot = 1, num do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             if info and info.itemID and not info.isLocked then
                 local itemID = info.itemID
-                if not blacklist[itemID] and not exclusions[itemID] then
+                local count = (info.stackCount or 1) - (used and used[slot] or 0)
+                if count > 0 and (not specific or specific[itemID]) and not blacklist[itemID] and not exclusions[itemID] then
                     local link = info.hyperlink or C_Container.GetContainerItemLink(bag, slot)
                     ns.ItemLabel.RequestLoadIfNeeded(itemID, link)
                     local props = PE:BuildProps(itemID, bag, slot)
-                    if props and not props.isSoulbound and pred(props) then
+                    if props and not props.isSoulbound and (specific or pred(props)) then
                         local bindKnown = rawget(props, "currentbind") ~= nil
                         tinsert(out, {
                             bag = bag,
                             slot = slot,
                             itemID = itemID,
-                            count = info.stackCount or 1,
+                            count = count,
                             link = link,
                             isWarbound = bindKnown and props.isWarbound and true or false,
                             bindKnown = bindKnown,
@@ -165,14 +185,10 @@ end
 ---@param match string|nil
 ---@return string
 local function BuildMatchExpr(match)
-    match = strtrim(match or "")
-    if match == "" then
-        return match
-    end
-    return "(" .. match .. ") & !#soulbound"
+    return "(" .. strtrim(match) .. ") & !#soulbound"
 end
 
---- Gold on a suite alt for restock: last-login wallet + in-transit mail gold.
+--- Keep an alt transfer in the restock total between inbox scan and collection.
 local function CountTargetGold(charKey)
     local charAPI = OneWoW_AltTracker_Character_API
     if not charAPI or not charAPI.GetCharacterData or not charKey then
@@ -181,9 +197,18 @@ local function CountTargetGold(charKey)
     local data = charAPI.GetCharacterData(charKey)
     local total = (data and data.money) or 0
     local storageAPI = OneWoW_AltTracker_Storage_API
-    if storageAPI and storageAPI.GetInTransitShipments then
-        for _, ship in ipairs(storageAPI.GetInTransitShipments(charKey) or {}) do
+    local mail = storageAPI and storageAPI.GetMailSummary(charKey)
+    if mail then
+        for _, ship in ipairs(mail.inTransit) do
             total = total + (ship.money or 0)
+        end
+        local _, realm = strsplit("-", charKey, 2)
+        for _, letter in pairs(mail.mails) do
+            if (letter.money or 0) > 0 and letter.sender and not letter.invoiceType and not letter.wasReturned then
+                local sender = letter.sender
+                if not strfind(sender, "-", 1, true) then sender = sender .. "-" .. realm end
+                if ns.AddressBook:IsSuiteAlt(sender) then total = total + letter.money end
+            end
         end
     end
     return total
@@ -201,7 +226,7 @@ end
 ---@return table|nil targets
 ---@return string|nil err
 ---@return string|nil roleId
-local function ExpandTargets(shipment, skipSet)
+local function ExpandTargets(shipment, skipSet, review)
     skipSet = skipSet or {}
     if (shipment.targetKind or "char") == "role" then
         local roleId = shipment.targetRoleId
@@ -217,7 +242,7 @@ local function ExpandTargets(shipment, skipSet)
         for charKey in pairs(role.members or {}) do
             if not ns.AddressBook:IsSelfRecipient(charKey) then
                 anyMember = true
-                if not skipSet[charKey] then
+                if not skipSet[charKey] and (not review or review[charKey]) then
                     tinsert(members, charKey)
                 end
             end
@@ -238,21 +263,41 @@ local function ExpandTargets(shipment, skipSet)
     end
     local _, charKey = ns.AddressBook:IsSuiteAlt(target)
     local skipKey = charKey or target
-    if skipSet[skipKey] or (charKey and skipSet[charKey]) then
+    if skipSet[skipKey] or (review and not review[target]) then
         return {}
     end
     return { target }
 end
 
+--- Earlier letters in this preview aren't visible to Storage yet.
+---@param reserved table
+---@param charKey string
+---@param key number|string
+---@return number
+local function Incoming(reserved, charKey, key)
+    local incoming = reserved.incoming[charKey]
+    return incoming and incoming[key] or 0
+end
+
+--- A fresh Activity plan may shrink a reviewed amount, never expand it.
+---@param review table|nil
+---@param target string
+---@param key number|string
+---@return number
+local function ReviewLimit(review, target, key)
+    if not review then return math.huge end
+    return review[target] and review[target][key] or 0
+end
+
 --- How much gold this target still wants this run (0 = satisfied / nothing to send).
-local function GoldNeed(shipment, target)
+local function GoldNeed(shipment, target, reserved)
     local _, charKey = ns.AddressBook:IsSuiteAlt(target)
     if not shipment.maxCopperEnabled then
         return math.huge, nil
     end
     local cap = shipment.maxCopper or 0
     if shipment.restock and charKey then
-        local have = CountTargetGold(charKey)
+        local have = CountTargetGold(charKey) + Incoming(reserved, charKey, "money")
         local need = (shipment.restockCopper or 0) - have
         if need < 0 then
             need = 0
@@ -265,13 +310,14 @@ end
 --- Allocate a shared copper pool across targets.
 ---@return table alloc [target] = sendCopper
 ---@return table meta [target] = { have, need, skipReason }
-local function AllocateGold(shipment, targets, pool)
+local function AllocateGold(shipment, targets, pool, reserved, review)
     local mode = RoleDistributeMode(shipment)
     local needs = {}
     local meta = {}
     local eligible = {}
     for _, target in ipairs(targets) do
-        local need, have = GoldNeed(shipment, target)
+        local need, have = GoldNeed(shipment, target, reserved)
+        need = math.min(need, ReviewLimit(review, target, "money"))
         needs[target] = need
         meta[target] = { have = have, need = need }
         if need == 0 and shipment.restock and have ~= nil then
@@ -361,8 +407,8 @@ local function EmptyPlan(shipment, target, skipReason, skipDetail)
     }
 end
 
-local function PlanGoldShipment(shipment, skipSet)
-    local targets, err = ExpandTargets(shipment, skipSet)
+local function PlanGoldShipment(shipment, reserved, skipSet, review)
+    local targets, err = ExpandTargets(shipment, skipSet, review)
     if err then
         return { {
             shipment = shipment,
@@ -376,17 +422,14 @@ local function PlanGoldShipment(shipment, skipSet)
         return {}
     end
 
-    local keep = shipment.keepCopper or 0
-    local postage = GetSendMailPrice() or 30
-    local pool = GetMoney() - keep
+    local keep = math.max(shipment.keepCopper or 0, reserved.keepCopper)
+    local postage = reserved.postage
+    local pool = GetMoney() - keep - reserved.copper
     if pool < 0 then
         pool = 0
     end
 
-    -- Reserve postage per eventual mail from the pool up-front for equal/RR fairness:
-    -- allocate send amounts from (pool - postage * potential), then create jobs.
     local plans = {}
-    local sendPool = pool
     local goldTargets = targets
     if CrossRealmMode(shipment) == "warbound" then
         goldTargets = {}
@@ -396,13 +439,13 @@ local function PlanGoldShipment(shipment, skipSet)
             end
         end
     end
-    local alloc, meta = AllocateGold(shipment, goldTargets, sendPool)
+    local alloc, meta = AllocateGold(shipment, goldTargets, pool, reserved, review)
 
     -- Re-walk: each successful send costs postage; shrink later if pool can't cover.
     local remainingPool = pool
     for _, target in ipairs(targets) do
         if CrossRealmMode(shipment) == "warbound" and RealmTier(target) ~= "full" then
-            local need, have = GoldNeed(shipment, target)
+            local need, have = GoldNeed(shipment, target, reserved)
             local reason = "cross-realm-gold"
             local detail
             if RealmTier(target) == "none" then
@@ -488,32 +531,32 @@ local function PlanGoldShipment(shipment, skipSet)
     return plans
 end
 
---- Per-target item need for one itemID.
-local function ItemNeed(shipment, target, itemID, restockSources)
-    local _, charKey = ns.AddressBook:IsSuiteAlt(target)
-    if not shipment.maxQtyEnabled then
-        return math.huge
-    end
-    local maxQty = shipment.maxQty or 0
-    if shipment.restock and charKey then
-        local have = CountTargetHave(charKey, itemID, restockSources)
-        local need = maxQty - have
-        if need < 0 then
-            need = 0
+--- Lifetime progress limits the whole order; restock measures each recipient.
+---@param shipment table
+---@param target string
+---@param row table
+---@param reserved table
+---@param review table|nil
+---@return number
+local function ItemNeed(shipment, target, row, reserved, review)
+    local limit = ReviewLimit(review, target, row.itemID)
+    if not row.item and not shipment.maxQtyEnabled then return limit end
+    local cap = row.item and row.item.quantity or shipment.maxQty or 0
+    if shipment.restock then
+        local _, charKey = ns.AddressBook:IsSuiteAlt(target)
+        if charKey then
+            local have = CountTargetHave(charKey, row.itemID, shipment.restockSources)
+            cap = cap - have - Incoming(reserved, charKey, row.itemID)
         end
-        return need
     end
-    return maxQty
+    return math.max(0, math.min(cap, limit))
 end
 
-local function AllocateItem(shipment, targets, available, itemID, restockSources)
+local function AllocateItem(shipment, targets, available, needs)
     local mode = RoleDistributeMode(shipment)
-    local needs = {}
     local eligible = {}
     for _, target in ipairs(targets) do
-        local need = ItemNeed(shipment, target, itemID, restockSources)
-        needs[target] = need
-        if need > 0 then
+        if needs[target] > 0 then
             tinsert(eligible, target)
         end
     end
@@ -545,11 +588,7 @@ local function AllocateItem(shipment, targets, available, itemID, restockSources
             for _, target in ipairs(eligible) do
                 local want = remaining[target]
                 if want and want > 0 and left > 0 then
-                    local sliceCap = shipment.maxQtyEnabled and (shipment.maxQty or 0) or want
-                    if sliceCap <= 0 then
-                        sliceCap = want
-                    end
-                    local take = math.min(sliceCap, want == math.huge and left or want, left)
+                    local take = math.min(want, left)
                     if take > 0 then
                         alloc[target] = alloc[target] + take
                         if want ~= math.huge then
@@ -603,8 +642,8 @@ local function PackItemJobs(shipment, target, entries)
     return jobs
 end
 
-local function PlanItemsShipment(shipment, reserved, skipSet)
-    local targets, err = ExpandTargets(shipment, skipSet)
+local function PlanItemsShipment(shipment, reserved, skipSet, review)
+    local targets, err = ExpandTargets(shipment, skipSet, review)
     if err then
         return { {
             shipment = shipment,
@@ -618,9 +657,18 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
         return {}
     end
 
-    local matchExpr = BuildMatchExpr(shipment.match)
-    local pred, compileErr = SE:Compile(matchExpr)
-    if not pred then
+    local pred, compileErr, specific
+    local order = {}
+    if shipment.matchMode == "specific" then
+        specific = {}
+        for _, item in ipairs(shipment.items) do
+            specific[item.itemID] = item
+            tinsert(order, item.itemID)
+        end
+    else
+        pred, compileErr = SE:Compile(BuildMatchExpr(shipment.match))
+    end
+    if not specific and not pred then
         return { {
             shipment = shipment,
             target = targets[1],
@@ -630,9 +678,9 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
         } }
     end
 
-    local blacklist = ns.db.global.mail.blacklistItemIDs or {}
+    local blacklist = ns.db.global.mail.blacklistItemIDs
     local exclusions = shipment.exclusions or {}
-    local slots = ScanMatchingSlots(pred, blacklist, exclusions)
+    local slots = ScanMatchingSlots(pred, blacklist, exclusions, specific, reserved.slots)
 
     local byItem = {}
     for _, loc in ipairs(slots) do
@@ -640,6 +688,11 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
         if not row then
             row = { itemID = loc.itemID, total = 0, slots = {}, isWarbound = true, bindKnown = true }
             byItem[loc.itemID] = row
+            if specific then
+                row.item = specific[loc.itemID]
+            else
+                tinsert(order, loc.itemID)
+            end
         end
         if not loc.bindKnown then
             row.bindKnown = false
@@ -651,66 +704,54 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
         tinsert(row.slots, loc)
     end
 
-    local keepQty = shipment.keepQty or 0
-    local restockSources = ns:NormalizeRestockSources(shipment.restockSources)
-
-    -- perTarget[target] = { entries = {} }
     local perTarget = {}
     for _, target in ipairs(targets) do
         perTarget[target] = { entries = {} }
     end
 
-    local anyMatch = next(byItem) ~= nil
+    local untilFilled = shipment.repeatUntilStopped == false
+    local anyAfterKeep = false
+    for _, itemID in ipairs(order) do
+        local row = byItem[itemID]
+        if row then
+            local keep = math.max(shipment.keepQty or 0, reserved.keep[itemID] or 0)
+            local available = math.max(0, row.total - keep)
+            if available > 0 then anyAfterKeep = true end
+            if row.item and untilFilled then
+                available = math.min(available, math.max(0, row.item.quantity - (row.item.sent or 0)))
+            end
 
-    for itemID, row in pairs(byItem) do
-        reserved[itemID] = reserved[itemID] or 0
-        local available = row.total - reserved[itemID] - keepQty
-        if available < 0 then
-            available = 0
-        end
-
-        local allocTargets = targets
-        if CrossRealmMode(shipment) == "warbound" then
-            allocTargets = {}
-            local deliverable = row.bindKnown and row.isWarbound
+            local needs = {}
             for _, target in ipairs(targets) do
-                local tier = RealmTier(target)
-                if tier == "full" or (tier == "warbound" and deliverable) then
-                    tinsert(allocTargets, target)
-                elseif tier == "warbound" and available > 0 and ItemNeed(shipment, target, itemID, restockSources) > 0 then
-                    local held = perTarget[target].held
-                    if not held then
-                        held = {}
-                        perTarget[target].held = held
-                    end
-                    if not row.bindKnown then
-                        held.unknown = true
-                    else
-                        held.item = true
+                needs[target] = ItemNeed(shipment, target, row, reserved, review)
+                if needs[target] > 0 then perTarget[target].stillNeeds = true end
+            end
+            local allocTargets = targets
+            if CrossRealmMode(shipment) == "warbound" then
+                allocTargets = {}
+                local deliverable = row.bindKnown and row.isWarbound
+                for _, target in ipairs(targets) do
+                    local tier = RealmTier(target)
+                    if tier == "full" or (tier == "warbound" and deliverable) then
+                        tinsert(allocTargets, target)
+                    elseif tier == "warbound" and available > 0 and needs[target] > 0 then
+                        local bucket = perTarget[target]
+                        bucket.held = true
+                        if not row.bindKnown then bucket.unknown = true end
                     end
                 end
             end
-        end
 
-        local alloc = AllocateItem(shipment, allocTargets, available, itemID, restockSources)
-        local usedSlots = {}
-        for _, loc in ipairs(row.slots) do
-            usedSlots[loc] = loc.count
-        end
-
-        for _, target in ipairs(targets) do
-            local sendQty = alloc[target] or 0
-            if sendQty > 0 then
-                reserved[itemID] = reserved[itemID] + sendQty
-                local left = sendQty
-                local used = {}
-                for _, loc in ipairs(row.slots) do
-                    if left <= 0 then
-                        break
-                    end
-                    local remain = usedSlots[loc] or 0
-                    if remain > 0 then
-                        local take = math.min(remain, left)
+            local alloc = AllocateItem(shipment, allocTargets, available, needs)
+            local index = 1
+            for _, target in ipairs(targets) do
+                local sendQty = alloc[target] or 0
+                if sendQty > 0 then
+                    local left = sendQty
+                    local used = {}
+                    while left > 0 do
+                        local loc = row.slots[index]
+                        local take = math.min(loc.count, left)
                         tinsert(used, {
                             bag = loc.bag,
                             slot = loc.slot,
@@ -720,11 +761,12 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
                             isWarbound = loc.isWarbound,
                             bindKnown = loc.bindKnown,
                         })
-                        usedSlots[loc] = remain - take
+                        loc.count = loc.count - take
+                        if loc.count == 0 then index = index + 1 end
                         left = left - take
                     end
+                    tinsert(perTarget[target].entries, { itemID = itemID, quantity = sendQty, slots = used })
                 end
-                tinsert(perTarget[target].entries, { itemID = itemID, quantity = sendQty, slots = used })
             end
         end
     end
@@ -741,49 +783,16 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
             error = nil,
         }
         if #jobs == 0 then
-            if not anyMatch then
+            if not next(byItem) then
                 plan.skipReason = "no-match"
-            elseif shipment.maxQtyEnabled and (shipment.maxQty or 0) == 0 then
+            elseif not specific and shipment.maxQtyEnabled and (shipment.maxQty or 0) == 0 then
                 plan.skipReason = "cap-zero"
-            elseif shipment.restock then
-                local stillNeeds = false
-                for itemID in pairs(byItem) do
-                    if ItemNeed(shipment, target, itemID, restockSources) > 0 then
-                        stillNeeds = true
-                        break
-                    end
-                end
-                if not stillNeeds then
-                    plan.skipReason = "restock-met"
-                else
-                    -- Matched items exist and this target still needs some, but got
-                    -- nothing (keep ate the pool, or distribute share floored to 0).
-                    local anyAfterKeep = false
-                    for _, row in pairs(byItem) do
-                        if (row.total - keepQty) > 0 then
-                            anyAfterKeep = true
-                            break
-                        end
-                    end
-                    if not anyAfterKeep and keepQty > 0 then
-                        plan.skipReason = "keep-holds"
-                    else
-                        plan.skipReason = "underfunded"
-                    end
-                end
+            elseif shipment.restock and not bucket.stillNeeds then
+                plan.skipReason = "restock-met"
+            elseif not anyAfterKeep then
+                plan.skipReason = "keep-holds"
             else
-                local anyAfterKeep = false
-                for _, row in pairs(byItem) do
-                    if (row.total - keepQty) > 0 then
-                        anyAfterKeep = true
-                        break
-                    end
-                end
-                if not anyAfterKeep and keepQty > 0 then
-                    plan.skipReason = "keep-holds"
-                else
-                    plan.skipReason = "underfunded"
-                end
+                plan.skipReason = "underfunded"
             end
         end
         if CrossRealmMode(shipment) == "warbound" then
@@ -797,7 +806,7 @@ local function PlanItemsShipment(shipment, reserved, skipSet)
                 end
             elseif #jobs > 0 and held then
                 plan.omitDetail = ns.L["LOG_OMIT_CROSS_REALM_ITEMS"]
-                if held.unknown then
+                if bucket.unknown then
                     plan.omitDetail = ns.L["LOG_OMIT_CROSS_REALM_UNKNOWN"]
                 end
             end
@@ -841,7 +850,7 @@ end
 
 --- Cancel mode: if any off-group recipient would get gold, a non-Warbound
 --- item, or an unread bind, drop every job and leave one skip for Activity.
-local function ApplyCrossRealmCancel(shipment, plans, reserved)
+local function ApplyCrossRealmCancel(shipment, plans)
     if CrossRealmMode(shipment) ~= "cancel" then
         return plans
     end
@@ -861,39 +870,63 @@ local function ApplyCrossRealmCancel(shipment, plans, reserved)
     if #lines == 0 then
         return plans
     end
-    if reserved then
-        for _, plan in ipairs(plans) do
-            for _, entry in ipairs(plan.entries or {}) do
-                if entry.itemID and entry.quantity then
-                    local left = (reserved[entry.itemID] or 0) - entry.quantity
-                    if left < 0 then
-                        left = 0
-                    end
-                    reserved[entry.itemID] = left
-                end
+    return { EmptyPlan(shipment, firstTarget, "cross-realm-cancel", table.concat(lines, "\n")) }
+end
+
+--- Commit only accepted plans, so a cancelled rule can't starve the next one.
+---@param plan table
+---@param reserved table
+local function ReservePlan(plan, reserved)
+    if #plan.jobs == 0 then return end
+    local shipment = plan.shipment
+    local _, charKey = ns.AddressBook:IsSuiteAlt(plan.target)
+    reserved.copper = reserved.copper + #plan.jobs * reserved.postage
+    for _, entry in ipairs(plan.entries) do
+        if charKey then
+            local incoming = reserved.incoming[charKey] or {}
+            reserved.incoming[charKey] = incoming
+            local key = entry.itemID or "money"
+            incoming[key] = (incoming[key] or 0) + (entry.quantity or entry.money)
+        end
+        if entry.money then
+            reserved.copper = reserved.copper + entry.money
+            reserved.keepCopper = math.max(reserved.keepCopper, shipment.keepCopper or 0)
+        else
+            reserved.keep[entry.itemID] = math.max(reserved.keep[entry.itemID] or 0, shipment.keepQty or 0)
+            for _, loc in ipairs(entry.slots) do
+                local bag = reserved.slots[loc.bag] or {}
+                reserved.slots[loc.bag] = bag
+                bag[loc.slot] = (bag[loc.slot] or 0) + loc.count
             end
         end
     end
-    return { EmptyPlan(shipment, firstTarget, "cross-realm-cancel", table.concat(lines, "\n")) }
 end
 
 --- Build plan(s) for one shipment. Role targets yield one plan per member.
 ---@param shipment table
 ---@param reserved table
 ---@param skipSet table|nil
+---@param review table|nil
 ---@return table plans
-local function PlanShipment(shipment, reserved, skipSet)
-    local plans
-    if (shipment.kind or "items") == "gold" then
-        plans = PlanGoldShipment(shipment, skipSet)
-    else
-        plans = PlanItemsShipment(shipment, reserved, skipSet)
+local function PlanShipment(shipment, reserved, skipSet, review)
+    local allowed, reason = ns.Shipments:CanRun(shipment)
+    if not allowed then
+        if not reason then return {} end
+        local plan = EmptyPlan(shipment, shipment.target)
+        plan.error = reason
+        return { plan }
     end
-    return ApplyCrossRealmCancel(shipment, plans, reserved)
+    local plans
+    if shipment.kind == "gold" then
+        plans = PlanGoldShipment(shipment, reserved, skipSet, review)
+    else
+        plans = PlanItemsShipment(shipment, reserved, skipSet, review)
+    end
+    return ApplyCrossRealmCancel(shipment, plans)
 end
 
 --- Dry-run plan for a selection of shipments.
----@param filter string|{ shipmentId?: string, shipmentIds?: table, mode?: string, skipTargets?: table }|nil
+---@param filter string|{ shipmentId?: string, shipmentIds?: table, mode?: string, skipTargets?: table, review?: table }|nil
 ---@return table { plans = {}, jobs = {}, errors = {} }
 function ShipmentEvaluator:Preview(filter)
     if type(filter) == "string" then
@@ -914,7 +947,10 @@ function ShipmentEvaluator:Preview(filter)
         return false
     end
 
-    local reserved = {}
+    local reserved = {
+        slots = {}, incoming = {}, keep = {},
+        copper = 0, keepCopper = 0, postage = GetSendMailPrice() or 30,
+    }
     local result = { plans = {}, jobs = {}, errors = {} }
     local skipAll = filter.skipTargets or {}
 
@@ -924,11 +960,13 @@ function ShipmentEvaluator:Preview(filter)
         hasIds = filter.shipmentIds and true or false,
     })
 
-    for _, shipment in ipairs(ns.db.global.mail.shipments or {}) do
+    for _, shipment in ipairs(ns.db.global.mail.shipments) do
         if selected(shipment) then
             local skipSet = skipAll[shipment.id]
-            local plans = PlanShipment(shipment, reserved, skipSet)
+            local review = filter.review and filter.review[shipment.id]
+            local plans = PlanShipment(shipment, reserved, skipSet, review)
             for _, plan in ipairs(plans) do
+                ReservePlan(plan, reserved)
                 tinsert(result.plans, plan)
                 Trace("plan", {
                     shipmentId = shipment.id,
@@ -976,9 +1014,18 @@ end
 function ShipmentEvaluator:Run(opts, onDone)
     opts = opts or {}
     local result = self:Preview({ shipmentId = opts.shipmentId, mode = opts.mode })
+    if not opts.dryRun then
+        for _, err in ipairs(result.errors) do
+            ns.RunLog:Add("warn", nil, nil, err)
+        end
+    end
     if opts.dryRun or #result.jobs == 0 then
-        if onDone then onDone(true, result, { sent = 0, failed = {} }) end
+        if onDone then onDone(#result.errors == 0, result, { sent = 0, failed = {} }) end
         return result
+    end
+    -- Sending manually supersedes the held Activity review for that shipment.
+    if opts.shipmentId and ns.SendQueue:CanStart() and ns.AutoRun:HasPending() then
+        ns.AutoRun:Discard({ shipmentId = opts.shipmentId })
     end
     ns.SendQueue:Start(result.jobs, function(ok, summary)
         if onDone then onDone(ok, result, summary) end
