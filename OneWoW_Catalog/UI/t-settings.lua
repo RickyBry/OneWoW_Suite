@@ -58,9 +58,7 @@ local function CreateIconChoices(parent)
 end
 
 function ns.UI.CreateSettingsTab(parent)
-    local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(parent, { width = parent:GetWidth(), height = parent:GetHeight() })
-    scrollFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    scrollFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    local _, scrollContent = OneWoW_GUI:CreateSettingsPage(parent)
 
     local sharedL = OneWoW.Locale:GetTable("shared")
     local choices = CreateIconChoices(scrollContent)
@@ -111,7 +109,7 @@ function ns.UI.CreateSettingsTab(parent)
     local function Relayout()
         if laying then return end
         laying = true
-        local y = -10
+        local y = 0
         local right = scrollContent:GetWidth() - 15
         for _, group in ipairs(choices) do
             local header = group.header
