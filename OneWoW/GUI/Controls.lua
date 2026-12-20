@@ -1010,6 +1010,7 @@ function OneWoW_GUI:CreateSlider(parent, options)
     container:SetSize(width, 36)
 
     local slider = CreateFrame("Slider", nil, container)
+    slider:SetOrientation("HORIZONTAL")
     slider:SetPoint("TOPLEFT",  container, "TOPLEFT",  0,   0)
     slider:SetPoint("TOPRIGHT", container, "TOPRIGHT", -40, 0)
     slider:SetHeight(18)
