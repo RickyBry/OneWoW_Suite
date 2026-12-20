@@ -45,7 +45,12 @@ def toc_entries(toc_text: str) -> list[str]:
 
 def wanted(entries: list[str]) -> list[str]:
     locales = [e for e in entries if e.startswith("Locales\\")]
-    gui = [e for e in entries if e.startswith("GUI\\") and e.endswith(".lua")]
+    # The editor needs Core's presets, catalog and services, not available
+    # in standalone Dev Tools. Only its reusable GUI dependencies ship here.
+    gui = [
+        e for e in entries if e.startswith("GUI\\") and e.endswith(".lua")
+        and not e.startswith("GUI\\IconDesigner") and e != "GUI\\IconPickerDialog.lua"
+    ]
     return locales + gui + ["Core\\CopyPaste.lua"]
 
 
@@ -68,9 +73,7 @@ def convert_lua(rel: str, text: str) -> str:
         text = text.replace(MEDIA_FROM, MEDIA_TO)
     if not text.startswith("-- Bundled copy."):
         text = GUARD + text
-    if not text.endswith("\n"):
-        text += "\n"
-    return text.replace("\r\n", "\n").replace("\r", "\n")
+    return text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n") + "\n"
 
 
 def refresh_toc(toc_path: Path, rel_files: list[str]) -> None:

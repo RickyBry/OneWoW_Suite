@@ -333,12 +333,29 @@ function OneWoW_GUI:CreateSection(parent, options)
     return yOffset
 end
 
+--- Parent the gear to the window so hiding the title bar never hides the button.
+---@param parent Frame
+---@param options? {onClick?: fun(button:Button)}
+---@return Button
+function OneWoW_GUI:CreateSettingsButton(parent, options)
+    local button = self:CreateIconButton(parent, {
+        iconTexture = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\settings.png",
+        tooltipTitle = SETTINGS,
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = options and options.onClick,
+    })
+    self:BindThemeColor(button.icon, "vertex", "ACCENT_PRIMARY")
+    self:BindThemeColor(button:GetPushedTexture(), "vertex", "ACCENT_PRIMARY")
+    return button
+end
+
 function OneWoW_GUI:CreateTitleBar(parent, options)
     options = options or {}
     local title = options.title or ""
     local height = options.height or Constants.GUI.TITLEBAR_HEIGHT
     if height < 36 then height = 36 end
     local onClose = options.onClose
+    local interactive = options.interactive ~= false
     local showBrand = options.showBrand ~= false
     local GAP = 8
 
@@ -463,6 +480,9 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         titleBg._closeBtn = closeBtn
     end
 
+    local dockInsetTarget, actionButton, settingsButton
+    local actions = {}
+    local dockSize, dockGap = 28, 4
     local layingOut = false
     local function BrandWidth(bar, label)
         local textW = 0
@@ -503,6 +523,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
                 best = widget
             end
         end
+        consider(settingsButton)
         for _, child in ipairs({ bar:GetChildren() }) do
             consider(child)
         end
@@ -550,9 +571,11 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         if layingOut then return end
         layingOut = true
         if bar._mode == "none" then
+            -- Without an inset-aware first row, keep the dock clear of the body.
+            local reserve = interactive and not dockInsetTarget
             bar:ClearAllPoints()
             bar:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -1)
-            bar:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", -1, -1)
+            bar:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", -1, -1 - (reserve and (dockSize + dockGap) or 0))
             layingOut = false
             return
         end
@@ -583,13 +606,14 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         local rightWidget = closeBtn
         local showTitle = true
         if bar._brand then
-            leftW = BrandWidth(bar, Constants.BRAND_NAME)
+            local short = options.shortBrand and OneWoW_GUI:GetFontSizeOffset() >= 4
+            leftW = BrandWidth(bar, short and Constants.BRAND_NAME_SHORT or Constants.BRAND_NAME)
             if bar:GetLeft() then
                 rightWidget = RightWidget(bar, bar:GetLeft() + leftW) or closeBtn
             end
             if not ContentFits(bar, leftW, true, rightWidget) then
                 showTitle = false
-                if not ContentFits(bar, leftW, false, rightWidget) then
+                if not short and not ContentFits(bar, leftW, false, rightWidget) then
                     leftW = BrandWidth(bar, Constants.BRAND_NAME_SHORT)
                     if bar:GetLeft() then
                         rightWidget = RightWidget(bar, bar:GetLeft() + leftW) or closeBtn
@@ -655,11 +679,9 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
     end)
 
     local dock = CreateFrame("Button", nil, parent)
-    dock:SetSize(28, 28)
-    dock:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, -8)
+    dock:SetSize(dockSize, dockSize)
     dock:SetFrameLevel((parent:GetFrameLevel() or 0) + 40)
     dock:RegisterForClicks("RightButtonUp")
-    dock:RegisterForDrag("LeftButton")
     local dockIcon = dock:CreateTexture(nil, "ARTWORK")
     dockIcon:SetSize(22, 22)
     dockIcon:SetPoint("CENTER")
@@ -720,72 +742,148 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         end,
     })
 
-    local function HideForNone()
-        if titleBg._noneHidden then return end
-        local hidden = {}
-        for _, child in ipairs({ titleBg:GetChildren() }) do
-            if child:IsShown() then
-                hidden[#hidden + 1] = child
-                child:Hide()
+    local function ActionShown(action)
+        return not action.button or action.button:IsShown()
+    end
+
+    local function UpdateDock()
+        local none = titleBg._mode == "none"
+        local extra = 0
+        if actionButton then
+            for _, action in ipairs(actions) do
+                if none and ActionShown(action) then
+                    extra = actionButton:GetWidth() + dockGap
+                    break
+                end
             end
+            actionButton:SetShown(extra > 0)
         end
-        titleBg._noneHidden = hidden
-        if titleBg._titleText then
-            titleBg._titleText:Hide()
+        dock:ClearAllPoints()
+        dock:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -GAP - extra, -dockGap)
+        dock:SetShown(none and interactive)
+        if none then
+            dock:SetFrameLevel(parent:GetFrameLevel() + 80)
+            if actionButton then actionButton:SetFrameLevel(dock:GetFrameLevel()) end
+        end
+        if dockInsetTarget then
+            dockInsetTarget(none and (GAP + dockSize + extra) or 0)
         end
     end
 
-    local function RestoreFromNone()
-        local hidden = titleBg._noneHidden
-        if not hidden then return end
-        titleBg._noneHidden = nil
-        for i = 1, #hidden do
-            hidden[i]:Show()
+    --- Reserve the dock on a two-anchor toolbar, or pass the inset to its layout.
+    --- An optional window-owned gear moves from beside Close to the toolbar's
+    --- right edge in None mode. The remaining row width is free for tabs.
+    ---@param target Frame|fun(inset:number)
+    ---@param gear? Button Only for a two-anchor toolbar.
+    function titleBg:SetDockInsetTarget(target, gear)
+        settingsButton = gear
+        if gear then
+            gear:SetFrameLevel(self:GetFrameLevel() + 5)
         end
-        if titleBg._brand then titleBg._brand:Show() end
-        if titleBg._brandText then titleBg._brandText:Show() end
-        if titleBg._titleText then titleBg._titleText:Show() end
-        if titleBg._closeBtn then titleBg._closeBtn:Show() end
+        if type(target) == "function" then
+            dockInsetTarget = target
+        else
+            local left, lParent, lPoint, lx, ly = target:GetPoint(1)
+            local right, rParent, rPoint, rx, ry = target:GetPoint(2)
+            dockInsetTarget = function(inset)
+                if gear then
+                    local size = self._mode == "thin" and 18 or Constants.GUI.ICON_BUTTON_SIZE
+                    gear:SetSize(size, size)
+                    gear:ClearAllPoints()
+                    if self._mode == "none" then
+                        local gap = OneWoW_GUI:GetSpacing("SM")
+                        inset = inset + size + gap
+                        gear:SetPoint("LEFT", target, "RIGHT", gap, 0)
+                    elseif closeBtn then
+                        gear:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
+                    else
+                        gear:SetPoint("RIGHT", self, "RIGHT", -6, 0)
+                    end
+                end
+                target:ClearAllPoints()
+                target:SetPoint(left, lParent, lPoint, lx, ly)
+                target:SetPoint(right, rParent, rPoint, rx - inset, ry)
+            end
+        end
+        UpdateDock()
+        Relayout(self)
+    end
+
+    --- Register the same command used by the expanded title bar. The optional
+    --- button retains its local visibility and enabled state under the hidden bar.
+    ---@param label string|fun():string
+    ---@param run fun(anchor:Button)
+    ---@param button? Button
+    function titleBg:RegisterAction(label, run, button)
+        tinsert(actions, { label = label, run = run, button = button })
+        if not actionButton then
+            actionButton = OneWoW_GUI:CreateIconButton(parent, {
+                iconTexture = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\menu.png",
+                size = 22,
+                tooltipTitle = CONTEXT_ACTION_LABEL_MORE_ACTIONS,
+            })
+            self._actionButton = actionButton
+            actionButton:SetPoint("RIGHT", parent, "TOPRIGHT", -GAP, -dockGap - dockSize / 2)
+            OneWoW_GUI:BindThemeColor(actionButton.icon, "vertex", "TEXT_PRIMARY")
+            OneWoW_GUI:BindThemeColor(actionButton:GetPushedTexture(), "vertex", "ACCENT_PRIMARY")
+            OneWoW_GUI:AttachFilterMenu(actionButton, {
+                searchable = false,
+                menuWidth = 260,
+                buildItems = function()
+                    local items = {}
+                    for i, action in ipairs(actions) do
+                        if ActionShown(action) then
+                            local name = action.label
+                            tinsert(items, {
+                                text = type(name) == "function" and name() or name,
+                                value = i,
+                                disabled = action.button and not action.button:IsEnabled(),
+                            })
+                        end
+                    end
+                    return items
+                end,
+                onSelect = function(i)
+                    actionButton._activeValue = nil
+                    local action = actions[i]
+                    if ActionShown(action) and (not action.button or action.button:IsEnabled()) then
+                        action.run(actionButton)
+                    end
+                end,
+            })
+        end
+        UpdateDock()
+        Relayout(self)
+    end
+
+    --- Recompute the dock after changing a registered button's local visibility.
+    function titleBg:RefreshActions()
+        if actionButton and actionButton._menu then OneWoW_GUI:CloseAttachFilterMenu() end
+        UpdateDock()
+        Relayout(self)
     end
 
     function titleBg:ApplyMode(mode)
-        if mode ~= "thin" and mode ~= "none" then
+        if mode ~= "normal" and mode ~= "thin" and mode ~= "none" then
             mode = OneWoW_GUI:WindowTitleBarMode(parent)
         end
         local wasNone = self._mode == "none"
         self._mode = mode
         dock.icon:SetTexture(BrandTexture())
-        if mode == "none" then
-            HideForNone()
-            self:EnableMouse(false)
-            dock:Show()
-            dock:SetFrameLevel((parent:GetFrameLevel() or 0) + 80)
-            dock:Raise()
-            OneWoW_GUI:ApplyTitleBarFill(self)
-            Relayout(self)
-        else
+        if mode ~= "none" then
             if wasNone then
-                RestoreFromNone()
                 self:ClearAllPoints()
                 self:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -1)
                 self:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -1, -1)
             end
-            dock:Hide()
             self._iconSize = (mode == "thin") and 16 or 28
             if self.brandIcon then
                 self.brandIcon:SetSize(self._iconSize, self._iconSize)
             end
-            self:EnableMouse(true)
-            OneWoW_GUI:ApplyTitleBarFill(self)
-            Relayout(self)
         end
-        if mode == "none" then
-            C_Timer.After(0, function()
-                if titleBg._mode == "none" then
-                    titleBg:EnableMouse(false)
-                end
-            end)
-        end
+        self:SetShown(mode ~= "none")
+        OneWoW_GUI:ApplyTitleBarFill(self)
+        self:RefreshActions()
     end
 
     local function BindTitleDrag(button)
@@ -798,19 +896,11 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         end)
         button:SetScript("OnDragStart", function()
             local drag = titleBg:GetScript("OnDragStart")
-            if drag then
-                drag(titleBg)
-            elseif parent:IsMovable() then
-                parent:StartMoving()
-            end
+            if drag then drag(titleBg) end
         end)
         button:SetScript("OnDragStop", function()
             local stop = titleBg:GetScript("OnDragStop")
-            if stop then
-                stop(titleBg)
-            else
-                parent:StopMovingOrSizing()
-            end
+            if stop then stop(titleBg) end
         end)
         button:SetScript("OnEnter", function(myself)
             local L = OneWoW.Locale:GetTable("OneWoW")
@@ -824,7 +914,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         end)
     end
 
-    if titleBg.brandIcon and titleBg._brand then
+    if interactive and titleBg.brandIcon and titleBg._brand then
         local hit = CreateFrame("Button", nil, titleBg._brand)
         hit:SetPoint("CENTER", titleBg.brandIcon, "CENTER")
         hit:SetSize(30, 30)
@@ -832,9 +922,8 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         BindTitleDrag(hit)
         titleBg._iconHit = hit
     end
-    BindTitleDrag(dock)
-
-    titleBg:EnableMouse(true)
+    if interactive then BindTitleDrag(dock) end
+    titleBg:EnableMouse(interactive)
 
     titleBg:ApplyMode()
     return titleBg
@@ -1789,12 +1878,13 @@ function OneWoW_GUI:CreateSelectableCard(parent, options)
                 OneWoW_GUI:BindThemeColor(myself.badge.text, "text", "TEXT_ACCENT")
             end
         else
+            local action = not myself._showCheck and myself._interactive and myself._onOpen
             OneWoW_GUI:BindThemeColor(myself, "bg", hover and "BG_HOVER" or "BG_SECONDARY")
             OneWoW_GUI:BindThemeColor(myself, "border", myself._alert and "TEXT_WARNING" or (hover and "BORDER_FOCUS" or "BORDER_SUBTLE"))
             OneWoW_GUI:BindThemeColor(myself.title, "text", hover and "TEXT_ACCENT" or "TEXT_PRIMARY")
-            OneWoW_GUI:BindThemeColor(myself.summary, "text", "TEXT_MUTED")
-            myself.icon:SetDesaturated(true)
-            myself.icon:SetAlpha(0.68)
+            OneWoW_GUI:BindThemeColor(myself.summary, "text", action and "TEXT_SECONDARY" or "TEXT_MUTED")
+            myself.icon:SetDesaturated(not action)
+            myself.icon:SetAlpha(action and 1 or 0.68)
             if myself._iconPlate then
                 OneWoW_GUI:BindThemeColor(myself.iconFrame, "border", "BORDER_SUBTLE")
             end

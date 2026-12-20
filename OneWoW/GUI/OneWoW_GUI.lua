@@ -88,7 +88,7 @@ function OneWoW_GUI:GetSpacing(key)
 end
 
 function OneWoW_GUI:GetBrandIcon(factionTheme, large)
-    local textures = large and OneWoW_GUI.Constants.ICON_TEXTURES_LARGE or OneWoW_GUI.Constants.ICON_TEXTURES
+    local textures = OneWoW_GUI.Constants.ICON_TEXTURES
     return textures[factionTheme] or (large and textures.horde) or DEFAULT_ICON_TEXTURE
 end
 
@@ -352,10 +352,10 @@ end
 
 --- Resize grip for a resizable window.
 --- Two arcs in Media/ui/tga/ui-grabber.tga, concentric with a radius-16 window corner.
---- The button's top-left is that curve's center. Default handlers size
---- `parent` from the bottom-right.
+--- The button's top-left is that curve's center. Callbacks bracket actual
+--- size changes, never a click. Fitted windows refit before onMouseUp.
 ---@param parent Frame
----@param options table|nil inset, onMouseDown, onMouseUp
+---@param options? {inset?:number, heightOnly?:boolean, onMouseDown?:(fun(grip:Button)), onMouseUp?:(fun(grip:Button))}
 ---@return Button
 function OneWoW_GUI:CreateResizeGrip(parent, options)
     options = options or {}
@@ -377,22 +377,19 @@ function OneWoW_GUI:CreateResizeGrip(parent, options)
     grip:SetScript("OnLeave", function()
         Paint("TEXT_MUTED")
     end)
-    grip:SetScript("OnMouseDown", function()
-        Paint("ACCENT_PRIMARY")
-        if options.onMouseDown then
-            options.onMouseDown(grip)
-        else
-            parent:StartSizing("BOTTOMRIGHT")
-        end
-    end)
-    grip:SetScript("OnMouseUp", function()
-        Paint(grip:IsMouseOver() and "TEXT_ACCENT" or "TEXT_MUTED")
-        if options.onMouseUp then
-            options.onMouseUp(grip)
-        else
-            parent:StopMovingOrSizing()
-        end
-    end)
+    self:BindWindowResize(parent, grip, {
+        heightOnly = options.heightOnly,
+        onStart = function()
+            Paint("ACCENT_PRIMARY")
+            if grip._onResizeStart then grip._onResizeStart() end
+            if options.onMouseDown then options.onMouseDown(grip) end
+        end,
+        onStop = function()
+            Paint(grip:IsVisible() and grip:IsMouseOver() and "TEXT_ACCENT" or "TEXT_MUTED")
+            if options.onMouseUp then options.onMouseUp(grip) end
+            if grip._onResizeStop then grip._onResizeStop() end
+        end,
+    })
     return grip
 end
 
@@ -437,6 +434,79 @@ end
 -- _oneWoWAlwaysHidden via SetScrollBarAlwaysHidden so this never Shows.
 -- Optional scrollFrame._oneWoWOnScrollBarShown(shown) reclaims reserved gutter.
 local floor = math.floor
+
+-- The bar supplies the anchor, not the parent, so hiding it leaves the hint in place.
+-- Only allocate the artwork and animation after the first visible overflow.
+local function CreateScrollHint(view)
+    local hint = CreateFrame("Frame", nil, view)
+    hint:SetFrameLevel(view:GetFrameLevel() + 8)
+    hint:EnableMouse(false)
+    local size = Constants.GUI.SCROLLBAR_WIDTH
+    hint:SetSize(size, size)
+    if view.ScrollBar then
+        hint:SetPoint("BOTTOM", view.ScrollBar, "BOTTOM", 0, 2)
+    else
+        hint:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 2)
+    end
+    local arrow = hint:CreateTexture(nil, "OVERLAY")
+    arrow:SetAllPoints()
+    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png")
+    OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
+    arrow:SetAlpha(0.85)
+
+    local bounce = arrow:CreateAnimationGroup()
+    bounce:SetLooping("REPEAT")
+    local up = bounce:CreateAnimation("Translation")
+    up:SetOrder(1)
+    up:SetOffset(0, 3)
+    up:SetDuration(0.175)
+    up:SetSmoothing("OUT")
+    local down = bounce:CreateAnimation("Translation")
+    down:SetOrder(2)
+    down:SetOffset(0, -3)
+    down:SetDuration(0.175)
+    down:SetSmoothing("IN")
+    down:SetEndDelay(0.45)
+    hint.bounce = bounce
+    view._oneWoWScrollHint = hint
+    return hint
+end
+
+local function HideScrollHint(view)
+    local hint = view._oneWoWScrollHint
+    if hint and hint:IsShown() then
+        hint.bounce:Stop()
+        hint:Hide()
+    end
+end
+
+local function UpdateScrollHint(view, offset, range)
+    if not view:IsVisible() or floor((range or view:GetVerticalScrollRange()) - (offset or view:GetVerticalScroll())) <= 0 then
+        HideScrollHint(view)
+        return
+    end
+    local hint = view._oneWoWScrollHint or CreateScrollHint(view)
+    if not hint.bounce:IsPlaying() then
+        hint:Show()
+        hint.bounce:Play()
+    end
+end
+
+--- Shared by styled scroll frames and virtualizers adopting a bare viewport.
+---@param view ScrollFrame
+function OneWoW_GUI:BindScrollHint(view)
+    if view._oneWoWScrollHintWired then return end
+    view._oneWoWScrollHintWired = true
+    view:HookScript("OnVerticalScroll", UpdateScrollHint)
+    view:HookScript("OnScrollRangeChanged", function(myself, _, range)
+        UpdateScrollHint(myself, nil, range)
+    end)
+    view:HookScript("OnShow", function(myself)
+        UpdateScrollHint(myself)
+    end)
+    view:HookScript("OnHide", HideScrollHint)
+    UpdateScrollHint(view)
+end
 
 local function keepScrollButtonsHidden(scrollBar)
     if scrollBar.ScrollUpButton then
@@ -495,6 +565,7 @@ local function wireHideIfUnscrollable(scrollBar)
         return
     end
     scrollFrame._oneWoWScrollBarWired = true
+    OneWoW_GUI:BindScrollHint(scrollFrame)
     scrollFrame:HookScript("OnScrollRangeChanged", function(myself, _, yrange)
         syncScrollBarVisibility(myself, yrange)
     end)
@@ -544,7 +615,10 @@ end
 function OneWoW_GUI:StyleScrollBar(scrollFrame, options)
     local opt = options or {}
     local scrollBar = scrollFrame.ScrollBar
-    if not scrollBar then return end
+    if not scrollBar then
+        self:BindScrollHint(scrollFrame)
+        return
+    end
     local container = opt.container or scrollFrame
     local offset = opt.offset or -2
     applyScrollBarStyle(scrollBar, container, offset)

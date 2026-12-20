@@ -90,13 +90,6 @@ function OneWoW_GUI:CreateDialog(config)
     frame:EnableMouse(true)
     frame:SetClampedToScreen(true)
 
-    if movable then
-        frame:SetMovable(true)
-        frame:RegisterForDrag("LeftButton")
-        frame:SetScript("OnDragStart", function(myself) myself:StartMoving() end)
-        frame:SetScript("OnDragStop", function(myself) myself:StopMovingOrSizing() end)
-    end
-
     if escClose and name and not tContains(UISpecialFrames, name) then
         tinsert(UISpecialFrames, name)
     end
@@ -120,10 +113,7 @@ function OneWoW_GUI:CreateDialog(config)
     result.titleBar = titleBar
 
     if movable then
-        titleBar:EnableMouse(true)
-        titleBar:RegisterForDrag("LeftButton")
-        titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
-        titleBar:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
+        self:BindWindowDrag(frame, { handles = { frame, titleBar } })
     end
 
     local buttonRowHeight = 0
@@ -928,22 +918,254 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     return scrollFrame, content
 end
 
--- Space between bubbles on a hub page. The hub content box already sits
--- in from the window, so a page fills that box. This gap is only between
--- bubbles, not a second margin around the page.
+-- Pooled rows can move between pinned windows. Resolve their current panel
+-- when the pointer crosses them, not when the row was first allocated.
+local function PinEnter(region)
+    region._pinControls:ShowForOwner()
+end
+
+local function PinLeave(region)
+    region._pinControls:CheckLeave()
+end
+
+--- Hover controls for an independently movable, resizable pinned window.
+--- The caller owns the settings and any controls added after the common ones.
+---@param owner Frame
+---@param options table
+---@return Frame panel
+function OneWoW_GUI:CreatePinControls(owner, options)
+    local L = OneWoW.Locale:GetTable("shared")
+    local keys = options.keys or {}
+    local moveKey = keys.lockMove or "lockMove"
+    local resizeKey = keys.lockResize or "lockResize"
+    local scrollKey = keys.hideScrollBar or "hideScrollBar"
+    local alphaKey = keys.opacity or "opacity"
+    local settings = options.getSettings
+    local grip = options.resizeGrip
+    local panel = self:CreateFrame(owner, {
+        backdrop = Constants.BACKDROP_SOFT, shadow = true, height = 1,
+    })
+    panel:SetFrameLevel(owner:GetFrameLevel() + 12)
+    panel:EnableMouse(true)
+    panel:Hide()
+    local controls = {}
+    local sizing, pendingLeave, hovered = false, false, false
+
+    function panel:Watch(region)
+        if not region._pinControls then
+            region:HookScript("OnEnter", PinEnter)
+            region:HookScript("OnLeave", PinLeave)
+        end
+        region._pinControls = self
+    end
+
+    function panel:AddControl(control)
+        tinsert(controls, control)
+        self:Watch(control)
+        return control
+    end
+
+    function panel:AddCheckbox(spec)
+        spec.wrap = true
+        return self:AddControl(OneWoW_GUI:CreateCheckbox(self, spec))
+    end
+
+    function panel:ApplyLocks()
+        local data = settings()
+        local resize = not options.isCollapsed() and not data[resizeKey]
+        owner:SetMovable(not data[moveKey])
+        owner:SetResizable(resize)
+        grip:SetShown(resize)
+        if options.isCollapsed() then self:Hide() end
+    end
+
+    local function ApplyScroll(hidden)
+        for _, scroll in ipairs(options.scrollFrames) do
+            OneWoW_GUI:SetScrollBarAlwaysHidden(scroll, hidden)
+        end
+    end
+
+    local data = settings()
+    local hidden = data[scrollKey]
+    if hidden == nil then hidden = options.hideScrollBarByDefault == true end
+    local slider = self:CreateSlider(panel, {
+        minVal = 0.1, maxVal = 1, step = 0.05, currentVal = data[alphaKey] or options.defaultOpacity,
+        fmt = "%.2f",
+        onChange = function(value)
+            settings()[alphaKey] = value
+            options.onOpacity(value, panel)
+        end,
+    })
+    panel:Watch(slider.slider)
+    panel:AddCheckbox({
+        label = L["LOCK_MOVE"], checked = data[moveKey],
+        onClick = function(cb)
+            settings()[moveKey] = cb:GetChecked()
+            panel:ApplyLocks()
+        end,
+    })
+    panel:AddCheckbox({
+        label = L["LOCK_RESIZE"], checked = data[resizeKey],
+        onClick = function(cb)
+            settings()[resizeKey] = cb:GetChecked()
+            panel:ApplyLocks()
+        end,
+    })
+    panel:AddCheckbox({
+        label = L["HIDE_SCROLLBAR"], checked = hidden,
+        onClick = function(cb)
+            local hide = cb:GetChecked() and true or false
+            settings()[scrollKey] = hide
+            ApplyScroll(hide)
+        end,
+    })
+
+    local pad, gap = self:GetSpacing("SM"), self:GetSpacing("XS")
+    slider:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -pad)
+    slider:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -pad, -pad)
+    function panel:Relayout()
+        local width = owner:GetWidth() - 2 * pad
+        local x, y, rowH = 0, pad + slider:GetHeight() + gap, 0
+        for _, control in ipairs(controls) do
+            if control:IsShown() then
+                local w, h = control:GetWidth(), control:GetHeight()
+                local offset = 0
+                if control.SetLabelWidth then
+                    control:SetLabelWidth(math.max(20, width - w - control._labelGap))
+                    local measured = math.min(width, control:GetMeasuredWidth())
+                    local height = control:GetMeasuredHeight()
+                    offset = (height - h) / 2
+                    control:SetHitRectInsets(0, w - measured, -offset, -offset)
+                    w, h = measured, height
+                end
+                if x > 0 and x + w > width then
+                    x, y, rowH = 0, y + rowH + gap, 0
+                end
+                control:ClearAllPoints()
+                control:SetPoint("TOPLEFT", panel, "TOPLEFT", pad + x, -y - offset)
+                x, rowH = x + w + pad, math.max(rowH, h)
+            end
+        end
+        local height = y + rowH + pad
+        self:SetHeight(height)
+        local bottom = owner:GetBottom()
+        local top = owner:GetTop()
+        local _, screenH = OneWoW_GUI:GetWindowScreenSize(owner)
+        local above = not OneWoW.Restriction.IsSecretValue(bottom) and not OneWoW.Restriction.IsSecretValue(top)
+            and bottom and top and bottom < height and screenH - top > bottom
+        local space = above and (screenH - top) or bottom
+        local inset = 0
+        if not OneWoW.Restriction.IsSecretValue(space) and space then
+            inset = math.max(0, height - space)
+        end
+        self:ClearAllPoints()
+        local edge, anchor = above and "BOTTOM" or "TOP", above and "TOP" or "BOTTOM"
+        self:SetPoint(edge .. "LEFT", owner, anchor .. "LEFT", 0, above and -inset or inset)
+        self:SetPoint(edge .. "RIGHT", owner, anchor .. "RIGHT", 0, above and -inset or inset)
+    end
+
+    function panel:ShowForOwner()
+        if self:IsShown() or sizing or options.isCollapsed() or OneWoW_GUI:IsWindowDragging(owner) then return end
+        hovered = true
+        if options.onHover then options.onHover(true) end
+        self:Relayout()
+        self:Show()
+    end
+
+    local function CheckPointer()
+        pendingLeave = false
+        if panel:IsShown() and not owner:IsMouseOver() and not panel:IsMouseOver() then
+            panel:Hide()
+        end
+    end
+
+    function panel:CheckLeave()
+        if pendingLeave or not self:IsShown() then return end
+        pendingLeave = true
+        C_Timer.After(0.05, CheckPointer)
+    end
+
+    local function EndHover()
+        if not hovered or sizing then return end
+        hovered = false
+        if options.onHover then options.onHover(false) end
+    end
+    panel:SetScript("OnHide", EndHover)
+    owner:HookScript("OnHide", function()
+        sizing = false
+        panel:Hide()
+        EndHover()
+    end)
+    grip._onResizeStart = function()
+        sizing = true
+        panel:Hide()
+    end
+    grip._onResizeStop = function()
+        sizing = false
+        EndHover()
+    end
+    panel:Watch(owner)
+    panel:Watch(options.titleBar)
+    panel:Watch(options.titleBar._closeBtn)
+    if options.titleBar._iconHit then panel:Watch(options.titleBar._iconHit) end
+    if options.titleBar._dock then panel:Watch(options.titleBar._dock) end
+    if options.titleBar._actionButton then panel:Watch(options.titleBar._actionButton) end
+    panel:Watch(grip)
+    panel:Watch(panel)
+    for _, scroll in ipairs(options.scrollFrames) do
+        panel:Watch(scroll)
+        panel:Watch(scroll.ScrollBar)
+    end
+    self:AddFontReflow(panel, function()
+        if panel:IsShown() then panel:Relayout() end
+    end)
+    panel:ApplyLocks()
+    ApplyScroll(hidden)
+    return panel
+end
+
+-- One inset per surface. Tabs, scroll children and full-width cards fill the host.
 local SETTINGS_PAGE_GAP = 10
 
 function OneWoW_GUI:SettingsPageGap()
     return SETTINGS_PAGE_GAP
 end
 
---- Scroll body for a hub page. Bubbles anchor inside the returned content.
+--- Inset the page once, before building its tabs or scrolls. A docked close
+--- button can shorten the tab strip without changing the page's right edge.
+---@param parent Frame
+---@param options table|nil titleBar, tabs, below (existing header), topGap, bottomInset
+---@return Frame host
+function OneWoW_GUI:CreatePageHost(parent, options)
+    options = options or {}
+    local gap = SETTINGS_PAGE_GAP
+    local bounds = options.titleBar or parent
+    local edge = options.titleBar and "BOTTOM" or "TOP"
+    local topGap = options.topGap or gap
+    local tabs = options.tabs
+    if tabs then
+        tabs:SetPoint("TOPLEFT", bounds, edge .. "LEFT", gap, -topGap)
+        tabs:SetPoint("TOPRIGHT", bounds, edge .. "RIGHT", -gap, -topGap)
+    end
+
+    local host = self:CreateLayoutFrame(parent)
+    local above = tabs or options.below
+    host:SetPoint("TOP", above or bounds, above and "BOTTOM" or edge, 0, -topGap)
+    host:SetPoint("LEFT", bounds, "LEFT", gap, 0)
+    host:SetPoint("RIGHT", bounds, "RIGHT", -gap, 0)
+    host:SetPoint("BOTTOM", parent, "BOTTOM", 0, options.bottomInset or gap)
+    return host
+end
+
+--- Scroll body inside an already inset page host. Never add a second margin.
 ---@param parent Frame
 ---@param name string|nil
 ---@return ScrollFrame scroll
 ---@return Frame content
 function OneWoW_GUI:CreateSettingsPage(parent, name)
-    return self:CreateScrollFrame(parent, { name = name, edge = 0 })
+    local scroll, content = self:CreateScrollFrame(parent, { name = name, edge = 0 })
+    content._oneWoWSettingsPage = true
+    return scroll, content
 end
 
 --- Stack full-width settings bubbles. Each card supplies Measure() -> height.
@@ -969,9 +1191,10 @@ function OneWoW_GUI:LayoutSettingsCards(content, cards)
         local h = card.Measure and card:Measure() or 48
         if not h or h < 48 then h = 48 end
         card:SetHeight(h)
-        y = y - h - gap
+        y = y - h
+        if i < #cards then y = y - gap end
     end
-    content:SetHeight(math.abs(y) + 16)
+    content:SetHeight(math.max(1, -y))
 end
 
 --- Even columns of cards. Every row uses the same column width. Lays out again
@@ -1034,7 +1257,7 @@ function OneWoW_GUI:CreateCardGrid(parent, columns)
         local cols = self._cols
         local function ColumnWidth(count)
             if count <= 1 then return width end
-            return math.floor((width - gap * (count - 1)) / count)
+            return (width - gap * (count - 1)) / count
         end
         local colW = ColumnWidth(cols)
         local minW = (self._cols >= 3) and 150 or 200

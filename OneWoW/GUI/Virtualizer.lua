@@ -481,23 +481,16 @@ function OneWoW_GUI:CreateVirtualizer(parent, options)
         scrollFrame:HookScript("OnSizeChanged", function(myself, w)
             myself._oneWoWVirtualizerResize(w)
         end)
-        -- Owned scrolls: replace OnVerticalScroll. Adopted (e.g. CreateSplitPanel):
-        -- hook so we do not clobber any pre-existing handler.
-        local function onScroll(myself)
+        -- Preserve the template's vertical scroll handler and the shared hint
+        -- on both owned scrolls and adopted split-panel viewports.
+        self:BindScrollHint(scrollFrame)
+        scrollFrame:HookScript("OnVerticalScroll", function(myself)
             myself._oneWoWVirtualizerScroll()
             -- Data tables measure the rows that were just bound.
             if myself._oneWoWAfterVirtualScroll then
                 myself._oneWoWAfterVirtualScroll()
             end
-        end
-        if ownedScroll then
-            scrollFrame:SetScript("OnVerticalScroll", onScroll)
-        else
-            if not scrollFrame:GetScript("OnVerticalScroll") then
-                scrollFrame:SetScript("OnVerticalScroll", function() end)
-            end
-            scrollFrame:HookScript("OnVerticalScroll", onScroll)
-        end
+        end)
     end
 
     for _ = 1, numVisibleRows do

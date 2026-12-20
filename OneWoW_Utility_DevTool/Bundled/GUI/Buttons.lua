@@ -997,6 +997,109 @@ function OneWoW_GUI:CreateFitTextButton(parent, options)
     return btn
 end
 
+local actionTip
+
+local function LayoutActionTip()
+    local box = actionTip
+    if not box.owner then return end
+    if not GameTooltip:IsOwned(box.owner) then
+        box.owner = nil
+        box:Hide()
+        return
+    end
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local scale = GameTooltip:GetEffectiveScale() / box:GetEffectiveScale()
+    local width = GameTooltip:GetWidth()
+    local bottom, top = GameTooltip:GetBottom(), GameTooltip:GetTop()
+    local secret = OneWoW.Restriction.IsSecretValue
+    if secret(width) or secret(bottom) or secret(top) then
+        box:Hide()
+        return
+    end
+    box:SetWidth(math.max(260, math.min(380, width * scale)))
+    local height = ceil(box.text:GetStringHeight()) + 2 * pad
+    box:SetHeight(height)
+    box:ClearAllPoints()
+    if not bottom or bottom * scale >= height + pad then
+        box:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 0, -pad)
+    elseif top and top * scale + height + pad <= UIParent:GetHeight() then
+        box:SetPoint("BOTTOMLEFT", GameTooltip, "TOPLEFT", 0, pad)
+    else
+        local left = GameTooltip:GetLeft()
+        if not secret(left) and left and left * scale >= box:GetWidth() + pad then
+            box:SetPoint("BOTTOMRIGHT", GameTooltip, "BOTTOMLEFT", -pad, 0)
+        else
+            box:SetPoint("BOTTOMLEFT", GameTooltip, "BOTTOMRIGHT", pad, 0)
+        end
+    end
+end
+
+local function CreateActionTip()
+    local box = OneWoW_GUI:CreateFrame(UIParent, {
+        backdrop = Constants.BACKDROP_SOFT, shadow = true,
+        bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE",
+    })
+    box:Hide()
+    box:SetFrameStrata("TOOLTIP")
+    box:SetClampedToScreen(true)
+    box:EnableMouse(false)
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local text = OneWoW_GUI:CreateFS(box, 11)
+    text:SetPoint("TOPLEFT", box, "TOPLEFT", pad, -pad)
+    text:SetPoint("TOPRIGHT", box, "TOPRIGHT", -pad, -pad)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(true)
+    text:SetSpacing(3)
+    OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
+    box.text = text
+    OneWoW_GUI:RegisterFontRoot(box, LayoutActionTip)
+    GameTooltip:HookScript("OnHide", function()
+        box.owner = nil
+        box:Hide()
+    end)
+    GameTooltip:HookScript("OnSizeChanged", LayoutActionTip)
+    return box
+end
+
+local function HideItemActionTooltip(owner)
+    if actionTip and actionTip.owner == owner then
+        actionTip.owner = nil
+        actionTip:Hide()
+        if GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
+    end
+end
+
+--- Resolve the item and its available actions at hover time so pooled rows can rebind.
+---@param owner Frame
+---@param getInfo fun(owner:Frame):table|nil { link?, title, details?:string[], actions:string[] }
+function OneWoW_GUI:AttachItemActionTooltip(owner, getInfo)
+    owner:HookScript("OnEnter", function(myself)
+        local info = getInfo(myself)
+        if not info then return end
+        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+        if info.link then
+            GameTooltip:SetHyperlink(info.link)
+        else
+            GameTooltip:SetText(info.title)
+        end
+        if info.details then
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+            for _, line in ipairs(info.details) do
+                GameTooltip:AddLine(line, r, g, b, true)
+            end
+        end
+        GameTooltip:Show()
+        actionTip = actionTip or CreateActionTip()
+        actionTip.owner = myself
+        actionTip.text:SetText(table.concat(info.actions, "\n"))
+        actionTip:Show()
+        LayoutActionTip()
+    end)
+    owner:HookScript("OnMouseDown", HideItemActionTooltip)
+    owner:HookScript("OnLeave", HideItemActionTooltip)
+    owner:HookScript("OnHide", HideItemActionTooltip)
+end
+
 -- Hooked so the plated hover fill stays. Title is TEXT_PRIMARY, body is TEXT_SECONDARY.
 function OneWoW_GUI:AttachPlatedTooltip(btn, options)
     options = options or {}

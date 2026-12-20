@@ -54,7 +54,7 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 - `fontSizeOffset` - global font size adjustment, -3 to +5 (default: 0)
 - `minimap.hide` - minimap button visibility (default: false)
 - `minimap.theme` - faction icon: "horde", "alliance", or "neutral" (default: "horde")
-- `featureIcons.style` - suite feature faces: `"ring"` or `"ringless"` (default: `"ring"`). Ringless files are gold on transparent; `GetFeatureIcon` returns `plate = false` so Home, Manage Features, and collector skip the icon well. DevTools session errors tint that face red (`OneWoW:ApplyFeatureIconAlert`); click opens the Errors tab (`OneWoW:ResolveFeatureIconClick`). The logger fires `OneWoW_DevTool.ErrorAlert` when that state changes.
+- `OneWoW:GetFeatureIcon` supplies the artwork for Home, Manage Features and Collector. DevTools session errors tint that face red (`OneWoW:ApplyFeatureIconAlert`); click opens the Errors tab (`OneWoW:ResolveFeatureIconClick`). The logger fires `OneWoW_DevTool.ErrorAlert` when that state changes.
 - `dropShadow` - drop shadows on windows, menus, panels, and sliders (default: on). Off hides every one and wins over a frame that asked for a shadow. Fires `OnDropShadowChanged`.
 - `titleBarFill` - title bar fill (default: off). On paints `TITLEBAR_BG` on every title bar. Off leaves the window color showing through. A screen cannot set this itself. Fires `OnTitleBarFillChanged`.
 - `hubNav` - hub toolbar: `"dropdown"` (default) or `"tabs"`. Anything else reads back as `"dropdown"`. Fires `OnHubNavChanged`. The Display page owns the control.
@@ -68,7 +68,7 @@ local font   = OneWoW_GUI:GetSetting("font")            -- "default", "expresswa
 local offset = OneWoW_GUI:GetSetting("fontSizeOffset")  -- -3 to +5 (default 0)
 local hide   = OneWoW_GUI:GetSetting("minimap.hide")    -- true/false
 local icon   = OneWoW_GUI:GetSetting("minimap.theme")   -- "horde"/"alliance"/"neutral"
-local faces  = OneWoW_GUI:GetSetting("featureIcons.style") -- "ring" / "ringless"
+
 local shadows = OneWoW_GUI:GetSetting("dropShadow")     -- true/false, default on
 local hubNav  = OneWoW_GUI:GetSetting("hubNav")         -- "dropdown" or "tabs"
 local letters = OneWoW_GUI:GetSetting("moneyDisplay.useLetters") -- gold letter abbreviations
@@ -82,7 +82,7 @@ OneWoW_GUI:SetSetting("font", "expressway")
 OneWoW_GUI:SetSetting("fontSizeOffset", 2)       -- range: -3 to +5
 OneWoW_GUI:SetSetting("minimap.hide", true)
 OneWoW_GUI:SetSetting("minimap.theme", "alliance")
-OneWoW_GUI:SetSetting("featureIcons.style", "ringless")
+
 OneWoW_GUI:SetSetting("dropShadow", false)           -- hide every drop shadow
 OneWoW_GUI:SetSetting("hubNav", "tabs")              -- hub toolbar tabs; "dropdown" is the default
 OneWoW_GUI:SetSetting("moneyDisplay.useLetters", true)
@@ -106,10 +106,6 @@ end)
 
 OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", myAddon, function(self, newIconTheme)
     -- update your minimap icon
-end)
-
-OneWoW_GUI:RegisterSettingsCallback("OnFeatureIconStyleChanged", myAddon, function(self, newStyle)
-    -- Home / Manage Features / collector enhanced tiles use GetFeatureIcon
 end)
 
 OneWoW_GUI:RegisterSettingsCallback("OnFontChanged", myAddon, function(self, newFontKey)
@@ -176,8 +172,8 @@ addon folder — never a per-load-unit `OneWoW_*/Media/` tree.
 
 | Location | Use |
 |----------|-----|
-| `OneWoW/Media/` (root) | Shared assets: `icon-*.png`, faction minis, `bar.tga`, `OneWoWMini-*.tga`, `Fonts/` |
-| `OneWoW/Media/Features/` | Suite feature faces (`ring/` and `ringless/`), resolved by `OneWoW:GetFeatureIcon` |
+| `OneWoW/Media/` (root) | Shared assets: `icon-*.png`, faction minis, `ui/`, `Picker/`, `Fonts/` |
+| `OneWoW/Media/Icons/pngs/features/` | Suite feature faces, resolved by `OneWoW:GetFeatureIcon` |
 | `OneWoW/Media/<AddonName>/` | Assets owned by one unit (e.g. `OneWoW_QoL/cursorenhancer/`, `OneWoW_Utility_DevTool/devtools-error.ogg`) |
 
 **Lua:** use `OneWoW_GUI.Constants.MEDIA_BASE` — do not hardcode
@@ -197,7 +193,7 @@ outerRing:SetTexture(cursorMedia .. "c1")
 local brand = OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
 
 -- Overlay custom icons (icon-* keys)
-local path = OneWoW.OverlayIcons:GetTexturePath("icon-mount")
+OneWoW.OverlayIcons:ApplyToTexture(texture, "icon-mount")
 ```
 
 Enforced by pre-commit `no-per-addon-media` (`bin/check_no_per_addon_media.py`).
@@ -315,23 +311,33 @@ Only runs once (sets `_migrated` flag). Safe to call every load.
 
 ### Window Position Persistence
 
+`CreateDialog` handles dragging automatically. For other floating windows, call `OneWoW_GUI:BindWindowDrag(frame, { handles = { frame, titleBar }, onStop = save })` once. Include only the handles that should move the window. The title bar forwards its brand icon and collapsed dock to the same handlers. Use `frame:SetMovable(false)` for a lock or `canStart(frame)` for a modifier check. `onStart(frame)` and `onStop(frame)` run once per drag, including a stop on hide.
+
+Do not call `StartMoving` or `StopMovingOrSizing` from those callbacks. The GUI tracks the pointer in physical pixels and converts to the window's scale. Use `GetWindowScreenSize(frame)` for scaled bounds. Never restore anchors during a drag: use `IsWindowDragging(frame)` and reapply any pending layout on drop. `RestoreWindowAnchor` restores just the position of a window that owns its size.
+
+For pinned overlays, call `CreatePinControls(owner, options)` after binding drag and creating the title bar, scroll frames and resize grip. Pass `titleBar`, `scrollFrames`, `resizeGrip`, `getSettings`, `isCollapsed` and `onOpacity(value, panel)`. The settings keys default to `opacity`, `lockMove`, `lockResize` and `hideScrollBar`; use `keys` to map existing record names. `defaultOpacity` and `hideScrollBarByDefault` apply to unset fields. `CreateScrollEditBox` accepts `readOnly = true` for multiline bodies without caret handling.
+
+Use the returned panel's `AddCheckbox(spec)` or `AddControl(widget)` for pin-specific options. `Watch(region)` includes interactive children and pooled rows in hover handling. Call `ApplyLocks()` on collapse or expand, `Hide()` on drag start and `Relayout()` after changing which controls are shown. The optional `onHover(hovered)` runs before measuring on entry and on exit.
+
 Use `SaveWindowPosition` and `RestoreWindowPosition` for movable main windows. Standard DB key: `mainFramePosition` (shape: `{ point, relativePoint, x, y, width?, height? }`). Save on `OnHide` so position persists on close and `/reload`.
 
 `RestoreWindowPosition` clamps restored width/height to the screen. On first show it nudges the frame if any edge is partially off-screen (UI scale / resolution changes), and only centers when the frame is fully off-screen. Corrected size and point are written back to storage.
+
+For a direct child of `UIParent` whose layout must stay intact, opt in with `OneWoW_GUI:BindWindowFit(frame, options)` once after setting its logical size, then use `RestoreWindowAnchor` instead of `RestoreWindowPosition`. The frame stays draggable and shrinks only when it would overflow. Reopening or changing UI scale or resolution restores as much of `options.scale` (default: the frame's original scale) as fits. Use `HookScript` for later show/hide handlers.
+
+Resizable windows supply `options.setBounds(frame, screenWidth, screenHeight)` in local units. Call `OneWoW_GUI:RefreshWindowFit(frame[, preferredScale])` after resizing, changing columns, resetting size, or applying a new player scale. Save logical dimensions with `SaveWindowPosition`, never the temporary scale.
 
 ```lua
 -- In addon DB defaults: mainFramePosition = {}
 
 -- After creating the main frame:
-local storage = addon.db.global.mainFramePosition or {}
+local storage = ns.db.global.mainFramePosition
 if not OneWoW_GUI:RestoreWindowPosition(mainFrame, storage) then
     mainFrame:SetPoint("CENTER")
 end
 
-mainFrame:SetScript("OnHide", function()
-    local db = addon.db.global
-    db.mainFramePosition = db.mainFramePosition or {}
-    OneWoW_GUI:SaveWindowPosition(mainFrame, db.mainFramePosition)
+mainFrame:HookScript("OnHide", function()
+    OneWoW_GUI:SaveWindowPosition(mainFrame, storage)
 end)
 ```
 
@@ -427,7 +433,7 @@ Hub tab content may implement `frame:ApplyTheme()` to repaint colors it does not
 bind. On a theme change the hub calls it on every cached content frame that has
 it. Content without it is retired (hidden, unbound, parked under a hidden sink)
 and rebuilt the next time it is shown; the visible tab rebuilds on the next
-frame. Language, font, icon-theme, and feature-icon-style changes always retire
+frame. Language, font and icon-theme changes always retire
 and rebuild tab content, because it captures strings and measures text at build
 time. The main window itself is never recreated: its chrome repaints through
 bindings, re-fonts as a font root, and relabels in `UI:RebuildContent()`.
@@ -621,11 +627,11 @@ The one reload call. It runs `ReloadUI()` and nothing else, the same as a workin
 ```lua
 local grip = OneWoW_GUI:CreateResizeGrip(window, {
     inset = 0, -- optional, default 0; top-left of the grip is the radius-16 curve center
-    onMouseDown = function() window:StartSizing("BOTTOMRIGHT") end, -- optional
-    onMouseUp = function() window:StopMovingOrSizing() end,         -- optional
+    heightOnly = false, -- true for a fixed-width window
+    onMouseUp = function() SaveWindowGeometry(window) end, -- optional
 })
 ```
-16px grip. Two arcs (`Media/ui-grabber.tga`) follow a radius-16 window corner. Theme-tinted. Default handlers size `window` from the bottom-right.
+The 16px grip follows the window corner. Set the window resizable and set its resize bounds before use. The shared driver measures movement from the initial press at the window's effective scale and holds the top-left corner in place. `onMouseDown` and `onMouseUp` bracket an actual resize, not a click. The window refits before `onMouseUp`. Do not call `StartSizing` or `StopMovingOrSizing` in these callbacks.
 
 ### Reorder grip
 ```lua
@@ -750,6 +756,14 @@ The bar sits 1px inside the top and side edges of its window. Do not clear those
 
 The center text is `titleBar._titleText`. Close is `titleBar._closeBtn` (nil when there is no `onClose`). Height is at least 36 (`TITLEBAR_HEIGHT`). When `factionTheme` is omitted, the icon follows `OneWoW_GUI:GetSetting("minimap.theme")`.
 
+In None mode the crest remains a drag handle. Right-click it for the title modes and Close. Register other commands with `titleBar:RegisterAction(label, run, button)`. The menu appears beside the crest when there are commands. `label` is localized text or a function returning it. `run(anchor)` is the same command as the original button, but receives the visible menu button for anchoring a follow-up popup. The optional button's own shown/enabled state controls its entry. Call `titleBar:RefreshActions()` after changing feature visibility. Do not hide and restore title buttons by hand.
+
+After anchoring the first toolbar, call `titleBar:SetDockInsetTarget(row)` for a row with TOPLEFT then TOPRIGHT anchors. It reserves the combined width of the crest and menu in None mode and gives it back in Normal and Thin. Keep the rest of the window full width. For a custom layout pass `function(rightInset)` instead. A window without a toolbar, such as a pin, leaves room for the dock above its body.
+
+For a Settings shortcut that stays visible in all three modes, create `local gear = OneWoW_GUI:CreateSettingsButton(window, { onClick = OpenSettings })` and pass it to `titleBar:SetDockInsetTarget(row, gear)`. Parent it to the window, not the title bar. The gear sits beside Close in Normal and Thin and moves to the right of the two-anchor toolbar in None. The toolbar already excludes the gear's width in that mode.
+
+For a full-screen overlay that handles its own exit while UIParent is hidden, use `CreateTitleBar` with `interactive = false`. Ordinary dialogs use `CreateDialog`, which supplies the title bar, Close button and drag behavior.
+
 ---
 
 ## Buttons & Controls
@@ -779,7 +793,7 @@ local btn = OneWoW_GUI:CreateFitTextButton(parent, {
 ```
 Auto-sizes width to fit text content. Handles localization where translated text may be longer.
 Call `btn:SetFitText("New Text")` to update text and auto-resize.
-`LayoutPackedButtons(parent, buttons, { width, mustFit, fill })` places these from the left with `XS` gaps, the same row as hub favorite pins. Buttons that do not fit are hidden. `mustFit` tightens padding so every button stays on the row. `fill` gives every button an equal share of the width and hides none.
+`LayoutPackedButtons(parent, buttons, { width, mustFit, fill })` places these from the left with `XS` gaps. Buttons that do not fit are hidden. `mustFit` tightens padding so every button stays on the row. `fill` gives every button an equal share of the width and hides none, as on the hub's Favs tab.
 Access label via `btn.text`.
 `danger = true` uses `BTN_DANGER_NORMAL` / `BTN_DANGER_HOVER` / `BTN_DANGER_BORDER*`. If both `danger` and `toggleable` are set, `danger` wins and `toggleable` is ignored.
 
@@ -799,7 +813,7 @@ bar:SetState({
     reserveRight = 0, -- pixels kept clear on the right
 })
 ```
-Fit-text tabs, left to right. Tabs that do not fit, plus any `extra` rows, open from a More button (`AttachFilterMenu`). When only `extra` rows are left over, that button reads Favorites. `fill = true` gives every tab an equal share of the bar, and that share shrinks as tabs are added. `SetState` does not call `onSelect`. A width of 0 waits one frame and lays out again. The hub addon row uses `fill`. Page rows stay packed. Equal-width strips that are fixed at creation stay on `CreateSubTabBar`.
+Fit-text tabs, left to right. Tabs that do not fit, plus any `extra` rows, open from a More button (`AttachFilterMenu`). When only `extra` rows are left over, that button reads Favorites. `fill = true` gives every tab an equal share of the bar, and that share shrinks as tabs are added. `SetState` does not call `onSelect`. A width of 0 waits one frame and lays out again. Both hub tab levels use `fill`. Favs is a section tab, not an `extra` menu. Equal-width strips that are fixed at creation stay on `CreateSubTabBar`.
 
 ### Icon Button (chrome-less)
 ```lua
@@ -818,18 +832,21 @@ local btn = OneWoW_GUI:CreateIconButton(parent, {
 No `CreateButton` plate. Use for row/header actions (Notes, Trackers). Check mode adds `btn:SetActiveVisual(bool)` (desaturate + alpha when off).
 `CreateAtlasIconButton` / `CreateTextureIconButton` keep plated chrome for title-bar clusters.
 
-### Icon picker
+### Icon Designer
 ```lua
-local picker = OneWoW_GUI:CreateIconPicker(parent, {
-    icons = { { key = "map", texture = "Interface\\Icons\\INV_Misc_Map_01" } },
-    selectedKey = "map",
-    onSelect = function(key) end,
-    size = 26,    -- optional
-    perRow = 7,   -- optional
+OneWoW_GUI:ShowIconPickerDialog({
+    current = record.iconDesign,
+    allowClear = true,
+    onAccept = function(design) record.iconDesign = design end,
 })
-picker:SetSelectedKey("map")
 ```
-The caller supplies the icon list. The selected cell uses `BORDER_ACCENT`.
+Cancel leaves the record untouched. Restore passes `nil`. Use `ApplyIconDesign` on a
+reusable host and show its native artwork when no canvas is returned. For account
+slots use `ShowIconSlotPicker`. If there is no native artwork, pass `defaultNoIcon = true`
+with `allowClear = true` to label the empty state and clear action as No icon.
+An unchanged empty selection does not create a design. `crestOnly` returns a crest key and `fileIDOnly`
+returns a Blizzard file ID. Pin sizes and overlay anchors use `special.pins` and
+`special.position`. Add artwork in `OneWoW/Media/Picker/Catalog.lua`.
 
 ### Text Link (backdrop-less clickable label)
 ```lua
@@ -1235,6 +1252,11 @@ local row = OneWoW_GUI:CreateEntityListRow(parent, {
 ```
 Selection runs on mouse-up so a reorder drag can start on mouse-down. The selected border is `BORDER_ACCENT`. Action buttons are `CreateIconButton`.
 
+### Fixed columns and item actions
+`CreateListingRow(parent, { accessory = true, optionalIcons = actions })` supplies `row.accessory` just before the right-hand action icons. Set its width, anchor the extra controls inside it, and call `row:Layout()`. Keep the same action specs for every row and disable or hide unused buttons. Hide an unavailable expand button without removing its leading slot.
+
+`OneWoW_GUI:AttachItemActionTooltip(row, getInfo)` calls `getInfo(row)` on hover. Return `{ link = itemLink, title = itemName, details = locations, actions = hints }`. The optional `details` are lines on the item tooltip. `actions` is a list of localized instructions in a separate box below it, moved above or alongside near the screen edge. Return `nil` for an unbound row.
+
 ---
 
 ## Text & Dividers
@@ -1377,7 +1399,7 @@ local card = OneWoW_GUI:CreateSelectableCard(parent, {
     summary = "Cross-character dashboard for progress, gold, professions, bank, auctions, and lockouts.",
     badgeText = "Core Features",
     iconTexture = "Interface\\Icons\\Achievement_Guild_ClassyDwarf",
-    iconPlate = true, -- false skips the BG_TERTIARY icon well (ringless feature faces)
+    iconPlate = true, -- false skips the BG_TERTIARY icon well
     checked = true,
     onToggle = function(card, checked) end,
 })
@@ -1514,7 +1536,20 @@ local scrollFrame, content = OneWoW_GUI:CreateScrollFrame(parent, {
     width = 400,        -- optional; omit for auto-sync on resize
 })
 ```
-Hub pages use `CreateSettingsPage`, which is this scroll. The first bubble sits `SettingsPageGap()` inside the content. Full-width stacks use `LayoutSettingsCards`. Do not pin a bubble to the raw tab. Dialogs stay `CreateDialog`. A split tool stays `CreateSplitPanel`.
+`CreatePageHost(parent, options)` owns one `SettingsPageGap()` on each side of
+a page. The hub and Settings shell already supply that host. In a standalone
+`CreateDialog`, create it inside `dialog.contentFrame`. Pass `tabs` for a new
+tab strip or `below` for an existing header. Only the vertical position depends
+on the header, so docking controls cannot narrow the page. A window with its
+own title bar can pass `titleBar`, `topGap` and `bottomInset` for its chrome.
+
+Tab panels fill the host with `SetAllPoints()`. Use `CreateSettingsPage(panel, name)`
+for their scroll body. It tracks the available width; do not re-anchor it, set
+the child's width, or subtract another page margin. Use `LayoutSettingsCards`
+for full-width stacks and `CreateCardGrid` for columns. `CreateCardStack` on
+a settings scroll child also starts flush. A split tool stays `CreateSplitPanel`.
+Run `python bin/run_devs.py check_page_layout.py` to check the suite for page
+anchor and inset mistakes; the pre-commit hook checks changed Lua files.
 
 `RegisterUITest` adds a row to Dev Tools, UI Test. The browser is three dropdowns: addon, file, category. `category` is `main`, `dialogs`, `confirmations`, `buttons`, or `controls`. `file` is the source path shown in the file dropdown. `id` is unique. `open` runs for a surface. `show(parent)` builds a button or control specimen. Dialog and confirmation buttons only close (`Preview`, `ShowPreviewConfirm`). Legacy `group` (`screens`, `popups`, `confirms`) and `run` still list under the file that called `RegisterUITest`.
 
@@ -1523,6 +1558,7 @@ ScrollBar anchored to parent container.
 - Without width: content width matches the scroll on resize and does not change when the bar shows. The bar sits on the right edge of the scroll.
 - With width: content width set to (width - 32).
 - The bar hides when the child fits (range floors to 0). Mouse wheel still works if content grows. Do not set Blizzard `scrollBarHideable` on these frames — it re-shows the up/down buttons the skin strips. Always-hide surfaces (Bags, Notes pin list, Crafting Orders) call `OneWoW_GUI:SetScrollBarAlwaysHidden(scrollFrame, true)` so the bar stays hidden even when the list overflows.
+- Styled scroll frames and virtualizers automatically show a click-through down arrow at the bottom right while more content is below, even if the bar is hidden. The animation stops at the bottom or when the view is hidden. `OneWoW_GUI:BindScrollHint(view)` is for bare vertical scroll frames. Use `HookScript` for additional scroll handlers so the hint keeps receiving updates.
 
 ### Scrollable multiline edit box
 ```lua
@@ -1767,6 +1803,14 @@ OneWoW_GUI:AttachFilterMenu(dropdown, {
 })
 ```
 
+### Character picker (CharacterPicker.lua)
+
+`OneWoW_GUI:AttachCharacterPicker(dropdown, opts)` rebuilds a searchable filter menu on each open. `getActiveValue`, `onSelect(value, text)` and `menuWidth` work as above. `prefixItems()` can prepend standard items such as All or roles. `makeItem(row)` replaces the default `{ value = row.key, text = row.text }`; return `nil` to skip a row. Alternatively, `buildItems(rows)` supplies the entire list when other players must be merged and deduplicated, as in Mail.
+
+`OneWoW_GUI:GetCharacterRows(opts)` returns the current player first, then known characters by name and realm. It combines core records with an already loaded AltTracker. Set `characters` to an array or a function returning one to use only those records. For recipient lists only, `includeGuild = true` adds guild members to discovery if the player allows it. Leave it off for account edits.
+
+Use `row.key` (canonical `Name-Realm`) for identity and `row.text` for display. Rows include `name`, `realm`, `source` (`alt` or `guild`) and available `class`, `level` and `rank`. `OneWoW_GUI:FormatCharacter(row, forceRealm)` applies the shared display settings. The picker forces realms for duplicate names.
+
 ### Dropdown behavior
 - Click to open, click again to close
 - Active item highlighted with ACCENT_PRIMARY
@@ -1943,11 +1987,12 @@ When building **`OptionsSliderTemplate`** sliders manually (custom layout), call
 - **CreateMailIcon(parent, options)** — mail icon
 - **CreateExpandedPanelGrid(ef, options)** — expanded panel grid
 - **CreateFavoriteToggleButton(parent, options)** — favorite star using `FAVORITE_ATLAS`
-- **CreateKeywordHelpButton(parent, options)** / **ShowKeywordHelp(editBox)** / **HideKeywordHelp()** / **AttachSearchTooltip(editBox, options)** — predicate-keyword help popover for search boxes
-- **CreateColorSwatch(parent, options)** — color picker swatch
+- **CreateKeywordHelpButton(parent, { editBox = searchBox })** / **ShowKeywordHelp(editBox)** / **HideKeywordHelp()** / **AttachSearchTooltip(editBox, options)** — shared keyword help dialog for search boxes
+- **CreateColorSwatch(parent, options)** — opens the shared color picker. Supply `getColor` and, for opacity, `hasOpacity` and `getOpacity`. Live `onColorChanged` and `onOpacityChanged` callbacks receive the starting values again on cancel. Use `onAccept` alone for changes that rebuild the owner.
+- **ShowColorPicker(options)** — themed dialog for custom launchers. Pass `owner`, `r`, `g`, `b` and optional `opacity` (all channels 0–1). `onPreview` and `onAccept` receive RGBA. `onCancel` rolls back previews on dismissal, including when the owner hides. Applied RGB colors enter Recent; the star manages favorites independently of Apply.
 - **CreateIntegrationRow(parent, options)** — third-party integration status row
 - **CreateSelectableSubCard(parent, options)** — nested selectable card
-- **CreateIconGrid(parent, options)** / **CreatePositionGrid(parent, options)** — icon / position grids
+- **CreatePositionGrid(parent, options)** — position grid
 - **ShowCopyURLDialog(title, url)** / **ShowCopyLinksDialog(title, instructions, links)** — copy dialogs
 - **ShowReportDialog(opts)** / **HideReportDialog(key)** / **UpdateReportDialog(key, rows, width)** — diagnostic report dialog
 - **ConfirmCatalogWrite / ConfirmCatalogDelete / ConfirmCatalogRename / ConfirmCatalogClaim** (`GUI/CatalogConfirm.lua`) — Catalog write confirmations

@@ -377,6 +377,12 @@ repos:
         language: python
         files: ^OneWoW/Core/VersionCheck\.lua$
 
+      - id: page-layout
+        name: Shared page hosts own outer margins and scroll widths
+        entry: python bin/run_devs.py check_page_layout.py
+        language: python
+        files: ^OneWoW[^/]*/.*\.lua$
+
       - id: ui-test-coverage
         name: Player-visible widgets are in the UI test ledger
         description: |

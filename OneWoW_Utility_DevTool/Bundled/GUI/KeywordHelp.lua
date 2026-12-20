@@ -5,7 +5,6 @@ local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
 
-local CreateFrame = CreateFrame
 local tinsert = table.insert
 local strlower = string.lower
 
@@ -24,16 +23,14 @@ local Constants = OneWoW_GUI.Constants
 ---@field left string      Syntax sample shown in the left column.
 ---@field rightKey string  Locale key for the plain-language description.
 
---- A chip Button extended with `BackdropTemplate` mixin methods plus the
---- per-chip metadata stashed by `MakeKeywordChip`.
----@class OneWoW_GUI_KeywordChip : Button, BackdropTemplate
+---@class OneWoW_GUI_KeywordChip : Button
 ---@field label FontString          Always present; renders `#canonical`.
 ---@field sub FontString?           Present only when the keyword has aliases; renders the alias list in muted text.
 ---@field canonical string          Mirrors `OneWoW_GUI_KeywordEntry.canonical`.
 ---@field aliasList string[]        Mirrors `OneWoW_GUI_KeywordEntry.aliases`. Empty array, never nil.
 
---- Search-help button created by `CreateKeywordHelpButton` (Button + BackdropTemplate).
----@class OneWoW_GUI_KeywordHelpButton : Button, BackdropTemplate
+---@class OneWoW_GUI_KeywordHelpButton : Button
+---@field icon Texture
 
 --- An `OneWoW_GUI:CreateEditBox`-flavored EditBox that optionally carries a
 --- `placeholderText` field. Native EditBoxes created elsewhere may not, so the
@@ -211,6 +208,9 @@ local function ApplyChipEntry(chip, entry)
         if not chip.sub then
             local sub = OneWoW_GUI:CreateFS(chip, 10)
             sub:SetPoint("LEFT", chip.label, "RIGHT", 6, 0)
+            sub:SetJustifyH("LEFT")
+            sub:SetWordWrap(true)
+            sub:SetNonSpaceWrap(true)
             chip.sub = sub
         end
         chip.sub:SetText(aliasLabel)
@@ -219,12 +219,6 @@ local function ApplyChipEntry(chip, entry)
     elseif chip.sub then
         chip.sub:Hide()
     end
-
-    local textWidth = chip.label:GetStringWidth() + 12
-    if chip.sub and chip.sub:IsShown() then
-        textWidth = textWidth + chip.sub:GetStringWidth() + 6
-    end
-    chip:SetSize(math.max(60, textWidth), 20)
 
     chip.canonical = entry.canonical
     chip.aliasList = entry.aliases or {}
@@ -244,13 +238,14 @@ end
 ---@return OneWoW_GUI_KeywordChip chip
 local function MakeKeywordChip(parent, entry)
     ---@type OneWoW_GUI_KeywordChip
-    local chip = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    OneWoW_GUI:ApplyRoundChrome(chip, Constants.BACKDROP_INNER_NO_INSETS)
+    local chip = OneWoW_GUI:CreateChromeButton(parent)
     OneWoW_GUI:BindThemeColor(chip, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(chip, "border", "BORDER_SUBTLE")
 
     local label = OneWoW_GUI:CreateFS(chip, 12)
     label:SetPoint("LEFT", chip, "LEFT", 6, 0)
+    label:SetWordWrap(true)
+    label:SetNonSpaceWrap(true)
     OneWoW_GUI:BindThemeColor(label, "text", "TEXT_PRIMARY")
     chip.label = label
 
@@ -297,13 +292,6 @@ local function KeywordMatchesFilter(entry, filter)
     return false
 end
 
---- Re-position every chip into category groups, applying the active
---- `currentFilterText` filter and showing/hiding chips accordingly. Recomputes
---- `keywordContent` height so the parent scroll frame can size correctly.
----
---- Safe to call repeatedly. Invoked on filter change, OnSizeChanged, and OnShow.
---- The `"grammar"` category is intentionally skipped — grammar rows are rendered
---- statically above the chip area in `BuildKeywordFrame`.
 --- Rebuild the user-token chips from the catalog, reusing pooled frames.
 ---
 --- Built-ins are left alone: they are engine state, they only ever grow, and
@@ -341,14 +329,33 @@ local function RefreshTokenChips()
     end
 end
 
+local minChipWidth, chipInset = 60, 8
+
+---@param chip OneWoW_GUI_KeywordChip
+---@param available number
+local function FitChip(chip, available)
+    local sub = chip.sub
+    local labelWidth = math.min(math.ceil(chip.label:GetUnboundedStringWidth()),
+        sub and sub:IsShown() and math.floor(available * 0.6) or available - 12)
+    chip.label:SetWidth(labelWidth)
+    local width, height = labelWidth + 12, chip.label:GetStringHeight()
+    if sub and sub:IsShown() then
+        local subWidth = math.min(math.ceil(sub:GetUnboundedStringWidth()), available - width - 6)
+        sub:SetWidth(subWidth)
+        width = width + 6 + subWidth
+        height = math.max(height, sub:GetStringHeight())
+    end
+    chip:SetSize(math.max(minChipWidth, width), math.max(20, height + 6))
+end
+
 local function LayoutChips()
     local content = keywordContent
     if not content then return end
     local width = content:GetWidth()
-    if width <= 0 then width = 480 end
+    local available = width - chipInset * 2
+    if available < minChipWidth then return end
 
-    local rowX, rowY = 8, -8
-    local rowHeight = 22
+    local rowY = -chipInset
     local gapX, gapY = 6, 6
 
     -- Group chips by category
@@ -375,11 +382,8 @@ local function LayoutChips()
         header:Hide()
     end
 
-    local totalHeight = 8
     for _, catDef in ipairs(CATEGORIES) do
-        if catDef.id == "grammar" then
-            -- skip grammar section in chip list; it is drawn separately above
-        else
+        if catDef.id ~= "grammar" then
             local chipsInCat = grouped[catDef.id]
             if chipsInCat and #chipsInCat > 0 then
                 local header = categoryHeaders[catDef.id]
@@ -390,152 +394,135 @@ local function LayoutChips()
                 end
                 header:SetText(CategoryTitle(catDef))
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", content, "TOPLEFT", 8, rowY)
+                header:SetPoint("TOPLEFT", content, "TOPLEFT", chipInset, rowY)
                 header:Show()
-                rowY = rowY - 18
-                totalHeight = totalHeight + 18
+                rowY = rowY - math.max(18, header:GetStringHeight() + 4)
 
-                rowX = 8
-                local rowUsed = false
+                local rowX, rowHeight = chipInset, 0
                 for _, chip in ipairs(chipsInCat) do
                     chip:ClearAllPoints()
+                    FitChip(chip, available)
                     local cw = chip:GetWidth()
-                    if rowX + cw > width - 8 and rowUsed then
-                        rowX = 8
+                    if rowX + cw > width - chipInset and rowHeight > 0 then
+                        rowX = chipInset
                         rowY = rowY - (rowHeight + gapY)
-                        totalHeight = totalHeight + rowHeight + gapY
+                        rowHeight = 0
                     end
                     chip:SetPoint("TOPLEFT", content, "TOPLEFT", rowX, rowY)
                     rowX = rowX + cw + gapX
-                    rowUsed = true
+                    rowHeight = math.max(rowHeight, chip:GetHeight())
                 end
                 rowY = rowY - (rowHeight + gapY + 4)
-                totalHeight = totalHeight + rowHeight + gapY + 4
             end
         end
     end
 
-    content:SetHeight(math.max(totalHeight + 16, 1))
+    content:SetHeight(chipInset - rowY)
 end
 
---- Lazily build the shared keyword help window the first time it is requested.
---- Subsequent calls return the cached frame untouched.
----
---- Side effects on first build:
----   * Populates the module-level `keywordFrame`, `keywordContent`,
----     `categoryHeaders`, and `keywordChips` tables.
----   * Queries `ns.PredicateEngine:GetAllKeywords()` for built-ins and
----     `ns.SearchExpand:GetTokens()` for the user's own `#token` entries, and
----     creates one chip per entry. If neither is attached yet, the chip area
----     stays empty (the frame still builds).
----   * Chips are built once and cached, so tokens added afterwards appear the
----     next time the panel is built rather than immediately.
----   * Hooks `OnSizeChanged` / `OnShow` so layout re-runs after resize/reopen.
+--- One dialog serves every search box. Standalone Dev Tools has no search catalog.
 ---@return Frame keywordFrame  The shared, hidden-by-default help window.
 local function BuildKeywordFrame()
     if keywordFrame then return keywordFrame end
 
-    keywordFrame = OneWoW_GUI:CreateFrame(UIParent, {
+    local baseHeight, padding, gap = 520, 10, 8
+    local Relayout
+    local dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoW_GUI_KeywordHelpFrame",
+        title = HubL()["KW_HELP_WINDOW_TITLE"],
         width = 560,
-        height = 520,
-        bgColor = "BG_PRIMARY",
+        height = baseHeight,
+        relayout = function() Relayout() end,
     })
-    keywordFrame:SetPoint("CENTER")
-    keywordFrame:SetFrameStrata("DIALOG")
-    keywordFrame:SetFrameLevel(500)
-    keywordFrame:SetMovable(true)
-    keywordFrame:EnableMouse(true)
-    keywordFrame:SetToplevel(true)
-    keywordFrame:Hide()
+    local frame, body = dialog.frame, dialog.contentFrame
+    keywordFrame = frame
+    frame:SetFrameLevel(500)
 
-    local titleBar = CreateFrame("Frame", nil, keywordFrame)
-    titleBar:SetPoint("TOPLEFT", keywordFrame, "TOPLEFT", 0, 0)
-    titleBar:SetPoint("TOPRIGHT", keywordFrame, "TOPRIGHT", 0, 0)
-    titleBar:SetHeight(28)
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function() keywordFrame:StartMoving() end)
-    titleBar:SetScript("OnDragStop", function() keywordFrame:StopMovingOrSizing() end)
-
-    local title = OneWoW_GUI:CreateFS(titleBar, 12)
-    title:SetPoint("LEFT", titleBar, "LEFT", 10, 0)
-    title:SetText(HubL()["KW_HELP_WINDOW_TITLE"])
-    OneWoW_GUI:BindThemeColor(title, "text", "ACCENT_PRIMARY")
-
-    local closeBtn = CreateFrame("Button", nil, titleBar, "UIPanelCloseButton")
-    closeBtn:SetPoint("RIGHT", titleBar, "RIGHT", -2, 0)
-    closeBtn:SetSize(22, 22)
-    closeBtn:SetScript("OnClick", function() keywordFrame:Hide() end)
-
-    -- Grammar section (static)
-    local grammarFrame = OneWoW_GUI:CreateFrame(keywordFrame, {
+    local grammarFrame = OneWoW_GUI:CreateFrame(body, {
         name = "OneWoW_GUI_KeywordHelpGrammar",
+        height = 1,
+        backdrop = Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
+        shadow = true,
     })
-    grammarFrame:SetPoint("TOPLEFT", keywordFrame, "TOPLEFT", 10, -32)
-    grammarFrame:SetPoint("TOPRIGHT", keywordFrame, "TOPRIGHT", -10, -32)
-    grammarFrame:SetHeight(2000)
+    grammarFrame:SetPoint("TOPLEFT", body, "TOPLEFT", padding, -padding)
+    grammarFrame:SetPoint("TOPRIGHT", body, "TOPRIGHT", -padding, -padding)
 
-    local gy = -8
     local gHeaderFS = OneWoW_GUI:CreateFS(grammarFrame, 12)
-    gHeaderFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 10, gy)
+    gHeaderFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", padding, -gap)
     gHeaderFS:SetText(HubL()["KW_CAT_GRAMMAR"])
     OneWoW_GUI:BindThemeColor(gHeaderFS, "text", "ACCENT_PRIMARY")
-    gy = gy - 18
 
-    local grammarRowGap = 4
+    local grammarRows = {}
     for _, row in ipairs(GRAMMAR_ROWS) do
-        local rightColW = math.max(1, grammarFrame:GetWidth() - 260)
-
         local leftFS = OneWoW_GUI:CreateFS(grammarFrame, 10)
-        leftFS:SetHeight(0)
-        leftFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 12, gy)
-        leftFS:SetWidth(230)
         leftFS:SetJustifyH("LEFT")
         leftFS:SetWordWrap(true)
+        leftFS:SetNonSpaceWrap(true)
         leftFS:SetText(row.left)
         OneWoW_GUI:BindThemeColor(leftFS, "text", "TEXT_PRIMARY")
 
         local rightFS = OneWoW_GUI:CreateFS(grammarFrame, 10)
-        rightFS:SetHeight(0)
-        rightFS:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", 250, gy)
-        rightFS:SetWidth(rightColW)
         rightFS:SetJustifyH("LEFT")
         rightFS:SetWordWrap(true)
+        rightFS:SetNonSpaceWrap(true)
         rightFS:SetText(HubL()[row.rightKey])
         OneWoW_GUI:BindThemeColor(rightFS, "text", "TEXT_MUTED")
-
-        local rowH = math.max(leftFS:GetHeight(), rightFS:GetHeight(), 14)
-        gy = gy - rowH - grammarRowGap
+        tinsert(grammarRows, { left = leftFS, right = rightFS })
     end
-    grammarFrame:SetHeight(math.abs(gy) + 12)
 
-    local filterBox = OneWoW_GUI:CreateEditBox(keywordFrame, {
+    local filterBox = OneWoW_GUI:CreateEditBox(body, {
         height = 22,
         placeholderText = HubL()["KW_HELP_FILTER_PLACEHOLDER"],
+        onEscapePressed = function() frame:Hide() end,
         onTextChanged = function(text)
             currentFilterText = text or ""
             LayoutChips()
         end,
     })
-    filterBox:SetPoint("TOPLEFT", grammarFrame, "BOTTOMLEFT", 0, -10)
-    filterBox:SetPoint("TOPRIGHT", grammarFrame, "BOTTOMRIGHT", 0, -10)
+    filterBox:SetPoint("TOPLEFT", grammarFrame, "BOTTOMLEFT", 0, -gap)
+    filterBox:SetPoint("TOPRIGHT", grammarFrame, "BOTTOMRIGHT", 0, -gap)
 
-    -- Scroll frame for chips
-    local scroll, content = OneWoW_GUI:CreateScrollFrame(keywordFrame, { name = "OneWoW_GUI_KeywordHelpScroll" })
-    scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT", filterBox, "BOTTOMLEFT", -4, -8)
-    scroll:SetPoint("BOTTOMRIGHT", keywordFrame, "BOTTOMRIGHT", -10, 36)
-    keywordContent = content
-
-    local footer = OneWoW_GUI:CreateFS(keywordFrame, 10)
-    footer:SetPoint("BOTTOMLEFT", keywordFrame, "BOTTOMLEFT", 12, 10)
-    footer:SetPoint("BOTTOMRIGHT", keywordFrame, "BOTTOMRIGHT", -12, 10)
+    local footer = OneWoW_GUI:CreateFS(body, 10)
+    footer:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", padding, padding)
+    footer:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -padding, padding)
     footer:SetJustifyH("LEFT")
     footer:SetWordWrap(true)
     footer:SetText(HubL()["KW_HELP_FOOTER"])
     OneWoW_GUI:BindThemeColor(footer, "text", "TEXT_MUTED")
+
+    local scroll, content = OneWoW_GUI:CreateScrollFrame(body, { name = "OneWoW_GUI_KeywordHelpScroll" })
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT", filterBox, "BOTTOMLEFT", 0, -gap)
+    scroll:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, gap)
+    keywordContent = content
+
+    -- Keep a usable chip viewport even when both grammar columns wrap.
+    local function FitWindow()
+        local fixed = dialog.titleBar:GetHeight() + 2 + padding * 2 + gap * 3
+            + grammarFrame:GetHeight() + filterBox:GetHeight() + footer:GetStringHeight()
+        frame:SetHeight(math.max(baseHeight, fixed + 140))
+        OneWoW_GUI:RefreshWindowFit(frame)
+    end
+
+    Relayout = function()
+        local columnSpace = grammarFrame:GetWidth() - padding * 2 - gap
+        if columnSpace <= 0 then return end
+        local leftWidth = math.floor(columnSpace * 0.45)
+        local y = gap + gHeaderFS:GetStringHeight() + 4
+        for _, row in ipairs(grammarRows) do
+            row.left:ClearAllPoints()
+            row.left:SetPoint("TOPLEFT", grammarFrame, "TOPLEFT", padding, -y)
+            row.left:SetWidth(leftWidth)
+            row.right:ClearAllPoints()
+            row.right:SetPoint("TOPLEFT", row.left, "TOPRIGHT", gap, 0)
+            row.right:SetWidth(columnSpace - leftWidth)
+            y = y + math.max(14, row.left:GetStringHeight(), row.right:GetStringHeight()) + 4
+        end
+        grammarFrame:SetHeight(y + gap)
+        FitWindow()
+        LayoutChips()
+    end
 
     -- Built-ins are engine state and only ever grow, so they are built once.
     local PE = GetPE()
@@ -557,12 +544,13 @@ local function BuildKeywordFrame()
         end)
     end
 
-    content:HookScript("OnSizeChanged", LayoutChips)
-    keywordFrame:HookScript("OnShow", LayoutChips)
-    OneWoW_GUI:RegisterFontRoot(keywordFrame, LayoutChips)
-    LayoutChips()
+    OneWoW_GUI:BindWindowFit(frame)
+    dialog.titleBar:HookScript("OnSizeChanged", FitWindow)
+    scroll:HookScript("OnSizeChanged", LayoutChips)
+    frame:HookScript("OnShow", Relayout)
+    frame:HookScript("OnHide", function() currentEditBox = nil end)
 
-    return keywordFrame
+    return frame
 end
 
 --- Open the shared keyword help panel and (optionally) wire its chips to an
@@ -608,9 +596,7 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     local desc = options.tooltipDesc or hubL["KW_HELP_BUTTON_DESC"]
 
     ---@type OneWoW_GUI_KeywordHelpButton
-    local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    btn:SetSize(size, size)
-    OneWoW_GUI:ApplyRoundChrome(btn, Constants.BACKDROP_INNER_NO_INSETS)
+    local btn = OneWoW_GUI:CreateChromeButton(parent, { width = size, height = size })
     OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
 
@@ -621,7 +607,7 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetSize(glyph, glyph)
     icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
-    icon:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\question.tga")
+    icon:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\help.png")
     OneWoW_GUI:BindThemeColor(icon, "vertex", "ACCENT_PRIMARY")
     btn.icon = icon
 

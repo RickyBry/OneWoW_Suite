@@ -2,8 +2,6 @@ local OneWoW_GUI = OneWoW_GUI
 
 local MEDIA_BASE = "Interface\\AddOns\\OneWoW\\Media\\"
 local UI_TGA = MEDIA_BASE .. "ui\\tga\\"
-local ICON_TGA = MEDIA_BASE .. "Icons\\tga\\"
-local ICON_TGA_32 = MEDIA_BASE .. "Icons\\tga_32\\"
 
 OneWoW_GUI.Constants = {
     -- progress bar (native 256x32; tga_32 is 32x4)
@@ -30,26 +28,11 @@ OneWoW_GUI.Constants = {
     -- media
     MEDIA_BASE = MEDIA_BASE,
     UI_TGA = UI_TGA,
-    ICON_TGA = ICON_TGA,
-    ICON_TGA_32 = ICON_TGA_32,
     FONT_BASE = MEDIA_BASE .. "Fonts\\",
 
+    -- An unscaled foreground leaves room for a frame and background.
+    ICON_DESIGN_FOREGROUND = 0.72,
     ICON_TEXTURES = {
-        horde      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde.png",
-        horde2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde2.png",
-        alliance   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance.png",
-        alliance2  = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance2.png",
-        neutral    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral.png",
-        neutral2   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral2.png",
-        silver     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver.png",
-        silver2    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver2.png",
-        black      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black.png",
-        black2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black2.png",
-        seasonal   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-WinterVeil.png",
-    },
-
-    -- Minimap button uses the crest the player picked, same file as the title bar.
-    ICON_TEXTURES_LARGE = {
         horde      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde.png",
         horde2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde2.png",
         alliance   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance.png",

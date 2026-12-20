@@ -46,11 +46,11 @@ local function LayoutSlices(slices, frame, radius, inset, dy, bottomRadius)
     local y = dy or 0
     local bottom = bottomRadius
     if bottom == nil then bottom = radius end
-    -- A square bottom keeps the top radius so the side strips stay full width.
-    -- Those corners use the opaque center texel instead of a quarter disc.
-    -- A 1px bottom corner collapses the side strip and leaves a hard rectangle.
+    -- Square ends need the full side-strip width, but only one row of
+    -- opaque texels. A second full-height row would overlap short caps.
     local solidBottom = bottom == 0
-    if solidBottom then bottom = radius end
+    local bottomWidth = solidBottom and radius or bottom
+    local bottomHeight = solidBottom and 1 or bottom
     local tl, tr = COORDS[1], COORDS[3]
     slices[1]:SetTexCoord(tl[1], tl[2], tl[3], tl[4])
     slices[3]:SetTexCoord(tr[1], tr[2], tr[3], tr[4])
@@ -60,11 +60,13 @@ local function LayoutSlices(slices, frame, radius, inset, dy, bottomRadius)
     end
     slices[7]:SetTexCoord(bl[1], bl[2], bl[3], bl[4])
     slices[9]:SetTexCoord(br[1], br[2], br[3], br[4])
-    local size = { [1] = radius, [3] = radius, [7] = bottom, [9] = bottom }
     for _, index in ipairs({ 1, 3, 7, 9 }) do
         slices[index]:ClearAllPoints()
-        slices[index]:SetSize(size[index], size[index])
     end
+    slices[1]:SetSize(radius, radius)
+    slices[3]:SetSize(radius, radius)
+    slices[7]:SetSize(bottomWidth, bottomHeight)
+    slices[9]:SetSize(bottomWidth, bottomHeight)
     slices[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", o, -o - y)
     slices[3]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -o, -o - y)
     slices[7]:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", o, o - y)
@@ -162,6 +164,10 @@ end
 ---@class OneWoWRoundSurface
 ---@field SetFillKey fun(self: OneWoWRoundSurface, key: string)
 ---@field SetShown fun(self: OneWoWRoundSurface, shown: boolean)
+---@field SetLeftAccent fun(self: OneWoWRoundSurface, r?: number, g?: number, b?: number)
+
+local LEFT_EDGE = { 1, 4, 7 }
+local ACCENT_INSET = 4
 
 --- Filled disc with a 1px edge. The edge is the fill lifted 13% toward white.
 ---@param frame Frame
@@ -172,13 +178,22 @@ end
 function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
     alpha = alpha or 1
     local edge = OneWoW_GUI:PaintRoundBox(frame, radius, nil, alpha, "BACKGROUND", -7)
-    local fill = OneWoW_GUI:PaintRoundBox(frame, radius - 1, nil, alpha, "BACKGROUND", -6)
-    fill:Layout(radius - 1, 1, 0)
+    local innerRadius = math.max(1, radius - 1)
+    local fill = OneWoW_GUI:PaintRoundBox(frame, innerRadius, nil, alpha, "BACKGROUND", -6)
+    fill:Layout(innerRadius, 1, 0)
 
     local surface = {
         fillKey = fillKey,
         alpha = alpha,
+        radius = radius,
     }
+
+    function surface:SetEdgeRGBA(r, g, b, a)
+        edge:SetRGBA(r, g, b, a)
+        if self.leftR then
+            edge:SetSliceRGBA(LEFT_EDGE, self.leftR, self.leftG, self.leftB, 1)
+        end
+    end
 
     local function paintEdge()
         local r = surface.fillR or 0
@@ -188,10 +203,10 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
         if surface.edgeKey then
             local er, eg, eb = OneWoW_GUI:GetThemeColor(surface.edgeKey)
             local mix = 0.55
-            edge:SetRGBA(r + (er - r) * mix, g + (eg - g) * mix, b + (eb - b) * mix, a)
+            surface:SetEdgeRGBA(r + (er - r) * mix, g + (eg - g) * mix, b + (eb - b) * mix, a)
         else
             local lift = 0.13
-            edge:SetRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, a)
+            surface:SetEdgeRGBA(r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift, a)
         end
     end
 
@@ -220,10 +235,21 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
     end
 
     function surface:Layout(radius)
+        self.radius = radius
         edge:Layout(radius, 0, 0)
         local inner = radius - 1
         if inner < 1 then inner = 1 end
         fill:Layout(inner, 1, 0)
+        if self.leftR then
+            -- Inset just the fill's left corners. Their connecting strips
+            -- follow, exposing a stroke that tapers into the top/bottom edge.
+            fill.slices[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", ACCENT_INSET, -1)
+            fill.slices[7]:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", ACCENT_INSET, 1)
+            if radius < ACCENT_INSET then
+                edge.slices[1]:SetWidth(ACCENT_INSET)
+                edge.slices[7]:SetWidth(ACCENT_INSET)
+            end
+        end
     end
 
     function surface:SetFillRGBA(r, g, b, a)
@@ -234,8 +260,16 @@ function OneWoW_GUI:PaintRoundSurface(frame, radius, fillKey, alpha)
         paintEdge()
     end
 
-    function surface:SetEdgeRGBA(r, g, b, a)
-        edge:SetRGBA(r, g, b, a)
+    function surface:SetLeftAccent(r, g, b)
+        if not r and not self.leftR then return end
+        local relayout = (r == nil) ~= (self.leftR == nil)
+        self.leftR, self.leftG, self.leftB = r, g, b
+        if relayout then self:Layout(self.radius) end
+        if r then
+            edge:SetSliceRGBA(LEFT_EDGE, r, g, b, 1)
+        else
+            edge:SetSliceRGBA(LEFT_EDGE, edge.slices[2]:GetVertexColor())
+        end
     end
 
     OneWoW_GUI:BindThemePainter(frame, function()
@@ -292,6 +326,19 @@ local function ShadowFor(frame, spec)
     return nil
 end
 
+local function ShadowGeometry(frame, spread)
+    local w, h = frame:GetWidth(), frame:GetHeight()
+    if w and h and w > 4 and h > 4 then
+        local maxSpread = math.floor((math.min(w, h) - 2) / 4)
+        if maxSpread < 1 then maxSpread = 1 end
+        if spread > maxSpread then spread = maxSpread end
+    end
+    -- Expand the corner by the outset so its center stays on the surface's curve.
+    local chrome = frame._roundChrome
+    local radius = chrome and chrome.surface and chrome.surface.radius or OneWoW_GUI:GetCornerRadius(frame)
+    return radius + spread, -spread
+end
+
 local function LayoutShadow(frame, chrome, spec)
     local spread, dy, alpha = ShadowFor(frame, spec)
     if not spread then
@@ -300,15 +347,11 @@ local function LayoutShadow(frame, chrome, spec)
     end
     if not chrome.shadow then
         chrome.shadow = OneWoW_GUI:PaintRoundShadow(frame, spread, dy, alpha)
+    else
+        local radius, inset = ShadowGeometry(frame, spread)
+        chrome.shadow:Layout(radius, inset, dy)
+        chrome.shadow:SetShown(true)
     end
-    chrome.shadow:SetShown(true)
-    local w, h = frame:GetWidth(), frame:GetHeight()
-    if w and h and w > 4 and h > 4 then
-        local maxSpread = math.floor((math.min(w, h) - 2) / 4)
-        if maxSpread < 1 then maxSpread = 1 end
-        if spread > maxSpread then spread = maxSpread end
-    end
-    chrome.shadow:Layout(spread * 2, -spread, dy)
 end
 
 local function FitRadius(frame, want)
@@ -334,8 +377,7 @@ end
 
 --- Top band inside a rounded parent. `inset` is how far the band sits inside
 --- the parent (title bars use 1). Top corners share the parent's corner center.
---- The bottom edge stays square. The radius is also limited so the solid bottom
---- corners cannot cover the top discs.
+--- Leave one pixel each for the middle strip and the square bottom edge.
 ---@param frame Frame
 ---@param box OneWoWRoundBox
 ---@param inset number|nil
@@ -346,10 +388,8 @@ function OneWoW_GUI:LayoutCornerCap(frame, box, inset)
     local inner = outer - pad
     if inner < 1 then inner = 1 end
     local h = frame:GetHeight()
-    if h and h > 4 then
-        local limit = math.floor(h / 2) - 1
-        if limit < 1 then limit = 1 end
-        if inner > limit then inner = limit end
+    if h and h > 0 then
+        inner = math.min(inner, math.max(1, math.floor(h) - 2))
     end
     box:Layout(inner, 0, 0, 0)
 end
@@ -431,7 +471,6 @@ function OneWoW_GUI:ApplyRoundChrome(frame, backdrop, role)
             chrome.box = OneWoW_GUI:PaintRoundBox(frame, radius, nil, spec.alpha, "BACKGROUND", -6)
         else
             chrome.surface = OneWoW_GUI:PaintRoundSurface(frame, radius, "BG_PRIMARY", spec.alpha)
-            LayoutShadow(frame, chrome, spec)
         end
         local fillR, fillG, fillB, fillA = 0, 0, 0, spec.alpha
         local edgeR, edgeG, edgeB, edgeA = 0, 0, 0, spec.alpha
@@ -650,9 +689,16 @@ end
 ---@return OneWoWRoundBox
 function OneWoW_GUI:PaintRoundShadow(frame, spread, dy, alpha)
     alpha = alpha or 0.5
-    local box = OneWoW_GUI:PaintRoundBox(frame, spread * 2, nil, alpha, "BACKGROUND", -8, "soft")
+    local radius, inset = ShadowGeometry(frame, spread)
+    local box = OneWoW_GUI:PaintRoundBox(frame, radius, nil, alpha, "BACKGROUND", -8, "soft")
     box:SetRGBA(0, 0, 0, alpha)
-    box:Layout(spread * 2, -spread, dy)
+    box:Layout(radius, inset, dy)
+    if not frame._roundChrome then
+        frame:HookScript("OnSizeChanged", function(region)
+            local fitted, offset = ShadowGeometry(region, spread)
+            box:Layout(fitted, offset, dy)
+        end)
+    end
     dropShadowBoxes[box] = frame
     if not OneWoW_GUI:DropShadowsEnabled() then
         box:SetShown(false)

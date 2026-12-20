@@ -1099,40 +1099,30 @@ function OneWoW_GUI:CreateColorSwatch(parent, options)
     end
     refresh()
 
-    swatch:SetScript("OnClick", function()
+    swatch:SetScript("OnClick", options.onClick or function()
         local r, g, b = 1, 1, 1
         if getColor then
             r, g, b = getColor()
         end
-        local info = {
-            r = r, g = g, b = b,
-            swatchFunc = function()
-                local nr, ng, nb = ColorPickerFrame:GetColorRGB()
-                if onColorChanged then
-                    onColorChanged(nr, ng, nb)
-                end
-                refresh()
-            end,
-            cancelFunc = function(prev)
-                if prev and onColorChanged then
-                    onColorChanged(prev.r, prev.g, prev.b)
-                    refresh()
-                end
-            end,
-        }
-        if hasOpacity then
-            info.hasOpacity = true
-            if getOpacity then
-                info.opacity = getOpacity()
+        local opacity = hasOpacity and (getOpacity and getOpacity() or 1) or nil
+        local red, green, blue, alpha = r, g, b, opacity
+        local function Preview(nr, ng, nb, a)
+            if nr ~= red or ng ~= green or nb ~= blue then
+                red, green, blue = nr, ng, nb
+                swatch:SetBackdropColor(nr, ng, nb, 1)
+                if onColorChanged then onColorChanged(nr, ng, nb) end
             end
-            info.opacityFunc = function()
-                local a = ColorPickerFrame:GetColorAlpha()
-                if onOpacityChanged then
-                    onOpacityChanged(a)
-                end
+            if hasOpacity and a ~= alpha then
+                alpha = a
+                if onOpacityChanged then onOpacityChanged(a) end
             end
         end
-        ColorPickerFrame:SetupColorPickerAndShow(info)
+        OneWoW_GUI:ShowColorPicker({
+            owner = swatch, r = r, g = g, b = b, opacity = opacity,
+            onPreview = Preview,
+            onAccept = options.onAccept,
+            onCancel = function() Preview(r, g, b, opacity) end,
+        })
     end)
 
     swatch.refresh = refresh

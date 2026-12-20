@@ -299,9 +299,10 @@ function OneWoW_GUI:CreateScrollEditBox(parent, options)
     local ti              = options.textInsets or { 4, 4, 4, 4 }
 
     local scrollFrame = CreateFrame("ScrollFrame", name and (name .. "Scroll") or nil, parent, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", 8, -8)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -8, 8)
-    scrollFrame:EnableMouse(true)
+    local edge = options.edge or 8
+    scrollFrame:SetPoint("TOPLEFT", edge, -edge)
+    scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
+    scrollFrame:EnableMouse(not options.readOnly)
     scrollFrame:EnableMouseWheel(true)
 
     self:ApplyScrollBarStyle(scrollFrame.ScrollBar, scrollFrame, -2)
@@ -331,6 +332,22 @@ function OneWoW_GUI:CreateScrollEditBox(parent, options)
     end
 
     scrollFrame:SetScrollChild(editBox)
+
+    if options.readOnly then
+        editBox:EnableMouse(false)
+        editBox:EnableKeyboard(false)
+        scrollFrame:SetClipsChildren(true)
+        local function FitBody()
+            local width = scrollFrame:GetWidth()
+            if not OneWoW.Restriction.IsSecretValue(width) then
+                editBox:SetWidth(math.max(1, width))
+            end
+        end
+        scrollFrame:HookScript("OnSizeChanged", FitBody)
+        scrollFrame:HookScript("OnShow", FitBody)
+        FitBody()
+        return scrollFrame, editBox
+    end
 
     scrollFrame:HookScript("OnSizeChanged", function(_, w)
         editBox:SetWidth(math.max(1, w - gutter))

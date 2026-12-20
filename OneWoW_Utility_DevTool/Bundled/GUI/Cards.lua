@@ -5,8 +5,7 @@ local OneWoW_GUI = OneWoW_GUI
 
 local CreateFrame = CreateFrame
 local C_Timer = C_Timer
-local ipairs, math_floor, math_max = ipairs, math.floor, math.max
-local strlower, strfind = strlower, string.find
+local ipairs, math_floor = ipairs, math.floor
 local tinsert = tinsert
 
 local Constants = OneWoW_GUI.Constants
@@ -136,9 +135,10 @@ end
 function OneWoW_GUI:CreateCardStack(parent, options)
     options = options or {}
     local stack = { items = {}, parent = parent }
-    local marginX = options.marginX or 4
-    local startY = options.startY or -6
-    local gap = options.gap or 8
+    local page = parent._oneWoWSettingsPage
+    local marginX = page and 0 or options.marginX or 4
+    local startY = page and 0 or options.startY or -6
+    local gap = options.gap or (page and self:SettingsPageGap() or 8)
     local padX, padTop = 10, 8
 
     --- Live host width from the stack parent or its parent (detail scroll child).
@@ -358,186 +358,6 @@ function OneWoW_GUI:CreateCardStack(parent, options)
     end
 
     return stack
-end
-
--- ============================================================================
--- CreateIconGrid — searchable icon gallery
--- ============================================================================
--- A grid of icon swatches grouped by category with a search box on top.
--- Non-scrolling: it computes the height needed for the full set and keeps it
--- stable while searching (filtered-out cells hide). Hover shows the icon's
--- display name; the selected cell gets an accent ring.
---
--- options:
---   categories        { { name = string, icons = { iconName, ... } }, ... }
---   width             number   layout width (required)
---   selected          string?  initially selected icon name
---   cellSize          number?  default 30
---   gap               number?  default 4
---   applyIcon         fun(texture, iconName)  paints one swatch
---   getDisplayName    fun(iconName): string   hover tooltip text
---   onSelect          fun(iconName)
---   searchPlaceholder string?
----@return Frame grid with :SetSelected(name), :GetSelected()
-function OneWoW_GUI:CreateIconGrid(parent, options)
-    options = options or {}
-    -- Callers must pass a concrete width: rects of freshly created frames are
-    -- not resolved yet, so GetWidth() on a new parent yields 0.
-    local width = options.width
-    if not width or width < 40 then width = 300 end
-    local cellSize = options.cellSize or 30
-    local gap = options.gap or 4
-    local headerHeight = 18
-    local searchHeight = 22
-    local applyIcon = options.applyIcon
-    local getDisplayName = options.getDisplayName
-    local onSelect = options.onSelect
-
-    local grid = CreateFrame("Frame", nil, parent)
-    grid:SetWidth(width)
-    grid._selected = options.selected
-
-    local searchBox = OneWoW_GUI:CreateEditBox(grid, {
-        placeholderText = options.searchPlaceholder or "",
-        height = searchHeight,
-    })
-    searchBox:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, 0)
-    searchBox:SetPoint("TOPRIGHT", grid, "TOPRIGHT", 0, 0)
-
-    local headers = {}
-    local cells = {}
-
-    for _, cat in ipairs(options.categories or {}) do
-        local hdr = OneWoW_GUI:CreateFS(grid, 10)
-        hdr:SetJustifyH("LEFT")
-        hdr:SetText(cat.name or "")
-        OneWoW_GUI:BindThemeColor(hdr, "text", "TEXT_SECONDARY")
-        local hdrLine = grid:CreateTexture(nil, "ARTWORK")
-        hdrLine:SetHeight(1)
-        OneWoW_GUI:BindThemeColor(hdrLine, "texture", "BORDER_SUBTLE")
-        local entry = { fs = hdr, line = hdrLine, cells = {} }
-        tinsert(headers, entry)
-
-        for _, iconName in ipairs(cat.icons or {}) do
-            local cell = CreateFrame("Button", nil, grid, "BackdropTemplate")
-            cell:SetSize(cellSize, cellSize)
-            OneWoW_GUI:ApplyRoundChrome(cell, Constants.BACKDROP_INNER_NO_INSETS)
-            OneWoW_GUI:BindThemeColor(cell, "bg", "BG_TERTIARY")
-            OneWoW_GUI:BindThemeColor(cell, "border", "BORDER_SUBTLE")
-
-            local tex = cell:CreateTexture(nil, "ARTWORK")
-            tex:SetPoint("TOPLEFT", cell, "TOPLEFT", 3, -3)
-            tex:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", -3, 3)
-            if applyIcon then applyIcon(tex, iconName) end
-
-            local displayName = getDisplayName and getDisplayName(iconName) or iconName
-            local record = {
-                frame = cell,
-                iconName = iconName,
-                searchText = strlower(displayName .. " " .. iconName),
-            }
-            tinsert(cells, record)
-            tinsert(entry.cells, record)
-
-            local function Restyle()
-                if grid._selected == iconName then
-                    OneWoW_GUI:BindThemeColor(cell, "bg", "BG_ACTIVE")
-                    OneWoW_GUI:BindThemeColor(cell, "border", "BORDER_ACCENT")
-                else
-                    OneWoW_GUI:BindThemeColor(cell, "bg", "BG_TERTIARY")
-                    OneWoW_GUI:BindThemeColor(cell, "border", "BORDER_SUBTLE")
-                end
-            end
-            record.Restyle = Restyle
-            Restyle()
-
-            cell:SetScript("OnEnter", function(myself)
-                if grid._selected ~= iconName then
-                    OneWoW_GUI:BindThemeColor(myself, "bg", "BG_HOVER")
-                    OneWoW_GUI:BindThemeColor(myself, "border", "BORDER_FOCUS")
-                end
-                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                GameTooltip:SetText(displayName, 1, 1, 1)
-                GameTooltip:Show()
-            end)
-            cell:SetScript("OnLeave", function()
-                Restyle()
-                GameTooltip:Hide()
-            end)
-            cell:SetScript("OnClick", function()
-                grid._selected = iconName
-                for _, r in ipairs(cells) do r.Restyle() end
-                if onSelect then onSelect(iconName) end
-            end)
-        end
-    end
-
-    -- Lays out matching cells; returns the height used. Height for the empty
-    -- filter (everything visible) is the grid's permanent height so the
-    -- surrounding layout stays stable while typing.
-    local function Layout(filter)
-        filter = strlower(filter or "")
-        local cols = math_max(4, math_floor((width + gap) / (cellSize + gap)))
-        local y = -(searchHeight + 8)
-
-        for _, hdr in ipairs(headers) do
-            local matching = {}
-            for _, record in ipairs(hdr.cells) do
-                if filter == "" or strfind(record.searchText, filter, 1, true) then
-                    tinsert(matching, record)
-                else
-                    record.frame:Hide()
-                end
-            end
-
-            if #matching == 0 then
-                hdr.fs:Hide()
-                hdr.line:Hide()
-            else
-                hdr.fs:ClearAllPoints()
-                hdr.fs:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, y - 4)
-                hdr.fs:Show()
-                hdr.line:ClearAllPoints()
-                hdr.line:SetPoint("LEFT", hdr.fs, "RIGHT", 6, 0)
-                hdr.line:SetPoint("RIGHT", grid, "RIGHT", 0, 0)
-                hdr.line:SetPoint("TOP", hdr.fs, "CENTER", 0, 0)
-                hdr.line:Show()
-                y = y - headerHeight - 4
-
-                for i, record in ipairs(matching) do
-                    local col = (i - 1) % cols
-                    local rowIdx = math_floor((i - 1) / cols)
-                    record.frame:ClearAllPoints()
-                    record.frame:SetPoint("TOPLEFT", grid, "TOPLEFT",
-                        col * (cellSize + gap),
-                        y - rowIdx * (cellSize + gap))
-                    record.frame:Show()
-                end
-                local rows = math_floor((#matching - 1) / cols) + 1
-                y = y - rows * (cellSize + gap) - 6
-            end
-        end
-
-        return -y
-    end
-
-    local fullHeight = Layout("")
-    grid:SetHeight(fullHeight)
-
-    searchBox:SetScript("OnTextChanged", function(myself)
-        Layout(myself:GetSearchText())
-    end)
-
-    function grid:SetSelected(name)
-        self._selected = name
-        for _, r in ipairs(cells) do r.Restyle() end
-    end
-
-    function grid:GetSelected()
-        return self._selected
-    end
-
-    return grid
 end
 
 -- ============================================================================

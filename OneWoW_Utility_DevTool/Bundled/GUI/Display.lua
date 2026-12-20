@@ -112,6 +112,21 @@ local LIST_ICON = 36
 local LIST_LEFT = 10
 local LIST_RING = "Azerite-Trait-RingGlow"
 
+--- Tint the row's left contour independently of selection and the icon ring.
+--- Call without a color to restore the plain border when reusing a row.
+---@param row Button
+---@param r number|nil
+---@param g number|nil
+---@param b number|nil
+local function SetLeftAccent(row, r, g, b)
+    row._roundChrome.surface:SetLeftAccent(r, g, b)
+    -- Use the spare gap before the text rather than moving the text column.
+    row._leadingInset = r and LIST_LEFT or nil
+    if row._leading then
+        row._leading:SetPoint("LEFT", row, "LEFT", row._leadingInset or 4, 0)
+    end
+end
+
 --- Circle mask plus a desaturated ring. Vertex color paints the glow to the
 --- theme, an item quality, or a class color.
 ---@param icon Texture
@@ -262,6 +277,12 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     right:SetSize(1, 20)
     row.right = right
 
+    -- Extra controls live immediately before the fixed action slots. Hidden
+    -- actions still occupy their slot, so sibling rows share the same columns.
+    if options.accessory then
+        row.accessory = self:CreateLayoutFrame(right, { width = 1, height = 20 })
+    end
+
     local pack = {}
     if options.statusDot then
         local dotHost = CreateFrame("Frame", nil, right)
@@ -341,6 +362,7 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     row.nameText = row.texts[1]
     row.line2 = row.texts[2]
     row.line3 = row.texts[3]
+    row.SetLeftAccent = SetLeftAccent
 
     function row:SetText(index, text)
         local fs = self.texts[index]
@@ -471,13 +493,18 @@ function OneWoW_GUI:CreateListingRow(parent, options)
                 cursor = cursor + w + gap
             end
         end
+        if self.accessory then
+            self.accessory:ClearAllPoints()
+            self.accessory:SetPoint("RIGHT", right, "RIGHT", -cursor, 0)
+            cursor = cursor + self.accessory:GetWidth()
+        end
         right:SetWidth(math.max(1, cursor, topCursor, self._rightReserve or 0))
 
         local lead = 0
         if self._leading then
             lead = (self._leading:GetWidth() or 16) + 4
             self._leading:ClearAllPoints()
-            self._leading:SetPoint("LEFT", self, "LEFT", 4, 0)
+            self._leading:SetPoint("LEFT", self, "LEFT", self._leadingInset or 4, 0)
         end
         if self.icon then
             self.icon:ClearAllPoints()

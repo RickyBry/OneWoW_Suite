@@ -58,6 +58,7 @@ Bundled\GUI\Buttons.lua
 Bundled\GUI\Display.lua
 Bundled\GUI\Charts.lua
 Bundled\GUI\Controls.lua
+Bundled\GUI\CharacterPicker.lua
 Bundled\GUI\EditBoxes.lua
 Bundled\GUI\Layout.lua
 Bundled\GUI\SideBarTabs.lua
@@ -73,6 +74,7 @@ Bundled\GUI\KeywordHelp.lua
 Bundled\GUI\Settings.lua
 Bundled\GUI\Fonts.lua
 Bundled\GUI\Shapes.lua
+Bundled\GUI\ColorPicker.lua
 Bundled\GUI\DatabaseManager.lua
 Bundled\GUI\ReportDialog.lua
 Bundled\GUI\CatalogConfirm.lua
