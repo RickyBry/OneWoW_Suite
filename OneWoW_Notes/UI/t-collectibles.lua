@@ -71,6 +71,15 @@ local function ResolveRow(key, record)
     return name, icon, link, sourceText, complete
 end
 
+local function IconContext(record, link, descriptor)
+    local item = record.sourceItemID
+    if not item and descriptor and (descriptor.type == "toy" or descriptor.type == "heirloom" or descriptor.type == "recipe") then
+        item = descriptor.id
+    end
+    item = item or (link and link:find("|Hitem:", 1, true) and link)
+    return ns.UI.NoteIconContext("collectibles", record, item)
+end
+
 -- Max vendor rows drawn in the "Sold by" section; extras are summarized by the
 -- count in the section header.
 local MAX_VENDOR_ROWS = 3
@@ -622,6 +631,30 @@ function ns.UI.CreateCollectiblesTab(parent)
         end
     end
 
+    local function PaintEditorIcon(header, record, icon, link)
+        local context = IconContext(record, link, OneWoW.Collectibles.ParseKey(selectedKey))
+        header.iconTexture:SetTexture(icon)
+        ns.UI.PaintNoteIcon(header.iconFrame, header.iconTexture, ns.UI.NoteIconDesign("collectibles", record), context)
+    end
+
+    local function EditCollectibleIcon()
+        local key = selectedKey
+        local record = ns.Collectibles:GetCollectible(key)
+        if not record then return end
+        local _, _, link = ResolveRow(key, record)
+        OneWoW_GUI:ShowIconPickerDialog({
+            current = ns.UI.NoteIconDesign("collectibles", record),
+            context = IconContext(record, link, OneWoW.Collectibles.ParseKey(key)),
+            scene = "notes", allowClear = true,
+            onAccept = function(design)
+                if ns.Collectibles:GetCollectible(key) ~= record then return end
+                record.iconDesign = design
+                ns.Collectibles:SaveCollectible(key, record)
+                parent.RefreshCollectiblesList()
+            end,
+        })
+    end
+
     -- Fills the (already-built) editor from the live record + core resolution.
     -- Tolerates a nil/partial ResolveDisplay: shows what it has now and arms the
     -- item-info watcher so the panel completes itself once the cache fills.
@@ -635,7 +668,7 @@ function ns.UI.CreateCollectiblesTab(parent)
         local name, icon, link, sourceText, complete = ResolveRow(selectedKey, record)
         local header = ec.header
 
-        header.iconTexture:SetTexture(icon)
+        PaintEditorIcon(header, record, icon, link)
         header.nameText:SetText(name)
 
         header.iconFrame:SetScript("OnEnter", function(self)
@@ -748,6 +781,14 @@ function ns.UI.CreateCollectiblesTab(parent)
         StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_COLLECTIBLE")
     end
 
+    local function RefreshEditorCategories(dropdown)
+        local options = {}
+        for _, category in ipairs(ns.Collectibles:GetCategories()) do
+            tinsert(options, { text = category, value = category })
+        end
+        dropdown:SetOptions(options)
+    end
+
     local function ShowEditor()
         emptyMessage:Hide()
 
@@ -779,7 +820,6 @@ function ns.UI.CreateCollectiblesTab(parent)
 
             local nameText = OneWoW_GUI:CreateFS(editorHeader, 16)
             nameText:SetPoint("TOPLEFT",  iconFrame, "TOPRIGHT", 10, -2)
-            nameText:SetPoint("RIGHT",    editorHeader, "RIGHT", -40, 0)
             nameText:SetJustifyH("LEFT")
             nameText:SetWordWrap(false)
             OneWoW_GUI:BindThemeColor(nameText, "text", "ACCENT_PRIMARY")
@@ -814,6 +854,13 @@ function ns.UI.CreateCollectiblesTab(parent)
                 onClick = DeleteSelected,
             })
             editorHeader.deleteBtn = deleteBtn
+            local designBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
+                texture = "icon-gears.png",
+                relativeTo = deleteBtn,
+                tooltipTitle = L["ICON_DESIGNER"],
+                onClick = EditCollectibleIcon,
+            })
+            nameText:SetPoint("RIGHT", designBtn, "LEFT", -6, 0)
 
             local infoBar = OneWoW_GUI:CreateFrame(detailPanel, {
                 height = 40,
@@ -827,11 +874,7 @@ function ns.UI.CreateCollectiblesTab(parent)
 
             local editorCatDD = ns.UI.CreateThemedDropdown(infoBar, CATEGORY, 150, 26)
             editorCatDD:SetPoint("LEFT", infoBar, "LEFT", 8, 0)
-            local catOpts = {}
-            for _, c in ipairs(ns.Collectibles:GetCategories()) do
-                catOpts[#catOpts + 1] = {text = c, value = c}
-            end
-            editorCatDD:SetOptions(catOpts)
+            RefreshEditorCategories(editorCatDD)
             editorCatDD.onSelect = function(value)
                 if not selectedKey then return end
                 local record = ns.Collectibles:GetCollectible(selectedKey)
@@ -1077,6 +1120,24 @@ function ns.UI.CreateCollectiblesTab(parent)
         btn:GetHighlightTexture():SetAtlas(atlas)
     end
 
+    local function CreateListIcon(row, size, inset)
+        local icon = row:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(size, size)
+        icon:SetPoint("LEFT", row, "LEFT", inset, 0)
+        icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        OneWoW_GUI:AttachIconRing(icon, size)
+        return icon
+    end
+
+    local function PaintListIcon(icon, texture, context)
+        icon:SetTexture(texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+        if context then
+            icon:SetRingColor(unpack(context.quality))
+        else
+            icon:SetRingColor()
+        end
+    end
+
     local function CreateCollectibleListRow(rowParent)
         local row = CreateFrame("Button", nil, rowParent)
         row:SetHeight(ns.UI.LIST_ROW_HEIGHT)
@@ -1098,15 +1159,11 @@ function ns.UI.CreateCollectiblesTab(parent)
                 parent.RefreshCollectiblesList()
             end,
         })
-        caret:SetPoint("LEFT", row, "LEFT", 6, 0)
+        caret:SetPoint("LEFT", row, "LEFT", 4, 0)
         row.expandBtn = caret
 
-        local icon = row:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(36, 36)
-        icon:SetPoint("LEFT", row, "LEFT", 10, 0)
-        icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        OneWoW_GUI:AttachIconRing(icon, 36)
-        row.iconTexture = icon
+        row.iconTexture = CreateListIcon(row, 36, 10)
+        row.memberIcon = CreateListIcon(row, 20, 18)
 
         local deleteBtn = OneWoW_GUI:CreateIconButton(row, {
             iconTexture = ns.UI.Glyph.trash,
@@ -1194,11 +1251,15 @@ function ns.UI.CreateCollectiblesTab(parent)
         row._memberLink = nil
         row._reorderIndex = nil
         row:SetAlpha(1)
+        row.iconTexture:SetShown(entry.kind == "item")
+        row.memberIcon:SetShown(entry.kind == "member")
+        if entry.kind ~= "item" then
+            OneWoW_GUI:ApplyIconDesign(row, nil, 36)
+        end
 
         if entry.kind == "header" then
             row.colorBar:Hide()
             row.expandBtn:Hide()
-            row.iconTexture:Hide()
             row.deleteBtn:Hide()
             row.storageFS:Hide()
             row.detailFS:Hide()
@@ -1234,13 +1295,9 @@ function ns.UI.CreateCollectiblesTab(parent)
             row.memberCheck:SetTexture(member.collected
                 and "Interface\\RaidFrame\\ReadyCheck-Ready"
                 or  "Interface\\RaidFrame\\ReadyCheck-NotReady")
-            row.iconTexture:Show()
-            row.iconTexture:SetSize(20, 20)
-            row.iconTexture:ClearAllPoints()
-            row.iconTexture:SetPoint("LEFT", row, "LEFT", 18, 0)
-            row.iconTexture:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            PaintListIcon(row.memberIcon, icon, IconContext(member, link))
             row.titleFS:ClearAllPoints()
-            row.titleFS:SetPoint("LEFT", row.iconTexture, "RIGHT", 6, 0)
+            row.titleFS:SetPoint("LEFT", row.memberIcon, "RIGHT", 8, 0)
             row.titleFS:SetPoint("RIGHT", row.memberCheck, "LEFT", -6, 0)
             row.titleFS:SetText(name)
             OneWoW_GUI:BindThemeColor(row.titleFS, "text",
@@ -1256,12 +1313,12 @@ function ns.UI.CreateCollectiblesTab(parent)
         local record = snap.data
         row._reorderIndex = entry.reorderIndex
 
-        local name, icon = ResolveRow(key, record)
+        local name, icon, link = ResolveRow(key, record)
         local stateLive = OneWoW.Collectibles.GetCollectionState(key)
         row.colorBar:Hide()
 
         local hasCaret = entry.isSet
-        local caretPad = hasCaret and 18 or 0
+        local caretPad = hasCaret and (row.expandBtn:GetWidth() + 4) or 0
         local iconX = 10 + caretPad
         local textX = iconX + 36 + 8
         if hasCaret then
@@ -1273,11 +1330,11 @@ function ns.UI.CreateCollectiblesTab(parent)
 
         row.headerCountFS:Hide()
         row.memberCheck:Hide()
-        row.iconTexture:Show()
-        row.iconTexture:SetSize(36, 36)
         row.iconTexture:ClearAllPoints()
         row.iconTexture:SetPoint("LEFT", row, "LEFT", iconX, 0)
-        row.iconTexture:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        local context = IconContext(record, link, snap.descriptor)
+        PaintListIcon(row.iconTexture, icon, context)
+        ns.UI.PaintNoteIcon(row, row.iconTexture, ns.UI.NoteIconDesign("collectibles", record), context)
         row.deleteBtn:Show()
 
         row.titleFS:ClearAllPoints()
@@ -1396,7 +1453,11 @@ function ns.UI.CreateCollectiblesTab(parent)
         if selectedKey then
             local record = ns.Collectibles:GetCollectible(selectedKey)
             if record then
-                editorComplete = select(5, ResolveRow(selectedKey, record)) and true or false
+                local _, icon, link, _, complete = ResolveRow(selectedKey, record)
+                editorComplete = complete
+                if detailPanel.editorContent then
+                    PaintEditorIcon(detailPanel.editorContent.header, record, icon, link)
+                end
             end
         end
         SyncItemInfoWatcher(editorComplete)
@@ -1446,6 +1507,10 @@ function ns.UI.CreateCollectiblesTab(parent)
     end
 
     ns.UI.RefreshCollectiblesList = parent.RefreshCollectiblesList
+    ns.UI.NoteListRefresh.collectibles = function()
+        if detailPanel.editorContent then RefreshEditorCategories(detailPanel.editorContent.catDD) end
+        parent.RefreshCollectiblesList()
+    end
 
     -- Lets the merchant capture listener refresh the open detail in place when a
     -- vendor offer lands on the currently-selected record.

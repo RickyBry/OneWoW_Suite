@@ -362,6 +362,13 @@ function ns.UI.CreateItemsTab(parent)
     OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
     rightStatusText:SetText(READY)
 
+    local function PaintEditorIcons(header, itemData)
+        local context = ns.UI.NoteIconContext("items", itemData, itemData.link or selectedItem)
+        header.itemIcon:SetTexture(itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        ns.UI.PaintNoteIcon(header.itemIconFrame, header.itemIcon, ns.UI.NoteIconDesign("items", itemData), context)
+        ns.UI.PaintNoteAlert(header.alertBtn, itemData, context, itemData.alertOnLoot)
+    end
+
     local function ShowEditor()
         emptyMessage:Hide()
 
@@ -457,12 +464,12 @@ function ns.UI.CreateItemsTab(parent)
                 tooltipDesc = L["ITEM_ALERT_ON_LOOT_DESC"],
                 onToggle = function(state)
                     if not selectedItem or not ns.Items then
-                        alertBtn:SetActiveVisual(not state)
+                        editorHeader.alertBtn:SetActiveVisual(not state)
                         return
                     end
                     local itemData = ns.Items:GetItem(selectedItem)
                     if not itemData then
-                        alertBtn:SetActiveVisual(not state)
+                        editorHeader.alertBtn:SetActiveVisual(not state)
                         return
                     end
                     itemData.alertOnLoot = state
@@ -480,12 +487,12 @@ function ns.UI.CreateItemsTab(parent)
                 tooltipDesc = L["TOOLTIP_ITEM_FAVORITE_DESC"],
                 onToggle = function(state)
                     if not selectedItem or not ns.Items then
-                        favoriteBtn:SetActiveVisual(not state)
+                        editorHeader.favoriteBtn:SetActiveVisual(not state)
                         return
                     end
                     local itemData = ns.Items:GetItem(selectedItem)
                     if not itemData then
-                        favoriteBtn:SetActiveVisual(not state)
+                        editorHeader.favoriteBtn:SetActiveVisual(not state)
                         return
                     end
                     itemData.favorite = state
@@ -578,9 +585,7 @@ function ns.UI.CreateItemsTab(parent)
             if itemData then
                 local header = detailPanel.editorContent.header
 
-                if header.itemIcon then
-                    header.itemIcon:SetTexture(itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-                end
+                PaintEditorIcons(header, itemData)
                 if header.nameText then
                     header.nameText:SetText(itemData.name or L["ITEMS_UNKNOWN"])
                 end
@@ -598,9 +603,6 @@ function ns.UI.CreateItemsTab(parent)
                     header.itemIconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 end
 
-                if header.alertBtn then
-                    header.alertBtn:SetActiveVisual(itemData.alertOnLoot)
-                end
                 if header.favoriteBtn then
                     header.favoriteBtn:SetActiveVisual(itemData.favorite)
                 end
@@ -621,7 +623,7 @@ function ns.UI.CreateItemsTab(parent)
     end
 
     local function CreateSectionHeader(text, yPos, count)
-        local section = OneWoW_GUI:CreateSectionHeader(scrollChild, {
+        local section = ns.UI.NotesListHeader(scrollChild, {
             title = text,
             yOffset = yPos,
             rightText = ns.UI.FormatSectionCount(count),
@@ -631,6 +633,10 @@ function ns.UI.CreateItemsTab(parent)
     end
 
     function parent.RefreshItemsList()
+        if selectedItem and detailPanel.editorContent then
+            local data = ns.Items:GetItem(selectedItem)
+            if data then PaintEditorIcons(detailPanel.editorContent.header, data) end
+        end
         if scrollChild then
             scrollChild._onewowZebraSeq = nil
         end
@@ -704,15 +710,14 @@ function ns.UI.CreateItemsTab(parent)
         table.sort(regular,   sortItems)
 
         local function BuildItemRow(item, yOffset, sectionKey)
-            local qc = ITEM_QUALITY_COLORS[item.data.rarity or 1]
-            local titleColor
-            if qc then
-                titleColor = { qc.r, qc.g, qc.b }
-            end
+            local context = ns.UI.NoteIconContext("items", item.data, item.data.link or item.id)
 
             local rowOpts = {
+                section     = "items",
+                record      = item.data,
+                iconContext = context,
                 yOffset     = yOffset,
-                titleColor  = titleColor,
+                titleColor  = context.quality,
                 icon        = item.data.icon or "Interface\\Icons\\INV_Misc_QuestionMark",
                 title       = item.data.name or L["ITEMS_UNKNOWN"],
                 storageText = item.data.storage == "character" and CHARACTER or L["UI_STORAGE_ACCOUNT"],
@@ -787,11 +792,9 @@ function ns.UI.CreateItemsTab(parent)
                 },
             }
 
-            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts)
-            table.insert(itemListItems, row)
-            local frames = sectionRowFrames[sectionKey]
-            frames[#frames + 1] = row
-            GetOrCreateSectionReorder(sectionKey):Attach(row, #frames)
+            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts, sectionKey,
+                sectionRowFrames[sectionKey], GetOrCreateSectionReorder(sectionKey))
+            tinsert(itemListItems, row)
         end
 
         local function PaintSection(sectionKey, title, bag, yOffset)
@@ -858,6 +861,7 @@ function ns.UI.CreateItemsTab(parent)
     end
 
     ns.UI.RefreshItemsList = parent.RefreshItemsList
+    ns.UI.NoteListRefresh.items = parent.RefreshItemsList
 
     ns.UI.OpenNotesItem = function(itemID)
         itemID = tonumber(itemID)
@@ -1119,11 +1123,13 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     local content = dialog.content
     local yPos = -10
 
+    local refreshIcon
     local function SaveField(field, value)
         local d = ns.Items:GetItem(itemID)
         if d then
             d[field] = value
             ns.Items:SaveItem(itemID, d)
+            if field == "category" then refreshIcon() end
         end
         if refreshParent and refreshParent.RefreshItemsList then refreshParent.RefreshItemsList() end
     end
@@ -1211,6 +1217,14 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     yPos = yPos - 30
+
+    refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "items", record = itemData, x = COL1_X, y = yPos,
+        alertX = COL2_X, alertLabel = L["ITEM_ALERT_ON_LOOT"], save = SaveField,
+        itemID = itemData.link or itemID,
+        fallback = itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark",
+    })
+    yPos = yPos - 36
 
     MakeItemLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP

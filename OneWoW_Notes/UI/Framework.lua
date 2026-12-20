@@ -524,63 +524,86 @@ function ns.UI.ResolveNoteIcon(key)
     return key and _noteIconByKey[key] or nil
 end
 
--- A compact grid of selectable icons. opts:
---   selectedKey, onSelect(key), size (default 26), perRow (default 7)
-function ns.UI.CreateIconPicker(parent, opts)
-    opts = opts or {}
-    local size   = opts.size or 26
-    local perRow = opts.perRow or 7
-    local gap    = OneWoW_GUI:GetSpacing("XS")
-    local inset  = OneWoW_GUI:GetSpacing("XS")
-    local icons  = ns.UI.NOTE_ICONS
-
-    local picker = OneWoW_GUI:CreateFrame(parent, {
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_SUBTLE",
-        shadow = true,
+--- Bind a recycled category or checklist button to its current owner.
+---@param parent Frame
+---@param size number
+---@param fallback string
+---@return Button
+function ns.UI.CreateNoteDesignButton(parent, size, fallback)
+    local btn = OneWoW_GUI:CreateIconButton(parent, {
+        size = size,
+        iconTexture = fallback,
+        tooltipTitle = ns.L["ICON_DESIGNER"],
+        onClick = function(myself)
+            OneWoW_GUI:ShowIconPickerDialog({
+                current = myself.design, context = myself.context, scene = "notes",
+                allowClear = true, onAccept = myself.accept,
+            })
+        end,
     })
-    picker._selectedKey = opts.selectedKey
-    picker._buttons = {}
-
-    local function refreshSelection()
-        for _, cell in ipairs(picker._buttons) do
-            local key = (cell._iconKey == picker._selectedKey) and "ACCENT_PRIMARY" or "BORDER_SUBTLE"
-            OneWoW_GUI:BindThemeColor(cell, "border", key)
-        end
+    function btn:BindDesign(design, context, accept)
+        self.design, self.context, self.accept = design, context, accept
+        local canvas = OneWoW_GUI:ApplyIconDesign(self, design, size, context)
+        SetNativeIconVisible(self, not canvas)
     end
+    return btn
+end
 
-    for i, def in ipairs(icons) do
-        local col = (i - 1) % perRow
-        local rowN = math.floor((i - 1) / perRow)
-        local cell = OneWoW_GUI:CreateFrame(picker, {
-            width = size,
-            height = size,
-            bgColor = "BG_TERTIARY",
-            borderColor = "BORDER_SUBTLE",
-        })
-        cell:SetPoint("TOPLEFT", picker, "TOPLEFT",
-            inset + col * (size + gap), -(inset + rowN * (size + gap)))
-        cell._iconKey = def.key
-        local btn = OneWoW_GUI:CreateIconButton(cell, {
-            iconTexture = def.texture,
-            size = size - inset,
-            texCoord = { 0.07, 0.93, 0.07, 0.93 },
+--- Property dialogs preview inherited art but never copy it into the record.
+---@param parent Frame
+---@param opts table
+---@return function refresh
+function ns.UI.CreateNoteIconControls(parent, opts)
+    local record, section = opts.record, opts.section
+    local refresh
+    local function CreateControl(x, text, field)
+        local preview = parent:CreateTexture(nil, "ARTWORK")
+        preview:SetSize(26, 26)
+        preview:SetPoint("TOPLEFT", parent, "TOPLEFT", x, opts.y)
+        local button = OneWoW_GUI:CreateFitTextButton(parent, {
+            text = text, height = 26, tooltipTitle = ns.L["ICON_DESIGNER"],
             onClick = function()
-                picker._selectedKey = def.key
-                refreshSelection()
-                if opts.onSelect then opts.onSelect(def.key) end
+                local current = record[field]
+                if field == "iconDesign" then current = ns.UI.NoteIconDesign(section, record) end
+                OneWoW_GUI:ShowIconPickerDialog({
+                    current = current, scene = section == "items" and "item" or "notes", allowClear = true,
+                    context = ns.UI.NoteIconContext(section, record, opts.itemID),
+                    onAccept = function(design)
+                        opts.save(field, design)
+                        refresh()
+                    end,
+                })
             end,
         })
-        btn:SetPoint("CENTER")
-        tinsert(picker._buttons, cell)
+        button:SetPoint("LEFT", preview, "RIGHT", 6, 0)
+        return button, preview
     end
-
-    local rows = math.ceil(#icons / perRow)
-    picker:SetWidth(inset * 2 + perRow * (size + gap) - gap)
-    picker:SetHeight(inset * 2 + rows * (size + gap) - gap)
-    refreshSelection()
-
-    return picker
+    local button, preview = CreateControl(opts.x, ns.L["ICON_DESIGNER"], "iconDesign")
+    local alert, alertPreview
+    if opts.alertLabel then
+        alert, alertPreview = CreateControl(opts.alertX, opts.alertLabel, "alertIconDesign")
+        alertPreview:SetTexture(ns.UI.Glyph.notify)
+    end
+    refresh = function()
+        local context = ns.UI.NoteIconContext(section, record, opts.itemID)
+        local atlas
+        if section == "players" and record.class and record.class ~= "" then
+            atlas = "classicon-" .. record.class:lower()
+        elseif section == "notes" then
+            if record.noteType == "daily" then atlas = "questlog-questtypeicon-Daily" end
+            if record.noteType == "weekly" then atlas = "questlog-questtypeicon-Weekly" end
+        end
+        if atlas and C_Texture.GetAtlasInfo(atlas) then
+            preview:SetAtlas(atlas)
+        else
+            preview:SetTexture(opts.fallback)
+            preview:SetTexCoord(0, 1, 0, 1)
+        end
+        ns.UI.PaintNoteIcon(button, preview, ns.UI.NoteIconDesign(section, record), context)
+        if alert then ns.UI.PaintNoteIcon(alert, alertPreview, record.alertIconDesign, context) end
+    end
+    refresh()
+    return refresh
 end
 
 local _themedDialogs = {}

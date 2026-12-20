@@ -53,6 +53,65 @@ function ns.UI.CreateDetailHeader(detailPanel)
     return header
 end
 
+--- Rebind a checklist editor and its icon to one task, not a mutable selection.
+---@param parent Frame
+---@param index number
+---@param opts table
+---@return number height
+function ns.UI.BindTodoRow(parent, index, opts)
+    local pool = parent.taskRows or {}
+    parent.taskRows = pool
+    local row = pool[index]
+    if not row then
+        row = OneWoW_GUI:CreateLayoutFrame(parent, {})
+        pool[index] = row
+        row.check = OneWoW_GUI:CreateCheckbox(row, {
+            label = "",
+            onClick = function(myself) row.task.onCheck(myself:GetChecked()) end,
+        })
+        row.check:SetPoint("LEFT", row, "LEFT", 5, 0)
+        row.picker = ns.UI.CreateNoteDesignButton(row, 20, ns.UI.Glyph.edit)
+        row.picker:SetPoint("LEFT", row.check, "RIGHT", 6, 0)
+        row.edit = OneWoW_GUI:CreateEditBox(row, {
+            height = 20,
+            showClear = false,
+            onEnterPressed = function(myself) myself:ClearFocus() end,
+            onFocusLost = function(myself) row.task.onText(myself:GetText()) end,
+        })
+        row.edit:SetPoint("LEFT", row.picker, "RIGHT", 6, 0)
+        row.edit:SetPoint("RIGHT", row, "RIGHT", -35, 0)
+        row.edit:SetScript("OnMouseUp", function(myself, button)
+            if button == "RightButton" then ns.NotesContextMenu:ShowEditBoxContextMenu(myself) end
+        end)
+        ns.NotesHyperlinks:EnhanceEditBox(row.edit)
+        row.deleteBtn = OneWoW_GUI:CreateIconButton(row, {
+            iconTexture = ns.UI.Glyph.trash,
+            size = 16,
+            onClick = function() row.task.onDelete() end,
+        })
+        row.deleteBtn:SetPoint("RIGHT", row, "RIGHT", -5, 0)
+    end
+    local height = math.max(25, row.check:GetMeasuredHeight(), 20 + OneWoW_GUI:GetFontSizeOffset())
+    row.task = opts
+    row:SetHeight(height)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, opts.y)
+    row:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    row.check:SetChecked(opts.checked)
+    row.edit:SetHeight(height - 3)
+    row.edit:SetText(opts.todo.text or "")
+    OneWoW_GUI:BindThemeColor(row.edit, "text", opts.checked and "TEXT_MUTED" or "TEXT_PRIMARY")
+    row.picker:BindDesign(opts.todo.iconDesign, opts.context, function(design)
+        opts.todo.iconDesign = design
+        opts.onIcon()
+        if row.task == opts then
+            row.picker:BindDesign(design, opts.context, row.picker.accept)
+        end
+    end)
+    row:Show()
+    return height
+end
+
 --- Note-body chrome: themed bar + CreateScrollEditBox at BODY_HEIGHT below anchor.
 ---@param detailPanel Frame
 ---@param anchorFrame Frame  header, or Collectibles infoBar

@@ -781,9 +781,9 @@ function ns.UI.CreateZonesTab(parent)
                         local d = ns.Zones:GetZone(selectedZone)
                         if d and d.todos then
                             for _, todo in ipairs(d.todos) do
-                                todo.done = false
+                                todo.completed, todo.done = false, nil
                             end
-                            ns.Zones:SaveZone(selectedZone, d)
+                            ns.Zones:SaveTasks(selectedZone, d)
                             if parent.RefreshZoneTodos then parent.RefreshZoneTodos() end
                         end
                     end
@@ -793,15 +793,9 @@ function ns.UI.CreateZonesTab(parent)
 
             local taskInputBox
             local function AddZoneTask(text)
-                if text and text ~= "" and selectedZone and ns.Zones then
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d then
-                        d.todos = d.todos or {}
-                        table.insert(d.todos, { text = text, done = false })
-                        ns.Zones:SaveZone(selectedZone, d)
-                        taskInputBox:SetText("")
-                        if parent.RefreshZoneTodos then parent.RefreshZoneTodos() end
-                    end
+                if text and text ~= "" and selectedZone and ns.Zones:AddTodo(selectedZone, text) then
+                    taskInputBox:SetText("")
+                    parent.RefreshZoneTodos()
                 end
             end
 
@@ -956,7 +950,7 @@ function ns.UI.CreateZonesTab(parent)
                     end
 
                     if header.alertBtn then
-                        header.alertBtn:SetActiveVisual(zoneData.alertEnabled ~= false)
+                        ns.UI.PaintNoteAlert(header.alertBtn, zoneData, { note = borderColor }, zoneData.alertEnabled ~= false)
                     end
                 end
 
@@ -1002,75 +996,32 @@ function ns.UI.CreateZonesTab(parent)
         local zoneData = ns.Zones:GetZone(selectedZone)
         if not zoneData or not zoneData.todos then return end
 
+        local zoneID = selectedZone
+        local context = ns.UI.NoteIconContext("zones", zoneData)
+        local function SaveTasks()
+            ns.Zones:SaveTasks(zoneID, zoneData)
+        end
         local yOffset = 0
         for i, todo in ipairs(zoneData.todos) do
-            local todoFrame = OneWoW_GUI:CreateLayoutFrame(todoContainer, { height = 25 })
-            todoFrame:SetPoint("TOPLEFT", todoContainer, "TOPLEFT", 0, yOffset)
-            todoFrame:SetPoint("RIGHT", todoContainer, "RIGHT", 0, 0)
-
-            local checkbox = OneWoW_GUI:CreateCheckbox(todoFrame, {
-                label = "",
-                checked = todo.done,
-                onClick = function(myself)
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d and d.todos and d.todos[i] then
-                        d.todos[i].done = myself:GetChecked()
-                        ns.Zones:SaveZone(selectedZone, d)
-                        parent.RefreshZoneTodos()
-                    end
+            local height = ns.UI.BindTodoRow(todoContainer, i, {
+                y = yOffset, todo = todo, context = context, checked = ns.Zones:IsTodoCompleted(todo),
+                onCheck = function(checked)
+                    todo.completed, todo.done = checked, nil
+                    SaveTasks()
+                    parent.RefreshZoneTodos()
+                end,
+                onText = function(text)
+                    todo.text = text
+                    SaveTasks()
+                end,
+                onIcon = SaveTasks,
+                onDelete = function()
+                    tremove(zoneData.todos, i)
+                    SaveTasks()
+                    parent.RefreshZoneTodos()
                 end,
             })
-            checkbox:SetPoint("LEFT", todoFrame, "LEFT", 5, 0)
-
-            local todoEditBox = OneWoW_GUI:CreateEditBox(todoFrame, {
-                height = 20,
-                placeholderText = "",
-                showClear = false,
-                onEnterPressed = function(myself)
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d and d.todos and d.todos[i] then
-                        d.todos[i].text = myself:GetText()
-                        ns.Zones:SaveZone(selectedZone, d)
-                        parent.RefreshZoneTodos()
-                    end
-                    myself:ClearFocus()
-                end,
-                onFocusLost = function(myself)
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d and d.todos and d.todos[i] then
-                        d.todos[i].text = myself:GetText()
-                        ns.Zones:SaveZone(selectedZone, d)
-                    end
-                end,
-            })
-            todoEditBox:SetPoint("LEFT", checkbox, "RIGHT", 10, 0)
-            todoEditBox:SetPoint("RIGHT", todoFrame, "RIGHT", -35, 0)
-            todoEditBox:SetText(todo.text or "")
-            OneWoW_GUI:BindThemeColor(todoEditBox, "text", todo.done and "TEXT_MUTED" or "TEXT_PRIMARY")
-            todoEditBox:SetScript("OnMouseUp", function(myself, button)
-                if button == "RightButton" and ns.NotesContextMenu then
-                    ns.NotesContextMenu:ShowEditBoxContextMenu(myself)
-                end
-            end)
-            if ns.NotesHyperlinks then
-                ns.NotesHyperlinks:EnhanceEditBox(todoEditBox)
-            end
-
-            local deleteTodoBtn = OneWoW_GUI:CreateIconButton(todoFrame, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-minus.tga",
-                size = 16,
-                onClick = function()
-                    local d = ns.Zones:GetZone(selectedZone)
-                    if d and d.todos then
-                        table.remove(d.todos, i)
-                        ns.Zones:SaveZone(selectedZone, d)
-                        parent.RefreshZoneTodos()
-                    end
-                end,
-            })
-            deleteTodoBtn:SetPoint("RIGHT", todoFrame, "RIGHT", -5, 0)
-
-            yOffset = yOffset - 30
+            yOffset = yOffset - height - 5
         end
 
         todoContainer:SetHeight(math.abs(yOffset) + 50)
@@ -1163,7 +1114,7 @@ function ns.UI.CreateZonesTab(parent)
         table.sort(regular,   sortZones)
 
         local function CreateSectionHeader(title, yOfs, count)
-            local section = OneWoW_GUI:CreateSectionHeader(scrollChild, {
+            local section = ns.UI.NotesListHeader(scrollChild, {
                 title = title,
                 yOffset = yOfs,
                 rightText = ns.UI.FormatSectionCount(count),
@@ -1178,6 +1129,9 @@ function ns.UI.CreateZonesTab(parent)
             local edge = resolvedColor.border
 
             local rowOpts = {
+                section     = "zones",
+                record      = zone.data,
+                iconContext = { note = edge },
                 yOffset     = yOfs,
                 barColor    = { bg[1], bg[2], bg[3] },
                 ringColor   = edge and { edge[1], edge[2], edge[3] } or nil,
@@ -1218,6 +1172,9 @@ function ns.UI.CreateZonesTab(parent)
                         if zoneData then
                             zoneData.alertEnabled = state
                             ns.Zones:SaveZone(zone.name, zoneData)
+                            if selectedZone == zone.name and detailPanel.editorContent then
+                                detailPanel.editorContent.header.alertBtn:SetActiveVisual(state)
+                            end
                         end
                     end,
                 },
@@ -1280,11 +1237,9 @@ function ns.UI.CreateZonesTab(parent)
                 },
             }
 
-            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts)
-            table.insert(zoneListItems, row)
-            local frames = sectionRowFrames[sectionKey]
-            frames[#frames + 1] = row
-            GetOrCreateSectionReorder(sectionKey):Attach(row, #frames)
+            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts, sectionKey,
+                sectionRowFrames[sectionKey], GetOrCreateSectionReorder(sectionKey))
+            tinsert(zoneListItems, row)
         end
 
         local function PaintSection(sectionKey, title, bag, yOffset)
@@ -1314,6 +1269,7 @@ function ns.UI.CreateZonesTab(parent)
         end
     end
 
+    ns.UI.NoteListRefresh.zones = parent.RefreshZonesList
     parent.RefreshZonesList()
 
     -- Keep the "Current Zone(s)" section live: re-list on zone change while the
@@ -1637,11 +1593,18 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     local content = dialog.content
     local yPos = -10
 
+    local refreshIcon
     local function SaveField(field, value)
         local d = ns.Zones:GetZone(noteId)
         if d then
             d[field] = value
             ns.Zones:SaveZone(noteId, d)
+            if field == "category" or field == "pinColor" then refreshIcon() end
+            if (field == "alertIconDesign" or field == "alertEnabled" or field == "pinColor")
+                and selectedZone == noteId and detailPanel.editorContent then
+                ns.UI.PaintNoteAlert(detailPanel.editorContent.header.alertBtn, d,
+                    ns.UI.NoteIconContext("zones", d), d.alertEnabled ~= false)
+            end
         end
         if refreshParent and refreshParent.RefreshZonesList then refreshParent.RefreshZonesList() end
     end
@@ -1827,13 +1790,12 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     end)
     yPos = yPos - ROW_H
 
-    MakeZoneLabel(content, L["LABEL_ICON"], COL1_X, yPos)
-    local iconPicker = ns.UI.CreateIconPicker(content, {
-        selectedKey = zoneData.iconKey or "map",
-        onSelect = function(key) SaveField("iconKey", key) end,
+    refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "zones", record = zoneData, x = COL1_X, y = yPos,
+        alertX = COL2_X, alertLabel = L["TOOLTIP_ZONE_ALERT"], save = SaveField,
+        fallback = ns.UI.ResolveNoteIcon(zoneData.iconKey) or "Interface\\Icons\\INV_Misc_Map_01",
     })
-    iconPicker:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
-    yPos = yPos - LBL_GAP - iconPicker:GetHeight() - 10
+    yPos = yPos - 36
 
     MakeZoneLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP

@@ -377,6 +377,24 @@ function Zones:RemoveZone(noteId)
     self:Remove(noteId)
 end
 
+--- Older editor-created tasks used done, while pins used completed.
+---@param todo table
+---@return boolean
+function Zones:IsTodoCompleted(todo)
+    if todo.completed ~= nil then return todo.completed end
+    return todo.done == true
+end
+
+--- Keep the pinned checklist in sync with edits, including cleared designs.
+---@param noteId string
+---@param zoneData table
+function Zones:SaveTasks(noteId, zoneData)
+    if self:GetZone(noteId) ~= zoneData then return end
+    self:SaveZone(noteId, zoneData)
+    local pin = ns.zonePins and ns.zonePins[noteId]
+    if pin then pin:RefreshTodos() end
+end
+
 function Zones:AddTodo(noteId, todoText)
     local zoneData = self:GetZone(noteId)
     if not zoneData then return end
@@ -389,8 +407,7 @@ function Zones:AddTodo(noteId, todoText)
         created   = GetServerTime(),
     }
     tinsert(zoneData.todos, todo)
-    zoneData.modified = GetServerTime()
-    self:SaveZone(noteId, zoneData)
+    self:SaveTasks(noteId, zoneData)
     return todo
 end
 
@@ -400,9 +417,8 @@ function Zones:UpdateTodo(noteId, todoId, newText, completed)
     for _, todo in ipairs(zoneData.todos) do
         if todo.id == todoId then
             if newText    ~= nil then todo.text      = newText    end
-            if completed  ~= nil then todo.completed = completed  end
-            zoneData.modified = GetServerTime()
-            self:SaveZone(noteId, zoneData)
+            if completed ~= nil then todo.completed, todo.done = completed, nil end
+            self:SaveTasks(noteId, zoneData)
             return true
         end
     end
@@ -415,8 +431,7 @@ function Zones:RemoveTodo(noteId, todoId)
     for i, todo in ipairs(zoneData.todos) do
         if todo.id == todoId then
             tremove(zoneData.todos, i)
-            zoneData.modified = GetServerTime()
-            self:SaveZone(noteId, zoneData)
+            self:SaveTasks(noteId, zoneData)
             return true
         end
     end

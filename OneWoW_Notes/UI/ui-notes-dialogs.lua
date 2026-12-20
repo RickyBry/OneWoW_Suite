@@ -108,6 +108,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
         presetType = "standard"
     end
     presetType = presetType or "standard"
+    local draft = { category = "General", pinColor = "hunter", noteType = presetType }
     local dialog = ns.UI.CreateThemedDialog({
         name            = "OneWoW_NotesAddNoteDialog",
         title           = L["DIALOG_ADD_NOTE_TITLE"],
@@ -140,6 +141,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
 
                     local noteData = {
                         content       = noteContent,
+                        iconDesign    = draft.iconDesign,
                         category      = selectedCategory,
                         storage       = selectedStorage,
                         pinColor      = selectedColor,
@@ -203,10 +205,15 @@ function ns.UI.ShowAddNoteDialog(presetType)
         end,
     })
     titleInput:SetPoint("TOPLEFT",  content, "TOPLEFT",  COL1_X,  yPos - LBL_GAP)
-    titleInput:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos - LBL_GAP)
+    titleInput:SetWidth(COL_W)
     titleInput:SetAutoFocus(true)
     OneWoW_GUI:BindThemeColor(titleInput, "text", "TEXT_PRIMARY")
     dialog.titleInput = titleInput
+    local refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "notes", record = draft, x = COL2_X, y = yPos - LBL_GAP,
+        fallback = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up",
+        save = function(field, value) draft[field] = value end,
+    })
     yPos = yPos - ROW_H - 4
 
     MakeLabel(content, CATEGORY, COL1_X, yPos)
@@ -220,6 +227,10 @@ function ns.UI.ShowAddNoteDialog(presetType)
     end
     catDD:SetOptions(catOpts)
     catDD:SetSelected("General")
+    catDD.onSelect = function(value)
+        draft.category = value
+        refreshIcon()
+    end
     dialog.catDD = catDD
 
     MakeLabel(content, L["LABEL_STORAGE"], COL2_X, yPos)
@@ -267,6 +278,8 @@ function ns.UI.ShowAddNoteDialog(presetType)
     colorDD:SetSelected("hunter")
     colorDD.onSelect = function(value)
         currentPinColor = value
+        draft.pinColor = value
+        refreshIcon()
         UpdatePreview()
     end
     dialog.colorDD = colorDD
@@ -369,6 +382,8 @@ function ns.UI.ShowAddNoteDialog(presetType)
 
     noteTypeDD.onSelect = function(value)
         dialog.presetType = value
+        draft.noteType = value
+        refreshIcon()
         if value == "daily" or value == "weekly" then
             autoPinSection:Show()
         else
@@ -496,10 +511,19 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
         onFocusLost = CommitTitle,
     })
     titleInput:SetPoint("TOPLEFT",  content, "TOPLEFT",  COL1_X,  yPos - LBL_GAP)
-    titleInput:SetPoint("TOPRIGHT", content, "TOPRIGHT", -COL1_X, yPos - LBL_GAP)
+    titleInput:SetWidth(COL_W)
     titleInput:SetAutoFocus(false)
     OneWoW_GUI:BindThemeColor(titleInput, "text", "TEXT_PRIMARY")
     titleInput:SetText(noteData.title or "")
+    local refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "notes", record = noteData, x = COL2_X, y = yPos - LBL_GAP,
+        fallback = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up",
+        save = function(field, value)
+            noteData[field] = value
+            noteData.modified = GetServerTime()
+            if ns.UI.notesFrame then ns.UI.notesFrame.RefreshNotesList() end
+        end,
+    })
     yPos = yPos - ROW_H - 4
 
     MakeLabel(content, CATEGORY, COL1_X, yPos)
@@ -518,6 +542,7 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
         if notesDB and notesDB[noteID] then
             notesDB[noteID].category = value
             notesDB[noteID].modified = GetServerTime()
+            refreshIcon()
         end
         if ns.UI.notesFrame and ns.UI.notesFrame.RefreshNotesList then
             ns.UI.notesFrame.RefreshNotesList()
@@ -592,6 +617,10 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
         if notesDB and notesDB[noteID] then
             notesDB[noteID].pinColor = value
             notesDB[noteID].modified = GetServerTime()
+            refreshIcon()
+            if ns.UI.notesFrame and ns.UI.notesFrame.selectedNote() == noteID then
+                ns.UI.notesFrame.RefreshTodoList()
+            end
         end
         currentPinColor = value
         UpdatePreview()
@@ -744,6 +773,7 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
         if notesDB and notesDB[noteID] then
             notesDB[noteID].noteType = value
             notesDB[noteID].modified = GetServerTime()
+            refreshIcon()
         end
         if value == "daily" or value == "weekly" then
             propAutoPinSection:Show()

@@ -643,6 +643,7 @@ function ns.UI.CreateNPCsTab(parent)
                         if nd and nd.mapID and nd.coords then
                             ns.WayPins:Add({
                                 title     = nd.name,
+                                iconDesign = ns.UI.NoteIconDesign("npcs", nd),
                                 mapID     = nd.mapID,
                                 x         = nd.coords.x,
                                 y         = nd.coords.y,
@@ -852,7 +853,7 @@ function ns.UI.CreateNPCsTab(parent)
                     header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], nd.category or GENERAL))
                 end
                 if header.alertBtn then
-                    header.alertBtn:SetActiveVisual(nd.alertOnFound)
+                    ns.UI.PaintNoteAlert(header.alertBtn, nd, ns.UI.NoteIconContext("npcs", nd), nd.alertOnFound)
                 end
                 if header.ignoreIfDeadCheck then
                     if nd.alertOnFound then
@@ -1026,7 +1027,7 @@ function ns.UI.CreateNPCsTab(parent)
         table.sort(regular,   sortNPCs)
 
         local function CreateSectionHeader(text, yOffset, count)
-            local section = OneWoW_GUI:CreateSectionHeader(scrollChild, {
+            local section = ns.UI.NotesListHeader(scrollChild, {
                 title = text,
                 yOffset = yOffset,
                 rightText = ns.UI.FormatSectionCount(count),
@@ -1036,9 +1037,14 @@ function ns.UI.CreateNPCsTab(parent)
         end
 
         local function BuildNPCRow(npc, yOffset, sectionKey)
+            local colors = ns.Config:GetResolvedColorConfig(npc.data.pinColor or "hunter")
             local rowOpts = {
+                section     = "npcs",
+                record      = npc.data,
+                iconContext = { note = colors.border },
                 yOffset     = yOffset,
-                barColor    = { 0.5, 0.5, 0.5 },
+                barColor    = colors.background,
+                ringColor   = colors.border,
                 icon        = ns.UI.ResolveNoteIcon(npc.data.iconKey) or "Interface\\GossipFrame\\GossipGossipIcon",
                 title       = npc.data.name or NpcFallbackName(npc.id),
                 detail      = npc.data.zone or "",
@@ -1092,6 +1098,7 @@ function ns.UI.CreateNPCsTab(parent)
                         if nd and nd.mapID and nd.coords then
                             ns.WayPins:Add({
                                 title     = nd.name,
+                                iconDesign = ns.UI.NoteIconDesign("npcs", nd),
                                 mapID     = nd.mapID,
                                 x         = nd.coords.x,
                                 y         = nd.coords.y,
@@ -1158,11 +1165,9 @@ function ns.UI.CreateNPCsTab(parent)
                 },
             }
 
-            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts)
-            table.insert(npcListItems, row)
-            local frames = sectionRowFrames[sectionKey]
-            frames[#frames + 1] = row
-            GetOrCreateSectionReorder(sectionKey):Attach(row, #frames)
+            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts, sectionKey,
+                sectionRowFrames[sectionKey], GetOrCreateSectionReorder(sectionKey))
+            tinsert(npcListItems, row)
         end
 
         local function PaintSection(sectionKey, title, bag, yOffset)
@@ -1190,6 +1195,7 @@ function ns.UI.CreateNPCsTab(parent)
         end
     end
 
+    ns.UI.NoteListRefresh.npcs = parent.RefreshNPCsList
     parent.RefreshNPCsList()
     ns.UI.RefreshNPCsList = parent.RefreshNPCsList
 end
@@ -1354,11 +1360,17 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     local content = dialog.content
     local yPos = -10
 
+    local refreshIcon
     local function SaveField(field, value)
         local d = ns.NPCs:GetNPC(npcID)
         if d then
             d[field] = value
             ns.NPCs:SaveNPC(npcID, d)
+            if field == "category" then refreshIcon() end
+            if selectedNPC == npcID and detailPanel.editorContent then
+                ns.UI.PaintNoteAlert(detailPanel.editorContent.header.alertBtn, d,
+                    ns.UI.NoteIconContext("npcs", d), d.alertOnFound)
+            end
         end
         if refreshParent and refreshParent.RefreshNPCsList then refreshParent.RefreshNPCsList() end
     end
@@ -1395,9 +1407,16 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
         local d = ns.NPCs:GetNPC(npcID)
         if d then
             ns.NPCs:RemoveNPC(npcID)
-            ns.NPCs:AddNPC(newID, d)
+            d.id = newID
+            ns.NPCs:SaveNPC(newID, d)
+            if refreshParent then
+                if selectedNPC == npcID then
+                    refreshParent.SelectNPC(newID)
+                else
+                    refreshParent.RefreshNPCsList()
+                end
+            end
             npcID = newID
-            if refreshParent and refreshParent.RefreshNPCsList then refreshParent.RefreshNPCsList() end
         end
         self:ClearFocus()
     end)
@@ -1548,13 +1567,12 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     ignoreCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL2_X, yPos)
     yPos = yPos - 30
 
-    MakeNPCLabel(content, L["LABEL_ICON"], COL1_X, yPos)
-    local iconPicker = ns.UI.CreateIconPicker(content, {
-        selectedKey = nd.iconKey or "gossip",
-        onSelect = function(key) SaveField("iconKey", key) end,
+    refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "npcs", record = nd, x = COL1_X, y = yPos,
+        alertX = COL2_X, alertLabel = L["TOOLTIP_NPC_SOUND"], save = SaveField,
+        fallback = ns.UI.ResolveNoteIcon(nd.iconKey) or "Interface\\GossipFrame\\GossipGossipIcon",
     })
-    iconPicker:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos - LBL_GAP)
-    yPos = yPos - LBL_GAP - iconPicker:GetHeight() - 10
+    yPos = yPos - 36
 
     MakeNPCLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP

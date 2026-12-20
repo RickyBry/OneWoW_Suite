@@ -2,6 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
+local DB = OneWoW_GUI.DB
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 
@@ -19,7 +20,7 @@ local SECTIONS = {
 local BUILT_IN_CATEGORIES = {
     notes = {
         "General", "Personal", "Guild", "Raid", "Dungeon", "Quest",
-        "Achievement", "Profession", "Gold Making", "PvP", "Shopping List"
+        "Achievement", "Profession", "Gold Making", "PvP", "Shopping List", "Farming"
     },
     players = {
         "General", "Friend", "Guild Member", "Acquaintance", "Trader",
@@ -38,7 +39,7 @@ local BUILT_IN_CATEGORIES = {
         "General", "Transmog", "Crafting", "Quest", "Rare"
     },
     collectibles = {
-        "General", "Want List", "Other"
+        "General", "Want List", "Delete List", "Other"
     },
 }
 
@@ -115,19 +116,27 @@ local function RemoveCustomCategory(sectionKey, categoryName)
     return false, L["NOTES_CATEGORY_NOT_IN_CUSTOM"]
 end
 
+local function RefreshSection(section)
+    local refresh = ns.UI.NoteListRefresh[section]
+    if refresh then refresh() end
+end
+
 function ns.UI.ShowCategoryManager(initialSection)
     local dialog = ns.UI.CreateThemedDialog({
         name           = "OneWoW_NotesCategoryManager",
         title          = L["CATMGR_TITLE"],
         width          = 450,
         height         = 500,
-        destroyOnClose = true,
         buttons        = {
             { text = CLOSE, onClick = function(dlg) dlg:Hide() end },
         },
     })
 
-    if dialog.built then dialog:Show() return end
+    if dialog.built then
+        dialog.SetActiveSection(initialSection or "notes")
+        dialog:Show()
+        return
+    end
     dialog.built = true
 
     local content = dialog.content
@@ -203,11 +212,10 @@ function ns.UI.ShowCategoryManager(initialSection)
 
     local scrollChild = scroll.scrollChild
 
-    local function RefreshCategoryList()
+    local function RefreshCategoryList(keepScroll)
         for _, row in ipairs(categoryRows) do
             row:Hide()
         end
-        wipe(categoryRows)
 
         local sectionInfo = nil
         for _, s in ipairs(SECTIONS) do
@@ -216,34 +224,35 @@ function ns.UI.ShowCategoryManager(initialSection)
         if not sectionInfo then return end
 
         local allCategories = sectionInfo.getCategories()
-        local ROW_H = 30
+        local ROW_H = math.max(30, 24 + OneWoW_GUI:GetFontSizeOffset())
         local ROW_GAP = 4
         local yPos = 0
 
         for i, catName in ipairs(allCategories) do
             local isBuiltin = IsBuiltIn(currentSection, catName)
-            local removedName = catName
-
-            local row = OneWoW_GUI:CreateFrame(scrollChild, {
-                height = ROW_H,
-                bgColor = "BG_PRIMARY",
-                borderColor = "BORDER_SUBTLE",
-                backdrop = BACKDROP_INNER_NO_INSETS,
-                shadow = true,
-            })
-            row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, -yPos)
-            row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, -yPos)
-            OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = i })
-
-            local delBtn
-            if not isBuiltin then
-                delBtn = OneWoW_GUI:CreateFitTextButton(row, {
+            local section = currentSection
+            local row = categoryRows[i]
+            if not row then
+                row = OneWoW_GUI:CreateFrame(scrollChild, {
+                    height = ROW_H,
+                    bgColor = "BG_PRIMARY",
+                    borderColor = "BORDER_SUBTLE",
+                    backdrop = BACKDROP_INNER_NO_INSETS,
+                    shadow = true,
+                })
+                categoryRows[i] = row
+                row.picker = ns.UI.CreateNoteDesignButton(row, 22, ns.UI.Glyph.categories)
+                row.picker:SetPoint("LEFT", row, "LEFT", 6, 0)
+                row.deleteBtn = OneWoW_GUI:CreateFitTextButton(row, {
                     text = DELETE,
                     height = 22,
                     danger = true,
                     onClick = function()
+                        local removedName = row.category
                         local ok, err = RemoveCustomCategory(currentSection, removedName)
                         if ok then
+                            DB:Delete(ns.db, "global", "categoryIconDesigns", currentSection, removedName)
+                            RefreshSection(currentSection)
                             statusLabel:SetText(string.format(L["CATMGR_REMOVED"], removedName))
                             OneWoW_GUI:BindThemeColor(statusLabel, "text", "ACCENT_PRIMARY")
                         else
@@ -253,26 +262,45 @@ function ns.UI.ShowCategoryManager(initialSection)
                         RefreshCategoryList()
                     end,
                 })
-                delBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+                row.deleteBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+                row.nameFS = OneWoW_GUI:CreateFS(row, 10)
+                row.nameFS:SetJustifyH("LEFT")
+                row.nameFS:SetWordWrap(false)
             end
 
-            local nameFS = OneWoW_GUI:CreateFS(row, 10)
-            nameFS:SetPoint("LEFT", row, "LEFT", 8, 0)
-            if delBtn then
-                nameFS:SetPoint("RIGHT", delBtn, "LEFT", -6, 0)
+            row.category = catName
+            row:SetHeight(ROW_H)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 2, -yPos)
+            row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, -yPos)
+            OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = i })
+            row.deleteBtn:SetShown(not isBuiltin)
+            local design = DB:Read(ns.db, "global", "categoryIconDesigns", section, catName)
+            row.picker:BindDesign(design, nil, function(value)
+                if value then
+                    DB:Set(ns.db, "global", "categoryIconDesigns", section, catName, value)
+                else
+                    DB:Delete(ns.db, "global", "categoryIconDesigns", section, catName)
+                end
+                RefreshSection(section)
+                RefreshCategoryList(true)
+            end)
+            local nameFS = row.nameFS
+            nameFS:ClearAllPoints()
+            nameFS:SetPoint("LEFT", row.picker, "RIGHT", 8, 0)
+            if not isBuiltin then
+                nameFS:SetPoint("RIGHT", row.deleteBtn, "LEFT", -6, 0)
             else
                 nameFS:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             end
-            nameFS:SetJustifyH("LEFT")
             nameFS:SetText(catName)
             OneWoW_GUI:BindThemeColor(nameFS, "text", isBuiltin and "TEXT_SECONDARY" or "TEXT_PRIMARY")
-
-            categoryRows[#categoryRows + 1] = row
+            row:Show()
             yPos = yPos + ROW_H + ROW_GAP
         end
 
         scrollChild:SetHeight(math.max(1, yPos))
-        scroll.scrollFrame:SetVerticalScroll(0)
+        if not keepScroll then scroll.scrollFrame:SetVerticalScroll(0) end
         scroll.UpdateThumb()
     end
 
@@ -306,6 +334,7 @@ function ns.UI.ShowCategoryManager(initialSection)
             addInput:SetText("")
             addInput:RestorePlaceholder()
             addInput:ClearFocus()
+            RefreshSection(currentSection)
             RefreshCategoryList()
         else
             statusLabel:SetText(err or L["CATMGR_ERROR"])
@@ -313,6 +342,7 @@ function ns.UI.ShowCategoryManager(initialSection)
         end
     end
 
+    dialog.SetActiveSection = SetActiveSection
     SetActiveSection(currentSection)
     dialog:Show()
 end

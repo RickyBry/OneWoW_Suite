@@ -418,6 +418,7 @@ OneWoW_Notes/Core/ZonePins.lua	CreateSlider	1
 OneWoW_Notes/UI/Framework.lua	CreateDialog	1
 OneWoW_Notes/UI/Framework.lua	CreateDropdown	1
 OneWoW_Notes/UI/Framework.lua	CreateDropdown	2
+OneWoW_Notes/UI/Framework.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/t-collectibles.lua	CreateEditBox	1
 OneWoW_Notes/UI/t-items.lua	CreateCheckbox	1
 OneWoW_Notes/UI/t-items.lua	CreateEditBox	1
@@ -426,13 +427,11 @@ OneWoW_Notes/UI/t-items.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/t-items.lua	CreateFitTextButton	2
 OneWoW_Notes/UI/t-items.lua	CreateFitTextButton	3
 OneWoW_Notes/UI/t-notes.lua	CreateCheckbox	1
-OneWoW_Notes/UI/t-notes.lua	CreateCheckbox	2
 OneWoW_Notes/UI/t-notes.lua	CreateConfirmDialog	1
 OneWoW_Notes/UI/t-notes.lua	CreateConfirmDialog	2
 OneWoW_Notes/UI/t-notes.lua	CreateDropdown	1
 OneWoW_Notes/UI/t-notes.lua	CreateEditBox	1
 OneWoW_Notes/UI/t-notes.lua	CreateEditBox	2
-OneWoW_Notes/UI/t-notes.lua	CreateEditBox	3
 OneWoW_Notes/UI/t-notes.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/t-npcs.lua	CreateCheckbox	1
 OneWoW_Notes/UI/t-npcs.lua	CreateCheckbox	2
@@ -484,14 +483,12 @@ OneWoW_Notes/UI/t-waypins.lua	CreateFitTextButton	7
 OneWoW_Notes/UI/t-waypins.lua	CreateFitTextButton	8
 OneWoW_Notes/UI/t-waypins.lua	CreateFitTextButton	9
 OneWoW_Notes/UI/t-zones.lua	CreateCheckbox	1
-OneWoW_Notes/UI/t-zones.lua	CreateCheckbox	2
 OneWoW_Notes/UI/t-zones.lua	CreateConfirmDialog	1
 OneWoW_Notes/UI/t-zones.lua	CreateConfirmDialog	2
 OneWoW_Notes/UI/t-zones.lua	CreateDropdown	1
 OneWoW_Notes/UI/t-zones.lua	CreateEditBox	1
 OneWoW_Notes/UI/t-zones.lua	CreateEditBox	2
 OneWoW_Notes/UI/t-zones.lua	CreateEditBox	3
-OneWoW_Notes/UI/t-zones.lua	CreateEditBox	4
 OneWoW_Notes/UI/t-zones.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/t-zones.lua	CreateFitTextButton	2
 OneWoW_Notes/UI/t-zones.lua	CreateFitTextButton	3
@@ -502,7 +499,9 @@ OneWoW_Notes/UI/ui-category-manager.lua	CreateDropdown	1
 OneWoW_Notes/UI/ui-category-manager.lua	CreateEditBox	1
 OneWoW_Notes/UI/ui-category-manager.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/ui-category-manager.lua	CreateFitTextButton	2
+OneWoW_Notes/UI/ui-detail-editor.lua	CreateCheckbox	1
 OneWoW_Notes/UI/ui-detail-editor.lua	CreateEditBox	1
+OneWoW_Notes/UI/ui-detail-editor.lua	CreateEditBox	2
 OneWoW_Notes/UI/ui-notes-dialogs.lua	CreateCheckbox	1
 OneWoW_Notes/UI/ui-notes-dialogs.lua	CreateCheckbox	2
 OneWoW_Notes/UI/ui-notes-dialogs.lua	CreateCheckbox	3

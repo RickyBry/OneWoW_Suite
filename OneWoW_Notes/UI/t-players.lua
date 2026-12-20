@@ -828,7 +828,7 @@ function ns.UI.CreatePlayersTab(parent)
                     header.professionsLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.alertBtn then
-                    header.alertBtn:SetActiveVisual(pd.soundEnabled)
+                    ns.UI.PaintNoteAlert(header.alertBtn, pd, ns.UI.NoteIconContext("players", pd), pd.soundEnabled)
                 end
                 if header.favoriteBtn then
                     header.favoriteBtn:SetActiveVisual(pd.favorite)
@@ -874,7 +874,7 @@ function ns.UI.CreatePlayersTab(parent)
     end)
 
     local function CreateSectionHeader(text, yPos, count)
-        local section = OneWoW_GUI:CreateSectionHeader(scrollChild, {
+        local section = ns.UI.NotesListHeader(scrollChild, {
             title = text,
             yOffset = yPos,
             rightText = ns.UI.FormatSectionCount(count),
@@ -987,6 +987,9 @@ function ns.UI.CreatePlayersTab(parent)
             if player.data.class and player.data.class ~= "" then detail = detail .. player.data.class end
 
             local rowOpts = {
+                section     = "players",
+                record      = player.data,
+                iconContext = titleColor and { class = titleColor },
                 yOffset     = yOffset,
                 barColor    = barColor,
                 titleColor  = titleColor,
@@ -1074,11 +1077,9 @@ function ns.UI.CreatePlayersTab(parent)
                 },
             }
 
-            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts)
-            table.insert(playerListItems, row)
-            local frames = sectionRowFrames[sectionKey]
-            frames[#frames + 1] = row
-            GetOrCreateSectionReorder(sectionKey):Attach(row, #frames)
+            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts, sectionKey,
+                sectionRowFrames[sectionKey], GetOrCreateSectionReorder(sectionKey))
+            tinsert(playerListItems, row)
         end
 
         local function PaintSection(sectionKey, title, bag, yOffset)
@@ -1106,6 +1107,7 @@ function ns.UI.CreatePlayersTab(parent)
         end
     end
 
+    ns.UI.NoteListRefresh.players = parent.RefreshPlayersList
     parent.RefreshPlayersList()
 end
 
@@ -1347,11 +1349,13 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     local content = dialog.content
     local yPos = -10
 
+    local refreshIcon
     local function SaveField(field, value)
         local d = ns.Players:GetPlayer(fullName)
         if d then
             d[field] = value
             ns.Players:SavePlayer(fullName, d)
+            if field == "category" or field == "class" then refreshIcon() end
         end
         -- Refresh list + detail header (category, professions, etc.)
         if refreshParent and refreshParent.SelectPlayer then
@@ -1491,6 +1495,13 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     yPos = yPos - 30
+
+    refreshIcon = ns.UI.CreateNoteIconControls(content, {
+        section = "players", record = pd, x = COL1_X, y = yPos,
+        alertX = COL2_X, alertLabel = L["TOOLTIP_PLAYER_SOUND"], save = SaveField,
+        fallback = "Interface\\Icons\\INV_Misc_QuestionMark",
+    })
+    yPos = yPos - 36
 
     MakeDialogLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP

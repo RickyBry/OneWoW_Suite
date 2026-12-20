@@ -660,6 +660,8 @@ function ns.UI.CreateNotesTab(parent)
                             for _, todo in ipairs(note.todos) do
                                 todo.completed = false
                             end
+                            local pin = ns.notePins and ns.notePins[selectedNote]
+                            if pin then pin:RefreshTodos() end
                             if parent.RefreshTodoList then parent.RefreshTodoList() end
                         end
                     end
@@ -880,75 +882,37 @@ function ns.UI.CreateNotesTab(parent)
         local note = allNotes[selectedNote]
         if not note or type(note) ~= "table" or not note.todos then return end
 
+        local noteID = selectedNote
+        local context = ns.UI.NoteIconContext("notes", note)
         local yOffset = 0
-        for _, todo in ipairs(note.todos) do
-            local rowTodo = todo
-            local todoFrame = OneWoW_GUI:CreateLayoutFrame(todoContainer, { height = 25 })
-            todoFrame:SetPoint("TOPLEFT", todoContainer, "TOPLEFT", 0, yOffset)
-            todoFrame:SetPoint("RIGHT", todoContainer, "RIGHT", 0, 0)
-
-            local checkbox = OneWoW_GUI:CreateCheckbox(todoFrame, {
-                checked = rowTodo.completed,
-                onClick = function(myself)
-                    if ns.NotesTodos then
-                        ns.NotesTodos:UpdateTodo(selectedNote, rowTodo.id, nil, myself:GetChecked())
-                        parent.RefreshTodoList()
-                        if note.autoPinEnabled and
-                           (note.noteType == "daily" or note.noteType == "weekly") then
-                            local allCompleted = ns.NotesTodos:AreAllTodosCompleted(selectedNote)
-                            if allCompleted then
-                                note.autoUnpinned = true
-                                if ns.NotesPins then ns.NotesPins:HideNotePin(selectedNote) end
-                            elseif note.autoUnpinned then
-                                note.autoUnpinned = false
-                                if ns.NotesPins then ns.NotesPins:ShowNotePin(selectedNote) end
-                            end
+        for i, todo in ipairs(note.todos) do
+            local height = ns.UI.BindTodoRow(todoContainer, i, {
+                y = yOffset, todo = todo, context = context, checked = todo.completed,
+                onCheck = function(checked)
+                    ns.NotesTodos:UpdateTodo(noteID, todo.id, nil, checked)
+                    parent.RefreshTodoList()
+                    if note.autoPinEnabled and (note.noteType == "daily" or note.noteType == "weekly") then
+                        if ns.NotesTodos:AreAllTodosCompleted(noteID) then
+                            note.autoUnpinned = true
+                            ns.NotesPins:HideNotePin(noteID)
+                        elseif note.autoUnpinned then
+                            note.autoUnpinned = false
+                            ns.NotesPins:ShowNotePin(noteID)
                         end
                     end
                 end,
-            })
-            checkbox:SetPoint("LEFT", todoFrame, "LEFT", 5, 0)
-
-            local todoEditBox = OneWoW_GUI:CreateEditBox(todoFrame, {
-                height = 20,
-                showClear = false,
-                onEnterPressed = function(myself)
-                    if ns.NotesTodos then
-                        ns.NotesTodos:UpdateTodo(selectedNote, rowTodo.id, myself:GetText(), rowTodo.completed)
-                        parent.RefreshTodoList()
-                    end
-                    myself:ClearFocus()
+                onText = function(text)
+                    ns.NotesTodos:UpdateTodo(noteID, todo.id, text, nil)
                 end,
-                onFocusLost = function(myself)
-                    if ns.NotesTodos then
-                        ns.NotesTodos:UpdateTodo(selectedNote, rowTodo.id, myself:GetText(), rowTodo.completed)
-                    end
+                onIcon = function()
+                    ns.NotesTodos:UpdateTodo(noteID, todo.id)
                 end,
-            })
-            todoEditBox:SetPoint("LEFT", checkbox, "RIGHT", 10, 0)
-            todoEditBox:SetPoint("RIGHT", todoFrame, "RIGHT", -35, 0)
-            todoEditBox:SetText(rowTodo.text or "")
-            OneWoW_GUI:BindThemeColor(todoEditBox, "text", rowTodo.completed and "TEXT_MUTED" or "TEXT_PRIMARY")
-            todoEditBox:SetScript("OnMouseUp", function(myself, button)
-                if button == "RightButton" and ns.NotesContextMenu then
-                    ns.NotesContextMenu:ShowEditBoxContextMenu(myself)
-                end
-            end)
-            if ns.NotesHyperlinks then
-                ns.NotesHyperlinks:EnhanceEditBox(todoEditBox)
-            end
-
-            local deleteTodoBtn = OneWoW_GUI:CreateIconButton(todoFrame, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-minus.tga",
-                size = 16,
-                onClick = function()
-                    ns.NotesTodos:RemoveTodo(selectedNote, rowTodo.id)
+                onDelete = function()
+                    ns.NotesTodos:RemoveTodo(noteID, todo.id)
                     parent.RefreshTodoList()
                 end,
             })
-            deleteTodoBtn:SetPoint("RIGHT", todoFrame, "RIGHT", -5, 0)
-
-            yOffset = yOffset - 30
+            yOffset = yOffset - height - 5
         end
 
         todoContainer:SetHeight(math.abs(yOffset) + 50)
@@ -1062,7 +1026,7 @@ function ns.UI.CreateNotesTab(parent)
         table.sort(regular, sortNotes)
 
         local function CreateSectionHeader(text, yPos, count)
-            local section = OneWoW_GUI:CreateSectionHeader(scrollChild, {
+            local section = ns.UI.NotesListHeader(scrollChild, {
                 title = text,
                 yOffset = yPos,
                 rightText = ns.UI.FormatSectionCount(count),
@@ -1084,6 +1048,9 @@ function ns.UI.CreateNotesTab(parent)
             end
 
             local rowOpts = {
+                section     = "notes",
+                record      = note.data,
+                iconContext = { note = edge },
                 yOffset     = yOffset,
                 barColor    = { bg[1], bg[2], bg[3] },
                 ringColor   = edge and { edge[1], edge[2], edge[3] } or nil,
@@ -1165,11 +1132,9 @@ function ns.UI.CreateNotesTab(parent)
                 },
             }
 
-            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts)
-            table.insert(noteListItems, row)
-            local frames = sectionRowFrames[sectionKey]
-            frames[#frames + 1] = row
-            GetOrCreateSectionReorder(sectionKey):Attach(row, #frames)
+            local row = ns.UI.CreateNotesListRow(scrollChild, rowOpts, sectionKey,
+                sectionRowFrames[sectionKey], GetOrCreateSectionReorder(sectionKey))
+            tinsert(noteListItems, row)
         end
 
         local function PaintSection(sectionKey, title, bag, yOffset)
@@ -1200,6 +1165,7 @@ function ns.UI.CreateNotesTab(parent)
         end
     end
 
+    ns.UI.NoteListRefresh.notes = parent.RefreshNotesList
     parent.RefreshNotesList()
 
     parent.selectedNote = function() return selectedNote end
