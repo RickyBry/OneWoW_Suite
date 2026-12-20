@@ -160,13 +160,67 @@ end
 
 local ORIGIN_DOT_SIZE = 10
 
-local function AttachOriginDot(row, kind)
-    local dot = row:CreateTexture(nil, "OVERLAY")
-    dot:SetSize(ORIGIN_DOT_SIZE, ORIGIN_DOT_SIZE)
+local function PlaceManagerName(row, label, anchor, offset, design)
+    local canvas = OneWoW_GUI:ApplyIconDesign(row, design, OneWoW_GUI.Constants.GUI.ENTRY_LIST_ICON_SIZE)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", anchor, anchor == row and "LEFT" or "RIGHT", offset, 0)
+        anchor, offset = canvas, 4
+    end
+    label:SetPoint("LEFT", anchor, anchor == row and "LEFT" or "RIGHT", offset, 0)
+    label:SetPoint("RIGHT", row._catMgrOriginDot, "LEFT", -4, 0)
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(false)
+end
+
+local function AttachOriginDot(row, kind, originKey)
+    local slot = "bags:origin:" .. kind
+    local dot = OneWoW_GUI:CreateChromeButton(row, {
+        chrome = false, width = ORIGIN_DOT_SIZE, height = ORIGIN_DOT_SIZE,
+        onClick = function()
+            OneWoW_GUI:ShowIconSlotPicker(slot, {
+                allowClear = true,
+                onAccept = function() CatMgrUI:RefreshLeft() end,
+            })
+        end,
+        onEnter = function(myself)
+            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["ICON_DESIGNER"])
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(L[originKey], r, g, b, true)
+            GameTooltip:Show()
+        end,
+        onLeave = GameTooltip_Hide,
+    })
     dot:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-    dot:SetAtlas(CategoryOrigin:GetOriginAtlas(kind))
+    local fallback = dot:CreateTexture(nil, "OVERLAY")
+    fallback:SetAllPoints()
+    fallback:SetAtlas(CategoryOrigin:GetOriginAtlas(kind))
+    fallback:SetShown(not OneWoW_GUI:ApplyIconDesign(dot, OneWoW_GUI:GetIconSlot(slot), ORIGIN_DOT_SIZE))
     row._catMgrOriginDot = dot
-    return dot
+end
+
+local function CreateDesignControl(parent, record, field)
+    local button = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = L["ICON_DESIGNER"],
+        height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
+        onClick = function()
+            OneWoW_GUI:ShowIconPickerDialog({
+                current = record[field],
+                allowClear = true,
+                onAccept = function(design)
+                    record[field] = design
+                    GetController():RefreshUI({ invalidate = false })
+                end,
+            })
+        end,
+    })
+    local canvas = OneWoW_GUI:ApplyIconDesign(button, record[field], 18)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", button, "RIGHT", 6, 0)
+    end
+    return button
 end
 
 local function ShowOriginTooltip(owner, title, originKey, hintKey)
@@ -549,8 +603,8 @@ BuildSectionMemberRows = function(secRow, section, sectionID, startY)
             local captName = catName
             local catData = (not isBuiltin and catID) and customCats[catID] or nil
             local originKind, importKind = CategoryOrigin:ResolveCategoryOrigin(isBuiltin, catData)
-            AttachOriginDot(row, originKind)
             local captOriginKey = CategoryOrigin:GetOriginTooltipKey(originKind, importKind, false)
+            AttachOriginDot(row, originKind, captOriginKey)
             row:SetScript("OnEnter", function(self)
                 if reorder:IsActive() then return end
                 local locKey = BUILTIN_LOCALE_KEYS[captName]
@@ -578,9 +632,8 @@ BuildSectionMemberRows = function(secRow, section, sectionID, startY)
 
             local locKey2 = BUILTIN_LOCALE_KEYS[catName]
             local nTxt = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            nTxt:SetPoint("LEFT",  row,  "LEFT",  nameX, 0)
-            nTxt:SetPoint("RIGHT", row._catMgrOriginDot, "LEFT", -4, 0)
-            nTxt:SetJustifyH("LEFT")
+            local mod = db.global.categoryModifications[catName]
+            PlaceManagerName(row, nTxt, row, nameX, mod and mod.iconDesign)
             nTxt:SetText((locKey2 and OneWoW.Locale:GetOptional(ADDON_NAME, locKey2)) or catName)
             if isSelCat then
                 nTxt:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
@@ -1012,7 +1065,9 @@ function CatMgrUI:RefreshRight()
         showHeaderBankLbl:SetText(L["SECTION_SHOW_HEADER_BANK"])
         showHeaderBankLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
-        local totalH = 96
+        local designer = CreateDesignControl(rightTopWrapper, section, "iconDesign")
+        designer:SetPoint("TOPLEFT", showHeaderBankCB, "BOTTOMLEFT", 0, -8)
+        local totalH = 102 + designer:GetHeight()
         rightTopWrapper:SetHeight(totalH)
         if rightScrollFrame then
             rightScrollFrame:GetScrollChild():SetHeight(totalH)
@@ -1098,6 +1153,10 @@ function CatMgrUI:RefreshRight()
     div1:SetPoint("TOPRIGHT", rightTopWrapper, "TOPRIGHT", -4, yPos)
     div1:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     yPos = yPos - 8
+
+    local designer = CreateDesignControl(rightTopWrapper, catMod, "iconDesign")
+    designer:SetPoint("TOPLEFT", rightTopWrapper, "TOPLEFT", LABEL_X, yPos)
+    yPos = yPos - designer:GetHeight() - 8
 
     if isBuiltin then
         local descText = Categories:GetCategoryDescription(catName)
@@ -1502,6 +1561,11 @@ function CatMgrUI:RefreshRight()
         text = LabelFromOptions(GROUP_OPTIONS, GROUP_LABELS, currentGroup, 1),
     })
     groupDropdown:SetPoint("TOPLEFT", rightTopWrapper, "TOPLEFT", CONTROL_X, yPos + 2)
+    if currentGroup ~= "none" then
+        local groupDesigner = CreateDesignControl(rightTopWrapper, catMod, "groupIconDesign")
+        groupDesigner:SetPoint("TOPLEFT", groupDropdown, "BOTTOMLEFT", 0, -4)
+        yPos = yPos - groupDesigner:GetHeight() - 4
+    end
     OneWoW_GUI:AttachFilterMenu(groupDropdown, {
         searchable = false,
         buildItems = function()
@@ -1997,13 +2061,11 @@ function CatMgrUI:RefreshLeft()
             end)
 
             local secOriginKind, secImportKind = CategoryOrigin:ResolveSectionOrigin(sectionID, section)
-            AttachOriginDot(secRow, secOriginKind)
             local captSecOriginKey = CategoryOrigin:GetOriginTooltipKey(secOriginKind, secImportKind, true)
+            AttachOriginDot(secRow, secOriginKind, captSecOriginKey)
 
             local secName = secRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            secName:SetPoint("LEFT", collapseBtn, "RIGHT", 4, 0)
-            secName:SetPoint("RIGHT", secRow._catMgrOriginDot, "LEFT", -4, 0)
-            secName:SetJustifyH("LEFT")
+            PlaceManagerName(secRow, secName, collapseBtn, 4, section.iconDesign)
             secName:SetText(section.name)
             if isSelSec then
                 secName:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))

@@ -207,6 +207,7 @@ OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	11
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	12
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	13
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	14
+OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	15
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	2
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	3
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	4

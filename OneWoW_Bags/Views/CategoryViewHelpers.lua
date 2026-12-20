@@ -98,6 +98,7 @@ local function ClearTruncatedLabelTooltip(label)
     if hit then
         hit:Hide()
         hit:SetScript("OnEnter", nil)
+        hit:SetScript("OnMouseUp", nil)
     end
     label._owb_fullText = nil
 end
@@ -137,6 +138,73 @@ function H.BindTruncatedLabelTooltip(label, fullText)
             GameTooltip:Show()
         end
     end)
+end
+
+---@param label FontString
+---@param text string
+---@param x number
+---@param y number
+---@param width number
+---@param mod table|nil
+---@param groupKey string|nil
+local function PlaceLabel(label, text, x, y, width, mod, groupKey)
+    label:SetText(text)
+    H.BindTruncatedLabelTooltip(label, text)
+    if not text or text == "" then return end
+    local hit = label._owb_hitFrame
+    local design = mod and mod.iconDesign
+    if groupKey then
+        design = (mod.groupIcons and mod.groupIcons[groupKey]) or mod.groupIconDesign
+        hit:SetScript("OnMouseUp", function(_, button)
+            if button ~= "RightButton" then return end
+            MenuUtil.CreateContextMenu(hit, function(_, root)
+                root:CreateTitle(text)
+                root:CreateButton(L["ICON_DESIGNER"], function()
+                    OneWoW_GUI:ShowIconPickerDialog({
+                        current = design,
+                        allowClear = true,
+                        onAccept = function(value)
+                            if value or mod.groupIcons then
+                                local icons = OneWoW_GUI.DB:Ensure(mod, "groupIcons")
+                                icons[groupKey] = value
+                                if not next(icons) then mod.groupIcons = nil end
+                            end
+                            ns.CategoryController:RefreshUI({ invalidate = false, refreshUI = false })
+                        end,
+                    })
+                end)
+            end)
+        end)
+        hit:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+            GameTooltip:SetText(text)
+            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+            GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"], r, g, b, true)
+            GameTooltip:Show()
+        end)
+    end
+    local canvas = OneWoW_GUI:ApplyIconDesign(hit, design, 12)
+    local inset = canvas and 14 or 0
+    label:SetPoint("TOPLEFT", label:GetParent(), "TOPLEFT", x + inset, -y)
+    label:SetWidth(max(1, width - inset))
+    if canvas then
+        hit:ClearAllPoints()
+        hit:SetPoint("TOPLEFT", label, "TOPLEFT", -inset, 0)
+        hit:SetPoint("BOTTOMRIGHT", label, "BOTTOMRIGHT")
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", hit, "LEFT")
+    end
+end
+
+local function SetHeaderDesign(section, record)
+    local canvas = OneWoW_GUI:ApplyIconDesign(section.header, record and record.iconDesign, 18)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", section.collapseBtn, "RIGHT", 4, 0)
+    end
+    section.title:SetPoint("LEFT", section.collapseBtn, "RIGHT", canvas and 26 or 4, 0)
+    section.title:SetPoint("RIGHT", section.count, "LEFT", -4, 0)
+    section.title:SetWordWrap(false)
 end
 
 function H.CreateLabelPool()
@@ -265,11 +333,9 @@ function H.RenderGroupedGrids(parent, groups, groupOrder, opts)
         local groupItems = groups[groupInfo.name]
         if groupItems and #groupItems > 0 then
             local subLabel = AcquireLabel(parent)
-            subLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -subY)
-            subLabel:SetWidth(labelWidth)
-            subLabel:SetText(groupInfo.name)
+            subLabel:SetFontObject(GameFontNormalSmall)
             subLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-            H.BindTruncatedLabelTooltip(subLabel, groupInfo.name)
+            PlaceLabel(subLabel, groupInfo.name, x, subY, labelWidth, opts.groupMod, groupInfo.iconKey)
             subY = subY + 14
 
             local gridH = H.RenderItemGrid(parent, groupItems, subY, x, cellSize, iconSize, gridCols)
@@ -288,6 +354,7 @@ function H.SetupCategorySection(section, contentFrame, yOffset, categoryName, it
     section:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
     section.title:SetText(H.ResolveCategoryName(categoryName))
+    SetHeaderDesign(section, catMods[categoryName])
     H.ApplyCategoryColor(section.title, catMods, categoryName)
     section.count:SetText(tostring(itemCount))
     section.count:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -452,19 +519,19 @@ function H.PackCompactBlocks(blockList, contentFrame, opts)
             local blockX = leftPadding + groupedCat.startCol * cellSize
             if showHeaders then
                 local label = AcquireLabel(contentFrame)
-                label:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", blockX, -yOffset)
-                label:SetWidth(groupedCat.blockWidth * cellSize)
-                label:SetText(groupedCat.displayName)
                 label:SetFontObject(GameFontNormal)
                 H.ApplyCategoryColor(label, catMods, groupedCat.name)
-                H.BindTruncatedLabelTooltip(label, groupedCat.displayName)
+                PlaceLabel(label, groupedCat.displayName, blockX, yOffset,
+                    groupedCat.blockWidth * cellSize, catMods[groupedCat.name])
             end
             yOffset = yOffset + labelHeight
 
             local subBlocks = {}
+            local groupKeys = {}
             for _, groupInfo in ipairs(groupedCat.groupOrder) do
                 local groupItems = groupedCat.groups[groupInfo.name]
                 if groupItems and #groupItems > 0 then
+                    groupKeys[groupInfo.name] = groupInfo.iconKey
                     tinsert(subBlocks, {
                         name = groupInfo.name,
                         displayName = groupInfo.name,
@@ -485,6 +552,8 @@ function H.PackCompactBlocks(blockList, contentFrame, opts)
                 verticalSpacing = verticalSpacing,
                 containerType = containerType,
                 rowTopPad = 0,
+                groupMod = catMods[groupedCat.name],
+                groupKeys = groupKeys,
                 labelStyler = function(label)
                     label:SetFontObject(GameFontNormalSmall)
                     label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -494,12 +563,10 @@ function H.PackCompactBlocks(blockList, contentFrame, opts)
             if showHeaders then
                 for _, cat in ipairs(line) do
                     local label = AcquireLabel(contentFrame)
-                    label:SetPoint("TOPLEFT", contentFrame, "TOPLEFT",
-                        leftPadding + cat.startCol * cellSize, -yOffset)
-                    label:SetWidth(cat.blockWidth * cellSize)
-                    label:SetText(cat.displayName)
                     labelStyler(label, cat)
-                    H.BindTruncatedLabelTooltip(label, cat.displayName)
+                    PlaceLabel(label, cat.displayName, leftPadding + cat.startCol * cellSize,
+                        yOffset, cat.blockWidth * cellSize, opts.groupMod or catMods[cat.name],
+                        opts.groupKeys and opts.groupKeys[cat.name])
                 end
             end
             yOffset = yOffset + labelHeight
@@ -905,6 +972,7 @@ end
 ---@param dimension string
 ---@return string label
 ---@return string|number sortKey
+---@return string|number|nil iconID
 local function ResolveGroupDimension(btn, dimension)
     local OTHER = L["CAT_OTHER"]
 
@@ -917,23 +985,25 @@ local function ResolveGroupDimension(btn, dimension)
             local classID = ResolveButtonClassSubClass(btn)
             if classID ~= nil then
                 typeName = GetClassDisplayName(classID) or OTHER
+                return typeName, typeName, classID
             end
         end
-        return typeName, typeName
+        return typeName, typeName, "other"
     elseif dimension == "subtype" then
         local subTypeName = OTHER
         if btn.owb_itemInfo then
             local classID, subClassID = ResolveButtonClassSubClass(btn)
             if classID ~= nil and subClassID ~= nil then
                 subTypeName = GetSubClassDisplayName(classID, subClassID) or OTHER
+                return subTypeName, subTypeName, classID .. "." .. subClassID
             end
         end
-        return subTypeName, subTypeName
+        return subTypeName, subTypeName, "other"
     elseif dimension == "track" then
         if btn.owb_itemInfo then
             local trackID, trackLabel = ResolveButtonUpgradeTrack(btn)
             if trackID and trackLabel and trackLabel ~= "" then
-                return trackLabel, upgradeTrackRank[trackID] or UNTRACKED_TRACK_RANK
+                return trackLabel, upgradeTrackRank[trackID] or UNTRACKED_TRACK_RANK, trackID
             end
         end
         return OTHER, UNTRACKED_TRACK_RANK
@@ -944,9 +1014,10 @@ local function ResolveGroupDimension(btn, dimension)
             local equipLoc = props.equipLoc
             if equipLoc and equipLoc ~= "" then
                 slotName = _G[equipLoc] or equipLoc
+                return slotName, slotName, equipLoc
             end
         end
-        return slotName, slotName
+        return slotName, slotName, "other"
     elseif dimension == "quality" then
         local q = (btn.owb_itemInfo and btn.owb_itemInfo.quality) or 0
         local qName = _G["ITEM_QUALITY" .. q .. "_DESC"] or (L["QUALITY_PREFIX"] .. q)
@@ -964,7 +1035,7 @@ local function ResolveGroupDimension(btn, dimension)
                 key = list[1]
             end
         end
-        return key, key
+        return key, key, key == MULTI and "multi" or key == NONE and "none" or "set:" .. key
     end
 
     return OTHER, OTHER
@@ -1006,21 +1077,27 @@ function H.GroupItemsBy(items, groupBy, subGroupBy)
     local groupOrder = {}
 
     for _, btn in ipairs(items) do
-        local primaryLabel, primaryKey = ResolveGroupDimension(btn, groupBy)
+        local primaryLabel, primaryKey, primaryID = ResolveGroupDimension(btn, groupBy)
         local displayName = primaryLabel
         local sortPrimary = primaryKey
-        local sortSecondary
+        local sortSecondary, secondaryID
 
         if effectiveSubGroupBy then
-            local secondaryLabel, secondaryKey = ResolveGroupDimension(btn, effectiveSubGroupBy)
+            local secondaryLabel, secondaryKey, id = ResolveGroupDimension(btn, effectiveSubGroupBy)
             displayName = primaryLabel .. GROUP_LABEL_SEP .. secondaryLabel
             sortSecondary = secondaryKey
+            secondaryID = id
         end
 
         if not groups[displayName] then
             groups[displayName] = {}
+            local iconKey = groupBy .. ":" .. tostring(primaryID or primaryKey)
+            if effectiveSubGroupBy then
+                iconKey = iconKey .. "/" .. effectiveSubGroupBy .. ":" .. tostring(secondaryID or sortSecondary)
+            end
             tinsert(groupOrder, {
                 name = displayName,
+                iconKey = iconKey,
                 sortPrimary = sortPrimary,
                 sortSecondary = sortSecondary,
             })
@@ -1120,6 +1197,7 @@ function H.LayoutCategoryContent(config)
                     if groups and groupOrder then
                         local subY = H.RenderGroupedGrids(section.content, groups, groupOrder, {
                             x = leftPadding,
+                            groupMod = catMods[categoryName],
                             gridCols = cols,
                             labelWidth = cols * cellSize,
                             startY = 0,
@@ -1185,6 +1263,7 @@ function H.LayoutCategoryContent(config)
         section:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
         section.title:SetText(sectionName)
+        SetHeaderDesign(section, db.global.categorySections[sectionID])
         section.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
         section.count:SetText("")
 
