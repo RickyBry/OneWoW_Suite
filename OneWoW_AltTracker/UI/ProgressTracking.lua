@@ -23,6 +23,27 @@ local function CurrencyName(id)
     return CURRENCY .. " " .. id
 end
 
+--- Headers and tracking controls share the same slot and native fallback.
+---@param host Frame
+---@param currencyID number
+---@return Frame|Texture
+function ns.UI.PaintTrackedCurrency(host, currencyID)
+    local icon = host.currencyTexture
+    if not icon then
+        icon = host:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(18, 18)
+        icon:SetPoint("CENTER")
+        host.currencyTexture = icon
+    end
+    local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
+    local fileID = info and info.iconFileID
+    icon:SetTexture(fileID and fileID > 0 and fileID or "Interface\\Icons\\INV_Misc_QuestionMark")
+    local design = OneWoW_GUI:GetIconSlot("alttracker:currency:" .. currencyID)
+    local canvas = OneWoW_GUI:ApplyIconDesign(host, design, 18, nil, false)
+    icon:SetShown(not canvas)
+    return canvas or icon
+end
+
 local function CollectRaidNames()
     local names = {}
     local sd = ns.SeasonData
@@ -137,6 +158,20 @@ local function NotifyCurrencies()
     else
         NotifyStrip()
     end
+end
+
+--- The column menu and tracking dialog can both be open during an edit.
+---@param currencyID number
+function ns.UI.EditTrackedCurrencyIcon(currencyID)
+    OneWoW_GUI:ShowIconSlotPicker("alttracker:currency:" .. currencyID, {
+        allowClear = true,
+        onAccept = function()
+            if trackingDialog and trackingDialog.frame:IsShown() then
+                trackingDialog.RebuildCurrencies()
+            end
+            NotifyCurrencies()
+        end,
+    })
 end
 
 local function MakeInfoRow(parent, text)
@@ -574,6 +609,30 @@ local function BuildDialog()
         if stack then stack:Refresh() end
     end
 
+    local function BindCurrencyButton(owner, currencyID)
+        local button = owner.currencyButton
+        if not button then
+            button = OneWoW_GUI:CreateChromeButton(owner, {
+                chrome = false,
+                onClick = function(myself)
+                    ns.UI.EditTrackedCurrencyIcon(myself.currencyID)
+                end,
+                onEnter = function(myself)
+                    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(CurrencyName(myself.currencyID))
+                    GameTooltip:AddLine(L["ICON_DESIGNER"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+                    GameTooltip:Show()
+                end,
+                onLeave = GameTooltip_Hide,
+            })
+            button:SetSize(22, 22)
+            owner.currencyButton = button
+        end
+        button.currencyID = currencyID
+        ns.UI.PaintTrackedCurrency(button, currencyID)
+        return button
+    end
+
     function RebuildCurrencies()
         local y = currencyHeader.bottomY - 6
         local seasonIDs = ns:GetSeasonCurrencyIDs()
@@ -590,7 +649,7 @@ local function BuildDialog()
                 cb = OneWoW_GUI:CreateCheckbox(currencyBlock, {
                     label = CurrencyName(currencyID),
                     checked = ns:IsSeasonCurrencyEnabled(currencyID),
-                    labelMaxWidth = colW - 40,
+                    labelMaxWidth = colW - 66,
                     onClick = function(myself)
                         if myself._currencyID then
                             ns:SetSeasonCurrencyEnabled(myself._currencyID, myself:GetChecked())
@@ -601,13 +660,15 @@ local function BuildDialog()
                 currencyRows[i] = cb
             else
                 cb.label:SetText(CurrencyName(currencyID))
-                cb.label:SetWidth(colW - 40)
+                cb.label:SetWidth(colW - 66)
                 cb:SetChecked(ns:IsSeasonCurrencyEnabled(currencyID))
                 cb:Show()
             end
             cb._currencyID = currencyID
             cb:ClearAllPoints()
-            cb:SetPoint("TOPLEFT", 4 + col * colW, y - rowIndex * 28)
+            cb:SetPoint("TOPLEFT", 30 + col * colW, y - rowIndex * 28)
+            local button = BindCurrencyButton(cb, currencyID)
+            button:SetPoint("RIGHT", cb, "LEFT", -4, 0)
         end
         HideSpare(currencyRows, #seasonIDs)
         y = y - rows * 28 - 8
@@ -635,6 +696,9 @@ local function BuildDialog()
                 row.nameText:SetText(CurrencyName(extraID))
                 row:Show()
             end
+            local button = BindCurrencyButton(row, extraID)
+            button:SetPoint("LEFT", row.leftText, "RIGHT", 4, 0)
+            row.nameText:SetPoint("LEFT", button, "RIGHT", 4, 0)
             row._remove = function()
                 ns:RemoveExtraCurrencyID(extraID)
                 RebuildCurrencies()
@@ -679,6 +743,7 @@ local function BuildDialog()
     trackingDialog = {
         frame = frame,
         Rebuild = Rebuild,
+        RebuildCurrencies = RebuildCurrencies,
     }
 
     Rebuild()

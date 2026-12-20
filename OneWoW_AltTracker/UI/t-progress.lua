@@ -7,7 +7,6 @@ ns.UI = ns.UI or {}
 
 local HEADER_HEIGHT = 30
 local DUNGEON_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_Map01"
-local CURRENCY_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 local function GetSeasonData()
     return ns.SeasonData
@@ -244,7 +243,7 @@ local function GetTrackedCurrencyData(endgameData)
             else
                 displayStr = tostring(qty)
             end
-            table.insert(lines, {name = info.name, text = displayStr, qty = qty, cap = maxQty})
+            tinsert(lines, {id = entry.id, name = info.name, text = displayStr, qty = qty, cap = maxQty})
         end
     end
     return lines
@@ -531,18 +530,7 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey, tabNa
                 if btn.text then btn.text:SetText("") end
             end
         elseif col.currencyData then
-            local icon = btn:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(18, 18)
-            icon:SetPoint("CENTER")
-            local iconID = nil
-            if col.currencyData.currencyID then
-                local info = C_CurrencyInfo.GetCurrencyInfo(col.currencyData.currencyID)
-                if info and info.iconFileID and info.iconFileID > 0 then
-                    iconID = info.iconFileID
-                end
-            end
-            icon:SetTexture(iconID or CURRENCY_ICON_FALLBACK)
-            btn.icon = icon
+            btn.icon = ns.UI.PaintTrackedCurrency(btn, col.currencyData.currencyID)
             if btn.text then btn.text:SetText("") end
         end
         local custom = col.key and OneWoW_GUI:ColumnTitle(ProgressTableId(subTabKey), col.key)
@@ -590,7 +578,7 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey, tabNa
                 end
                 return 1
             end
-            return ns.UI.RosterColumnMenuEntries(col and col.key, menu, {
+            local entries = ns.UI.RosterColumnMenuEntries(col and col.key, menu, {
                 getIds = IdsWithoutExpand,
                 setIds = function(ids)
                     local expandAt = ExpandIndex()
@@ -630,6 +618,18 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey, tabNa
                     end
                 end,
             })
+            if col and col.currencyData then
+                local currencyID = col.currencyData.currencyID
+                entries.lead = {
+                    {
+                        label = L["ICON_DESIGNER"],
+                        action = function()
+                            ns.UI.EditTrackedCurrencyIcon(currencyID)
+                        end,
+                    },
+                }
+            end
+            return entries
         end,
         onColumnsReordered = function(cols)
             state.columns = cols
@@ -841,6 +841,24 @@ local function AddRaidExpandBossRow(panel, enc, difficulties)
     panel.dy = panel.dy - EXPAND_LINE_H
 end
 
+local function AddTrackedCurrencyLines(grid, panel, endgameData)
+    local lines = GetTrackedCurrencyData(endgameData)
+    if #lines == 0 then
+        grid:AddLine(panel, "--", "TEXT_MUTED")
+        return
+    end
+    for _, cl in ipairs(lines) do
+        local capPct = cl.cap > 0 and cl.qty / cl.cap or 0
+        local color = "TEXT_PRIMARY"
+        if capPct >= 1 then
+            color = "TEXT_FEATURES_ENABLED"
+        elseif capPct >= 0.7 then
+            color = "ACCENT_PRIMARY"
+        end
+        ns.UI.AddRosterDetailLine(grid, panel, "alttracker:currency:" .. cl.id, cl.name .. ": " .. cl.text, color)
+    end
+end
+
 local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
     local grid = OneWoW_GUI:CreateExpandedPanelGrid(ef)
 
@@ -879,19 +897,7 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
         end
 
         local p3 = grid:AddPanel(L["PROGRESS_CURRENCY_TRACKER"])
-        local currLines = GetTrackedCurrencyData(endgameData)
-        if #currLines > 0 then
-            for _, cl in ipairs(currLines) do
-                local capPct = (cl.cap and cl.cap > 0) and (cl.qty / cl.cap) or nil
-                local color = "TEXT_PRIMARY"
-                if capPct and capPct >= 1 then color = "TEXT_FEATURES_ENABLED"
-                elseif capPct and capPct >= 0.7 then color = "ACCENT_PRIMARY"
-                end
-                grid:AddLine(p3, cl.name .. ": " .. cl.text, color)
-            end
-        else
-            grid:AddLine(p3, "--", "TEXT_MUTED")
-        end
+        AddTrackedCurrencyLines(grid, p3, endgameData)
 
     elseif subTabKey == "raids" then
         for _, raid in ipairs(GetSeasonRaids()) do
@@ -973,19 +979,7 @@ local function BuildExpandedPanels(ef, endgameData, _, subTabKey)
 
     elseif subTabKey == "currencies" then
         local p1 = grid:AddPanel(L["PROGRESS_CURRENCY_TRACKER"])
-        local currLines = GetTrackedCurrencyData(endgameData)
-        if #currLines > 0 then
-            for _, cl in ipairs(currLines) do
-                local capPct = (cl.cap and cl.cap > 0) and (cl.qty / cl.cap) or nil
-                local color = "TEXT_PRIMARY"
-                if capPct and capPct >= 1 then color = "TEXT_FEATURES_ENABLED"
-                elseif capPct and capPct >= 0.7 then color = "ACCENT_PRIMARY"
-                end
-                grid:AddLine(p1, cl.name .. ": " .. cl.text, color)
-            end
-        else
-            grid:AddLine(p1, "--", "TEXT_MUTED")
-        end
+        AddTrackedCurrencyLines(grid, p1, endgameData)
 
         local p2 = grid:AddPanel(L["PROGRESS_GREAT_VAULT_DETAIL"])
         if endgameData and endgameData.greatVault and endgameData.greatVault.activities then
