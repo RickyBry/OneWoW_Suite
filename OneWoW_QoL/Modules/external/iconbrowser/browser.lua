@@ -318,38 +318,80 @@ function BrowserFrameMixin:SetupFilterMenu(root)
     AddCategoryList(itemMenu, spec.items, self)
 end
 
+local function IsFileID(value)
+    return type(value) == "number" and value > 0 and value % 1 == 0
+end
+
+local function CanSelect(browser)
+    return M.Inject.active and browser:IsVisible() and browser.popup:IsVisible()
+        and not OneWoW.Restriction.IsProtectedActionBlocked()
+end
+
+local function PopupTarget(popup)
+    if popup == GuildBankPopupFrame then
+        return GetCurrentGuildBankTab()
+    elseif popup == MacroPopupFrame then
+        return popup:GetMacroFrame():GetSelectedIndex()
+    end
+    return popup.selectedTabData or popup.outfitData or popup.setID
+end
+
+local function SelectPopupFile(browser, fileID)
+    if not CanSelect(browser) or not IsFileID(fileID) then
+        return
+    end
+    browser.designerRequest = nil
+    local popup = browser.popup
+    -- Blizzard reads the preview on Okay. Its edit box owns name validation.
+    popup.BorderBox.SelectedIconArea.SelectedIconButton:SetIconTexture(fileID)
+    popup:ReevaluateSelectedIcon()
+    browser:SetSelectedFile(fileID)
+end
+
+local function OpenDesigner(browser)
+    if not CanSelect(browser) then
+        return
+    end
+    local popup = browser.popup
+    local current = popup.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture()
+    -- Bank tabs can change without closing the popup.
+    local request = { target = PopupTarget(popup), mode = popup.mode }
+    browser.designerRequest = request
+    OneWoW_GUI:ShowIconPickerDialog({
+        fileIDOnly = true,
+        currentFileID = IsFileID(current) and current or nil,
+        onAccept = function(fileID)
+            if browser.designerRequest ~= request then return end
+            browser.designerRequest = nil
+            if popup.mode == request.mode and PopupTarget(popup) == request.target then
+                SelectPopupFile(browser, fileID)
+            end
+        end,
+    })
+end
+
 function BrowserFrameMixin:OnIconSelected(info)
     if not info or not info.file then
+        return
+    end
+    if self.popup then
+        SelectPopupFile(self, info.file)
         return
     end
     self.selectedFile = info.file
     if self.customSelectCallback then
         self.customSelectCallback(info.file, info)
     end
-    local popup = self.popup
-    if popup and popup.BorderBox and popup.BorderBox.SelectedIconArea then
-        popup.BorderBox.SelectedIconArea.SelectedIconButton:SetIconTexture(info.file)
-        popup.selectedIconTexture = info.file
-        popup.selectedIconIndex = nil
-        if popup.SetSelectedIconText then
-            popup:SetSelectedIconText()
-        end
-        if popup.BorderBox.OkayButton then
-            popup.BorderBox.OkayButton:Enable()
-        end
-    end
     self:NotifyProvider()
 end
 
 function BrowserFrameMixin:SyncPopupSelection()
     local popup = self.popup
-    if not popup or not popup.BorderBox or not popup.BorderBox.SelectedIconArea then
+    if not popup then
         return
     end
     local current = popup.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture()
-    if current then
-        self:SetSelectedFile(current)
-    end
+    self:SetSelectedFile(IsFileID(current) and current or nil)
 end
 
 function Browser.Create(parent, opts)
@@ -398,7 +440,18 @@ function Browser.Create(parent, opts)
         end,
     })
     searchBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -2)
-    searchBox:SetPoint("RIGHT", filter, "LEFT", -8, 0)
+    if frame.popup then
+        local designer = OneWoW_GUI:CreateFitTextButton(frame, {
+            text = L["ICON_DESIGNER"],
+            onClick = function() OpenDesigner(frame) end,
+        })
+        designer:SetPoint("TOPRIGHT", filter, "TOPLEFT", -8, 0)
+        searchBox:SetPoint("BOTTOMRIGHT", designer, "BOTTOMLEFT", -8, 0)
+        frame.DesignerButton = designer
+        OneWoW_GUI:RegisterFontRoot(frame)
+    else
+        searchBox:SetPoint("RIGHT", filter, "LEFT", -8, 0)
+    end
     frame.SearchBox = searchBox
 
     local content = CreateFrame("Frame", nil, frame)
@@ -467,6 +520,9 @@ function Browser.Create(parent, opts)
     end)
 
     frame:SetScript("OnShow", function(myself)
+        if myself.DesignerButton then
+            myself.DesignerButton:SetFitText(L["ICON_DESIGNER"])
+        end
         myself.SearchBox:SetFocus()
         RunNextFrame(function()
             if myself:IsShown() then
@@ -476,6 +532,7 @@ function Browser.Create(parent, opts)
     end)
 
     frame:SetScript("OnHide", function(myself)
+        myself.designerRequest = nil
         myself:CancelSearch()
     end)
 

@@ -610,6 +610,7 @@ OneWoW_QoL/Modules/external/framemover/framemover-ui.lua	CreateToggleRow	1
 OneWoW_QoL/Modules/external/gemhelper/gemhelper.lua	CreateListRowBasic	1
 OneWoW_QoL/Modules/external/iconbrowser/browser.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/iconbrowser/browser.lua	CreateEditBox	1
+OneWoW_QoL/Modules/external/iconbrowser/browser.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/inspectmog/inspectpanel.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/lfgpanel/lfgpanel-ui.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/lfgpanel/lfgpanel-ui.lua	CreateDropdown	1
