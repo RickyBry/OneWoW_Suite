@@ -355,14 +355,11 @@ function OneWoW_GUI:CreateDropdown(parent, options)
     text:SetText(defaultText)
     OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
 
-    -- Same atlas as the hub back/forward buttons, smaller, turned to point down.
-    -- The atlas is baked gold; desaturate and tint so it follows the theme.
+    -- Same picture as Back and Forward. The file points down.
     local arrow = dropdown:CreateTexture(nil, "OVERLAY")
     arrow:SetSize(10, 10)
     arrow:SetPoint("CENTER", dropdown, "RIGHT", -12, 0)
-    arrow:SetAtlas("common-icon-forwardarrow")
-    arrow:SetDesaturated(true)
-    arrow:SetRotation(-math.pi / 2)
+    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png")
     OneWoW_GUI:BindThemeColor(arrow, "vertex", "ACCENT_PRIMARY")
     dropdown._arrow = arrow
 
@@ -1400,13 +1397,12 @@ function OneWoW_GUI:CreateTreeMenu()
             return row
         end
         row = OneWoW_GUI:CreateMenuRow(panel, { height = ROW_HEIGHT })
-        row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - (index - 1) * ROW_HEIGHT)
-        row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -PAD - (index - 1) * ROW_HEIGHT)
+        row.text:SetWordWrap(false)
         row.arrow = row:CreateTexture(nil, "OVERLAY")
         row.arrow:SetSize(12, 12)
         row.arrow:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        row.arrow:SetAtlas("common-icon-forwardarrow")
-        row.arrow:SetDesaturated(true)
+        row.arrow:SetTexture(OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png")
+        row.arrow:SetRotation(math.pi / 2)
         OneWoW_GUI:BindThemeColor(row.arrow, "vertex", "TEXT_SECONDARY")
         row.arrow:Hide()
         row.rule = row:CreateTexture(nil, "ARTWORK")

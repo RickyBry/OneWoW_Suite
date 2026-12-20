@@ -1548,7 +1548,7 @@ local function HideFilterTip()
     GameTooltip:Hide()
 end
 
-local FILTER_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\filter.tga"
+local FILTER_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-filter.png"
 
 local function FilterIcon(btn)
     local tex = btn:CreateTexture(nil, "ARTWORK")

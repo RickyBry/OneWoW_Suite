@@ -1501,7 +1501,7 @@ end
 --- Paint the filled favorite star. Name kept for existing callers.
 function OneWoW_GUI:SetFavoriteAtlasTexture(tex)
     if not tex or not tex.SetTexture then return end
-    tex:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite_filled.tga")
+    tex:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav-filled.png")
     self:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
 end
 
@@ -1516,8 +1516,8 @@ function OneWoW_GUI:CreateFavoriteToggleButton(parent, options)
     local hitHeight = options.hitHeight or size
     local iconSize = options.iconSize
     local useAtlas = options.atlasOn and options.atlasOff
-    local texOff = Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite.tga"
-    local texOn = Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite_filled.tga"
+    local texOff = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav.png"
+    local texOn = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav-filled.png"
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(hitWidth, hitHeight)
     btn:EnableMouse(true)

@@ -34,8 +34,7 @@ function OneWoW_GUI:AttachClearButton(box, options)
 
     local clearTex = clearBtn:CreateTexture(nil, "ARTWORK")
     clearTex:SetAllPoints()
-    -- Client search-box X (grey), not common-icon-redx.
-    clearTex:SetAtlas("common-search-clearbutton")
+    clearTex:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-clear.png")
     clearBtn.icon = clearTex
 
     local function PaintClearIcon(hovered)
