@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local OneWoW_GUI = OneWoW_GUI
 
 local CopyTable = CopyTable
 local pairs, ipairs, type, tonumber, tostring = pairs, ipairs, type, tonumber, tostring
@@ -47,12 +48,13 @@ local PACK_ID_PREFIX = "pk:"
 local idSeq = 0
 
 local SERIALIZE_KEYS = {
-    id = "i", name = "n", expansion = "e", icon = "ic",
+    id = "i", name = "n", expansion = "e", icon = "ic", iconDesign = "ds",
     mapSize = "ms", minimapSize = "mm", pins = "p",
     kind = "k", value = "v", mapID = "m", x = "x", y = "y",
     title = "t", note = "d",
     bg = "bg", effect = "ef", scale = "sc", style = "st",
     color = "c", tint = "tn", enabled = "on",
+    showOnWorld = "sw", showOnMinimap = "sm", showOnList = "sl",
 }
 
 local DESERIALIZE_KEYS = {}
@@ -119,7 +121,8 @@ local function HasPinLook(pin)
     if type(pin) ~= "table" then
         return false
     end
-    return pin.icon ~= nil
+    return pin.iconDesign ~= nil
+        or pin.icon ~= nil
         or pin.bg ~= nil
         or pin.effect ~= nil
         or pin.mapSize ~= nil
@@ -127,11 +130,19 @@ local function HasPinLook(pin)
 end
 
 local function ClearPinLook(pin)
+    pin.iconDesign = nil
     pin.icon = nil
     pin.bg = nil
     pin.effect = nil
     pin.mapSize = nil
     pin.minimapSize = nil
+end
+
+local function CopyVisibility(target, source)
+    if source.showOnWorld == false then target.showOnWorld = false end
+    if source.showOnMinimap == false then target.showOnMinimap = false end
+    if source.showOnList == false then target.showOnList = false end
+    return target
 end
 
 local function CopyNote(text)
@@ -294,6 +305,7 @@ local function ApplyLook(target, fields)
     if type(fields) ~= "table" then
         return
     end
+    target.iconDesign = fields.iconDesign and CopyTable(fields.iconDesign)
     target.icon = CopyIcon(fields.icon)
     target.bg = CopyBg(fields.bg)
     target.effect = CopyEffect(fields.effect)
@@ -487,6 +499,7 @@ function Packs:LookForPaint(pack)
         return {}
     end
     return {
+        iconDesign  = pack.iconDesign,
         icon        = CopyIcon(pack.icon),
         bg          = CopyBg(pack.bg),
         effect      = CopyEffect(pack.effect),
@@ -507,6 +520,7 @@ function Packs:BuildDisplayPin(pack, pin)
         mapID       = tonumber(pin.mapID),
         x           = tonumber(pin.x),
         y           = tonumber(pin.y),
+        iconDesign  = usePackLook and pack.iconDesign or pin.iconDesign,
         icon        = CopyIcon(pin.icon or pack.icon),
         bg          = CopyBg(pin.bg) or CopyBg(pack.bg),
         effect      = CopyEffect(pin.effect) or CopyEffect(pack.effect),
@@ -565,11 +579,6 @@ function Packs:CreatePack(fields)
         id          = packId,
         name        = name,
         expansion   = CopyExpansion(fields.expansion),
-        icon        = CopyIcon(fields.icon),
-        bg          = CopyBg(fields.bg),
-        effect      = CopyEffect(fields.effect),
-        mapSize     = WorldSize(fields.mapSize),
-        minimapSize = MinimapSize(fields.minimapSize),
         enabled     = true,
         orderLocked = false,
         source      = fields.source == "import" and "import" or "user",
@@ -577,6 +586,7 @@ function Packs:CreatePack(fields)
         modified    = GetServerTime(),
         pins        = {},
     }
+    ApplyLook(pack, fields)
     Store()[packId] = pack
     Notify()
     return packId
@@ -622,6 +632,7 @@ function Packs:SetVisual(packId, icon, mapSize, minimapSize)
         return
     end
     if icon ~= nil then
+        pack.iconDesign = nil
         pack.icon = CopyIcon(icon)
     end
     if mapSize ~= nil then
@@ -729,7 +740,8 @@ function Packs:AddPin(packId, fields)
         showOnWorld    = fields.showOnWorld ~= false,
         showOnMinimap  = fields.showOnMinimap ~= false,
     }
-    if HasPinLook(fields) then
+    if not fields.usePackLook and HasPinLook(fields) then
+        row.iconDesign = fields.iconDesign and CopyTable(fields.iconDesign)
         row.icon = CopyIconOptional(fields.icon)
         row.bg = CopyBg(fields.bg)
         row.effect = CopyEffect(fields.effect)
@@ -785,11 +797,7 @@ function Packs:SaveDisplayPin(display)
     if display.usePackLook then
         ClearPinLook(pin)
     else
-        pin.icon = CopyIcon(display.icon)
-        pin.bg = CopyBg(display.bg)
-        pin.effect = CopyEffect(display.effect)
-        pin.mapSize = WorldSize(display.mapSize)
-        pin.minimapSize = MinimapSize(display.minimapSize)
+        ApplyLook(pin, display)
     end
     pack.modified = GetServerTime()
     Notify()
@@ -822,12 +830,13 @@ function Packs:ReturnPinToPersonal(pinID)
     if not self:DeletePinByDisplayId(pinID, true) then
         return nil
     end
-    local newId = ns.WayPins:Add({
+    local newId = ns.WayPins:Add(CopyVisibility({
         title       = display.title,
         description = display.description,
         mapID       = display.mapID,
         x           = display.x,
         y           = display.y,
+        iconDesign  = display.iconDesign,
         icon        = display.icon,
         bg          = display.bg,
         effect      = display.effect,
@@ -835,21 +844,23 @@ function Packs:ReturnPinToPersonal(pinID)
         minimapSize = display.minimapSize,
         source      = "manual",
         storage     = "account",
-    })
+    }, display))
     if not newId then
-        self:AddPin(display.packId, {
+        self:AddPin(display.packId, CopyVisibility({
             id          = display.packPinId,
             title       = display.title,
             note        = display.description,
             mapID       = display.mapID,
             x           = display.x,
             y           = display.y,
+            usePackLook = display.usePackLook,
+            iconDesign  = display.iconDesign,
             icon        = display.icon,
             bg          = display.bg,
             effect      = display.effect,
             mapSize     = display.mapSize,
             minimapSize = display.minimapSize,
-        })
+        }, display))
         return nil
     end
     return newId
@@ -864,13 +875,20 @@ function Packs:SendPersonalPin(pinID, packId)
     if not pack then
         return nil
     end
-    local displayId = self:AddPin(packId, {
+    local fields = {
         title       = pin.title,
         note        = pin.description,
         mapID       = pin.mapID,
         x           = pin.x,
         y           = pin.y,
-    })
+    }
+    if pin.iconDesign then
+        ApplyLook(fields, pin)
+    end
+    local displayId = self:AddPin(packId, CopyVisibility(fields, pin))
+    if not displayId then
+        return nil
+    end
     ns.DataModule.Remove(ns.WayPins, pinID)
     Notify()
     return displayId
@@ -907,13 +925,14 @@ function Packs:MovePinToPack(pinID, targetPackId)
         y     = pin.y,
     }
     if HasPinLook(pin) then
+        fields.iconDesign  = pin.iconDesign
         fields.icon        = pin.icon
         fields.bg          = pin.bg
         fields.effect      = pin.effect
         fields.mapSize     = pin.mapSize
         fields.minimapSize = pin.minimapSize
     end
-    local displayId = self:AddPin(targetPackId, fields)
+    local displayId = self:AddPin(targetPackId, CopyVisibility(fields, pin))
     if not displayId then
         return nil
     end
@@ -940,12 +959,13 @@ function Packs:RemovePack(packId, returnPins)
     if returnPins then
         for i = #pack.pins, 1, -1 do
             local display = self:BuildDisplayPin(pack, pack.pins[i])
-            ns.WayPins:Add({
+            ns.WayPins:Add(CopyVisibility({
                 title       = display.title,
                 description = display.description,
                 mapID       = display.mapID,
                 x           = display.x,
                 y           = display.y,
+                iconDesign  = display.iconDesign,
                 icon        = display.icon,
                 bg          = display.bg,
                 effect      = display.effect,
@@ -953,11 +973,25 @@ function Packs:RemovePack(packId, returnPins)
                 minimapSize = display.minimapSize,
                 source      = "manual",
                 storage     = "account",
-            })
+            }, display))
         end
     end
     Store()[packId] = nil
     Notify()
+end
+
+local function ExportDesign(design)
+    if not design then return nil end
+    local snapshot = OneWoW_GUI:ResolveIconDesign(design)
+    if snapshot then snapshot.presetId = nil end
+    return snapshot
+end
+
+local function ImportDesign(design)
+    if type(design) ~= "table" then return nil end
+    -- ExpandKeys owns this copy. A sender's ID may name an unrelated local preset.
+    design.presetId = nil
+    return OneWoW_GUI:ResolveIconDesign(design)
 end
 
 local function NormalizeImportPin(raw)
@@ -983,6 +1017,7 @@ local function NormalizeImportPin(raw)
         y     = y,
     }
     if HasPinLook(raw) then
+        pin.iconDesign = ImportDesign(raw.iconDesign)
         pin.icon = CopyIconOptional(raw.icon)
         pin.bg = CopyBg(raw.bg)
         pin.effect = CopyEffect(raw.effect)
@@ -993,7 +1028,7 @@ local function NormalizeImportPin(raw)
             pin.minimapSize = MinimapSize(raw.minimapSize)
         end
     end
-    return pin
+    return CopyVisibility(pin, raw)
 end
 
 local function NormalizeImport(raw)
@@ -1019,17 +1054,18 @@ local function NormalizeImport(raw)
             end
         end
     end
-    return {
+    return CopyVisibility({
         id          = SanitizeId(raw.id, "pp"),
         name        = name,
         expansion   = CopyExpansion(raw.expansion),
+        iconDesign  = ImportDesign(raw.iconDesign),
         icon        = CopyIcon(raw.icon),
         bg          = CopyBg(raw.bg),
         effect      = CopyEffect(raw.effect),
         mapSize     = WorldSize(raw.mapSize),
         minimapSize = MinimapSize(raw.minimapSize),
         pins        = pins,
-    }
+    }, raw)
 end
 
 function Packs:Export(packId)
@@ -1048,6 +1084,7 @@ function Packs:Export(packId)
             y     = pin.y,
         }
         if HasPinLook(pin) then
+            row.iconDesign = ExportDesign(pin.iconDesign)
             if pin.icon then
                 row.icon = CopyIconOptional(pin.icon)
             end
@@ -1064,12 +1101,13 @@ function Packs:Export(packId)
                 row.minimapSize = MinimapSize(pin.minimapSize)
             end
         end
-        tinsert(pins, row)
+        tinsert(pins, CopyVisibility(row, pin))
     end
     local payload = {
         id          = pack.id,
         name        = pack.name,
         expansion   = pack.expansion,
+        iconDesign  = ExportDesign(pack.iconDesign),
         icon        = CopyIcon(pack.icon),
         bg          = CopyBg(pack.bg),
         effect      = CopyEffect(pack.effect),
@@ -1077,7 +1115,7 @@ function Packs:Export(packId)
         minimapSize = MinimapSize(pack.minimapSize),
         pins        = pins,
     }
-    return "OWP1:" .. SerializeValue(payload)
+    return "OWP1:" .. SerializeValue(CopyVisibility(payload, pack))
 end
 
 --- Import an OWP1 string.
@@ -1110,6 +1148,7 @@ function Packs:Import(str, replace)
         id          = data.id,
         name        = data.name,
         expansion   = data.expansion,
+        iconDesign  = data.iconDesign,
         icon        = data.icon,
         bg          = data.bg,
         effect      = data.effect,
@@ -1122,7 +1161,7 @@ function Packs:Import(str, replace)
         modified    = GetServerTime(),
         pins        = data.pins,
     }
-    Store()[data.id] = pack
+    Store()[data.id] = CopyVisibility(pack, data)
     Notify()
     return data.id
 end

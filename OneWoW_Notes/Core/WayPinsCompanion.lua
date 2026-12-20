@@ -25,36 +25,20 @@ local COMPANION_WIDTH = 220
 
 local C = OneWoW_GUI.Constants
 
-local ICON_DIR = C.MEDIA_BASE .. "Icons\\tga_32\\"
-local ADD_ICON = ICON_DIR .. "add.tga"
-local MIN_ICON = ICON_DIR .. "minimize.tga"
-local MAX_ICON = ICON_DIR .. "maximize.tga"
+local SYMBOLS = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\"
+local ADD_ICON = SYMBOLS .. "add.png"
+local MIN_ICON = SYMBOLS .. "window-min.png"
+local MAX_ICON = SYMBOLS .. "window-max.png"
 
-local function TintIconButton(btn)
-    if not btn then return end
-    local function tint(tex)
-        if tex then
-            OneWoW_GUI:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
-        end
-    end
-    tint(btn.icon)
-    tint(btn:GetNormalTexture())
-    tint(btn:GetPushedTexture())
-    tint(btn:GetHighlightTexture())
+local function TintAddButton(btn)
+    OneWoW_GUI:BindThemeColor(btn:GetNormalTexture(), "vertex", "ACCENT_PRIMARY")
+    OneWoW_GUI:BindThemeColor(btn:GetPushedTexture(), "vertex", "ACCENT_PRIMARY")
+    OneWoW_GUI:BindThemeColor(btn:GetHighlightTexture(), "vertex", "ACCENT_PRIMARY")
 end
 
-local function SetIconTexture(btn, path)
-    if not btn then return end
-    local function apply(tex)
-        if tex then
-            tex:SetTexture(path)
-        end
-    end
-    apply(btn:GetNormalTexture())
-    apply(btn:GetPushedTexture())
-    apply(btn:GetHighlightTexture())
-    apply(btn.icon)
-    TintIconButton(btn)
+local function PaintMinimizeButton(btn, hot)
+    btn._hover:SetShown(hot)
+    OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
 end
 
 local frame
@@ -67,16 +51,11 @@ local listDismissUntil = {}
 local standaloneCollapsed = false
 local eventsReady = false
 
-local function ApplyMinimizeVisual()
-    local btn = frame and frame.minimizeBtn
-    if not btn then return end
-    local collapsed = false
+local function IsCollapsed()
     if hostFrame then
-        collapsed = hostFrame.collapsed and true or false
-    else
-        collapsed = standaloneCollapsed
+        return hostFrame.collapsed
     end
-    SetIconTexture(btn, collapsed and MAX_ICON or MIN_ICON)
+    return standaloneCollapsed
 end
 
 local function HostHidesNote(host)
@@ -232,24 +211,19 @@ local function EnsureFrame()
     frame.closeBtn = titleBar._closeBtn
     frame.title = titleBar._titleText
 
-    local minimizeBtn = OneWoW_GUI:CreateIconButton(titleBar, {
-        iconTexture = MIN_ICON,
-        size = 18,
-        tint = true,
-        tooltipAnchor = "ANCHOR_BOTTOM",
+    local minimizeBtn = OneWoW_GUI:CreateChromeButton(titleBar, {
+        chrome = false,
+        clicks = { "LeftButtonUp" },
         onEnter = function(myself)
-            local collapsed = false
-            if hostFrame then
-                collapsed = hostFrame.collapsed and true or false
-            else
-                collapsed = standaloneCollapsed
+            PaintMinimizeButton(myself, true)
+            if not IsCollapsed() then
+                PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
             end
-            if collapsed then
-                return
-            end
-            PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
         end,
-        onLeave = PinSupport.HideTooltip,
+        onLeave = function(myself)
+            PaintMinimizeButton(myself, false)
+            PinSupport.HideTooltip()
+        end,
         onClick = function()
             if hostFrame and hostFrame.ToggleCollapsed then
                 hostFrame:ToggleCollapsed()
@@ -257,9 +231,15 @@ local function EnsureFrame()
             end
             standaloneCollapsed = not standaloneCollapsed
             Companion:ApplyStandaloneLayout()
-            ApplyMinimizeVisual()
         end,
     })
+    minimizeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
+    minimizeBtn._titleBarIcon = true
+    minimizeBtn._hover = OneWoW_GUI:PaintStandardBox(minimizeBtn, "BTN_NORMAL", 1, "BACKGROUND", -5)
+    minimizeBtn._icon = minimizeBtn:CreateTexture(nil, "ARTWORK")
+    minimizeBtn._icon:SetPoint("CENTER")
+    minimizeBtn._icon:SetTexture(MIN_ICON)
+    PaintMinimizeButton(minimizeBtn, false)
     minimizeBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -2, 0)
     frame.minimizeBtn = minimizeBtn
 
@@ -275,13 +255,7 @@ local function EnsureFrame()
     })
     addBtn:SetPoint("RIGHT", minimizeBtn, "LEFT", -2, 0)
     frame.addBtn = addBtn
-    TintIconButton(minimizeBtn)
-    TintIconButton(addBtn)
-    ApplyMinimizeVisual()
-    ApplyMinimizeVisual()
-    if titleBar.Relayout then
-        titleBar:Relayout()
-    end
+    titleBar:Relayout()
 
     local scroll, child = OneWoW_GUI:CreateScrollFrame(frame, {})
     scroll:ClearAllPoints()
@@ -358,8 +332,10 @@ local function ApplyThemeChrome()
             frame.title:SetTextColor(cfg.border[1], cfg.border[2], cfg.border[3], 1)
         end
     end
-    TintIconButton(frame.minimizeBtn)
-    TintIconButton(frame.addBtn)
+    local btn = frame.minimizeBtn
+    btn._icon:SetTexture(IsCollapsed() and MAX_ICON or MIN_ICON)
+    PaintMinimizeButton(btn, btn:IsVisible() and btn:IsMouseOver())
+    TintAddButton(frame.addBtn)
 end
 
 function Companion:PaintOpacity()
@@ -373,6 +349,13 @@ local function ApplyHostChrome(host)
     frame:SetParent(host)
     PinSupport.ApplyAllOverlayStrata()
     frame:SetFrameLevel(host:GetFrameLevel() + 1)
+end
+
+local function LayoutTitleButtons(showMinimize)
+    frame.minimizeBtn:SetShown(showMinimize)
+    local anchor = showMinimize and frame.minimizeBtn or frame.closeBtn
+    frame.addBtn:SetPoint("RIGHT", anchor, "LEFT", -2, 0)
+    frame.titleBar:Relayout()
 end
 
 function Companion:ApplyClusterLayout(host)
@@ -444,22 +427,7 @@ function Companion:ApplyClusterLayout(host)
         frame:SetWidth(COMPANION_WIDTH)
     end
 
-    if frame.minimizeBtn then
-        if hideNote then
-            frame.minimizeBtn:Show()
-            if frame.addBtn then
-                frame.addBtn:SetPoint("RIGHT", frame.minimizeBtn, "LEFT", -2, 0)
-            end
-        else
-            frame.minimizeBtn:Hide()
-            if frame.addBtn then
-                frame.addBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -2, 0)
-            end
-        end
-        if frame.titleBar and frame.titleBar.Relayout then
-            frame.titleBar:Relayout()
-        end
-    end
+    LayoutTitleButtons(hideNote)
 
     if host.resizeBtn then
         host.resizeBtn:Show()
@@ -491,13 +459,13 @@ local function AcquireRow(parent)
     row:EnableMouse(true)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-    local icon = row:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(18, 18)
-    icon:SetPoint("LEFT", 2, 0)
-    row.icon = icon
+    local preview = CreateFrame("Button", nil, row)
+    preview:SetPoint("LEFT", 2, 0)
+    preview:EnableMouse(false)
+    row.preview = preview
 
     local label = OneWoW_GUI:CreateFS(row, 12)
-    label:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    label:SetPoint("LEFT", preview, "RIGHT", 6, 0)
     label:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)
@@ -548,7 +516,7 @@ function Companion:PaintRow(row)
     else
         OneWoW_GUI:BindThemeColor(row.label, "text", "TEXT_PRIMARY")
     end
-    OneWoW.OverlayIcons:ApplyIconSpec(row.icon, row.pinData.icon)
+    Visual.Apply(row.preview, row.pinData, { size = 18, tracked = tracked, animate = false })
 end
 
 function Companion:RefreshRows()
@@ -690,10 +658,8 @@ function Companion:ApplyStandaloneLayout()
     else
         frame:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
     end
+    LayoutTitleButtons(true)
     ApplyThemeChrome()
-    if frame.titleBar and frame.titleBar.Relayout then
-        frame.titleBar:Relayout()
-    end
     if standaloneCollapsed then
         if frame.scroll then frame.scroll:Hide() end
         local barH = frame.titleBar and frame.titleBar:GetHeight() or 36
@@ -703,10 +669,6 @@ function Companion:ApplyStandaloneLayout()
         frame:SetHeight(240)
     end
     frame:SetWidth(COMPANION_WIDTH)
-    if frame.minimizeBtn then
-        frame.minimizeBtn:Show()
-    end
-    ApplyMinimizeVisual()
     self:ApplyScale()
 end
 

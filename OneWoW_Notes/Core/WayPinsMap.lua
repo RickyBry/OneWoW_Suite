@@ -82,18 +82,21 @@ local pendingDeleteId
 
 local function PinsForMap(mapID, surface)
     local pins = ns.WayPins:GetForMap(mapID, surface)
-    if not previewDraft or tonumber(previewDraft.mapID) ~= tonumber(mapID) then
-        return pins
-    end
+    if not previewDraft then return pins end
+    local show = tonumber(previewDraft.mapID) == tonumber(mapID) and Visual.PinShowsOn(previewDraft, surface)
     if previewDraft.id then
         for i, data in ipairs(pins) do
             if data.id == previewDraft.id then
-                pins[i] = previewDraft
+                if show then
+                    pins[i] = previewDraft
+                else
+                    tremove(pins, i)
+                end
                 return pins
             end
         end
     end
-    tinsert(pins, previewDraft)
+    if show then tinsert(pins, previewDraft) end
     return pins
 end
 
@@ -190,14 +193,14 @@ function WayPinsMap:GetLivePinID()
 end
 
 local function WorldPinPaintOpts(data)
-    local hover = hoverPinID == data.id
+    local hover = hoverPinID ~= nil and hoverPinID == data.id
     local size = Visual.WorldSize(data)
     if hover then
         size = size * 1.2
     end
     return {
         size = size,
-        tracked = livePinID == data.id or hover,
+        tracked = (livePinID ~= nil and livePinID == data.id) or hover,
     }
 end
 
@@ -741,6 +744,7 @@ local function ReleaseMinimapPin(pin)
     pin.pinID = nil
     pin.pinData = nil
     pin._paintKey = nil
+    pin._paintDesign = nil
     Visual.Hide(pin)
 end
 
@@ -767,14 +771,17 @@ local function SyncMinimapPinSet(mapID)
                 pin._keep = true
                 pin.pinID = key
                 pin.pinData = data
-                local paintKey = key .. ":" .. tostring(livePinID) .. ":" .. Visual.PaintSignature(data, Visual.MinimapSize(data), animate, livePinID == data.id)
-                if pin._paintKey ~= paintKey then
+                local size = Visual.MinimapSize(data)
+                local tracked = livePinID ~= nil and livePinID == data.id
+                local paintKey = Visual.PaintSignature(data, size, animate, tracked)
+                if pin._paintKey ~= paintKey or pin._paintDesign ~= data.iconDesign then
                     Visual.Apply(pin, data, {
-                        size = Visual.MinimapSize(data),
-                        tracked = livePinID == data.id,
+                        size = size,
+                        tracked = tracked,
                         animate = animate,
                     })
                     pin._paintKey = paintKey
+                    pin._paintDesign = data.iconDesign
                 end
             end
         end
@@ -854,6 +861,7 @@ function WayPinsMap:UpdateMinimapPins()
     if not Visual.ShowMinimap() or not Minimap:IsVisible() then
         if next(minimapActive) then
             SyncMinimapPinSet(nil)
+            MarkMinimapDirty()
         end
         return
     end
@@ -1325,6 +1333,7 @@ end
 function WayPinsMap:Initialize()
     if initialized then return end
     initialized = true
+    OneWoW_GUI:RegisterIconDesignCallback(self, WayPinsMap.Refresh)
     EnsureMinimapDriver()
 
     local function Arm()

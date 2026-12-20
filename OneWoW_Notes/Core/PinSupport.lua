@@ -240,6 +240,25 @@ function PinSupport.CoverCheckboxLabel(cb)
     cb:SetHitRectInsets(0, -extra, 0, -below)
 end
 
+--- Reclaim the icon's space when a pooled task row returns to plain text.
+---@param row Frame
+---@param todo table
+---@param context table
+---@param width number
+function PinSupport.LayoutTask(row, todo, context, width)
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local size = row._checkbox:GetMeasuredHeight()
+    local canvas = OneWoW_GUI:ApplyIconDesign(row, todo.iconDesign, size, context)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", row._checkbox, "RIGHT", gap, 0)
+        width = width - size - gap
+    end
+    row._text:ClearAllPoints()
+    row._text:SetPoint("TOPLEFT", canvas or row._checkbox, "TOPRIGHT", gap, 0)
+    row._text:SetWidth(math.max(50, width - row._checkbox:GetMeasuredWidth()))
+end
+
 --- Read-only multiline note body sitting in a bar-less scroll child.
 --- CreateEditBox is single-line; its font reflow would collapse this box.
 ---@param scrollFrame ScrollFrame

@@ -7,9 +7,8 @@ local format = string.format
 -- ============================================================================
 -- WayPinsVisual
 -- ============================================================================
--- Paints a OneWay Pin button: icon and optional background. Backgrounds reuse
--- OverlayIcons atlas names. Extra layers cost frames; the edit dialog warns
--- about that. Minimap animation can be turned off in Notes settings.
+-- Designer canvases and legacy OverlayIcons share a pooled button. Legacy
+-- artwork stays intact until the user accepts a design, and after clearing it.
 -- ============================================================================
 
 local Visual = {}
@@ -22,51 +21,13 @@ local BG_ZOOM = 1.8
 -- so a 22px list pin and a 96px map pin keep the same look.
 local BG_SIZE_RATIO = 1.6
 
--- Glow, auction-house borders, artifact rings/FX, and power swirls are
--- backgrounds on OneWay Pins (not pin icons). OverlayIcons still lists
--- them for Overlays.
-Visual.BG_STYLES = {
-    "Solid-Circle",
-    "Solid-Square",
-    "Glow Pulse",
-    "Spinning Orbs",
-    "Portal Spiral",
-    "bags-glow-white",
-    "bags-glow-purple",
-    "bags-glow-blue",
-    "bags-glow-green",
-    "bags-glow-orange",
-    "bags-glow-artifact",
-    "bags-glow-heirloom",
-    "bags-newitem",
-    "auctionhouse-itemicon-border-color",
-    "auctionhouse-itemicon-border-blue",
-    "auctionhouse-itemicon-border-green",
-    "auctionhouse-itemicon-border-purple",
-    "auctionhouse-itemicon-border-gray",
-    "auctionhouse-itemicon-border-orange",
-    "auctionhouse-itemicon-border-white",
-    "auctionhouse-itemicon-border-account",
-    "auctionhouse-itemicon-border-artifact",
-    "Artifacts-ItemIconBorder",
-    "Artifacts-PerkRing-GoldMedal",
-    "Artifacts-PerkRing-MainProc",
-    "Artifacts-PerkRing-Small",
-    "Artifacts-PerkRing-Highlight",
-    "ArtifactsFX-SpinningGlowys",
-    "ArtifactsFX-StarBurst",
-    "ArtifactsFX-YellowRing",
-    "PowerSwirlAnimation-YellowRing",
-    "PowerSwirlAnimation-BlueRing",
-    "PowerSwirlAnimation-StarBurst",
-    "PowerSwirlAnimation-WhiteStarBurst",
-    "PowerSwirlAnimation-SpinningGlowys",
+local BG_ATLAS = {
+    ["Solid-Circle"] = "WhiteCircle-RaidBlips",
+    ["Glow Pulse"] = "bags-glow-white",
+    ["Spinning Orbs"] = "ArtifactsFX-SpinningGlowys-Purple",
+    ["Portal Spiral"] = "UI-Frame-jailerstower-Portrait-QualityEpic",
 }
-
-local bgStyleSet = {}
-for _, name in ipairs(Visual.BG_STYLES) do
-    bgStyleSet[name] = true
-end
+local BG_SQUARE = "Interface\\Buttons\\WHITE8x8"
 
 local WORLD_SIZE_MAX = 96
 local MINIMAP_SIZE_MAX = 96
@@ -88,10 +49,9 @@ function Visual.MinimapDefault()
 end
 
 function Visual.WorldSize(pin)
-    if pin and pin.mapSize then
-        return Clamp(pin.mapSize, 12, WORLD_SIZE_MAX)
-    end
-    return Visual.WorldDefault()
+    local design = pin and pin.iconDesign and OneWoW_GUI:ResolveIconDesign(pin.iconDesign)
+    return Clamp(design and design.mapSize, 12, WORLD_SIZE_MAX)
+        or Clamp(pin and pin.mapSize, 12, WORLD_SIZE_MAX) or Visual.WorldDefault()
 end
 
 function Visual.WorldSizeMax()
@@ -102,33 +62,7 @@ function Visual.MinimapSizeMax()
     return MINIMAP_SIZE_MAX
 end
 
---- True when this OverlayIcons list name is a pin icon (not a background).
----@param name string|nil
----@return boolean
-function Visual.IsPinIconName(name)
-    if type(name) ~= "string" or name == "" or name == "BLANK" then
-        return false
-    end
-    if bgStyleSet[name] then
-        return false
-    end
-    if name:find("^bags%-glow%-", 1) then
-        return false
-    end
-    if name:find("^auctionhouse%-itemicon%-border", 1) then
-        return false
-    end
-    if name:find("^Artifacts", 1) or name:find("^PowerSwirl", 1) then
-        return false
-    end
-    return true
-end
-
---- Paint a background style onto a texture (editor grid + pin).
----@param texture Texture
----@param style string|nil
-function Visual.PaintStyle(texture, style)
-    if not texture then return end
+local function PaintStyle(texture, style)
     texture:SetAlpha(1)
     texture:SetVertexColor(1, 1, 1)
     if not style or style == "" then
@@ -136,31 +70,12 @@ function Visual.PaintStyle(texture, style)
         texture:SetAlpha(0)
         return
     end
-    if style == "Solid-Circle" then
-        texture:SetTexture(nil)
-        texture:SetAtlas("WhiteCircle-RaidBlips", false)
-        return
-    end
     if style == "Solid-Square" then
         texture:SetAtlas("")
-        texture:SetTexture("Interface\\Buttons\\WHITE8x8")
+        texture:SetTexture(BG_SQUARE)
         return
     end
-    if style == "Glow Pulse" then
-        texture:SetTexture(nil)
-        texture:SetAtlas("bags-glow-white", false)
-        return
-    end
-    if style == "Spinning Orbs" then
-        texture:SetTexture(nil)
-        texture:SetAtlas("ArtifactsFX-SpinningGlowys-Purple", false)
-        return
-    end
-    if style == "Portal Spiral" then
-        texture:SetTexture(nil)
-        texture:SetAtlas("UI-Frame-jailerstower-Portrait-QualityEpic", false)
-        return
-    end
+    style = BG_ATLAS[style] or style
     if C_Texture.GetAtlasInfo(style) then
         texture:SetTexture(nil)
         texture:SetAtlas(style, false)
@@ -171,10 +86,9 @@ function Visual.PaintStyle(texture, style)
 end
 
 function Visual.MinimapSize(pin)
-    if pin and pin.minimapSize then
-        return Clamp(pin.minimapSize, 10, MINIMAP_SIZE_MAX)
-    end
-    return Visual.MinimapDefault()
+    local design = pin and pin.iconDesign and OneWoW_GUI:ResolveIconDesign(pin.iconDesign)
+    return Clamp(design and design.minimapSize, 10, MINIMAP_SIZE_MAX)
+        or Clamp(pin and pin.minimapSize, 10, MINIMAP_SIZE_MAX) or Visual.MinimapDefault()
 end
 
 function Visual.Enabled()
@@ -326,6 +240,53 @@ local function ResolveBgEffect(bg, pin)
     return "none"
 end
 
+local function LegacyArtwork(name, kind)
+    if not name or name == "BLANK" then return "none" end
+    if kind == "file" then
+        return "media:customoverlays\\" .. name
+    end
+    if kind ~= "atlas" and OverlayIcons:IsCustomTexture(name) then
+        return "media:" .. name .. ".png"
+    end
+    return "atlas:" .. name
+end
+
+--- Seed the picker without migrating a legacy pin on open or cancel.
+---@param look table
+---@return table
+function Visual.DesignerSeed(look)
+    if look.iconDesign and OneWoW_GUI:ResolveIconDesign(look.iconDesign) then
+        return CopyTable(look.iconDesign)
+    end
+    local icon = look.icon
+    local bg = look.bg
+    local background = "none"
+    local bgStyle = {}
+    if bg and bg.enabled then
+        local name = bg.style or "Solid-Circle"
+        background = name == "Solid-Square" and ("texture:" .. BG_SQUARE)
+            or LegacyArtwork(BG_ATLAS[name] or name)
+        if name == "Solid-Circle" then bgStyle.shape = "circle" end
+        bgStyle.scale = BG_SIZE_RATIO * (tonumber(bg.scale) or 1)
+        bgStyle.effect = ResolveBgEffect(bg, look)
+        if bg.color then
+            bgStyle.color = "custom"
+            bgStyle.tint = CopyTable(bg.color)
+        end
+    end
+    return {
+        icon = LegacyArtwork(icon.value, icon.kind),
+        background = background,
+        frame = "none",
+        style = {
+            icon = icon.tint and { color = "custom", tint = CopyTable(icon.tint) } or {},
+            background = bgStyle,
+        },
+        mapSize = Visual.WorldSize(look),
+        minimapSize = Visual.MinimapSize(look),
+    }
+end
+
 function Visual.Attach(btn)
     if btn._wayLook then return btn._wayLook end
 
@@ -405,7 +366,7 @@ local function ApplyBackground(look, bg, size, effect)
     look.bgFrame:ClearAllPoints()
     look.bgFrame:SetSize(bgSize, bgSize)
     look.bgFrame:SetPoint("CENTER")
-    Visual.PaintStyle(look.bgTex, style)
+    PaintStyle(look.bgTex, style)
     look.bgTex:SetVertexColor(color[1] or 1, color[2] or 1, color[3] or 1)
 
     if style == "Solid-Circle" then
@@ -433,7 +394,8 @@ function Visual.PaintSignature(pin, size, animate, tracked)
     local icon = pin.icon
     local bg = pin.bg
     local tint = icon and icon.tint
-    return format("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s",
+    local color = bg and bg.color
+    return format("%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s",
         icon and icon.kind or "",
         icon and icon.value or "",
         tint and tostring(tint[1]) or "",
@@ -443,6 +405,9 @@ function Visual.PaintSignature(pin, size, animate, tracked)
         bg and (bg.style or "") or "",
         bg and (bg.effect or "") or "",
         bg and tostring(bg.scale or "") or "",
+        color and tostring(color[1]) or "",
+        color and tostring(color[2]) or "",
+        color and tostring(color[3]) or "",
         pin.effect or "",
         tostring(size or ""),
         tostring(animate),
@@ -459,18 +424,28 @@ function Visual.Apply(btn, pin, opts)
     local size = opts.size or Visual.WorldSize(pin)
     local animate = opts.animate ~= false
     btn:SetSize(size, size)
-    look.iconFrame:SetFrameLevel(btn:GetFrameLevel() + 2)
-    look.bgFrame:SetFrameLevel(btn:GetFrameLevel())
-
-    OverlayIcons:ApplyIconSpec(look.icon, pin.icon)
     if opts.tracked then
-        look.icon:SetVertexColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
         look.glow:SetSize(size + 10, size + 10)
         look.glow:Show()
     else
         look.glow:Hide()
     end
 
+    if OneWoW_GUI:ApplyIconDesign(btn, pin.iconDesign, size, nil, animate) then
+        StopAnims(look)
+        look.iconFrame:Hide()
+        look.bgFrame:Hide()
+        return
+    end
+
+    look.iconFrame:SetFrameLevel(btn:GetFrameLevel() + 2)
+    look.bgFrame:SetFrameLevel(btn:GetFrameLevel())
+    look.iconFrame:Show()
+    look.icon:SetVertexColor(1, 1, 1)
+    OverlayIcons:ApplyIconSpec(look.icon, pin.icon)
+    if opts.tracked then
+        look.icon:SetVertexColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
+    end
     local effect = "none"
     if animate then
         effect = ResolveBgEffect(pin.bg, pin)
@@ -484,6 +459,7 @@ end
 function Visual.Hide(btn)
     if not btn then return end
     if btn._wayLook then
+        OneWoW_GUI:ApplyIconDesign(btn, nil, btn:GetWidth())
         StopAnims(btn._wayLook)
     end
     btn:Hide()

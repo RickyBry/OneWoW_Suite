@@ -33,7 +33,6 @@ local function AcquireTodoFrame(parent)
     f._checkbox:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
     f._checkbox.label:Hide()
     f._text = OneWoW_GUI:CreateFS(f, 12)
-    f._text:SetPoint("TOPLEFT", f._checkbox, "TOPRIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
     f._text:SetJustifyH("LEFT")
     f._text:SetWordWrap(true)
     f._text:SetNonSpaceWrap(false)
@@ -577,6 +576,8 @@ function NotesPins:CreateNotePin(noteID, note)
         local containerWidth = PinSupport.GetPinWidth(myself, 300) - 10
         if containerWidth < 50 then containerWidth = 280 end
 
+        local context = ns.UI.NoteIconContext("notes", currentNote)
+        local width = containerWidth - OneWoW_GUI:GetSpacing("SM")
         local yOffset = 0
         for _, todo in ipairs(sortedTodos) do
             local todoFrame = AcquireTodoFrame(myself.todoContainer)
@@ -605,9 +606,7 @@ function NotesPins:CreateNotePin(noteID, note)
             local fs = currentNote.fontSize or 12
             local todoFontPath = ns.Config:ResolveFontPath(currentNote.fontFamily)
             todoFrame._text:SetFont(todoFontPath, fs, currentNote.fontOutline or "")
-            local boxW = todoFrame._checkbox:GetMeasuredWidth()
-            local textWidth = math.max(50, containerWidth - boxW - OneWoW_GUI:GetSpacing("SM"))
-            todoFrame._text:SetWidth(textWidth)
+            PinSupport.LayoutTask(todoFrame, todo, context, width)
             todoFrame._text:SetText(todo.text or "")
 
             if todo.completed then
@@ -828,7 +827,7 @@ function NotesPins:CreateNotePin(noteID, note)
     PinSupport.CoverCheckboxLabel(lockResizeCB)
 
     local resetTodosBtn = OneWoW_GUI:CreateIconButton(hoverControlsPanel, {
-        atlas = "talents-button-undo",
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\reset.png",
         tooltipTitle = L["NOTE_RESET_TODOS"],
         tooltipText = L["NOTE_RESET_TODOS_DESC"],
         tooltipAnchor = "ANCHOR_TOP",

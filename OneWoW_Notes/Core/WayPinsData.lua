@@ -225,6 +225,7 @@ function WayPins:Add(fields)
         mapID       = mapID,
         x           = x,
         y           = y,
+        iconDesign  = fields.iconDesign and CopyTable(fields.iconDesign),
         icon        = CopyIcon(fields.icon),
         bg          = CopyBg(fields.bg),
         effect      = CopyEffect(fields.effect),
@@ -257,6 +258,7 @@ function WayPins:Save(pinID, pin)
     pin.x = tonumber(pin.x) or pin.x
     pin.y = tonumber(pin.y) or pin.y
     pin.description = CopyDescription(pin.description)
+    pin.iconDesign = pin.iconDesign and CopyTable(pin.iconDesign)
     pin.icon = CopyIcon(pin.icon)
     pin.bg = CopyBg(pin.bg)
     pin.effect = CopyEffect(pin.effect)

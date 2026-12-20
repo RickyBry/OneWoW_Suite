@@ -4,6 +4,7 @@ local L = ns.L
 local OneWoW_GUI = OneWoW_GUI
 local C = OneWoW_GUI.Constants
 local C_Timer = C_Timer
+local Visual = ns.WayPinsVisual
 
 -- ============================================================================
 -- OneWay Pin create / edit dialog
@@ -11,12 +12,7 @@ local C_Timer = C_Timer
 
 ns.UI = ns.UI or {}
 
-local ICON_CELL = 26
-local ICON_PAD = 4
-local GRID_COLS = 10
-local BG_CELL = 26
-local ICON_SCROLL_H = 4 * (ICON_CELL + ICON_PAD)
-local BG_SCROLL_H = 3 * (BG_CELL + ICON_PAD)
+local PREVIEW_SIZE = 32
 local DIALOG_WIDTH = 460
 local DIALOG_PAD = 14
 -- Titlebar + Save/Cancel row (CreateDialog buttonRowHeight = 28+10+10).
@@ -24,24 +20,11 @@ local DIALOG_CHROME = C.GUI.TITLEBAR_HEIGHT + 48
 
 local dialog
 local fields = {}
-local selectedIcon
-local selectedBg
-local bgEnabled
 local editingID
-local iconButtons = {}
-local bgButtons = {}
 local previewReady = false
 local previewTimer
-local SchedulePreview
 local LayoutDialog
 local PREVIEW_DELAY = 1
--- True while OpenWayPinDialog writes seed values. Slider SetValue fires
--- onChange; that must not treat the seed as a custom-look pick.
-local seeding = false
-
-local function DefaultIcon()
-    return { kind = "list", value = "VignetteEvent-SuperTracked" }
-end
 
 local function AsNumber(v)
     if type(v) == "number" then
@@ -53,48 +36,12 @@ local function AsNumber(v)
     return nil
 end
 
-local function IconEquals(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then
-        return false
-    end
-    return (a.kind or "list") == (b.kind or "list") and a.value == b.value
+local function UsePackLook()
+    return fields.packPin and fields.usePackLookCb:GetChecked()
 end
 
---- Picking a look on a pack pin means that pin keeps its own look.
-local function MarkCustomLook()
-    if seeding or not fields.packPin or not fields.usePackLook then
-        return
-    end
-    fields.usePackLook = false
-    if fields.usePackLookCb then
-        fields.usePackLookCb:SetChecked(false)
-    end
-    if LayoutDialog then
-        LayoutDialog()
-    end
-end
-
-local function SyncUsePackLook()
-    if fields.usePackLookCb and fields.usePackLookCb:IsShown() then
-        fields.usePackLook = fields.usePackLookCb:GetChecked() and true or false
-    end
-end
-
-local function HonorPickedIcon(look)
-    if not fields.packPin or not fields.usePackLook or not fields.packId or not look then
-        return
-    end
-    local pack = ns.WayPinPacks:GetPack(fields.packId)
-    if not pack then
-        return
-    end
-    local packLook = ns.WayPinPacks:LookForPaint(pack)
-    if not IconEquals(look.icon, packLook.icon) then
-        fields.usePackLook = false
-        if fields.usePackLookCb then
-            fields.usePackLookCb:SetChecked(false)
-        end
-    end
+local function CurrentLook()
+    return UsePackLook() and fields.inheritedLook or fields.look
 end
 
 local function ClearEditorFocus()
@@ -115,104 +62,6 @@ local function ClearEditorFocus()
     end
 end
 
-local function PaintIconCell(btn, spec, selected)
-    OneWoW.OverlayIcons:ApplyIconSpec(btn.tex, spec)
-    btn.tex:SetAlpha(1)
-    if selected then
-        OneWoW_GUI:BindThemeColor(btn, "bg", "BG_ACTIVE")
-        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_ACCENT")
-    else
-        OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
-        OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
-    end
-end
-
-local function CreateSwatch(parent, onClick)
-    local btn = OneWoW_GUI:CreateChromeButton(parent, {
-        width = ICON_CELL,
-        height = ICON_CELL,
-        onClick = onClick,
-        onEnter = function(myself)
-            local key = myself.iconName or myself.styleName
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(OneWoW.OverlayIcons:GetDisplayName(key), 1, 1, 1)
-            GameTooltip:Show()
-        end,
-        onLeave = GameTooltip_Hide,
-    })
-    local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetPoint("TOPLEFT", 2, -2)
-    tex:SetPoint("BOTTOMRIGHT", -2, 2)
-    btn.tex = tex
-    return btn
-end
-
-local function RebuildIconGrid()
-    if not dialog then return end
-    local list = OneWoW.OverlayIcons:GetIconList()
-    local i = 0
-    for _, name in ipairs(list) do
-        if ns.WayPinsVisual.IsPinIconName(name) then
-            i = i + 1
-            local btn = iconButtons[i]
-            if not btn then
-                btn = CreateSwatch(dialog.iconChild, function(myself)
-                    selectedIcon = { kind = "list", value = myself.iconName }
-                    MarkCustomLook()
-                    RebuildIconGrid()
-                    SchedulePreview()
-                end)
-                iconButtons[i] = btn
-            end
-            btn.iconName = name
-            local col = (i - 1) % GRID_COLS
-            local row = math.floor((i - 1) / GRID_COLS)
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", dialog.iconChild, "TOPLEFT",
-                col * (ICON_CELL + ICON_PAD),
-                -row * (ICON_CELL + ICON_PAD))
-            local spec = { kind = "list", value = name }
-            local isSel = selectedIcon and selectedIcon.value == name
-            PaintIconCell(btn, spec, isSel)
-            btn:Show()
-        end
-    end
-    local rows = math.ceil(i / GRID_COLS)
-    dialog.iconChild:SetHeight(math.max(rows * (ICON_CELL + ICON_PAD), 1))
-    for j = i + 1, #iconButtons do
-        iconButtons[j]:Hide()
-    end
-end
-
-local function RebuildBgGrid()
-    if not dialog then return end
-    local list = ns.WayPinsVisual.BG_STYLES
-    for i, name in ipairs(list) do
-        local btn = bgButtons[i]
-        if not btn then
-            btn = CreateSwatch(dialog.bgChild, function(myself)
-                selectedBg = myself.styleName
-                MarkCustomLook()
-                RebuildBgGrid()
-                SchedulePreview()
-            end)
-            bgButtons[i] = btn
-        end
-        btn.styleName = name
-        local col = (i - 1) % GRID_COLS
-        local row = math.floor((i - 1) / GRID_COLS)
-        btn:ClearAllPoints()
-        btn:SetPoint("TOPLEFT", dialog.bgChild, "TOPLEFT",
-            col * (BG_CELL + ICON_PAD),
-            -row * (BG_CELL + ICON_PAD))
-        PaintIconCell(btn, { kind = "list", value = name }, selectedBg == name)
-        ns.WayPinsVisual.PaintStyle(btn.tex, name)
-        btn:Show()
-    end
-    local rows = math.ceil(#list / GRID_COLS)
-    dialog.bgChild:SetHeight(math.max(rows * (BG_CELL + ICON_PAD), 1))
-end
-
 local function ReadNumber(box, fallback)
     return AsNumber(box:GetSearchText()) or fallback
 end
@@ -224,34 +73,14 @@ local function CancelPreviewTimer()
     end
 end
 
---- Editor draft only. Does not write SavedVariables.
-local function CollectLook()
-    local icon = selectedIcon or DefaultIcon()
-    local look = {
-        icon        = { kind = icon.kind or "list", value = icon.value },
-        effect      = nil,
-        mapSize     = fields.mapSize,
-        minimapSize = fields.minimapSize,
-    }
-    if bgEnabled and selectedBg then
-        look.bg = {
-            enabled = true,
-            style = selectedBg,
-            effect = fields.bgEffect or "none",
-            scale = tonumber(fields.bgScale) or 1,
-        }
-    end
-    return look
-end
-
-local function CollectDraft(look)
+local function CollectDraft()
     local mapID = ReadNumber(fields.mapID, fields.mapIDValue)
     local x = ReadNumber(fields.x, fields.xValue)
     local y = ReadNumber(fields.y, fields.yValue)
     if not mapID or not x or not y then
         return nil
     end
-    look = look or CollectLook()
+    local look = CurrentLook()
     return {
         id          = editingID,
         title       = fields.title:GetSearchText(),
@@ -259,6 +88,7 @@ local function CollectDraft(look)
         mapID       = mapID,
         x           = x,
         y           = y,
+        iconDesign  = look.iconDesign,
         icon        = look.icon,
         bg          = look.bg,
         effect      = look.effect,
@@ -269,7 +99,7 @@ local function CollectDraft(look)
         sourceKey   = fields.sourceKey,
         packId      = fields.packId,
         packPinId   = fields.packPinId,
-        usePackLook = fields.packPin and fields.usePackLook,
+        usePackLook = UsePackLook(),
         showOnList     = fields.showOnListCb:GetChecked() and true or false,
         showOnWorld    = fields.showOnWorldCb:GetChecked() and true or false,
         showOnMinimap  = fields.showOnMinimapCb:GetChecked() and true or false,
@@ -286,41 +116,49 @@ local function ApplyPreviewDraft()
         ns.WayPinsMap:ClearPreviewDraft()
         return
     end
-    if fields.packPin and fields.usePackLook and fields.packId then
-        local pack = ns.WayPinPacks:GetPack(fields.packId)
-        if pack then
-            local packLook = ns.WayPinPacks:LookForPaint(pack)
-            draft.icon = packLook.icon
-            draft.bg = packLook.bg
-            draft.effect = packLook.effect
-            draft.mapSize = packLook.mapSize
-            draft.minimapSize = packLook.minimapSize
-        end
-    end
     ns.WayPinsMap:SetPreviewDraft(draft)
 end
 
-SchedulePreview = function()
-    if not previewReady then return end
+local function SchedulePreview()
+    if not previewReady or fields.packLook then return end
     CancelPreviewTimer()
     previewTimer = C_Timer.NewTimer(PREVIEW_DELAY, ApplyPreviewDraft)
 end
 
+local function RefreshLook()
+    Visual.Apply(fields.preview, CurrentLook(), { size = PREVIEW_SIZE })
+    SchedulePreview()
+end
+
+local function OpenDesigner()
+    ClearEditorFocus()
+    local draft = fields.look
+    OneWoW_GUI:ShowIconPickerDialog({
+        current = Visual.DesignerSeed(CurrentLook()),
+        scene = "pin",
+        special = { pins = true },
+        allowClear = true,
+        onAccept = function(design)
+            if not previewReady or fields.look ~= draft then return end
+            draft.iconDesign = design
+            fields.usePackLookCb:SetChecked(fields.packPin and design == nil)
+            RefreshLook()
+        end,
+    })
+end
+
 local function SaveFromDialog()
     ClearEditorFocus()
-    local look = CollectLook()
-    SyncUsePackLook()
-    HonorPickedIcon(look)
     CancelPreviewTimer()
     ns.WayPinsMap:ClearPreviewDraft()
     if fields.packLook then
         if fields.packId then
-            ns.WayPinPacks:SetLook(fields.packId, look)
+            ns.WayPinPacks:SetLook(fields.packId, fields.look)
         end
         dialog.frame:Hide()
         return
     end
-    local payload = CollectDraft(look)
+    local payload = CollectDraft()
     if not payload then
         return
     end
@@ -331,21 +169,7 @@ local function SaveFromDialog()
         payload.sourceKey = existing.sourceKey or payload.sourceKey
         ns.WayPins:Save(editingID, payload)
     elseif fields.packPin and fields.packId then
-        local addFields = {
-            title = payload.title,
-            note  = payload.description,
-            mapID = payload.mapID,
-            x     = payload.x,
-            y     = payload.y,
-        }
-        if not payload.usePackLook then
-            addFields.icon        = payload.icon
-            addFields.bg          = payload.bg
-            addFields.effect      = payload.effect
-            addFields.mapSize     = payload.mapSize
-            addFields.minimapSize = payload.minimapSize
-        end
-        local newId = ns.WayPinPacks:AddPin(fields.packId, addFields)
+        local newId = ns.WayPinPacks:AddPin(fields.packId, payload)
         if newId then
             ns.UI.SelectWayPin(newId)
         end
@@ -458,6 +282,14 @@ local function EnsureDialog()
         frame:SetPoint("TOPRIGHT", content, "TOPRIGHT", -DIALOG_PAD, y)
     end
 
+    local function PlaceCheck(check, y)
+        check.label:SetWordWrap(true)
+        check:SetLabelWidth(DIALOG_WIDTH - 2 * DIALOG_PAD - check:GetWidth() - check._labelGap)
+        local height = check:GetMeasuredHeight()
+        Place(check, DIALOG_PAD, y - (height - check:GetHeight()) / 2)
+        return y - height - 4
+    end
+
     fields.nameLabel = OneWoW_GUI:CreateFS(content, 12)
     fields.nameLabel:SetText(NAME)
     OneWoW_GUI:BindThemeColor(fields.nameLabel, "text", "TEXT_PRIMARY")
@@ -533,115 +365,37 @@ local function EnsureDialog()
     fields.showOnWorldCb = OneWoW_GUI:CreateCheckbox(content, {
         label = L["WAYPINS_SHOW_WORLD"],
         checked = true,
+        onClick = SchedulePreview,
     })
     fields.showOnMinimapCb = OneWoW_GUI:CreateCheckbox(content, {
         label = L["WAYPINS_SHOW_MINIMAP"],
         checked = true,
+        onClick = SchedulePreview,
     })
 
-    fields.worldSizeLabel = OneWoW_GUI:CreateFS(content, 11)
-    fields.worldSizeLabel:SetText(L["WAYPINS_SIZE_WORLD"])
-    OneWoW_GUI:BindThemeColor(fields.worldSizeLabel, "text", "TEXT_SECONDARY")
-    fields.miniSizeLabel = OneWoW_GUI:CreateFS(content, 11)
-    fields.miniSizeLabel:SetText(L["WAYPINS_SIZE_MINIMAP"])
-    OneWoW_GUI:BindThemeColor(fields.miniSizeLabel, "text", "TEXT_SECONDARY")
-    fields.sizeSlider = OneWoW_GUI:CreateSlider(content, {
-        minVal = 12,
-        maxVal = ns.WayPinsVisual.WorldSizeMax(),
-        step = 1,
-        currentVal = ns.WayPinsVisual.WorldDefault(),
-        width = 210,
-        fmt = "%.0f",
-        onChange = function(val)
-            fields.mapSize = val
-            MarkCustomLook()
-            SchedulePreview()
-        end,
+    fields.usePackLookCb = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["WAYPINS_USE_PACK_LOOK"],
+        checked = true,
+        onClick = RefreshLook,
     })
 
-    fields.minimapSizeSlider = OneWoW_GUI:CreateSlider(content, {
-        minVal = 10,
-        maxVal = ns.WayPinsVisual.MinimapSizeMax(),
-        step = 1,
-        currentVal = ns.WayPinsVisual.MinimapDefault(),
-        width = 190,
-        fmt = "%.0f",
-        onChange = function(val)
-            fields.minimapSize = val
-            MarkCustomLook()
-            SchedulePreview()
-        end,
+    fields.preview = OneWoW_GUI:CreateChromeButton(content, {
+        chrome = false,
+        width = PREVIEW_SIZE,
+        height = PREVIEW_SIZE,
+        onClick = OpenDesigner,
     })
+    fields.designer = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ICON_DESIGNER"],
+        onClick = OpenDesigner,
+    })
+    fields.designer:SetPoint("LEFT", fields.preview, "RIGHT", PREVIEW_SIZE, 0)
 
     fields.warn = OneWoW_GUI:CreateFS(content, 10)
     fields.warn:SetJustifyH("LEFT")
     fields.warn:SetWordWrap(true)
     fields.warn:SetText(L["WAYPINS_LAYERS_WARN"])
     OneWoW_GUI:BindThemeColor(fields.warn, "text", "TEXT_MUTED")
-    fields.iconLabel = OneWoW_GUI:CreateFS(content, 12)
-    fields.iconLabel:SetText(L["OVR_ICON_LABEL"])
-    OneWoW_GUI:BindThemeColor(fields.iconLabel, "text", "TEXT_PRIMARY")
-    local iconScroll, iconChild = OneWoW_GUI:CreateScrollFrame(content, {})
-    dialog.iconScroll = iconScroll
-    dialog.iconChild = iconChild
-
-    fields.bgCheck = OneWoW_GUI:CreateCheckbox(content, {
-        label = L["OVR_BG_ENABLE_LABEL"],
-        checked = false,
-        onClick = function(myself)
-            bgEnabled = myself:GetChecked() and true or false
-            if not bgEnabled then
-                fields.effectDD:ClosePopup()
-            end
-            MarkCustomLook()
-            LayoutDialog()
-            SchedulePreview()
-        end,
-    })
-
-    fields.usePackLookCb = OneWoW_GUI:CreateCheckbox(content, {
-        label = L["WAYPINS_USE_PACK_LOOK"],
-        checked = true,
-        onClick = function(myself)
-            fields.usePackLook = myself:GetChecked() and true or false
-            LayoutDialog()
-            SchedulePreview()
-        end,
-    })
-
-    fields.effectDD = CreateFilterDropdown(content, L["OVR_EFFECT_LABEL"], 280, 24)
-    fields.effectDD:SetOptions({
-        { value = "none",     text = NONE },
-        { value = "zooming",  text = L["OVR_EFFECT_ZOOMING"] },
-        { value = "spinning", text = L["OVR_EFFECT_SPINNING"] },
-        { value = "both",     text = L["OVR_EFFECT_BOTH"] },
-    })
-    fields.effectDD.onSelect = function(value)
-        fields.bgEffect = value
-        MarkCustomLook()
-        SchedulePreview()
-    end
-
-    local bgScroll, bgChild = OneWoW_GUI:CreateScrollFrame(content, {})
-    dialog.bgScroll = bgScroll
-    dialog.bgChild = bgChild
-
-    fields.bgScaleLabel = OneWoW_GUI:CreateFS(content, 11)
-    fields.bgScaleLabel:SetText(L["OVR_BG_SCALE_LABEL"])
-    OneWoW_GUI:BindThemeColor(fields.bgScaleLabel, "text", "TEXT_SECONDARY")
-    fields.bgScaleSlider = OneWoW_GUI:CreateSlider(content, {
-        minVal = 0.1,
-        maxVal = 3.0,
-        step = 0.1,
-        currentVal = 1,
-        width = 280,
-        fmt = "%.1f",
-        onChange = function(val)
-            fields.bgScale = val
-            MarkCustomLook()
-            SchedulePreview()
-        end,
-    })
 
     fields.deleteBtn = OneWoW_GUI:CreateFitTextButton(content, {
         text = DELETE,
@@ -667,7 +421,6 @@ local function EnsureDialog()
         local packLook = fields.packLook
         local packPin = fields.packPin
         local showIdentity = not packLook
-        local showVisuals = true
 
         fields.nameLabel:SetShown(showIdentity)
         fields.title:SetShown(showIdentity)
@@ -679,114 +432,53 @@ local function EnsureDialog()
         fields.y:SetShown(showIdentity)
         fields.storageDD:SetShown(showIdentity and not packPin)
         fields.usePackLookCb:SetShown(packPin)
-        local showFlags = showIdentity
-        fields.showOnListCb:SetShown(showFlags)
-        fields.showOnWorldCb:SetShown(showFlags)
-        fields.showOnMinimapCb:SetShown(showFlags)
-        fields.worldSizeLabel:SetShown(showVisuals)
-        fields.miniSizeLabel:SetShown(showVisuals)
-        fields.sizeSlider:SetShown(showVisuals)
-        fields.minimapSizeSlider:SetShown(showVisuals)
-        fields.warn:SetShown(showVisuals)
-        fields.iconLabel:SetShown(showVisuals)
-        dialog.iconScroll:SetShown(showVisuals)
-        fields.bgCheck:SetShown(showVisuals)
+        fields.showOnListCb:SetShown(showIdentity)
+        fields.showOnWorldCb:SetShown(showIdentity)
+        fields.showOnMinimapCb:SetShown(showIdentity)
 
         if showIdentity then
             Place(fields.nameLabel, DIALOG_PAD, y)
-            y = y - 16
+            y = y - fields.nameLabel:GetStringHeight() - 4
 
             PlaceWide(fields.title, y)
-            y = y - 30
+            y = y - fields.title:GetHeight() - 6
 
             Place(fields.descLabel, DIALOG_PAD, y)
-            y = y - 16
+            y = y - fields.descLabel:GetStringHeight() - 4
 
             PlaceWide(fields.description, y)
-            y = y - 30
+            y = y - fields.description:GetHeight() - 6
 
             Place(fields.coordLabel, DIALOG_PAD, y)
-            y = y - 16
+            y = y - fields.coordLabel:GetStringHeight() - 4
 
             Place(fields.mapID, DIALOG_PAD, y)
             fields.x:ClearAllPoints()
             fields.x:SetPoint("LEFT", fields.mapID, "RIGHT", 8, 0)
             fields.y:ClearAllPoints()
             fields.y:SetPoint("LEFT", fields.x, "RIGHT", 8, 0)
-            y = y - 30
+            y = y - fields.mapID:GetHeight() - 6
 
             if packPin then
-                Place(fields.usePackLookCb, 10, y)
-                y = y - 28
+                y = PlaceCheck(fields.usePackLookCb, y)
             else
                 Place(fields.storageDD, DIALOG_PAD, y)
-                y = y - 28
+                y = y - fields.storageDD:GetHeight() - 4
             end
-            Place(fields.showOnListCb, 10, y)
-            y = y - 24
-            Place(fields.showOnWorldCb, 10, y)
-            y = y - 24
-            Place(fields.showOnMinimapCb, 10, y)
-            y = y - 28
+            y = PlaceCheck(fields.showOnListCb, y)
+            y = PlaceCheck(fields.showOnWorldCb, y)
+            y = PlaceCheck(fields.showOnMinimapCb, y)
         end
 
-        if showVisuals then
-            Place(fields.worldSizeLabel, DIALOG_PAD, y)
-            Place(fields.miniSizeLabel, 240, y)
-            y = y - 16
-
-            Place(fields.sizeSlider, DIALOG_PAD, y)
-            Place(fields.minimapSizeSlider, 240, y)
-            y = y - 40
-
-            PlaceWide(fields.warn, y)
-            fields.warn:SetWidth(DIALOG_WIDTH - DIALOG_PAD * 2)
-            y = y - math.max(fields.warn:GetStringHeight(), 16) - 8
-
-            Place(fields.iconLabel, DIALOG_PAD, y)
-            y = y - 18
-
-            dialog.iconScroll:ClearAllPoints()
-            dialog.iconScroll:SetPoint("TOPLEFT", content, "TOPLEFT", DIALOG_PAD, y)
-            dialog.iconScroll:SetPoint("TOPRIGHT", content, "TOPRIGHT", -DIALOG_PAD, y)
-            dialog.iconScroll:SetHeight(ICON_SCROLL_H)
-            y = y - ICON_SCROLL_H - 8
-
-            Place(fields.bgCheck, 10, y)
-            y = y - 26
-        else
-            fields.effectDD:Hide()
-            dialog.bgScroll:Hide()
-            fields.bgScaleLabel:Hide()
-            fields.bgScaleSlider:Hide()
-        end
-
-        local showBg = showVisuals and bgEnabled
-        fields.effectDD:SetShown(showBg)
-        dialog.bgScroll:SetShown(showBg)
-        fields.bgScaleLabel:SetShown(showBg)
-        fields.bgScaleSlider:SetShown(showBg)
-
-        if showBg then
-            Place(fields.effectDD, DIALOG_PAD, y)
-            y = y - 28
-
-            dialog.bgScroll:ClearAllPoints()
-            dialog.bgScroll:SetPoint("TOPLEFT", content, "TOPLEFT", DIALOG_PAD, y)
-            dialog.bgScroll:SetPoint("TOPRIGHT", content, "TOPRIGHT", -DIALOG_PAD, y)
-            dialog.bgScroll:SetHeight(BG_SCROLL_H)
-            y = y - BG_SCROLL_H - 8
-
-            Place(fields.bgScaleLabel, DIALOG_PAD, y)
-            y = y - 16
-
-            Place(fields.bgScaleSlider, DIALOG_PAD, y)
-            y = y - 40
-        end
+        Place(fields.preview, DIALOG_PAD + PREVIEW_SIZE / 2, y - PREVIEW_SIZE / 2)
+        y = y - PREVIEW_SIZE * 2 - 6
+        PlaceWide(fields.warn, y)
+        fields.warn:SetWidth(DIALOG_WIDTH - DIALOG_PAD * 2)
+        y = y - math.max(fields.warn:GetStringHeight(), 16) - 8
 
         if fields.deleteBtn:IsShown() then
             Place(fields.deleteBtn, DIALOG_PAD, y)
-            y = y - 32
+            y = y - fields.deleteBtn:GetHeight() - 8
         end
 
         local contentH = -y + 8
@@ -802,7 +494,7 @@ local function EnsureDialog()
         previewReady = false
         CancelPreviewTimer()
         ns.WayPinsMap:ClearPreviewDraft()
-        fields.effectDD:ClosePopup()
+        Visual.Hide(fields.preview)
         fields.storageDD:ClosePopup()
     end)
 
@@ -813,56 +505,37 @@ end
 --- Open the create/edit dialog. `seed` may be an existing pin or a coord draft.
 ---@param seed table|nil
 function ns.UI.OpenWayPinDialog(seed)
-    if not ns.WayPinsVisual.Enabled() then return end
+    if not Visual.Enabled() then return end
     EnsureDialog()
     previewReady = false
     CancelPreviewTimer()
     ns.WayPinsMap:ClearPreviewDraft()
     seed = seed or {}
-    seeding = true
-    editingID = seed.packLook and nil or seed.id
+    editingID = seed.id
     fields.packLook = seed.packLook == true
     fields.packPin = seed.packId ~= nil and not fields.packLook
     fields.packId = seed.packId
     fields.packPinId = seed.packPinId
-    fields.usePackLook = fields.packPin and seed.usePackLook ~= false
+    fields.usePackLookCb:SetChecked(fields.packPin and seed.usePackLook ~= false)
+    local pack = fields.packPin and ns.WayPinPacks:GetPack(fields.packId)
+    fields.inheritedLook = pack and ns.WayPinPacks:LookForPaint(pack)
+    fields.look = ns.WayPinPacks:LookForPaint(UsePackLook() and pack or seed)
     fields.source = seed.source
     fields.sourceKey = seed.sourceKey
     fields.storageValue = seed.storage == "character" and "character" or "account"
     fields.storageDD:SetSelected(fields.storageValue)
-    selectedIcon = seed.icon and {
-        kind = seed.icon.kind or "list",
-        value = seed.icon.value,
-    } or DefaultIcon()
-    bgEnabled = seed.bg and seed.bg.enabled and true or false
-    selectedBg = (seed.bg and seed.bg.style) or "Solid-Circle"
-    fields.mapSize = seed.mapSize or ns.WayPinsVisual.WorldDefault()
-    fields.minimapSize = seed.minimapSize or ns.WayPinsVisual.MinimapDefault()
     fields.mapIDValue = AsNumber(seed.mapID)
     fields.xValue = AsNumber(seed.x)
     fields.yValue = AsNumber(seed.y)
-    local effect = (seed.bg and seed.bg.effect) or seed.effect or "none"
-    if effect ~= "spinning" and effect ~= "zooming" and effect ~= "both" then
-        effect = "none"
-    end
-    fields.bgEffect = effect
-    fields.bgScale = (seed.bg and tonumber(seed.bg.scale)) or 1
 
     fields.title:SetText(seed.title or "")
     fields.description:SetText(seed.description or "")
     fields.mapID:SetText(fields.mapIDValue and tostring(fields.mapIDValue) or "")
     fields.x:SetText(fields.xValue and string.format("%.2f", fields.xValue) or "")
     fields.y:SetText(fields.yValue and string.format("%.2f", fields.yValue) or "")
-    fields.sizeSlider.slider:SetValue(fields.mapSize)
-    fields.minimapSizeSlider.slider:SetValue(fields.minimapSize)
-    fields.bgScaleSlider.slider:SetValue(fields.bgScale)
-    fields.effectDD:SetSelected(fields.bgEffect)
-    fields.bgCheck:SetChecked(bgEnabled)
-    fields.usePackLookCb:SetChecked(fields.usePackLook)
     fields.showOnListCb:SetChecked(seed.showOnList ~= false)
     fields.showOnWorldCb:SetChecked(seed.showOnWorld ~= false)
     fields.showOnMinimapCb:SetChecked(seed.showOnMinimap ~= false)
-    seeding = false
 
     if fields.packLook then
         fields.deleteBtn:Hide()
@@ -880,8 +553,8 @@ function ns.UI.OpenWayPinDialog(seed)
         dialog.titleBar:SetTitle(L["WAYPINS_DIALOG_TITLE"])
     end
 
-    RebuildIconGrid()
-    RebuildBgGrid()
+    RefreshLook()
+    fields.preview:Show()
     LayoutDialog()
     dialog.frame:Show()
     dialog.frame:Raise()

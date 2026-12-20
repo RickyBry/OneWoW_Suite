@@ -516,7 +516,6 @@ OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateCheckbox	1
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateCheckbox	2
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateCheckbox	3
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateCheckbox	4
-OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateCheckbox	5
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateDialog	1
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateDropdown	1
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateEditBox	1
@@ -525,9 +524,7 @@ OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateEditBox	3
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateEditBox	4
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateEditBox	5
 OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateFitTextButton	1
-OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateSlider	1
-OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateSlider	2
-OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateSlider	3
+OneWoW_Notes/UI/ui-waypin-dialog.lua	CreateFitTextButton	2
 OneWoW_Notes/UI/ui-waypin-find.lua	CreateDialog	1
 OneWoW_Notes/UI/ui-waypin-find.lua	CreateEditBox	1
 OneWoW_Notes/UI/ui-waypin-find.lua	CreateEditBox	2

@@ -10,36 +10,16 @@ ns.ZonePins = ZonePins
 
 local TITLEBAR_DOUBLE_CLICK = 0.4
 
-local MIN_ICON = C.MEDIA_BASE .. "Icons\\tga_32\\minimize.tga"
-local MAX_ICON = C.MEDIA_BASE .. "Icons\\tga_32\\maximize.tga"
+local MIN_ICON = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-min.png"
+local MAX_ICON = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-max.png"
 
-local function TintPinIcon(btn)
-    local function tint(tex)
-        if tex then
-            OneWoW_GUI:BindThemeColor(tex, "vertex", "ACCENT_PRIMARY")
-        end
-    end
-    tint(btn.icon)
-    tint(btn:GetNormalTexture())
-    tint(btn:GetPushedTexture())
-    tint(btn:GetHighlightTexture())
-end
-
-local function SetPinIcon(btn, path)
-    local function apply(tex)
-        if tex then
-            tex:SetTexture(path)
-        end
-    end
-    apply(btn:GetNormalTexture())
-    apply(btn:GetPushedTexture())
-    apply(btn:GetHighlightTexture())
-    apply(btn.icon)
-    TintPinIcon(btn)
+local function PaintMinimizeButton(btn, hot)
+    btn._hover:SetShown(hot)
+    OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
 end
 
 local function ApplyMinimizeVisual(pin)
-    SetPinIcon(pin.minimizeBtn, pin.collapsed and MAX_ICON or MIN_ICON)
+    pin.minimizeBtn._icon:SetTexture(pin.collapsed and MAX_ICON or MIN_ICON)
     pin:UpdateTitleHeight()
 end
 
@@ -277,35 +257,42 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         pin:UpdateTitleHeight()
     end
 
-    local minimizeBtn = OneWoW_GUI:CreateIconButton(titleBar, {
-        iconTexture = MIN_ICON,
-        size = 18,
-        tint = true,
+    local minimizeBtn = OneWoW_GUI:CreateChromeButton(titleBar, {
+        chrome = false,
+        clicks = { "LeftButtonUp" },
         onClick = function()
             pin:ToggleCollapsed()
         end,
+        onEnter = function(myself)
+            PaintMinimizeButton(myself, true)
+            if not pin.collapsed then
+                PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
+            end
+            if pin.ShowHoverControls then
+                pin.ShowHoverControls()
+            end
+        end,
+        onLeave = function(myself)
+            PaintMinimizeButton(myself, false)
+            PinSupport.HideTooltip()
+            if pin.HideHoverControlsIfAway then
+                pin.HideHoverControlsIfAway()
+            end
+        end,
     })
+    minimizeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
+    minimizeBtn._titleBarIcon = true
+    minimizeBtn._hover = OneWoW_GUI:PaintStandardBox(minimizeBtn, "BTN_NORMAL", 1, "BACKGROUND", -5)
+    minimizeBtn._icon = minimizeBtn:CreateTexture(nil, "ARTWORK")
+    minimizeBtn._icon:SetPoint("CENTER")
+    PaintMinimizeButton(minimizeBtn, false)
     minimizeBtn:SetPoint("RIGHT", pin.closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
-    minimizeBtn:HookScript("OnEnter", function(myself)
-        if not pin.collapsed then
-            PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
-        end
-        if pin.ShowHoverControls then
-            pin.ShowHoverControls()
-        end
-    end)
-    minimizeBtn:HookScript("OnLeave", function()
-        PinSupport.HideTooltip()
-        if pin.HideHoverControlsIfAway then
-            pin.HideHoverControlsIfAway()
-        end
-    end)
     minimizeBtn:HookScript("OnShow", RelayoutTitle)
     minimizeBtn:HookScript("OnHide", RelayoutTitle)
     pin.closeBtn:HookScript("OnShow", RelayoutTitle)
     pin.closeBtn:HookScript("OnHide", RelayoutTitle)
     pin.minimizeBtn = minimizeBtn
-    pin:UpdateTitleHeight()
+    ApplyMinimizeVisual(pin)
 
     -- Content area (scrollable)
     local contentFrame = CreateFrame("Frame", nil, pin)
@@ -524,6 +511,8 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
 
         local yOffset = 0
         local rowGap = OneWoW_GUI:GetSpacing("XS")
+        local context = ns.UI.NoteIconContext("zones", zd)
+        local width = containerWidth - OneWoW_GUI:GetSpacing("MD")
         for _, todo in ipairs(zd.todos) do
             local todoFrame = tremove(ns.NotesPins._zoneTodoPool)
             if todoFrame then
@@ -550,25 +539,21 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
             todoFrame:SetPoint("TOPLEFT", myself.todoContainer, "TOPLEFT", 0, yOffset)
             todoFrame:SetPoint("RIGHT",   myself.todoContainer, "RIGHT",   0, 0)
 
-            todoFrame._checkbox:SetChecked(todo.completed)
+            local completed = ns.Zones:IsTodoCompleted(todo)
+            todoFrame._checkbox:SetChecked(completed)
             todoFrame._checkbox._pinOnClick = function(cb)
-                todo.completed = cb:GetChecked()
-                if zd then zd.modified = GetServerTime() end
-                myself:RefreshTodos()
+                todo.completed, todo.done = cb:GetChecked(), nil
+                ns.Zones:SaveTasks(zoneName, zd)
             end
 
-            local boxW = todoFrame._checkbox:GetMeasuredWidth()
-            local textWidth = math.max(50, containerWidth - boxW - OneWoW_GUI:GetSpacing("MD"))
-            todoFrame._text:ClearAllPoints()
-            todoFrame._text:SetPoint("TOPLEFT", todoFrame._checkbox, "TOPRIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
-            todoFrame._text:SetWidth(textWidth)
+            PinSupport.LayoutTask(todoFrame, todo, context, width)
 
             local fs = zd.fontSize or 12
             local todoFontPath = ns.Config:ResolveFontPath(zd.fontFamily)
             todoFrame._text:SetFont(todoFontPath, fs, zd.fontOutline or "")
             todoFrame._text:SetText(todo.text or "")
 
-            if todo.completed then
+            if completed then
                 OneWoW_GUI:BindThemeColor(todoFrame._text, "text", "TEXT_MUTED")
             else
                 todoFrame._text:SetTextColor(contentTextColor[1], contentTextColor[2], contentTextColor[3], 1)
