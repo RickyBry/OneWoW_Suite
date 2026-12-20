@@ -2,16 +2,20 @@
 
 ## Home
 - Hub pages share one margin from the window edge. Summary, Settings, and the split pages start in the same place.
+- Home's large crest is the one chosen in Theme - Icon. Changing that choice updates Home.
+- Home addon cards use the feature pictures. The search clear button uses the window clear picture.
 - What's New lists each installed addon on the left and that addon's notes on the right. Updating one addon opens it again, on that addon. Each addon shows its own version.
 - Home shows each addon's own version. Addons no longer need to match each other, and a different version is not listed under Needs attention.
 - Each addon card on Home lists that addon's commands. The description, the commands, and the version no longer sit on top of each other.
 
 ## Hub menu
+- The OneWoW minimap button's right-click menu stays on screen, even near a corner. Table header menus and submenus do too.
 - Hub navigation sits under Language on Display, and those two panels together match the height of Theme beside them. It switches the top of the window between dropdowns and tabs. The addon row, the page row, and favorite pins fill the width and split it across however many are showing. The choice is remembered.
 - The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
 - Favorite pages stay on one row for every section. A page you pin in Settings is still there in AltTracker. Pins from an addon that is not loaded stay hidden until that addon is back. Drag a pin to move it.
 
 ## Settings
+- Sliders now follow left and right drags and snap to their own increments. Moving the mouse up or down no longer makes the value jump.
 - Settings lists its pages on the left. The page you pick opens on the right. Notes, AltTracker, Catalog, and Trackers appear there when they are installed.
 - The settings list on the left is a quarter narrower, so the page beside it has more room.
 - Font size now goes both ways. Buttons, dropdowns, toggles, search fields, gold amounts, headers, and list rows grow and shrink with it, and the Search label stays inside the field.
@@ -25,7 +29,7 @@
 - Switching language shows that language's letters in panels, menus, buttons, and search. A font that does not include those letters falls back to one that does.
 - Display setting panels have a soft shadow.
 - Display has a Drop shadows switch under Theme - Color. Turning it off removes the shadow from windows, menus, panels, and sliders.
-- Dropdowns use the hub navigation arrow, smaller and pointing down.
+- Dropdowns use the same arrow as Back and Forward, smaller and pointing down.
 - The hub search filter uses that same arrow, and its filter list opens in the shared menu.
 - Roles and Alts panels grow with the text, and that text uses the full width of each panel.
 - Roles and Alts asks you to install or enable AltTracker. Enable also turns on AltTracker's data addons. Roles and Characters stay off until it is running.
@@ -43,14 +47,28 @@
 - Popups can be dragged by the title bar.
 - The scrollbar sits beside the panels instead of on the window edge.
 - Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
+- The title bar crest is a bit larger. A thin title bar keeps the smaller crest.
+- Close on those title bars uses an X. The black OneWoW icon uses the crest.
+- Theme - Icon lists two crests each for Horde, Alliance, Neutral, Silver, and Black. Seasonal shows the Winter Veil crest for now.
+- The search filter button uses the filter picture.
+- A favorite you turn on uses the filled star, colored with the theme accent. One that is off uses the empty star and stays muted.
 - Title bars sit at the top of the window, on the main window and on dialogs.
 - Pages keep the same width when a scrollbar is showing. The bar sits on the right edge, and the page runs closer to the bottom of the window. Long lists do the same.
 - Hub search sits in the main window title bar, to the left of Back and Forward.
+- Back and Forward use the new arrows. They follow the theme the same way Close does, and a button you cannot use stays dim.
+- A thin title bar shrinks Back, Forward, and a pinned note's collapse button with Close.
 - Search results open on the bar you typed in. The floating bar keeps its list with it, and the hub bar keeps its own.
 - Clicking off a search bar clears it. Closing the hub clears the hub search too.
 - Search results for collectibles show Collected or Not Collected on the right. A recipe an alt knows shows Alt Collected. Titles show Known or Not Known.
 - The line under a search result is what it is, then where it comes from. A mount from the Trading Post reads Mount - Trading Post. Housing decor does the same. Extra source lines stay on the hover tip.
 - Search help uses the question icon.
+
+## Icon Designer
+- Customize icons for notes, map pins, overlays, search shortcuts, and favorites. Look for Icon Designer in QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker, and Catalog too.
+- Round, animate, and color the background, frame, and icon separately. Choose a custom color for each layer or use Theme 1 or Theme 2 to follow your theme.
+- Choose **Link to preset** to update every linked icon when you change the preset. Choose **Use a copy** to keep this icon independent.
+- Open **Special options** to change pin sizes or move an overlay on an item.
+- In Settings, Icon Designer only offers OneWoW crests. In supported Blizzard popups, including macros, the QoL Icon Browser accepts a single game icon or its file ID, not a layered design.
 
 ## Popups
 - Popups use an accent-colored edge. Turn it off under Settings, Color Theme.
@@ -64,6 +82,8 @@
 ---
 
 # QoL
+- Open QoL in the minimap menu and the Collector's QoL icon both go to QoL Features. The Portals icon goes straight to Portals.
+- Click an enhanced icon in the Minimap Button Collector to open its page or window. Click it again to close it. The OneWoW icon goes to Home, and a red Dev Tools icon goes to Errors.
 - Quest Plates is back under Features, Combat. A mob that still counts for a quest you have shows a quest icon on its nameplate, with the percent or the kill count.
 - Companion Pet, Gem Helper, and Mythic+ Keystone load on Retail. Companion Pet, Level consumables, Fishing tools, Spell Ranks, and Wayguide load on Forever. They were present but not in the load list.
 
@@ -118,8 +138,16 @@
 
 ---
 
-*No user-facing changes this release for Direct Deposit, Mail, or Shopping List.*
+# Trackers
+- Delete on a tracker, a section, and an objective uses the trash picture.
 
 ---
 
-- **Last Updated**: Dec 14, 2026
+# Notes
+- List icons glow in the note or class color, or match item quality when available. The glow now fits smaller set members in Collectibles. The flag, compass, pin, alert, and star icons show again for NPCs and Zones.
+- A pinned note's collapse and open-out buttons match Close: same size, and they follow the theme instead of staying bright.
+- Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.
+
+---
+
+- **Last Updated**: Dec 19, 2026
