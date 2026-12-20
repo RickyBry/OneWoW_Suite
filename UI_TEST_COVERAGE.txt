@@ -634,6 +634,7 @@ OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateDropdown	
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateDropdown	4
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateDropdown	5
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateFitTextButton	1
+OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	3
@@ -643,6 +644,7 @@ OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	6
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	7
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateSlider	8
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateCheckbox	1
+OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	3
@@ -664,6 +666,7 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	3
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	4
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	3

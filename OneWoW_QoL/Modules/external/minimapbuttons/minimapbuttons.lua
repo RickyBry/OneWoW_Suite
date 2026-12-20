@@ -1253,6 +1253,19 @@ local function GetCompanionAction(comp)
     return nil
 end
 
+local enhancedPool = {}
+
+local function PaintLauncher(btn, hovered)
+    local design = OneWoW_GUI:GetIconSlot(btn.designSlot)
+    if btn._addon then
+        OneWoW:ApplyFeatureIconAlert(btn._icon, btn._addon)
+        if OneWoW:FeatureIconHasAlert(btn._addon) then design = nil end
+    end
+    local size = btn:GetWidth()
+    local canvas = OneWoW_GUI:ApplyIconDesign(btn, design, hovered and size * 1.12 or size, nil, hovered)
+    btn._icon:SetShown(not canvas)
+end
+
 local function AddEnhancedButton(comp, action)
     local info = OneWoW:GetFeatureIcon(comp.addon)
     local texture, atlas
@@ -1263,15 +1276,19 @@ local function AddEnhancedButton(comp, action)
     else
         texture = (info and info.texture) or OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
     end
-    local btn = OneWoW_GUI:CreateRoundIcon(containerFrame, {
-        size = 28,
-        texture = texture,
-        atlas = atlas,
-    })
+    local id = comp.addon or comp.name
+    local btn = enhancedPool[id]
+    if not btn then
+        btn = OneWoW_GUI:CreateRoundIcon(containerFrame, { size = 28, texture = texture, atlas = atlas })
+        enhancedPool[id] = btn
+        btn.designSlot = "qol:collector:" .. id
+    else
+        btn:SetRoundIcon({ texture = texture, atlas = atlas })
+    end
     btn._addon = comp.addon
-    OneWoW:ApplyFeatureIconAlert(btn._icon, comp.addon)
 
     btn:SetScript("OnEnter", function(self)
+        PaintLauncher(self, true)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(comp.name, 1, 0.82, 0, true)
         if comp.ver and comp.ver ~= "" then
@@ -1282,7 +1299,10 @@ local function AddEnhancedButton(comp, action)
         end
         GameTooltip:Show()
     end)
-    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    btn:SetScript("OnLeave", function(self)
+        PaintLauncher(self, false)
+        GameTooltip:Hide()
+    end)
 
     btn:SetScript("OnClick", function()
         -- Suite tiles resolve on click. This row is built during QoL login,
@@ -1390,7 +1410,6 @@ local function BuildEnhancedRow()
     if not containerFrame then return end
     for _, btn in ipairs(enhancedRow) do
         btn:Hide()
-        btn:SetParent(nil)
     end
     wipe(enhancedRow)
 
@@ -1669,6 +1688,7 @@ function MinimapButtonsModule:LayoutContainer()
             btn:ClearAllPoints()
             btn:SetSize(owSize, owSize)
             btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, y)
+            PaintLauncher(btn, false)
             if openingFly then
                 btn:SetAlpha(0)
             else
@@ -2045,7 +2065,11 @@ end
 -- ─── Hub Button ─────────────────────────────────────────────────────────────
 
 local function CreateHubButton()
-    if hubButton then return end
+    if hubButton then
+        MinimapButtonsModule:UpdateIcon()
+        hubButton:Show()
+        return
+    end
 
     hubButton = CreateFrame("Button", OWN_BUTTON_NAME, UIParent)
     hubButton:SetSize(36, 36)
@@ -2061,13 +2085,20 @@ local function CreateHubButton()
     tex:SetTexture(GetCurrentIcon())
     tex:SetAllPoints()
     hubButton.icon = tex
+    hubButton._icon = tex
+    hubButton.designSlot = "qol:collector:hub"
+    PaintLauncher(hubButton, false)
 
-    local badge = hubButton:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    local badgeHost = OneWoW_GUI:CreateLayoutFrame(hubButton, {})
+    badgeHost:SetAllPoints()
+    badgeHost:SetFrameLevel(hubButton:GetFrameLevel() + 12)
+    local badge = badgeHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
     badge:SetPoint("BOTTOMRIGHT", 2, -2)
     badge:SetText("")
     hubButton.badge = badge
 
     hubButton:SetScript("OnEnter", function(self)
+        PaintLauncher(self, true)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(L["MMBTNS_TOOLTIP_LINE1"], 1, 0.82, 0)
         local count = #collectedButtons
@@ -2079,7 +2110,10 @@ local function CreateHubButton()
         end
         GameTooltip:Show()
     end)
-    hubButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    hubButton:SetScript("OnLeave", function(self)
+        PaintLauncher(self, false)
+        GameTooltip:Hide()
+    end)
 
     hubButton:SetScript("OnClick", function(self, button)
         if button == "LeftButton" then
@@ -2105,6 +2139,10 @@ end
 function MinimapButtonsModule:UpdateIcon()
     if hubButton and hubButton.icon then
         hubButton.icon:SetTexture(GetCurrentIcon())
+        PaintLauncher(hubButton, hubButton:IsVisible() and hubButton:IsMouseOver())
+    end
+    for _, btn in ipairs(enhancedRow) do
+        PaintLauncher(btn, btn:IsVisible() and btn:IsMouseOver())
     end
 end
 
@@ -2538,10 +2576,7 @@ function MinimapButtonsModule:OnEnable()
     EventRegistry:UnregisterCallback(alertEvent, self)
     EventRegistry:RegisterCallback(alertEvent, function()
         for _, btn in ipairs(enhancedRow) do
-            local face = btn._skinnedIcon
-            if face and btn._addon then
-                OneWoW:ApplyFeatureIconAlert(face, btn._addon)
-            end
+            PaintLauncher(btn, btn:IsVisible() and btn:IsMouseOver())
         end
     end, self)
 end

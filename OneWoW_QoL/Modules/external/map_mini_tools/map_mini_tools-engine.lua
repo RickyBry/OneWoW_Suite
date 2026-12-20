@@ -1985,6 +1985,8 @@ local function CreateWorldMapButton()
     icon:SetSize(16, 16)
     icon:SetPoint("CENTER")
     icon:SetTexture("Interface\\Minimap\\UI-WorldMap-Icon")
+    worldMapBtn.icon = icon
+    M.ownsWorldMapButton = true
 
     worldMapBtn:SetScript("OnClick", function()
         if not OneWoW.Restriction.IsProtectedActionBlocked() then
@@ -2027,6 +2029,9 @@ local function ApplyWorldMapButtonVisibility()
     if GetToggle("hideWorldMapButton") then
         worldMapBtn:Hide()
     else
+        local design = OneWoW_GUI:GetIconSlot("qol:minimap:worldmap")
+        local canvas = OneWoW_GUI:ApplyIconDesign(worldMapBtn, design, worldMapBtn:GetWidth())
+        worldMapBtn.icon:SetShown(not canvas)
         worldMapBtn:Show()
     end
 end

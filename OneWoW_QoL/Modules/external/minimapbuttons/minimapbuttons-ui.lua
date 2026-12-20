@@ -343,6 +343,22 @@ local function BuildContent(container, onRelayout)
             cy = cy - SLIDER_HEIGHT
         end
 
+        local function DesignerButton(id)
+            local slot = "qol:collector:" .. id
+            return OneWoW_GUI:CreateFitTextButton(content, {
+                text = L["ICON_DESIGNER"], height = 24,
+                onClick = function()
+                    OneWoW_GUI:ShowIconSlotPicker(slot, {
+                        allowClear = true,
+                        onAccept = function() MinimapButtonsModule:UpdateIcon() end,
+                    })
+                end,
+            })
+        end
+        local hubDesigner = DesignerButton("hub")
+        hubDesigner:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        cy = cy - hubDesigner:GetHeight() - 6
+
         local enhCB = OneWoW_GUI:CreateCheckbox(content, {
             label  = L["MMBTNS_ENHANCED_MENU"],
             checked = s.enhancedMenu,
@@ -427,7 +443,14 @@ local function BuildContent(container, onRelayout)
                 if not tile.available then
                     cb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                 end
-                cy = cy - ROW_HEIGHT
+                local designer = DesignerButton(capturedId)
+                if cb.label:GetStringWidth() + designer:GetWidth() + 90 > contentWidth then
+                    cy = cy - ROW_HEIGHT
+                    designer:SetPoint("TOPLEFT", content, "TOPLEFT", 60, cy)
+                else
+                    designer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, cy)
+                end
+                cy = cy - math.max(ROW_HEIGHT, designer:GetHeight() + 4)
             end
         end
 

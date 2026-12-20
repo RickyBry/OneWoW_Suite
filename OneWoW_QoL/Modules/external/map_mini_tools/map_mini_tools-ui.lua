@@ -616,6 +616,20 @@ local function BuildContent(container, onRelayout)
         cy = cy - ROW_HEIGHT
 
         _, cy = InlineCB(content, cy, "hideWorldMapButton", "MMSKIN_HIDE_WM_BTN")
+        if M.ownsWorldMapButton then
+            local designer = OneWoW_GUI:CreateFitTextButton(content, {
+                text = L["MMSKIN_WORLD_MAP_BUTTON"] .. ": " .. L["ICON_DESIGNER"],
+                onClick = function()
+                    OneWoW_GUI:ShowIconSlotPicker("qol:minimap:worldmap", {
+                        allowClear = true,
+                        onAccept = function() M.RefreshWorldMapButton() end,
+                    })
+                end,
+            })
+            designer:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
+            track(designer)
+            cy = cy - designer:GetHeight() - 6
+        end
 
         return math.max(1, math.abs(cy))
     end)
