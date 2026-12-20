@@ -219,11 +219,7 @@ function ns.UI:CreateSettingsTab(parent)
     end
 
     function card:Measure()
-        local gap = OneWoW_GUI:SettingsPageGap()
-        local width = (content:GetWidth() or 0) - gap * 2
-        if width < 1 then
-            width = self:GetWidth() or 0
-        end
+        local width = content:GetWidth()
         local inner = width - pad * 2
         if inner < 1 then
             return pad

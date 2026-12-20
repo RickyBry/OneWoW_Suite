@@ -417,7 +417,7 @@ function UI:LayoutTabButtons()
     -- Same pack as the hub favorite row. The row width is the window, because
     -- the tab row reports 0 until it has been shown.
     local inset = OneWoW_GUI:GetSpacing("SM")
-    local rowWidth = self.mainFrame:GetWidth() - 2 - inset * 2
+    local rowWidth = self.mainFrame:GetWidth() - 2 - inset * 2 - self.tabDockInset
     local buttons = {}
     for _, tabKey in ipairs(visibleTabKeys) do
         local tab = self.tabs[tabKey]
@@ -481,9 +481,7 @@ function UI:Initialize()
     -- Explicit level so OneWoW_GUI AttachFilterMenu can place overlay below and menu above this frame (same strata).
     frame:SetFrameLevel(10)
     frame:SetToplevel(true)
-    frame:SetMovable(true)
     frame:EnableMouse(true)
-    frame:SetClampedToScreen(true)
     frame:SetResizable(true)
     local maxW = math.floor(GetScreenWidth() * resizeCap)
     local maxH = math.floor(GetScreenHeight() * resizeCap)
@@ -498,45 +496,34 @@ function UI:Initialize()
         noFill = true,
         onClose = function() UI:Hide() end,
     })
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
-    titleBar:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        frame:SetClampedToScreen(true)
-    end)
+    OneWoW_GUI:BindWindowDrag(frame, {
+        handles = { titleBar },
+        onStop = function(myself)
+            myself:SetClampedToScreen(true)
+        end,
+    })
     titleBar:Relayout()
     self.titleBar = titleBar
 
-    local gap = OneWoW_GUI:GetSpacing("XS")
-    local side = OneWoW_GUI:GetSpacing("SM")
     local pageLevel = frame:GetFrameLevel() + 5
     local tabRow = OneWoW_GUI:CreateLayoutFrame(frame)
-    tabRow:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", side, -gap)
-    tabRow:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -side, -gap)
+    local contentFrame = OneWoW_GUI:CreatePageHost(frame, {
+        titleBar = titleBar, tabs = tabRow, topGap = OneWoW_GUI:GetSpacing("XS"),
+    })
     tabRow:SetHeight(self.tabHeight)
     tabRow:SetFrameLevel(pageLevel)
     tabRow:HookScript("OnSizeChanged", function()
         UI:LayoutTabButtons()
     end)
     self.tabRow = tabRow
+    titleBar:SetDockInsetTarget(function(inset)
+        self.tabDockInset = inset
+        self:LayoutTabButtons()
+    end)
 
-    local contentFrame = OneWoW_GUI:CreateLayoutFrame(frame)
-    contentFrame:SetPoint("TOPLEFT", tabRow, "BOTTOMLEFT", 0, -gap)
-    contentFrame:SetPoint("TOPRIGHT", tabRow, "BOTTOMRIGHT", 0, -gap)
-    contentFrame:SetPoint("BOTTOM", frame, "BOTTOM", 0, OneWoW_GUI:GetSpacing("SM"))
     contentFrame:SetFrameLevel(pageLevel)
 
-    OneWoW_GUI:CreateResizeGrip(frame, {
-        onMouseDown = function()
-            frame:SetClampedToScreen(false)
-            frame:StartSizing("BOTTOMRIGHT")
-        end,
-        onMouseUp = function()
-            frame:StopMovingOrSizing()
-            frame:SetClampedToScreen(true)
-        end,
-    })
+    OneWoW_GUI:CreateResizeGrip(frame)
 
     tinsert(UISpecialFrames, "OneWoW_Utility_DevToolFrame")
 
@@ -561,7 +548,7 @@ function UI:Initialize()
         frame:SetPoint("CENTER")
     end
 
-    frame:SetScript("OnHide", function()
+    frame:HookScript("OnHide", function()
         OneWoW_GUI:SaveWindowPosition(frame, ns.db.global.position)
         if ns.FrameInspector then
             ns.FrameInspector:ClearHighlight()

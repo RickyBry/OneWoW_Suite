@@ -415,7 +415,6 @@ local function EnsureStandaloneSettings()
             font = "default",
             fontSizeOffset = 0,
             minimap = { hide = false, theme = "neutral" },
-            featureIcons = { style = "ring" },
             moneyDisplay = {
                 useLetters = false,
                 useGrouping = true,

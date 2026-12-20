@@ -19,7 +19,7 @@ local SB
 local applyListSelection
 local refreshListSelection
 
-local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-fav.tga"
+local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav.png"
 
 local MANUAL_FDID = "fdid"
 local MANUAL_KIT = "kit"

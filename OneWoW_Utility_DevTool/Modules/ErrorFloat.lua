@@ -124,17 +124,6 @@ function ErrorFloat:_ensure()
     })
     frame:SetFrameStrata("TOOLTIP")
     frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", function(myself)
-        myself:StartMoving()
-    end)
-    frame:SetScript("OnDragStop", function(myself)
-        myself:StopMovingOrSizing()
-        OneWoW_GUI:SaveWindowPosition(myself, getErrorDB().devModePosition)
-    end)
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
         title = L["ERR_DEVMODE"],
@@ -144,26 +133,25 @@ function ErrorFloat:_ensure()
             OneWoW_GUI:SaveWindowPosition(frame, getErrorDB().devModePosition)
         end,
     })
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function()
-        frame:StartMoving()
-    end)
-    titleBar:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        OneWoW_GUI:SaveWindowPosition(frame, getErrorDB().devModePosition)
-    end)
+    OneWoW_GUI:BindWindowDrag(frame, {
+        handles = { frame, titleBar },
+        onStop = function(myself)
+            OneWoW_GUI:SaveWindowPosition(myself, getErrorDB().devModePosition)
+        end,
+    })
 
+    local function CopyAll()
+        ns.ErrorLogger:CopyAllErrors()
+    end
     local copyAllBtn = OneWoW_GUI:CreateFitTextButton(titleBar, {
         text = L["BTN_COPY_DETAILS"],
         height = 18,
         minWidth = 40,
         paddingX = 12,
-        onClick = function()
-            ns.ErrorLogger:CopyAllErrors()
-        end,
+        onClick = CopyAll,
     })
     copyAllBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -4, 0)
+    titleBar:RegisterAction(function() return L["BTN_COPY_DETAILS"] end, CopyAll, copyAllBtn)
 
     local content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 0, 0)

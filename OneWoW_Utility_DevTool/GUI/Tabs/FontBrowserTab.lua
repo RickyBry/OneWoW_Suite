@@ -16,7 +16,7 @@ local tostring = tostring
 local FB
 
 local GUI = OneWoW_GUI.Constants.GUI
-local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-fav.tga"
+local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav.png"
 
 local function devUI()
     return ns.Constants.DEVTOOL_UI
@@ -883,32 +883,25 @@ function ns.UI:CreateFontBrowserTab(parent)
     previewBgSwatch.UpdateColor = paintPreviewBg
     OneWoW_GUI:BindThemePainter(swatchFill, paintPreviewBg)
 
-    OneWoW_GUI:HandleButton(previewBgSwatch, { onClick = function()
+    OneWoW_GUI:HandleButton(previewBgSwatch, { onClick = function(_, button)
+        if button == "RightButton" then return end
         local pr, pg, pb, pa = getEffectivePreviewBg()
-        local prev = ns.db.global.fontBrowserPreviewBg
-        ColorPickerFrame:SetupColorPickerAndShow({
-            r = pr, g = pg, b = pb, opacity = pa, hasOpacity = true,
-            swatchFunc = function()
-                local rr, gg, bb = ColorPickerFrame:GetColorRGB()
-                local oo = ColorPickerFrame:GetColorAlpha() or 1
-                ns.db.global.fontBrowserPreviewBg = { rr, gg, bb, oo }
+        OneWoW_GUI:ShowColorPicker({
+            owner = previewBgSwatch, r = pr, g = pg, b = pb, opacity = pa,
+            onPreview = function(r, g, b, a)
+                swatchFill:SetColorTexture(r, g, b, 1)
+                previewBg:SetColorTexture(r, g, b, a)
+            end,
+            onAccept = function(r, g, b, a)
+                OneWoW_GUI.DB:Set(ns.db, "global", "fontBrowserPreviewBg", { r, g, b, a })
                 paintPreviewBg()
             end,
-            opacityFunc = function()
-                local rr, gg, bb = ColorPickerFrame:GetColorRGB()
-                local oo = ColorPickerFrame:GetColorAlpha() or 1
-                ns.db.global.fontBrowserPreviewBg = { rr, gg, bb, oo }
-                paintPreviewBg()
-            end,
-            cancelFunc = function()
-                ns.db.global.fontBrowserPreviewBg = prev
-                paintPreviewBg()
-            end,
+            onCancel = paintPreviewBg,
         })
     end,
     onMouseDown = function(_, button)
         if button == "RightButton" then
-            ns.db.global.fontBrowserPreviewBg = nil
+            OneWoW_GUI.DB:Set(ns.db, "global", "fontBrowserPreviewBg", nil)
             paintPreviewBg()
         end
     end,
