@@ -10,6 +10,11 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "Проверка интерфейса",
     ["DEBUG_PANEL_TITLE"] = "Отладка",
+    -- Machine-drafted.
+    ["DEBUG_ICON_WATCH"] = "Иконка под курсором",
+    ["DEBUG_ICON_WATCH_TIP"] = "Наведите курсор на иконку OneWoW. Щелчок копирует путь к файлу. Правый щелчок или Escape выключает.",
+    ["DEBUG_ICON_NONE"] = "Нет иконки OneWoW",
+    ["DEBUG_ICON_MISSING"] = "Нет файла: %s",
     ["UITEST_CORE"] = "Ядро",
     ["UITEST_SCREENS"] = "Экраны",
     ["UITEST_POPUPS"] = "Окна",

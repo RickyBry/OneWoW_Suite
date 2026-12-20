@@ -1,0 +1,46 @@
+name,existing_file_found,family
+Cart,yes,Cart
+Cart-Full,yes,Cart
+Cart-Full-Check,yes,Cart
+Cart2,yes,Cart2
+Cart-Full2,no (new),Cart2
+Cart-Full-Check2,no (new),Cart2
+Cart3,no (new),Cart3
+Cart-Full3,no (new),Cart3
+Cart-Full-Check3,no (new),Cart3
+Lock-Closed,yes,Lock
+Lock-Open,yes,Lock
+Lock-Open-Key,yes,Lock
+Lock-Closed2,yes,Lock2
+Lock-Open2,no (new),Lock2
+Lock-Open-Key2,no (new),Lock2
+Lock-Closed3,yes,Lock3
+Lock-Open3,no (new),Lock3
+Lock-Open-Key3,no (new),Lock3
+TreasureChest-Closed,yes,TreasureChest
+TreasureChest-Open,yes,TreasureChest
+TreasureChest-Padlock,yes,TreasureChest
+TreasureChest-Closed2,yes,TreasureChest2
+TreasureChest-Open2,yes,TreasureChest2
+TreasureChest-Padlock2,yes,TreasureChest2
+TreasureChest-Closed3,yes,TreasureChest3
+TreasureChest-Open3,no (new),TreasureChest3
+TreasureChest-Padlock3,yes,TreasureChest3
+Pushpin,yes,Pushpin
+Pin-Off,yes,Pushpin
+Pushpin2,yes,Pushpin2
+Pin-Off2,yes,Pushpin2
+Pushpin3,no (new),Pushpin3
+Pin-Off3,no (new),Pushpin3
+Safe,yes,Safe
+Safe-Open,no (new),Safe
+Safe2,yes,Safe2
+Safe-Open2,no (new),Safe2
+Safe3,yes,Safe3
+Safe-Open3,no (new),Safe3
+PetCage,yes,PetCage
+PetCage-Open,no (new),PetCage
+PetCage2,yes,PetCage2
+PetCage-Open2,no (new),PetCage2
+PetCage3,no (new),PetCage3
+PetCage-Open3,no (new),PetCage3

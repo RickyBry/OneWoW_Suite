@@ -219,7 +219,7 @@ function OneWoW_GUI:CreateSortControls(parent, options)
         getActiveValue = function() return state.field end,
     })
 
-    local sortIcon = Constants.MEDIA_BASE .. "Icons\\tga_32\\sort.tga"
+    local sortIcon = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\sort.png"
     local dirBtn = CreateFrame("Button", nil, parent)
     dirBtn:SetSize(24, 25)
 
@@ -404,7 +404,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         titleBg._brand = brand
 
         local brandIcon = brand:CreateTexture(nil, "OVERLAY")
-        brandIcon:SetSize(22, 22)
+        brandIcon:SetSize(28, 28)
         brandIcon:SetPoint("LEFT", brand, "LEFT", GAP, 0)
         brandIcon:SetTexture(self:GetBrandIcon(factionTheme))
         titleBg.brandIcon = brandIcon
@@ -430,7 +430,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
 
         local textW = brandText:GetStringWidth() or 0
         if textW < 8 then textW = 52 end
-        brand:SetWidth(GAP + 22 + 6 + textW + GAP)
+        brand:SetWidth(GAP + 28 + 6 + textW + GAP)
     end
 
     local titleText = OneWoW_GUI:CreateFS(titleBg, 13)
@@ -451,7 +451,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         local closeIcon = closeBtn:CreateTexture(nil, "ARTWORK")
         closeIcon:SetPoint("CENTER")
         closeIcon:SetSize(16, 16)
-        closeIcon:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\close.tga")
+        closeIcon:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-close.png")
         OneWoW_GUI:BindThemeColor(closeIcon, "vertex", "TEXT_MUTED")
         closeBtn._icon = closeIcon
         closeBtn:SetScript("OnEnter", function()
@@ -476,7 +476,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         if textW < 8 then
             textW = (label == Constants.BRAND_NAME_SHORT) and 16 or 52
         end
-        local iconSize = bar._iconSize or 22
+        local iconSize = bar._iconSize or 28
         local width = GAP + iconSize + 6 + textW + GAP
         if bar._brand then
             bar._brand:SetWidth(width)
@@ -567,12 +567,19 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         if bar._titleText then
             OneWoW_GUI:ApplyFont(bar._titleText, thin and 10 or 13)
         end
-        if closeBtn then
-            local closeSize = thin and 18 or 26
-            closeBtn:SetSize(closeSize, closeSize)
-            if closeBtn._icon then
-                local iconSize = thin and 12 or 16
-                closeBtn._icon:SetSize(iconSize, iconSize)
+        local chromeSize = thin and 18 or 26
+        local iconSize = thin and 12 or 16
+        local function SizeTitleIcon(btn)
+            if not btn then return end
+            btn:SetSize(chromeSize, chromeSize)
+            if btn._icon then
+                btn._icon:SetSize(iconSize, iconSize)
+            end
+        end
+        SizeTitleIcon(closeBtn)
+        for _, child in ipairs({ bar:GetChildren() }) do
+            if child._titleBarIcon and child ~= closeBtn then
+                SizeTitleIcon(child)
             end
         end
         local leftW = GAP
@@ -601,7 +608,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
             bar._titleText:SetShown(showTitle and hasTitle)
         end
         if bar._iconHit and bar.brandIcon then
-            local iconSize = bar._iconSize or 22
+            local iconSize = bar._iconSize or 28
             bar._iconHit:SetSize(iconSize + 8, iconSize + 8)
         end
         local inset = max(leftW, RightWidth(bar, rightWidget))
@@ -767,7 +774,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
                 self:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -1, -1)
             end
             dock:Hide()
-            self._iconSize = (mode == "thin") and 16 or 22
+            self._iconSize = (mode == "thin") and 16 or 28
             if self.brandIcon then
                 self.brandIcon:SetSize(self._iconSize, self._iconSize)
             end
@@ -3049,6 +3056,7 @@ function OneWoW_GUI:CreateBrandHeader(parent, options)
         plate = false,
     })
     logo:SetPoint("TOP", host, "TOP", 0, 0)
+    host.logo = logo
 
     local linkY = -(logoSize + 8)
     local previousRight

@@ -10,6 +10,10 @@ OneWoW.Locale:Register("OneWoW", "enUS", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "UI Test",
     ["DEBUG_PANEL_TITLE"] = "Debug",
+    ["DEBUG_ICON_WATCH"] = "Icon under cursor",
+    ["DEBUG_ICON_WATCH_TIP"] = "Hover a OneWoW icon. Click copies the media path it is loading. Right-click or Escape stops.",
+    ["DEBUG_ICON_NONE"] = "No OneWoW icon",
+    ["DEBUG_ICON_MISSING"] = "Missing: %s",
     ["UITEST_CORE"] = "Core",
     ["UITEST_SCREENS"] = "Screens",
     ["UITEST_POPUPS"] = "Popups",

@@ -10,6 +10,11 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "界面测试",
     ["DEBUG_PANEL_TITLE"] = "调试",
+    -- Machine-drafted.
+    ["DEBUG_ICON_WATCH"] = "光标下的图标",
+    ["DEBUG_ICON_WATCH_TIP"] = "指向一个 OneWoW 图标. 点击会复制它正在加载的媒体路径. 右键或 Esc 停止.",
+    ["DEBUG_ICON_NONE"] = "没有 OneWoW 图标",
+    ["DEBUG_ICON_MISSING"] = "缺失: %s",
     ["UITEST_CORE"] = "核心",
     ["UITEST_SCREENS"] = "页面",
     ["UITEST_POPUPS"] = "弹窗",

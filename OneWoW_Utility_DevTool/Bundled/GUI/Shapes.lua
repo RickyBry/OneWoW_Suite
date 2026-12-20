@@ -5,9 +5,9 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 -- Round surfaces
 -- ============================================================================
 -- Same construction as a disc cut into nine slices. The art is a 64px disc
--- (Media/ui-round.tga). The center strip is one texel wide (2/128 of the
+-- (Media/ui/tga/ui-round.tga). The center strip is one texel wide (2/128 of the
 -- texture) so it stretches, and each corner keeps a quarter of the disc.
--- Media/ui-round-soft.tga is that disc blurred, used for the drop shadow.
+-- Media/ui/tga/ui-round-soft.tga is that disc blurred, used for the drop shadow.
 --
 -- The 1px edge is the fill lifted 13% toward white. That is a hairline on a
 -- dark theme color. Vertex alpha is the caller's, so a theme color's own
@@ -19,9 +19,9 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 
 local OneWoW_GUI = OneWoW_GUI
 
-local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
-local CIRCLE = MEDIA .. "ui-round.tga"
-local SOFT = MEDIA .. "ui-round-soft.tga"
+local UI = OneWoW_GUI.Constants.UI_TGA
+local CIRCLE = UI .. "ui-round.tga"
+local SOFT = UI .. "ui-round-soft.tga"
 
 local E = 1 / 128
 local COORDS = {

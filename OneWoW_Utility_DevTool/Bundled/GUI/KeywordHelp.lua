@@ -32,8 +32,7 @@ local Constants = OneWoW_GUI.Constants
 ---@field canonical string          Mirrors `OneWoW_GUI_KeywordEntry.canonical`.
 ---@field aliasList string[]        Mirrors `OneWoW_GUI_KeywordEntry.aliases`. Empty array, never nil.
 
---- The "?" Button created by `CreateKeywordHelpButton`. No extra fields, but the
---- class lets us cleanly express "Button + BackdropTemplate".
+--- Search-help button created by `CreateKeywordHelpButton` (Button + BackdropTemplate).
 ---@class OneWoW_GUI_KeywordHelpButton : Button, BackdropTemplate
 
 --- An `OneWoW_GUI:CreateEditBox`-flavored EditBox that optionally carries a
@@ -591,11 +590,12 @@ end
 ---@field tooltipTitle string?                    Tooltip header text. Defaults to `"Search Help"`.
 ---@field tooltipDesc string?                     Tooltip body text. Defaults to a generic search-syntax hint.
 
---- Create a small "?" button that opens the shared keyword help panel.
+--- Create a search-help button that opens the shared keyword help panel.
 ---
---- The button styles itself from the active OneWoW_GUI theme (BG_TERTIARY +
---- BORDER_SUBTLE, with a BTN_HOVER swap on mouseover) and is parented but not
---- positioned — callers must `SetPoint` it themselves.
+--- The mark is the suite question icon. The button styles itself from the
+--- active OneWoW_GUI theme (BG_TERTIARY + BORDER_SUBTLE, with a BTN_HOVER swap
+--- on mouseover) and is parented but not positioned — callers must `SetPoint`
+--- it themselves.
 ---@param parent Frame
 ---@param options OneWoW_GUI_KeywordHelpButtonOptions?
 ---@return OneWoW_GUI_KeywordHelpButton
@@ -614,10 +614,16 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     OneWoW_GUI:BindThemeColor(btn, "bg", "BG_TERTIARY")
     OneWoW_GUI:BindThemeColor(btn, "border", "BORDER_SUBTLE")
 
-    local label = OneWoW_GUI:CreateFS(btn, 16)
-    label:SetPoint("CENTER", btn, "CENTER", 0, 0)
-    label:SetText("?")
-    OneWoW_GUI:BindThemeColor(label, "text", "ACCENT_PRIMARY")
+    local glyph = size - 6
+    if glyph < 10 then
+        glyph = size
+    end
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(glyph, glyph)
+    icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    icon:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\question.tga")
+    OneWoW_GUI:BindThemeColor(icon, "vertex", "ACCENT_PRIMARY")
+    btn.icon = icon
 
     btn:SetScript("OnEnter", function(myself)
         OneWoW_GUI:BindThemeColor(myself, "bg", "BTN_HOVER")

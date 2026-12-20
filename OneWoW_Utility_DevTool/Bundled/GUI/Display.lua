@@ -136,7 +136,7 @@ function OneWoW_GUI:AttachIconRing(icon, size)
 
     local mask = parent:CreateMaskTexture()
     mask:SetAllPoints(icon)
-    mask:SetTexture(Constants.MEDIA_BASE .. "ui-round.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetTexture(Constants.UI_TGA .. "ui-round.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     icon:AddMaskTexture(mask)
 
     hooksecurefunc(icon, "Hide", function()
@@ -610,7 +610,7 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
     if options.showFavoriteGlyph and not row.favoriteBtn then
         row.favoriteGlyph = row:CreateTexture(nil, "OVERLAY")
         row.favoriteGlyph:SetSize(14, 14)
-        row.favoriteGlyph:SetTexture(Constants.MEDIA_BASE .. "Icons\\tga_32\\favorite_filled.tga")
+        row.favoriteGlyph:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav-filled.png")
         self:BindThemeColor(row.favoriteGlyph, "vertex", "ACCENT_PRIMARY")
         row.favoriteGlyph:SetPoint("RIGHT", row.right, "RIGHT", 0, 0)
     end

@@ -90,8 +90,9 @@ function OneWoW_GUI:GetSpacing(key)
     return GetSpacing(key)
 end
 
-function OneWoW_GUI:GetBrandIcon(factionTheme)
-    return OneWoW_GUI.Constants.ICON_TEXTURES[factionTheme] or DEFAULT_ICON_TEXTURE
+function OneWoW_GUI:GetBrandIcon(factionTheme, large)
+    local textures = large and OneWoW_GUI.Constants.ICON_TEXTURES_LARGE or OneWoW_GUI.Constants.ICON_TEXTURES
+    return textures[factionTheme] or (large and textures.horde) or DEFAULT_ICON_TEXTURE
 end
 
 local function GetRawThemeKeyFromSources(self, addon)
@@ -353,7 +354,7 @@ function OneWoW_GUI:ReloadUI()
 end
 
 --- Resize grip for a resizable window.
---- Two arcs in Media/ui-grabber.tga, concentric with a radius-16 window corner.
+--- Two arcs in Media/ui/tga/ui-grabber.tga, concentric with a radius-16 window corner.
 --- The button's top-left is that curve's center. Default handlers size
 --- `parent` from the bottom-right.
 ---@param parent Frame
@@ -367,7 +368,7 @@ function OneWoW_GUI:CreateResizeGrip(parent, options)
     grip:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset, inset)
     local art = grip:CreateTexture(nil, "ARTWORK")
     art:SetAllPoints()
-    art:SetTexture(Constants.MEDIA_BASE .. "ui-grabber.tga", "CLAMP", "CLAMP")
+    art:SetTexture(Constants.UI_TGA .. "ui-grabber.tga", "CLAMP", "CLAMP")
     local function Paint(key)
         OneWoW_GUI:BindThemeColor(art, "vertex", key)
     end

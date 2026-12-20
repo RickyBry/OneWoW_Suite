@@ -10,6 +10,11 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "Prova interfaccia",
     ["DEBUG_PANEL_TITLE"] = "Debug",
+    -- Machine-drafted.
+    ["DEBUG_ICON_WATCH"] = "Icona sotto il cursore",
+    ["DEBUG_ICON_WATCH_TIP"] = "Passa il cursore su un'icona di OneWoW. Un clic copia il percorso del media. Tasto destro o Esc interrompe.",
+    ["DEBUG_ICON_NONE"] = "Nessuna icona di OneWoW",
+    ["DEBUG_ICON_MISSING"] = "Mancante: %s",
     ["UITEST_CORE"] = "Base",
     ["UITEST_SCREENS"] = "Schermate",
     ["UITEST_POPUPS"] = "Finestre",

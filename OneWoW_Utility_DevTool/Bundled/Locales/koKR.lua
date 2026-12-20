@@ -10,6 +10,11 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "UI 테스트",
     ["DEBUG_PANEL_TITLE"] = "디버그",
+    -- Machine-drafted.
+    ["DEBUG_ICON_WATCH"] = "커서 아래 아이콘",
+    ["DEBUG_ICON_WATCH_TIP"] = "OneWoW 아이콘 위에 커서를 올립니다. 클릭하면 미디어 경로를 복사합니다. 오른쪽 클릭이나 Esc로 끕니다.",
+    ["DEBUG_ICON_NONE"] = "OneWoW 아이콘 없음",
+    ["DEBUG_ICON_MISSING"] = "없음: %s",
     ["UITEST_CORE"] = "코어",
     ["UITEST_SCREENS"] = "화면",
     ["UITEST_POPUPS"] = "팝업",

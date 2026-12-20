@@ -50,6 +50,7 @@ Bundled\Locales\ruRU.lua
 Bundled\Locales\ptBR.lua
 Bundled\Locales\itIT.lua
 Bundled\GUI\Core.lua
+Bundled\GUI\MediaFiles.lua
 Bundled\GUI\Database.lua
 Bundled\GUI\Constants.lua
 Bundled\GUI\OneWoW_GUI.lua

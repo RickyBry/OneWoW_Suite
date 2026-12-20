@@ -10,6 +10,11 @@ OneWoW.Locale:Register("OneWoW", "deDE", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "UI-Test",
     ["DEBUG_PANEL_TITLE"] = "Debug",
+    -- Machine-drafted.
+    ["DEBUG_ICON_WATCH"] = "Symbol unter dem Zeiger",
+    ["DEBUG_ICON_WATCH_TIP"] = "Auf ein OneWoW-Symbol zeigen. Ein Klick kopiert den Medienpfad. Rechtsklick oder Escape beendet.",
+    ["DEBUG_ICON_NONE"] = "Kein OneWoW-Symbol",
+    ["DEBUG_ICON_MISSING"] = "Fehlt: %s",
     ["UITEST_CORE"] = "Kern",
     ["UITEST_SCREENS"] = "Seiten",
     ["UITEST_POPUPS"] = "Fenster",

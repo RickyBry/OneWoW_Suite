@@ -1,0 +1,179 @@
+OneWoW icon assignments
+Fill in the right column with the icon name only (Plus, Trumpet, Gears2).
+No folder and no .tga. The same old name should keep the same new name everywhere.
+Leave the right side empty to keep the current file.
+Names you already chose are filled in.
+
+============================================================
+Every OneWoW window (shared GUI)
+============================================================
+close
+sort
+filter
+favorite
+favorite_filled
+question
+nav_left
+nav_right
+
+============================================================
+OneWoW
+============================================================
+icon-add	Plus
+icon-alert	Trumpet
+icon-alliance	Alliance-Lion
+icon-compass	Compass
+icon-fav	Star-Outline
+icon-flag	Flag-Wavy
+icon-gears	Gears2
+icon-horde	Horde-Crest
+icon-minus	Minus3
+icon-mount	Horseshoe
+icon-pet	PawPrint
+icon-pin	Pushpin
+icon-recipe	Recipe-Scroll-Spoon
+icon-toy	Train-Locomotive
+icon-trash	TrashCan-Open
+horde-mini	horde-mini.png
+alliance-mini	alliance-mini.png
+neutral-mini	neutral-mini.png
+neutral-large	neutral-large.png
+OneWoWMini-horde	horde-mini.png
+OneWoWMini-alliance	alliance-mini.png
+OneWoWMini-neutral	neutral-mini.png
+
+Window pieces (already on Media\ui\tga). Leave blank unless you want them changed.
+bar
+ui-round
+ui-round-soft
+ui-grabber
+
+============================================================
+OneWoW_Notes
+============================================================
+icon-add	Plus
+icon-minus	Minus3
+icon-flag	Flag-Wavy
+icon-compass	Compass
+icon-pin	Pushpin
+icon-alert	Trumpet
+icon-fav	Star-Outline
+icon-gears	Gears2
+icon-trash	TrashCan-Open
+horde-mini	horde-mini.png
+alliance-mini	alliance-mini.png
+neutral-mini	neutral-mini.png
+add
+categories
+edit
+favorite
+favorite_filled
+maximize
+minimap
+minimize
+notify
+pin
+question
+sort
+trash
+
+============================================================
+OneWoW_Trackers
+============================================================
+icon-add	Plus
+icon-flag	Flag-Wavy
+icon-gears	Gears2
+icon-trash	TrashCan-Open
+
+Feature face
+trackers
+
+============================================================
+OneWoW_Bags
+============================================================
+2bags
+category
+cleanup
+directdeposit
+save
+settings
+shoppingcart
+
+Feature face
+bags
+
+============================================================
+OneWoW_QoL
+============================================================
+icon-add	Plus
+icon-alert	Trumpet
+icon-alliance	Alliance-Lion
+icon-compass	Compass
+icon-fav	Star-Outline
+icon-flag	Flag-Wavy
+icon-gears	Gears2
+icon-horde	Horde-Crest
+icon-minus	Minus3
+icon-mount	Horseshoe
+icon-pet	PawPrint
+icon-pin	Pushpin
+icon-recipe	Recipe-Scroll-Spoon
+icon-toy	Train-Locomotive
+icon-trash	TrashCan-Open
+horde-mini	horde-mini.png
+
+Feature face
+qol
+
+============================================================
+OneWoW_Catalog
+============================================================
+Feature face
+catalog
+
+============================================================
+OneWoW_AltTracker
+============================================================
+Feature face
+alttracker
+
+No separate icon files in the AltTracker addons (Accounting, Auctions, Character, Collections, Endgame, Professions, Storage).
+
+============================================================
+OneWoW_DirectDeposit
+============================================================
+Feature face
+directdeposit
+
+============================================================
+OneWoW_Mail
+============================================================
+Feature face
+mail
+
+============================================================
+OneWoW_ShoppingList
+============================================================
+Feature face
+shoppinglist
+
+============================================================
+OneWoW_Utility_DevTool
+============================================================
+icon-fav	Star-Outline
+
+Feature face
+devtools
+
+============================================================
+OneWoW home extras (not their own addons)
+============================================================
+Feature face
+settings
+portals
+waypins
+
+============================================================
+Catalog data addons
+============================================================
+No OneWoW image files. Classic, Burning Crusade, Wrath, Cataclysm, Mists, Warlords, Legion, Battle for Azeroth, Shadowlands, Dragonflight, The War Within, Midnight, Other, TradeSkillDB.

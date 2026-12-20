@@ -111,3 +111,64 @@ function OneWoW_GUI:ClearFrame(frame)
         region:Hide()
     end
 end
+
+-- Pink only when the path is under OneWoW Media and that file is not in
+-- OneWoW_GUI.MediaFiles. That list is the files on disk. Blizzard textures
+-- are not in it, so panel fills and real icons are left alone.
+local MISSING_R, MISSING_G, MISSING_B = 1, 0, 1
+
+local textureProbe = UIParent:CreateTexture()
+local textureMethods = getmetatable(textureProbe).__index
+
+local function MediaKey(path)
+    local normalized = path:gsub("/", "\\"):lower()
+    local at = normalized:find("\\media\\", 1, true)
+    if not at then
+        return nil
+    end
+    return normalized:sub(at + 7)
+end
+
+local function KnownMediaFile(key)
+    local files = OneWoW_GUI.MediaFiles
+    if not files or not key then
+        return true
+    end
+    if files[key] then
+        return true
+    end
+    if not key:match("%.%a+$") then
+        return files[key .. ".tga"] or files[key .. ".png"] or files[key .. ".blp"]
+    end
+    return false
+end
+
+local function PaintMissing(texture)
+    if texture:IsProtected() then
+        return
+    end
+    texture:SetColorTexture(MISSING_R, MISSING_G, MISSING_B, 1)
+end
+
+hooksecurefunc(textureMethods, "SetTexture", function(self, asset)
+    if type(asset) ~= "string" or asset == "" then
+        self._owgMediaPath = nil
+        self._owgMediaMissing = nil
+        return
+    end
+    local key = MediaKey(asset)
+    if not key then
+        self._owgMediaPath = nil
+        self._owgMediaMissing = nil
+        return
+    end
+    -- Kept for the debug-panel icon watch. SetColorTexture below drops the
+    -- path GetTexture would have returned.
+    self._owgMediaPath = asset
+    if KnownMediaFile(key) then
+        self._owgMediaMissing = nil
+        return
+    end
+    self._owgMediaMissing = true
+    PaintMissing(self)
+end)
