@@ -7,25 +7,23 @@
 ## Features
 
 ### How It Works
-Set a target amount of gold to keep on each character, and Direct Deposit will automatically handle deposits and withdrawals from your Warband Bank whenever you open the bank interface. No more manually transferring gold between characters.
+Open `/1wdd` and select **Gold**. Enable Direct Deposit for the account, choose **Account-Wide Settings** or **Character-Specific Override**, then enter a target and select at least one transfer direction. The summary shows what will happen the next time you open the bank.
 
 ### Gold Management
 - Set a target gold amount per character (leave blank to disable gold targeting until you enter a value; use **0** to keep no gold on the character and deposit everything to Warband when deposit is enabled)
-- Automatically deposit excess gold to Warband Bank
-- Automatically withdraw from Warband Bank when you fall below your target
-- Choose which characters use account-wide settings vs. custom per-character settings
-- Perfect for main characters that earn gold and alts that need funding
+- **Deposit** moves only gold above the target to the Warband Bank. **Withdraw** uses available funds to top up a shortfall. Choose both to maintain the target in either direction. With neither selected, no gold moves.
+- Changing the scope switches the active gold rule for this character. Each rule keeps its own target and transfer choices.
 
 ### Item Auto-Deposit
 Beyond gold, you can also auto-deposit specific items:
 - Build an item list by typing an Item ID, dragging items into the addon window, or pressing a quick-add keybinding while hovering an item
 - Choose the destination per item: Warband Bank, Personal Bank, or Guild Bank
-- Items are automatically deposited when you open a matching bank
-- Trigger an on-demand sweep with the **Deposit Now** button or `/1wdd deposit`, with a **Pause** button (or `/1wdd pause`) to stop mid-run
+- For automatic deposits, enable Direct Deposit on **Gold** and Item Auto-Deposit on **Items**. Listed items move when you open a matching bank.
+- **Deposit Items Now** or `/1wdd deposit` handles the list only, not gold. Use **Pause** or `/1wdd pause` to stop mid-run.
 - Tooltip overlay shows the queued destination for any item already on the list
 
 ### Warband Auto-Deposit (Warbound Items)
-Optional one-click feature: when any bank opens, automatically deposit every warbound (account-bound) item from your bags into the Warband Bank. Items already on your auto-deposit list are excluded so per-item routing still wins.
+The warbound and reagent switches work independently of the Gold tab's account switch. Warbound items go to the Warband Bank. Items already on your auto-deposit list are excluded so per-item routing still wins.
 
 You can keep specific items in your bags instead of sweeping them:
 - **Keep by Keyword** - enter a keyword expression (e.g. `#potion | #flask`) and anything matching it is left in your bags. Uses the same keyword engine as OneWoW Bags, so categories like `#consumable`, `#elixir`, or `#food` all work.

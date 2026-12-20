@@ -20,25 +20,6 @@ local BANK_CHOICES = {
     { bankType = "guild", bindingKey = "canUseGuild", colorKey = "ACCENT_SECONDARY" },
 }
 
-local function FormatTargetGoldForEditBox(value)
-    if value == nil then
-        return ""
-    end
-    return tostring(value)
-end
-
-local function CommitTargetGold(bucket, text)
-    local trimmed = strtrim(text or "")
-    if trimmed == "" then
-        bucket.targetGold = nil
-        return
-    end
-    local value = tonumber(trimmed)
-    if value ~= nil then
-        bucket.targetGold = value
-    end
-end
-
 local function BankChoiceText(def)
     if def.bankType == "guild" then
         return GUILD
@@ -132,19 +113,13 @@ end
 local function PlaceCheck(cb, parent, x, y, cardW)
     local pad = OneWoW_GUI:SettingsPageGap()
     cb:ClearAllPoints()
-    cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     local boxW = cb:GetWidth() or OneWoW_GUI.Constants.GUI.CHECKBOX_SIZE
     local labelW = cardW - x - pad - boxW - (cb._labelGap or 4)
-    if labelW < 40 then
-        labelW = 40
-    end
-    cb.label:SetWidth(labelW)
     cb.label:SetWordWrap(true)
-    local text = cb.label:GetText()
-    if text then
-        cb.label:SetText(text)
-    end
-    return cb:GetMeasuredHeight()
+    cb:SetLabelWidth(math.max(40, labelW))
+    local height = cb:GetMeasuredHeight()
+    cb:SetPoint("LEFT", parent, "TOPLEFT", x, y - height / 2)
+    return height
 end
 
 local function PlaceBand(frame, parent, y, height)
@@ -157,10 +132,12 @@ local function PlaceBand(frame, parent, y, height)
     end
 end
 
-local function BeginPage(page, name)
+local function BeginPage(parent, name)
+    local page = OneWoW_GUI:CreateLayoutFrame(parent)
+    page:SetAllPoints()
+    page:Hide()
     local scroll, content = OneWoW_GUI:CreateSettingsPage(page, name)
-    local gap = OneWoW_GUI:SettingsPageGap()
-    return scroll, content, gap
+    return page, scroll, content, OneWoW_GUI:SettingsPageGap()
 end
 
 local function FinishPage(page, scroll, content, cards)
@@ -180,13 +157,6 @@ local function FinishPage(page, scroll, content, cards)
     page.Relayout = Relayout
 end
 
-local function NewPage(parent)
-    local page = OneWoW_GUI:CreateLayoutFrame(parent)
-    page:SetAllPoints()
-    page:Hide()
-    return page
-end
-
 local function ItemLabel(id, storedName)
     return storedName or C_Item.GetItemNameByID(id) or ("Item " .. id)
 end
@@ -201,7 +171,7 @@ local function CreateRuleIcon(parent, field, record, refreshList)
     local size = OneWoW_GUI.Constants.GUI.ENTRY_LIST_ROW_HEIGHT
     local button = OneWoW_GUI:CreateTextureIconButton(parent, {
         width = size, height = size,
-        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\pencil.tga",
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\edit.png",
         onClick = function(myself)
             local rule = myself.rule
             OneWoW_GUI:ShowIconPickerDialog({
@@ -266,11 +236,12 @@ function GUI:InitMainWindow()
     end
 
     local C = ns.Constants.GUI
+    local position = GetDB().global.mainFramePosition
     local result = OneWoW_GUI:CreateDialog({
         name = "OneWoW_DirectDepositMainWindow",
         title = L["ADDON_TITLE"],
-        width = C.WINDOW_WIDTH,
-        height = C.WINDOW_HEIGHT,
+        width = math.max(C.MIN_WIDTH, position.width or C.WINDOW_WIDTH),
+        height = math.max(C.MIN_HEIGHT, position.height or C.WINDOW_HEIGHT),
         showBrand = true,
         buttons = {
             {
@@ -280,7 +251,7 @@ function GUI:InitMainWindow()
                 end,
             },
             {
-                text = L["DEPOSIT_NOW"],
+                text = L["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_DEPOSIT"],
                 onClick = function()
                     ns.DirectDeposit:ManualDeposit()
                 end,
@@ -295,13 +266,26 @@ function GUI:InitMainWindow()
 
     MainWindow = result.frame
     MainWindow.titleBar = result.titleBar
-    OneWoW_GUI:RestoreWindowPosition(MainWindow, GetDB().global.mainFramePosition)
+    MainWindow:SetResizable(true)
+    OneWoW_GUI:BindWindowFit(MainWindow, {
+        setBounds = function(frame, sw, sh)
+            frame:SetResizeBounds(C.MIN_WIDTH, C.MIN_HEIGHT, math.max(C.MIN_WIDTH, sw), math.max(C.MIN_HEIGHT, sh))
+        end,
+    })
+    OneWoW_GUI:RestoreWindowAnchor(MainWindow, position)
+    local grip = OneWoW_GUI:CreateResizeGrip(MainWindow, {
+        onMouseUp = function()
+            OneWoW_GUI:SaveWindowPosition(MainWindow, GetDB().global.mainFramePosition)
+        end,
+    })
     MainWindow:HookScript("OnHide", function(myself)
         OneWoW_GUI:SaveWindowPosition(myself, GetDB().global.mainFramePosition)
     end)
 
     local pauseBtn = result.buttons[1]
     local depositNowBtn = result.buttons[2]
+    depositNowBtn:ClearAllPoints()
+    depositNowBtn:SetPoint("BOTTOMRIGHT", MainWindow, "BOTTOMRIGHT", -grip:GetWidth() - OneWoW_GUI:GetSpacing("XS"), 10)
     pauseBtn:Hide()
     MainWindow.pauseBtn = pauseBtn
     MainWindow.depositNowBtn = depositNowBtn
@@ -341,7 +325,6 @@ function GUI:InitMainWindow()
     end)
 
     local content = result.contentFrame
-    local gap = OneWoW_GUI:SettingsPageGap()
     tabBar = OneWoW_GUI:CreateSubTabBar(content, {
         height = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT,
         tabs = {
@@ -360,12 +343,8 @@ function GUI:InitMainWindow()
             end
         end,
     })
-    tabBar:SetPoint("TOPLEFT", content, "TOPLEFT", gap, -gap)
-    tabBar:SetPoint("TOPRIGHT", content, "TOPRIGHT", -gap, -gap)
-
-    local pageHost = OneWoW_GUI:CreateLayoutFrame(content)
-    pageHost:SetPoint("TOPLEFT", tabBar, "BOTTOMLEFT", 0, -gap)
-    pageHost:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", 0, 0)
+    local pageHost = OneWoW_GUI:CreatePageHost(content, { tabs = tabBar })
+    result.titleBar:SetDockInsetTarget(tabBar)
 
     tabPanels[1] = GUI:CreateGoldPanel(pageHost)
     tabPanels[2] = GUI:CreateItemsPanel(pageHost)
@@ -387,208 +366,159 @@ function GUI:SelectTab(tabID)
     tabBar:Select(tabID)
 end
 
-function GUI:CreateGoldPanel(parent)
-    local page = NewPage(parent)
-    local scroll, content, gap = BeginPage(page, "OneWoW_DirectDepositGoldSettings")
-    local sm = OneWoW_GUI:GetSpacing("SM")
-    local inputH = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT
-    local cards = {}
+local function GoldSummary()
+    if not ns.DirectDeposit:IsEnabled() then
+        return L["GOLD_OFF"], "TEXT_SECONDARY"
+    end
+    local rule = ns.DirectDeposit:GetActiveSettings()
+    if not rule.depositEnabled and not rule.withdrawEnabled then
+        return L["GOLD_NO_DIRECTION"], "TEXT_WARNING"
+    end
+    local target = rule.targetGold
+    if target == nil then
+        return L["TARGET_GOLD_DESC"], "TEXT_WARNING"
+    end
+    if target == 0 and not rule.depositEnabled then
+        return L["GOLD_ZERO_WITHDRAW"], "TEXT_WARNING"
+    end
+    local amount = OneWoW.Format.FormatGold(target * 10000, target % 1 == 0)
+    if rule.depositEnabled and rule.withdrawEnabled and target > 0 then
+        return format(L["GOLD_BOTH"], amount), "TEXT_PRIMARY"
+    elseif rule.depositEnabled then
+        return format(L["GOLD_DEPOSIT_ONLY"], amount), "TEXT_PRIMARY"
+    end
+    return format(L["GOLD_WITHDRAW_ONLY"], amount), "TEXT_PRIMARY"
+end
 
-    local accountCard = MakeCard(content)
-    tinsert(cards, accountCard)
-    local accountTitle = AddTitle(accountCard, L["ACCOUNT_SETTINGS"])
-    local accountIcon = CreateRuleIcon(accountCard, "goldIconDesign", GetDB().global.directDeposit)
-    local accountEnabled = OneWoW_GUI:CreateCheckbox(accountCard, {
+function GUI:CreateGoldPanel(parent)
+    local page, scroll, content, gap = BeginPage(parent, "OneWoW_DirectDepositGoldSettings")
+    local sm = OneWoW_GUI:GetSpacing("SM")
+    local setup, transfers, summary = MakeCard(content), MakeCard(content), MakeCard(content)
+    local summaryTitle = AddTitle(summary, L["GOLD_ON_OPEN"])
+    local summaryText = AddBody(summary, "")
+    local function UpdateSummary()
+        local text, color = GoldSummary()
+        summaryText:SetText(text)
+        OneWoW_GUI:BindThemeColor(summaryText, "text", color)
+        page.Relayout()
+    end
+
+    local title = AddTitle(setup, L["GOLD_MANAGEMENT"])
+    local icon = CreateRuleIcon(setup, "goldIconDesign")
+    local enabled = OneWoW_GUI:CreateCheckbox(setup, {
         label = L["DIRECT_DEPOSIT_ENABLE"],
-        checked = GetDB().global.directDeposit.enabled,
         onClick = function(myself)
             GetDB().global.directDeposit.enabled = myself:GetChecked()
+            UpdateSummary()
         end,
     })
-    local targetGoldLabel = AddBody(accountCard, L["TARGET_GOLD"] .. ":", "TEXT_PRIMARY")
-    targetGoldLabel:SetWordWrap(false)
-    local targetGoldBox = OneWoW_GUI:CreateEditBox(accountCard, {
+    local scope, scopeText = OneWoW_GUI:CreateDropdown(setup, { text = L["ACCOUNT_SETTINGS"] })
+    local targetLabel = AddBody(setup, L["TARGET_GOLD"], "TEXT_PRIMARY")
+    local syncing = false
+    local target = OneWoW_GUI:CreateEditBox(setup, {
         width = ns.Constants.GUI.FIELD_WIDTH,
-        height = inputH,
+        height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
+        showClear = false,
         onTextChanged = function(text)
-            CommitTargetGold(GetDB().global.directDeposit, text)
+            if syncing then return end
+            local rule = ns.DirectDeposit:GetActiveSettings()
+            -- Blank suspends gold moves; zero explicitly deposits all excess.
+            rule.targetGold = tonumber(text)
+            UpdateSummary()
         end,
-        onEnterPressed = function(myself)
-            myself:ClearFocus()
-        end,
+        onEnterPressed = function(myself) myself:ClearFocus() end,
     })
-    targetGoldBox:SetText(FormatTargetGoldForEditBox(GetDB().global.directDeposit.targetGold))
-    local goldText = AddBody(accountCard, L["GOLD"], "TEXT_SECONDARY")
-    goldText:SetWordWrap(false)
-    local depositCheck = OneWoW_GUI:CreateCheckbox(accountCard, {
-        label = L["DEPOSIT_ENABLE"],
-        checked = GetDB().global.directDeposit.depositEnabled,
-        onClick = function(myself)
-            GetDB().global.directDeposit.depositEnabled = myself:GetChecked()
-        end,
-    })
-    local withdrawCheck = OneWoW_GUI:CreateCheckbox(accountCard, {
-        label = L["WITHDRAW_ENABLE"],
-        checked = GetDB().global.directDeposit.withdrawEnabled,
-        onClick = function(myself)
-            GetDB().global.directDeposit.withdrawEnabled = myself:GetChecked()
-        end,
-    })
-    page.accountEnabled = accountEnabled
-    page.targetGoldBox = targetGoldBox
-    page.depositCheck = depositCheck
-    page.withdrawCheck = withdrawCheck
+    target:SetNumeric(true)
+    local gold = AddBody(setup, L["GOLD"])
+    local transferTitle = AddTitle(transfers, L["GOLD_TRANSFERS"])
+    local function Direction(label, key)
+        return OneWoW_GUI:CreateCheckbox(transfers, {
+            label = label,
+            onClick = function(myself)
+                local rule = ns.DirectDeposit:GetActiveSettings()
+                rule[key] = myself:GetChecked()
+                UpdateSummary()
+            end,
+        })
+    end
+    local deposit = Direction(L["DEPOSIT_ENABLE"], "depositEnabled")
+    local withdraw = Direction(L["WITHDRAW_ENABLE"], "withdrawEnabled")
 
-    function accountCard:Measure()
-        local pad = gap
-        local cardW = CardWidth(self)
+    function page:Refresh()
+        local rule = ns.DirectDeposit:GetActiveSettings()
+        local account = ns.DirectDeposit:GetCharacterSettings().useAccountSettings
+        enabled:SetChecked(ns.DirectDeposit:IsEnabled())
+        scopeText:SetText(account and L["ACCOUNT_SETTINGS"] or L["CHARACTER_SETTINGS"])
+        BindRuleIcon(icon, rule, "goldIconDesign")
+        syncing = true
+        target:SetText(rule.targetGold == nil and "" or tostring(rule.targetGold))
+        syncing = false
+        deposit:SetChecked(rule.depositEnabled)
+        withdraw:SetChecked(rule.withdrawEnabled)
+        UpdateSummary()
+    end
+    OneWoW_GUI:AttachFilterMenu(scope, {
+        searchable = false,
+        buildItems = function()
+            return {
+                { text = L["ACCOUNT_SETTINGS"], value = "account" },
+                { text = L["CHARACTER_SETTINGS"], value = "character" },
+            }
+        end,
+        getActiveValue = function()
+            return ns.DirectDeposit:GetCharacterSettings().useAccountSettings and "account" or "character"
+        end,
+        onSelect = function(value)
+            target:ClearFocus()
+            local character = ns.DirectDeposit:GetCharacterSettings()
+            character.useAccountSettings = value == "account"
+            page:Refresh()
+        end,
+    })
+
+    function setup:Measure()
         local inner = InnerWidth(self)
-        local y = -pad
-        y = y - PlaceRuleLabel(self, accountTitle, accountIcon, pad, y, inner) - pad
-
-        y = y - PlaceCheck(accountEnabled, self, pad, y, cardW) - pad
-
-        targetGoldLabel:ClearAllPoints()
-        targetGoldLabel:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
-        targetGoldBox:ClearAllPoints()
-        targetGoldBox:SetPoint("LEFT", targetGoldLabel, "RIGHT", sm, 0)
-        goldText:ClearAllPoints()
-        goldText:SetPoint("LEFT", targetGoldBox, "RIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
-        local rowH = LineHeight(targetGoldLabel)
-        local boxH = targetGoldBox:GetHeight() or inputH
-        if boxH > rowH then
-            rowH = boxH
-        end
-        local suffixH = LineHeight(goldText)
-        if suffixH > rowH then
-            rowH = suffixH
-        end
-        y = y - rowH - pad
-
-        y = y - PlaceCheck(depositCheck, self, pad * 2, y, cardW) - sm
-        y = y - PlaceCheck(withdrawCheck, self, pad * 2, y, cardW) - pad
-        return math.abs(y)
+        local y = -gap - PlaceRuleLabel(self, title, icon, gap, -gap, inner) - sm
+        y = y - PlaceCheck(enabled, self, gap, y, CardWidth(self)) - gap
+        PlaceBand(scope, self, y)
+        y = y - scope:GetHeight() - gap
+        local suffixWidth = gold:GetStringWidth()
+        local inputWidth = OneWoW_GUI:MeasureStringWidth(target:GetText(), 12) + gap * 2
+        local boxWidth = math.max(ns.Constants.GUI.FIELD_WIDTH, math.min(inner / 2, inputWidth))
+        target:SetWidth(boxWidth)
+        local labelHeight = WrapHeight(targetLabel, math.max(40, inner - boxWidth - suffixWidth - sm * 2))
+        local rowHeight = math.max(labelHeight, target:GetHeight(), LineHeight(gold))
+        targetLabel:SetPoint("LEFT", self, "TOPLEFT", gap, y - rowHeight / 2)
+        target:SetPoint("LEFT", targetLabel, "RIGHT", sm, 0)
+        gold:SetPoint("LEFT", target, "RIGHT", sm, 0)
+        return -y + rowHeight + gap
     end
 
-    local charCard = MakeCard(content)
-    tinsert(cards, charCard)
-    local charTitle = AddTitle(charCard, L["CHARACTER_SETTINGS"])
-    local charIcon = CreateRuleIcon(charCard, "goldIconDesign", GetDB().char.directDeposit)
-    local useCharSettings = OneWoW_GUI:CreateCheckbox(charCard, {
-        label = L["USE_CHAR_SETTINGS"],
-        checked = not GetDB().char.directDeposit.useAccountSettings,
-        onClick = function(myself)
-            GetDB().char.directDeposit.useAccountSettings = not myself:GetChecked()
-            page:ApplyCharFields()
-        end,
-    })
-    local charTargetGoldLabel = AddBody(charCard, L["TARGET_GOLD"] .. ":", "TEXT_PRIMARY")
-    charTargetGoldLabel:SetWordWrap(false)
-    local charTargetGoldBox = OneWoW_GUI:CreateEditBox(charCard, {
-        width = ns.Constants.GUI.FIELD_WIDTH,
-        height = inputH,
-        onTextChanged = function(text)
-            CommitTargetGold(GetDB().char.directDeposit, text)
-        end,
-        onEnterPressed = function(myself)
-            myself:ClearFocus()
-        end,
-    })
-    charTargetGoldBox:SetText(FormatTargetGoldForEditBox(GetDB().char.directDeposit.targetGold))
-    local charGoldText = AddBody(charCard, L["GOLD"], "TEXT_SECONDARY")
-    charGoldText:SetWordWrap(false)
-    local charDepositCheck = OneWoW_GUI:CreateCheckbox(charCard, {
-        label = L["DEPOSIT_ENABLE"],
-        checked = GetDB().char.directDeposit.depositEnabled,
-        onClick = function(myself)
-            GetDB().char.directDeposit.depositEnabled = myself:GetChecked()
-        end,
-    })
-    local charWithdrawCheck = OneWoW_GUI:CreateCheckbox(charCard, {
-        label = L["WITHDRAW_ENABLE"],
-        checked = GetDB().char.directDeposit.withdrawEnabled,
-        onClick = function(myself)
-            GetDB().char.directDeposit.withdrawEnabled = myself:GetChecked()
-        end,
-    })
-    local charFields = {
-        charTargetGoldLabel,
-        charTargetGoldBox,
-        charGoldText,
-        charDepositCheck,
-        charWithdrawCheck,
-    }
-    page.useCharSettings = useCharSettings
-    page.charTargetGoldBox = charTargetGoldBox
-    page.charDepositCheck = charDepositCheck
-    page.charWithdrawCheck = charWithdrawCheck
-
-    function charCard:Measure()
-        local pad = gap
-        local cardW = CardWidth(self)
-        local inner = InnerWidth(self)
-        local y = -pad
-        y = y - PlaceRuleLabel(self, charTitle, charIcon, pad, y, inner) - pad
-        y = y - PlaceCheck(useCharSettings, self, pad, y, cardW) - pad
-        if not charTargetGoldLabel:IsShown() then
-            return math.abs(y)
-        end
-
-        charTargetGoldLabel:ClearAllPoints()
-        charTargetGoldLabel:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
-        charTargetGoldBox:ClearAllPoints()
-        charTargetGoldBox:SetPoint("LEFT", charTargetGoldLabel, "RIGHT", sm, 0)
-        charGoldText:ClearAllPoints()
-        charGoldText:SetPoint("LEFT", charTargetGoldBox, "RIGHT", OneWoW_GUI:GetSpacing("XS"), 0)
-        local rowH = LineHeight(charTargetGoldLabel)
-        local boxH = charTargetGoldBox:GetHeight() or inputH
-        if boxH > rowH then
-            rowH = boxH
-        end
-        local suffixH = LineHeight(charGoldText)
-        if suffixH > rowH then
-            rowH = suffixH
-        end
-        y = y - rowH - pad
-        y = y - PlaceCheck(charDepositCheck, self, pad * 2, y, cardW) - sm
-        y = y - PlaceCheck(charWithdrawCheck, self, pad * 2, y, cardW) - pad
-        return math.abs(y)
+    function transfers:Measure()
+        PlaceBand(transferTitle, self, -gap)
+        local y = -gap - WrapHeight(transferTitle, InnerWidth(self)) - sm
+        y = y - PlaceCheck(deposit, self, gap, y, CardWidth(self)) - sm
+        return -y + PlaceCheck(withdraw, self, gap, y, CardWidth(self)) + gap
     end
 
-    local showChar = not GetDB().char.directDeposit.useAccountSettings
-    for i = 1, #charFields do
-        charFields[i]:SetShown(showChar)
+    function summary:Measure()
+        PlaceBand(summaryTitle, self, -gap)
+        local y = -gap - WrapHeight(summaryTitle, InnerWidth(self)) - sm
+        PlaceBand(summaryText, self, y)
+        return -y + WrapHeight(summaryText, InnerWidth(self)) + gap
     end
 
-    function page:ApplyCharFields()
-        local show = not GetDB().char.directDeposit.useAccountSettings
-        for i = 1, #charFields do
-            charFields[i]:SetShown(show)
-        end
-        if page.Relayout then
-            page.Relayout()
-        end
-    end
-
-    FinishPage(page, scroll, content, cards)
+    FinishPage(page, scroll, content, { setup, transfers, summary })
+    page:Refresh()
     return page
 end
 
 function GUI:RefreshGoldPanel()
-    local panel = tabPanels[1]
-    if not panel or not panel.ApplyCharFields then
-        return
-    end
-    panel.useCharSettings:SetChecked(not GetDB().char.directDeposit.useAccountSettings)
-    panel.charTargetGoldBox:SetText(FormatTargetGoldForEditBox(GetDB().char.directDeposit.targetGold))
-    panel.charDepositCheck:SetChecked(GetDB().char.directDeposit.depositEnabled)
-    panel.charWithdrawCheck:SetChecked(GetDB().char.directDeposit.withdrawEnabled)
-    panel:ApplyCharFields()
+    if tabPanels[1] then tabPanels[1]:Refresh() end
 end
 
 function GUI:CreateItemsPanel(parent)
-    local page = NewPage(parent)
-    local scroll, content, gap = BeginPage(page, "OneWoW_DirectDepositItemSettings")
+    local page, scroll, content, gap = BeginPage(parent, "OneWoW_DirectDepositItemSettings")
     local cards = {}
     local bankDropWidth
 
@@ -632,7 +562,6 @@ function GUI:CreateItemsPanel(parent)
             GetDB().global.directDeposit.warboundAutoDeposit = myself:GetChecked()
         end,
     })
-    local warboundDesc = AddBody(warboundCard, L["WARBOUND_ENABLE_DESC"])
     local reagentCheck = OneWoW_GUI:CreateCheckbox(warboundCard, {
         label = L["REAGENT_ENABLE"],
         checked = GetDB().global.directDeposit.reagentAutoDeposit,
@@ -640,10 +569,13 @@ function GUI:CreateItemsPanel(parent)
             GetDB().global.directDeposit.reagentAutoDeposit = myself:GetChecked()
         end,
     })
-    local reagentDesc = AddBody(warboundCard, L["REAGENT_ENABLE_DESC"])
-    local excludeKwLabel = AddBody(warboundCard, L["WARBOUND_EXCLUDE_KEYWORD_LABEL"], "TEXT_PRIMARY")
-    local excludeKwIcon = CreateRuleIcon(warboundCard, "excludeIconDesign", GetDB().global.directDeposit)
-    local excludeKwBox = OneWoW_GUI:CreateEditBox(warboundCard, {
+    local sweepHelp = AddBody(warboundCard, L["SWEEP_HELP"])
+    local keepCard = MakeCard(content)
+    tinsert(cards, keepCard)
+    local keepTitle = AddTitle(keepCard, L["KEEP_IN_BAGS"])
+    local excludeKwLabel = AddBody(keepCard, L["WARBOUND_EXCLUDE_KEYWORD_LABEL"], "TEXT_PRIMARY")
+    local excludeKwIcon = CreateRuleIcon(keepCard, "excludeIconDesign", GetDB().global.directDeposit)
+    local excludeKwBox = OneWoW_GUI:CreateEditBox(keepCard, {
         height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
         onTextChanged = function(text)
             GetDB().global.directDeposit.warboundExcludeExpr = strtrim(text or "")
@@ -653,12 +585,12 @@ function GUI:CreateItemsPanel(parent)
         end,
     })
     excludeKwBox:SetText(GetDB().global.directDeposit.warboundExcludeExpr)
-    local excludeKwDesc = AddBody(warboundCard, L["WARBOUND_EXCLUDE_KEYWORD_DESC"])
-    local excludeItemsLabel = AddBody(warboundCard, L["WARBOUND_EXCLUDE_ITEMS_LABEL"], "TEXT_PRIMARY")
+    local excludeKwDesc = AddBody(keepCard, L["WARBOUND_EXCLUDE_KEYWORD_DESC"])
+    local excludeItemsLabel = AddBody(keepCard, L["WARBOUND_EXCLUDE_ITEMS_LABEL"], "TEXT_PRIMARY")
 
-    local excludeDrop = OneWoW_GUI:CreateLayoutFrame(warboundCard)
+    local excludeDrop = OneWoW_GUI:CreateLayoutFrame(keepCard)
     local excludeList
-    local excludeAdd = OneWoW_GUI:CreateValueAddRow(warboundCard, {
+    local excludeAdd = OneWoW_GUI:CreateValueAddRow(keepCard, {
         label = L["ITEM_ID"],
         addText = ADD,
         input = { kind = "itemId", width = ns.Constants.GUI.FIELD_WIDTH },
@@ -683,7 +615,7 @@ function GUI:CreateItemsPanel(parent)
             end)
         end,
     })
-    excludeList = OneWoW_GUI:CreateEntryList(warboundCard, {
+    excludeList = OneWoW_GUI:CreateEntryList(keepCard, {
         height = ns.Constants.GUI.EXCLUDE_LIST_HEIGHT,
         scrollName = "OneWoW_DirectDepositExcludeList",
         emptyText = L["NO_ITEMS"],
@@ -730,26 +662,26 @@ function GUI:CreateItemsPanel(parent)
         local y = -pad
         y = y - PlaceRuleLabel(self, warboundTitle, sweepIcon, pad, y, inner) - pad
 
-        y = y - PlaceCheck(warboundCheck, self, pad, y, cardW) - OneWoW_GUI:GetSpacing("XS")
-        warboundDesc:ClearAllPoints()
-        warboundDesc:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
-        y = y - WrapHeight(warboundDesc, inner - pad) - pad
+        y = y - PlaceCheck(warboundCheck, self, pad, y, cardW) - OneWoW_GUI:GetSpacing("SM")
+        y = y - PlaceCheck(reagentCheck, self, pad, y, cardW) - OneWoW_GUI:GetSpacing("SM")
+        PlaceBand(sweepHelp, self, y)
+        return -y + WrapHeight(sweepHelp, inner) + pad
+    end
 
-        y = y - PlaceCheck(reagentCheck, self, pad, y, cardW) - OneWoW_GUI:GetSpacing("XS")
-        reagentDesc:ClearAllPoints()
-        reagentDesc:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
-        y = y - WrapHeight(reagentDesc, inner - pad) - pad
-
-        y = y - PlaceRuleLabel(self, excludeKwLabel, excludeKwIcon, pad * 2, y, inner - pad)
-            - OneWoW_GUI:GetSpacing("XS")
+    function keepCard:Measure()
+        local pad = gap
+        local inner = InnerWidth(self)
+        local y = -pad - PlaceRuleLabel(self, keepTitle, excludeKwIcon, pad, -pad, inner) - pad
+        PlaceBand(excludeKwLabel, self, y)
+        y = y - WrapHeight(excludeKwLabel, inner) - OneWoW_GUI:GetSpacing("XS")
         excludeKwBox:ClearAllPoints()
-        excludeKwBox:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
+        excludeKwBox:SetPoint("TOPLEFT", self, "TOPLEFT", pad, y)
         excludeKwBox:SetPoint("TOPRIGHT", self, "TOPRIGHT", -pad, y)
         y = y - (excludeKwBox:GetHeight() or OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT) - OneWoW_GUI:GetSpacing("XS")
 
         excludeKwDesc:ClearAllPoints()
-        excludeKwDesc:SetPoint("TOPLEFT", self, "TOPLEFT", pad * 2, y)
-        y = y - WrapHeight(excludeKwDesc, inner - pad) - pad
+        excludeKwDesc:SetPoint("TOPLEFT", self, "TOPLEFT", pad, y)
+        y = y - WrapHeight(excludeKwDesc, inner) - pad
 
         excludeItemsLabel:ClearAllPoints()
         excludeItemsLabel:SetPoint("TOPLEFT", self, "TOPLEFT", pad, y)
@@ -767,7 +699,8 @@ function GUI:CreateItemsPanel(parent)
 
     local itemCard = MakeCard(content)
     tinsert(cards, itemCard)
-    local itemTitle = AddTitle(itemCard, L["ITEM_DEPOSIT"])
+    local itemTitle = AddTitle(itemCard, L["ITEM_DEPOSIT_LIST"])
+    local itemHelp = AddBody(itemCard, L["ITEM_RULES_HELP"])
     local itemIcon = CreateRuleIcon(itemCard, "itemIconDesign", GetDB().global.directDeposit)
     local itemDepositCheck = OneWoW_GUI:CreateCheckbox(itemCard, {
         label = L["ITEM_DEPOSIT_ENABLE"],
@@ -926,7 +859,9 @@ function GUI:CreateItemsPanel(parent)
         local inner = InnerWidth(self)
         local y = -pad
         y = y - PlaceRuleLabel(self, itemTitle, itemIcon, pad, y, inner) - pad
-        y = y - PlaceCheck(itemDepositCheck, self, pad, y, cardW) - pad
+        y = y - PlaceCheck(itemDepositCheck, self, pad, y, cardW) - OneWoW_GUI:GetSpacing("SM")
+        PlaceBand(itemHelp, self, y)
+        y = y - WrapHeight(itemHelp, inner) - pad
         PlaceBand(itemAdd.frame, self, y)
         y = y - itemAdd:GetHeight() - OneWoW_GUI:GetSpacing("SM")
         PlaceBand(itemList:GetFrame(), self, y, ns.Constants.GUI.DEPOSIT_LIST_HEIGHT)
@@ -956,8 +891,7 @@ function GUI:RefreshExcludeList(panel)
 end
 
 function GUI:CreateKeybindsPanel(parent)
-    local page = NewPage(parent)
-    local scroll, content, gap = BeginPage(page, "OneWoW_DirectDepositKeybinds")
+    local page, scroll, content, gap = BeginPage(parent, "OneWoW_DirectDepositKeybinds")
     local cards = {}
 
     local tooltipCard = MakeCard(content)
