@@ -19,9 +19,10 @@ function WindowLayoutController:UpdateFixedWidth(config)
         newWidth = chromeMin
     end
 
-    config.mainWindow:SetWidth(newWidth)
-    local _, screenH = ns.WindowHelpers:ScreenSizeInFrameUnits(config.mainWindow)
-    config.mainWindow:SetResizeBounds(newWidth, 300, newWidth, screenH)
+    if math.abs(config.mainWindow:GetWidth() - newWidth) > 0.001 then
+        config.mainWindow:SetWidth(newWidth)
+        OneWoW_GUI:RefreshWindowFit(config.mainWindow)
+    end
 end
 
 function WindowLayoutController:Refresh(config)

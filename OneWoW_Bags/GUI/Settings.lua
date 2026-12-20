@@ -6,8 +6,6 @@ local ipairs, pairs = ipairs, pairs
 local tinsert, wipe = tinsert, wipe
 local abs, floor = math.abs, math.floor
 
-local C_Timer = C_Timer
-
 local L = ns.L
 local WH = ns.WindowHelpers
 
@@ -45,60 +43,6 @@ local BroadcastSharedEnable
 
 local tabContents = {}
 
-local function SyncTabScrollWidths()
-    for _, sf in ipairs(tabContents) do
-        local scrollFrame = sf.scrollFrame
-        local scrollContent = sf.scrollContent
-        if scrollFrame and scrollContent then
-            local w = scrollFrame:GetWidth()
-            if w and w > 0 then
-                scrollContent:SetWidth(w)
-                scrollFrame:UpdateScrollChildRect()
-            end
-        end
-    end
-end
-
-local function ReflowWrappedFontStrings(frame)
-    if not frame then return end
-    local regions = { frame:GetRegions() }
-    for ri = 1, #regions do
-        local r = regions[ri]
-        if r:IsObjectType("FontString") and r.GetWordWrap and r:GetWordWrap() then
-            local txt = r:GetText()
-            if txt and txt ~= "" then
-                r:SetText(txt)
-            end
-        end
-    end
-    local children = { frame:GetChildren() }
-    for ci = 1, #children do
-        ReflowWrappedFontStrings(children[ci])
-    end
-end
-
-local function NudgeVerticalScroll(scrollFrame)
-    if not scrollFrame or not scrollFrame.GetVerticalScrollRange then return end
-    local maxScroll = scrollFrame:GetVerticalScrollRange()
-    if not maxScroll or maxScroll <= 0 then return end
-    local v = scrollFrame:GetVerticalScroll()
-    local bump = (v < maxScroll) and 1 or -1
-    scrollFrame:SetVerticalScroll(v + bump)
-    scrollFrame:SetVerticalScroll(v)
-end
-
-local function RefreshSettingsScrollLayouts()
-    SyncTabScrollWidths()
-    for _, sf in ipairs(tabContents) do
-        if sf.scrollContent then
-            ReflowWrappedFontStrings(sf.scrollContent)
-        end
-        if sf.scrollFrame then
-            NudgeVerticalScroll(sf.scrollFrame)
-        end
-    end
-end
-
 local function SwitchTab(n)
     for i, content in ipairs(tabContents) do
         content:SetShown(i == n)
@@ -107,8 +51,6 @@ local function SwitchTab(n)
     if settingsSectionDropdownText then
         settingsSectionDropdownText:SetText(L[SETTINGS_SECTION_KEYS[n]])
     end
-    RefreshSettingsScrollLayouts()
-    C_Timer.After(0, RefreshSettingsScrollLayouts)
 end
 
 local function BuildSliderRow(container, label, yOffset, options)
@@ -158,24 +100,10 @@ end
 local collapsedSettingsCards = {}
 
 local function BeginSettingsCardStack(sc)
-    local cardsHost = CreateFrame("Frame", nil, sc)
-    cardsHost:SetPoint("TOPLEFT", sc, "TOPLEFT", 0, -6)
-    cardsHost:SetPoint("TOPRIGHT", sc, "TOPRIGHT", 0, -6)
-
-    local stack = OneWoW_GUI:CreateCardStack(cardsHost, {
+    return OneWoW_GUI:CreateCardStack(sc, {
         getCollapsed = function(key) return collapsedSettingsCards[key] end,
         setCollapsed = function(key, collapsed) collapsedSettingsCards[key] = collapsed end,
     })
-    stack._host = cardsHost
-    stack.OnRelayout = function()
-        sc:SetHeight((cardsHost:GetHeight() or 0) + 20)
-    end
-    return stack
-end
-
-local function FinishSettingsCardStack(stack, sc)
-    stack:Finish()
-    sc:SetHeight((stack._host:GetHeight() or 0) + 20)
 end
 
 local function PlaceLabeledDropdown(content, y, labelText, dropdownWidth)
@@ -508,7 +436,7 @@ local function BuildGeneralTab(sc, db)
         return math.max(1, abs(y))
     end)
 
-    FinishSettingsCardStack(stack, sc)
+    stack:Finish()
 end
 
 local function BuildBagsTab(sc, db)
@@ -867,7 +795,7 @@ local function BuildBagsTab(sc, db)
         return math.max(1, abs(y))
     end)
 
-    FinishSettingsCardStack(stack, sc)
+    stack:Finish()
 end
 
 local MODE_KEYS = {
@@ -1229,7 +1157,7 @@ local function BuildBankTabFor(mode, sc, db)
         return math.max(1, abs(y))
     end)
 
-    FinishSettingsCardStack(stack, sc)
+    stack:Finish()
     applyEnabled(db.global.enableBankUI)
 end
 
@@ -1263,7 +1191,7 @@ local function BuildGuildBankTab(sc, db)
         return math.max(1, abs(y))
     end)
 
-    FinishSettingsCardStack(stack, sc)
+    stack:Finish()
 end
 
 function Settings:Create()
@@ -1284,13 +1212,10 @@ function Settings:Create()
     settingsFrame = dialog.frame
     local contentFrame = dialog.contentFrame
 
-    local tabRow = CreateFrame("Frame", nil, contentFrame, "BackdropTemplate")
-    tabRow:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, 0)
-    tabRow:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, 0)
-    tabRow:SetHeight(34)
-    tabRow:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    tabRow:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    tabRow:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    local tabRow = OneWoW_GUI:CreateFrame(contentFrame, {
+        height = 34, shadow = true, bgColor = "BG_TERTIARY", borderColor = "BORDER_SUBTLE",
+    })
+    local pageHost = OneWoW_GUI:CreatePageHost(contentFrame, { tabs = tabRow })
 
     local sectionDropH = 22
     local sectionDropY = -floor((34 - sectionDropH) / 2)
@@ -1322,35 +1247,10 @@ function Settings:Create()
     ResetSharedBankRefreshers()
 
     for i = 1, #SETTINGS_SECTION_KEYS do
-        local sf = CreateFrame("Frame", nil, contentFrame)
-        sf:SetPoint("TOPLEFT", tabRow, "BOTTOMLEFT", 0, -2)
-        sf:SetPoint("BOTTOMRIGHT", contentFrame, "BOTTOMRIGHT", 0, 0)
-        local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(sf, {})
-        sf.scrollFrame = scrollFrame
-        sf.scrollContent = scrollContent
-        tabContents[i] = sf
-        scrollFrame:HookScript("OnSizeChanged", function(myself)
-            local w = myself:GetWidth()
-            if w and w > 0 then
-                scrollContent:SetWidth(w)
-                myself:UpdateScrollChildRect()
-                ReflowWrappedFontStrings(scrollContent)
-            end
-        end)
-        local tabPanel = sf
-        tabPanel:HookScript("OnShow", function()
-            C_Timer.After(0, function()
-                if not tabPanel.scrollFrame or not tabPanel.scrollContent then return end
-                local w = tabPanel.scrollFrame:GetWidth()
-                if w and w > 0 then
-                    tabPanel.scrollContent:SetWidth(w)
-                    tabPanel.scrollFrame:UpdateScrollChildRect()
-                    ReflowWrappedFontStrings(tabPanel.scrollContent)
-                    NudgeVerticalScroll(tabPanel.scrollFrame)
-                end
-            end)
-        end)
-        sf:Hide()
+        local scroll, content = OneWoW_GUI:CreateSettingsPage(pageHost)
+        scroll.scrollContent = content
+        tabContents[i] = scroll
+        scroll:Hide()
     end
 
     BuildGeneralTab(tabContents[1].scrollContent, db)
@@ -1360,13 +1260,6 @@ function Settings:Create()
     BuildGuildBankTab(tabContents[5].scrollContent, db)
 
     SwitchTab(1)
-
-    if settingsFrame then
-        settingsFrame:HookScript("OnShow", function()
-            RefreshSettingsScrollLayouts()
-            C_Timer.After(0, RefreshSettingsScrollLayouts)
-        end)
-    end
 
     isCreated = true
     return settingsFrame

@@ -11,7 +11,7 @@ ns.InfoBar = ns.InfoBarFactory:Create({
     searchName = "OneWoW_BagsSearch",
     savedSearches = true,
     searchTransfer = {
-        icon = "2bags.tga",
+        icon = "features\\bags.png",
         direction = "toBank",
         tooltipKey = "SEARCH_TRANSFER_TO_BANK",
         emptyTooltipKey = "SEARCH_TRANSFER_TO_BANK_EMPTY",
@@ -35,5 +35,13 @@ ns.InfoBar = ns.InfoBarFactory:Create({
     end,
     categoryManagerCallback = function(controller)
         controller:ToggleCategoryManager()
+    end,
+    exploreCallback = function()
+        if ns.Explorer:IsBagsActive() then
+            ns.Explorer:LeaveBags()
+            ns.GUI:Show()
+        else
+            ns.Explorer:ToggleBagsExplorer()
+        end
     end,
 })

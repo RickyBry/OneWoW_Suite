@@ -1655,46 +1655,20 @@ function CatMgrUI:RefreshRight()
     yPos = yPos - ROW_H
 
     BuildLabelRow("COLOR", yPos)
-    local colorSwatch = CreateFrame("Button", nil, rightTopWrapper, "BackdropTemplate")
-    colorSwatch:SetSize(20, 20)
+    local colorSwatch = OneWoW_GUI:CreateColorSwatch(rightTopWrapper, {
+        size = 20,
+        getColor = function()
+            local hex = catMod.color
+            if not hex then return OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY") end
+            return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
+        end,
+        -- Committing rebuilds the category panel, including this swatch.
+        onAccept = function(r, g, b)
+            local hex = format("%02X%02X%02X", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5))
+            GetController():SetCategoryColor(capCatName, hex)
+        end,
+    })
     colorSwatch:SetPoint("TOPLEFT", rightTopWrapper, "TOPLEFT", CONTROL_X, yPos + 2)
-    colorSwatch:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    colorSwatch:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    if catMod.color then
-        local cr = tonumber(catMod.color:sub(1,2), 16) / 255
-        local cg = tonumber(catMod.color:sub(3,4), 16) / 255
-        local cb = tonumber(catMod.color:sub(5,6), 16) / 255
-        colorSwatch:SetBackdropColor(cr, cg, cb, 1.0)
-    else
-        colorSwatch:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    end
-    colorSwatch:SetScript("OnClick", function()
-        local r, g, b = 1, 0.82, 0
-        if catMod.color then
-            r = tonumber(catMod.color:sub(1,2), 16) / 255
-            g = tonumber(catMod.color:sub(3,4), 16) / 255
-            b = tonumber(catMod.color:sub(5,6), 16) / 255
-        end
-        local info = {}
-        info.r, info.g, info.b = r, g, b
-        info.swatchFunc = function()
-            local nr, ng, nb = ColorPickerFrame:GetColorRGB()
-            local hex = format("%02X%02X%02X", floor(nr*255+0.5), floor(ng*255+0.5), floor(nb*255+0.5))
-            local controller = GetController()
-            if controller and controller.SetCategoryColor then
-                controller:SetCategoryColor(capCatName, hex)
-            end
-            colorSwatch:SetBackdropColor(nr, ng, nb, 1.0)
-        end
-        info.cancelFunc = function()
-            local controller = GetController()
-            if controller and controller.SetCategoryColor then
-                controller:SetCategoryColor(capCatName, catMod.color)
-            end
-        end
-        info.hasOpacity = false
-        ColorPickerFrame:SetupColorPickerAndShow(info)
-    end)
 
     local clearColorBtn = OneWoW_GUI:CreateFitTextButton(rightTopWrapper, { text = L["COLOR_CLEAR"], height = 20 })
     clearColorBtn:SetPoint("LEFT", colorSwatch, "RIGHT", 6, 0)
@@ -1703,7 +1677,7 @@ function CatMgrUI:RefreshRight()
         if controller and controller.ClearCategoryColor then
             controller:ClearCategoryColor(capCatName)
         end
-        colorSwatch:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+        colorSwatch.refresh()
     end)
     yPos = yPos - ROW_H
 

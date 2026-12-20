@@ -23,7 +23,7 @@ local IsMouseButtonDown = IsMouseButtonDown
 local StaticPopupDialogs = StaticPopupDialogs
 local StaticPopup_Show = StaticPopup_Show
 
-local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
 
 local function CreateSuiteIconButton(parent, file)
     local btn = OneWoW_GUI:CreateIconButton(parent, {
@@ -36,30 +36,6 @@ local function CreateSuiteIconButton(parent, file)
         OneWoW_GUI:BindThemeColor(pushed, "vertex", "ACCENT_PRIMARY")
     end
     return btn
-end
-
--- None mode leaves a grip in the top-right. The content inset already matches the
--- gap we want beside that grip, so the info bar only has to clear 8px plus the grip.
-local function NoneModeRightExtra(host, rightInset)
-    local content = host:GetParent()
-    local window = content and content:GetParent()
-    local bar = window and window.titleBar
-    if not bar or bar._mode ~= "none" then
-        return 0
-    end
-    local dock = bar._dock
-    if not dock or not dock:IsShown() then
-        return 0
-    end
-    local dockW = dock:GetWidth() or 0
-    if dockW < 1 then
-        dockW = 28
-    end
-    local need = 8 + dockW
-    if need <= rightInset then
-        return 0
-    end
-    return need - rightInset
 end
 
 local function FormatExpacDropdownText(filter)
@@ -692,7 +668,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.categoryManagerCallback then
-            local categoriesBtn = CreateSuiteIconButton(infoBarFrame, "category.tga")
+            local categoriesBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\manage.png")
             categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
             categoriesBtn:SetScript("OnClick", function()
                 config.categoryManagerCallback(GetController())
@@ -706,10 +682,26 @@ function ns.InfoBarFactory:Create(config)
             infoBarFrame.categoriesBtn = categoriesBtn
         end
 
+        if config.exploreCallback then
+            local exploreBtn = CreateSuiteIconButton(infoBarFrame, "features\\bags.png")
+            exploreBtn:SetScript("OnClick", function()
+                config.exploreCallback()
+            end)
+            exploreBtn:HookScript("OnEnter", function(myself)
+                GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+                GameTooltip:SetText(L["EXPLORER"], 1, 1, 1)
+                GameTooltip:Show()
+            end)
+            exploreBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+            infoBarFrame.exploreBtn = exploreBtn
+        end
+
         if config.cleanupCallback then
-            local cleanupBtn = CreateSuiteIconButton(infoBarFrame, "cleanup.tga")
+            local cleanupBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\sort.png")
             if infoBarFrame.categoriesBtn then
                 cleanupBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
+            elseif infoBarFrame.exploreBtn then
+                cleanupBtn:SetPoint("RIGHT", infoBarFrame.exploreBtn, "LEFT", -4, 0)
             else
                 cleanupBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
             end
@@ -746,7 +738,7 @@ function ns.InfoBarFactory:Create(config)
 
         local saveSearchBtn
         if config.savedSearches then
-            saveSearchBtn = CreateSuiteIconButton(infoBarFrame, "save.tga")
+            saveSearchBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\save.png")
             saveSearchBtn:SetScript("OnClick", function(myself)
                 if not myself.canSaveSearch then return end
                 ShowSavedSearchNamePopup(searchBox)
@@ -838,8 +830,10 @@ function ns.InfoBarFactory:Create(config)
         local window = parent and parent:GetParent()
         local titleBar = window and window.titleBar
         if titleBar then
-            titleBar:HookScript("OnSizeChanged", function()
-                bar:Reflow()
+            local host = infoBarFrame
+            titleBar:SetDockInsetTarget(function(inset)
+                host._dockInset = inset
+                if host == infoBarFrame then bar:Reflow() end
             end)
         end
         bar:UpdateVisibility()
@@ -869,6 +863,10 @@ function ns.InfoBarFactory:Create(config)
 
         if infoBarFrame.categoriesBtn then
             infoBarFrame.categoriesBtn:SetShown(showHeader)
+        end
+
+        if infoBarFrame.exploreBtn then
+            infoBarFrame.exploreBtn:SetShown(showHeader)
         end
 
         if infoBarFrame.searchBox then
@@ -955,7 +953,8 @@ function ns.InfoBarFactory:Create(config)
         local showHeader = GetShowHeader(db)
         local showSearch = GetShowSearch(db)
         local leftInset, rightInset = GetFactoryChromeInsets()
-        rightInset = rightInset + NoneModeRightExtra(infoBarFrame, rightInset)
+        local dockInset = infoBarFrame._dockInset or 0
+        rightInset = max(rightInset, dockInset)
         local gap = OneWoW_GUI:GetSpacing("SM")
 
         local view = infoBarFrame.viewModeDropdown
@@ -972,15 +971,23 @@ function ns.InfoBarFactory:Create(config)
         if showHeader and infoBarFrame.cleanupBtn and infoBarFrame.cleanupBtn:IsShown() then
             rowH = max(rowH, WidgetHeight(infoBarFrame.cleanupBtn, 20))
         end
+        if showHeader and infoBarFrame.exploreBtn and infoBarFrame.exploreBtn:IsShown() then
+            rowH = max(rowH, WidgetHeight(infoBarFrame.exploreBtn, 20))
+        end
         local headerRow = rowH + gap
 
         local rightCluster = 0
         local catW = showHeader and ShownWidth(infoBarFrame.categoriesBtn) or 0
         local cleanW = showHeader and ShownWidth(infoBarFrame.cleanupBtn) or 0
+        local exploreW = showHeader and ShownWidth(infoBarFrame.exploreBtn) or 0
         if catW > 0 then rightCluster = rightCluster + catW end
         if cleanW > 0 then
             if rightCluster > 0 then rightCluster = rightCluster + 4 end
             rightCluster = rightCluster + cleanW
+        end
+        if exploreW > 0 then
+            if rightCluster > 0 then rightCluster = rightCluster + 4 end
+            rightCluster = rightCluster + exploreW
         end
 
         local frameW = infoBarFrame:GetWidth() or 0
@@ -1013,7 +1020,7 @@ function ns.InfoBarFactory:Create(config)
             end
         end
 
-        local yRight = RowY(1, WidgetHeight(infoBarFrame.categoriesBtn or infoBarFrame.cleanupBtn, 20))
+        local yRight = RowY(1, WidgetHeight(infoBarFrame.categoriesBtn or infoBarFrame.cleanupBtn or infoBarFrame.exploreBtn, 20))
         if showHeader and infoBarFrame.categoriesBtn and infoBarFrame.categoriesBtn:IsShown() then
             infoBarFrame.categoriesBtn:ClearAllPoints()
             infoBarFrame.categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, yRight)
@@ -1026,6 +1033,16 @@ function ns.InfoBarFactory:Create(config)
                 infoBarFrame.cleanupBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, yRight)
             end
         end
+        if showHeader and infoBarFrame.exploreBtn and infoBarFrame.exploreBtn:IsShown() then
+            infoBarFrame.exploreBtn:ClearAllPoints()
+            if infoBarFrame.cleanupBtn and infoBarFrame.cleanupBtn:IsShown() then
+                infoBarFrame.exploreBtn:SetPoint("RIGHT", infoBarFrame.cleanupBtn, "LEFT", -4, 0)
+            elseif infoBarFrame.categoriesBtn and infoBarFrame.categoriesBtn:IsShown() then
+                infoBarFrame.exploreBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
+            else
+                infoBarFrame.exploreBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, yRight)
+            end
+        end
 
         local searchH = 0
         if showSearch and infoBarFrame.searchBox then
@@ -1035,7 +1052,8 @@ function ns.InfoBarFactory:Create(config)
             AnchorSearchRowChrome(searchY, leftInset, rightInset, true)
         end
 
-        local newHeight = headerH + searchH
+        -- With both rows disabled, keep the first item slot clear of the dock.
+        local newHeight = max(headerH + searchH, dockInset > 0 and headerRow or 0)
         if newHeight == 0 then
             HideSearchHistoryMenu()
             infoBarFrame:Hide()

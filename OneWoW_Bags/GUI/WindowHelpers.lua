@@ -33,7 +33,7 @@ local SUITE_TITLE_BAR_ADDONS = {
 local titleBarRefreshRegistry = {}
 local titleBarRefreshRegistered = false
 local ICON_SIZE = 20
-local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
 
 local function CreateSuiteIconButton(parent, file, size)
     local btn = OneWoW_GUI:CreateIconButton(parent, {
@@ -48,23 +48,6 @@ local function CreateSuiteIconButton(parent, file, size)
     return btn
 end
 
--- The brand icon already drags. The rest of the bar must too, and the drop
--- has to run the window's own stop handler so position, snap, and layout save.
-local function BindWindowTitleDrag(mainWindow, titleBar)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function()
-        mainWindow:StartMoving()
-    end)
-    titleBar:SetScript("OnDragStop", function()
-        local stop = mainWindow:GetScript("OnDragStop")
-        if stop then
-            stop(mainWindow)
-        else
-            mainWindow:StopMovingOrSizing()
-        end
-    end)
-end
-
 local function IsSuiteTitleBarAddon(addonName)
     for _, name in ipairs(SUITE_TITLE_BAR_ADDONS) do
         if name == addonName then return true end
@@ -77,7 +60,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_ShoppingList",
             storageKey = "_owbShoppingCartBtn",
-            iconFile = "shoppingcart.tga",
+            iconFile = "features\\shoppinglist.png",
             tooltipTitle = L["SHOPPING_LIST"],
             tooltipDesc = L["SHOPPING_LIST_DESC"],
             onReady = function()
@@ -87,7 +70,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_DirectDeposit",
             storageKey = "_owbDirectDepositBtn",
-            iconFile = "directdeposit.tga",
+            iconFile = "features\\directdeposit.png",
             tooltipTitle = L["DIRECT_DEPOSIT"],
             tooltipDesc = L["DIRECT_DEPOSIT_DESC"],
             onReady = function()
@@ -233,28 +216,6 @@ function WH:ClampScalePercent(percent)
     return min(WH.SCALE_MAX, max(WH.SCALE_MIN, tonumber(percent) or WH.SCALE_DEFAULT))
 end
 
---- Screen size in the frame's local units (UIParent size / frame:GetScale).
----@param frame table|nil
----@return number width
----@return number height
-function WH:ScreenSizeInFrameUnits(frame)
-    local scale = 1
-    if frame then
-        scale = frame:GetScale()
-    end
-    if scale <= 0 then scale = 1 end
-    return GetScreenWidth() / scale, GetScreenHeight() / scale
-end
-
---- Apply a percent scale (50-200) to a window and snap it to a pixel.
----@param frame table|nil
----@param percent number|nil
-function WH:ApplyWindowScale(frame, percent)
-    if not frame then return end
-    frame:SetScale(self:ClampScalePercent(percent) / 100)
-    self:SnapFrameToPixel(frame)
-end
-
 --- Resolve the scale percent for a window shell config.
 ---@param config table
 ---@return number
@@ -276,14 +237,16 @@ function WH:ApplySavedScaleToWindow(gui, percent)
     if not gui then return end
     local frame = gui:GetMainWindow()
     if not frame then return end
-    self:ApplyWindowScale(frame, percent)
     gui:UpdateWindowWidth()
+    OneWoW_GUI:RefreshWindowFit(frame, self:ClampScalePercent(percent) / 100)
+    self:SnapFrameToPixel(frame)
 end
 
 function WH:CreateWindowShell(config)
     local db = ns:GetDB()
     local position = DB:Ensure(db, "global", config.positionDBKey)
-    local windowHeight = position.height or config.defaultHeight or Constants.GUI.WINDOW_HEIGHT
+    local minHeight = config.minHeight or 300
+    local windowHeight = max(minHeight, position.height or config.defaultHeight or Constants.GUI.WINDOW_HEIGHT)
 
     local mainWindow = OneWoW_GUI:CreateFrame(UIParent, {
         name = config.name,
@@ -294,34 +257,31 @@ function WH:CreateWindowShell(config)
 
     if not mainWindow then return nil end
 
-    mainWindow:SetMovable(true)
     mainWindow:SetResizable(true)
-    self:ApplyWindowScale(mainWindow, self:ResolveScalePercent(config))
-    local screenW, screenH = self:ScreenSizeInFrameUnits(mainWindow)
-    local maxW = min(config.maxWidth or Constants.GUI.WINDOW_WIDTH, screenW)
-    local maxH = min(config.maxHeight or 1200, screenH)
-    mainWindow:SetResizeBounds(config.minWidth or Constants.GUI.WINDOW_WIDTH, config.minHeight or 300, maxW, maxH)
-    mainWindow:EnableMouse(true)
-    mainWindow:RegisterForDrag("LeftButton")
-    mainWindow:SetScript("OnDragStart", mainWindow.StartMoving)
-    mainWindow:SetScript("OnDragStop", function(myself)
-        myself:StopMovingOrSizing()
+    OneWoW_GUI:BindWindowFit(mainWindow, {
+        scale = self:ResolveScalePercent(config) / 100,
+        setBounds = function(frame, _, screenH)
+            local width = frame:GetWidth()
+            frame:SetResizeBounds(width, minHeight, width, max(minHeight, screenH))
+        end,
+    })
+    mainWindow._onWindowDragStop = function(myself)
         WH:SnapFrameToPixel(myself)
         OneWoW_GUI:SaveWindowPosition(myself, position)
         if config.onDragStop then config.onDragStop(myself) end
-    end)
-    mainWindow:SetClampedToScreen(true)
+    end
     mainWindow:SetClampRectInsets(0, 0, 0, 0)
     mainWindow:SetFrameStrata(config.frameStrata or "MEDIUM")
     mainWindow:SetToplevel(true)
-    mainWindow:SetScript("OnHide", config.onHide)
+    mainWindow:HookScript("OnHide", config.onHide)
     mainWindow:HookScript("OnShow", function(myself)
         WH:SnapFrameToPixel(myself)
     end)
     mainWindow:Hide()
 
     self:RegisterSpecialFrame(config.name, mainWindow)
-    self:SaveAndRestorePosition(mainWindow, config.positionDBKey)
+    OneWoW_GUI:RestoreWindowAnchor(mainWindow, position)
+    self:SnapFrameToPixel(mainWindow)
 
     return mainWindow
 end
@@ -335,11 +295,14 @@ function WH:CreateWindowTitleBar(mainWindow, config)
         onClose = config.onClose,
     })
     mainWindow.titleBar = titleBar
-    BindWindowTitleDrag(mainWindow, titleBar)
+    OneWoW_GUI:BindWindowDrag(mainWindow, {
+        handles = { mainWindow, titleBar },
+        onStop = mainWindow._onWindowDragStop,
+    })
 
     local settingsBtn = nil
     if config.settingsText and config.onSettings then
-        settingsBtn = CreateSuiteIconButton(titleBar, "settings.tga")
+        settingsBtn = CreateSuiteIconButton(titleBar, "symbols\\settings.png")
         if settingsBtn then
             if titleBar and titleBar._closeBtn then
                 settingsBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -2, 0)
@@ -347,6 +310,7 @@ function WH:CreateWindowTitleBar(mainWindow, config)
                 settingsBtn:SetPoint("RIGHT", titleBar, "RIGHT", -2, 0)
             end
             settingsBtn:SetScript("OnClick", config.onSettings)
+            titleBar:RegisterAction(config.settingsText, config.onSettings, settingsBtn)
             local settingsTooltipTitle = config.settingsText
             settingsBtn:HookScript("OnEnter", function(myself)
                 GameTooltip:SetOwner(myself, "ANCHOR_TOP")
@@ -379,6 +343,7 @@ function WH:SyncSuiteTitleBarButtons(titleBar, settingsBtn)
     local shoppingBtn = self:_SyncFeatureButton(titleBar, settingsBtn, shoppingConfig)
     local ddAnchor = shoppingBtn or settingsBtn
     self:_SyncFeatureButton(titleBar, ddAnchor, ddConfig)
+    titleBar:RefreshActions()
 end
 
 function WH:_SyncFeatureButton(titleBar, anchorBtn, config)
@@ -409,9 +374,11 @@ function WH:_CreateFeatureButton(titleBar, anchorBtn, config)
     local btn = CreateSuiteIconButton(titleBar, config.iconFile)
 
     btn:SetPoint("RIGHT", anchorBtn, "LEFT", -2, 0)
-    btn:SetScript("OnClick", function()
+    local function ToggleFeature()
         OneWoW:WithAddon(config.addonName, config.onReady)
-    end)
+    end
+    btn:SetScript("OnClick", ToggleFeature)
+    titleBar:RegisterAction(config.tooltipTitle, ToggleFeature, btn)
     btn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_TOP")
         GameTooltip:SetText(config.tooltipTitle, 1, 1, 1)
@@ -706,21 +673,8 @@ end
 ---@param positionDBKey string
 ---@return table resizeBtn
 function WH:SetupResizeButton(mainWindow, gui, positionDBKey)
-    local resizeBtn = CreateFrame("Button", nil, mainWindow)
-    resizeBtn:SetSize(16, 16)
-    resizeBtn:SetPoint("BOTTOMRIGHT", mainWindow, "BOTTOMRIGHT", -2, 2)
-    resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    resizeBtn:SetFrameLevel(mainWindow:GetFrameLevel() + 10)
-    resizeBtn:SetScript("OnMouseDown", function(_, button)
-        if button == "LeftButton" then
-            mainWindow:StartSizing("BOTTOM")
-        end
-    end)
-    resizeBtn:SetScript("OnMouseUp", function()
+    local function FinishResize()
         local db = ns:GetDB()
-        mainWindow:StopMovingOrSizing()
         WH:SnapFrameToPixel(mainWindow)
         local pos = DB:Ensure(db, "global", positionDBKey)
         OneWoW_GUI:SaveWindowPosition(mainWindow, pos)
@@ -732,8 +686,11 @@ function WH:SetupResizeButton(mainWindow, gui, positionDBKey)
         elseif gui.RefreshLayout then
             gui:RefreshLayout()
         end
-    end)
-    return resizeBtn
+    end
+    return OneWoW_GUI:CreateResizeGrip(mainWindow, {
+        heightOnly = true,
+        onMouseUp = FinishResize,
+    })
 end
 
 --- Register a named window as a UISpecialFrame for Escape-key closing.
@@ -748,18 +705,6 @@ function WH:RegisterSpecialFrame(globalName, mainWindow)
     if not alreadyRegistered then
         tinsert(UISpecialFrames, globalName)
     end
-end
-
---- Restore a saved window position or fall back to center.
----@param mainWindow table
----@param positionDBKey string
-function WH:SaveAndRestorePosition(mainWindow, positionDBKey)
-    local db = ns:GetDB()
-    local pos = DB:Ensure(db, "global", positionDBKey)
-    if not OneWoW_GUI:RestoreWindowPosition(mainWindow, pos) then
-        mainWindow:SetPoint("CENTER")
-    end
-    WH:SnapFrameToPixel(mainWindow)
 end
 
 --- Apply standard OneWoW_Bags theme colors to window chrome.

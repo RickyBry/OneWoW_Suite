@@ -33,12 +33,6 @@ function GuildBankLog:Init()
     })
     if not logFrame then return end
 
-    logFrame:SetMovable(true)
-    logFrame:EnableMouse(true)
-    logFrame:RegisterForDrag("LeftButton")
-    logFrame:SetScript("OnDragStart", logFrame.StartMoving)
-    logFrame:SetScript("OnDragStop", logFrame.StopMovingOrSizing)
-    logFrame:SetClampedToScreen(true)
     logFrame:SetClampRectInsets(0, 0, 0, 0)
     logFrame:SetFrameStrata("DIALOG")
     logFrame:SetToplevel(true)
@@ -49,24 +43,14 @@ function GuildBankLog:Init()
         onClose = function() logFrame:Hide() end,
     })
     logFrame.titleBar = titleBar
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function()
-        logFrame:StartMoving()
-    end)
-    titleBar:SetScript("OnDragStop", function()
-        local stop = logFrame:GetScript("OnDragStop")
-        if stop then
-            stop(logFrame)
-        else
-            logFrame:StopMovingOrSizing()
-        end
-    end)
+    OneWoW_GUI:BindWindowDrag(logFrame, { handles = { logFrame, titleBar } })
 
     local spacing = OneWoW_GUI:GetSpacing("XS")
     local filterArea = CreateFrame("Frame", nil, logFrame)
     filterArea:SetHeight(26)
     filterArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", spacing - 1, -spacing)
     filterArea:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -(spacing - 1), -spacing)
+    titleBar:SetDockInsetTarget(filterArea)
 
     local itemsBtn = OneWoW_GUI:CreateFitTextButton(filterArea, { text = ITEMS, height = 22, minWidth = 50 })
     itemsBtn:SetPoint("TOPLEFT", filterArea, "TOPLEFT", 0, 0)
