@@ -35,20 +35,32 @@ OneWoW_GUI.Constants = {
     FONT_BASE = MEDIA_BASE .. "Fonts\\",
 
     ICON_TEXTURES = {
-        horde    = ICON_TGA_32 .. "Shield-One-Red.tga",
-        alliance = ICON_TGA_32 .. "Shield-One-Blue.tga",
-        neutral  = ICON_TGA_32 .. "Shield-One-Gold.tga",
-        silver   = ICON_TGA_32 .. "Shield-One-Silver.tga",
-        black    = ICON_TGA_32 .. "Shield-One-Black.tga",
+        horde      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde.png",
+        horde2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde2.png",
+        alliance   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance.png",
+        alliance2  = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance2.png",
+        neutral    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral.png",
+        neutral2   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral2.png",
+        silver     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver.png",
+        silver2    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver2.png",
+        black      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black.png",
+        black2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black2.png",
+        seasonal   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-WinterVeil.png",
     },
 
-    -- Same crests at native size for the minimap button.
+    -- Minimap button uses the crest the player picked, same file as the title bar.
     ICON_TEXTURES_LARGE = {
-        horde    = ICON_TGA .. "Shield-One-Red.tga",
-        alliance = ICON_TGA .. "Shield-One-Blue.tga",
-        neutral  = ICON_TGA .. "Shield-One-Gold.tga",
-        silver   = ICON_TGA .. "Shield-One-Silver.tga",
-        black    = ICON_TGA .. "Shield-One-Black.tga",
+        horde      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde.png",
+        horde2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Horde2.png",
+        alliance   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance.png",
+        alliance2  = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Alliance2.png",
+        neutral    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral.png",
+        neutral2   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Neutral2.png",
+        silver     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver.png",
+        silver2    = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Silver2.png",
+        black      = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black.png",
+        black2     = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-Black2.png",
+        seasonal   = MEDIA_BASE .. "Icons\\pngs\\crests\\OneWoW-Crest-WinterVeil.png",
     },
 
     BRAND_NAME = "OneWoW",

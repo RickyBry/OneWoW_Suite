@@ -9,18 +9,18 @@ local OneWoW_GUI = OneWoW_GUI
 -- Collector enhanced row). Keyed by addon folder name, plus synthetic keys
 -- for collector extras that are not load units (`settings`, `portals`).
 -- Brand crest for Core stays on OneWoW_GUI:GetBrandIcon — not listed here.
--- Style (ring / ringless) comes from OneWoW_GUI:GetSetting("featureIcons.style").
+-- Faces are Icons/pngs/features/<stem>.png. The ring setting is not applied.
 -- DevTools session errors tint the face red (EventRegistry
 -- OneWoW_DevTool.ErrorAlert) and send click through to the Errors tab.
 -- ============================================================================
 
-local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE .. "Features\\"
+local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\features\\"
 local TEX_COORDS = { 0, 1, 0, 1 }
 local DEVTOOL_ADDON = "OneWoW_Utility_DevTool"
 local DEVTOOL_ERROR_ALERT = "OneWoW_DevTool.ErrorAlert"
 local ALERT_RED = { 1, 0.18, 0.12, 1 }
 
---- Stem under Media/Features/<style>/
+--- Stem under Media/Icons/pngs/features/
 local FEATURE_FILES = {
     OneWoW_AltTracker = "alttracker",
     OneWoW_Catalog = "catalog",
@@ -37,13 +37,6 @@ local FEATURE_FILES = {
     portals = "portals",
 }
 
-local function FeatureIconStyle()
-    if OneWoW_GUI:GetSetting("featureIcons.style") == "ringless" then
-        return "ringless"
-    end
-    return "ring"
-end
-
 --- Resolve the suite feature face for a load unit or collector extra key.
 ---@param addonName string folder name (e.g. "OneWoW_Mail") or extra key ("settings", "portals")
 ---@return table|nil info { texture?, atlas?, texCoords?, plate? }
@@ -55,11 +48,10 @@ function ns:GetFeatureIcon(addonName)
     if not file then
         return nil
     end
-    local style = FeatureIconStyle()
     return {
-        texture = MEDIA .. style .. "\\" .. file .. ".png",
+        texture = MEDIA .. file .. ".png",
         texCoords = TEX_COORDS,
-        plate = style ~= "ringless",
+        plate = false,
     }
 end
 
