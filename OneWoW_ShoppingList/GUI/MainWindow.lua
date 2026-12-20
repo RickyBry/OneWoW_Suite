@@ -155,9 +155,9 @@ local function CreateListRow(parent)
     row.deleteBtn:Hide()
 
     row.nameText = OneWoW_GUI:CreateFS(row, 12)
-    row.nameText:SetPoint("LEFT",  row, "LEFT",  40, 0)
     row.nameText:SetPoint("RIGHT", row, "RIGHT", -48, 0)
     row.nameText:SetJustifyH("LEFT")
+    row.nameText:SetWordWrap(false)
     row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
     row.countText = OneWoW_GUI:CreateFS(row, 10)
@@ -200,11 +200,27 @@ local function CreateFarmGroupHeader(parent)
     })
     h:SetHeight(26)
     h.title = OneWoW_GUI:CreateFS(h, 12)
-    h.title:SetPoint("LEFT", 8, 0)
+    h.title:SetJustifyH("LEFT")
+    h.title:SetWordWrap(false)
     h.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
     h.count = OneWoW_GUI:CreateFS(h, 10)
     h.count:SetPoint("RIGHT", -8, 0)
     h.count:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    h.title:SetPoint("RIGHT", h.count, "LEFT", -6, 0)
+    h:EnableMouse(true)
+    h:SetScript("OnMouseUp", function(myself, button)
+        if button ~= "RightButton" then return end
+        local slot = myself._placeSlot
+        MenuUtil.CreateContextMenu(myself, function(_, root)
+            root:CreateTitle(myself.title:GetText())
+            root:CreateButton(L["ICON_DESIGNER"], function()
+                OneWoW_GUI:ShowIconSlotPicker(slot, {
+                    allowClear = true,
+                    onAccept = function() MainWindow:RefreshFarmSidebar() end,
+                })
+            end)
+        end)
+    end)
     h:Hide()
     return h
 end
@@ -994,13 +1010,19 @@ function MainWindow:RefreshSidebar()
             row.starBtn:Hide()
             row.favBtn:ClearAllPoints()
             row.favBtn:SetPoint("LEFT", row, "LEFT", 4, 0)
-            row.nameText:SetPoint("LEFT", row, "LEFT", 24, 0)
         else
             row.starBtn:Show()
             row.favBtn:ClearAllPoints()
             row.favBtn:SetPoint("LEFT", row.starBtn, "RIGHT", 2, 0)
-            row.nameText:SetPoint("LEFT", row, "LEFT", 40, 0)
         end
+
+        local left = depth > 0 and 24 or 40
+        local canvas = OneWoW_GUI:ApplyIconDesign(row, allLists[listName].iconDesign, height - 6)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("LEFT", row, "LEFT", left, 0)
+        end
+        row.nameText:SetPoint("LEFT", canvas or row, canvas and "RIGHT" or "LEFT", canvas and 4 or left, 0)
 
         local capturedName = listName
 
@@ -1333,6 +1355,13 @@ function MainWindow:RefreshItemList()
             statusText:SetPoint("LEFT", statusBtn, "LEFT", 4, 0)
             statusText:SetJustifyH("LEFT")
             if status then
+                local field = status.totalOwned >= status.needed and "completionIconDesign" or "reminderIconDesign"
+                local mark = OneWoW_GUI:ApplyIconDesign(statusBtn, list[field], removeBtn:GetHeight())
+                if mark then
+                    mark:ClearAllPoints()
+                    mark:SetPoint("LEFT", statusBtn, "LEFT", 4, 0)
+                    statusText:SetPoint("LEFT", mark, "RIGHT", 4, 0)
+                end
                 local r, g, b = unpack(status.statusColor)
                 statusText:SetTextColor(r, g, b)
                 if searchAltsOn then
@@ -1581,8 +1610,33 @@ function MainWindow:ShowItemContextMenu(itemID, listName)
 end
 
 function MainWindow:ShowListContextMenu(listName)
+    local list = ns.ShoppingList:GetList(listName)
+    if not list then return end
+
+    local function PickIcon(key)
+        OneWoW_GUI:ShowIconPickerDialog({
+            current = list[key],
+            allowClear = true,
+            onAccept = function(design)
+                list[key] = design
+                if key == "iconDesign" then
+                    MainWindow:RefreshSidebar()
+                elseif ns.ShoppingList:GetActiveListName() == listName then
+                    MainWindow:RefreshItemList()
+                end
+            end,
+        })
+    end
+
     MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
         rootDescription:CreateTitle(listName)
+        rootDescription:CreateButton(L["ICON_DESIGNER"], function() PickIcon("iconDesign") end)
+        rootDescription:CreateButton(L["ICON_DESIGNER"] .. " - " .. L["OWSL_ALERT_TITLE"], function()
+            PickIcon("reminderIconDesign")
+        end)
+        rootDescription:CreateButton(L["ICON_DESIGNER"] .. " - " .. COMPLETE, function()
+            PickIcon("completionIconDesign")
+        end)
 
         if listName ~= ns.MAIN_LIST_KEY then
             rootDescription:CreateButton(L["OWSL_MENU_RENAME_LIST"], function()
@@ -1902,14 +1956,22 @@ function MainWindow:RefreshFarmSidebar()
     local rowH = 28
     local rowGap = 2
 
-    local function PlaceHeader(title, count)
+    local function PlaceHeader(group)
         if headerIdx > FARM_HEADER_POOL_SIZE then return end
         local header = farmHeaderPool[headerIdx]
         header:ClearAllPoints()
         header:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, -yOff)
         header:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -yOff)
-        header.title:SetText(title)
-        header.count:SetText(tostring(count))
+        header._placeSlot = "shopping:place:" .. (group.kind == "other" and group.kind or group.key)
+        local design = OneWoW_GUI:GetIconSlot(header._placeSlot)
+        local canvas = OneWoW_GUI:ApplyIconDesign(header, design, header:GetHeight() - 6)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("LEFT", header, "LEFT", 8, 0)
+        end
+        header.title:SetPoint("LEFT", canvas or header, canvas and "RIGHT" or "LEFT", canvas and 4 or 8, 0)
+        header.title:SetText(group.title)
+        header.count:SetText(tostring(#group.items))
         header:Show()
         headerIdx = headerIdx + 1
         yOff = yOff + 28
@@ -1974,7 +2036,7 @@ function MainWindow:RefreshFarmSidebar()
 
     for i = 1, #groups do
         local group = groups[i]
-        PlaceHeader(group.title, #group.items)
+        PlaceHeader(group)
         PlaceRows(group.items)
     end
 
