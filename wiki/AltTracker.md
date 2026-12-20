@@ -17,7 +17,7 @@
 | **Professions** | Skill levels, recipes learned, specializations, materials |
 | **Auctions** | Active auctions/bids, sales, mail gold, history and filters |
 | **Financials** | Income/expense tracking, sources, profit/loss over time |
-| **Items** | Search what you own and where it lives |
+| **Items** | Browse the full inventory, search across alts, or check for duplicates. Expand an item to see quantities by location. Auction prices fill in as you browse. |
 | **Profiles** | Backup/restore action bars, macros, keybinds (multi-spec); restore all bars, one bar (with remap), or a selected set of bars |
 | **Lockouts** | Raid/dungeon/M+ style lockouts and weekly planning |
 
@@ -38,6 +38,14 @@ These folders feed AltTracker (no separate player UI of their own). Enable them 
 * **Accounting** — gold and currency balances
 
 Log into each character periodically so their data stays fresh. Open banks/AH when you want those views updated.
+
+### Checking mail
+
+Click a character's mail icon to see every message loaded at the last mailbox visit. A new mail alert can appear before you open the mailbox. It doesn't update the list. If you see **No inbox scan on record** after an update, open that character's mailbox once to refresh the list, even if it's empty.
+
+With Storage mail tracking on, a successful send to a tracked alt appears as **In transit** without logging in to the recipient. This includes manual mail from either mailbox and automatic shipments. Check the mail icon for the sender, items and quantities. The next inbox scan replaces matching incoming letters with confirmed mail.
+
+AltTracker and the AFK and Esc cards count unexpired messages still in the inbox, even if you've read them. Incoming mail is separate from that count.
 
 ---
 

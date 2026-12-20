@@ -16,6 +16,7 @@ local _, ns = ...
 ns.WhatsNewData = {
     byAddon = {
         OneWoW = {
+            { titleKey = "MANAGE_FEATURES_SUBTAB", bodyKey = "WHATS_NEW_H_CHARACTER_LISTS_BODY" },
             { titleKey = "ICON_DESIGNER", bodyKey = "WHATS_NEW_H_ICONDESIGN_BODY" },
             { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_H_SEARCH_BODY" },
             { titleKey = "WHATS_NEW_H_QUESTDIALOG_TITLE", bodyKey = "WHATS_NEW_H_QUESTDIALOG_BODY" },
@@ -25,6 +26,9 @@ ns.WhatsNewData = {
         },
         OneWoW_Notes = {
             { titleKey = "WHATS_NEW_H_MAPPINS_TITLE", bodyKey = "WHATS_NEW_H_MAPPINS_BODY" },
+        },
+        OneWoW_ShoppingList = {
+            { titleKey = "WHATS_NEW_H_FARMING_LIST_TITLE", bodyKey = "WHATS_NEW_H_FARM_MAIL_BODY" },
         },
         OneWoW_Catalog = {
             { titleKey = "WHATS_NEW_H_QUESTSTATUS_TITLE", bodyKey = "WHATS_NEW_H_QUESTSTATUS_BODY" },

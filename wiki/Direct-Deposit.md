@@ -8,10 +8,12 @@
 
 ## Gold targets
 
-* Set how much gold each character should keep
-* Leave blank to ignore gold targeting until you enter a value; use **0** to deposit all gold to Warband when deposit is enabled
-* On bank open: deposit excess to Warband, or withdraw when below target
-* Account-wide defaults with per-character overrides (handy for bank alts vs mains)
+1. On **Gold**, enable Direct Deposit for all characters.
+2. Choose **Account-Wide Settings** to edit the default rule, or **Character-Specific Override** for a separate rule on this character. Switching back restores the other rule's values.
+3. Enter the amount to keep. Blank suspends gold transfers. **0** with deposits enabled sends all gold to the Warband Bank.
+4. Select **Deposit**, **Withdraw**, or both. With neither selected, no gold moves. Check **When you open the bank** for a preview.
+
+For example, with a target of 10,000 and both directions on, opening the bank at 12,000 deposits 2,000. At 9,000 it withdraws up to 1,000, depending on the available balance.
 
 ---
 
@@ -19,13 +21,13 @@
 
 * Build a list by item ID, drag-and-drop, or **quick-add keybindings** while hovering a bag item. Sort the list by name or item ID.
 * Per-item destination: Warband Bank, Personal Bank, or Guild Bank
-* Deposits run when you open a matching bank
-* **Deposit Now** or `/1wdd deposit` for an on-demand sweep; `/1wdd pause` or `stop` to halt mid-run
+* Enable Direct Deposit on **Gold** and Item Auto-Deposit on **Items** to deposit listed items when you open a matching bank.
+* **Deposit Items Now** or `/1wdd deposit` processes listed items only. Use `/1wdd pause` or `stop` to halt mid-run.
 * Tooltips can show the queued destination for listed items
 
 ### Warbound sweep
 
-Optional: when a bank opens, deposit every warbound item from bags into the Warband Bank. Items already on your per-item list keep their own routing.
+The warbound and reagent switches work even when Direct Deposit on **Gold** is off. The warbound switch moves warbound items from bags to the Warband Bank. Items already on your per-item list keep their own routing.
 
 ### Reagent sweep
 

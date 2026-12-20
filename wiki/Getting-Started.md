@@ -20,11 +20,23 @@ On a fresh install, OneWoW can open a **feature picker** so you choose which mod
 Open **Manage Features** from the hub (Home link or Settings):
 
 * Turn on only what you use (Bags, QoL, AltTracker, Catalog, and so on)
-* A disabled module is **unloaded**, not merely hidden — less overhead, cleaner UI
+* **Apply** can load a feature now. Turning one off stops it loading on your next login or reload.
 * For **Catalog** and **AltTracker**, keep their companion `OneWoW_CatDB_*` / `AltTracker_*` folders installed; they feed the parent feature and have no separate player UI of their own. Turning Catalog off also stops those Catalog packs from loading. Turn an expansion on to use it on every Catalog tab. Opening Zones, NPCs, Quests, or Item Search loads that data. Catalog data is one addon per expansion, plus Other and Tradeskills.
 * **Notes** lists **OneWay Pins** under Notes so you can turn that feature off without unloading Notes.
 
 Configure each enabled addon from its hub tab or its [slash command](Slash-Commands).
+
+### Set up several characters from one login
+
+1. Under **Apply to**, pick **All characters**, choose your usual features, and click **Apply**.
+2. In **Settings >> Roles & Alts**, create a role such as Crafters and assign characters. In **Manage Features**, pick that role and change just the features its members need. New members inherit those choices too.
+3. Pick an individual alt to make exceptions. For each feature, the character's own choice wins, then the first role with a choice, then **All characters**. Use the arrows in **Roles & Alts** to change role priority.
+
+**Customized** marks a character or role with overrides. Choose **Reset overrides**, then **Apply**, to return to inherited choices. Editing an offline alt or role does not reload your current character. Changes take effect on the next login. If a feature is disabled in WoW's **AddOns** list, enable it there first.
+
+### Character Lists
+
+In **Settings >> Roles & Alts**, preview class colors, realm, level, and guild rank. Names always appear. Matching names show their realms even if you hide the realm. **Include guild members** adds guildmates to recipient suggestions in [Mail](Mail), not to your settings targets. You can still type a recipient directly.
 
 ## What the core hub already does
 
@@ -39,7 +51,7 @@ Even with no optional modules, **OneWoW** includes:
 * **Eleven locales** — in-game text follows your WoW client language
 * **Update notice** — if someone near you has a newer OneWoW, chat, a popup, and Home Needs attention tell you. Update via [CurseForge](Install) or [onewow.net](https://onewow.net/).
 * **Back and Forward** — title-bar arrows remember the last few sections and tabs you opened this session, plus the quest, NPC, or vendor you were on. Closing the window starts a fresh trail.
-* **Favorite pages** — the star next to the page menu pins that page. Pinned pages stay on one row in every section. Drag a pin to change the order. Pins from an addon that is not loaded stay hidden until you turn that addon back on.
+* **Favorite pages** — click the star to save a page or remove it. Choose **Favorites** in the first dropdown and a saved page in the second. In tab mode, open **Favs** after Settings. Drag a page there to reorder it or right-click to change its icon. Favorites appears only when at least one saved page is available. Pages from unloaded addons reappear when those addons load.
 
 ## Suggested first session
 

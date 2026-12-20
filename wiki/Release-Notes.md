@@ -11,12 +11,14 @@
 - Each addon card on Home lists that addon's commands. The description, the commands, and the version no longer sit on top of each other.
 
 #### Hub menu
+- Favorites no longer take up a separate row. Choose **Favorites** in the first dropdown, then pick a page in the second. In tab mode, open **Favs** after Settings. Drag pages there to reorder them.
 - The OneWoW minimap button's right-click menu stays on screen, even near a corner. Table header menus and submenus do too.
-- Hub navigation sits under Language on Display, and those two panels together match the height of Theme beside them. It switches the top of the window between dropdowns and tabs. The addon row, the page row, and favorite pins fill the width and split it across however many are showing. The choice is remembered.
-- The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
-- Favorite pages stay on one row for every section. A page you pin in Settings is still there in AltTracker. Pins from an addon that is not loaded stay hidden until that addon is back. Drag a pin to move it.
+- Hub navigation on Display switches the top of the window between dropdowns and tabs. Tabs share the width of each row. The choice is remembered.
+- The section menu lists only loaded addons. Favorites from an unloaded addon stay saved and reappear when it loads.
 
 #### Settings
+- In Manage Features, use Apply to from any character to set defaults for all characters, a role, or one alt. Offline changes take effect at login. Reset overrides returns a character or role to its inherited choices.
+- In Roles & Alts, put roles in priority order and preview Character Lists. Choose class colors, realm, level, and guild rank. Guild members can appear in Mail without becoming targets for your settings.
 - Sliders now follow left and right drags and snap to their own increments. Moving the mouse up or down no longer makes the value jump.
 - Settings lists its pages on the left. The page you pick opens on the right. Notes, AltTracker, Catalog, and Trackers appear there when they are installed.
 - The settings list on the left is a quarter narrower, so the page beside it has more room.
@@ -25,11 +27,11 @@
 - Progress rows for raids and the Great Vault open again.
 - Panels, cards, toasts, and search no longer have a color bar on the left.
 - Font size drags without rebuilding the page. The new size applies when you release the slider, and it runs from -10 to +32. Zero stays marked on the track.
-- Display uses two columns. Language and hub navigation stack beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
+- On Display, Language, Hub navigation, and Minimap Button stack beside Theme. Font and Currency sit side by side, with Reset Window across the bottom. Headings and descriptions line up on the left, and dropdowns show your selection without a second label.
 - Value display switches move when you click them.
 - Korean, Chinese, and Russian show their own names in the language list.
 - Switching language shows that language's letters in panels, menus, buttons, and search. A font that does not include those letters falls back to one that does.
-- Display setting panels have a soft shadow.
+- Soft shadows follow the rounded corners of windows, menus, and panels as they resize.
 - Display has a Drop shadows switch under Theme - Color. Turning it off removes the shadow from windows, menus, panels, and sliders.
 - Dropdowns use the same arrow as Back and Forward, smaller and pointing down.
 - The hub search filter uses that same arrow, and its filter list opens in the shared menu.
@@ -56,9 +58,13 @@
 - A favorite you turn on uses the filled star, colored with the theme accent. One that is off uses the empty star and stays muted.
 - Title bars sit at the top of the window, on the main window and on dialogs.
 - Pages keep the same width when a scrollbar is showing. The bar sits on the right edge, and the page runs closer to the bottom of the window. Long lists do the same.
+- Settings panels now leave equal space on both sides, including all three Direct Deposit tabs. Catalog and Trackers settings fit the window as you resize it.
+- A small down arrow bounces at the bottom of the scrollbar when there's more to see. It stays in the same spot if you hide the bar and disappears when you reach the bottom.
 - Hub search sits in the main window title bar, to the left of Back and Forward.
 - Back and Forward use the new arrows. They follow the theme the same way Close does, and a button you cannot use stays dim.
 - A thin title bar shrinks Back, Forward, and a pinned note's collapse button with Close.
+- In Thin mode, the title bar background now follows the window's rounded corners.
+- Set the title bar to None and use the menu beside the crest for the hidden buttons. Right-click the crest to change the title bar or close the window.
 - Search results open on the bar you typed in. The floating bar keeps its list with it, and the hub bar keeps its own.
 - Clicking off a search bar clears it. Closing the hub clears the hub search too.
 - Search results for collectibles show Collected or Not Collected on the right. A recipe an alt knows shows Alt Collected. Titles show Known or Not Known.
@@ -66,35 +72,51 @@
 - Search help uses the question icon.
 
 #### Icon Designer
-- Customize icons for notes, map pins, overlays, search shortcuts, and favorites. Look for Icon Designer in QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker, and Catalog too.
+- **Add to Favorites** saves the whole design, including its layers, colors, and effects. Name it and press Enter. Find it again under **Design presets** in the Favorites list.
+- Choose **Custom** for image instructions. The question mark opens the guide even after you add images. Hover over a color choice to see what it does.
+- Icon Designer opens on the current design. If you have not chosen one, opening the picker and clicking OK no longer adds an icon. Use default restores the original artwork, or choose No icon for a list that starts without one.
+- Customize icons for notes, map pins, overlays, and search shortcuts. Look for Icon Designer in QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker, and Catalog too.
+- Hub navigation, Favorites, Home addon cards, and notifications use their standard icons. Hub navigation on Display now only switches between tabs and dropdowns.
 - Round, animate, and color the background, frame, and icon separately. Choose a custom color for each layer or use Theme 1 or Theme 2 to follow your theme.
 - Choose **Link to preset** to update every linked icon when you change the preset. Choose **Use a copy** to keep this icon independent.
 - Open **Special options** to change pin sizes or move an overlay on an item.
-- In Settings, Icon Designer only offers OneWoW crests. In supported Blizzard popups, including macros, the QoL Icon Browser accepts a single game icon or its file ID, not a layered design.
+- Edit overlay icons, gear upgrade indicators, and cursor markers in Icon Designer. Your existing artwork stays in place until you change it.
+- In Settings, choose a OneWoW crest. In supported Blizzard windows, including macros, use **Icon Designer** to search and filter game icons. Blizzard saves a single icon, not a layered design.
 
 #### Popups
+- The question mark beside Search opens Keyword Help with the usual title bar and Close button.
+- Preview colors with the OneWoW color picker. Use the wheel, enter RGB or hex values, or choose a theme color. Star colors to reuse them alongside your recent choices.
 - Popups use an accent-colored edge. Turn it off under Settings, Color Theme.
-- What's New can be dragged by its title bar.
+- Drag floating windows, including What's New, by their title bars across OneWoW.
 - The Pawn prompt, and the Auctionator and TSM notices, use the same confirm dialog as the rest of OneWoW.
 - What's New and the version notice close with the normal Close button.
 - Copy dialogs tell you how to copy in your language.
 - Search results open in the shared panel.
 - Toast alerts use the shared panel. The toast anchor is translated.
 
+#### Window sizing
+- Clicking the resize grip no longer makes the window jump. Dragging keeps the top-left corner in place.
+- Drag the bottom-right corner of Mail, Direct Deposit, or Shopping List to resize it. Each window remembers its own size.
+- The hub, Shopping List, Direct Deposit, Bags, and bank windows scale down only if they would run off the screen. They return to your preferred size when there's room again.
+
 ---
 
 ### QoL
+- Gem Helper, the minimap button collection prompt, and instance statistics use the standard title bar and Close button. The AFK screen uses the same header and keeps its usual exit controls.
 - Open QoL in the minimap menu and the Collector's QoL icon both go to QoL Features. The Portals icon goes straight to Portals.
 - Click an enhanced icon in the Minimap Button Collector to open its page or window. Click it again to close it. The OneWoW icon goes to Home, and a red Dev Tools icon goes to Errors.
 - Quest Plates is back under Features, Combat. A mob that still counts for a quest you have shows a quest icon on its nameplate, with the percent or the kill count.
 - Companion Pet, Gem Helper, and Mythic+ Keystone load on Retail. Companion Pet, Level consumables, Fishing tools, Spell Ranks, and Wayguide load on Forever. They were present but not in the load list.
+
+#### All versions
+- Turning off Item Types now hides the item type in tooltips even when Collections is on. Collection status still shows.
 
 ---
 
 ### DevTool
 - UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
 - The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.
-- DevTool tabs use the same text-width buttons as the hub favorite row.
+- DevTool tabs use the same text-width buttons as the hub's favorite pages.
 - The Events tab, event picker, and import window use the shared panels, buttons, and scrollbar.
 - Errors, Monitor, Globals, Textures, and Fonts use the shared panels, buttons, and scrollbar. Their lists and labels follow the font size.
 - The Errors tab keeps an even gap between the options, the error list, the details, and the analysis.
@@ -111,6 +133,8 @@
 ---
 
 ### AltTracker
+- Items shows the full list without a click or resize, even past the first 100 items. Search and sort reuse the list while auction prices load.
+- When you mail a tracked alt, see the sender and contents marked In transit as soon as the send succeeds, even before you log in to that alt.
 - Expanding a character on Professions lists skills, gear, and recipes in a short block. Each line is only as tall as its text, and the labels stay in your language. When the recipe list is not loaded, that profession shows how many recipes are saved, and the recipe total at the top does the same instead of ending in /0.
 - Expanded rows on Progress and Lockouts color those lines instead of printing the color name after the words.
 - Character lists give each column room for its full text before sharing any extra width. On Equipment, Strength and the other stats widen with the window until the number fits. Once the window is wide enough, every column stays on the row.
@@ -123,6 +147,7 @@
 - AH price data is a dropdown on the auction house panel and in tooltip value settings. It lists OneWoW, Auctionator, and TradeSkillMaster, and each row shows whether that source is installed. One that is not installed stays in the list and cannot be selected. Hover it to see why.
 - The auction house price panel scrolls when the font is larger. Scan auction house is as wide as its label. Last scan, next scan, auctions, and prices use the normal text color, and Next scan shows a mouse mark because clicking it starts a scan.
 - Gold entries for repairs, mail, vendors, and the other tracked sources follow your language, including ones already saved.
+- AltTracker and the AFK and Esc cards now count read mail still in your inbox, skip expired mail, and show when you've collected everything. Mail details wrap and list every loaded message, not just the first 20.
 - Action bar save and restore messages follow your language.
 - AltTracker settings can keep the character you are playing at the top of character lists. Pin current character is on by default, after favorites. Turn it off to sort only by the column you choose.
 - Those settings list each saved database in two columns.
@@ -135,24 +160,79 @@
 ---
 
 ### Bags
+- With the title bar hidden, open Settings, Shopping List, and Direct Deposit from the menu beside the crest in Bags, Bank, and Guild Bank.
 - Bag, bank, guild bank, and the guild bank log follow the title bar. Thin, normal, and none give that space back to the items. Drag the title bar to move the window.
 - Categories, settings, cleanup, the shopping list, direct deposit, save search, and deposit matching items use the new icons.
 
 ---
 
+### Mail
+#### All versions
+- Mail and Shopping List show the same **Shipments**. Create or edit any shipment in either window. Delete warns you that it removes the shipment from both, without removing Farming items or recalling mail.
+- Choose **Quick Shipment** (crate) to send several items to a tracked alt. Drop in items or enter their IDs and set each quantity. **Until Filled** resumes partial sends. **Until Stopped** repeats on each mailbox visit.
+- New Quick shipments wait for **Activity** > **Process** at the sender's mailbox. Turn off **Review before sending** to send automatically. Existing Farming orders keep sending automatically.
+- Choose **Advanced Shipment** (envelope) for roles, gold, schedules, and either search rules or a list of specific items. **Advanced Settings** converts a Quick shipment without losing its sender or progress.
+- The mailbox scales down to keep every tab and button on screen, including on handhelds and at larger UI scales. You can still drag it.
+- Inbox buttons wrap when the window gets narrow. Use Collect By for auction mail and other categories. Check a letter to see Collect Selected, Return, and Delete. Cancel appears while collecting.
+- Open Mail Settings from the gear beside Close, or beside the tabs if you hide the title bar. Set automatic gold and item collection there or switch to the WoW mailbox.
+- Turn on Safe Mode beside To to confirm unfamiliar recipients before sending. Cancel keeps your draft. Safe Mode starts off.
+- Mail stops you from sending to yourself. Activity shows the reason when WoW rejects a send instead of reporting a timeout.
+- The Inbox Collect bar groups All, Gold, Items, and Collect By, with Expiry sort on the right. An empty Inbox shows a message and faded rows.
+- Compose gives you more room to write. Attachments use the same slots as Bags, and the Send button shows the postage.
+- Hovering over a shipment no longer causes an error.
+
+---
+
+### Shopping List
+- Open Settings from the gear beside Close. If you hide the title bar, the gear moves beside the tabs.
+- Back from Settings brings your items back into view.
+- Favorites, counts, and list controls line up on the right. Shopping and Farming use the same selection highlight as other OneWoW lists.
+- Crafting orders in the sidebar show the Craft icon followed by the item you're making.
+- **Craft** shows recipes beside their materials, including how much you own, need, and still lack. Known recipes appear first. The columns stack in narrow windows.
+- Your personal bank now counts alongside your bags and Warband Bank even with **Search Alts** off. Turn it on to include other characters' bags and banks and all tracked guild banks.
+- Softer curved edges show how much you own for each list, crafting order, or item. Click a shopping item to see where you have copies.
+- Shopping item names line up on the left and stay on one line. Counts appear as soon as you open the list, below longer names.
+- Farming shows its description above both columns and groups items by source. Select an item for locations and sources. **Create Shipment** fills in the item and quantity for a Quick shipment.
+- Quantities and actions stay in the same columns. The Craft icon dims when there's no recipe. The star and trash can match Notes.
+- Hover over a Shopping or Farming item for shortcuts below its tooltip. Farming explains how items from across OneWoW are grouped by source.
+- Right-click a list and choose Customize icons to change the list, reminder, or completion icon. Choose No icon to remove it.
+
+---
+
+### Direct Deposit
+- On Gold, choose the account rule or a character override, set the amount to keep, and choose deposit, withdrawal, or both. A preview shows what will happen at the bank and warns you if neither is selected.
+- Items separates warbound items and reagents, items to keep, and the deposit list. Deposit Items Now only moves listed items.
+
+---
+
 ### Trackers
-- Delete on a tracker, a section, and an objective uses the trash picture.
+- Edit, pin, delete, or favorite a tracker from its row. You can also pin it from the detail toolbar. Choose **Edit** to change its icon.
+- Each tracker has separate lines for its title, category details, and progress. Deleting a tracker asks for confirmation.
+- In **New**, templates show full-color icons and grow to fit their descriptions.
+- Hover over a pinned tracker to adjust its opacity, lock movement or resizing, or hide its scrollbar. Each tracker shows the bar when needed by default. The mouse wheel still works with the bar hidden.
 
 ---
 
 ### Notes
+- All seven Notes tabs line up the control panel, search box, list, and status bars. When the buttons need more room, open **Add** to find them.
+- Editor panels use your theme. Pin colors still appear on list entries and floating notes.
+- Search above the OneWay Pins list to filter pins and packs. If only pins inside a pack match, opening the pack shows those pins. **Show Disabled Packs** is on the control panel.
+- Settings on the OneWay Pins tab opens again.
+- Zone Pinned Window stays on the Zones control panel. Hover it to see that it shows or hides every floating zone window. The same switch is still in Notes settings.
+- Unpinning a subzone note leaves its parent zone note and the OneWay Pins list on screen.
+- Click **Edit** on a pinned note or zone note to edit it, or on the pin list to open OneWay Pins. If the title bar is hidden, choose **Edit** from the menu beside the crest.
+- Hover over a pinned note or zone note for its own opacity slider, **Lock Move**, **Lock Resize**, and **Hide Scrollbar**. The note text and to-do list hide their scrollbars by default. You can still scroll both with the mouse wheel.
+- The OneWay Pins list has the same hover controls in the Pins dialog color. It keeps its own settings and works without a zone note.
+- With **Dock to Zone Notes** on by default, the list switches to the side with more room as you drag the note. Drag the list itself to detach it and save a separate position.
+- Double-click or Shift-click the OneWay Pins title bar to minimize or restore the list. It stays docked to the same zone note when you minimize or restore either window.
+- **Show Zone Notes** on the list now uses the same switch as **Zone Pinned Window** in Settings. It shows or hides all zone windows without changing which notes you pinned.
 - List icons glow in the note or class color, or match item quality when available. The glow now fits smaller set members in Collectibles. The flag, compass, pin, alert, and star icons show again for NPCs and Zones.
 - A pinned note's collapse and open-out buttons match Close: same size, and they follow the theme instead of staying bright.
 - Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.
 
 ---
 
-- **Last Updated**: Dec 19, 2026
+- **Last Updated**: Dec 20, 2026
 
 ## R6.2609.1519
 

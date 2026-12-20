@@ -21,7 +21,10 @@ Many step types complete themselves from game events — quests, renown, vault s
 
 ### Overlays and map
 
-* Pin lists as floating progress windows while you play. Hide pin when done hides the window once every visible step is complete; the list stays pinned and the window comes back after reset (or when something is incomplete again). Edit the list to show that pin only for characters in selected Roles (Settings >> Roles & Alts); the list stays in the hub on every character.
+* Click the pin on a tracker or in its detail toolbar to show or remove its floating progress window. Choose **Edit** to change the icon or show the pin only for characters in selected Roles (Settings >> Roles & Alts). The list stays in the hub on every character.
+* Hover over a pinned tracker to adjust its opacity or turn on **Lock Move** or **Lock Resize**. Each window has its own settings.
+* The scrollbar appears when the list is too long to fit. Turn on **Hide Scrollbar** to hide it and keep scrolling with the mouse wheel.
+* **Hide pin when done** hides the window once every visible step is complete. The list stays pinned and the window comes back after reset or when a step is incomplete again. Farm value trackers have no steps, so they skip **Hide completed** and **Hide pin when done**.
 * World-map pins for coordinate steps on pinned lists. Map pins hide with the window when Hide pin when done or a Role filter puts that pin away.
 * Minimap pins for those steps stay on the landmark as you walk
 

@@ -13,10 +13,20 @@
 | **Notes** | General journal - categories, tags, todos, favorites, login notes, pin-to-screen, rich text. Add Note sets Standard, Daily, or Weekly on the create panel |
 | **Players** | Guildmates and friends - realm, guild, class, personal comments; collectible sightings |
 | **NPCs** | Vendors and important NPCs - location, stock, quests |
-| **Zones** | Zone tips, a floating window when you enter the area, and your OneWay Pins for that map |
-| **OneWay Pins** | Custom landmarks on the world map and minimap (banks, craft tables, vendors, anything you mark) |
+| **Zones** | Zone tips and a floating note when you enter the area |
+| **OneWay Pins** | Landmarks on the world map and minimap, plus a floating list for your current zone |
 | **Items** | Item sources, farming routes, rewards - link items and search notes about them |
 | **Collectibles** | Want / spotted / farming lists for mounts, pets, toys, transmog, and more |
+
+---
+
+## Pinned notes and zone notes
+
+Click **Edit** in the title bar to open that journal note or zone note in the editor. On the floating pin list, **Edit** opens OneWay Pins. If the title bar is hidden, open the menu beside the crest and choose **Edit**.
+
+Hover over a pinned journal note or zone note to adjust its opacity. Use **Lock Move** to keep the window in place and **Lock Resize** to keep its size. Each note has its own controls.
+
+The note text and to-do list both scroll with the mouse wheel. Their scrollbars are hidden by default. Turn off **Hide Scrollbar** to show them when needed.
 
 ---
 
@@ -48,17 +58,22 @@ Turn **OneWay Pins** off in **Manage Features** (Settings) under Notes to hide t
 
 On the **Zones** tab, pin the zone (**Pin Zone Window**) to show a floating window when you enter. **Zone Pinned Window** on that tab (and in Notes settings) turns every floating zone window on or off.
 
-Hover the window for **Show Zone Notes** and **Hide Scrollbar**. Uncheck Show Zone Notes to leave only the pin list when that list is docked. **Hide Scrollbar** hides the pin list bar; the list still scrolls with the mouse wheel. Opacity on the note, hover bar, and pin list stay in step.
-
-Use the **minimize** button on the title bar (or double-click / Shift-click the bar) to shrink the window to the name only. The pin list hides with it. That setting is remembered the next time you enter the zone. The X still hides the window for 30 minutes.
+Use **minimize** on the title bar (or double-click / Shift-click the bar) to show just the note's name. The note remembers this the next time you enter the zone. The X dismisses it for 30 minutes. Collapsing, dismissing, or hiding a zone note leaves the pin list usable. Regular pinned notes stay independent.
 
 ### Pin list in zone
 
-OneWay Pins owns the list. **Show pin list in zone** (OneWay Pins settings, on by default) shows a floating list when you enter a zone that has pins marked **Show on pinned window**. No marked pins, no list.
+**Show pin list in zone** (OneWay Pins settings, on by default) opens a floating list when you enter a zone with pins marked **Show on pinned window**. You don't need a note. If no pins are marked, the list stays hidden.
+
+Hover over the list for its opacity slider, **Lock Move**, **Lock Resize**, and **Hide Scrollbar**. Even when the list is docked, changing these settings affects only the list. The mouse wheel still works with the scrollbar hidden. The controls use **Pins dialog color** from OneWay Pins settings.
+
+* **Dock to Zone Notes** is on by default. As you drag the note, the list switches to whichever side has more room. If both the zone and subzone notes qualify, the subzone takes priority.
+* Double-click or Shift-click the list's title bar to minimize or restore it. The list stays docked to the same note even when you minimize either window.
+* To keep the list in its own spot, drag it there. This turns docking off and saves the position. Hover over the list and turn **Dock to Zone Notes** back on to reattach it when a note is available.
+* **Show Zone Notes** controls the same setting as **Zone Pinned Window**. It hides or shows all zone windows without changing individual pins. To remove just a subzone note, unpin it on **Zones**. The parent note and pin list stay visible.
 
 Each pin and each pack has **Show on pinned window**, **Show on World Map**, and **Show on Minimap** (all on by default, including shipped packs). Turn **Show on pinned window** off on a huge treasure pack so the map still has the pins but the list stays usable.
 
-If a zone note is also pinned, the list docks beside it. The list hides in instances, Delves, pet battles, and battlegrounds by default (OneWay Pins settings). Character, bank, guild bank, and professions windows draw in front of the list.
+The list hides in instances, Delves, pet battles, and battlegrounds by default (OneWay Pins settings). Character, bank, guild bank, and professions windows draw in front of the list.
 
 **Add** on the pin list (or right-click empty space) opens **Add Here** and **Find Location**. Left-click a listed pin to go, Ctrl-click to open the OneWay Pins tab, right-click for Go / Track, Show on Map, Edit, Open Pin Tab, or Delete. Creating a pin does not create a zone note.
 
@@ -118,7 +133,7 @@ QoL **Inspect Gear** can save inspect notes into Notes when that module is enabl
 
 * Use account storage for guild/raid knowledge you want on every alt; character storage for private alts-only notes.
 * Pin a short checklist note while doing a long questline. Use **OneWay Pins** for banks and tables you come back to.
-* Leave **Show on pinned window** on for the pins you want in the zone list. Turn it off on a huge pack so you still see those pins on the map without filling the list. Uncheck **Show Zone Notes** if you only want that list. Check **Hide Scrollbar** if you want that list without the bar.
+* To move a docked pair together, drag the zone note. To move just the pin list, drag the list.
 * From Catalog Quests, click a giver or turn-in name to open that NPC here with its zone, map, and coordinates filled in. Right-click the map ID to save a OneWay Pin.
 * Turn on vendor collectible capture (Prompt or Automatic) when shopping for mounts/toys you still need.
 
