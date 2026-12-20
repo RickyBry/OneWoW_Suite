@@ -25,27 +25,64 @@ local function LangNative(code)
     return code
 end
 
--- Faction icon labels reuse Blizzard's localized FACTION_* globals (loaded before
--- addon code), so the dropdown matches the client language at zero translation cost.
-local ICON_THEMES = {
-    { key = "horde",    label = FACTION_HORDE },
-    { key = "alliance", label = FACTION_ALLIANCE },
-    { key = "neutral",  label = FACTION_NEUTRAL },
-    { key = "silver",   label = ns.L["ICON_THEME_SILVER"] },
-    { key = "black",    label = ns.L["ICON_THEME_BLACK"] },
-}
-
-local ICON_LOOKUP = {}
-for _, icon in ipairs(ICON_THEMES) do
-    ICON_LOOKUP[icon.key] = icon.label
+local function CrestLabel(key)
+    if key == "seasonal" then return ns.L["ICON_THEME_SEASONAL"] end
+    local labels = {
+        horde = FACTION_HORDE, alliance = FACTION_ALLIANCE, neutral = FACTION_NEUTRAL,
+        silver = ns.L["ICON_THEME_SILVER"], black = ns.L["ICON_THEME_BLACK"],
+    }
+    local faction, variant = key:gsub("2$", "")
+    return (labels[faction] or FACTION_HORDE) .. (variant == 1 and " 2" or " 1")
 end
 
 local THEMES = Constants.THEMES
 local THEME_SPECIAL_OPTIONS = Constants.THEME_SPECIAL_OPTIONS
 local THEME_MENU_GROUPS = Constants.THEME_MENU_GROUPS
 
-local ICON_TEXTURES = Constants.ICON_TEXTURES
 local RANDOM_SWATCH = { 0.55, 0.45, 0.95 }
+
+--- Display and Debug share the brand setting, never a free-form design slot.
+---@param parent Frame
+---@param onOpen fun(picker: Frame)|nil
+---@return Button
+function UI:CreateThemeIconButton(parent, onOpen)
+    local function CurrentKey()
+        return OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
+    end
+    local button = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = CrestLabel(CurrentKey()),
+        paddingX = 48,
+        onClick = function()
+            local picker = OneWoW_GUI:ShowIconPickerDialog({
+                crestOnly = true,
+                currentCrest = CurrentKey(),
+                onAccept = function(key)
+                    if Constants.ICON_TEXTURES[key] then
+                        OneWoW_GUI:SetSetting("minimap.theme", key)
+                    end
+                end,
+            })
+            if onOpen then onOpen(picker) end
+        end,
+    })
+    local icon = button:CreateTexture(nil, "OVERLAY")
+    icon:SetSize(18, 18)
+    icon:SetPoint("LEFT", button, "LEFT", 8, 0)
+    icon:SetTexture(OneWoW_GUI:GetBrandIcon(CurrentKey()))
+    button.text:ClearAllPoints()
+    button.text:SetPoint("LEFT", button, "LEFT", 32, 0)
+    button.text:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+    button.text:SetJustifyH("LEFT")
+    button.text:SetWordWrap(false)
+    if onOpen then
+        -- Unlike the hub page, the Debug dialog survives a crest change.
+        OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", button, function(myself, key)
+            icon:SetTexture(OneWoW_GUI:GetBrandIcon(key))
+            myself.text:SetText(CrestLabel(key))
+        end)
+    end
+    return button
+end
 
 local function SectionTitle(parent, text)
     local fs = OneWoW_GUI:CreateFS(parent, 16)
@@ -338,16 +375,44 @@ function UI:BuildSharedSettingsPanel(parent)
             return OneWoW_GUI:GetSetting("hubNav")
         end,
     })
+    local designerMenu = OneWoW_GUI:CreateDropdown(navCard, {
+        width = 210,
+        height = 30,
+        text = L["ICON_DESIGNER"],
+    })
+    OneWoW_GUI:AttachFilterMenu(designerMenu, {
+        searchable = true,
+        menuWidth = 320,
+        menuHeight = 360,
+        buildItems = function()
+            local items = UI:BuildNavigationIconItems()
+            tinsert(items, { type = "header", text = L["HOME_TAB"] })
+            for _, entry in ipairs(ns.FirstRun.CATALOG) do
+                tinsert(items, { value = "feature:" .. entry.addonName, text = L[entry.labelKey] })
+            end
+            tinsert(items, { type = "header", text = L["TOAST_ALERTS_SUBTAB"] })
+            tinsert(items, { value = "core:toast:loot", text = L["TOAST_DETECTIONTYPES_TITLE"] })
+            tinsert(items, { value = "core:toast:notes", text = L["TOAST_NOTEALERTS_TITLE"] })
+            tinsert(items, { value = "core:toast:upgrade", text = L["TOAST_UPGRADES_TITLE"] })
+            tinsert(items, { value = "core:toast:instance", text = L["TOAST_INSTANCES_TITLE"] })
+            return items
+        end,
+        onSelect = function(slot)
+            OneWoW_GUI:ShowIconSlotPicker(slot, { allowClear = true })
+        end,
+    })
     function navCard:Measure()
         local controlW = (self:GetWidth() or 0) - 30
         if controlW >= 80 then
             hubNavDropdown:SetWidth(controlW)
+            designerMenu:SetWidth(controlW)
         end
         local dropH = FitDropdown(hubNavDropdown)
         return Flow(self, {
             { fs = hubNavTitle },
             { fs = hubNavDesc, wrap = true },
             { widget = hubNavDropdown, height = dropH, gap = 14 },
+            { widget = designerMenu, height = FitDropdown(designerMenu) },
         })
     end
 
@@ -502,44 +567,8 @@ function UI:BuildSharedSettingsPanel(parent)
     local iconTitle = SectionTitle(themeCard, L["MINIMAP_ICON_SECTION"])
     local iconDesc = SectionBody(themeCard, L["MINIMAP_ICON_DESC"])
     local mmCurrentLabel = CurrentLine(themeCard, -90)
-    mmCurrentLabel:SetText(Current(ICON_LOOKUP[currentIconTheme] or FACTION_HORDE))
-
-    local iconDropdown, iconDropText = OneWoW_GUI:CreateDropdown(themeCard, {
-        width = 190,
-        height = 30,
-        text = ICON_LOOKUP[currentIconTheme] or FACTION_HORDE,
-    })
-    local iconDropIcon = iconDropdown:CreateTexture(nil, "OVERLAY")
-    iconDropIcon:SetSize(18, 18)
-    iconDropIcon:SetPoint("LEFT", iconDropdown, "LEFT", 8, 0)
-    iconDropIcon:SetTexture(ICON_TEXTURES[currentIconTheme] or ICON_TEXTURES.horde)
-    ShiftDropdownText(iconDropdown, iconDropText, 30)
-
-    OneWoW_GUI:AttachFilterMenu(iconDropdown, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            for _, ic in ipairs(ICON_THEMES) do
-                tinsert(items, {
-                    text = ic.label,
-                    value = ic.key,
-                    icon = ICON_TEXTURES[ic.key],
-                    iconSize = 18,
-                })
-            end
-            return items
-        end,
-        onSelect = function(value, text)
-            iconDropIcon:SetTexture(ICON_TEXTURES[value] or ICON_TEXTURES.horde)
-            iconDropText:SetText(text or ICON_LOOKUP[value] or FACTION_HORDE)
-            mmCurrentLabel:SetText(Current(text or ICON_LOOKUP[value] or FACTION_HORDE))
-            OneWoW_GUI:SetSetting("minimap.theme", value)
-        end,
-        getActiveValue = function()
-            return OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
-        end,
-    })
+    mmCurrentLabel:SetText(Current(CrestLabel(currentIconTheme)))
+    local iconButton = UI:CreateThemeIconButton(themeCard)
 
     function themeCard:Measure()
         FitCheck(self, trimBox)
@@ -548,11 +577,11 @@ function UI:BuildSharedSettingsPanel(parent)
         local sliderW = (self:GetWidth() or 0) - 30
         if sliderW >= 80 then
             themeDropdown:SetWidth(sliderW)
-            iconDropdown:SetWidth(sliderW)
+            iconButton:SetWidth(sliderW)
             barModeDrop:SetWidth(sliderW)
         end
         local dropH = FitDropdown(themeDropdown)
-        local iconH = FitDropdown(iconDropdown)
+        iconButton:SetHeight(DropdownHeight())
         return Flow(self, {
             { fs = themeTitle },
             { fs = themeDesc, wrap = true },
@@ -561,7 +590,7 @@ function UI:BuildSharedSettingsPanel(parent)
             { fs = iconTitle },
             { fs = iconDesc, wrap = true },
             { fs = mmCurrentLabel },
-            { widget = iconDropdown, height = iconH, gap = 16 },
+            { widget = iconButton, gap = 16 },
             { fs = settingsTitle },
             { widget = trimBox, height = CheckHeight(trimBox) },
             { widget = shadowBox, height = CheckHeight(shadowBox) },

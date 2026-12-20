@@ -91,7 +91,12 @@ local displayRows = {
         id = "settings:icon",
         title = Shared("MINIMAP_ICON_SECTION"),
         description = Shared("MINIMAP_ICON_DESC"),
-        tags = { "icon", "faction", "minimap", "theme" },
+        tags = { "icon", "crest", "faction", "minimap", "theme" },
+    },
+    {
+        id = "settings:icondesigner",
+        title = Shared("ICON_DESIGNER"),
+        tags = { "icon designer", "navigation", "favorites", "home", "feature icons", "toast", "notifications" },
     },
     {
         id = "settings:font",

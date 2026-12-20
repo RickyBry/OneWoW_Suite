@@ -35,7 +35,8 @@ local mainTitleBar = nil
 local UpdateWindowTitle
 local pinReorder = nil
 local pinSink = nil             -- hidden host so retired pins never orphan onto UIParent
-local allPinFrames = {}        -- every pin created this refresh (visible + spilled)
+local pinPool = {}              -- keep animated icon hosts bounded across nav refreshes
+local allPinFrames = {}         -- every pin in this layout (visible + spilled)
 local spilledFavorites = {}
 local pinLayoutPending = false
 local refreshingSubNav = false
@@ -119,6 +120,10 @@ end
 
 local function FavoriteKey(moduleName, subTabName)
     return moduleName .. FAV_SEP .. subTabName
+end
+
+local function FavoriteIconSlot(moduleName, tabName)
+    return "core:favorite:" .. moduleName .. ":" .. tabName
 end
 
 local function FavoriteMenuValue(moduleName, subTabName)
@@ -373,6 +378,28 @@ local function ResolvePinRowWidth()
     return 0
 end
 
+local function PaintPinIcon(pin)
+    local width = pin:GetWidth()
+    local size = math.min(OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT - 6, math.max(1, width - 2))
+    local design = OneWoW_GUI:GetIconSlot(FavoriteIconSlot(pin.moduleName, pin.subTabName))
+    local canvas = OneWoW_GUI:ApplyIconDesign(pin, design, size)
+    local inset = 8
+    if canvas then
+        canvas:ClearAllPoints()
+        if width <= size + 20 then
+            canvas:SetPoint("CENTER")
+            pin.text:Hide()
+            return
+        end
+        canvas:SetPoint("LEFT", pin, "LEFT", 6, 0)
+        inset = size + 10
+    end
+    pin.text:Show()
+    pin.text:ClearAllPoints()
+    pin.text:SetPoint("LEFT", pin, "LEFT", inset, 0)
+    pin.text:SetPoint("RIGHT", pin, "RIGHT", -8, 0)
+end
+
 local function LayoutFavoritePins(allPins)
     wipe(spilledFavorites)
     wipe(row2Buttons)
@@ -416,10 +443,8 @@ local function LayoutFavoritePins(allPins)
         btn:SetParent(row2Container)
         btn:EnableMouse(true)
         row2Buttons[i] = btn
-        if not btn._oneWoWPinReorderAttached then
-            reorder:Attach(btn, i)
-            btn._oneWoWPinReorderAttached = true
-        end
+        reorder:Attach(btn, i)
+        PaintPinIcon(btn)
     end
     for _, spilledBtn in ipairs(spilled) do
         RetirePin(spilledBtn)
@@ -563,6 +588,61 @@ local function LiveSectionLabel(moduleName)
     return SectionLabelFor(moduleName)
 end
 
+--- Build from live IDs and labels so renaming, localization and reorder keep the same slots.
+---@return table[]
+function UI:BuildNavigationIconItems()
+    local items = {
+        { type = "header", text = L["HUB_NAV"] },
+        { value = "core:history:back", text = BACK },
+        { value = "core:history:forward", text = BROWSER_FORWARD_TOOLTIP },
+        { value = "core:section:home", text = L["HOME_TAB"] },
+    }
+    for _, name in ipairs(sectionModuleNames) do
+        tinsert(items, { value = "core:section:" .. name, text = LiveSectionLabel(name) })
+    end
+    tinsert(items, { value = "core:section:settings", text = SETTINGS })
+    local hasFavorites = false
+    for _, entry in ipairs(GetFavoritesList()) do
+        local info = FindSectionTab(entry.module, entry.tab)
+        if info and not info.disabled then
+            if not hasFavorites then
+                tinsert(items, { type = "header", text = FAVORITES })
+                hasFavorites = true
+            end
+            tinsert(items, {
+                value = FavoriteIconSlot(entry.module, entry.tab),
+                text = FavoritePinText(GetTabDisplayName(info), LiveSectionLabel(entry.module), true),
+            })
+        end
+    end
+    return items
+end
+
+local function PaintSectionIcon()
+    local size = OneWoW_GUI.Constants.GUI.TAB_BUTTON_HEIGHT - 8
+    local design = OneWoW_GUI:GetIconSlot("core:section:" .. currentModuleTab)
+    local canvas = OneWoW_GUI:ApplyIconDesign(row1Container, design, size)
+    local inset = OneWoW_GUI:GetSpacing("SM")
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    if canvas then
+        canvas:ClearAllPoints()
+        if sectionTabBar:IsShown() then
+            canvas:SetPoint("TOPLEFT", row1Container, "TOPLEFT", inset, -(gap + 4))
+        else
+            canvas:SetPoint("LEFT", row1Container, "LEFT", inset, 0)
+        end
+        inset = inset + size + gap
+    end
+    if row1Container._sectionInset ~= inset then
+        row1Container._sectionInset = inset
+        sectionNavDropdown:ClearAllPoints()
+        sectionNavDropdown:SetPoint("LEFT", row1Container, "LEFT", inset, 0)
+        sectionTabBar:ClearAllPoints()
+        sectionTabBar:SetPoint("TOPLEFT", row1Container, "TOPLEFT", inset, -gap)
+        sectionTabBar:SetPoint("TOPRIGHT", row1Container, "TOPRIGHT", -OneWoW_GUI:GetSpacing("SM"), -gap)
+    end
+end
+
 local function ApplyHubNavChrome(showDropdown, showStar)
     local useTabs = OneWoW_GUI:GetSetting("hubNav") == "tabs"
     local sm = OneWoW_GUI:GetSpacing("SM")
@@ -666,6 +746,46 @@ local function ApplyHubNavChrome(showDropdown, showStar)
     end
 end
 
+local function AcquirePin(index, text)
+    local pin = pinPool[index]
+    if pin then
+        pin:SetParent(row2Container)
+        pin.text:Show()
+        pin:SetFitText(text)
+        return pin
+    end
+    pin = OneWoW_GUI:CreateFitTextButton(row2Container, {
+        text = text,
+        height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
+        toggleable = true,
+        onClick = function(myself, button)
+            if button == "RightButton" then
+                OneWoW_GUI:ShowIconSlotPicker(FavoriteIconSlot(myself.moduleName, myself.subTabName), { allowClear = true })
+            elseif not pinReorder or not pinReorder:ShouldSuppressClick() then
+                OpenFavorite(myself.moduleName, myself.subTabName)
+            end
+        end,
+    })
+    pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pin:HookScript("OnEnter", function(myself)
+        if pinReorder and pinReorder:IsActive() then return end
+        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
+        local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(myself._pinPage or "", tr, tg, tb)
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        if myself._pinSection and myself._pinSection ~= "" then
+            GameTooltip:AddLine(myself._pinSection, sr, sg, sb, true)
+        end
+        GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"], sr, sg, sb, true)
+        GameTooltip:Show()
+    end)
+    pin:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    pinPool[index] = pin
+    return pin
+end
+
 function UI:RefreshSubNav()
     if not isInitialized or refreshingSubNav then return end
     refreshingSubNav = true
@@ -715,39 +835,13 @@ function UI:RefreshSubNav()
     end
 
     local allPins = {}
-    for _, item in ipairs(shown) do
+    for index, item in ipairs(shown) do
         local text = FavoritePinText(item.page, item.section, (pageCount[item.page] or 0) > 1)
-        local pin = OneWoW_GUI:CreateFitTextButton(row2Container, {
-            text = text,
-            height = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT,
-            toggleable = true,
-            onClick = function(myself)
-                if pinReorder and pinReorder:ShouldSuppressClick() then
-                    return
-                end
-                OpenFavorite(myself.moduleName, myself.subTabName)
-            end,
-        })
+        local pin = AcquirePin(index, text)
         pin.moduleName = item.module
         pin.subTabName = item.tab
         pin._pinPage = item.page
         pin._pinSection = item.section
-        pin:HookScript("OnEnter", function(myself)
-            if pinReorder and pinReorder:IsActive() then
-                return
-            end
-            GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-            local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
-            GameTooltip:SetText(myself._pinPage or "", tr, tg, tb)
-            if myself._pinSection and myself._pinSection ~= "" then
-                local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-                GameTooltip:AddLine(myself._pinSection, sr, sg, sb, true)
-            end
-            GameTooltip:Show()
-        end)
-        pin:HookScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
         allPins[#allPins + 1] = pin
         allPinFrames[#allPinFrames + 1] = pin
     end
@@ -770,6 +864,7 @@ function UI:RefreshSubNav()
         end
     end
     ApplyHubNavChrome(showDropdown, showStar)
+    PaintSectionIcon()
     UpdateRow2Styling()
     finish()
 end
@@ -997,21 +1092,27 @@ local function FormatNavLabel(entry)
     return section
 end
 
--- White nav glyphs from the icon pack. Tint so they follow the theme.
 local function PaintNavIcon(btn, hover)
-    local icon = btn and btn.icon
-    if not icon then
-        return
+    local hot = btn._navEnabled and hover
+    btn._hover:SetShown(hot)
+    OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
+    btn._icon:SetAlpha(btn._navEnabled and 1 or 0.45)
+    if btn._historyCanvas then
+        btn._historyCanvas:SetAlpha(btn._navEnabled and 1 or 0.45)
     end
-    icon:SetDesaturated(false)
-    if btn._navEnabled then
-        local key = hover and "TEXT_ACCENT" or "ACCENT_PRIMARY"
-        OneWoW_GUI:BindThemeColor(icon, "vertex", key)
-        icon:SetAlpha(1)
-    else
-        OneWoW_GUI:BindThemeColor(icon, "vertex", "TEXT_MUTED")
-        icon:SetAlpha(0.45)
-    end
+end
+
+local function PaintHistoryIcon(btn, slot)
+    local size = btn._icon:GetWidth()
+    if size <= 0 then return end
+    btn._historyCanvas = OneWoW_GUI:ApplyIconDesign(btn, OneWoW_GUI:GetIconSlot(slot), size)
+    btn._icon:SetShown(not btn._historyCanvas)
+    PaintNavIcon(btn, btn:IsMouseOver())
+end
+
+local function RefreshHistoryIcons()
+    PaintHistoryIcon(navBackBtn, "core:history:back")
+    PaintHistoryIcon(navForwardBtn, "core:history:forward")
 end
 
 local function SetNavButtonState(btn, enabled)
@@ -1518,34 +1619,49 @@ function UI:InitMainWindow()
     end
 
     local closeBtn = titleBar._closeBtn
-    local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\tga_32\\"
-    navForwardBtn = OneWoW_GUI:CreateIconButton(titleBar, {
-        iconTexture = navIcon .. "nav_right.tga",
-        size = 18,
-        onClick = function()
-            UI:GoForward()
-        end,
-    })
+    local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png"
+    local function MakeNavButton(rotation, onClick)
+        local btn = OneWoW_GUI:CreateChromeButton(titleBar, {
+            chrome = false,
+            clicks = { "LeftButtonUp" },
+            onClick = onClick,
+        })
+        btn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
+        btn._titleBarIcon = true
+        btn._hover = OneWoW_GUI:PaintStandardBox(btn, "BTN_NORMAL", 1, "BACKGROUND", -5)
+        btn._hover:SetShown(false)
+        btn._icon = btn:CreateTexture(nil, "ARTWORK")
+        btn._icon:SetPoint("CENTER")
+        btn._icon:SetTexture(navIcon)
+        btn._icon:SetRotation(rotation)
+        return btn
+    end
+
+    navForwardBtn = MakeNavButton(math.pi / 2, function() UI:GoForward() end)
     navForwardBtn:SetPoint("RIGHT", closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
     AttachNavTooltip(navForwardBtn, BROWSER_FORWARD_TOOLTIP, BROWSER_FORWARD_TOOLTIP, UI.NavHistory.PeekForward)
 
-    navBackBtn = OneWoW_GUI:CreateIconButton(titleBar, {
-        iconTexture = navIcon .. "nav_left.tga",
-        size = 18,
-        onClick = function()
-            UI:GoBack()
-        end,
-    })
+    navBackBtn = MakeNavButton(-math.pi / 2, function() UI:GoBack() end)
     navBackBtn:SetPoint("RIGHT", navForwardBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS") / 2, 0)
     AttachNavTooltip(navBackBtn, BACK, BROWSER_BACK_TOOLTIP, UI.NavHistory.PeekBack)
-
-    UI:RefreshNavButtons()
 
     local searchBoxFrame = ns.Search:Init(titleBar, navBackBtn)
     searchBoxFrame:ClearAllPoints()
     searchBoxFrame:SetPoint("RIGHT", navBackBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
     searchBoxFrame:SetFrameLevel(titleBar:GetFrameLevel() + 6)
     titleBar:Relayout()
+    UI:RefreshNavButtons()
+    -- These children are added after the first ApplyMode. The window's own
+    -- title-bar menu can also change their sizes independently of Settings.
+    local function SyncTitleControls()
+        local shown = titleBar._mode ~= "none"
+        navBackBtn:SetShown(shown)
+        navForwardBtn:SetShown(shown)
+        searchBoxFrame:SetShown(shown)
+        if shown then RefreshHistoryIcons() end
+    end
+    hooksecurefunc(titleBar, "ApplyMode", SyncTitleControls)
+    SyncTitleControls()
 
     row1Container = CreateFrame("Frame", nil, MainWindow)
     row1Container:SetHeight(C.ROW1_HEIGHT)
@@ -1585,13 +1701,11 @@ function UI:InitMainWindow()
         end,
     })
 
-    -- Same forward arrow as the title-bar buttons and dropdown caret, smaller,
-    -- desaturated, then theme-tinted. It points at the page menu.
     subNavChevron = row1Container:CreateTexture(nil, "ARTWORK")
     subNavChevron:SetSize(12, 12)
     subNavChevron:SetPoint("LEFT", sectionNavDropdown, "RIGHT", OneWoW_GUI:GetSpacing("SM"), 0)
-    subNavChevron:SetAtlas("common-icon-forwardarrow")
-    subNavChevron:SetDesaturated(true)
+    subNavChevron:SetTexture(navIcon)
+    subNavChevron:SetRotation(math.pi / 2)
     OneWoW_GUI:BindThemeColor(subNavChevron, "vertex", "ACCENT_PRIMARY")
     subNavChevron:Hide()
 
@@ -1708,6 +1822,13 @@ function UI:InitMainWindow()
     OneWoW_GUI:RegisterSettingsCallback("OnHubNavChanged", MainWindow, function()
         if not isInitialized or refreshingSubNav then return end
         UI:RefreshSubNav()
+    end)
+    OneWoW_GUI:RegisterIconDesignCallback(MainWindow, function()
+        RefreshHistoryIcons()
+        PaintSectionIcon()
+        for _, pin in ipairs(row2Buttons) do
+            PaintPinIcon(pin)
+        end
     end)
 
     local lastTab = ns.db.global.lastModuleTab

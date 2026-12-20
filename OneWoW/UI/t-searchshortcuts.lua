@@ -38,7 +38,7 @@ local GameTooltip = GameTooltip
 -- expressions, so leaving them out made the list a partial answer to "what can I
 -- write in a search box, and what is using it".
 --
--- Writes only happen on Save (or Delete). Switching selection silently discards
+-- Catalog writes only happen on Save (or Delete). Switching selection silently discards
 -- unsaved edits. New creates an in-memory draft until the first Save.
 
 local KIND_ORDER = { "token", "saved", "category" }
@@ -74,8 +74,13 @@ local KIND_RAIL_COLOR = {
 
 local KIND_EDITABLE = { token = true, saved = true, category = false }
 
+local function ShortcutIconSlot(key)
+    return "core:shortcut:" .. key
+end
+
 local NAME_COL_WIDTH = 185
 local ROW_HEIGHT = 36
+local SHORTCUT_ICON_SIZE = 22
 local ROW_GAP = 2
 local DETAIL_HEIGHT = 236
 local USED_BY_INLINE_MAX = 2
@@ -663,6 +668,15 @@ function UI:CreateSearchShortcutsTab(parent)
     })
     copyNameLink:SetPoint("TOPRIGHT", editor, "TOPRIGHT", -12, -10)
 
+    local designLink = OneWoW_GUI:CreateTextLink(editor, {
+        text = L["ICON_DESIGNER"],
+        fontSize = 11,
+        onClick = function()
+            OneWoW_GUI:ShowIconSlotPicker(ShortcutIconSlot(selectedKey), { allowClear = true })
+        end,
+    })
+    designLink:SetPoint("RIGHT", copyNameLink, "LEFT", -16, 0)
+
     local nameLabel = OneWoW_GUI:CreateFS(editor, 11)
     nameLabel:SetPoint("TOPLEFT", editor, "TOPLEFT", 12, -34)
     nameLabel:SetText(NAME)
@@ -1143,6 +1157,7 @@ function UI:CreateSearchShortcutsTab(parent)
         editor._kind = kind
         editor._entry = entry
         editor._isDraft = isDraft and true or false
+        designLink:SetShown(not isDraft and KIND_EDITABLE[kind])
         ClearFieldErrors()
 
         typePill:SetText(L[KIND_TYPE_LABEL_KEY[kind]])
@@ -1368,14 +1383,16 @@ function UI:CreateSearchShortcutsTab(parent)
         local kind, entry = editor._kind, editor._entry
         if not kind or not entry or not KIND_EDITABLE[kind] then return end
 
+        local function DeleteEntry()
+            -- The catalog change refreshes the rows and selection synchronously.
+            local slot = ShortcutIconSlot(ItemKey(kind, entry))
+            if SC:Delete(kind, entry.id) and OneWoW_GUI:GetIconSlot(slot) then
+                OneWoW_GUI:SetIconSlot(slot, nil)
+            end
+        end
         local report = SC:PreflightDelete(kind, entry.id)
         if report then
-            OneWoW_GUI:ConfirmCatalogWrite(report, function()
-                SC:Delete(kind, entry.id)
-                selectedKey = nil
-                editor:Hide()
-                placeholder:Show()
-            end)
+            OneWoW_GUI:ConfirmCatalogWrite(report, DeleteEntry)
             return
         end
         local prompt = kind == "token"
@@ -1386,11 +1403,7 @@ function UI:CreateSearchShortcutsTab(parent)
             message = prompt,
             buttons = {
                 { text = DELETE, onClick = function(f)
-                    SC:Delete(kind, entry.id)
-                    selectedKey = nil
-                    editor:Hide()
-                    placeholder:Show()
-                    RefreshRows()
+                    DeleteEntry()
                     f:Hide()
                 end },
                 { text = CANCEL, onClick = function(f) f:Hide() end },
@@ -1411,8 +1424,6 @@ function UI:CreateSearchShortcutsTab(parent)
         })
 
         row.nameText = OneWoW_GUI:CreateFS(row, 12)
-        row.nameText:SetPoint("LEFT", row, "LEFT", 10, 0)
-        row.nameText:SetWidth(NAME_COL_WIDTH)
         row.nameText:SetJustifyH("LEFT")
         row.nameText:SetWordWrap(false)
 
@@ -1474,6 +1485,30 @@ function UI:CreateSearchShortcutsTab(parent)
         rows[index] = row
         return row
     end
+
+    local function PaintShortcutIcon(row)
+        local design
+        if KIND_EDITABLE[row._kind] and row._entry.id then
+            design = OneWoW_GUI:GetIconSlot(ShortcutIconSlot(row._key))
+        end
+        local canvas = OneWoW_GUI:ApplyIconDesign(row, design, SHORTCUT_ICON_SIZE)
+        local inset = 0
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("LEFT", row, "LEFT", 8, 0)
+            inset = SHORTCUT_ICON_SIZE + 4
+        end
+        row.nameText:ClearAllPoints()
+        row.nameText:SetPoint("LEFT", row, "LEFT", 10 + inset, 0)
+        row.nameText:SetWidth(NAME_COL_WIDTH - inset)
+    end
+
+    OneWoW_GUI:RegisterIconDesignCallback(SC, function()
+        if not parent:IsShown() then return end
+        for _, row in ipairs(rows) do
+            if row:IsShown() then PaintShortcutIcon(row) end
+        end
+    end)
 
     local function MatchesSearch(entry, kind)
         if searchNeedle == "" then return true end
@@ -1549,6 +1584,7 @@ function UI:CreateSearchShortcutsTab(parent)
             local entry, kind = item.entry, item.kind
             row._kind, row._entry, row._key = kind, entry, item.key
             row._stripe = (i % 2 == 0)
+            PaintShortcutIcon(row)
 
             local displayName = item.isDraft and (KIND_REF[kind](entry.name ~= "" and entry.name or "..."))
                 or KIND_REF[kind](entry.name)
