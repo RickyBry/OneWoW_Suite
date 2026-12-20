@@ -22,9 +22,6 @@ Thumbs.db
 # Local scratch
 temp.txt
 
-# Icon set is still being rebuilt. Leave the working files on disk.
-OneWoW/Media/Icons/
-
 # Local shelf of old fat CatalogData packs — never ship.
 /--Removed Data Addon/
 
