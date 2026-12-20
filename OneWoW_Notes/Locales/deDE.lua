@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["WAYPINS_GO"] = "Los",
     ["WAYPINS_GO_TT"] = "Klicken, um einen Live-Wegpunkt zu setzen. Die Markierung bleibt nach der Ankunft auf der Karte.",
     ["WAYPINS_SHOW_PINS"] = "Markierungen anzeigen",
+    ["WAYPINS_DOCK_NOTE"] = "An Gebietsnotizen andocken",
     ["WAYPINS_SHOW_NOTE"] = "Gebietsnotizen anzeigen",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Scrollleiste ausblenden",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Minikarten-Animationen deaktivieren",
     ["WAYPINS_ICON"] = "Markierungssymbol",
     ["WAYPINS_COORDS"] = "Karten-ID, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Designabgleich",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Zonenfarbe",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Eigene Farbe",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Beim Betreten einer Zone eine Liste der Pins mit Im angehefteten Fenster zeigen. Keine markierten Pins, kein Fenster. Eine angeheftete Gebietsnotiz dockt daneben an.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Beim Betreten eines Gebiets erscheint die Liste nur für Pins mit der Option Im angehefteten Fenster zeigen. Eine Notiz ist nicht nötig. Bewege den Mauszeiger über die Liste, um das Andocken ein- oder auszuschalten.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "In Instanzen ausblenden",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Die Pinliste in Dungeons und Schlachtzügen ausblenden.",
     ["WAYPINS_HIDE_IN_DELVES"] = "In Tiefen ausblenden",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Notizeneinstellungen bearbeiten",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Symbol",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Notiztitel",

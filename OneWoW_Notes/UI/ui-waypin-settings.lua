@@ -182,7 +182,8 @@ local function EnsureDialog()
         end,
     })
 
-    local _, content = OneWoW_GUI:CreateSettingsPage(dialog.contentFrame, "OneWoW_NotesWayPinSettingsScroll")
+    local host = OneWoW_GUI:CreatePageHost(dialog.contentFrame)
+    local _, content = OneWoW_GUI:CreateSettingsPage(host, "OneWoW_NotesWayPinSettingsScroll")
     dialog.scrollContent = content
     local cards = {}
 
@@ -246,11 +247,7 @@ local function EnsureDialog()
         local card = MakeCard(content)
         local title = AddLabel(card, L["WAYPINS_DIALOG_COLOR"])
         local desc = AddBody(card, L["WAYPINS_DIALOG_COLOR_DESC"])
-        local modeDD = OneWoW_GUI:CreateDropdown(card, {
-            width = 220,
-            height = 26,
-            text = L["WAYPINS_DIALOG_COLOR_THEME"],
-        })
+        local modeDD = ns.UI.CreateThemedDropdown(card, nil, 220, 26)
         modeDD:SetOptions({
             { text = L["WAYPINS_DIALOG_COLOR_THEME"], value = "theme" },
             { text = L["WAYPINS_DIALOG_COLOR_ZONE"], value = "zone" },
@@ -263,11 +260,7 @@ local function EnsureDialog()
             end
         end
         table.sort(colorOpts, function(a, b) return a.text < b.text end)
-        local colorDD = OneWoW_GUI:CreateDropdown(card, {
-            width = 220,
-            height = 26,
-            text = colorOpts[1] and colorOpts[1].text or "",
-        })
+        local colorDD = ns.UI.CreateThemedDropdown(card, nil, 220, 26)
         colorDD:SetOptions(colorOpts)
         local function ApplyDialogColor()
             if ns.WayPinsCompanion and ns.WayPinsCompanion.ApplyTheme then

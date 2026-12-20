@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["WAYPINS_GO"] = "Aller",
     ["WAYPINS_GO_TT"] = "Cliquez pour définir un point de passage. Le repère reste sur la carte à l'arrivée.",
     ["WAYPINS_SHOW_PINS"] = "Afficher les repères",
+    ["WAYPINS_DOCK_NOTE"] = "Ancrer aux notes de zone",
     ["WAYPINS_SHOW_NOTE"] = "Afficher les notes de zone",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Masquer la barre de défilement",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Desactiver les animations de la minicarte",
     ["WAYPINS_ICON"] = "Icône du repère",
     ["WAYPINS_COORDS"] = "ID de carte, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Synchro du thème",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Couleur de zone",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Couleur perso",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "À l'entrée d'une zone, afficher une liste des épingles marquées Afficher sur la fenêtre épinglée. Aucune épingle marquée, aucune fenêtre. Une note de zone épinglée s'amarre à côté.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "En entrant dans une zone, la liste s'ouvre uniquement si des épingles ont l'option Afficher sur la fenêtre épinglée. Aucune note requise. Survolez la liste pour activer ou désactiver l'ancrage.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Masquer en instance",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Masquer la liste d'épingles dans les donjons et les raids.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Masquer dans les gouffres",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Modifier les paramètres de la note",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Icône",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Titre de la note",

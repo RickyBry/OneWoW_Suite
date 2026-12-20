@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["WAYPINS_GO"] = "Ir",
     ["WAYPINS_GO_TT"] = "Clique para definir um ponto de rota. O marcador permanece no mapa ao chegar.",
     ["WAYPINS_SHOW_PINS"] = "Mostrar marcadores",
+    ["WAYPINS_DOCK_NOTE"] = "Encaixar nas notas da zona",
     ["WAYPINS_SHOW_NOTE"] = "Mostrar notas da zona",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Ocultar barra de rolagem",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Desativar animacoes do minimapa",
     ["WAYPINS_ICON"] = "Ícone do marcador",
     ["WAYPINS_COORDS"] = "ID do mapa, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Sincronia do tema",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Cor da zona",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Cor personalizada",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Ao entrar numa zona, mostra uma lista dos alfinetes com Mostrar na janela fixada. Sem alfinetes, sem janela. Uma nota de zona fixada encaixa ao lado.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Ao entrar em uma zona, a lista só aparece se houver alfinetes com Mostrar na janela fixada. Não é preciso ter uma nota. Passe o mouse sobre a lista para ativar ou desativar o encaixe.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Ocultar em instâncias",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Oculta a lista de alfinetes em masmorras e raides.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Ocultar em imersões",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Editar as configurações da nota",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Ícone",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Título da nota",

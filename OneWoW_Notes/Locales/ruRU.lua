@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["WAYPINS_GO"] = "В путь",
     ["WAYPINS_GO_TT"] = "Нажмите, чтобы задать путевую точку. Метка останется на карте после прибытия.",
     ["WAYPINS_SHOW_PINS"] = "Показать метки",
+    ["WAYPINS_DOCK_NOTE"] = "Прикрепить к заметкам о зоне",
     ["WAYPINS_SHOW_NOTE"] = "Показать заметки о зоне",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Скрыть полосу прокрутки",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Отключить анимацию миникарты",
     ["WAYPINS_ICON"] = "Значок метки",
     ["WAYPINS_COORDS"] = "ID карты, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Синхронизация темы",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Цвет зоны",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Свой цвет",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "При входе в зону показать список меток с Показывать в закрепленном окне. Нет меток - нет окна. Закрепленная заметка о зоне стыкуется рядом.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "При входе в зону список открывается, только если есть метки с включенной настройкой Показывать в закрепленном окне. Заметка не нужна. Наведите курсор на список, чтобы включить или выключить привязку.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Скрывать в подземельях",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Скрывать список меток в подземельях и рейдах.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Скрывать в вылазках",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Изменить настройки заметки",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Значок",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Заголовок заметки",

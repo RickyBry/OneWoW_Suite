@@ -41,30 +41,6 @@ ns.UI.Glyph = {
     pin = SYMBOLS .. "pin.png",
 }
 
-function ns.UI.CreateSplitPanel(parent)
-    local panels = OneWoW_GUI:CreateSplitPanel(parent)
-    panels.listPanel:ClearAllPoints()
-    panels.listPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    panels.listPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
-
-    panels.detailPanel:ClearAllPoints()
-    panels.detailPanel:SetPoint("TOPLEFT", panels.listPanel, "TOPRIGHT", 10, 0)
-    panels.detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-
-    return {
-        listPanel         = panels.listPanel,
-        listTitle         = panels.listTitle,
-        listScrollFrame   = panels.listScrollFrame,
-        listScrollChild   = panels.listScrollChild,
-        UpdateListThumb   = function() end,
-        detailPanel       = panels.detailPanel,
-        detailTitle       = panels.detailTitle,
-        detailScrollFrame = panels.detailScrollFrame,
-        detailScrollChild = panels.detailScrollChild,
-        UpdateDetailThumb = function() end,
-    }
-end
-
 local _openDropdowns = {}
 
 function ns.UI.CreateThemedDropdown(parent, labelPrefix, width, height, menuHeight)
@@ -677,5 +653,213 @@ function ns.UI.CreateCustomScroll(parent)
         scrollFrame = scrollFrame,
         scrollChild = scrollChild,
         UpdateThumb = function() end,
+    }
+end
+
+local INSET = 10
+local CONTROL_GAP = 6
+local STATUS_GAP = 5
+
+function ns.UI.CreateNotesControlPanel(parent)
+    local scroll, page = OneWoW_GUI:CreateSettingsPage(parent)
+    local function FitPage()
+        page:SetHeight(math.max(1, scroll:GetHeight()))
+    end
+    scroll:HookScript("OnSizeChanged", FitPage)
+    scroll:HookScript("OnShow", FitPage)
+    FitPage()
+
+    local panel = ns.UI.CreateThemedBar(nil, page)
+    panel:SetPoint("TOPLEFT", page, "TOPLEFT")
+    panel:SetPoint("TOPRIGHT", page, "TOPRIGHT")
+    return panel
+end
+
+local function CreateNotesHelpButton(controlPanel, tooltipTitle, tooltipText)
+    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
+        iconTexture = ns.UI.Glyph.question,
+        tint = true,
+        size = 28,
+        tooltipTitle = tooltipTitle,
+        tooltipText = tooltipText,
+        tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
+                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
+            end
+            if ns.UI.notesHelpPanel then
+                if ns.UI.notesHelpPanel:IsShown() then
+                    ns.UI.notesHelpPanel:Hide()
+                else
+                    ns.UI.notesHelpPanel:Show()
+                end
+            end
+        end,
+    })
+    helpButton:SetPoint("RIGHT", controlPanel, "RIGHT", -INSET, 0)
+    return helpButton
+end
+
+-- Keep the filters and switches visible when translated actions outgrow the row.
+local function CreateActionMenu(panel, actions)
+    local menu = OneWoW_GUI:CreateDropdown(panel, { text = ADD, width = 100, height = 25 })
+    OneWoW_GUI:AttachFilterMenu(menu, {
+        searchable = false,
+        menuWidth = 260,
+        buildItems = function()
+            local items = {}
+            for i, button in ipairs(actions) do
+                tinsert(items, { text = button:GetText(), value = i, disabled = not button:IsEnabled() })
+            end
+            return items
+        end,
+        onSelect = function(index)
+            actions[index]:Click()
+        end,
+    })
+    return menu
+end
+
+local function LayoutControls(panel, opts)
+    local actions, filters = opts.actions or {}, opts.filters
+    local help = CreateNotesHelpButton(panel, opts.helpTitle or ns.L["UI_HELP_PANEL_TITLE"],
+        opts.helpText or ns.L["UI_NOTES_HYPERLINK_HINT"])
+    local menu = #actions > 1 and CreateActionMenu(panel, actions)
+    local right = help
+    if opts.settings then
+        opts.settings:SetPoint("RIGHT", help, "LEFT", -CONTROL_GAP, 0)
+        right = opts.settings
+    end
+    if opts.toggle then
+        opts.toggle:SetPoint("RIGHT", right, "LEFT", -CONTROL_GAP, 0)
+        opts.toggle.label:SetPoint("LEFT", filters[#filters], "RIGHT", CONTROL_GAP, 0)
+    end
+
+    local function Place()
+        local available = panel:GetWidth() - 2 * INSET - help:GetWidth()
+        if opts.settings then available = available - opts.settings:GetWidth() - CONTROL_GAP end
+        if opts.toggle then
+            local labelWidth = opts.toggle.label:GetUnboundedStringWidth()
+            available = available - opts.toggle:GetWidth() - OneWoW_GUI:GetSpacing("XS") - labelWidth - CONTROL_GAP
+        end
+        for _, filter in ipairs(filters) do
+            available = available - filter:GetWidth() - CONTROL_GAP
+        end
+        local useMenu = false
+        if menu then
+            for _, button in ipairs(actions) do
+                available = available - button:GetWidth() - CONTROL_GAP
+            end
+            useMenu = available < 0
+            menu:SetShown(useMenu)
+        end
+        local x = INSET
+        local function PlaceNext(widget)
+            widget:ClearAllPoints()
+            widget:SetPoint("LEFT", panel, "LEFT", x, 0)
+            x = x + widget:GetWidth() + CONTROL_GAP
+        end
+        if useMenu then PlaceNext(menu) end
+        for _, button in ipairs(actions) do
+            button:SetShown(not useMenu)
+            if not useMenu then PlaceNext(button) end
+        end
+        for _, filter in ipairs(filters) do PlaceNext(filter) end
+    end
+    local function Reflow()
+        -- No measurement of visible children: every tab reserves the same line.
+        panel:SetHeight(2 * INSET + math.max(28, 24 + OneWoW_GUI:GetFontSizeOffset()))
+        Place()
+    end
+    panel:HookScript("OnSizeChanged", Place)
+    OneWoW_GUI:AddFontReflow(panel, Reflow)
+    Reflow()
+end
+
+local function CreateStatusBar(parent, above)
+    local bar = ns.UI.CreateThemedBar(nil, parent)
+    bar:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -STATUS_GAP)
+    bar:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -STATUS_GAP)
+    bar:SetPoint("BOTTOM", parent, "BOTTOM", 0, STATUS_GAP)
+    local text = OneWoW_GUI:CreateFS(bar, 10)
+    text:SetPoint("LEFT", bar, "LEFT", INSET, 0)
+    text:SetPoint("RIGHT", bar, "RIGHT", -INSET, 0)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(text, "text", "TEXT_SECONDARY")
+    return bar, text
+end
+
+function ns.UI.CreateNotesListShell(controlPanel, opts)
+    local parent = controlPanel:GetParent()
+    LayoutControls(controlPanel, opts)
+    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
+    listingPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -INSET)
+    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
+
+    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
+    listingTitle:SetPoint("TOPLEFT", listingPanel, "TOPLEFT", INSET, -INSET)
+    listingTitle:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -INSET, -INSET)
+    listingTitle:SetJustifyH("CENTER")
+    listingTitle:SetWordWrap(false)
+    listingTitle:SetText(opts.listTitle or "")
+    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
+
+    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
+    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
+        placeholderText = ns.L["SEARCH"],
+        onTextChanged = function(text)
+            listScroll.scrollFrame:SetVerticalScroll(0)
+            opts.onSearch(text)
+        end,
+    })
+    searchBox:SetPoint("TOPLEFT", listingTitle, "BOTTOMLEFT", 0, -4)
+    searchBox:SetPoint("TOPRIGHT", listingTitle, "BOTTOMRIGHT", -30, -4)
+    if opts.sortDirBtn then
+        opts.sortDirBtn:SetParent(listingPanel)
+        opts.sortDirBtn:ClearAllPoints()
+        opts.sortDirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
+    end
+
+    listScroll.container:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -8)
+    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -INSET, INSET)
+
+    local detailPanel = ns.UI.CreateThemedPanel(nil, parent)
+    detailPanel:SetPoint("TOPLEFT", listingPanel, "TOPRIGHT", INSET, 0)
+    detailPanel:SetPoint("RIGHT", parent, "RIGHT")
+    detailPanel:SetPoint("BOTTOM", listingPanel, "BOTTOM")
+    detailPanel:SetClipsChildren(true)
+    local function Reflow()
+        local offset = math.max(0, OneWoW_GUI:GetFontSizeOffset())
+        listingTitle:SetHeight(18 + offset)
+        listingPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 25 + offset + 2 * STATUS_GAP)
+    end
+    OneWoW_GUI:AddFontReflow(listingPanel, Reflow)
+    Reflow()
+
+    local emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
+    emptyMessage:SetPoint("LEFT", detailPanel, "LEFT", INSET, 0)
+    emptyMessage:SetPoint("RIGHT", detailPanel, "RIGHT", -INSET, 0)
+    emptyMessage:SetJustifyH("CENTER")
+    emptyMessage:SetWordWrap(true)
+    emptyMessage:SetText(opts.emptyText or "")
+    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
+
+    local leftStatusBar, leftStatusText = CreateStatusBar(parent, listingPanel)
+    local rightStatusBar, rightStatusText = CreateStatusBar(parent, detailPanel)
+    rightStatusText:SetText(READY)
+
+    return {
+        listingPanel = listingPanel,
+        listingTitle = listingTitle,
+        searchBox = searchBox,
+        listScroll = listScroll,
+        scrollChild = listScroll.scrollChild,
+        detailPanel = detailPanel,
+        emptyMessage = emptyMessage,
+        leftStatusBar = leftStatusBar,
+        leftStatusText = leftStatusText,
+        rightStatusBar = rightStatusBar,
+        rightStatusText = rightStatusText,
     }
 end

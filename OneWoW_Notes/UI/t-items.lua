@@ -30,13 +30,7 @@ function ns.UI.CreateItemsTab(parent)
         end
     end
 
-    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
     controlPanel:EnableMouse(true)
 
     local addItemBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
@@ -62,7 +56,6 @@ function ns.UI.CreateItemsTab(parent)
         end
         end,
     })
-    addItemBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
     addItemBtn:RegisterForDrag("LeftButton")
     addItemBtn:SetScript("OnReceiveDrag", function()
         local cursorType, itemID = GetCursorInfo()
@@ -85,15 +78,15 @@ function ns.UI.CreateItemsTab(parent)
             parent.RefreshItemsList()
             ClearCursor()
         end
-        OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_SECONDARY")
+        OneWoW_GUI:BindThemeColor(addItemBtn, "bg", "BTN_NORMAL")
     end)
     controlPanel:SetScript("OnEnter", function()
         if GetCursorInfo() == "item" then
-            OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_HOVER")
+            OneWoW_GUI:BindThemeColor(addItemBtn, "bg", "BTN_HOVER")
         end
     end)
     controlPanel:SetScript("OnLeave", function()
-        OneWoW_GUI:BindThemeColor(controlPanel, "bg", "BG_SECONDARY")
+        OneWoW_GUI:BindThemeColor(addItemBtn, "bg", "BTN_NORMAL")
     end)
 
     local addByIDBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
@@ -104,7 +97,6 @@ function ns.UI.CreateItemsTab(parent)
             ns.UI.ShowAddItemByIDDialog(parent)
         end,
     })
-    addByIDBtn:SetPoint("LEFT", addItemBtn, "RIGHT", 5, 0)
     OneWoW_GUI:AttachPlatedTooltip(addByIDBtn, {
         tooltipTitle = L["TOOLTIP_BUTTON_ADD_BY_ID"],
         tooltipText = L["TOOLTIP_BUTTON_ADD_BY_ID_DESC"],
@@ -112,7 +104,6 @@ function ns.UI.CreateItemsTab(parent)
     })
 
     local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
-    catDD:SetPoint("LEFT", addByIDBtn, "RIGHT", 8, 0)
     local storeDD
     local function CountItemsForFilters(ignoreDim)
         local counts = { all = 0, byCategory = {}, byStorage = { All = 0, account = 0, character = 0 } }
@@ -182,10 +173,8 @@ function ns.UI.CreateItemsTab(parent)
             ns.UI.ShowCategoryManager("items")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
     storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
     local function RefreshStorageOpts()
         local storCounts = CountItemsForFilters("storage")
         storeDD:SetOptions({
@@ -220,68 +209,26 @@ function ns.UI.CreateItemsTab(parent)
             parent.RefreshItemsList()
         end,
     })
-    itemSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
 
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 24,
-        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
-        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel then
-                if ns.UI.notesHelpPanel:IsShown() then
-                    ns.UI.notesHelpPanel:Hide()
-                else
-                    ns.UI.notesHelpPanel:Show()
-                end
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
-
-    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["ITEMS_LIST"])
-    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addItemBtn, addByIDBtn },
+        filters = { catDD, manageCategoriesBtn, storeDD, itemSortHandle.dropdown },
+        listTitle = L["ITEMS_LIST"],
+        emptyText = L["ITEMS_SELECT"],
+        sortDirBtn = itemSortHandle.dirBtn,
+        onSearch = function(text)
             searchFilter = text
             if parent.RefreshItemsList then parent.RefreshItemsList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    itemSortHandle.dirBtn:SetParent(listingPanel)
-    itemSortHandle.dirBtn:ClearAllPoints()
-    itemSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
+    local searchBox = shell.searchBox
+    local listScroll = shell.listScroll
+    scrollChild = shell.scrollChild
 
     function parent.ClearItemSearch()
         searchFilter = ""
         searchBox:SetText("")
     end
-
-    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
-    scrollChild = listScroll.scrollChild
-    listScroll.container:SetPoint("TOPLEFT",     listingPanel, "TOPLEFT",     10, -62)
-    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
 
     local sectionRowFrames = {}
     local sectionDataBags = {}
@@ -317,50 +264,10 @@ function ns.UI.CreateItemsTab(parent)
         return false
     end
 
-    detailPanel = OneWoW_GUI:CreateFrame(parent, {
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
-    detailPanel:SetClipsChildren(true)
-
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["ITEMS_SELECT"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        height = 25,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
+    detailPanel = shell.detailPanel
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_ITEMS"], 0))
-
-    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        height = 25,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-
-    local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
-    rightStatusText:SetText(READY)
 
     local function PaintEditorIcons(header, itemData)
         local context = ns.UI.NoteIconContext("items", itemData, itemData.link or selectedItem)
@@ -377,15 +284,7 @@ function ns.UI.CreateItemsTab(parent)
         end
 
         if not detailPanel.editorContent then
-            local editorHeader = OneWoW_GUI:CreateFrame(detailPanel, {
-                height = Detail.HEADER_HEIGHT,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_DEFAULT",
-                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-                shadow = true,
-            })
-            editorHeader:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", Detail.PANEL_INSET, -Detail.PANEL_INSET)
-            editorHeader:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -Detail.PANEL_INSET, -Detail.PANEL_INSET)
+            local editorHeader = ns.UI.CreateDetailHeader(detailPanel)
 
             local itemIconFrame = CreateFrame("Frame", nil, editorHeader)
             itemIconFrame:SetSize(48, 48)

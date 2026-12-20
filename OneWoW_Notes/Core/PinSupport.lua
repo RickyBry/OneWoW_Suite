@@ -47,49 +47,100 @@ function PinSupport.ClampScalePercent(percent)
     return n
 end
 
---- Screen size in the frame's local units (UIParent size / frame:GetScale).
----@param frame Frame
----@return number width
----@return number height
-function PinSupport.ScreenSizeInFrameUnits(frame)
-    local scale = frame:GetScale()
-    if scale <= 0 then scale = 1 end
-    return GetScreenWidth() / scale, GetScreenHeight() / scale
-end
-
 --- Apply resize max from screen size in the pin's local units.
 ---@param frame Frame
 ---@param minW number
 ---@param minH number
 function PinSupport.SetPinResizeBounds(frame, minW, minH)
-    local sw, sh = PinSupport.ScreenSizeInFrameUnits(frame)
-    frame:SetResizeBounds(minW, minH, sw, sh)
+    local sw, sh = OneWoW_GUI:GetWindowScreenSize(frame)
+    frame:SetResizeBounds(math.min(minW, sw), math.min(minH, sh), sw, sh)
 end
 
 --- Apply the saved global scale to one pin.
 ---@param frame Frame
 function PinSupport.ApplyPinScale(frame)
-    frame:SetScale(PinSupport.ClampScalePercent(ns.db.global.pinnedScale) / 100)
+    if not OneWoW_GUI:IsWindowDragging(frame) then
+        frame:SetScale(PinSupport.ClampScalePercent(ns.db.global.pinnedScale) / 100)
+    end
 end
 
 --- Apply the saved global scale to every live note and zone pin.
 function PinSupport.ApplyAllPinScales()
-    local scale = PinSupport.ClampScalePercent(ns.db.global.pinnedScale) / 100
     if ns.notePins then
         for _, pin in pairs(ns.notePins) do
-            pin:SetScale(scale)
+            PinSupport.ApplyPinScale(pin)
             pin:RefreshLayout()
         end
     end
     if ns.zonePins then
         for _, pin in pairs(ns.zonePins) do
-            pin:SetScale(scale)
+            PinSupport.ApplyPinScale(pin)
             pin:RefreshLayout()
         end
     end
-    if ns.WayPinsCompanion and ns.WayPinsCompanion.ApplyScale then
-        ns.WayPinsCompanion:ApplyScale()
+    ns.WayPinsCompanion:Sync()
+end
+
+--- Keep Edit available in the action menu when the title bar is hidden.
+---@param pin Frame
+---@param onEdit fun()
+function PinSupport.CreateEditButton(pin, onEdit)
+    local bar = pin.titleBar
+    local button = OneWoW_GUI:CreateIconButton(bar, {
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\edit.png",
+        tint = true,
+        tooltipTitle = EDIT,
+        tooltipAnchor = "ANCHOR_BOTTOM",
+        onClick = onEdit,
+    })
+    button._titleBarIcon = true
+    button:SetPoint("RIGHT", pin.addBtn or pin.minimizeBtn or pin.closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
+    bar:RegisterAction(EDIT, onEdit, button)
+    pin.editBtn = button
+end
+
+--- Only a press and release on the same title bar count. A drag cancels
+--- the press regardless of whether OnMouseUp or OnDragStop arrives first.
+---@param pin Frame
+---@param options {toggle:fun(), onStop:fun(pin:Frame), onStart?:(fun(pin:Frame)), state?:table}
+function PinSupport.BindPinDrag(pin, options)
+    local bar = pin.titleBar
+    local state = options.state or pin
+    bar:RegisterAction(function()
+        return state.collapsed and CONTEXT_ACTION_LABEL_EXPAND or MINIMIZE
+    end, options.toggle, pin.minimizeBtn)
+    local pressed, lastClick
+    local function CancelClick()
+        pressed, lastClick = false, nil
     end
+    OneWoW_GUI:BindWindowDrag(pin, {
+        handles = { pin, bar },
+        onStart = function()
+            CancelClick()
+            pin.hoverPanel:Hide()
+            if options.onStart then options.onStart(pin) end
+        end,
+        onStop = options.onStop,
+    })
+    bar:HookScript("OnHide", CancelClick)
+    bar:HookScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            pressed = true
+        else
+            CancelClick()
+        end
+    end)
+    bar:HookScript("OnMouseUp", function(_, button)
+        if button ~= "LeftButton" or not pressed then return end
+        pressed = false
+        local now = GetTime()
+        if IsShiftKeyDown() or (lastClick and now - lastClick < 0.4) then
+            lastClick = nil
+            options.toggle()
+        else
+            lastClick = now
+        end
+    end)
 end
 
 function PinSupport.CachePinSize(pin)
@@ -123,15 +174,6 @@ function PinSupport.GetFrameHeight(frame, fallback)
     return frame:GetHeight()
 end
 
-function PinSupport.GetScrollWidth(scrollFrame, fallback, cacheKey)
-    if PinSupport.IsLayoutBlocked() then
-        return scrollFrame[cacheKey] or fallback or 280
-    end
-    local w = scrollFrame:GetWidth() or fallback or 280
-    scrollFrame[cacheKey] = w
-    return w
-end
-
 function PinSupport.RegisterDeferredPin(pin)
     deferredPins[pin] = true
     PinSupport.EnsureWorldMapHook()
@@ -144,6 +186,44 @@ function PinSupport.DeferGeometrySave(pin, fn)
     PinSupport.EnsureWorldMapHook()
     -- Recover when the restriction lifts, not only on WorldMapFrame:OnHide.
     OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_Notes.PinSupport", PinSupport.FlushDeferred)
+end
+
+--- Keep a pin's expanded size separate from its collapsed title strip.
+---@param pin Frame
+---@param positions table
+---@param id string
+function PinSupport.SaveGeometry(pin, positions, id)
+    if PinSupport.IsLayoutBlocked() then
+        PinSupport.DeferGeometrySave(pin, function() PinSupport.SaveGeometry(pin, positions, id) end)
+        return
+    end
+    local pos = positions[id] or {}
+    OneWoW_GUI:AnchorWindowToScreen(pin)
+    OneWoW_GUI:SaveWindowPosition(pin, pos)
+    pin._cachedWidth, pin._cachedHeight = pos.width, pos.height
+    pos.collapsed = pin.collapsed
+    pos.expandedWidth = pin.collapsed and pin._savedWidth or pos.width
+    pos.expandedHeight = pin.collapsed and pin._savedHeight or pin._pinFullHeight or pos.height
+    positions[id] = pos
+end
+
+--- Normalize old center/bottom anchors before hover or collapse changes height.
+---@param pin Frame
+---@param pos table|nil
+function PinSupport.RestoreGeometry(pin, pos)
+    if not pos then return end
+    if pos.point then OneWoW_GUI:RestoreWindowAnchor(pin, pos) end
+    pin.collapsed = pos.collapsed == true
+    pin._savedWidth = pos.expandedWidth or pos.width or pin._cachedWidth
+    pin._savedHeight = pos.expandedHeight or pos.height or pin._cachedHeight
+    pin._cachedWidth = pin._savedWidth
+    pin._cachedHeight = pin.collapsed and PinSupport.CollapsedPinHeight(pin) or pin._savedHeight
+    if pin.collapsed then
+        PinSupport.SetPinResizeBounds(pin, 200, pin._cachedHeight)
+        pin:SetResizable(false)
+    end
+    pin:SetSize(pin._cachedWidth, pin._cachedHeight)
+    OneWoW_GUI:AnchorWindowToScreen(pin)
 end
 
 function PinSupport.FlushDeferred()
@@ -164,80 +244,12 @@ function PinSupport.FlushDeferred()
     wipe(deferredPins)
 end
 
--- Lays out a pin's hover-control panel and sizes it to fit. Full-width controls
--- (e.g. the alpha slider) take their own row; the rest flow left-to-right and
--- wrap onto a new row only when the next control's measured width won't fit.
--- All sizes are read live, so the panel packs tightly at small fonts and stays
--- overlap-free at large fonts (fixed offsets used to overlap or waste space).
---
--- items: array of { control = frame, fill = bool }
---   fill = span both edges on its own row; otherwise the control flows.
-function PinSupport.LayoutHoverPanel(panel, items)
-    local padX, padY, colGap, rowGap = 8, 8, 12, 6
-    local panelW = panel:GetWidth()
-    if not panelW or panelW < 1 then panelW = 300 end
-    local avail = panelW - padX * 2
-
-    local function measure(c)
-        local w = c.GetMeasuredWidth  and c:GetMeasuredWidth()  or c:GetWidth()
-        local h = c.GetMeasuredHeight and c:GetMeasuredHeight() or c:GetHeight()
-        if not w or w < 1 then w = 20 end
-        if not h or h < 1 then h = 20 end
-        return w, h
-    end
-
-    local y = -padY
-    local i, n = 1, #items
-    while i <= n do
-        local item = items[i]
-        local c = item.control
-        if item.fill then
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT",  panel, "TOPLEFT",   padX, y)
-            c:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -padX, y)
-            local _, h = measure(c)
-            y = y - h - rowGap
-            i = i + 1
-        else
-            local x, rowH, placed = padX, 0, 0
-            while i <= n and not items[i].fill do
-                local cc = items[i].control
-                local w, h = measure(cc)
-                if placed > 0 and (x + w) > (padX + avail) then break end
-                cc:ClearAllPoints()
-                cc:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
-                x = x + w + colGap
-                if h > rowH then rowH = h end
-                placed = placed + 1
-                i = i + 1
-            end
-            y = y - rowH - rowGap
-        end
-    end
-
-    local total = (-y) - rowGap + padY
-    panel:SetHeight(math.max(total, 36))
-end
-
 --- Collapsed pin height from the shared title bar, plus the existing bottom pad.
 ---@param pin Frame
 ---@return number
 function PinSupport.CollapsedPinHeight(pin)
     local fallback = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
     return PinSupport.GetFrameHeight(pin.titleBar, fallback) + 14
-end
-
---- Include the checkbox label in the hit rect so the words toggle and tip.
----@param cb CheckButton
-function PinSupport.CoverCheckboxLabel(cb)
-    local extra = cb:GetLabelStringWidth() + cb._labelGap
-    local textH = cb.label:GetStringHeight() or 0
-    local boxH = cb:GetHeight() or 0
-    local below = 0
-    if textH > boxH then
-        below = textH - boxH
-    end
-    cb:SetHitRectInsets(0, -extra, 0, -below)
 end
 
 --- Reclaim the icon's space when a pooled task row returns to plain text.
@@ -259,28 +271,88 @@ function PinSupport.LayoutTask(row, todo, context, width)
     row._text:SetWidth(math.max(50, width - row._checkbox:GetMeasuredWidth()))
 end
 
---- Read-only multiline note body sitting in a bar-less scroll child.
---- CreateEditBox is single-line; its font reflow would collapse this box.
----@param scrollFrame ScrollFrame
----@param fontSize number|nil
----@param textColor table|nil
----@return EditBox
-function PinSupport.CreateNoteBody(scrollFrame, fontSize, textColor)
-    local box = OneWoW_GUI:CreateEditBox(scrollFrame, {
-        chrome = false,
-        showClear = false,
-        height = 1,
-        width = PinSupport.GetScrollWidth(scrollFrame, 280, "_cachedScrollWidth"),
-        fontSize = fontSize or 12,
+--- Scrollable note text uses the edit box itself as the multiline scroll child.
+---@param parent Frame
+---@param data table
+---@param textColor table
+---@return ScrollFrame scroll
+---@return EditBox body
+function PinSupport.CreateNoteBody(parent, data, textColor)
+    local inset = OneWoW_GUI:GetSpacing("SM")
+    local scroll, box = OneWoW_GUI:CreateScrollEditBox(parent, {
+        readOnly = true, edge = 0,
+        font = ns.Config:ResolveFontPath(data.fontFamily),
+        fontSize = data.fontSize or 12, fontFlags = data.fontOutline or "",
         textColor = textColor,
+        textInsets = { inset, inset + OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH, 0, 0 },
     })
-    box:SetMultiLine(true)
-    box:EnableMouse(false)
-    box:EnableKeyboard(false)
     box:SetHyperlinksEnabled(true)
-    function box:FitTextInside() end
-    box:SetHeight(1)
-    return box
+    box:SetText(data.content or "")
+    box:SetScript("OnHyperlinkClick", function(_, linkData, link, button)
+        if button == "LeftButton" then SetItemRef(linkData, link, button) end
+    end)
+    return scroll, box
+end
+
+--- Both text and tasks can overflow. Leave a readable text area when they share a pin.
+---@param pin Frame
+---@param tasksOnTop boolean
+---@param hasContent boolean
+---@param taskHeight number
+function PinSupport.LayoutSections(pin, tasksOnTop, hasContent, taskHeight)
+    local body, tasks = pin.contentFrame, pin.todoMainFrame
+    body:ClearAllPoints()
+    tasks:ClearAllPoints()
+    body:SetShown(not not hasContent)
+    tasks:SetShown(taskHeight > 0)
+    if hasContent and taskHeight > 0 then
+        local title = PinSupport.GetFrameHeight(pin.titleBar, OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT)
+        local available = PinSupport.GetPinHeight(pin, 400) - title - 25
+        tasks:SetHeight(math.min(taskHeight, math.max(40, available - 40)))
+        if tasksOnTop then
+            tasks:SetPoint("TOPLEFT", pin.titleBar, "BOTTOMLEFT", 5, -5)
+            tasks:SetPoint("TOPRIGHT", pin.titleBar, "BOTTOMRIGHT", -5, -5)
+            body:SetPoint("TOPLEFT", tasks, "BOTTOMLEFT", 0, -5)
+            body:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -5, 15)
+        else
+            tasks:SetPoint("BOTTOMLEFT", pin, "BOTTOMLEFT", 5, 15)
+            tasks:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -5, 15)
+            body:SetPoint("TOPLEFT", pin.titleBar, "BOTTOMLEFT", 5, -5)
+            body:SetPoint("BOTTOMRIGHT", tasks, "TOPRIGHT", 0, -5)
+        end
+    elseif hasContent or taskHeight > 0 then
+        local only = hasContent and body or tasks
+        only:SetPoint("TOPLEFT", pin.titleBar, "BOTTOMLEFT", 5, -5)
+        only:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -5, 15)
+    end
+end
+
+--- Note preferences are per record. The old zone hideScrollBar key belonged to the pin list.
+---@param pin Frame
+---@param getNote fun():table
+---@param onHover? fun(hovered:boolean)
+---@return Frame panel
+function PinSupport.CreateControls(pin, getNote, onHover)
+    local panel = OneWoW_GUI:CreatePinControls(pin, {
+        titleBar = pin.titleBar, resizeGrip = pin.resizeBtn,
+        scrollFrames = { pin.scrollFrame, pin.todoScrollFrame },
+        keys = { hideScrollBar = "pinHideScrollBar" },
+        getSettings = getNote,
+        isCollapsed = function() return pin.collapsed end,
+        defaultOpacity = 0.9, hideScrollBarByDefault = true,
+        onHover = onHover,
+        onOpacity = function(value, controls)
+            local colors = ns.Config:GetResolvedColorConfig(getNote().pinColor)
+            PinSupport.ApplyOpacityBackdrop(pin, colors.background, value, colors.border)
+            PinSupport.ApplyOpacityBackdrop(controls, colors.listItem, value, colors.border)
+        end,
+    })
+    panel:Watch(pin.editBtn)
+    local data = getNote()
+    local colors = ns.Config:GetResolvedColorConfig(data.pinColor)
+    PinSupport.ApplyOpacityBackdrop(panel, colors.listItem, data.opacity or 0.9, colors.border)
+    pin.hoverPanel = panel
+    return panel
 end
 
 --- Same solid/fade switch for pinned notes, hover bars, and the pins list.
@@ -353,9 +425,7 @@ function PinSupport.ApplyAllOverlayStrata()
             end
         end
     end
-    if ns.WayPinsCompanion and ns.WayPinsCompanion.ApplyOverlayStrata then
-        ns.WayPinsCompanion:ApplyOverlayStrata(strata)
-    end
+    if ns.WayPinsCompanion then ns.WayPinsCompanion:ApplyOverlayStrata(strata) end
 end
 
 local function WatchNamedCoverFrames()

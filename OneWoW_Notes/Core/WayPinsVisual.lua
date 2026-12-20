@@ -75,14 +75,7 @@ local function PaintStyle(texture, style)
         texture:SetTexture(BG_SQUARE)
         return
     end
-    style = BG_ATLAS[style] or style
-    if C_Texture.GetAtlasInfo(style) then
-        texture:SetTexture(nil)
-        texture:SetAtlas(style, false)
-        return
-    end
-    OverlayIcons:ApplyToTexture(texture, style)
-    texture:SetAlpha(1)
+    OverlayIcons:ApplyToTexture(texture, BG_ATLAS[style] or style)
 end
 
 function Visual.MinimapSize(pin)
@@ -92,7 +85,7 @@ function Visual.MinimapSize(pin)
 end
 
 function Visual.Enabled()
-    return ns.db.global.waypinEnabled ~= false
+    return not OneWoW:IsFeatureOptedOut("OneWoW_Notes_WayPins")
 end
 
 function Visual.MapClickMenu()
@@ -215,14 +208,10 @@ local function ConfigureSpinZoom(spin1, spin2, scaleUp, scaleDown, effect, zoom)
 end
 
 local function StopAnims(look)
-    if look.iconAnim then look.iconAnim:Stop() end
     if look.bgAnim then look.bgAnim:Stop() end
-    if look.bgPulse then look.bgPulse:Stop() end
-    if look.bgTex then
-        look.bgTex:SetRotation(0)
-        look.bgTex:SetScale(1)
-        look.bgTex:SetAlpha(1)
-    end
+    look.bgTex:SetRotation(0)
+    look.bgTex:SetScale(1)
+    look.bgTex:SetAlpha(1)
 end
 
 --- Spin / zoom / both from the pin editor. Style names do not animate on their own.
@@ -240,17 +229,6 @@ local function ResolveBgEffect(bg, pin)
     return "none"
 end
 
-local function LegacyArtwork(name, kind)
-    if not name or name == "BLANK" then return "none" end
-    if kind == "file" then
-        return "media:customoverlays\\" .. name
-    end
-    if kind ~= "atlas" and OverlayIcons:IsCustomTexture(name) then
-        return "media:" .. name .. ".png"
-    end
-    return "atlas:" .. name
-end
-
 --- Seed the picker without migrating a legacy pin on open or cancel.
 ---@param look table
 ---@return table
@@ -258,14 +236,14 @@ function Visual.DesignerSeed(look)
     if look.iconDesign and OneWoW_GUI:ResolveIconDesign(look.iconDesign) then
         return CopyTable(look.iconDesign)
     end
-    local icon = look.icon
+    local icon = look.icon or {}
     local bg = look.bg
     local background = "none"
     local bgStyle = {}
     if bg and bg.enabled then
         local name = bg.style or "Solid-Circle"
         background = name == "Solid-Square" and ("texture:" .. BG_SQUARE)
-            or LegacyArtwork(BG_ATLAS[name] or name)
+            or OverlayIcons:ArtworkKey(BG_ATLAS[name] or name)
         if name == "Solid-Circle" then bgStyle.shape = "circle" end
         bgStyle.scale = BG_SIZE_RATIO * (tonumber(bg.scale) or 1)
         bgStyle.effect = ResolveBgEffect(bg, look)
@@ -275,11 +253,15 @@ function Visual.DesignerSeed(look)
         end
     end
     return {
-        icon = LegacyArtwork(icon.value, icon.kind),
+        icon = OverlayIcons:ArtworkKey(icon.value, icon.kind),
         background = background,
         frame = "none",
         style = {
-            icon = icon.tint and { color = "custom", tint = CopyTable(icon.tint) } or {},
+            icon = {
+                scale = 1 / OneWoW_GUI.Constants.ICON_DESIGN_FOREGROUND,
+                color = icon.tint and "custom" or "original",
+                tint = icon.tint and CopyTable(icon.tint),
+            },
             background = bgStyle,
         },
         mapSize = Visual.WorldSize(look),
@@ -441,7 +423,6 @@ function Visual.Apply(btn, pin, opts)
     look.iconFrame:SetFrameLevel(btn:GetFrameLevel() + 2)
     look.bgFrame:SetFrameLevel(btn:GetFrameLevel())
     look.iconFrame:Show()
-    look.icon:SetVertexColor(1, 1, 1)
     OverlayIcons:ApplyIconSpec(look.icon, pin.icon)
     if opts.tracked then
         look.icon:SetVertexColor(OneWoW_GUI:GetThemeColor("ACCENT_HIGHLIGHT"))
@@ -451,9 +432,6 @@ function Visual.Apply(btn, pin, opts)
         effect = ResolveBgEffect(pin.bg, pin)
     end
     ApplyBackground(look, pin.bg, size, effect)
-    if look.iconAnim then
-        look.iconAnim:Stop()
-    end
 end
 
 function Visual.Hide(btn)

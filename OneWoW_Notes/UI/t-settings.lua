@@ -189,11 +189,8 @@ function ns.UI.CreateSettingsTab(parent)
     local zoneDesc = OptionalBody(detCard, "SETTINGS_ZONE_ALERTS_DESC")
     local pinWinCheck = OneWoW_GUI:CreateCheckbox(detCard, {
         label = L["SETTINGS_ZONE_PINNED_WINDOW"],
-        checked = ns.Zones:IsPinnedWindowEnabled(),
-        onClick = function(myself)
-            ns.Zones:SetPinnedWindowEnabled(myself:GetChecked() and true or false)
-        end,
     })
+    ns.Zones:BindWindowCheck(pinWinCheck)
     local pinWinDesc = OptionalBody(detCard, "SETTINGS_ZONE_PINNED_WINDOW_DESC")
     function detCard:Measure()
         local width = TextWidth(self)

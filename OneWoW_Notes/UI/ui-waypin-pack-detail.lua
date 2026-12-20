@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
-local C = OneWoW_GUI.Constants
+local Detail = ns.Constants.Detail
 local Visual = ns.WayPinsVisual
 local strtrim = strtrim
 
@@ -17,6 +17,7 @@ local reorder
 local painting = false
 local currentPackId
 local mapFilterRef = "current"
+local matchPin
 local highlightPinId
 
 local function Location()
@@ -95,7 +96,7 @@ local function LayoutPinRows(pack)
         drag:Detach(row)
     end
     for i, pin in ipairs(pack.pins) do
-        if not filterID or tonumber(pin.mapID) == filterID then
+        if (not filterID or tonumber(pin.mapID) == filterID) and (not matchPin or matchPin(pin)) then
             shown = shown + 1
             local row = pinRows[shown]
             if not row then
@@ -183,16 +184,6 @@ local function LayoutPinRows(pack)
     widgets.pinCount:SetText(string.format("%d / %d", shown, total))
 end
 
-local function CreateBubble(parent, height)
-    return OneWoW_GUI:CreateFrame(parent, {
-        height = height,
-        backdrop = C.BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-end
-
 local function CreateFilterDropdown(parent, labelPrefix, width, height, menuHeight)
     local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
         width = width,
@@ -277,9 +268,7 @@ local function EnsurePane(parent)
     pane:EnableMouse(true)
     pane:Hide()
 
-    local header = CreateBubble(pane, 112)
-    header:SetPoint("TOPLEFT", 0, 0)
-    header:SetPoint("TOPRIGHT", 0, 0)
+    local header = ns.UI.CreateDetailHeader(pane)
     widgets.header = header
     header:EnableMouse(true)
     header:SetScript("OnMouseUp", function(myself, button)
@@ -293,7 +282,7 @@ local function EnsurePane(parent)
         height = 40,
         chrome = false,
     })
-    preview:SetPoint("TOPLEFT", 10, -16)
+    preview:SetPoint("TOPLEFT", 10, -8)
     preview:EnableMouse(false)
     Visual.Attach(preview)
     widgets.preview = preview
@@ -315,7 +304,7 @@ local function EnsurePane(parent)
     widgets.nameBox = nameBox
 
     local expDD = CreateFilterDropdown(header, L["EXPANSION"], 240, 24, ns.UI.GetWayPinExpansionMenuHeight())
-    expDD:SetPoint("TOPLEFT", nameBox, "BOTTOMLEFT", 0, -6)
+    expDD:SetPoint("TOPLEFT", nameBox, "BOTTOMLEFT", 0, -4)
     expDD:SetOptions(ns.UI.GetWayPinExpansionOptions())
     expDD.onSelect = function()
         SavePackMeta()
@@ -323,7 +312,7 @@ local function EnsurePane(parent)
     widgets.expDD = expDD
 
     local zones = OneWoW_GUI:CreateFS(header, 11)
-    zones:SetPoint("TOPLEFT", expDD, "BOTTOMLEFT", 0, -6)
+    zones:SetPoint("TOPLEFT", expDD, "BOTTOMLEFT", 0, -4)
     zones:SetPoint("RIGHT", header, "RIGHT", -10, 0)
     zones:SetJustifyH("LEFT")
     zones:SetWordWrap(false)
@@ -336,9 +325,10 @@ local function EnsurePane(parent)
     OneWoW_GUI:BindThemeColor(source, "text", "TEXT_MUTED")
     widgets.source = source
 
-    local options = CreateBubble(pane, 196)
-    options:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
-    options:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -8)
+    local options = ns.UI.CreateThemedBar(nil, pane)
+    options:SetHeight(Detail.BODY_HEIGHT)
+    options:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -Detail.SECTION_GAP)
+    options:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
     widgets.options = options
 
     local enableLabel = OneWoW_GUI:CreateFS(options, 12)
@@ -481,7 +471,7 @@ local function EnsurePane(parent)
 
     local listHint = OneWoW_GUI:CreateFS(pane, 11)
     listHint:SetPoint("TOPLEFT", listHeader, "BOTTOMLEFT", 0, -4)
-    listHint:SetPoint("RIGHT", pane, "RIGHT", -4, 0)
+    listHint:SetPoint("RIGHT", options, "RIGHT", -4, 0)
     listHint:SetJustifyH("LEFT")
     listHint:SetWordWrap(false)
     listHint:SetText(L["MINIMAP_RIGHT_CLICK"])
@@ -491,7 +481,7 @@ local function EnsurePane(parent)
     local pinScroll, pinChild = OneWoW_GUI:CreateScrollFrame(pane, {})
     pinScroll:ClearAllPoints()
     pinScroll:SetPoint("TOPLEFT", listHint, "BOTTOMLEFT", 0, -6)
-    pinScroll:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
+    pinScroll:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -Detail.PANEL_INSET, Detail.PANEL_INSET)
     widgets.pinScroll = pinScroll
     widgets.pinChild = pinChild
 
@@ -561,7 +551,7 @@ function ns.UI.PaintWayPinPackPane()
     pane:Show()
 end
 
-function ns.UI.ShowWayPinPackPane(parent, packId, filter, highlightId)
+function ns.UI.ShowWayPinPackPane(parent, packId, filter, highlightId, pinFilter)
     EnsurePane(parent)
     if pane:GetParent() ~= parent then
         pane:SetParent(parent)
@@ -569,6 +559,7 @@ function ns.UI.ShowWayPinPackPane(parent, packId, filter, highlightId)
     end
     currentPackId = packId
     mapFilterRef = filter or "current"
+    matchPin = pinFilter
     highlightPinId = highlightId
     ns.UI.PaintWayPinPackPane()
 end

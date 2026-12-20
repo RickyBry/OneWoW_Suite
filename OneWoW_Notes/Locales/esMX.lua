@@ -79,8 +79,8 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["WAYPINS_GO"] = "Ir",
     ["WAYPINS_GO_TT"] = "Haz clic para fijar un punto de ruta. La marca sigue en el mapa al llegar.",
     ["WAYPINS_SHOW_PINS"] = "Mostrar marcas",
+    ["WAYPINS_DOCK_NOTE"] = "Acoplar a las notas de zona",
     ["WAYPINS_SHOW_NOTE"] = "Mostrar notas de zona",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Ocultar barra de desplazamiento",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Desactivar animaciones del minimapa",
     ["WAYPINS_ICON"] = "Icono de marca",
     ["WAYPINS_COORDS"] = "ID de mapa, X, Y",
@@ -120,7 +120,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Sincronía del tema",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Color de zona",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Color personal",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Al entrar en una zona, muestra una lista de las marcas con Mostrar en la ventana fijada. Sin marcas, no hay ventana. Una nota de zona fijada se acopla al lado.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Al entrar en una zona, la lista solo aparece si hay marcas con Mostrar en la ventana fijada. No necesitas una nota. Pasa el mouse sobre la lista para activar o desactivar el acoplamiento.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Ocultar en estancias",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Oculta la lista de marcas en mazmorras y bandas.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Ocultar en profundidades",
@@ -319,7 +319,6 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Editar la configuración de la nota",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Icono",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Título de la nota",

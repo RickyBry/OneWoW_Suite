@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["WAYPINS_GO"] = "Go",
     ["WAYPINS_GO_TT"] = "Click to set a live waypoint. The pin stays on the map after you arrive.",
     ["WAYPINS_SHOW_PINS"] = "Show Pins",
+    ["WAYPINS_DOCK_NOTE"] = "Dock to Zone Notes",
     ["WAYPINS_SHOW_NOTE"] = "Show Zone Notes",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Hide Scrollbar",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Disable minimap animations",
     ["WAYPINS_ICON"] = "Pin Icon",
     ["WAYPINS_COORDS"] = "Map ID, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Theme Sync",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Zone Color",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Custom Color",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "When you enter a zone, show a list of pins marked Show on pinned window. No marked pins, no window. A pinned zone note still docks beside it.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "When you enter a zone, show the list only if a pin has Show on pinned window enabled. No note is needed. Hover over the list to turn docking on or off.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Hide in instances",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Hide the pin list in dungeons and raids.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Hide in delves",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Edit note settings",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Icon",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Note Title",

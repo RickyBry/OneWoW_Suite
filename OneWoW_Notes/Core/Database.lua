@@ -23,7 +23,6 @@ local defaults = {
         waypins                = {},
         waypinWorldSize        = 22,
         waypinMinimapSize      = 16,
-        waypinEnabled          = true,
         waypinShowWorld        = true,
         waypinShowMinimap      = true,
         waypinMinimapAnimate   = false,
@@ -35,7 +34,15 @@ local defaults = {
         waypinHideInBattlegrounds = true,
         waypinPackPrefs        = {},
         waypinShippedSetSeen   = {},
-        waypinCompanionPos     = nil,
+        waypinWindow = {
+            position = { point = "RIGHT", relativePoint = "RIGHT", x = -40, y = 0, width = 220, height = 240 },
+            dock = true,
+            opacity = 0.95,
+            lockMove = false,
+            lockResize = false,
+            hideScrollBar = false,
+            collapsed = false,
+        },
         waypinMapClickEnabled  = true,
         waypinMapClick         = "ctrlRight",
         pinPacks               = {},
@@ -278,6 +285,28 @@ function ns:InitializeDatabase()
         savedVar  = "OneWoW_Notes_DB",
         defaults  = defaults,
     })
+    if db.global.waypinEnabled ~= nil then
+        if not db.global.waypinEnabled and not OneWoW:GetCoreGlobal().featureOptOut.wayPinsConfigured then
+            OneWoW:SetFeatureOptOut("OneWoW_Notes_WayPins", true, false)
+        end
+        db.global.waypinEnabled = nil
+    end
+    local old = db.global.waypinCompanionPos
+    if old then
+        local pos = db.global.waypinWindow.position
+        pos.point, pos.relativePoint, pos.x, pos.y = old[1], old[2], old[3], old[4]
+        db.global.waypinCompanionPos = nil
+    end
+    -- A list's former per-note hide flag must not override an explicit zone pin.
+    for _, zones in ipairs({ db.global.zones, db.char.zones }) do
+        for _, zone in pairs(zones) do
+            if type(zone) == "table" then
+                zone.hideZoneNote = nil
+                if zone.hideScrollBar then db.global.waypinWindow.hideScrollBar = true end
+                zone.hideScrollBar = nil
+            end
+        end
+    end
     -- Pre-toggle map-click stored Off as a combo value. Split that into the
     -- boolean and keep Ctrl-Right as the remembered combination.
     if db.global.waypinMapClick == "off" then

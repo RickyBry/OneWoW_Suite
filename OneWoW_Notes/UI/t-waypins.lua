@@ -3,7 +3,6 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local Location = OneWoW.Location
-local C = OneWoW_GUI.Constants
 local Visual = ns.WayPinsVisual
 
 ns.UI = ns.UI or {}
@@ -16,6 +15,7 @@ local showDisabledCb
 local mapFilter = "current"
 local storageFilter = "All"
 local searchFilter = ""
+local searchBox
 local mapDropdown
 local scrollChild
 local emptyMessage
@@ -31,18 +31,25 @@ local function ShowDisabledPacks()
     return ns.db.global.waypinShowDisabledPacks ~= false
 end
 
-local function PackMatchesSearch(pack)
+local function PackTitleMatches(pack)
     if searchFilter == "" then
         return true
     end
     local expName = ns.WayPinPacks:ExpansionLabel(pack)
     local hay = (pack.name or "") .. " " .. (expName or "")
-    if hay:lower():find(searchFilter, 1, true) then
-        return true
-    end
+    return hay:lower():find(searchFilter, 1, true) ~= nil
+end
+
+local function PackPinMatches(pin)
+    local hay = (pin.title or "") .. " " .. (pin.note or "")
+    return hay:lower():find(searchFilter, 1, true) ~= nil
+end
+
+local function PackMatchesSearch(pack)
+    if PackTitleMatches(pack) then return true end
+    local mapID = not pack.shipped and mapFilter == "current" and tonumber(Location.GetPlayerMapID())
     for _, pin in ipairs(pack.pins) do
-        local pinHay = (pin.title or "") .. " " .. (pin.note or "")
-        if pinHay:lower():find(searchFilter, 1, true) then
+        if (not mapID or tonumber(pin.mapID) == mapID) and PackPinMatches(pin) then
             return true
         end
     end
@@ -165,7 +172,8 @@ local function PaintDetail()
             end
         end
         detailWidgets.packHost:Show()
-        ns.UI.ShowWayPinPackPane(detailWidgets.packHost, selectedID, mapFilter, highlightPackPinId)
+        local pinFilter = not PackTitleMatches(pack) and PackPinMatches or nil
+        ns.UI.ShowWayPinPackPane(detailWidgets.packHost, selectedID, mapFilter, highlightPackPinId, pinFilter)
         return
     end
     if detailWidgets.packHost then
@@ -200,7 +208,7 @@ local function PaintDetail()
         detailWidgets.desc:SetText("")
         detailWidgets.desc:Hide()
     end
-    detailWidgets.infoBar:SetHeight(72 + extra)
+    detailWidgets.infoBar:SetHeight(math.max(ns.Constants.Detail.BODY_HEIGHT, 72 + extra))
 end
 
 local function PaintRowState(row, selected, muted)
@@ -292,7 +300,11 @@ function ns.UI.RefreshWayPinsTab()
         row:Hide()
     end
     local y = 0
+    local selectedVisible = false
     for i, entry in ipairs(list) do
+        if entry.kind == selectedKind and (entry.pack or entry.pin).id == selectedID then
+            selectedVisible = true
+        end
         local row = listRows[i]
         if not row then
             row = OneWoW_GUI:CreateListingRow(scrollChild, {
@@ -381,7 +393,24 @@ function ns.UI.RefreshWayPinsTab()
             emptyMessage:SetText(L["WAYPINS_SELECT"])
         end
     end
-    PaintDetail()
+    if searchFilter ~= "" and not selectedVisible then
+        HideDetail()
+    else
+        PaintDetail()
+    end
+end
+
+local function ShowSelection()
+    mapFilter = "all"
+    if mapDropdown then
+        mapDropdown:SetSelected("all")
+    end
+    if searchFilter ~= "" then
+        searchBox:SetText("")
+        searchBox:RestorePlaceholder()
+    else
+        ns.UI.RefreshWayPinsTab()
+    end
 end
 
 function ns.UI.SelectWayPin(pinID)
@@ -395,11 +424,7 @@ function ns.UI.SelectWayPin(pinID)
         selectedID = pinID
         highlightPackPinId = nil
     end
-    mapFilter = "all"
-    if mapDropdown then
-        mapDropdown:SetSelected("all")
-    end
-    ns.UI.RefreshWayPinsTab()
+    ShowSelection()
 end
 
 ---@return string|nil packId
@@ -414,110 +439,11 @@ function ns.UI.SelectWayPinPack(packId)
     selectedKind = "pack"
     selectedID = packId
     highlightPackPinId = nil
-    mapFilter = "all"
-    if mapDropdown then
-        mapDropdown:SetSelected("all")
-    end
-    ns.UI.RefreshWayPinsTab()
-end
-
-local function CreateBubble(parent, height)
-    return OneWoW_GUI:CreateFrame(parent, {
-        height = height,
-        backdrop = C.BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-end
-
-local function CreateFilterDropdown(parent, labelPrefix, width, height, menuHeight)
-    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
-        width = width,
-        height = height,
-    })
-    dropdown._options = {}
-    dropdown._value = nil
-    dropdown._displayText = ""
-    local prefix = labelPrefix or ""
-
-    local function RefreshText()
-        if prefix ~= "" then
-            textFS:SetText(prefix .. ": " .. dropdown._displayText)
-        else
-            textFS:SetText(dropdown._displayText)
-        end
-    end
-
-    function dropdown:SetOptions(options)
-        self._options = options
-    end
-
-    function dropdown:SetSelected(value)
-        for _, opt in ipairs(self._options) do
-            if opt.value == value then
-                self._value = value
-                self._displayText = opt.text
-                self._activeValue = value
-                RefreshText()
-                return
-            end
-        end
-    end
-
-    function dropdown:GetValue()
-        return self._value
-    end
-
-    function dropdown:ClosePopup()
-        if self._menu and self._menu:IsShown() then
-            self._menu:Hide()
-        end
-    end
-
-    OneWoW_GUI:AttachFilterMenu(dropdown, {
-        searchable = false,
-        menuHeight = menuHeight,
-        buildItems = function()
-            local items = {}
-            for _, opt in ipairs(dropdown._options) do
-                tinsert(items, {
-                    value = opt.value,
-                    text = opt.text,
-                    rightText = opt.rightText,
-                })
-            end
-            return items
-        end,
-        onSelect = function(value, displayText)
-            dropdown._value = value
-            dropdown._displayText = displayText
-            dropdown._activeValue = value
-            RefreshText()
-            if dropdown.onSelect then
-                dropdown.onSelect(value, displayText)
-            end
-        end,
-        getActiveValue = function()
-            return dropdown._value
-        end,
-    })
-    return dropdown
+    ShowSelection()
 end
 
 function ns.UI.CreateWayPinsTab(parent)
-    local panels = OneWoW_GUI:CreateSplitPanel(parent)
-
-    local controlPanel = CreateBubble(parent)
-    controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-
-    panels.listPanel:ClearAllPoints()
-    panels.listPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -6)
-    panels.listPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 28)
-    panels.detailPanel:ClearAllPoints()
-    panels.detailPanel:SetPoint("TOPLEFT", panels.listPanel, "TOPRIGHT", 10, 0)
-    panels.detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 28)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local addHereBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["WAYPINS_ADD_HERE"],
@@ -526,7 +452,6 @@ function ns.UI.CreateWayPinsTab(parent)
             ns.WayPinsMap:AddHere(ns.UI.GetSelectedPackId())
         end,
     })
-    addHereBtn:SetPoint("LEFT", controlPanel, "LEFT", 8, 0)
 
     local findBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["WAYPINS_FIND_LOCATION"],
@@ -535,7 +460,6 @@ function ns.UI.CreateWayPinsTab(parent)
             ns.UI.OpenWayPinFindDialog(ns.UI.GetSelectedPackId())
         end,
     })
-    findBtn:SetPoint("LEFT", addHereBtn, "RIGHT", 8, 0)
 
     local importBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["WAYPINS_IMPORT"],
@@ -544,7 +468,6 @@ function ns.UI.CreateWayPinsTab(parent)
             ns.UI.OpenWayPinPackImport()
         end,
     })
-    importBtn:SetPoint("LEFT", findBtn, "RIGHT", 8, 0)
 
     local newPackBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["WAYPINS_PACK_NEW"],
@@ -553,10 +476,8 @@ function ns.UI.CreateWayPinsTab(parent)
             ns.UI.OpenWayPinPackCreate()
         end,
     })
-    newPackBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
 
-    local mapDD = CreateFilterDropdown(controlPanel, ZONE, 140, 25)
-    mapDD:SetPoint("LEFT", newPackBtn, "RIGHT", 8, 0)
+    local mapDD = ns.UI.CreateThemedDropdown(controlPanel, ZONE, 140, 25)
     mapDropdown = mapDD
     mapDD:SetOptions({
         { text = L["WAYPINS_FILTER_CURRENT"], value = "current" },
@@ -568,8 +489,7 @@ function ns.UI.CreateWayPinsTab(parent)
         ns.UI.RefreshWayPinsTab()
     end
 
-    local storeDD = CreateFilterDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storeDD:SetPoint("LEFT", mapDD, "RIGHT", 8, 0)
+    local storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     storeDD:SetOptions({
         { text = ALL, value = "All" },
         { text = L["UI_STORAGE_ACCOUNT"], value = "account" },
@@ -588,68 +508,45 @@ function ns.UI.CreateWayPinsTab(parent)
             ns.UI.OpenWayPinSettings()
         end,
     })
-    settingsBtn:SetPoint("RIGHT", controlPanel, "RIGHT", -8, 0)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
 
-    local searchBox = OneWoW_GUI:CreateEditBox(controlPanel, {
-        placeholderText = SEARCH,
-        width = 160,
-    })
-    searchBox:SetPoint("RIGHT", settingsBtn, "LEFT", -8, 0)
-    searchBox:HookScript("OnTextChanged", function(myself)
-        searchFilter = myself:GetSearchText():lower()
-        ns.UI.RefreshWayPinsTab()
-    end)
-
-    panels.listTitle:SetText(L["WAYPINS_LIST_TITLE"])
-    scrollChild = panels.listScrollChild
-
-    showDisabledCb = OneWoW_GUI:CreateCheckbox(panels.listPanel, {
+    showDisabledCb = OneWoW_GUI:CreateCheckbox(controlPanel, {
         label = L["WAYPINS_SHOW_DISABLED_PACKS"],
+        tooltipTitle = L["WAYPINS_SHOW_DISABLED_PACKS"],
+        labelSide = "left",
         checked = ShowDisabledPacks(),
-        wrap = true,
-        labelMaxWidth = 220,
         onClick = function(myself)
             ns.db.global.waypinShowDisabledPacks = myself:GetChecked() and true or false
             ns.UI.RefreshWayPinsTab()
         end,
     })
-    showDisabledCb:SetPoint("TOPLEFT", panels.listPanel, "TOPLEFT", 6, -28)
-    local listContainer = panels.listScrollFrame:GetParent()
-    listContainer:ClearAllPoints()
-    listContainer:SetPoint("TOPLEFT", panels.listPanel, "TOPLEFT", 8, -56)
-    listContainer:SetPoint("BOTTOMRIGHT", panels.listPanel, "BOTTOMRIGHT", -8, 8)
 
-    local leftStatusBar = CreateBubble(parent, 28)
-    leftStatusBar:SetPoint("TOPLEFT", panels.listPanel, "BOTTOMLEFT", 0, -4)
-    leftStatusBar:SetPoint("TOPRIGHT", panels.listPanel, "BOTTOMRIGHT", 0, -4)
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 11)
-    leftStatusText:SetPoint("LEFT", 8, 0)
-    leftStatusText:SetJustifyH("LEFT")
-    leftStatusText:SetWordWrap(false)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
-    leftStatusText:SetPoint("RIGHT", leftStatusBar, "RIGHT", -8, 0)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addHereBtn, findBtn, importBtn, newPackBtn },
+        filters = { mapDD, storeDD },
+        toggle = showDisabledCb,
+        settings = settingsBtn,
+        listTitle = L["WAYPINS_LIST_TITLE"],
+        emptyText = L["WAYPINS_SELECT"],
+        onSearch = function(text)
+            searchFilter = (text or ""):lower()
+            ns.UI.RefreshWayPinsTab()
+        end,
+    })
+    searchBox = shell.searchBox
+    scrollChild = shell.scrollChild
+    leftStatusText = shell.leftStatusText
+    emptyMessage = shell.emptyMessage
 
-    panels.detailTitle:SetText(L["WAYPINS_DETAIL_TITLE"])
-
-    emptyMessage = OneWoW_GUI:CreateFS(panels.detailPanel, 12)
-    emptyMessage:SetPoint("CENTER")
-    emptyMessage:SetJustifyH("CENTER")
-    emptyMessage:SetWordWrap(true)
-    emptyMessage:SetText(L["WAYPINS_SELECT"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    listEmptyMessage = OneWoW_GUI:CreateFS(panels.listScrollFrame, 12)
+    listEmptyMessage = OneWoW_GUI:CreateFS(shell.listScroll.scrollFrame, 12)
     listEmptyMessage:SetPoint("CENTER")
     listEmptyMessage:SetJustifyH("CENTER")
     listEmptyMessage:SetWordWrap(true)
     OneWoW_GUI:BindThemeColor(listEmptyMessage, "text", "TEXT_MUTED")
     listEmptyMessage:Hide()
 
+    local detailPanel = shell.detailPanel
     local detail = ns.Constants.Detail
-    local header = CreateBubble(panels.detailPanel, detail.HEADER_HEIGHT)
-    header:SetPoint("TOPLEFT", panels.detailPanel, "TOPLEFT", detail.PANEL_INSET, -detail.PANEL_INSET)
-    header:SetPoint("TOPRIGHT", panels.detailPanel, "TOPRIGHT", -detail.PANEL_INSET, -detail.PANEL_INSET)
+    local header = ns.UI.CreateDetailHeader(detailPanel)
     detailWidgets.header = header
 
     local preview = OneWoW_GUI:CreateChromeButton(header, {
@@ -740,16 +637,17 @@ function ns.UI.CreateWayPinsTab(parent)
     sendBtn:SetPoint("LEFT", delBtn, "RIGHT", 6, 0)
     detailWidgets.sendBtn = sendBtn
 
-    local packHost = OneWoW_GUI:CreateLayoutFrame(panels.detailPanel)
-    packHost:SetAllPoints(panels.detailPanel)
-    packHost:SetFrameLevel(panels.detailPanel:GetFrameLevel() + 8)
+    local packHost = OneWoW_GUI:CreateLayoutFrame(detailPanel)
+    packHost:SetAllPoints(detailPanel)
+    packHost:SetFrameLevel(detailPanel:GetFrameLevel() + 8)
     packHost:EnableMouse(true)
     packHost:Hide()
     detailWidgets.packHost = packHost
 
-    local infoBar = CreateBubble(panels.detailPanel, 72)
-    infoBar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
-    infoBar:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -8)
+    local infoBar = ns.UI.CreateThemedBar(nil, detailPanel)
+    infoBar:SetHeight(detail.BODY_HEIGHT)
+    infoBar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -detail.SECTION_GAP)
+    infoBar:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -detail.SECTION_GAP)
     detailWidgets.infoBar = infoBar
 
     local zone = OneWoW_GUI:CreateFS(infoBar, 12)

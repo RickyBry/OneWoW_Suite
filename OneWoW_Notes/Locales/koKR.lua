@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["WAYPINS_GO"] = "이동",
     ["WAYPINS_GO_TT"] = "클릭하면 실시간 경유지를 설정합니다. 도착해도 핀은 지도에 남습니다.",
     ["WAYPINS_SHOW_PINS"] = "핀 표시",
+    ["WAYPINS_DOCK_NOTE"] = "지역 메모에 붙이기",
     ["WAYPINS_SHOW_NOTE"] = "지역 메모 표시",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "스크롤바 숨기기",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "미니맵 애니메이션 끄기",
     ["WAYPINS_ICON"] = "핀 아이콘",
     ["WAYPINS_COORDS"] = "지도 ID, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "테마 동기화",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "지역 색",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "사용자 색",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "지역에 들어가면 고정 창에 표시로 표시된 핀 목록을 보여 줍니다. 표시된 핀이 없으면 창이 없습니다. 고정된 지역 메모는 옆에 붙습니다.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "지역에 들어가면 고정 창에 표시를 켠 핀이 있을 때만 목록을 엽니다. 메모는 필요 없습니다. 목록에 마우스를 올리면 지역 메모에 붙이기를 켜거나 끌 수 있습니다.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "인스턴스에서 숨기기",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "던전과 공격대에서 핀 목록을 숨깁니다.",
     ["WAYPINS_HIDE_IN_DELVES"] = "구렁에서 숨기기",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "메모 설정 편집",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "아이콘",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "메모 제목",

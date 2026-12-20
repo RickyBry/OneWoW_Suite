@@ -22,82 +22,10 @@ local contentEditBox = nil
 local todoContainer = nil
 local emptyMessage = nil
 local leftStatusText = nil
-local rightStatusText = nil
 local scrollChild = nil
 
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 local Detail = ns.Constants.Detail
-
-local function GetFontColorFromKey(fontColorKey, pinColorKey)
-    return ns.Config:GetResolvedFontColor(fontColorKey, pinColorKey)
-end
-
-local function CreateFilterDropdown(parent, labelPrefix, width, height)
-    local dropdown, textFS = OneWoW_GUI:CreateDropdown(parent, {
-        width = width,
-        height = height,
-    })
-    dropdown._value = nil
-    dropdown._displayText = ""
-    dropdown._labelPrefix = labelPrefix or ""
-    dropdown._options = {}
-
-    local function RefreshText()
-        if dropdown._labelPrefix ~= "" then
-            textFS:SetText(dropdown._labelPrefix .. ": " .. dropdown._displayText)
-        else
-            textFS:SetText(dropdown._displayText)
-        end
-    end
-
-    function dropdown:SetOptions(options)
-        self._options = options
-    end
-
-    function dropdown:SetSelected(value)
-        for _, opt in ipairs(self._options) do
-            if opt.value == value then
-                self._value = value
-                self._displayText = opt.text
-                self._activeValue = value
-                RefreshText()
-                return
-            end
-        end
-    end
-
-    function dropdown:GetValue()
-        return self._value
-    end
-
-    OneWoW_GUI:AttachFilterMenu(dropdown, {
-        searchable = false,
-        buildItems = function()
-            local items = {}
-            for _, opt in ipairs(dropdown._options) do
-                tinsert(items, {
-                    value = opt.value,
-                    text = opt.text,
-                    rightText = opt.rightText,
-                })
-            end
-            return items
-        end,
-        onSelect = function(value, displayText)
-            dropdown._value = value
-            dropdown._displayText = displayText
-            dropdown._activeValue = value
-            RefreshText()
-            if dropdown.onSelect then
-                dropdown.onSelect(value, displayText)
-            end
-        end,
-        getActiveValue = function()
-            return dropdown._value
-        end,
-    })
-    return dropdown
-end
 
 function ns.UI.CreateNotesTab(parent)
     ns.UI.notesFrame = parent
@@ -111,15 +39,7 @@ function ns.UI.CreateNotesTab(parent)
         end
     end
 
-    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-    controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    controlPanel:SetFrameLevel((parent:GetFrameLevel() or 0) + 10)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local addNoteBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["BUTTON_ADD_NOTE"],
@@ -129,7 +49,6 @@ function ns.UI.CreateNotesTab(parent)
             ns.UI.ShowAddNoteDialog()
         end,
     })
-    addNoteBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
     addNoteBtn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
         GameTooltip:SetText(L["TOOLTIP_BUTTON_ADD_NOTE"], 1, 1, 1)
@@ -138,8 +57,7 @@ function ns.UI.CreateNotesTab(parent)
     end)
     addNoteBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local categoryDropdown = CreateFilterDropdown(controlPanel, CATEGORY, 140, 25)
-    categoryDropdown:SetPoint("LEFT", addNoteBtn, "RIGHT", 8, 0)
+    local categoryDropdown = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     local storageDropdown
     local function CountNotesForFilters(ignoreDim)
         local counts = { all = 0, byCategory = {}, byStorage = { All = 0, account = 0, character = 0 } }
@@ -210,10 +128,8 @@ function ns.UI.CreateNotesTab(parent)
             ns.UI.ShowCategoryManager("notes")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", 4, 0)
 
-    storageDropdown = CreateFilterDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storageDropdown:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
+    storageDropdown = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     local function RefreshStorageOpts()
         local storCounts = CountNotesForFilters("storage")
         storageDropdown:SetOptions({
@@ -244,7 +160,7 @@ function ns.UI.CreateNotesTab(parent)
         },
         defaultField  = currentSort.by,
         defaultAsc    = currentSort.ascending,
-        dropdownWidth = 110,
+        dropdownWidth = 100,
         onChange = function(field, ascending)
             currentSort.by        = field
             currentSort.ascending = ascending
@@ -252,68 +168,21 @@ function ns.UI.CreateNotesTab(parent)
             if parent.RefreshNotesList then parent.RefreshNotesList() end
         end,
     })
-    sortHandle.dropdown:SetPoint("LEFT", storageDropdown, "RIGHT", 6, 0)
 
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 28,
-        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
-        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel then
-                if ns.UI.notesHelpPanel:IsShown() then
-                    ns.UI.notesHelpPanel:Hide()
-                else
-                    ns.UI.notesHelpPanel:Show()
-                end
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -12)
-
-    local function RaiseToolbar()
-        local level = controlPanel:GetFrameLevel()
-        for _, child in ipairs({ controlPanel:GetChildren() }) do
-            child:SetFrameLevel(level + 5)
-            child:Show()
-        end
-    end
-    RaiseToolbar()
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
-
-    local listingPanel = ns.UI.CreateThemedPanel(nil, parent)
-    listingPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["NOTES_LIST"])
-    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addNoteBtn },
+        filters = { categoryDropdown, manageCategoriesBtn, storageDropdown, sortHandle.dropdown },
+        listTitle = L["NOTES_LIST"],
+        emptyText = L["MESSAGE_SELECT_NOTE"],
+        sortDirBtn = sortHandle.dirBtn,
+        onSearch = function(text)
             currentFilters.search = text
             if parent.RefreshNotesList then parent.RefreshNotesList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    sortHandle.dirBtn:SetParent(listingPanel)
-    sortHandle.dirBtn:ClearAllPoints()
-    sortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-
-    local listScrollFrame, listScrollChild = OneWoW_GUI:CreateScrollFrame(listingPanel, {})
-    scrollChild = listScrollChild
-    listScrollFrame:ClearAllPoints()
-    listScrollFrame:SetPoint("TOPLEFT", listingPanel, "TOPLEFT", 10, -62)
-    listScrollFrame:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
+    local listingPanel = shell.listingPanel
+    local listScrollFrame = shell.listScroll.scrollFrame
+    scrollChild = shell.scrollChild
 
     local sectionRowFrames = {}
     local sectionDataBags = {}
@@ -349,36 +218,11 @@ function ns.UI.CreateNotesTab(parent)
         return false
     end
 
-    local detailPanel = ns.UI.CreateThemedPanel(nil, parent)
-    detailPanel:SetPoint("TOPLEFT", listingPanel, "TOPRIGHT", 10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 35)
-
+    local detailPanel = shell.detailPanel
     ns.UI.notesDetailPanel = detailPanel
-
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["MESSAGE_SELECT_NOTE"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    local leftStatusBar = ns.UI.CreateThemedBar(nil, parent)
-    leftStatusBar:SetPoint("TOPLEFT", listingPanel, "BOTTOMLEFT", 0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-    leftStatusBar:SetHeight(25)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_NOTES"], 0))
-
-    local rightStatusBar = ns.UI.CreateThemedBar(nil, parent)
-    rightStatusBar:SetPoint("TOPLEFT", detailPanel, "BOTTOMLEFT", 0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
-    rightStatusBar:SetHeight(25)
-
-    rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
-    rightStatusText:SetText(READY)
 
     local function ShowEditor()
         emptyMessage:Hide()
@@ -740,39 +584,11 @@ function ns.UI.CreateNotesTab(parent)
                     detailPanel.contentEditBox:SetText(note.content or "")
                 end
 
-                local pinColor = note.pinColor or "hunter"
-                local fontColor = note.fontColor or "match"
-                local fontSize = note.fontSize or 12
-                local opacity = note.opacity or 0.9
-
-                local colorConfig = ns.Config:GetResolvedColorConfig(pinColor)
-                local bgColor = colorConfig.background
-                local borderColor = colorConfig.border
-
-                if detailPanel.editorContent.contentBg then
-                    detailPanel.editorContent.contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                    detailPanel.editorContent.contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-                end
-
-                if detailPanel.contentEditBox then
-                    local textColor = GetFontColorFromKey(fontColor, pinColor)
-                    detailPanel.contentEditBox:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
-                    local detailFontPath = ns.Config:ResolveFontPath(note.fontFamily)
-                    detailPanel.contentEditBox:SetFont(detailFontPath, fontSize, note.fontOutline or "")
-                end
+                parent.UpdateEditorFont(selectedNote)
 
                 if detailPanel.editorContent.header then
                     local header = detailPanel.editorContent.header
-                    local textColor = GetFontColorFromKey(fontColor, pinColor)
-
-                    header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                    header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-
-                    if header.titleFS then
-                        header.titleFS:SetTextColor(textColor[1], textColor[2], textColor[3])
-                    end
                     if header.categoryLine then
-                        header.categoryLine:SetTextColor(textColor[1], textColor[2], textColor[3])
                         header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], note.category or GENERAL))
                     end
                     if header.noteTypeLine then
@@ -830,44 +646,12 @@ function ns.UI.CreateNotesTab(parent)
         end
     end
 
-    function parent.UpdateEditorColors(noteID)
-        if not noteID or not ns.NotesData or not detailPanel then return end
-        local allNotes = ns.NotesData:GetAllNotes()
-        local note = allNotes[noteID]
-        if not note or type(note) ~= "table" then return end
-
-        local pinColor = note.pinColor or "hunter"
-        local fontColor = note.fontColor or "match"
-        local fontSize = note.fontSize or 12
-        local opacity = note.opacity or 0.9
-
-        local colorConfig = ns.Config:GetResolvedColorConfig(pinColor)
-        local bgColor = colorConfig.background
-        local borderColor = colorConfig.border
-
-        if detailPanel.editorContent and detailPanel.editorContent.header then
-            local textColor = GetFontColorFromKey(fontColor, pinColor)
-            detailPanel.editorContent.header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-            detailPanel.editorContent.header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-            if detailPanel.editorContent.header.titleFS then
-                detailPanel.editorContent.header.titleFS:SetTextColor(textColor[1], textColor[2], textColor[3])
-            end
-            if detailPanel.editorContent.header.categoryLine then
-                detailPanel.editorContent.header.categoryLine:SetTextColor(textColor[1], textColor[2], textColor[3])
-            end
-        end
-
-        if detailPanel.editorContent and detailPanel.editorContent.contentBg then
-            detailPanel.editorContent.contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-            detailPanel.editorContent.contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-        end
-
-        if detailPanel.contentEditBox then
-            local textColor = GetFontColorFromKey(fontColor, pinColor)
-            detailPanel.contentEditBox:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
-            local detailFontPath = ns.Config:ResolveFontPath(note.fontFamily)
-            detailPanel.contentEditBox:SetFont(detailFontPath, fontSize, note.fontOutline or "")
-        end
+    function parent.UpdateEditorFont(noteID)
+        if not noteID or noteID ~= selectedNote or not detailPanel.contentEditBox then return end
+        local note = ns.NotesData:GetAllNotes()[noteID]
+        if type(note) ~= "table" then return end
+        local fontPath = ns.Config:ResolveFontPath(note.fontFamily)
+        detailPanel.contentEditBox:SetFont(fontPath, note.fontSize or 12, note.fontOutline or "")
     end
 
     function parent.RefreshTodoList()
@@ -1061,9 +845,7 @@ function ns.UI.CreateNotesTab(parent)
                 selected    = (selectedNote == note.id),
                 shouldSuppressSelect = IsAnyNotesReorderActive,
                 onSelect    = function()
-                    selectedNote = note.id
-                    ShowEditor()
-                    parent.RefreshNotesList()
+                    parent.setSelectedNote(note.id)
                 end,
                 pin = {
                     active  = (note.data.pinEnabled and ns.notePins and ns.notePins[note.id]) and true or false,
@@ -1173,6 +955,7 @@ function ns.UI.CreateNotesTab(parent)
         selectedNote = noteID
         if noteID then
             ShowEditor()
+            parent.RefreshNotesList()
         end
     end
     parent.controlPanel = controlPanel

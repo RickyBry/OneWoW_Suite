@@ -243,9 +243,7 @@ function ns.UI.CreatePlayersTab(parent)
         end
     end
 
-    local controlPanel = CreateBubble(parent, "BG_SECONDARY")
-    controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["BUTTON_ADD_TARGET"],
@@ -268,7 +266,6 @@ function ns.UI.CreatePlayersTab(parent)
             end
         end,
     })
-    addTargetBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
     HookTooltip(addTargetBtn, L["BUTTON_ADD_TARGET"], L["TOOLTIP_BUTTON_ADD_TARGET_PLAYER_DESC"])
 
     local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
@@ -279,7 +276,6 @@ function ns.UI.CreatePlayersTab(parent)
             ns.UI.ShowManualPlayerEntryDialog(parent)
         end,
     })
-    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
     HookTooltip(addManualBtn, L["BUTTON_MANUAL_ENTRY"], L["TOOLTIP_BUTTON_MANUAL_ENTRY_PLAYER_DESC"])
 
     local addAltsBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
@@ -287,7 +283,6 @@ function ns.UI.CreatePlayersTab(parent)
         height = 25,
         minWidth = 70,
     })
-    addAltsBtn:SetPoint("LEFT", addManualBtn, "RIGHT", 5, 0)
 
     local function CharacterRosterReady()
         return OneWoW_AltTracker_Character_API ~= nil
@@ -336,11 +331,9 @@ function ns.UI.CreatePlayersTab(parent)
             ns.UI.ShowAddGuildDialog(parent)
         end,
     })
-    addGuildBtn:SetPoint("LEFT", addAltsBtn, "RIGHT", 5, 0)
     HookTooltip(addGuildBtn, L["PLAYER_ADD_GUILD"], L["PLAYER_ADD_GUILD_DESC"])
 
-    local catDD = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
-    catDD:SetPoint("LEFT", addGuildBtn, "RIGHT", 8, 0)
+    local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     local storeDD
     local function CountPlayersForFilters(ignoreDim)
         local counts = { all = 0, byCategory = {}, byStorage = { All = 0, account = 0, character = 0 } }
@@ -411,10 +404,8 @@ function ns.UI.CreatePlayersTab(parent)
             ns.UI.ShowCategoryManager("players")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
-    storeDD = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
+    storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     local function RefreshStorageOpts()
         local storCounts = CountPlayersForFilters("storage")
         storeDD:SetOptions({
@@ -452,56 +443,20 @@ function ns.UI.CreatePlayersTab(parent)
             parent.RefreshPlayersList()
         end,
     })
-    playerSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
 
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 28,
-        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
-        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel:IsShown() then
-                ns.UI.notesHelpPanel:Hide()
-            else
-                ns.UI.notesHelpPanel:Show()
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
-
-    local listingPanel = CreateBubble(parent, "BG_PRIMARY")
-    listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["PLAYERS_LIST"])
-    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addTargetBtn, addManualBtn, addAltsBtn, addGuildBtn },
+        filters = { catDD, manageCategoriesBtn, storeDD, playerSortHandle.dropdown },
+        listTitle = L["PLAYERS_LIST"],
+        emptyText = L["PLAYERS_SELECT"],
+        sortDirBtn = playerSortHandle.dirBtn,
+        onSearch = function(text)
             searchFilter = text
             if parent.RefreshPlayersList then parent.RefreshPlayersList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    playerSortHandle.dirBtn:SetParent(listingPanel)
-    playerSortHandle.dirBtn:ClearAllPoints()
-    playerSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-
-    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
-    scrollChild = listScroll.scrollChild
-    listScroll.container:SetPoint("TOPLEFT",     listingPanel, "TOPLEFT",     10, -62)
-    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
+    local listScroll = shell.listScroll
+    scrollChild = shell.scrollChild
 
     local sectionRowFrames = {}
     local sectionDataBags = {}
@@ -537,33 +492,10 @@ function ns.UI.CreatePlayersTab(parent)
         return false
     end
 
-    detailPanel = CreateBubble(parent, "BG_PRIMARY")
-    detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
-    detailPanel:SetClipsChildren(true)
-
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["PLAYERS_SELECT"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    local leftStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
-    leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
+    detailPanel = shell.detailPanel
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_PLAYERS"], 0))
-
-    local rightStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
-    rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-
-    local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
-    rightStatusText:SetText(READY)
 
     local function ShowEditor()
         emptyMessage:Hide()
@@ -773,25 +705,10 @@ function ns.UI.CreatePlayersTab(parent)
         if selectedPlayer and ns.Players then
             local pd = ns.Players:GetPlayer(selectedPlayer)
             if pd then
-                local pinColorKey = ns.Players:GetPinColorKey(pd.class)
-                local colorConfig = ns.Config.PIN_COLORS[pinColorKey] or ns.Config.PIN_COLORS["hunter"]
-                local bgColor = colorConfig.background
-                local borderColor = colorConfig.border
-                local opacity = pd.opacity or 0.9
-
                 local header = detailPanel.editorContent.header
-                header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-                local contentBg = detailPanel.editorContent.contentBg
-                if contentBg then
-                    contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                    contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-                end
-
                 if header.nameServerLine then
                     local nameText = (pd.name or UNKNOWN) .. "-" .. (pd.realm or UNKNOWN)
                     header.nameServerLine:SetText(nameText)
-                    header.nameServerLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.levelClassRaceLine then
                     local txt = ""
@@ -812,7 +729,6 @@ function ns.UI.CreatePlayersTab(parent)
                 end
                 if header.categoryLine then
                     header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], pd.category or GENERAL))
-                    header.categoryLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.professionsLine then
                     local parts = {}
@@ -825,7 +741,6 @@ function ns.UI.CreatePlayersTab(parent)
                     else
                         header.professionsLine:SetText("")
                     end
-                    header.professionsLine:SetTextColor(borderColor[1], borderColor[2], borderColor[3])
                 end
                 if header.alertBtn then
                     ns.UI.PaintNoteAlert(header.alertBtn, pd, ns.UI.NoteIconContext("players", pd), pd.soundEnabled)

@@ -160,16 +160,9 @@ function ns.UI.CreateCollectiblesTab(parent)
     -- expanded set member is still missing a name.
     local infoWatcher = CreateFrame("Frame")
 
-    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
-    catDD:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
 
     local TYPE_FILTER_OPTS = {
         {text = MOUNTS,                  value = "mount"},
@@ -320,10 +313,8 @@ function ns.UI.CreateCollectiblesTab(parent)
             ns.UI.ShowCategoryManager("collectibles")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
     local typeDD = ns.UI.CreateThemedDropdown(controlPanel, TYPE, 120, 25)
-    typeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
     local function RefreshTypeOpts()
         local typeCounts = CountFromSnapshot("type")
         local opts = {{
@@ -348,7 +339,6 @@ function ns.UI.CreateCollectiblesTab(parent)
     end
 
     local storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storeDD:SetPoint("LEFT", typeDD, "RIGHT", 4, 0)
     local function RefreshStorageOpts()
         local storCounts = CountFromSnapshot("storage")
         storeDD:SetOptions({
@@ -368,7 +358,6 @@ function ns.UI.CreateCollectiblesTab(parent)
     end
 
     local collectedDD = ns.UI.CreateThemedDropdown(controlPanel, STATUS, 130, 25)
-    collectedDD:SetPoint("LEFT", storeDD, "RIGHT", 4, 0)
     local function RefreshCollectedOpts()
         local statusCounts = CountFromSnapshot("status")
         collectedDD:SetOptions({
@@ -403,62 +392,20 @@ function ns.UI.CreateCollectiblesTab(parent)
             parent.RefreshCollectiblesList()
         end,
     })
-    sortHandle.dropdown:SetPoint("LEFT", collectedDD, "RIGHT", 6, 0)
 
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 24,
-        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
-        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel then
-                if ns.UI.notesHelpPanel:IsShown() then
-                    ns.UI.notesHelpPanel:Hide()
-                else
-                    ns.UI.notesHelpPanel:Show()
-                end
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
-
-    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    listingPanel:SetPoint("TOPLEFT",    controlPanel, "BOTTOMLEFT", 0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent,       "BOTTOMLEFT", 0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["TAB_COLLECTIBLES"])
-    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        filters = { catDD, manageCategoriesBtn, typeDD, storeDD, collectedDD, sortHandle.dropdown },
+        listTitle = L["TAB_COLLECTIBLES"],
+        emptyText = L["COLLECTIBLES_SELECT"],
+        sortDirBtn = sortHandle.dirBtn,
+        onSearch = function(text)
             searchFilter = text
             if parent.RefreshCollectiblesList then parent.RefreshCollectiblesList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    sortHandle.dirBtn:SetParent(listingPanel)
-    sortHandle.dirBtn:ClearAllPoints()
-    sortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-
-    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
-    listScroll.container:SetPoint("TOPLEFT",     listingPanel, "TOPLEFT",     10, -62)
-    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
+    local listingPanel = shell.listingPanel
+    local searchBox = shell.searchBox
+    local listScroll = shell.listScroll
 
     local function IsCollectiblesReorderSuppressed()
         return reorderCtrl and (reorderCtrl:IsActive() or reorderCtrl:ShouldSuppressClick())
@@ -485,50 +432,10 @@ function ns.UI.CreateCollectiblesTab(parent)
         end,
     })
 
-    detailPanel = OneWoW_GUI:CreateFrame(parent, {
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
-    detailPanel:SetClipsChildren(true)
-
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["COLLECTIBLES_SELECT"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        height = 25,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
+    detailPanel = shell.detailPanel
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_COLLECTIBLES"], 0))
-
-    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        height = 25,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-        shadow = true,
-    })
-    rightStatusBar:SetPoint("TOPLEFT",  detailPanel, "BOTTOMLEFT",  0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
-
-    local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
-    rightStatusText:SetText(READY)
 
     -- Fills the "Sold by" section from the record's vendor offers and re-anchors
     -- the tooltip section below it (or back under the content box when there are
@@ -544,8 +451,8 @@ function ns.UI.CreateCollectiblesTab(parent)
         if total == 0 then
             section:Hide()
             ec.tooltipSection:ClearAllPoints()
-            ec.tooltipSection:SetPoint("TOPLEFT",  ec.contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
-            ec.tooltipSection:SetPoint("TOPRIGHT", ec.contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
+            ec.tooltipSection:SetPoint("TOPLEFT",  ec.infoBar, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
+            ec.tooltipSection:SetPoint("TOPRIGHT", ec.infoBar, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
             return
         end
 
@@ -797,15 +704,7 @@ function ns.UI.CreateCollectiblesTab(parent)
         end
 
         if not detailPanel.editorContent then
-            local editorHeader = OneWoW_GUI:CreateFrame(detailPanel, {
-                height = Detail.HEADER_HEIGHT,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_DEFAULT",
-                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-                shadow = true,
-            })
-            editorHeader:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", Detail.PANEL_INSET, -Detail.PANEL_INSET)
-            editorHeader:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -Detail.PANEL_INSET, -Detail.PANEL_INSET)
+            local editorHeader = ns.UI.CreateDetailHeader(detailPanel)
 
             local iconFrame = CreateFrame("Frame", nil, editorHeader)
             iconFrame:SetSize(48, 48)
@@ -862,15 +761,8 @@ function ns.UI.CreateCollectiblesTab(parent)
             })
             nameText:SetPoint("RIGHT", designBtn, "LEFT", -6, 0)
 
-            local infoBar = OneWoW_GUI:CreateFrame(detailPanel, {
-                height = 40,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_DEFAULT",
-                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-                shadow = true,
-            })
-            infoBar:SetPoint("TOPLEFT",  editorHeader, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
-            infoBar:SetPoint("TOPRIGHT", editorHeader, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
+            local infoBar = ns.UI.CreateThemedBar(nil, detailPanel)
+            infoBar:SetHeight(40)
 
             local editorCatDD = ns.UI.CreateThemedDropdown(infoBar, CATEGORY, 150, 26)
             editorCatDD:SetPoint("LEFT", infoBar, "LEFT", 8, 0)
@@ -900,7 +792,7 @@ function ns.UI.CreateCollectiblesTab(parent)
                 parent.RefreshCollectiblesList()
             end
 
-            local body = ns.UI.CreateDetailBody(detailPanel, infoBar, {
+            local body = ns.UI.CreateDetailBody(detailPanel, editorHeader, {
                 onTextChanged = function(self, userInput)
                     if userInput and selectedKey then
                         local record = ns.Collectibles:GetCollectible(selectedKey)
@@ -912,6 +804,8 @@ function ns.UI.CreateCollectiblesTab(parent)
                 end,
             })
             local contentBg = body.contentBg
+            infoBar:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
+            infoBar:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
             local contentScroll = body.contentScroll
             local contentEditBox = body.contentEditBox
             contentEditBox:SetHyperlinksEnabled(true)
@@ -940,15 +834,10 @@ function ns.UI.CreateCollectiblesTab(parent)
             -- the tooltip lines; shown only when the record carries vendor offers,
             -- so non-vendor collectibles keep the compact layout (tooltipSection is
             -- re-anchored live in PopulateEditor).
-            local soldBySection = OneWoW_GUI:CreateFrame(detailPanel, {
-                height = SOLD_BY_BASE_HEIGHT,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_DEFAULT",
-                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-                shadow = true,
-            })
-            soldBySection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
-            soldBySection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
+            local soldBySection = ns.UI.CreateThemedBar(nil, detailPanel)
+            soldBySection:SetHeight(SOLD_BY_BASE_HEIGHT)
+            soldBySection:SetPoint("TOPLEFT",  infoBar, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
+            soldBySection:SetPoint("TOPRIGHT", infoBar, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
 
             local soldByLabel = OneWoW_GUI:CreateFS(soldBySection, 12)
             soldByLabel:SetPoint("TOPLEFT", soldBySection, "TOPLEFT", 10, -8)
@@ -1001,7 +890,7 @@ function ns.UI.CreateCollectiblesTab(parent)
             reasonFS:Hide()
             soldBySection.reasonFS = reasonFS
 
-            local tip = ns.UI.CreateTooltipLinesSection(detailPanel, contentBg, {
+            local tip = ns.UI.CreateTooltipLinesSection(detailPanel, infoBar, {
                 onLineChanged = function(index, text, userInput)
                     if userInput and selectedKey then
                         local record = ns.Collectibles:GetCollectible(selectedKey)
@@ -1411,9 +1300,6 @@ function ns.UI.CreateCollectiblesTab(parent)
         enableKeyboardNav = true,
         focusCompetitor = searchBox,
     })
-    listScroll.scrollFrame:HookScript("OnSizeChanged", function(sf)
-        listScroll.scrollChild:SetWidth(math.max(1, sf:GetWidth() - 20))
-    end)
 
     function parent.RefreshCollectiblesList()
         BuildSnapshot()

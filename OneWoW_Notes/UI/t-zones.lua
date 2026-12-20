@@ -18,7 +18,6 @@ local contentEditBox  = nil
 local detailPanel     = nil
 local emptyMessage    = nil
 local leftStatusText  = nil
-local rightStatusText = nil
 local scrollChild     = nil
 local todoContainer       = nil
 local contentUpdateTimer  = nil
@@ -122,10 +121,6 @@ local function FontOutlineOptions()
     }
 end
 
-local function GetFontColorFromKey(fontColorKey, pinColorKey)
-    return ns.Config:GetResolvedFontColor(fontColorKey, pinColorKey)
-end
-
 function ns.UI.CreateZonesTab(parent)
     do
         local p = ns.db.global.tabSortPrefs.zones
@@ -136,14 +131,7 @@ function ns.UI.CreateZonesTab(parent)
         end
     end
 
-    local controlPanel = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-    controlPanel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local addZoneBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["BUTTON_MANUAL_ENTRY"],
@@ -153,7 +141,6 @@ function ns.UI.CreateZonesTab(parent)
             ns.UI.ShowManualZoneEntryDialog(parent)
         end,
     })
-    addZoneBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
 
     local detectBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["BUTTON_ADD_CURRENT_ZONE"],
@@ -193,7 +180,6 @@ function ns.UI.CreateZonesTab(parent)
         if parent.SelectZone then parent.SelectZone(noteId) end
         end,
     })
-    detectBtn:SetPoint("LEFT", addZoneBtn, "RIGHT", 6, 0)
 
     local addParentBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["ZONE_ADD_PARENT"],
@@ -239,10 +225,8 @@ function ns.UI.CreateZonesTab(parent)
         if parent.SelectZone then parent.SelectZone(noteId) end
         end,
     })
-    addParentBtn:SetPoint("LEFT", detectBtn, "RIGHT", 6, 0)
 
-    local categoryDropdown = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
-    categoryDropdown:SetPoint("LEFT", addParentBtn, "RIGHT", 8, 0)
+    local categoryDropdown = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     local storageDropdown
     local function CountZonesForFilters(ignoreDim)
         local counts = { all = 0, byCategory = {}, byStorage = { All = 0, account = 0, character = 0 } }
@@ -316,10 +300,8 @@ function ns.UI.CreateZonesTab(parent)
             ns.UI.ShowCategoryManager("zones")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", categoryDropdown, "RIGHT", 4, 0)
 
-    storageDropdown = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storageDropdown:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
+    storageDropdown = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     local function RefreshStorageOpts()
         local storCounts = CountZonesForFilters("storage")
         storageDropdown:SetOptions({
@@ -355,72 +337,31 @@ function ns.UI.CreateZonesTab(parent)
             parent.RefreshZonesList()
         end,
     })
-    zoneSortHandle.dropdown:SetPoint("LEFT", storageDropdown, "RIGHT", 6, 0)
-
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 28,
-        tooltipTitle = L["UI_ZONES_HELP_TITLE"],
-        tooltipText = L["UI_ZONES_HELP_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel then
-                if ns.UI.notesHelpPanel:IsShown() then
-                    ns.UI.notesHelpPanel:Hide()
-                else
-                    ns.UI.notesHelpPanel:Show()
-                end
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
 
     local zoneWindowCb = OneWoW_GUI:CreateCheckbox(controlPanel, {
         label = L["SETTINGS_ZONE_PINNED_WINDOW"],
-        checked = ns.Zones:IsPinnedWindowEnabled(),
-        onClick = function(myself)
-            ns.Zones:SetPinnedWindowEnabled(myself:GetChecked())
-        end,
+        labelSide = "left",
+        tooltipTitle = L["SETTINGS_ZONE_PINNED_WINDOW"],
+        tooltipText = L["SETTINGS_ZONE_PINNED_WINDOW_DESC"],
     })
-    zoneWindowCb:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -48)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
+    ns.Zones:BindWindowCheck(zoneWindowCb)
 
-    local listingPanel = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-    listingPanel:SetPoint("TOPLEFT", controlPanel, "BOTTOMLEFT", 0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["TAB_ZONES"])
-    listingTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addZoneBtn, detectBtn, addParentBtn },
+        filters = { categoryDropdown, manageCategoriesBtn, storageDropdown, zoneSortHandle.dropdown },
+        toggle = zoneWindowCb,
+        helpTitle = L["UI_ZONES_HELP_TITLE"],
+        helpText = L["UI_ZONES_HELP_HINT"],
+        listTitle = L["TAB_ZONES"],
+        emptyText = L["ZONES_SELECT_PROMPT"],
+        sortDirBtn = zoneSortHandle.dirBtn,
+        onSearch = function(text)
             searchFilter = text
             if parent.RefreshZonesList then parent.RefreshZonesList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    zoneSortHandle.dirBtn:SetParent(listingPanel)
-    zoneSortHandle.dirBtn:ClearAllPoints()
-    zoneSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-
-    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
-    scrollChild = listScroll.scrollChild
-    listScroll.container:SetPoint("TOPLEFT", listingPanel, "TOPLEFT", 10, -62)
-    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
+    local listScroll = shell.listScroll
+    scrollChild = shell.scrollChild
 
     local sectionRowFrames = {}
     local sectionDataBags = {}
@@ -456,49 +397,10 @@ function ns.UI.CreateZonesTab(parent)
         return false
     end
 
-    detailPanel = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_PRIMARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-    })
-    detailPanel:SetPoint("TOPLEFT", listingPanel, "TOPRIGHT", 10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 35)
-
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["ZONES_SELECT_PROMPT"])
-    emptyMessage:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    local leftStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-        height = 25,
-    })
-    leftStatusBar:SetPoint("TOPLEFT", listingPanel, "BOTTOMLEFT", 0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    leftStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    detailPanel = shell.detailPanel
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_ZONES"], 0))
-
-    local rightStatusBar = OneWoW_GUI:CreateFrame(parent, {
-        backdrop = BACKDROP_INNER_NO_INSETS,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_DEFAULT",
-        shadow = true,
-        height = 25,
-    })
-    rightStatusBar:SetPoint("TOPLEFT", detailPanel, "BOTTOMLEFT", 0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT", detailPanel, "BOTTOMRIGHT", 0, -5)
-
-    rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    rightStatusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    rightStatusText:SetText(READY)
 
     local function ShowEditor()
         emptyMessage:Hide()
@@ -515,7 +417,7 @@ function ns.UI.CreateZonesTab(parent)
             zoneTitleFS:SetPoint("TOPRIGHT", editorHeader, "TOPRIGHT", -110, -8)
             zoneTitleFS:SetJustifyH("LEFT")
             zoneTitleFS:SetWordWrap(false)
-            zoneTitleFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(zoneTitleFS, "text", "TEXT_PRIMARY")
             editorHeader.zoneTitleFS = zoneTitleFS
 
             local deleteBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
@@ -574,18 +476,10 @@ function ns.UI.CreateZonesTab(parent)
                 tooltipTitle = L["TOOLTIP_NOTE_PIN"],
                 tooltipDesc = L["TOOLTIP_NOTE_PIN_DESC"],
                 onClick = function(myself)
-                    if not (selectedZone and ns.ZonePins and ns.Zones) then return end
                     local zoneData = ns.Zones:GetZone(selectedZone)
                     if not zoneData then return end
-                    if zoneData.pinEnabled and ns.zonePins and ns.zonePins[selectedZone] then
-                        ns.ZonePins:HideZonePin(selectedZone)
-                        zoneData.pinEnabled = false
-                        myself:SetActiveVisual(false)
-                    else
-                        zoneData.pinEnabled = true
-                        ns.ZonePins:ShowZonePin(selectedZone, zoneData)
-                        myself:SetActiveVisual(true)
-                    end
+                    ns.Zones:SetPinEnabled(selectedZone, not zoneData.pinEnabled)
+                    myself:SetActiveVisual(zoneData.pinEnabled)
                     parent.RefreshZonesList()
                 end,
             })
@@ -638,13 +532,13 @@ function ns.UI.CreateZonesTab(parent)
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_UPPER)
             categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
-            categoryLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
 
             local mapLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             mapLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
-            mapLine:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
+            OneWoW_GUI:BindThemeColor(mapLine, "text", "ACCENT_PRIMARY")
             mapLine:SetJustifyH("RIGHT")
             editorHeader.mapLine = mapLine
 
@@ -722,13 +616,8 @@ function ns.UI.CreateZonesTab(parent)
             end)
 
             -- Catalog Quests link directly under the note body (same chrome as NPCs)
-            local associatedSection = OneWoW_GUI:CreateFrame(detailPanel, {
-                backdrop = BACKDROP_INNER_NO_INSETS,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_DEFAULT",
-                shadow = true,
-                height = 36,
-            })
+            local associatedSection = ns.UI.CreateThemedBar(nil, detailPanel)
+            associatedSection:SetHeight(36)
             associatedSection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             associatedSection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
 
@@ -863,39 +752,17 @@ function ns.UI.CreateZonesTab(parent)
                     detailPanel.contentEditBox:SetText(zoneData.content or "")
                 end
 
-                local pinColor  = zoneData.pinColor or "sync"
-                local fontColor = zoneData.fontColor or "match"
-                local fontSize  = zoneData.fontSize or 12
-
-                local colorConfig = ns.Config:GetResolvedColorConfig(pinColor)
-                local bgColor     = colorConfig.background
-                local borderColor = colorConfig.border
-                local opacity     = zoneData.opacity or 0.9
-
-                if detailPanel.editorContent.contentBg then
-                    detailPanel.editorContent.contentBg:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                    detailPanel.editorContent.contentBg:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-                end
-
                 if detailPanel.contentEditBox then
-                    local textColor = GetFontColorFromKey(fontColor, pinColor)
-                    detailPanel.contentEditBox:SetTextColor(textColor[1], textColor[2], textColor[3], 1)
                     local fontPath = ns.Config:ResolveFontPath(zoneData.fontFamily)
-                    detailPanel.contentEditBox:SetFont(fontPath, fontSize, zoneData.fontOutline or "")
+                    detailPanel.contentEditBox:SetFont(fontPath, zoneData.fontSize or 12, zoneData.fontOutline or "")
                 end
 
                 if header then
-                    local textColor = GetFontColorFromKey(fontColor, pinColor)
-                    header:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], opacity)
-                    header:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)
-
                     if header.categoryLine then
-                        header.categoryLine:SetTextColor(textColor[1], textColor[2], textColor[3])
                         header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], zoneData.category or GENERAL))
                     end
 
                     if header.mapLine then
-                        header.mapLine:SetTextColor(textColor[1], textColor[2], textColor[3])
                         if zoneData.mapID then
                             local mapInfo = C_Map.GetMapInfo(zoneData.mapID)
                             if mapInfo then
@@ -950,6 +817,7 @@ function ns.UI.CreateZonesTab(parent)
                     end
 
                     if header.alertBtn then
+                        local borderColor = ns.Config:GetResolvedColorConfig(zoneData.pinColor or "sync").border
                         ns.UI.PaintNoteAlert(header.alertBtn, zoneData, { note = borderColor }, zoneData.alertEnabled ~= false)
                     end
                 end
@@ -1149,17 +1017,7 @@ function ns.UI.CreateZonesTab(parent)
                     active  = zone.data.pinEnabled and true or false,
                     tooltip = { title = L["TOOLTIP_ZONE_PIN"], desc = L["TOOLTIP_ZONE_PIN_DESC"] },
                     onToggle = function(state)
-                        if not (ns.Zones and ns.ZonePins) then return end
-                        local zoneData = ns.Zones:GetZone(zone.name)
-                        if not zoneData then return end
-                        if state then
-                            zoneData.pinEnabled = true
-                            ns.ZonePins:ShowZonePin(zone.name, zoneData)
-                        else
-                            ns.ZonePins:HideZonePin(zone.name)
-                            zoneData.pinEnabled = false
-                        end
-                        ns.Zones:SaveZone(zone.name, zoneData)
+                        ns.Zones:SetPinEnabled(zone.name, state)
                         if selectedZone == zone.name then ShowEditor() end
                     end,
                 },

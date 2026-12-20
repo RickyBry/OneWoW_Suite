@@ -593,8 +593,8 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
             local fontPath = ns.Config:ResolveFontPath(currentFontFamily)
             dialog.contentEditBox:SetFont(fontPath, fontSize, currentFontOutline or "")
         end
-        if ns.UI.notesFrame and ns.UI.notesFrame.UpdateEditorColors then
-            ns.UI.notesFrame.UpdateEditorColors(noteID)
+        if ns.UI.notesFrame then
+            ns.UI.notesFrame.UpdateEditorFont(noteID)
         end
         if ns.NotesPins and ns.NotesPins.RefreshNotePinColors then
             ns.NotesPins:RefreshNotePinColors(noteID)
@@ -663,12 +663,6 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
                 notesDB[noteID].modified = GetServerTime()
             end
             UpdatePreview()
-            if ns.UI.notesFrame and ns.UI.notesFrame.UpdateEditorColors then
-                ns.UI.notesFrame.UpdateEditorColors(noteID)
-            end
-            if ns.NotesPins and ns.NotesPins.RefreshNotePinColors then
-                ns.NotesPins:RefreshNotePinColors(noteID)
-            end
         end,
         width = COL_W,
         fmt = "%d",

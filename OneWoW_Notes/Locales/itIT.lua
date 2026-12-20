@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["WAYPINS_GO"] = "Vai",
     ["WAYPINS_GO_TT"] = "Clicca per impostare un punto di passaggio. Il segnalino resta sulla mappa all'arrivo.",
     ["WAYPINS_SHOW_PINS"] = "Mostra segnalini",
+    ["WAYPINS_DOCK_NOTE"] = "Aggancia alle note di zona",
     ["WAYPINS_SHOW_NOTE"] = "Mostra note di zona",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "Nascondi barra di scorrimento",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "Disattiva animazioni della minimappa",
     ["WAYPINS_ICON"] = "Icona del segnalino",
     ["WAYPINS_COORDS"] = "ID mappa, X, Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "Sincronia del tema",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "Colore zona",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "Colore personale",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Quando entri in una zona, mostra un elenco degli spilli con Mostra nella finestra fissata. Nessuno spillo, nessuna finestra. Una nota di zona fissata si affianca.",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "Quando entri in una zona, l'elenco appare solo se ci sono spilli con Mostra nella finestra fissata. Non serve una nota. Passa il mouse sull'elenco per attivare o disattivare l'aggancio.",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "Nascondi nelle istanze",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "Nasconde l'elenco degli spilli in spedizioni e incursioni.",
     ["WAYPINS_HIDE_IN_DELVES"] = "Nascondi nelle Scorribande",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "Modifica le impostazioni della nota",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "Icona",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "Titolo della nota",

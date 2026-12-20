@@ -108,6 +108,13 @@ function Zones:FindMatchingNotes(zoneText, subZoneText)
             results[#results + 1] = { id = id, data = data }
         end
     end
+    -- A subzone is more specific than its parent; IDs break duplicate ties.
+    sort(results, function(a, b)
+        local aLocal = (a.data.subzone or "") ~= ""
+        local bLocal = (b.data.subzone or "") ~= ""
+        if aLocal ~= bLocal then return aLocal end
+        return a.id < b.id
+    end)
     return results
 end
 
@@ -185,26 +192,39 @@ function Zones:IsPinnedWindowEnabled()
     return ns.db.global.zonePinnedWindowEnabled ~= false
 end
 
+local windowChecks = setmetatable({}, { __mode = "k" })
+
+--- Keep the hub controls in sync when the floating list changes the same switch.
+---@param checkbox CheckButton
+function Zones:BindWindowCheck(checkbox)
+    windowChecks[checkbox] = true
+    checkbox:SetChecked(self:IsPinnedWindowEnabled())
+    checkbox:HookScript("OnClick", function(myself)
+        self:SetPinnedWindowEnabled(myself:GetChecked())
+    end)
+end
+
 function Zones:SetPinnedWindowEnabled(enabled)
     ns.db.global.zonePinnedWindowEnabled = enabled and true or false
-    if not enabled and ns.ZonePins and ns.zonePins then
-        local ids = {}
-        for noteId in pairs(ns.zonePins) do
-            ids[#ids + 1] = noteId
-        end
-        for _, noteId in ipairs(ids) do
-            ns.ZonePins:HideZonePin(noteId)
-        end
-    end
-    self:CheckZones()
-    if ns.WayPinsCompanion then
-        ns.WayPinsCompanion:Sync()
-    end
+    for check in pairs(windowChecks) do check:SetChecked(ns.db.global.zonePinnedWindowEnabled) end
+    self:CheckZones(true)
+end
+
+--- Both zone editors change the saved choice, even if no window currently exists.
+---@param noteId string
+---@param enabled boolean
+function Zones:SetPinEnabled(noteId, enabled)
+    local data = self:GetZone(noteId)
+    if not data then return end
+    data.pinEnabled = enabled
+    data.dismissedUntil = nil
+    self:SaveZone(noteId, data)
+    self:CheckZones(true)
 end
 
 -- Runs on every zone change: shows/hides pinned zone notes (always) and fires
 -- zone alert messages (only when zone alerts are enabled).
-function Zones:CheckZones()
+function Zones:CheckZones(refreshPins)
     local now = GetTime()
     local alertsOn = ns.db.global.zoneAlertsEnabled and true or false
 
@@ -213,7 +233,7 @@ function Zones:CheckZones()
     if subZoneText == zoneText then
         subZoneText = ""
     end
-    local _, instanceType, _, _, _, _, _, instanceID = GetInstanceInfo()
+    local _, _, _, _, _, _, _, instanceID = GetInstanceInfo()
 
     local previousZone       = currentZone
     local previousSubZone    = currentSubZone
@@ -227,48 +247,25 @@ function Zones:CheckZones()
     local subZoneChanged  = (previousSubZone ~= subZoneText)
     local instanceChanged = (previousInstanceID ~= instanceID)
 
-    if not mainZoneChanged and not subZoneChanged and not instanceChanged then return end
-
-    local shouldHidePins = false
-    if instanceType == "party" or instanceType == "raid" or instanceType == "scenario" then
-        shouldHidePins = instanceChanged
-    else
-        shouldHidePins = (mainZoneChanged or subZoneChanged)
-    end
+    if not refreshPins and not mainZoneChanged and not subZoneChanged and not instanceChanged then return end
 
     local matching = self:FindMatchingNotes(zoneText, subZoneText)
-    local matchSet = {}
-    for _, entry in ipairs(matching) do
-        matchSet[entry.id] = true
-    end
-
-    if shouldHidePins and ns.ZonePins and ns.zonePins then
-        local toHide = {}
-        for noteId in pairs(ns.zonePins) do
-            if not matchSet[noteId] then
-                toHide[#toHide + 1] = noteId
-            end
-        end
-        for _, noteId in ipairs(toHide) do
-            ns.ZonePins:HideZonePin(noteId)
-        end
-    end
-
+    local active = {}
+    local windowsEnabled = self:IsPinnedWindowEnabled()
+    local serverTime = GetServerTime()
     for _, entry in ipairs(matching) do
         local noteId = entry.id
         local zoneData = entry.data
-        local dismissed = zoneData.dismissedUntil and GetTime() < zoneData.dismissedUntil
-        local title = self:FormatTitleFromData(zoneData)
-
-        if zoneData.pinEnabled and not dismissed and ns.ZonePins
-            and ns.db.global.zonePinnedWindowEnabled ~= false
-        then
+        local dismissed = zoneData.dismissedUntil and serverTime < zoneData.dismissedUntil
+        if windowsEnabled and zoneData.pinEnabled and not dismissed then
+            active[noteId] = true
             ns.ZonePins:ShowZonePin(noteId, zoneData)
         end
 
         -- Alert message / sound / toast only when zone alerts are enabled.
-        if alertsOn and zoneData.alertEnabled ~= false and not dismissed then
+        if not refreshPins and alertsOn and zoneData.alertEnabled ~= false and not dismissed then
             if not (lastAlertedZone == noteId and (now - lastAlertTime) < 30) then
+                local title = self:FormatTitleFromData(zoneData)
                 lastAlertTime   = now
                 lastAlertedZone = noteId
                 print("|cFFFFD100OneWoW - Zones:|r " .. (L["NPC_LABEL_ZONE"]) .. " " .. title)
@@ -278,7 +275,12 @@ function Zones:CheckZones()
             end
         end
     end
-    if ns.WayPinsCompanion then
+    for id, pin in pairs(ns.zonePins) do
+        if pin.zoneActive and not active[id] then ns.ZonePins:HideZonePin(id) end
+    end
+    if refreshPins then
+        ns.WayPinsCompanion:SyncDock()
+    else
         ns.WayPinsCompanion:Sync()
     end
 end

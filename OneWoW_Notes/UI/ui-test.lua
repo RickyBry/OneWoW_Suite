@@ -93,3 +93,34 @@ end)
 Popup(function() return L()["TAB_WAYPINS"] end, function()
     ns.UI.OpenWayPinPackImport()
 end)
+
+local function PinControl(file, key, show)
+    local function Label() return L()[key] end
+    OneWoW_GUI:RegisterUITest({
+        id = "Notes-" .. file .. "-" .. key,
+        addon = "notes",
+        addonOrder = 9,
+        addonLabel = function() return L()["ADDON_TITLE_SHORT"] end,
+        file = "OneWoW_Notes/Core/" .. file .. ".lua",
+        category = "controls",
+        label = Label,
+        show = show or OneWoW_GUI:UITestCheckSpec(Label, {
+            checked = key == "WAYPINS_DOCK_NOTE" or key == "WAYPINS_SHOW_NOTE"
+                or (key == "HIDE_SCROLLBAR" and file ~= "WayPinsCompanion"),
+        }).show,
+    })
+end
+
+for _, file in ipairs({ "NotesPins", "ZonePins", "WayPinsCompanion" }) do
+    PinControl(file, "OVR_ALPHA_LABEL", function(parent)
+        return OneWoW_GUI:CreateSlider(parent, {
+            minVal = 0.1, maxVal = 1, step = 0.05, currentVal = 0.9, fmt = "%.2f",
+        })
+    end)
+    PinControl(file, "LOCK_MOVE")
+    PinControl(file, "LOCK_RESIZE")
+    PinControl(file, "HIDE_SCROLLBAR")
+end
+PinControl("NotesPins", "CORE_PIN_HOVER_TASKS")
+PinControl("WayPinsCompanion", "WAYPINS_DOCK_NOTE")
+PinControl("WayPinsCompanion", "WAYPINS_SHOW_NOTE")

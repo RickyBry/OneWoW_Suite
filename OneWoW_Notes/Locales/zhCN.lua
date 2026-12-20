@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["WAYPINS_GO"] = "前往",
     ["WAYPINS_GO_TT"] = "点击设置实时路径点。到达后标记仍留在地图上。",
     ["WAYPINS_SHOW_PINS"] = "显示标记",
+    ["WAYPINS_DOCK_NOTE"] = "停靠到区域笔记",
     ["WAYPINS_SHOW_NOTE"] = "显示区域笔记",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "隐藏滚动条",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "关闭微缩地图动画",
     ["WAYPINS_ICON"] = "标记图标",
     ["WAYPINS_COORDS"] = "地图 ID、X、Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "主题同步",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "区域颜色",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "自定义颜色",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "进入区域时，显示勾选了在固定窗口中显示的标记。没有勾选的标记就没有窗口。已固定的区域笔记会靠在旁边。",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "进入区域时，如果有标记勾选了「在固定窗口中显示」，就会打开列表。无需笔记。将鼠标移到列表上即可开启或关闭停靠。",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "在副本中隐藏",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "在地下城和团队副本中隐藏标记列表。",
     ["WAYPINS_HIDE_IN_DELVES"] = "在地下堡中隐藏",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "编辑笔记设置",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "图标",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "笔记标题",

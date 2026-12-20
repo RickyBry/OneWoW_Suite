@@ -1218,9 +1218,6 @@ function WayPinsMap:ApplyEnabled()
     if ns.WayPinsCompanion then
         ns.WayPinsCompanion:Sync()
     end
-    if ns.ZonePins and ns.ZonePins.ApplyWayPinsEnabled then
-        ns.ZonePins:ApplyWayPinsEnabled()
-    end
     if ns.UI.ApplyNpcWaypinButton then
         ns.UI.ApplyNpcWaypinButton()
     end
@@ -1364,6 +1361,11 @@ function WayPinsMap:Initialize()
     f:RegisterEvent("SUPER_TRACKING_CHANGED")
     f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     f:RegisterEvent("ZONE_CHANGED")
+    f:RegisterEvent("PET_BATTLE_OPENING_START")
+    f:RegisterEvent("PET_BATTLE_CLOSE")
+    OneWoW.Restriction.RegisterStateCallback("OneWoW_Notes.WayPinsList", function()
+        ns.WayPinsCompanion:Sync()
+    end)
     f:SetScript("OnEvent", function(_, event)
         if event == "USER_WAYPOINT_UPDATED" or event == "SUPER_TRACKING_CHANGED" then
             if livePinID and not Location.HasActiveWaypoint() then

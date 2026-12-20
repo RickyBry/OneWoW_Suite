@@ -78,8 +78,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["WAYPINS_GO"] = "前往",
     ["WAYPINS_GO_TT"] = "點擊以設定即時路徑點。抵達後標記仍留在地圖上。",
     ["WAYPINS_SHOW_PINS"] = "顯示標記",
+    ["WAYPINS_DOCK_NOTE"] = "停靠至區域筆記",
     ["WAYPINS_SHOW_NOTE"] = "顯示區域筆記",
-    ["WAYPINS_HIDE_SCROLLBAR"] = "隱藏捲軸",
     ["WAYPINS_DISABLE_MINIMAP_ANIM"] = "關閉小地圖動畫",
     ["WAYPINS_ICON"] = "標記圖示",
     ["WAYPINS_COORDS"] = "地圖 ID、X、Y",
@@ -119,7 +119,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["WAYPINS_DIALOG_COLOR_THEME"] = "主題同步",
     ["WAYPINS_DIALOG_COLOR_ZONE"] = "區域顏色",
     ["WAYPINS_DIALOG_COLOR_CUSTOM"] = "自訂顏色",
-    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "進入區域時，顯示已勾選在釘選視窗中顯示的標記。沒有勾選就沒有視窗。已釘選的區域筆記會靠在旁邊。",
+    ["SETTINGS_WAYPINS_ZONE_LIST_DESC"] = "進入區域時，若有標記勾選「在釘選視窗中顯示」，就會開啟清單。不需要筆記。將滑鼠移到清單上即可開啟或關閉停靠功能。",
     ["WAYPINS_HIDE_IN_INSTANCES"] = "在副本中隱藏",
     ["SETTINGS_WAYPINS_HIDE_INSTANCES_DESC"] = "在地城與團隊副本中隱藏標記清單。",
     ["WAYPINS_HIDE_IN_DELVES"] = "在探究中隱藏",
@@ -318,7 +318,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TOOLTIP_NOTE_PROPERTIES_DESC"] = "編輯筆記設定",
 
 -- Storage / Category labels
-    ["LABEL_ICON"] = "圖示",
 
 -- Label fields (for dialogs)
     ["LABEL_NOTE_TITLE"] = "筆記標題",

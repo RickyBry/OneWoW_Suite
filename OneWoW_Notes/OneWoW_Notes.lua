@@ -131,9 +131,6 @@ local function OnEnable()
     if ns.MigrateZoneStructuredNotes then
         ns:MigrateZoneStructuredNotes()
     end
-    if ns.ZonePins and ns.ZonePins.Initialize then
-        ns.ZonePins:Initialize()
-    end
     if ns.Zones and ns.Zones.Initialize then
         ns.Zones:Initialize()
     end
@@ -164,6 +161,7 @@ local function OnEnable()
 end
 
 local function OnPlayerEnteringWorld(isInitialLogin)
+    ns.WayPinsCompanion:Sync()
     if isInitialLogin and ns.NotesData then
         local allNotes = ns.NotesData:GetAllNotes()
         if allNotes then

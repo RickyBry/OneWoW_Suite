@@ -219,9 +219,7 @@ function ns.UI.CreateNPCsTab(parent)
         end
     end
 
-    local controlPanel = CreateBubble(parent, "BG_SECONDARY")
-    controlPanel:SetPoint("TOPLEFT",  parent, "TOPLEFT",  0, 0)
-    controlPanel:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+    local controlPanel = ns.UI.CreateNotesControlPanel(parent)
 
     local addTargetBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
         text = L["BUTTON_ADD_TARGET"],
@@ -244,7 +242,6 @@ function ns.UI.CreateNPCsTab(parent)
             end
         end,
     })
-    addTargetBtn:SetPoint("TOPLEFT", controlPanel, "TOPLEFT", 10, -10)
     HookTooltip(addTargetBtn, L["BUTTON_ADD_TARGET"], L["TOOLTIP_BUTTON_ADD_TARGET_NPC_DESC"])
 
     local addManualBtn = OneWoW_GUI:CreateFitTextButton(controlPanel, {
@@ -255,11 +252,9 @@ function ns.UI.CreateNPCsTab(parent)
             ns.UI.ShowManualNPCEntryDialog(parent)
         end,
     })
-    addManualBtn:SetPoint("LEFT", addTargetBtn, "RIGHT", 5, 0)
     HookTooltip(addManualBtn, L["BUTTON_MANUAL_ENTRY"], L["TOOLTIP_BUTTON_MANUAL_ENTRY_NPC_DESC"])
 
-    local catDD = CreateOptionsDropdown(controlPanel, CATEGORY, 140, 25)
-    catDD:SetPoint("LEFT", addManualBtn, "RIGHT", 8, 0)
+    local catDD = ns.UI.CreateThemedDropdown(controlPanel, CATEGORY, 140, 25)
     local storeDD
     local function CountNPCsForFilters(ignoreDim)
         local counts = { all = 0, byCategory = {}, byStorage = { All = 0, account = 0, character = 0 } }
@@ -330,10 +325,8 @@ function ns.UI.CreateNPCsTab(parent)
             ns.UI.ShowCategoryManager("npcs")
         end,
     })
-    manageCategoriesBtn:SetPoint("LEFT", catDD, "RIGHT", 4, 0)
 
-    storeDD = CreateOptionsDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
-    storeDD:SetPoint("LEFT", manageCategoriesBtn, "RIGHT", 4, 0)
+    storeDD = ns.UI.CreateThemedDropdown(controlPanel, L["LABEL_STORAGE"], 130, 25)
     local function RefreshStorageOpts()
         local storCounts = CountNPCsForFilters("storage")
         storeDD:SetOptions({
@@ -369,56 +362,20 @@ function ns.UI.CreateNPCsTab(parent)
             parent.RefreshNPCsList()
         end,
     })
-    npcSortHandle.dropdown:SetPoint("LEFT", storeDD, "RIGHT", 6, 0)
 
-    local helpButton = OneWoW_GUI:CreateIconButton(controlPanel, {
-        iconTexture = ns.UI.Glyph.question,
-        tint = true,
-        size = 28,
-        tooltipTitle = L["UI_HELP_PANEL_TITLE"],
-        tooltipText = L["UI_NOTES_HYPERLINK_HINT"],
-        tooltipAnchor = "ANCHOR_TOP",
-        onClick = function()
-            if not ns.UI.notesHelpPanel then
-                ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
-            end
-            if ns.UI.notesHelpPanel:IsShown() then
-                ns.UI.notesHelpPanel:Hide()
-            else
-                ns.UI.notesHelpPanel:Show()
-            end
-        end,
-    })
-    helpButton:SetPoint("TOPRIGHT", controlPanel, "TOPRIGHT", -10, -10)
-    OneWoW_GUI:WatchFitToChildren(controlPanel, 10)
-
-    local listingPanel = CreateBubble(parent, "BG_PRIMARY")
-    listingPanel:SetPoint("TOPLEFT",  controlPanel, "BOTTOMLEFT",  0, -10)
-    listingPanel:SetPoint("BOTTOMLEFT", parent,     "BOTTOMLEFT",  0, 35)
-    listingPanel:SetWidth(OneWoW_GUI.Constants.GUI.LEFT_PANEL_WIDTH)
-
-    local listingTitle = OneWoW_GUI:CreateFS(listingPanel, 16)
-    listingTitle:SetPoint("TOP", listingPanel, "TOP", 0, -10)
-    listingTitle:SetText(L["NPCS_LIST"])
-    OneWoW_GUI:BindThemeColor(listingTitle, "text", "ACCENT_PRIMARY")
-
-    local searchBox = OneWoW_GUI:CreateEditBox(listingPanel, {
-        placeholderText = L["SEARCH"],
-        onTextChanged = function(text)
+    local shell = ns.UI.CreateNotesListShell(controlPanel, {
+        actions = { addTargetBtn, addManualBtn },
+        filters = { catDD, manageCategoriesBtn, storeDD, npcSortHandle.dropdown },
+        listTitle = L["NPCS_LIST"],
+        emptyText = L["NPCS_SELECT"],
+        sortDirBtn = npcSortHandle.dirBtn,
+        onSearch = function(text)
             searchFilter = text
             if parent.RefreshNPCsList then parent.RefreshNPCsList() end
         end,
     })
-    searchBox:SetPoint("TOPLEFT",  listingPanel, "TOPLEFT",  8, -30)
-    searchBox:SetPoint("TOPRIGHT", listingPanel, "TOPRIGHT", -38, -30)
-    npcSortHandle.dirBtn:SetParent(listingPanel)
-    npcSortHandle.dirBtn:ClearAllPoints()
-    npcSortHandle.dirBtn:SetPoint("LEFT", searchBox, "RIGHT", 6, 0)
-
-    local listScroll = ns.UI.CreateCustomScroll(listingPanel)
-    scrollChild = listScroll.scrollChild
-    listScroll.container:SetPoint("TOPLEFT",     listingPanel, "TOPLEFT",     10, -62)
-    listScroll.container:SetPoint("BOTTOMRIGHT", listingPanel, "BOTTOMRIGHT", -10, 10)
+    local listScroll = shell.listScroll
+    scrollChild = shell.scrollChild
 
     local sectionRowFrames = {}
     local sectionDataBags = {}
@@ -454,42 +411,18 @@ function ns.UI.CreateNPCsTab(parent)
         return false
     end
 
-    detailPanel = CreateBubble(parent, "BG_PRIMARY")
-    detailPanel:SetPoint("TOPLEFT",     listingPanel, "TOPRIGHT",    10, 0)
-    detailPanel:SetPoint("BOTTOMRIGHT", parent,       "BOTTOMRIGHT",  0, 35)
-    detailPanel:SetClipsChildren(true)
+    detailPanel = shell.detailPanel
 
     local detailScroll, detailContent = OneWoW_GUI:CreateScrollFrame(detailPanel, {
         name = "OneWoWNotesNPCDetailScroll",
+        edge = 0,
     })
-    detailScroll:ClearAllPoints()
-    detailScroll:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 0, 0)
-    detailScroll:SetPoint("BOTTOMRIGHT", detailPanel, "BOTTOMRIGHT", -4, 4)
     detailPanel.detailScroll = detailScroll
     detailPanel.detailContent = detailContent
 
-    emptyMessage = OneWoW_GUI:CreateFS(detailPanel, 16)
-    emptyMessage:SetPoint("CENTER", detailPanel, "CENTER")
-    emptyMessage:SetText(L["NPCS_SELECT"])
-    OneWoW_GUI:BindThemeColor(emptyMessage, "text", "TEXT_MUTED")
-
-    local leftStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
-    leftStatusBar:SetPoint("TOPLEFT",  listingPanel, "BOTTOMLEFT",  0, -5)
-    leftStatusBar:SetPoint("TOPRIGHT", listingPanel, "BOTTOMRIGHT", 0, -5)
-
-    leftStatusText = OneWoW_GUI:CreateFS(leftStatusBar, 10)
-    leftStatusText:SetPoint("LEFT", leftStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(leftStatusText, "text", "TEXT_SECONDARY")
+    emptyMessage = shell.emptyMessage
+    leftStatusText = shell.leftStatusText
     leftStatusText:SetText(string.format(L["UI_COUNT_FORMAT"], L["TAB_NPCS"], 0))
-
-    local rightStatusBar = CreateBubble(parent, "BG_SECONDARY", 25)
-    rightStatusBar:SetPoint("TOPLEFT",     detailPanel, "BOTTOMLEFT",  0, -5)
-    rightStatusBar:SetPoint("TOPRIGHT",    detailPanel, "BOTTOMRIGHT", 0, -5)
-
-    local rightStatusText = OneWoW_GUI:CreateFS(rightStatusBar, 10)
-    rightStatusText:SetPoint("LEFT", rightStatusBar, "LEFT", 10, 0)
-    OneWoW_GUI:BindThemeColor(rightStatusText, "text", "TEXT_SECONDARY")
-    rightStatusText:SetText(READY)
 
     local function ShowEditor()
         emptyMessage:Hide()
@@ -757,7 +690,8 @@ function ns.UI.CreateNPCsTab(parent)
             end)
 
             -- Catalog Quests link directly under the note body
-            local associatedSection = CreateBubble(editorParent, "BG_SECONDARY", 36)
+            local associatedSection = ns.UI.CreateThemedBar(nil, editorParent)
+            associatedSection:SetHeight(36)
             associatedSection:SetPoint("TOPLEFT",  contentBg, "BOTTOMLEFT",  0, -Detail.SECTION_GAP)
             associatedSection:SetPoint("TOPRIGHT", contentBg, "BOTTOMRIGHT", 0, -Detail.SECTION_GAP)
 

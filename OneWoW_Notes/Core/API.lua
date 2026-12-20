@@ -428,7 +428,12 @@ end
 --- Turns OneWay Pins on or off. Saved pins stay.
 ---@param enabled boolean
 function OneWoW_Notes_API.SetWayPinsEnabled(enabled)
-    ns.db.global.waypinEnabled = enabled and true or false
+    OneWoW:SetFeatureOptOut("OneWoW_Notes_WayPins", not enabled, true)
+    OneWoW_Notes_API.RefreshWayPinsEnabled()
+end
+
+--- Repaint the resolved choice without creating a character override.
+function OneWoW_Notes_API.RefreshWayPinsEnabled()
     if ns.WayPinsMap then
         ns.WayPinsMap:ApplyEnabled()
     end
