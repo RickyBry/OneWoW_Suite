@@ -315,6 +315,14 @@ function QuestToolsModule:InitTurnin()
     end)
 end
 
+local function PaintRewardIndicator()
+    local host = QuestToolsModule._goldIcon
+    if not host then return end
+    local design = OneWoW_GUI:GetIconSlot("qol:questtools:reward")
+    local canvas = OneWoW_GUI:ApplyIconDesign(host, design, host:GetWidth())
+    host.texture:SetShown(not canvas)
+end
+
 function QuestToolsModule:InitRewardPicker()
     if self._goldIcon then return end
 
@@ -330,6 +338,7 @@ function QuestToolsModule:InitRewardPicker()
     texture:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
     texture:SetDrawLayer("OVERLAY", 7)
     self._goldIcon.texture = texture
+    PaintRewardIndicator()
 
     hooksecurefunc(QuestInfoRewardsFrame, "Show", function()
         C_Timer.After(0.1, function() self:EvaluateRewards() end)
@@ -836,6 +845,21 @@ function QuestToolsModule:CreateCustomDetail(detailScrollChild, yOffset, isEnabl
         return math.max(1, cbH + 4 + requireDescH + 12 + keyLabelH + 4 + keyDescH + 4 + dropH)
     end)
 
+    stack:AddCard("questtools:reward", L["QUESTTOOLS_TOGGLE_REWARDS"], function(content)
+        local button = OneWoW_GUI:CreateFitTextButton(content, {
+            text = L["ICON_DESIGNER"],
+            onClick = function()
+                OneWoW_GUI:ShowIconSlotPicker("qol:questtools:reward", {
+                    allowClear = true,
+                    onAccept = function()
+                        OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.questtools.reward", PaintRewardIndicator)
+                    end,
+                })
+            end,
+        })
+        button:SetPoint("TOPLEFT")
+        return button:GetHeight() + 4
+    end)
     stack:Finish()
     applyHostHeight()
 

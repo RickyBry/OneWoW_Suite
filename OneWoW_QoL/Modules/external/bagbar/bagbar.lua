@@ -87,6 +87,10 @@ local function TeardownBar()
         updateTimer:Cancel()
         updateTimer = nil
     end
+    if OneWoW.Restriction.IsProtectedActionBlocked() then
+        OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.bagbar", TeardownBar)
+        return
+    end
     if barFrame then
         ClearOverrideBindings(barFrame)
         for i = 1, BAGBAR_MAX_SLOTS do
@@ -120,6 +124,7 @@ function BagBarModule:ClearTempBlacklist()
 end
 
 function BagBarModule:OnEnable()
+    OneWoW.Restriction.CancelWhenUnrestricted("OneWoW_QoL.bagbar")
     if not barFrame then
         self:CreateBar()
     end
@@ -403,7 +408,7 @@ function BagBarModule:RegisterEvents()
     OneWoW.ProfessionRecipe.RegisterShowCallback("QoL_bagbar", function()
         BagBarModule._suppressedForProfessions = true
         if updateTimer then updateTimer:Cancel() end
-        HideChrome()
+        BagBarModule:UpdateBar()
     end)
     OneWoW.ProfessionRecipe.RegisterClosedCallback("QoL_bagbar", function()
         BagBarModule._suppressedForProfessions = false
@@ -538,10 +543,7 @@ end
 
 function BagBarModule:UpdateBar()
     if not barFrame then return end
-    if not ModuleBagEnabled() then
-        HideChrome()
-        return
-    end
+    if not ModuleBagEnabled() then return end
     if OneWoW.Restriction.IsProtectedActionBlocked() then
         OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.bagbar", function()
             BagBarModule:UpdateBar()
@@ -614,6 +616,23 @@ function BagBarModule:UpdateBar()
     end
 
     self:LayoutButtons(visible)
+    local size = math.floor(buttons[1]:GetWidth() * 0.42)
+    for i = 1, visible do
+        local entry = entries[i]
+        local kind = "item"
+        if entry and entry.kind == "macro" then
+            kind = "macro"
+        elseif entry and entry.manualPin == 1 then
+            kind = "manual"
+        end
+        local b = buttons[i]
+        local design = OneWoW_GUI:GetIconSlot("qol:bagbar:" .. kind)
+        local badge = OneWoW_GUI:ApplyIconDesign(b, design, size, nil, false)
+        if badge then
+            badge:ClearAllPoints()
+            badge:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+        end
+    end
     barFrame:Show()
 end
 

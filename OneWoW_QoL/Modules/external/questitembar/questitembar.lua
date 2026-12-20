@@ -565,6 +565,7 @@ function QuestItemBarModule:LayoutButtons(count)
     local cols    = (dir == "DOWN" or dir == "UP") and 1 or (s.columns or defaultColumns)
     local actualCols = math.min(count, cols)
     local rows       = math.max(1, math.ceil(count / cols))
+    local indicator = OneWoW_GUI:GetIconSlot("qol:questitembar:indicator")
 
     for i = 1, count do
         local b = EnsureButton(i)
@@ -587,10 +588,13 @@ function QuestItemBarModule:LayoutButtons(count)
                 -(row * (btnSize + spacing)))
         end
 
-        if OneWoW_GUI then
-            OneWoW_GUI:SkinIconFrame(b, { preset = "clean" })
-        end
+        OneWoW_GUI:SkinIconFrame(b, { preset = "clean" })
 
+        local badge = OneWoW_GUI:ApplyIconDesign(b, indicator, math.floor(btnSize * 0.42), nil, false)
+        if badge then
+            badge:ClearAllPoints()
+            badge:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+        end
         b:Show()
     end
 
@@ -988,6 +992,7 @@ function QuestItemBarModule:RegisterEvents()
 end
 
 function QuestItemBarModule:OnEnable()
+    OneWoW.Restriction.CancelWhenUnrestricted("OneWoW_QoL.questitembar.hide")
     if not barFrame then
         self:CreateBar()
     end
@@ -1015,10 +1020,14 @@ function QuestItemBarModule:OnDisable()
         proximityTicker:Cancel()
         proximityTicker = nil
     end
-    if barFrame then
-        ClearOverrideBindings(barFrame)
-    end
-    HideBar()
+    previewMode = false
+    OneWoW.Restriction.CancelWhenUnrestricted("OneWoW_QoL.questitembar")
+    OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.questitembar.hide", function()
+        if barFrame then
+            ClearOverrideBindings(barFrame)
+            if not previewMode then HideBar() end
+        end
+    end)
 end
 
 function QuestItemBarModule:OnToggle()

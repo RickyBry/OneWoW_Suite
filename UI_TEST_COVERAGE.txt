@@ -575,6 +575,7 @@ OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateEditBox	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	2
+OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	3
 OneWoW_QoL/Modules/external/charinfo/charinfo.lua	CreateToggleRow	1
 OneWoW_QoL/Modules/external/charinfo/charinfo.lua	CreateToggleRow	2
 OneWoW_QoL/Modules/external/craftingorders/craftingorders.lua	CreateConfirmDialog	1
@@ -682,8 +683,10 @@ OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	3
+OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	4
 OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateDropdown	1
+OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	2
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	3
