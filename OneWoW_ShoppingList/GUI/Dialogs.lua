@@ -209,88 +209,244 @@ function Dialogs:ImportDialog(onImport, _)
     return result.frame
 end
 
-function Dialogs:RecipeSelectDialog(recipes, knownByData, onSelect, _)
-    CloseActive()
+local recipePicker
+local pickerWidth, pickerMaxHeight = 700, 500
+local materialSize = 2 * OneWoW_GUI.Constants.GUI.ENTRY_LIST_ICON_SIZE
 
-    local result = OneWoW_GUI:CreateDialog({
-        title     = L["OWSL_DIALOG_SELECT_RECIPE"],
-        width     = 480,
-        height    = 360,
-        showBrand = true,
-        strata    = "FULLSCREEN_DIALOG",
-        onClose   = function() activeDialogResult = nil end,
-        buttons   = {
-            { text = CANCEL, onClick = function(f)
-                f:Hide()
-                activeDialogResult = nil
-            end },
-        },
-    })
-    activeDialogResult = result
+local function HideRecipeTooltip(owner)
+    if GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
+end
 
-    local _, scrollContent = OneWoW_GUI:CreateScrollFrame(result.contentFrame, {})
-
-    local yOffset = 0
-    for _, recipe in ipairs(recipes) do
-        local knownBy  = knownByData and knownByData[recipe.recipeID] or {}
-        local knownStr
-        if #knownBy > 0 then
-            if #knownBy > 1 then
-                knownStr = string.format(L["OWSL_DIALOG_KNOWN_BY_MULTI"], knownBy[1].characterName, #knownBy - 1)
-            else
-                knownStr = string.format(L["OWSL_DIALOG_KNOWN_BY"], knownBy[1].characterName)
-            end
-        else
-            knownStr = L["OWSL_DIALOG_UNKNOWN"]
-        end
-
-        local btn = OneWoW_GUI:CreateFrame(scrollContent, {
-            bgColor     = "BTN_NORMAL",
-            borderColor = "BORDER_SUBTLE",
-        })
-        btn:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, yOffset)
-        btn:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, yOffset)
-        btn:SetHeight(40)
-        btn:EnableMouse(true)
-
-        local recipeName = recipe.name or string.format(L["OWSL_RECIPE_UNKNOWN"], recipe.recipeID)
-
-        local nameText = OneWoW_GUI:CreateFS(btn, 12)
-        nameText:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -6)
-        nameText:SetText(recipeName)
-        nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-        local knownText = OneWoW_GUI:CreateFS(btn, 10)
-        knownText:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 8, 6)
-        knownText:SetText(knownStr)
-        knownText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-        local capturedRecipe = recipe
-        btn:SetScript("OnMouseDown", function(myself)
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
-        end)
-        btn:SetScript("OnMouseUp", function(myself, btnName)
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            if btnName == "LeftButton" and myself:IsMouseOver() then
-                result.frame:Hide()
-                activeDialogResult = nil
-                if onSelect then onSelect(capturedRecipe) end
-            end
-        end)
-        btn:SetScript("OnEnter", function(myself)
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-        end)
-        btn:SetScript("OnLeave", function(myself)
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        end)
-
-        yOffset = yOffset - 44
+local function ShowRecipeTooltip(row)
+    local choice = row.choice
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetText(choice.recipe.name)
+    if choice.details ~= "" then GameTooltip:AddLine(choice.details) end
+    if #choice.crafters > 0 then
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:AddLine(L["OWSL_CRAFTABLE_BY"]:format(table.concat(choice.crafters, ", ")), r, g, b, true)
+    else
+        GameTooltip:AddLine(L["OWSL_CRAFTABLE_NO_CRAFTERS"])
     end
+    GameTooltip:Show()
+end
 
-    scrollContent:SetHeight(math.max(math.abs(yOffset) + 4, 1))
+local function ShowMaterialTooltip(icon)
+    GameTooltip:SetItemByID(icon.itemID)
+    local status = icon.status
+    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+    GameTooltip:AddLine(L["OWSL_TT_QTY_COVERED"]:format(status.totalOwned, status.needed), r, g, b)
+    r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+    for _, location in ipairs(status.locations) do
+        GameTooltip:AddLine(location, r, g, b, true)
+    end
+end
 
-    result.frame:Show()
-    return result.frame
+local function CreateRecipeRow(parent, index)
+    local row = OneWoW_GUI:CreateListingRow(parent, {
+        icon = true, linesSize = 4, zebraIndex = index,
+        onEnter = ShowRecipeTooltip, onLeave = HideRecipeTooltip,
+        onClick = function(myself)
+            local selectRecipe, recipe = recipePicker.selectRecipe, myself.choice.recipe
+            CloseActive()
+            selectRecipe(recipe)
+        end,
+    })
+    row:HookScript("OnHide", HideRecipeTooltip)
+    row.unavailable = OneWoW_GUI:CreateFS(row, 11)
+    OneWoW_GUI:BindThemeColor(row.unavailable, "text", "TEXT_WARNING")
+    row.materials = {}
+    return row
+end
+
+local function BindMaterial(row, index, material, list)
+    local icon = row.materials[index]
+    if not icon then
+        icon = OneWoW_GUI:CreateSkinnedIcon(row, {
+            size = materialSize, tooltip = ShowMaterialTooltip,
+            onClick = function() row:Click() end,
+        })
+        icon:HookScript("OnHide", HideRecipeTooltip)
+        icon.nameText = OneWoW_GUI:CreateFS(icon, 11)
+        OneWoW_GUI:BindThemeColor(icon.nameText, "text", "TEXT_PRIMARY")
+        icon.count = OneWoW_GUI:CreateFS(icon, 11)
+        row.materials[index] = icon
+    end
+    icon.itemID = material.itemID
+    icon.nameText:SetText(ns.GetShoppingItemName(icon.itemID) or L["OWSL_ITEM_PREFIX"]:format(icon.itemID))
+    OneWoW_GUI:UpdateIconTexture(icon, C_Item.GetItemIconByID(icon.itemID) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    local status = ns.ShoppingList:GetMaterialStatus(icon.itemID, material.quantity, list)
+    icon.status = status
+    local missing = status.needed - status.totalOwned
+    icon.count:SetText(missing > 0 and L["OWSL_RECIPE_SHORTAGE"]:format(status.totalOwned, status.needed, missing)
+        or ("%d/%d"):format(status.totalOwned, status.needed))
+    OneWoW_GUI:BindThemeColor(icon.count, "text", missing > 0 and "TEXT_WARNING" or "TEXT_FEATURES_ENABLED")
+    icon:Show()
+end
+
+local function PlaceText(text, parent, x, y, width)
+    local value = text:GetText()
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(true)
+    text:SetNonSpaceWrap(true)
+    text:SetWidth(math.max(1, width))
+    text:SetText(value)
+    return math.ceil(text:GetStringHeight())
+end
+
+local function MeasureRecipe(row)
+    local width = row:GetParent():GetWidth()
+    local pad = OneWoW_GUI:SettingsPageGap()
+    local gap = OneWoW_GUI:GetSpacing("XS")
+    local inner = width - 2 * pad
+    local stacked = inner < 42 * (12 + OneWoW_GUI:GetFontSizeOffset())
+    local leftWidth = stacked and inner or math.floor((inner - pad) * 0.44)
+    local indent = row.icon:GetWidth() + pad
+    row.icon:ClearAllPoints()
+    row.icon:SetPoint("TOPLEFT", row, "TOPLEFT", pad, -pad)
+    local left = pad
+    for _, text in ipairs(row.texts) do
+        if text:GetText() and text:GetText() ~= "" then
+            if left > pad then left = left + gap end
+            left = left + PlaceText(text, row, pad + indent, left, leftWidth - indent)
+        end
+    end
+    left = math.max(left, pad + row.icon:GetHeight())
+
+    local x = stacked and pad or leftWidth + 2 * pad
+    local y = stacked and left + pad or pad
+    local rightWidth = width - x - pad
+    if #row.choice.materials == 0 then
+        y = y + PlaceText(row.unavailable, row, x, y, rightWidth)
+    end
+    local labelX = materialSize + OneWoW_GUI:GetSpacing("SM")
+    for i = 1, #row.choice.materials do
+        local icon = row.materials[i]
+        if i > 1 then y = y + pad end
+        icon:ClearAllPoints()
+        icon:SetPoint("TOPLEFT", row, "TOPLEFT", x, -y)
+        local h = PlaceText(icon.nameText, icon, labelX, 0, rightWidth - labelX) + gap
+        h = h + PlaceText(icon.count, icon, labelX, h, rightWidth - labelX)
+        y = y + math.max(materialSize, h)
+    end
+    return math.max(left, y) + pad
+end
+
+local function LayoutRecipes()
+    local picker = recipePicker
+    if not picker or not picker.list then return end
+    local pad = OneWoW_GUI:SettingsPageGap()
+    local width = picker.content:GetWidth()
+    if width <= 1 then width = picker.frame:GetWidth() - 2 * pad end
+    local height = PlaceText(picker.legend, picker.content, 0, 0, width)
+    if #picker.visibleRows > 0 then
+        height = height + pad
+        picker.stack:ClearAllPoints()
+        picker.stack:SetPoint("TOPLEFT", picker.content, "TOPLEFT", 0, -height)
+        picker.stack:SetWidth(width)
+        OneWoW_GUI:LayoutSettingsCards(picker.stack, picker.visibleRows)
+        height = height + picker.stack:GetHeight()
+    end
+    picker.stack:SetShown(#picker.visibleRows > 0)
+    picker.content:SetHeight(height)
+    local viewport = picker.scroll:GetHeight()
+    if viewport > 0 then
+        local chrome = picker.frame:GetHeight() - viewport
+        picker.frame:SetHeight(math.min(pickerMaxHeight, UIParent:GetHeight() - 2 * pad, chrome + height))
+    end
+end
+
+--- Recount the visible choices when Shopping List invalidates its bag or storage index.
+function Dialogs:RefreshRecipeMaterials()
+    local picker = recipePicker
+    if not picker or not picker.list then return end
+    local item = picker.item
+    local name = item.itemID and ns.GetShoppingItemName(item.itemID) or item.displayName
+    picker.titleBar:SetTitle(L["OWSL_SELECT_RECIPE_TITLE"]:format(name .. " x" .. item.quantity))
+    for _, row in ipairs(picker.visibleRows) do
+        for i, material in ipairs(row.choice.materials) do
+            BindMaterial(row, i, material, picker.list)
+        end
+        for i = #row.choice.materials + 1, #row.materials do row.materials[i]:Hide() end
+    end
+    LayoutRecipes()
+end
+
+local function BuildRecipePicker(result)
+    local host = OneWoW_GUI:CreatePageHost(result.contentFrame)
+    result.scroll, result.content = OneWoW_GUI:CreateSettingsPage(host)
+    result.rows, result.visibleRows = {}, {}
+    result.stack = OneWoW_GUI:CreateLayoutFrame(result.content)
+    result.legend = OneWoW_GUI:CreateFS(result.content, 11)
+    OneWoW_GUI:BindThemeColor(result.legend, "text", "TEXT_SECONDARY")
+    result.scroll:HookScript("OnShow", LayoutRecipes)
+    result.content:HookScript("OnSizeChanged", function(_, width)
+        if result.width == width then return end
+        result.width = width
+        if result == recipePicker then LayoutRecipes() end
+    end)
+    result.frame:HookScript("OnHide", function()
+        result.item, result.list, result.selectRecipe = nil, nil, nil
+        if activeDialogResult == result then activeDialogResult = nil end
+    end)
+end
+
+---@param item table
+---@param choices table[]
+---@param list table
+---@param onSelect fun(recipe:table)
+---@return Frame
+function Dialogs:RecipeSelectDialog(item, choices, list, onSelect)
+    CloseActive()
+    recipePicker = OneWoW_GUI:GetOrCreateDialog({
+        name = OneWoW_GUI._uiTestPreview and "OneWoW_ShoppingListRecipePreview" or "OneWoW_ShoppingListRecipePicker",
+        title = L["OWSL_TT_CRAFT_TITLE"],
+        width = pickerWidth, height = pickerMaxHeight, showBrand = true, strata = "FULLSCREEN_DIALOG",
+        relayout = LayoutRecipes,
+        buttons = { { text = CANCEL, onClick = CloseActive } },
+    }, BuildRecipePicker)
+    local picker = recipePicker
+    activeDialogResult = picker
+    picker.frame:SetWidth(math.min(pickerWidth, UIParent:GetWidth() - 2 * OneWoW_GUI:SettingsPageGap()))
+    picker.item, picker.list, picker.selectRecipe = item, list, onSelect
+    picker.legend:SetText(#choices > 0 and L["OWSL_RECIPE_MATERIALS"] or L["OWSL_MSG_NO_RECIPES"])
+    wipe(picker.visibleRows)
+    for i, choice in ipairs(choices) do
+        local row = picker.rows[i] or CreateRecipeRow(picker.stack, i)
+        picker.rows[i] = row
+        picker.visibleRows[i] = row
+        row.Measure = MeasureRecipe
+        row.choice = choice
+        row:SetIcon(choice.icon or item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        row:SetText(1, choice.recipe.name)
+        row:SetText(2, choice.details)
+        local names = choice.crafters
+        local first = names[1] and names[1]:match("^[^-]+")
+        local known = L["OWSL_CRAFTABLE_NO_CRAFTERS"]
+        if #names > 1 then
+            known = L["OWSL_CRAFTABLE_BY_MORE"]:format(first, #names - 1)
+        elseif first then
+            known = L["OWSL_CRAFTABLE_BY"]:format(first)
+        end
+        local available = #choice.materials > 0
+        row:SetEnabled(available)
+        row:SetText(3, known)
+        row:SetText(4, L["OWSL_DIALOG_QTY_NEEDED"]:format(item.quantity))
+        row.unavailable:SetText(L["OWSL_MSG_NO_INGREDIENTS"])
+        row.unavailable:SetShown(not available)
+        OneWoW_GUI:BindThemeColor(row.line3, "text", first and "TEXT_ACCENT" or "TEXT_MUTED")
+        row:Show()
+    end
+    for i = #choices + 1, #picker.rows do
+        picker.rows[i].choice = nil
+        picker.rows[i]:Hide()
+    end
+    self:RefreshRecipeMaterials()
+    picker.scroll:SetVerticalScroll(0)
+    picker.frame:Show()
+    return picker.frame
 end
 
 function Dialogs:CraftablesDialog(craftableItems, listName, onCraft, _)

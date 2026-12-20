@@ -577,17 +577,12 @@ local function CreateButtons(details)
 
     addToListBtn = CreateFitOrderButton(details, L["OWSL_PROF_BTN_ADD_TO_LIST"])
     addToListBtn:SetPoint("RIGHT", addToActiveBtn, "LEFT", -5, 0)
-    addToListBtn:SetScript("OnClick", function()
-        local parentLists = ns.ShoppingList:GetParentLists()
-        MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-            rootDescription:CreateTitle("Add missing reagents to...")
-            for _, listName in ipairs(parentLists) do
-                local capturedName = listName
-                rootDescription:CreateButton(listName, function()
-                    AddMissingToList(capturedName)
-                end)
-            end
-        end)
+    addToListBtn:SetScript("OnClick", function(myself)
+        local entries = { { kind = "title", label = L["OWSL_TT_ADD_TO_LIST_TITLE"] } }
+        for _, listName in ipairs(ns.ShoppingList:GetParentLists()) do
+            tinsert(entries, { label = listName, action = function() AddMissingToList(listName) end })
+        end
+        ns.ListMenu:Show(myself, entries)
     end)
     AttachOrderTooltip(addToListBtn, function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_LEFT")

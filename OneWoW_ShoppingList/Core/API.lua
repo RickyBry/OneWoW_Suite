@@ -1,4 +1,7 @@
 local _, ns = ...
+local OneWoW_GUI = OneWoW_GUI
+
+ns.ListMenu = OneWoW_GUI:CreateTreeMenu()
 
 -- Public, cross-addon read surface for the ShoppingList hub. ns stays private.
 OneWoW_ShoppingList_API = {}
@@ -161,24 +164,29 @@ function OneWoW_ShoppingList_API.ShowAddToListMenu(owner, itemID, extras)
     end
     extras = extras or {}
     local L = ns.L
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateTitle(L["OWSL_BTN_LIST"])
-        rootDescription:CreateButton(L["OWSL_MENU_FARM"], function()
-            ns.FarmList:AddItem(itemID, "farming", extras)
-        end)
-        local shopMenu = rootDescription:CreateButton(L["OWSL_TAB_SHOPPING"])
+    local function OpenShopping(row)
+        local choices = {}
         local names = ns.ShoppingList:GetParentLists()
-        if not names or #names == 0 then
-            shopMenu:CreateButton(L["OWSL_MAIN_LIST"], function()
-                ns.ShoppingList:AddItemToList(ns.MAIN_LIST_KEY, itemID, extras.quantity or 1, extras.notes)
-            end)
-            return
+        if #names == 0 then
+            names = { ns.MAIN_LIST_KEY }
         end
         for i = 1, #names do
             local listName = names[i]
-            shopMenu:CreateButton(listName, function()
-                ns.ShoppingList:AddItemToList(listName, itemID, extras.quantity or 1, extras.notes)
-            end)
+            choices[i] = {
+                label = listName == ns.MAIN_LIST_KEY and L["OWSL_MAIN_LIST"] or listName,
+                action = function()
+                    ns.ShoppingList:AddItemToList(listName, itemID, extras.quantity or 1, extras.notes)
+                end,
+            }
         end
-    end)
+        ns.ListMenu:ShowFlyout(1, row, choices)
+    end
+
+    ns.ListMenu:Show(owner, {
+        { kind = "title", label = L["OWSL_BTN_LIST"] },
+        { label = L["OWSL_MENU_FARM"], flyoutLevel = 1, action = function()
+            ns.FarmList:AddItem(itemID, "farming", extras)
+        end },
+        { kind = "submenu", label = L["OWSL_TAB_SHOPPING"], openSub = OpenShopping },
+    })
 end

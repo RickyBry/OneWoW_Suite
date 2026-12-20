@@ -86,26 +86,27 @@ local function RefreshShoppingListUI()
     end
 end
 
-local function ShowAddToListMenu(recipeID, quantity)
+local function ShowAddToListMenu(anchor, recipeID, quantity)
     local parentLists = ns.ShoppingList:GetParentLists()
     if #parentLists == 0 then
         print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_LIST_NOT_FOUND"])
         return
     end
 
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(L["OWSL_TT_ADD_TO_LIST_TITLE"])
-        for _, listName in ipairs(parentLists) do
-            local capturedName = listName
-            rootDescription:CreateButton(listName, function()
-                local ok, count = AddIngredientsToList(capturedName, recipeID, quantity)
+    local entries = { { kind = "title", label = L["OWSL_TT_ADD_TO_LIST_TITLE"] } }
+    for _, listName in ipairs(parentLists) do
+        tinsert(entries, {
+            label = listName,
+            action = function()
+                local ok, count = AddIngredientsToList(listName, recipeID, quantity)
                 if ok then
-                    PrintIngredientsAdded(capturedName, count)
+                    PrintIngredientsAdded(listName, count)
                     RefreshShoppingListUI()
                 end
-            end)
-        end
-    end)
+            end,
+        })
+    end
+    ns.ListMenu:Show(anchor, entries)
 end
 
 local function ShowProfButtonTooltip(titleKey, descKey)
@@ -214,12 +215,12 @@ local function CreateButtons(schematicForm)
 
     addToListBtn = CreateFitProfButton(schematicForm, L["OWSL_PROF_BTN_ADD_TO_LIST"])
     addToListBtn:SetPoint("RIGHT", addToActiveBtn, "LEFT", -5, 0)
-    addToListBtn:SetScript("OnClick", function()
+    addToListBtn:SetScript("OnClick", function(myself)
         local recipeID = GetCurrentRecipeInfo()
         if not recipeID then return end
 
         RequestCraftQuantity(function(quantity)
-            ShowAddToListMenu(recipeID, quantity)
+            ShowAddToListMenu(myself, recipeID, quantity)
         end)
     end)
     AttachProfTooltip(addToListBtn, "OWSL_TT_ADD_TO_LIST_TITLE", "OWSL_TT_ADD_TO_LIST_DESC")

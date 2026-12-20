@@ -3,8 +3,7 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local SE = OneWoW.SearchExpand
-
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
+local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\"
 
 local function MatchesShoppingSearch(searchText, itemID, itemLink, displayName, quantity)
     if not searchText or searchText == "" then return true end
@@ -37,7 +36,6 @@ local searchBox
 local searchAltsBtn
 local statusLabel
 local searchFilter   = ""
-local searchAltsOn   = false
 local inSettingsView = false
 local contentHeaderFrame
 local addButtonRowFrame
@@ -46,6 +44,10 @@ local windowMode = "shopping"
 local selectedFarmItemID
 local tabShoppingBtn
 local tabFarmingBtn
+local tabShipmentsBtn
+local shipmentsHost
+local columnsHost
+local farmIntro
 local farmAddByIdBtn
 local shoppingSidebarScroll
 local farmSidebarScrollContainer
@@ -53,8 +55,6 @@ local farmDetailPanel
 local farmDetail
 local farmRowPool = {}
 local farmHeaderPool = {}
-local FARM_POOL_SIZE = 48
-local FARM_HEADER_POOL_SIZE = 16
 
 local function GetDB()
     return ns.db
@@ -71,283 +71,328 @@ local function HideAllRows(pool)
     end
 end
 
--- Item names are often still uncached on the first paint. One repaint per open.
-local itemNameRefreshSerial = 0
-local function ScheduleItemNameRefresh()
-    itemNameRefreshSerial = itemNameRefreshSerial + 1
-    local serial = itemNameRefreshSerial
-    C_Timer.After(1.5, function()
-        if serial ~= itemNameRefreshSerial then return end
-        if not MainWindow:IsShown() then return end
-        MainWindow:RefreshItemList()
-    end)
+-- Refresh the current list and picker, never a row that may have been recycled.
+local loadingNames = {}
+---@param itemID number
+---@return string|nil
+function ns.GetShoppingItemName(itemID)
+    local name = C_Item.GetItemNameByID(itemID)
+    if not name and not loadingNames[itemID] then
+        loadingNames[itemID] = true
+        Item:CreateFromItemID(itemID):ContinueOnItemLoad(function()
+            loadingNames[itemID] = nil
+            if C_Item.GetItemNameByID(itemID) then ns.ShoppingList:RequestRefresh() end
+        end)
+    end
+    return name
 end
 
-local function PaintShoppingSidebarRow(row, hover)
-    if row.data and row.data.isSelected then
-        OneWoW_GUI:ApplyListRowFill(row, { selected = true })
-    elseif hover then
-        OneWoW_GUI:ApplyListRowFill(row, { hover = true })
-    else
-        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
+local function DeleteShoppingList(listName)
+    local function Delete()
+        ns.ShoppingList:DeleteList(listName)
+        MainWindow:RefreshSidebar()
+        MainWindow:RefreshItemList()
     end
+    if GetSettings().confirmListDelete == false then
+        Delete()
+        return
+    end
+    ns.Dialogs:ConfirmDialog(
+        string.format(L["OWSL_DIALOG_DELETE_CONFIRM"], listName),
+        L["OWSL_DIALOG_DELETE_CONFIRM2"], Delete, DELETE, mainFrame, {
+            showDontAskAgain = true,
+            onDontAskAgain = function() GetSettings().confirmListDelete = false end,
+        }
+    )
 end
 
 local function CreateListRow(parent)
-    local row = OneWoW_GUI:CreateListingRow(parent, {
-        linesSize = 1,
-        linesText = 1,
-    })
-    row._zebraIndex = 1
-    row.label:Hide()
-
-    row.starBtn = CreateFrame("Button", nil, row)
-    row.starBtn:SetSize(16, 16)
-    row.starBtn:SetPoint("LEFT", row, "LEFT", 4, 0)
-    row.starTex = row.starBtn:CreateTexture(nil, "OVERLAY")
-    row.starTex:SetAllPoints()
-    row.starTex:SetAtlas("VignetteKill")
-    row.starTex:SetAlpha(0.3)
-    row.starBtn:SetNormalTexture(row.starTex)
-    row.starBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["OWSL_TT_DEFAULT_LIST"], 1, 1, 1)
-        GameTooltip:AddLine(L["OWSL_TT_DEFAULT_LIST_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    row.starBtn:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-
-    row.favBtn = OneWoW_GUI:CreateFavoriteToggleButton(row, {
-        size = 16,
-        favorite = false,
-        tooltipTitle = L["OWSL_TT_FAVORITE_LIST"],
-        tooltipText = L["OWSL_TT_FAVORITE_LIST_DESC"],
-        onClick = function(btn, isFav)
-            local r = btn:GetParent()
-            if r and r.data and r.data.listName then
-                ns.ShoppingList:SetListFavorite(r.data.listName, isFav)
-                MainWindow:RefreshSidebar()
-            end
+    local row
+    row = OneWoW_GUI:CreateListingRow(parent, {
+        optionalIcons = {
+            {
+                id = "favorite", toggle = true, tint = true,
+                iconTexture = SYMBOLS .. "fav.png", activeTexture = SYMBOLS .. "fav-filled.png",
+                tooltipTitle = L["OWSL_TT_FAVORITE_LIST"],
+                tooltipText = L["OWSL_TT_FAVORITE_LIST_DESC"],
+                onToggle = function(isFav)
+                    ns.ShoppingList:SetListFavorite(row.listName, isFav)
+                    MainWindow:RefreshSidebar()
+                end,
+            },
+            {
+                id = "delete", iconTexture = SYMBOLS .. "trash.png", tint = true,
+                tooltipTitle = L["OWSL_TT_DELETE_LIST"],
+                onClick = function() DeleteShoppingList(row.listName) end,
+            },
+            {
+                id = "default", toggle = true, tint = true,
+                iconTexture = SYMBOLS .. "home.png",
+                tooltipTitle = L["OWSL_TT_DEFAULT_LIST"],
+                tooltipText = L["OWSL_TT_DEFAULT_LIST_DESC"],
+                onClick = function()
+                    ns.ShoppingList:SetDefaultList(row.listName)
+                    MainWindow:RefreshSidebar()
+                end,
+            },
+        },
+        onClick = function(myself)
+            ns.ShoppingList:SetActiveList(myself.listName)
+            MainWindow:RefreshSidebar()
+            MainWindow:RefreshItemList()
         end,
+        contextMenu = function(myself) MainWindow:ShowListContextMenu(myself, myself.listName) end,
     })
-    row.favBtn:SetPoint("LEFT", row.starBtn, "RIGHT", 2, 0)
-
-    row.deleteBtn = CreateFrame("Button", nil, row)
-    row.deleteBtn:SetSize(14, 14)
-    row.deleteBtn:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-    local delTex = row.deleteBtn:CreateTexture(nil, "OVERLAY")
-    delTex:SetAllPoints()
-    delTex:SetAtlas("common-icon-redx")
-    row.deleteBtn:SetNormalTexture(delTex)
-    row.deleteBtn:GetNormalTexture():SetAlpha(0.5)
-    row.deleteBtn:SetScript("OnEnter", function(self) self:GetNormalTexture():SetAlpha(1.0) end)
-    row.deleteBtn:SetScript("OnLeave", function(self)
-        self:GetNormalTexture():SetAlpha(0.5)
-        if not row:IsMouseOver() then
-            self:Hide()
-            if not row.data or not row.data.isSelected then
-                PaintShoppingSidebarRow(row, false)
-            end
-        end
-    end)
-    row.deleteBtn:Hide()
-
-    row.nameText = OneWoW_GUI:CreateFS(row, 12)
-    row.nameText:SetPoint("RIGHT", row, "RIGHT", -48, 0)
-    row.nameText:SetJustifyH("LEFT")
-    row.nameText:SetWordWrap(false)
-    row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    row.countText = OneWoW_GUI:CreateFS(row, 10)
-    row.countText:SetPoint("RIGHT", row, "RIGHT", -18, 0)
-    row.countText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-    row.selectedBar = row:CreateTexture(nil, "ARTWORK")
-    row.selectedBar:SetWidth(3)
-    row.selectedBar:SetPoint("LEFT",   row, "LEFT",   0, 0)
-    row.selectedBar:SetPoint("TOP",    row, "TOP",    0, 0)
-    row.selectedBar:SetPoint("BOTTOM", row, "BOTTOM", 0, 0)
-    row.selectedBar:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    row.selectedBar:Hide()
-
-    row:SetScript("OnEnter", function(self)
-        PaintShoppingSidebarRow(self, true)
-    end)
-    row:SetScript("OnLeave", function(self)
-        PaintShoppingSidebarRow(self, false)
-    end)
-
-    row.data = {}
+    row:Hide()
     return row
 end
 
-local function PaintFarmRow(row, hover)
-    if row.data and row.data.isSelected then
-        OneWoW_GUI:ApplyListRowFill(row, { selected = true })
-    elseif hover then
-        OneWoW_GUI:ApplyListRowFill(row, { hover = true })
-    else
-        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
-    end
-end
-
 local function CreateFarmGroupHeader(parent)
-    local h = OneWoW_GUI:CreateFrame(parent, {
-        bgColor     = "BG_SECONDARY",
-        borderColor = "BORDER_SUBTLE",
+    local h = OneWoW_GUI:CreateListingRow(parent, {
+        zebra = false,
+        contextMenu = function(myself)
+            local slot = myself._placeSlot
+            ns.ListMenu:Show(myself, {
+                { kind = "title", label = myself.title:GetText() },
+                { label = L["OWSL_GROUP_ICON"], action = function()
+                    OneWoW_GUI:ShowIconSlotPicker(slot, {
+                        allowClear = true,
+                        defaultNoIcon = true,
+                        onAccept = function() MainWindow:RefreshFarmSidebar() end,
+                    })
+                end },
+            })
+        end,
     })
-    h:SetHeight(26)
-    h.title = OneWoW_GUI:CreateFS(h, 12)
-    h.title:SetJustifyH("LEFT")
-    h.title:SetWordWrap(false)
-    h.title:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-    h.count = OneWoW_GUI:CreateFS(h, 10)
-    h.count:SetPoint("RIGHT", -8, 0)
-    h.count:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    h.title:SetPoint("RIGHT", h.count, "LEFT", -6, 0)
-    h:EnableMouse(true)
-    h:SetScript("OnMouseUp", function(myself, button)
-        if button ~= "RightButton" then return end
-        local slot = myself._placeSlot
-        MenuUtil.CreateContextMenu(myself, function(_, root)
-            root:CreateTitle(myself.title:GetText())
-            root:CreateButton(L["ICON_DESIGNER"], function()
-                OneWoW_GUI:ShowIconSlotPicker(slot, {
-                    allowClear = true,
-                    onAccept = function() MainWindow:RefreshFarmSidebar() end,
-                })
-            end)
-        end)
-    end)
     h:Hide()
     return h
 end
 
 local function CreateFarmItemRow(parent)
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    row:SetHeight(28)
-    row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    row._zebraIndex = 1
-    OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = 1 })
-    row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-    row.statusBar = row:CreateTexture(nil, "ARTWORK")
-    row.statusBar:SetWidth(4)
-    row.statusBar:SetPoint("LEFT",   row, "LEFT",   0, 0)
-    row.statusBar:SetPoint("TOP",    row, "TOP",    0, 0)
-    row.statusBar:SetPoint("BOTTOM", row, "BOTTOM", 0, 0)
-
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(20, 20)
-    row.icon:SetPoint("LEFT", row.statusBar, "RIGHT", 4, 0)
-
-    row.nameText = OneWoW_GUI:CreateFS(row, 11)
-    row.nameText:SetPoint("LEFT",  row.icon, "RIGHT", 6, 0)
-    row.nameText:SetPoint("RIGHT", row, "RIGHT", -36, 0)
-    row.nameText:SetJustifyH("LEFT")
-    row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    row.qtyText = OneWoW_GUI:CreateFS(row, 10)
-    row.qtyText:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-    row.qtyText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-
-    row:SetScript("OnEnter", function(myself)
-        PaintFarmRow(myself, true)
+    local function SelectItem(myself)
+        selectedFarmItemID = myself.itemID
+        MainWindow:RefreshFarmSidebar()
+        MainWindow:RefreshFarmDetail()
+    end
+    local row = OneWoW_GUI:CreateListingRow(parent, {
+        icon = true,
+        onClick = SelectItem,
+        contextMenu = function(myself)
+            SelectItem(myself)
+            MainWindow:ShowFarmItemContextMenu(myself, selectedFarmItemID)
+        end,
+    })
+    OneWoW_GUI:AttachItemActionTooltip(row, function(myself)
+        local _, link = C_Item.GetItemInfo(myself.itemID)
+        return {
+            link = link, title = myself.title:GetText(),
+            actions = { L["OWSL_TT_FARM_SELECT"], L["OWSL_TT_FARM_MENU"], L["OWSL_TT_ROW_DROP"] },
+        }
     end)
-    row:SetScript("OnLeave", function(myself)
-        PaintFarmRow(myself, false)
-    end)
-
-    row.data = {}
+    MainWindow:RegisterDragDrop(row)
     row:Hide()
     return row
 end
 
-local function ConfigureListRow(row, listName, isSelected, isDefault, childCount, zebraIndex)
-    row:Show()
-    row.data.listName   = listName
-    row.data.isSelected = isSelected
-    row.data.isDefault  = isDefault
-    row._zebraIndex     = zebraIndex or 1
+local function PaintOwnershipAccent(row, color)
+    if not color then
+        row:SetLeftAccent()
+        return
+    end
+    local r, g, b = OneWoW_GUI:GetThemeColor("BG_SECONDARY")
+    local strength = 0.65
+    row:SetLeftAccent(r + (color[1] - r) * strength, g + (color[2] - g) * strength, b + (color[3] - b) * strength)
+end
 
-    local list = ns.ShoppingList:GetList(listName)
+local function ConfigureListRow(row, listName, list, isSelected, isDefault, childCount, ownershipColor)
+    row.listName = listName
     local displayName = listName
+    local design = OneWoW_GUI:ApplyIconDesign(row, list.iconDesign, row:GetHeight() - 6)
+    row._leading = design
+    row._textIndent = 0
 
-    if list and list.isCraftOrder then
+    if list.isCraftOrder then
         local prefix = "Craft: "
         displayName = listName:sub(#prefix + 1)
+        local gap = OneWoW_GUI:GetSpacing("SM")
+        if not row.craftIcons then
+            row.craftIcons = OneWoW_GUI:CreateIconRow(row, {
+                iconSize = row.optionalIcons.favorite:GetWidth(),
+                spacing = gap,
+                preset = "none",
+                icons = { { iconTexture = SYMBOLS .. "craft.png" }, {} },
+            })
+            OneWoW_GUI:BindThemeColor(row.craftIcons._icons[1]._skinnedIcon, "vertex", "ACCENT_PRIMARY")
+        end
+        local texture = list.craftedItem and C_Item.GetItemIconByID(list.craftedItem.itemID)
+        OneWoW_GUI:UpdateIconTexture(row.craftIcons._icons[2], texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+        row.craftIcons:Show()
+        row._leading = row.craftIcons
+        if design then
+            design:ClearAllPoints()
+            design:SetPoint("LEFT", row.craftIcons, "RIGHT", gap, 0)
+            row._textIndent = design:GetWidth() + gap
+        end
+    elseif row.craftIcons then
+        row.craftIcons:Hide()
     end
-
-    row.nameText:SetText(displayName)
-    row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
     local totalItems = 0
-    if list and list.items then
+    if list.items then
         for _ in pairs(list.items) do totalItems = totalItems + 1 end
     end
-    if list and list.unresolvedItems then
+    if list.unresolvedItems then
         for _ in pairs(list.unresolvedItems) do totalItems = totalItems + 1 end
     end
 
-    if childCount and childCount > 0 then
-        row.countText:SetText(string.format("(%d+%d)", totalItems, childCount))
+    PaintOwnershipAccent(row, ownershipColor)
+    row.optionalIcons.default:SetShown(not list.parentList)
+    row.optionalIcons.default:SetActiveVisual(isDefault)
+    row.optionalIcons.delete:SetShown(listName ~= ns.MAIN_LIST_KEY)
+    row.optionalIcons.favorite:SetActiveVisual(ns.ShoppingList:IsListFavorite(listName))
+    row:SetText(1, displayName)
+    row:SetRightText(childCount > 0 and string.format("(%d+%d)", totalItems, childCount) or tostring(totalItems))
+    row:SetActive(isSelected)
+    OneWoW_GUI:BindThemeColor(row.rightText, "text", list.isCraftOrder and "ACCENT_MUTED" or "TEXT_MUTED")
+end
+
+local function FitItemText(row)
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local title, status = row.title, row.statusText
+    title:SetTextScale(1)
+    status:SetTextScale(1)
+    local room = row.textArea:GetWidth()
+    local width = math.ceil(title:GetUnboundedStringWidth()) + 2
+    local markWidth = row.statusMark and row.statusMark:GetWidth() + gap or 0
+    local countWidth = math.ceil(status:GetUnboundedStringWidth()) + 2
+    local reserve = status:IsShown() and markWidth + countWidth + gap or 0
+    local stacked = status:IsShown() and width + reserve > room
+
+    -- Relative anchors remain valid even before the scroll child has a width.
+    local offset = stacked and row:GetHeight() / 4 or 0
+    title:ClearAllPoints()
+    title:SetPoint("LEFT", row.textArea, "LEFT", 0, offset)
+    status:ClearAllPoints()
+    if stacked then
+        status:SetPoint("LEFT", row.textArea, "LEFT", markWidth, -offset)
+        if room > markWidth and countWidth > room - markWidth then
+            status:SetTextScale((room - markWidth) / countWidth)
+        end
     else
-        row.countText:SetText(tostring(totalItems))
+        status:SetPoint("RIGHT", row.textArea, "RIGHT")
     end
+    if room > 0 and width > room then title:SetTextScale(room / width) end
+end
 
-    if isSelected then
-        PaintShoppingSidebarRow(row, false)
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        row.selectedBar:Show()
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    else
-        PaintShoppingSidebarRow(row, false)
-        row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-        row.selectedBar:Hide()
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+local function LayoutItemControls(row)
+    local accessoryWidth = row.qtyBox:GetWidth()
+    if row.idBox and row.idBox:IsShown() then
+        accessoryWidth = accessoryWidth + row.idBox:GetWidth() + 2 * OneWoW_GUI:GetSpacing("SM")
+            + math.ceil(row.idLabel:GetUnboundedStringWidth())
     end
+    row.accessory:SetWidth(accessoryWidth)
+    row:Layout()
+    FitItemText(row)
+end
 
-    row.starTex:Show()
-    row.starTex:SetAlpha(isDefault and 1.0 or 0.3)
-
-    if row.favBtn then
-        row.favBtn:SetFavorite(ns.ShoppingList:IsListFavorite(listName))
+local function LayoutShoppingRows(scrollContent)
+    local gap = C.GUI.ROW_GAP
+    local y = -gap
+    local locationRows = scrollContent.locationRows
+    local n = 0
+    for _, row in ipairs(itemRows) do
+        if not row:IsShown() then break end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
+        row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, y)
+        LayoutItemControls(row)
+        y = y - row:GetHeight() - gap
+        if row.isActive then
+            for _, text in ipairs(row.data.status.locations) do
+                n = n + 1
+                local detail = locationRows[n]
+                if not detail then
+                    detail = OneWoW_GUI:CreateListingRow(scrollContent, { zebra = false })
+                    locationRows[n] = detail
+                    MainWindow:RegisterDragDrop(detail)
+                end
+                detail:ClearAllPoints()
+                detail:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 16, y)
+                detail:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, y)
+                detail:SetText(1, text)
+                detail:Show()
+                y = y - detail:GetHeight() - gap
+            end
+        end
     end
+    for i = n + 1, #locationRows do locationRows[i]:Hide() end
+    scrollContent:SetHeight(math.abs(y) + 10)
+end
 
-    if list and list.isCraftOrder then
-        row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_MUTED"))
+local function CreateFarmIntro(parent)
+    local card = OneWoW_GUI:CreateFrame(parent, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT, shadow = true,
+        bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE",
+    })
+    card:SetPoint("TOPLEFT")
+    card:SetPoint("TOPRIGHT")
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local text = OneWoW_GUI:CreateFS(card, 12)
+    text:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -pad)
+    text:SetPoint("TOPRIGHT", card, "TOPRIGHT", -pad, -pad)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(true)
+    text:SetText(L["OWSL_FARM_DESC"])
+    OneWoW_GUI:BindThemeColor(text, "text", "TEXT_SECONDARY")
+    local function Measure()
+        card:SetHeight(math.ceil(text:GetStringHeight()) + 2 * pad)
     end
+    parent:HookScript("OnSizeChanged", Measure)
+    card:HookScript("OnShow", Measure)
+    OneWoW_GUI:AddFontReflow(card, Measure)
+    Measure()
+    return card
+end
+
+local function ShowShipments(host)
+    local function Failed(reason)
+        if host ~= shipmentsHost or not host:IsVisible() then return end
+        host.notice:SetText(L["MAIL"] .. ": " .. OneWoW:GetLoadFailureText(reason or "UNKNOWN"))
+        host.notice:Show()
+    end
+    host.notice:Hide()
+    OneWoW:WithAddon("OneWoW_Mail", function()
+        if host ~= shipmentsHost or not host:IsVisible() then return end
+        if not OneWoW_Mail_API then return Failed("MISSING") end
+        if not host.panel then host.panel = OneWoW_Mail_API.CreateShipmentsPanel(host) end
+        host.panel:Show()
+    end, Failed, { deferInCombat = true })
 end
 
 function MainWindow:Create()
     if mainFrame then return end
 
+    local position = GetDB().global.mainFramePosition
+    local gui = C.GUI
     mainFrame = OneWoW_GUI:CreateFrame(UIParent, {
         name     = "OneWoW_ShoppingList_MainFrame",
-        width    = C.GUI.WINDOW_WIDTH,
-        height   = C.GUI.WINDOW_HEIGHT,
+        width    = math.max(gui.MIN_WIDTH, position.width or gui.WINDOW_WIDTH),
+        height   = math.max(gui.MIN_HEIGHT, position.height or gui.WINDOW_HEIGHT),
         backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
     })
     mainFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     mainFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    if not OneWoW_GUI:RestoreWindowPosition(mainFrame, GetDB().global.mainFramePosition) then
-        mainFrame:SetPoint("CENTER")
-    end
+    mainFrame:SetResizable(true)
+    OneWoW_GUI:BindWindowFit(mainFrame, {
+        setBounds = function(frame, sw, sh)
+            frame:SetResizeBounds(gui.MIN_WIDTH, gui.MIN_HEIGHT, math.max(gui.MIN_WIDTH, sw), math.max(gui.MIN_HEIGHT, sh))
+        end,
+    })
+    OneWoW_GUI:RestoreWindowAnchor(mainFrame, position)
+    OneWoW_GUI:RegisterFontRoot(mainFrame)
     mainFrame:SetFrameStrata("MEDIUM")
     mainFrame:SetToplevel(true)
-    mainFrame:SetMovable(true)
-    mainFrame:EnableMouse(true)
-    mainFrame:SetClampedToScreen(true)
-    mainFrame:RegisterForDrag("LeftButton")
-    mainFrame:SetScript("OnDragStart", function(myself) myself:StartMoving() end)
-    mainFrame:SetScript("OnDragStop",  function(myself) myself:StopMovingOrSizing() end)
-    mainFrame:HookScript("OnShow", function()
-        ScheduleItemNameRefresh()
-    end)
-    mainFrame:SetScript("OnHide", function()
+    mainFrame:HookScript("OnHide", function()
         OneWoW_GUI:SaveWindowPosition(mainFrame, GetDB().global.mainFramePosition)
     end)
     mainFrame:Hide()
@@ -359,63 +404,72 @@ function MainWindow:Create()
         showBrand = true,
         onClose   = function() mainFrame:Hide() end,
     })
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function() mainFrame:StartMoving() end)
-    titleBar:SetScript("OnDragStop",  function() mainFrame:StopMovingOrSizing() end)
+    OneWoW_GUI:BindWindowDrag(mainFrame, { handles = { mainFrame, titleBar } })
+    local grip = OneWoW_GUI:CreateResizeGrip(mainFrame, {
+        onMouseUp = function()
+            OneWoW_GUI:SaveWindowPosition(mainFrame, GetDB().global.mainFramePosition)
+        end,
+    })
 
-    local settingsToggleBtn = OneWoW_GUI:CreateFitTextButton(titleBar, { text = SETTINGS, height = 16 })
-    settingsToggleBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -6, 0)
-    settingsToggleBtn:SetScript("OnClick", function() MainWindow:ToggleSettings() end)
+    local tabBar = OneWoW_GUI:CreateLayoutFrame(mainFrame)
+    local pageHost = OneWoW_GUI:CreatePageHost(mainFrame, {
+        titleBar = titleBar, tabs = tabBar, topGap = OneWoW_GUI:GetSpacing("XS"),
+        bottomInset = grip:GetHeight(),
+    })
+    local settingsBtn = OneWoW_GUI:CreateSettingsButton(mainFrame, {
+        onClick = function() MainWindow:ToggleSettings() end,
+    })
+    titleBar:SetDockInsetTarget(tabBar, settingsBtn)
 
-    local tabBar = CreateFrame("Frame", nil, mainFrame)
-    tabBar:SetPoint("TOPLEFT",  mainFrame, "TOPLEFT",  4, -28)
-    tabBar:SetPoint("TOPRIGHT", mainFrame, "TOPRIGHT", -4, -28)
-    tabBar:SetHeight(C.GUI.TAB_STRIP_HEIGHT)
-
-    tabShoppingBtn = OneWoW_GUI:CreateFitTextButton(tabBar, { text = L["OWSL_TAB_SHOPPING"], height = 22 })
+    tabShoppingBtn = OneWoW_GUI:CreateFitTextButton(tabBar, { text = L["OWSL_TAB_SHOPPING"], height = 22, toggleable = true })
     tabShoppingBtn:SetPoint("LEFT", tabBar, "LEFT", 0, 0)
     tabShoppingBtn:SetScript("OnClick", function() MainWindow:SetWindowMode("shopping") end)
-    tabShoppingBtn:SetScript("OnLeave", function(myself)
-        if windowMode == "shopping" then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
-    end)
-
-    tabFarmingBtn = OneWoW_GUI:CreateFitTextButton(tabBar, { text = L["FARMING"], height = 22 })
+    tabFarmingBtn = OneWoW_GUI:CreateFitTextButton(tabBar, {
+        text = L["FARMING"], height = 22, toggleable = true,
+        tooltipTitle = L["FARMING"], tooltipText = L["OWSL_FARM_DESC"],
+    })
     tabFarmingBtn:SetPoint("LEFT", tabShoppingBtn, "RIGHT", 6, 0)
     tabFarmingBtn:SetScript("OnClick", function() MainWindow:SetWindowMode("farming") end)
-    tabFarmingBtn:SetScript("OnLeave", function(myself)
-        if windowMode == "farming" then
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-            myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        else
-            myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-            myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-            myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        end
+    tabShipmentsBtn = OneWoW_GUI:CreateFitTextButton(tabBar, { text = L["TAB_SHIPMENTS"], height = 22, toggleable = true })
+    tabShipmentsBtn:SetPoint("LEFT", tabFarmingBtn, "RIGHT", 6, 0)
+    tabShipmentsBtn:SetScript("OnClick", function() MainWindow:SetWindowMode("shipments") end)
+
+    local function FitTabStrip()
+        tabBar:SetHeight(math.max(C.GUI.TAB_STRIP_HEIGHT, titleBar._dock:GetHeight(),
+            tabShoppingBtn:GetHeight(), tabFarmingBtn:GetHeight(), tabShipmentsBtn:GetHeight()))
+    end
+    tabShoppingBtn:HookScript("OnSizeChanged", FitTabStrip)
+    tabFarmingBtn:HookScript("OnSizeChanged", FitTabStrip)
+    tabShipmentsBtn:HookScript("OnSizeChanged", FitTabStrip)
+    FitTabStrip()
+
+    shipmentsHost = OneWoW_GUI:CreateLayoutFrame(pageHost)
+    shipmentsHost:SetAllPoints()
+    shipmentsHost:Hide()
+    shipmentsHost.notice = OneWoW_GUI:CreateFS(shipmentsHost, 12)
+    shipmentsHost.notice:SetAllPoints()
+    shipmentsHost.notice:SetJustifyH("CENTER")
+    OneWoW_GUI:BindThemeColor(shipmentsHost.notice, "text", "TEXT_WARNING")
+    shipmentsHost:HookScript("OnShow", ShowShipments)
+    shipmentsHost:HookScript("OnHide", function(host)
+        if host.panel then host.panel:Hide() end
     end)
 
-    local sidebarW = C.GUI.SIDEBAR_WIDTH
-    local dividerX = sidebarW + 4
+    local columnGap = OneWoW_GUI:SettingsPageGap()
+    farmIntro = CreateFarmIntro(pageHost)
+    columnsHost = OneWoW_GUI:CreateLayoutFrame(pageHost)
+    columnsHost:SetPoint("TOPLEFT")
+    columnsHost:SetPoint("BOTTOMRIGHT")
+    sidebarPanel = OneWoW_GUI:CreateLayoutFrame(columnsHost)
+    sidebarPanel:SetPoint("TOPLEFT")
+    sidebarPanel:SetPoint("BOTTOMLEFT")
+    sidebarPanel:SetWidth(C.GUI.SIDEBAR_WIDTH)
 
-    local divider = mainFrame:CreateTexture(nil, "ARTWORK")
+    local divider = OneWoW_GUI:CreateDivider(columnsHost)
+    divider:ClearAllPoints()
     divider:SetWidth(1)
-    divider:SetPoint("TOPLEFT",    tabBar,    "BOTTOMLEFT", dividerX - 4, -2)
-    divider:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", dividerX,      4)
-    divider:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-    sidebarPanel = CreateFrame("Frame", nil, mainFrame)
-    sidebarPanel:SetPoint("TOPLEFT",    tabBar,    "BOTTOMLEFT",  0, -2)
-    sidebarPanel:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT",  4,  4)
-    sidebarPanel:SetWidth(sidebarW)
+    divider:SetPoint("TOP", sidebarPanel, "TOPRIGHT", columnGap / 2, 0)
+    divider:SetPoint("BOTTOM", sidebarPanel, "BOTTOMRIGHT", columnGap / 2, 0)
 
     local sidebarHeader = OneWoW_GUI:CreateFrame(sidebarPanel, {
         bgColor     = "BG_SECONDARY",
@@ -462,13 +516,13 @@ function MainWindow:Create()
                 MainWindow:RefreshFarmSidebar()
                 MainWindow:RefreshFarmDetail()
             else
-                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_INVALID_ITEM"])
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["INVALID_ITEM_ID"])
             end
         end, L["OWSL_BTN_ADD"])
     end)
 
-    shoppingSidebarScroll = CreateFrame("Frame", nil, sidebarPanel)
-    shoppingSidebarScroll:SetPoint("TOPLEFT",     sidebarPanel, "TOPLEFT",     0, -34)
+    shoppingSidebarScroll = OneWoW_GUI:CreateLayoutFrame(sidebarPanel)
+    shoppingSidebarScroll:SetPoint("TOPLEFT",     sidebarHeader, "BOTTOMLEFT")
     shoppingSidebarScroll:SetPoint("BOTTOMRIGHT", sidebarPanel, "BOTTOMRIGHT", 0,   0)
 
     local sidebarScrollFrame, sidebarScrollContent = OneWoW_GUI:CreateScrollFrame(shoppingSidebarScroll, {})
@@ -479,8 +533,8 @@ function MainWindow:Create()
         listRowPool[i] = CreateListRow(sidebarScrollContent)
     end
 
-    farmSidebarScrollContainer = CreateFrame("Frame", nil, sidebarPanel)
-    farmSidebarScrollContainer:SetPoint("TOPLEFT",     sidebarPanel, "TOPLEFT",     0, -34)
+    farmSidebarScrollContainer = OneWoW_GUI:CreateLayoutFrame(sidebarPanel)
+    farmSidebarScrollContainer:SetPoint("TOPLEFT",     sidebarHeader, "BOTTOMLEFT")
     farmSidebarScrollContainer:SetPoint("BOTTOMRIGHT", sidebarPanel, "BOTTOMRIGHT", 0,   0)
     farmSidebarScrollContainer:Hide()
 
@@ -488,16 +542,11 @@ function MainWindow:Create()
     sidebarPanel.farmScrollFrame   = farmScrollFrame
     sidebarPanel.farmScrollContent = farmScrollContent
 
-    for i = 1, FARM_HEADER_POOL_SIZE do
-        farmHeaderPool[i] = CreateFarmGroupHeader(farmScrollContent)
-    end
-    for i = 1, FARM_POOL_SIZE do
-        farmRowPool[i] = CreateFarmItemRow(farmScrollContent)
-    end
+    OneWoW_GUI:AddFontReflow(sidebarPanel, function() MainWindow:RefreshSidebar() end)
 
-    contentPanel = CreateFrame("Frame", nil, mainFrame)
-    contentPanel:SetPoint("TOPLEFT",     tabBar,    "BOTTOMLEFT",  dividerX - 3, -2)
-    contentPanel:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -4, 4)
+    contentPanel = OneWoW_GUI:CreateLayoutFrame(columnsHost)
+    contentPanel:SetPoint("TOPLEFT", sidebarPanel, "TOPRIGHT", columnGap, 0)
+    contentPanel:SetPoint("BOTTOMRIGHT")
 
     local contentHeader = OneWoW_GUI:CreateFrame(contentPanel, {
         bgColor     = "BG_SECONDARY",
@@ -531,59 +580,36 @@ function MainWindow:Create()
         end, mainFrame)
     end)
 
-    local scanBtn = OneWoW_GUI:CreateFitTextButton(contentHeader, { text = L["OWSL_BTN_SCAN_ALL"], height = 22 })
+    local scanBtn = OneWoW_GUI:CreateFitTextButton(contentHeader, {
+        text = L["OWSL_BTN_SCAN_ALL"], height = 22,
+        tooltipAnchor = "ANCHOR_BOTTOM", tooltipTitle = L["OWSL_TT_SCAN_ALL_TITLE"],
+        tooltipText = table.concat({
+            L["OWSL_TT_SCAN_ALL_DESC"], L["OWSL_TT_SCAN_ALL_AUTO"], L["OWSL_TT_SCAN_ALL_IMPORTANT"],
+        }, "\n"),
+    })
     scanBtn:SetPoint("RIGHT", importBtn, "LEFT", -4, 0)
-    scanBtn:SetScript("OnEnter", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-        myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L["OWSL_TT_SCAN_ALL_TITLE"], 1, 1, 1)
-        GameTooltip:AddLine(L["OWSL_TT_SCAN_ALL_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(L["OWSL_TT_SCAN_ALL_AUTO"], 0.7, 0.7, 0.7, true)
-        GameTooltip:AddLine(L["OWSL_TT_SCAN_ALL_IMPORTANT"], 1, 0.82, 0, true)
-        GameTooltip:Show()
-    end)
-    scanBtn:SetScript("OnLeave", function(myself)
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        myself.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        GameTooltip:Hide()
-    end)
     scanBtn:SetScript("OnClick", function()
         local activeList = ns.ShoppingList:GetActiveListName()
         ns.ShoppingList:ScanUnresolvedItems(activeList)
         MainWindow:RefreshItemList()
     end)
 
-    searchAltsBtn = OneWoW_GUI:CreateCheckbox(contentHeader, {})
-    searchAltsBtn:SetPoint("RIGHT", scanBtn, "LEFT", -24, 0)
-    searchAltsBtn:SetChecked(searchAltsOn)
-    if searchAltsBtn.label then
-        searchAltsBtn.label:ClearAllPoints()
-        searchAltsBtn.label:SetPoint("RIGHT", searchAltsBtn, "LEFT", -2, 0)
-        searchAltsBtn.label:SetText(L["OWSL_LABEL_SEARCH_ALTS"])
-    end
+    searchAltsBtn = OneWoW_GUI:CreateCheckbox(contentHeader, {
+        label = L["OWSL_LABEL_SEARCH_ALTS"], labelSide = "left",
+    })
+    searchAltsBtn:SetPoint("RIGHT", scanBtn, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
     searchAltsBtn:SetScript("OnClick", function(myself)
-        searchAltsOn = myself:GetChecked()
         local activeList = ns.ShoppingList:GetActiveListName()
         local list = ns.ShoppingList:GetList(activeList)
-        if list then list.searchAlts = searchAltsOn end
-        MainWindow:RefreshItemList()
+        if list then
+            list.searchAlts = myself:GetChecked()
+            ns.ShoppingList:RequestRefresh()
+        end
     end)
-    searchAltsBtn:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L["OWSL_LABEL_SEARCH_ALTS"], 1, 1, 1)
-        GameTooltip:AddLine(L["OWSL_TT_SEARCH_ALTS_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    searchAltsBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    local searchRightAnchor = searchAltsBtn.label or searchAltsBtn
-    local shopHelpBtn
-    if OneWoW_GUI.CreateKeywordHelpButton then
-        shopHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(contentHeader, { size = 20 })
-        shopHelpBtn:SetPoint("RIGHT", searchRightAnchor, "LEFT", -8, 0)
-        searchRightAnchor = shopHelpBtn
-    end
+    OneWoW_GUI:AttachPlatedTooltip(searchAltsBtn, {
+        tooltipAnchor = "ANCHOR_BOTTOM", tooltipTitle = L["OWSL_LABEL_SEARCH_ALTS"],
+        tooltipText = L["OWSL_TT_SEARCH_ALTS_DESC"]:format(ACCOUNT_BANK_PANEL_TITLE),
+    })
 
     local searchLabel = OneWoW_GUI:CreateFS(contentHeader, 10)
     searchLabel:SetPoint("LEFT", contentHeader, "LEFT", 8, 0)
@@ -591,23 +617,17 @@ function MainWindow:Create()
     searchLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
     searchBox = OneWoW_GUI:CreateEditBox(contentHeader, { name = "OWSL_SearchBox", height = 22 })
-    searchBox:SetPoint("LEFT",  searchLabel,       "RIGHT", 4,  0)
-    searchBox:SetPoint("RIGHT", searchRightAnchor, "LEFT",  -8, 0)
+    local shopHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(contentHeader, { size = 20, editBox = searchBox })
+    shopHelpBtn:SetPoint("RIGHT", searchAltsBtn.label, "LEFT", -8, 0)
+    searchBox:SetPoint("LEFT", searchLabel, "RIGHT", 4, 0)
+    searchBox:SetPoint("RIGHT", shopHelpBtn, "LEFT", -8, 0)
     searchBox:SetScript("OnTextChanged", function(myself, userInput)
         if userInput then
             searchFilter = myself:GetText():lower()
             MainWindow:RefreshItemList()
         end
     end)
-    if OneWoW_GUI.AttachSearchTooltip then
-        OneWoW_GUI:AttachSearchTooltip(searchBox)
-    end
-
-    if shopHelpBtn then
-        shopHelpBtn:SetScript("OnClick", function()
-            OneWoW_GUI:ShowKeywordHelp(searchBox)
-        end)
-    end
+    OneWoW_GUI:AttachSearchTooltip(searchBox)
 
     contentHeaderFrame = contentHeader
 
@@ -660,21 +680,28 @@ function MainWindow:Create()
                 print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_LIST"], name, activeList))
                 MainWindow:RefreshItemList()
             else
-                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_INVALID_ITEM"])
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["INVALID_ITEM_ID"])
             end
         end, L["OWSL_BTN_ADD"])
     end)
 
-    local listContainer = CreateFrame("Frame", nil, contentPanel)
+    local listContainer = OneWoW_GUI:CreateLayoutFrame(contentPanel)
     listContainer:SetPoint("TOPLEFT",     contentHeader,  "BOTTOMLEFT",  0,  -2)
     listContainer:SetPoint("BOTTOMRIGHT", addButtonRow,   "TOPRIGHT",    0,   2)
 
-    local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(listContainer, {})
+    local _, scrollContent = OneWoW_GUI:CreateScrollFrame(listContainer, {})
     contentPanel.listContainer  = listContainer
-    contentPanel.scrollFrame    = scrollFrame
     contentPanel.scrollContent  = scrollContent
+    scrollContent.locationRows = {}
+    scrollContent.rowWidth = scrollContent:GetWidth()
+    OneWoW_GUI:AddFontReflow(scrollContent, function() LayoutShoppingRows(scrollContent) end)
+    scrollContent:HookScript("OnSizeChanged", function(myself, width)
+        if myself.rowWidth == width then return end
+        myself.rowWidth = width
+        LayoutShoppingRows(myself)
+    end)
 
-    self:BuildSettingsPanel()
+    self:BuildSettingsPanel(pageHost)
     self:BuildFarmDetailPanel()
     self:RegisterDragDrop(mainFrame)
     self:ApplyWindowMode()
@@ -682,61 +709,41 @@ function MainWindow:Create()
     ns.ShoppingList:SetActiveList(ns.ShoppingList:GetActiveListName())
 end
 
-function MainWindow:BuildSettingsPanel()
-    settingsPanel = OneWoW_GUI:CreateFrame(contentPanel, {
+function MainWindow:BuildSettingsPanel(pageHost)
+    settingsPanel = OneWoW_GUI:CreateFrame(pageHost, {
         backdrop    = OneWoW_GUI.Constants.BACKDROP_SOFT,
         bgColor     = "BG_PRIMARY",
         borderColor = "BORDER_DEFAULT",
     })
-    settingsPanel:SetAllPoints(contentPanel)
+    settingsPanel:SetAllPoints(pageHost)
     settingsPanel:Hide()
 
+    local gap = OneWoW_GUI:SettingsPageGap()
     local settingsTitle = OneWoW_GUI:CreateFS(settingsPanel, 16)
-    settingsTitle:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 12, -12)
+    settingsTitle:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", gap, -gap)
     settingsTitle:SetText(SETTINGS)
     settingsTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
     local backBtn = OneWoW_GUI:CreateFitTextButton(settingsPanel, { text = BACK, height = 24 })
-    backBtn:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -12, -12)
+    backBtn:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -gap, -gap)
     backBtn:SetScript("OnClick", function() MainWindow:ToggleSettings() end)
 
-    local settingsScrollContainer = CreateFrame("Frame", nil, settingsPanel)
-    settingsScrollContainer:SetPoint("TOPLEFT",     settingsPanel, "TOPLEFT",     0, -40)
-    settingsScrollContainer:SetPoint("BOTTOMRIGHT", settingsPanel, "BOTTOMRIGHT", 0,   0)
-
-    local _, scrollContent = OneWoW_GUI:CreateScrollFrame(settingsScrollContainer, {})
-
-    local pad  = 12
-    local yOff = -pad
+    local settingsScrollContainer = OneWoW_GUI:CreatePageHost(settingsPanel, { below = backBtn })
+    local _, scrollContent = OneWoW_GUI:CreateSettingsPage(settingsScrollContainer)
+    local yOff = 0
 
     local curS = GetSettings()
 
     local tooltipCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_ENABLE_TOOLTIP"] })
-    tooltipCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    tooltipCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     tooltipCb:SetChecked(curS.enableTooltips)
     tooltipCb:SetScript("OnClick", function(myself)
         GetSettings().enableTooltips = myself:GetChecked()
     end)
     yOff = yOff - 26
 
-    local wrapNamesCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_WRAP_NAMES"] })
-    wrapNamesCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
-    wrapNamesCb:SetChecked(curS.wrapItemNames ~= false)
-    wrapNamesCb:SetScript("OnClick", function(myself)
-        GetSettings().wrapItemNames = myself:GetChecked()
-        MainWindow:RefreshItemList()
-    end)
-    wrapNamesCb:HookScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["OWSL_SETTINGS_WRAP_NAMES"], 1, 1, 1)
-        GameTooltip:AddLine(L["OWSL_SETTINGS_WRAP_NAMES_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    wrapNamesCb:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    yOff = yOff - 26
-
     local bagBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_BAG_BUTTONS"] })
-    bagBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    bagBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     bagBtnCb:SetChecked(curS.showBagButtons ~= false)
     bagBtnCb:SetScript("OnClick", function(myself)
         GetSettings().showBagButtons = myself:GetChecked()
@@ -745,7 +752,7 @@ function MainWindow:BuildSettingsPanel()
     yOff = yOff - 26
 
     local profBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_PROF_BUTTONS"] })
-    profBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    profBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     profBtnCb:SetChecked(curS.showProfessionButtons ~= false)
     profBtnCb:SetScript("OnClick", function(myself)
         GetSettings().showProfessionButtons = myself:GetChecked()
@@ -754,7 +761,7 @@ function MainWindow:BuildSettingsPanel()
     yOff = yOff - 26
 
     local ordersBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_ORDERS_BUTTONS"] })
-    ordersBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    ordersBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     ordersBtnCb:SetChecked(curS.showOrdersButtons ~= false)
     ordersBtnCb:SetScript("OnClick", function(myself)
         GetSettings().showOrdersButtons = myself:GetChecked()
@@ -765,7 +772,7 @@ function MainWindow:BuildSettingsPanel()
     yOff = yOff - 26
 
     local ahBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_AH_BUTTON"] })
-    ahBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    ahBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     ahBtnCb:SetChecked(curS.showAHButton ~= false)
     ahBtnCb:SetScript("OnClick", function(myself)
         GetSettings().showAHButton = myself:GetChecked()
@@ -775,7 +782,7 @@ function MainWindow:BuildSettingsPanel()
 
     local function AddSectionHeader(text, y)
         local h = OneWoW_GUI:CreateFS(scrollContent, 11)
-        h:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, y)
+        h:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
         h:SetText(text)
         h:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
         return h
@@ -785,7 +792,7 @@ function MainWindow:BuildSettingsPanel()
     yOff = yOff - 22
 
     local confirmItemCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_CONFIRM_ITEM_DELETE"] })
-    confirmItemCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    confirmItemCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     confirmItemCb:SetChecked(curS.confirmItemDelete ~= false)
     confirmItemCb:SetScript("OnClick", function(myself)
         GetSettings().confirmItemDelete = myself:GetChecked()
@@ -793,7 +800,7 @@ function MainWindow:BuildSettingsPanel()
     yOff = yOff - 26
 
     local confirmListCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_CONFIRM_LIST_DELETE"] })
-    confirmListCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    confirmListCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     confirmListCb:SetChecked(curS.confirmListDelete ~= false)
     confirmListCb:SetScript("OnClick", function(myself)
         GetSettings().confirmListDelete = myself:GetChecked()
@@ -812,7 +819,7 @@ function MainWindow:BuildSettingsPanel()
 
     local function AddStatusRow(labelText, detected, y)
         local lbl = OneWoW_GUI:CreateFS(scrollContent, 12)
-        lbl:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, y)
+        lbl:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
         lbl:SetText(labelText)
         lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
@@ -842,7 +849,7 @@ function MainWindow:BuildSettingsPanel()
 
     local function AddKeybindRow(labelText, bindingName, y)
         local lbl = OneWoW_GUI:CreateFS(scrollContent, 12)
-        lbl:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, y)
+        lbl:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
         lbl:SetText(labelText)
         lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
@@ -861,7 +868,7 @@ function MainWindow:BuildSettingsPanel()
     AddKeybindRow(L["OWSL_SETTINGS_ADD_ITEM_KEY"], "ONEWOW_SHOPPING_LIST_ADD_ITEM", yOff); yOff = yOff - 20
 
     local bindInfoLabel = OneWoW_GUI:CreateFS(scrollContent, 10)
-    bindInfoLabel:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, yOff)
+    bindInfoLabel:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
     bindInfoLabel:SetText(L["OWSL_SETTINGS_KEYBIND_INFO"])
     bindInfoLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
@@ -869,7 +876,10 @@ function MainWindow:BuildSettingsPanel()
 end
 
 function MainWindow:Rebuild()
-    if mainFrame then mainFrame:Hide() end
+    if mainFrame then
+        OneWoW_GUI:UnregisterFontRoot(mainFrame)
+        mainFrame:Hide()
+    end
     mainFrame          = nil
     sidebarPanel       = nil
     contentPanel       = nil
@@ -879,6 +889,10 @@ function MainWindow:Rebuild()
     newListBtn         = nil
     tabShoppingBtn     = nil
     tabFarmingBtn      = nil
+    tabShipmentsBtn    = nil
+    shipmentsHost      = nil
+    columnsHost        = nil
+    farmIntro          = nil
     farmAddByIdBtn     = nil
     shoppingSidebarScroll = nil
     farmSidebarScrollContainer = nil
@@ -901,24 +915,13 @@ end
 
 function MainWindow:ToggleSettings()
     inSettingsView = not inSettingsView
-    if inSettingsView then
-        settingsPanel:Show()
-        if self.RefreshAddonStatus then
-            self:RefreshAddonStatus()
-        end
-        if contentPanel.listContainer then contentPanel.listContainer:Hide() end
-        if contentPanel.scrollFrame   then contentPanel.scrollFrame:Hide() end
-        if contentHeaderFrame         then contentHeaderFrame:Hide() end
-        if addButtonRowFrame          then addButtonRowFrame:Hide() end
-        if farmDetailPanel            then farmDetailPanel:Hide() end
-    else
-        settingsPanel:Hide()
-        self:ApplyWindowMode()
-    end
+    self:ApplyWindowMode()
+    if inSettingsView then self:RefreshAddonStatus() end
 end
 
 function MainWindow:RegisterDragDrop(frame)
     frame:SetScript("OnReceiveDrag", function()
+        if inSettingsView or windowMode == "shipments" then return end
         local dragType, id = GetCursorInfo()
         if dragType ~= "item" then return end
         ClearCursor()
@@ -944,6 +947,7 @@ function MainWindow:RegisterDragDrop(frame)
 end
 
 function MainWindow:RefreshSidebar()
+    if windowMode == "shipments" then return end
     if windowMode == "farming" then
         self:RefreshFarmSidebar()
         return
@@ -984,8 +988,6 @@ function MainWindow:RefreshSidebar()
     local yOff    = 0
 
     local INDENT   = { [0] = 0,  [1] = 16, [2] = 28, [3] = 40 }
-    local HEIGHT   = { [0] = 32, [1] = 28, [2] = 26, [3] = 24 }
-    local YADVANCE = { [0] = 34, [1] = 30, [2] = 28, [3] = 26 }
     local MAX_DEPTH = 3
 
     local function RenderListEntry(listName, depth)
@@ -995,104 +997,15 @@ function MainWindow:RefreshSidebar()
         local isSelected = (listName == activeList)
         local isDefault  = (depth == 0) and (listName == defaultList)
         local childCount = childrenOf[listName] and #childrenOf[listName] or 0
-        ConfigureListRow(row, listName, isSelected, isDefault, childCount, rowIdx)
-
-        local indent   = INDENT[depth]   or 40
-        local height   = HEIGHT[depth]   or 24
-        local yAdvance = YADVANCE[depth] or 26
+        local color = ns.ShoppingList:GetListOwnershipColor(listName, childrenOf)
+        ConfigureListRow(row, listName, allLists[listName], isSelected, isDefault, childCount, color)
 
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  indent, -yOff)
-        row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0,      -yOff)
-        row:SetHeight(height)
-
-        if depth > 0 then
-            row.starBtn:Hide()
-            row.favBtn:ClearAllPoints()
-            row.favBtn:SetPoint("LEFT", row, "LEFT", 4, 0)
-        else
-            row.starBtn:Show()
-            row.favBtn:ClearAllPoints()
-            row.favBtn:SetPoint("LEFT", row.starBtn, "RIGHT", 2, 0)
-        end
-
-        local left = depth > 0 and 24 or 40
-        local canvas = OneWoW_GUI:ApplyIconDesign(row, allLists[listName].iconDesign, height - 6)
-        if canvas then
-            canvas:ClearAllPoints()
-            canvas:SetPoint("LEFT", row, "LEFT", left, 0)
-        end
-        row.nameText:SetPoint("LEFT", canvas or row, canvas and "RIGHT" or "LEFT", canvas and 4 or left, 0)
-
-        local capturedName = listName
-
-        row:SetScript("OnClick", function(_, btn)
-            if btn == "RightButton" then
-                MainWindow:ShowListContextMenu(capturedName)
-            else
-                ns.ShoppingList:SetActiveList(capturedName)
-                local curList = ns.ShoppingList:GetList(capturedName)
-                searchAltsOn = curList and curList.searchAlts or false
-                if searchAltsBtn then searchAltsBtn:SetChecked(searchAltsOn) end
-                MainWindow:RefreshSidebar()
-                MainWindow:RefreshItemList()
-            end
-        end)
-        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-
-        if depth == 0 then
-            row.starBtn:SetScript("OnClick", function()
-                ns.ShoppingList:SetDefaultList(capturedName)
-                MainWindow:RefreshSidebar()
-            end)
-        end
-
-        if capturedName ~= ns.MAIN_LIST_KEY then
-            row.deleteBtn:SetScript("OnClick", function()
-                if GetSettings().confirmListDelete == false then
-                    ns.ShoppingList:DeleteList(capturedName)
-                    MainWindow:RefreshSidebar()
-                    MainWindow:RefreshItemList()
-                    return
-                end
-                ns.Dialogs:ConfirmDialog(
-                    string.format(L["OWSL_DIALOG_DELETE_CONFIRM"], capturedName),
-                    L["OWSL_DIALOG_DELETE_CONFIRM2"],
-                    function()
-                        ns.ShoppingList:DeleteList(capturedName)
-                        MainWindow:RefreshSidebar()
-                        MainWindow:RefreshItemList()
-                    end,
-                    DELETE,
-                    mainFrame,
-                    {
-                        showDontAskAgain = true,
-                        onDontAskAgain = function()
-                            GetSettings().confirmListDelete = false
-                        end,
-                    }
-                )
-            end)
-        else
-            row.deleteBtn:SetScript("OnClick", nil)
-        end
-
-        row:SetScript("OnEnter", function(myself)
-            PaintShoppingSidebarRow(myself, true)
-            if myself.deleteBtn and capturedName ~= ns.MAIN_LIST_KEY then
-                myself.deleteBtn:Show()
-            end
-        end)
-        row:SetScript("OnLeave", function(myself)
-            PaintShoppingSidebarRow(myself, false)
-            if myself.deleteBtn and not myself.deleteBtn:IsMouseOver() then
-                myself.deleteBtn:Hide()
-            end
-        end)
-
+        row:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  INDENT[depth], -yOff)
+        row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -yOff)
         row:Show()
         rowIdx = rowIdx + 1
-        yOff   = yOff + yAdvance
+        yOff   = yOff + row:GetHeight() + C.GUI.ROW_GAP
 
         if depth < MAX_DEPTH then
             local children = childrenOf[listName]
@@ -1112,7 +1025,234 @@ function MainWindow:RefreshSidebar()
     scrollContent:SetHeight(math.max(yOff + 4, 1))
 end
 
+local function SearchAuctionHouse(displayName)
+    if not displayName or displayName == "" then
+        return
+    end
+    if AuctionHouseFrame and AuctionHouseFrame:IsVisible() then
+        AuctionHouseFrame.SearchBar:SetSearchText(displayName)
+        AuctionHouseFrame.SearchBar:StartSearch()
+        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_AH"], displayName))
+        return
+    end
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_OPEN_AH_FIRST"])
+end
+
+local function RemoveShoppingItem(listName, data)
+    local function Remove()
+        if data.isUnresolved then
+            ns.ShoppingList:RemoveUnresolvedItem(listName, data.key)
+        else
+            ns.ShoppingList:RemoveItemFromList(listName, data.itemID)
+        end
+        MainWindow:RefreshItemList()
+    end
+    if data.isUnresolved or GetSettings().confirmItemDelete == false then
+        Remove()
+        return
+    end
+    ns.Dialogs:ConfirmDialog(
+        L["OWSL_DIALOG_DELETE_CONFIRM"]:format(data.displayName),
+        L["OWSL_DIALOG_DELETE_CONFIRM2"], Remove, DELETE, mainFrame, {
+            showDontAskAgain = true,
+            onDontAskAgain = function() GetSettings().confirmItemDelete = false end,
+        }
+    )
+end
+
+local function CraftShoppingItem(listName, data)
+    if not data.isCraftable then return end
+    local choices = ns.ShoppingList:GetRecipeChoices(data.recipes, data.quantity)
+    ns.Dialogs:RecipeSelectDialog(data, choices, ns.ShoppingList:GetList(listName), function(recipe)
+        MainWindow:StartCraftOrder(listName, data.itemID, data.quantity, recipe)
+    end)
+end
+
+local function ItemMenuHint(row)
+    local labels = {}
+    for name, list in pairs(ns.ShoppingList:GetAllLists()) do
+        if name ~= row.listName and not list.isCraftOrder and not list.parentList then
+            if row.data.isCraftable then return L["OWSL_TT_ROW_MENU"] end
+            tinsert(labels, L["OWSL_MENU_MOVE_TO"])
+            break
+        end
+    end
+    tinsert(labels, L["OWSL_SEND_TO_FARM"])
+    if row.data.isCraftable then tinsert(labels, L["OWSL_MENU_CREATE_CRAFT_ORDER"]) end
+    return L["RIGHT_CLICK_FOR_MORE_OPTIONS"] .. ": " .. table.concat(labels, ", ")
+end
+
+local function ShoppingItemTooltip(row)
+    local data = row.data
+    local locations = data.status and data.status.locations
+    local actions = {}
+    if data.isUnresolved then
+        tinsert(actions, L["OWSL_TT_UNRESOLVED_DESC"])
+    else
+        if locations and #locations > 0 then tinsert(actions, L["OWSL_TT_ROW_LOCATIONS"]) end
+        tinsert(actions, ItemMenuHint(row))
+        if data.itemLink then tinsert(actions, L["OWSL_TT_SHIFT_CLICK_AH"]) end
+    end
+    tinsert(actions, L["OWSL_TT_ROW_QTY"])
+    tinsert(actions, L["OWSL_TT_ROW_DROP"])
+    return { link = data.itemLink, title = data.displayName, details = locations, actions = actions }
+end
+
+local function CreateShoppingItemRow(parent, index)
+    local row
+    row = OneWoW_GUI:CreateListingRow(parent, {
+        icon = true, linesSize = 2, linesText = 1, zebraIndex = index, accessory = true,
+        expand = {
+            tooltipTitle = L["OWSL_TT_ROW_LOCATIONS"],
+            onToggle = function(expanded)
+                row:SetActive(expanded)
+                if row:IsShown() then LayoutShoppingRows(parent) end
+            end,
+        },
+        optionalIcons = {
+            {
+                id = "remove", iconTexture = SYMBOLS .. "trash.png", tint = true,
+                tooltipTitle = L["OWSL_TT_REMOVE"],
+                onClick = function() RemoveShoppingItem(row.listName, row.data) end,
+            },
+            {
+                id = "craft", iconTexture = SYMBOLS .. "craft.png", tint = true,
+                tooltipTitle = L["OWSL_TT_CRAFT_TITLE"], tooltipText = L["OWSL_TT_CRAFT_DESC"],
+                onClick = function() CraftShoppingItem(row.listName, row.data) end,
+            },
+        },
+        contextMenu = function(myself)
+            if myself.data.itemID then MainWindow:ShowItemContextMenu(myself) end
+        end,
+        onClick = function(myself)
+            if IsShiftKeyDown() and myself.data.itemLink then
+                SearchAuctionHouse(myself.data.displayName)
+            elseif myself.expandBtn:IsShown() then
+                myself.expandBtn:Click()
+            end
+        end,
+    })
+    row:Hide()
+    MainWindow:RegisterDragDrop(row)
+    OneWoW_GUI:AttachItemActionTooltip(row, ShoppingItemTooltip)
+    row.title:SetMaxLines(1)
+    row.title:SetNonSpaceWrap(false)
+    row.qtyBox = OneWoW_GUI:CreateEditBox(row.accessory, { width = 60, maxLetters = 5, showClear = false })
+    row.qtyBox:SetPoint("RIGHT", row.accessory, "RIGHT")
+    OneWoW_GUI:AttachPlatedTooltip(row.qtyBox, { tooltipTitle = L["OWSL_TT_ROW_QTY"] })
+    row.qtyBox:SetNumeric(true)
+    row.qtyBox:SetJustifyH("CENTER")
+    row.qtyBox:SetScript("OnEnterPressed", function(myself)
+        local data = row.data
+        local qty = tonumber(myself:GetText()) or 0
+        myself:ClearFocus()
+        if qty <= 0 then
+            myself:SetText(tostring(data.quantity))
+            return
+        end
+        if data.isUnresolved then
+            ns.ShoppingList:UpdateUnresolvedQuantity(row.listName, data.key, qty)
+        else
+            ns.ShoppingList:UpdateItemQuantity(row.listName, data.itemID, qty)
+        end
+        MainWindow:RefreshItemList()
+    end)
+    row.statusText = OneWoW_GUI:CreateFS(row.accessory, 10)
+    row.statusText:SetJustifyH("RIGHT")
+    row.statusText:SetWordWrap(false)
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    row.textArea = OneWoW_GUI:CreateLayoutFrame(row, { height = 1 })
+    row.textArea:SetPoint("LEFT", row.icon, "RIGHT", gap, 0)
+    row.textArea:SetPoint("RIGHT", row.accessory, "LEFT", -gap, 0)
+    row.textArea:HookScript("OnSizeChanged", function() FitItemText(row) end)
+    return row
+end
+
+local function CreateItemResolver(row)
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local box = OneWoW_GUI:CreateEditBox(row.accessory, { width = 72, maxLetters = 6, showClear = false })
+    box:SetPoint("RIGHT", row.qtyBox, "LEFT", -gap, 0)
+    OneWoW_GUI:AttachPlatedTooltip(box, {
+        tooltipTitle = L["OWSL_TT_ENTER_ID_TITLE"], tooltipText = L["OWSL_TT_ENTER_ID_DESC"],
+    })
+    box:SetNumeric(true)
+    box:SetScript("OnEnterPressed", function(myself)
+        local id = tonumber(myself:GetText())
+        local data = row.data
+        myself:ClearFocus()
+        if id and id > 0 then
+            local ok, name = ns.ShoppingList:ConvertUnresolvedToResolved(row.listName, data.key, id)
+            if ok then
+                print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_RESOLVED"], data.displayName, name, id))
+                MainWindow:RefreshItemList()
+                return
+            end
+        end
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ENTER_VALID_ID"])
+    end)
+    row.idBox = box
+    row.idLabel = OneWoW_GUI:CreateFS(row.accessory, 10)
+    row.idLabel:SetPoint("RIGHT", box, "LEFT", -gap, 0)
+    row.idLabel:SetText(L["ID"])
+    OneWoW_GUI:BindThemeColor(row.idLabel, "text", "TEXT_MUTED")
+end
+
+---@param row Button
+---@param status table|nil
+local function PaintItemOwnership(row, status)
+    PaintOwnershipAccent(row, status and status.statusColor)
+    if status then
+        row:SetIconRing(unpack(status.statusColor))
+    else
+        row:SetIconRing()
+    end
+end
+
+local function ConfigureItemRow(row, listName, list, data)
+    local status = data.status
+    local canExpand = status ~= nil and #status.locations > 0
+    if row.isActive and (not canExpand or row.listName ~= listName or row.data.itemID ~= data.itemID) then
+        row.expandBtn:Click()
+    end
+    row.listName = listName
+    row.data = data
+    row.expandBtn:SetShown(canExpand)
+    row:SetIcon(data.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    row:SetText(1, data.displayName)
+    row.qtyBox:SetText(tostring(data.quantity or 1))
+    if data.isUnresolved and not row.idBox then CreateItemResolver(row) end
+    if row.idBox then
+        row.idBox:SetText("")
+        row.idBox:SetShown(data.isUnresolved)
+        row.idLabel:SetShown(data.isUnresolved)
+    end
+    local craft = row.optionalIcons.craft
+    craft:SetEnabled(data.isCraftable)
+    craft:EnableMouse(data.isCraftable)
+    craft:SetAlpha(data.isCraftable and 1 or 0.14)
+
+    PaintItemOwnership(row, status)
+    local design
+    if status then
+        design = list[status.totalOwned >= status.needed and "completionIconDesign" or "reminderIconDesign"]
+        row.statusText:SetTextColor(unpack(status.statusColor))
+        if list.searchAlts then
+            row.statusText:SetText(string.format(L["OWSL_STATUS_ALTS"], status.totalOwned, status.needed))
+        else
+            row.statusText:SetText(string.format(L["OWSL_STATUS_TOTAL"], status.owned, status.needed))
+        end
+    end
+    row.statusText:SetShown(status ~= nil)
+    row.statusMark = OneWoW_GUI:ApplyIconDesign(row.accessory, design, row.optionalIcons.remove:GetHeight())
+    if row.statusMark then
+        row.statusMark:ClearAllPoints()
+        row.statusMark:SetPoint("RIGHT", row.statusText, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
+    end
+    row:Show()
+end
+
 function MainWindow:RefreshItemList()
+    if windowMode == "shipments" then return end
     if windowMode == "farming" then
         self:RefreshFarmSidebar()
         self:RefreshFarmDetail()
@@ -1121,14 +1261,12 @@ function MainWindow:RefreshItemList()
     local scrollContent = contentPanel and contentPanel.scrollContent
     if not scrollContent then return end
 
-    for _, row in ipairs(itemRows) do
-        row:Hide()
-        row:SetParent(nil)
-    end
-    wipe(itemRows)
+    HideAllRows(itemRows)
+    HideAllRows(scrollContent.locationRows)
 
     local activeList = ns.ShoppingList:GetActiveListName()
     local list       = ns.ShoppingList:GetList(activeList)
+    searchAltsBtn:SetChecked(list and list.searchAlts or false)
 
     if not list then
         scrollContent:SetHeight(1)
@@ -1138,11 +1276,7 @@ function MainWindow:RefreshItemList()
     local items = {}
 
     for itemID, itemInfo in pairs(list.items or {}) do
-        local displayName = C_Item.GetItemNameByID(itemID)
-        if not displayName then
-            C_Item.RequestLoadItemDataByID(itemID)
-            displayName = string.format(L["OWSL_ITEM_PREFIX"], itemID)
-        end
+        local displayName = ns.GetShoppingItemName(itemID) or string.format(L["OWSL_ITEM_PREFIX"], itemID)
         local _, itemLink, _, _, _, _, _, _, _, iconFile = C_Item.GetItemInfo(itemID)
         if MatchesShoppingSearch(searchFilter, itemID, itemLink, displayName, itemInfo.quantity) then
             local status               = ns.ShoppingList:GetItemStatus(itemID, activeList)
@@ -1189,328 +1323,15 @@ function MainWindow:RefreshItemList()
         return (a.displayName or "") < (b.displayName or "")
     end)
 
-    local rowHeight = 32
-    local rowGap    = 2
-    local yOffset   = -2
-    local wrapNames = GetSettings().wrapItemNames ~= false
-
-    local function RepositionAllRows()
-        local y = -2
-        for _, r in ipairs(itemRows) do
-            local rH = r.customHeight or rowHeight
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, y)
-            r:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, y)
-            y = y - (rH + rowGap)
-            if r.isExpanded and r.expandedFrame and r.expandedFrame:IsShown() then
-                y = y - (r.expandedFrame:GetHeight() + rowGap)
-            end
-        end
-        scrollContent:SetHeight(math.abs(y) + 10)
-    end
-
     for i, itemData in ipairs(items) do
-        local capturedData  = itemData
-        local capturedListN = activeList
-
-        local row = OneWoW_GUI:CreateFrame(scrollContent, {
-            bgColor     = "BG_TERTIARY",
-        })
-        row:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, yOffset)
-        row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, yOffset)
-        row:SetHeight(rowHeight)
-        row:EnableMouse(true)
-        row._zebraIndex = i
-        OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = i })
-
-        local statusBar = CreateFrame("Button", nil, row)
-        statusBar:SetWidth(6)
-        statusBar:SetPoint("LEFT",   row, "LEFT",   0, 0)
-        statusBar:SetPoint("TOP",    row, "TOP",    0, 0)
-        statusBar:SetPoint("BOTTOM", row, "BOTTOM", 0, 0)
-        local statusBarTex = statusBar:CreateTexture(nil, "ARTWORK")
-        statusBarTex:SetAllPoints()
-
-        local iconFrame = CreateFrame("Button", nil, row)
-        iconFrame:SetSize(rowHeight - 4, rowHeight - 4)
-        iconFrame:SetPoint("LEFT", statusBar, "RIGHT", 4, 0)
-
-        local iconTex = iconFrame:CreateTexture(nil, "ARTWORK")
-        iconTex:SetAllPoints()
-        iconTex:SetTexture(itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-
-        if capturedData.itemLink then
-            iconFrame:SetScript("OnEnter", function(myself)
-                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink(capturedData.itemLink)
-                GameTooltip:Show()
-            end)
-            iconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        local row = itemRows[i]
+        if not row then
+            row = CreateShoppingItemRow(scrollContent, i)
+            itemRows[i] = row
         end
-
-        local nameText = OneWoW_GUI:CreateFS(row, 12)
-        nameText:SetPoint("LEFT", iconFrame, "RIGHT", 6, 0)
-        nameText:SetWidth(150)
-        nameText:SetJustifyH("LEFT")
-        if wrapNames then
-            nameText:SetWordWrap(true)
-            nameText:SetNonSpaceWrap(true)
-            nameText:SetMaxLines(2)
-        else
-            nameText:SetWordWrap(false)
-            nameText:SetNonSpaceWrap(false)
-        end
-        nameText:SetText(itemData.displayName)
-
-        if wrapNames then
-            local nameH      = nameText:GetStringHeight() or 0
-            local neededRowH = math.ceil(nameH) + 8
-            if neededRowH > rowHeight then
-                row:SetHeight(neededRowH)
-                row.customHeight = neededRowH
-            end
-        end
-
-        local qtyBox = OneWoW_GUI:CreateEditBox(row, { width = 45, height = 20 })
-        qtyBox:SetPoint("LEFT", nameText, "RIGHT", 8, 0)
-        qtyBox:SetNumeric(true)
-        qtyBox:SetMaxLetters(5)
-        qtyBox:SetJustifyH("CENTER")
-        qtyBox:SetText(tostring(itemData.quantity or 1))
-
-        local removeBtn = CreateFrame("Button", nil, row)
-        removeBtn:SetSize(18, 18)
-        removeBtn:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        local removeTex = removeBtn:CreateTexture(nil, "OVERLAY")
-        removeTex:SetAllPoints()
-        removeTex:SetAtlas("common-icon-redx")
-        removeBtn:SetNormalTexture(removeTex)
-        removeBtn:GetNormalTexture():SetAlpha(0.5)
-        removeBtn:SetScript("OnEnter", function(myself) myself:GetNormalTexture():SetAlpha(1.0) end)
-        removeBtn:SetScript("OnLeave", function(myself) myself:GetNormalTexture():SetAlpha(0.5) end)
-
-        if itemData.isUnresolved then
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-            statusBarTex:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-            local idLabel = OneWoW_GUI:CreateFS(row, 10)
-            idLabel:SetPoint("LEFT", qtyBox, "RIGHT", 6, 0)
-            idLabel:SetText(L["ID"])
-            idLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-            local idBox = OneWoW_GUI:CreateEditBox(row, { width = 55, height = 20 })
-            idBox:SetPoint("LEFT", idLabel, "RIGHT", 4, 0)
-            idBox:SetNumeric(true)
-            idBox:SetMaxLetters(6)
-            idBox:SetScript("OnEnterPressed", function(myself)
-                local idVal = tonumber(myself:GetText())
-                if idVal and idVal > 0 then
-                    local ok, name = ns.ShoppingList:ConvertUnresolvedToResolved(
-                        capturedListN, capturedData.key, idVal)
-                    if ok then
-                        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_RESOLVED"], capturedData.displayName, name, idVal))
-                        MainWindow:RefreshItemList()
-                    else
-                        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ENTER_VALID_ID"])
-                    end
-                else
-                    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ENTER_VALID_ID"])
-                end
-                myself:ClearFocus()
-            end)
-
-            qtyBox:SetScript("OnEnterPressed", function(myself)
-                local qty = tonumber(myself:GetText()) or 0
-                if qty > 0 then
-                    ns.ShoppingList:UpdateUnresolvedQuantity(capturedListN, capturedData.key, qty)
-                    myself:ClearFocus()
-                    MainWindow:RefreshItemList()
-                else
-                    myself:SetText(tostring(capturedData.quantity))
-                    myself:ClearFocus()
-                end
-            end)
-            removeBtn:SetScript("OnClick", function()
-                ns.ShoppingList:RemoveUnresolvedItem(capturedListN, capturedData.key)
-                MainWindow:RefreshItemList()
-            end)
-        else
-            nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-            local status = itemData.status
-            if status then
-                local r, g, b = unpack(status.statusColor)
-                statusBarTex:SetColorTexture(r, g, b, 1)
-            else
-                statusBarTex:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            end
-
-            local locations = status and status.locations or {}
-
-            local statusBtn = CreateFrame("Button", nil, row)
-            statusBtn:SetHeight(rowHeight)
-            statusBtn:SetPoint("LEFT",  qtyBox,     "RIGHT", 4,    0)
-            statusBtn:SetPoint("RIGHT", removeBtn,  "LEFT",  -60,  0)
-            local statusText = OneWoW_GUI:CreateFS(statusBtn, 10)
-            statusText:SetPoint("LEFT", statusBtn, "LEFT", 4, 0)
-            statusText:SetJustifyH("LEFT")
-            if status then
-                local field = status.totalOwned >= status.needed and "completionIconDesign" or "reminderIconDesign"
-                local mark = OneWoW_GUI:ApplyIconDesign(statusBtn, list[field], removeBtn:GetHeight())
-                if mark then
-                    mark:ClearAllPoints()
-                    mark:SetPoint("LEFT", statusBtn, "LEFT", 4, 0)
-                    statusText:SetPoint("LEFT", mark, "RIGHT", 4, 0)
-                end
-                local r, g, b = unpack(status.statusColor)
-                statusText:SetTextColor(r, g, b)
-                if searchAltsOn then
-                    statusText:SetText(string.format(L["OWSL_STATUS_ALTS"], status.totalOwned, status.needed))
-                else
-                    statusText:SetText(string.format(L["OWSL_STATUS_TOTAL"], status.owned, status.needed))
-                end
-            end
-
-            if #locations > 0 then
-                statusBtn:SetScript("OnEnter", function(myself)
-                    row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER"))
-                    GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(capturedData.displayName, 1, 0.82, 0)
-                    for _, locStr in ipairs(locations) do
-                        GameTooltip:AddLine(locStr, 1, 1, 1)
-                    end
-                    GameTooltip:Show()
-                end)
-                statusBtn:SetScript("OnLeave", function()
-                    row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                    GameTooltip:Hide()
-                end)
-            end
-
-            local function ToggleExpanded()
-                if #locations == 0 then return end
-                row.isExpanded = not row.isExpanded
-                if row.isExpanded then
-                    if not row.expandedFrame then
-                        row.expandedFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
-                        row.expandedFrame:SetPoint("TOPLEFT",  row, "BOTTOMLEFT",  6, -2)
-                        row.expandedFrame:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -2)
-                        row.expandedFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SIMPLE)
-                        row.expandedFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-
-                        local locY = -6
-                        for _, locStr in ipairs(locations) do
-                            local locText = OneWoW_GUI:CreateFS(row.expandedFrame, 10)
-                            locText:SetPoint("TOPLEFT", row.expandedFrame, "TOPLEFT", 12, locY)
-                            locText:SetText(locStr)
-                            locText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                            locY = locY - 16
-                        end
-                        row.expandedFrame:SetHeight(math.abs(locY) + 6)
-                    end
-                    row.expandedFrame:Show()
-                else
-                    if row.expandedFrame then row.expandedFrame:Hide() end
-                end
-                RepositionAllRows()
-            end
-
-            statusBar:SetScript("OnClick", ToggleExpanded)
-            if #locations > 0 then
-                statusBtn:SetScript("OnClick", ToggleExpanded)
-            end
-
-            if itemData.isCraftable then
-                local craftBtn = OneWoW_GUI:CreateFitTextButton(row, { text = L["OWSL_BTN_CRAFT"], height = 20 })
-                craftBtn:SetPoint("RIGHT", removeBtn, "LEFT", -4, 0)
-                craftBtn:SetScript("OnClick", function()
-                    local recipes = capturedData.recipes or {}
-                    if #recipes == 1 then
-                        MainWindow:StartCraftOrder(capturedListN, capturedData.itemID, capturedData.quantity, recipes[1])
-                    elseif #recipes > 1 then
-                        local knownByData = {}
-                        for _, r in ipairs(recipes) do
-                            knownByData[r.recipeID] = ns.ShoppingList:GetRecipeKnownBy(r.recipeID)
-                        end
-                        ns.Dialogs:RecipeSelectDialog(recipes, knownByData, function(recipe)
-                            MainWindow:StartCraftOrder(capturedListN, capturedData.itemID, capturedData.quantity, recipe)
-                        end, mainFrame)
-                    end
-                end)
-            end
-
-            qtyBox:SetScript("OnEnterPressed", function(myself)
-                local qty = tonumber(myself:GetText()) or 0
-                if qty > 0 then
-                    ns.ShoppingList:UpdateItemQuantity(capturedListN, capturedData.itemID, qty)
-                    myself:ClearFocus()
-                    MainWindow:RefreshItemList()
-                else
-                    myself:SetText(tostring(capturedData.quantity))
-                    myself:ClearFocus()
-                end
-            end)
-            removeBtn:SetScript("OnClick", function()
-                if GetSettings().confirmItemDelete == false then
-                    ns.ShoppingList:RemoveItemFromList(capturedListN, capturedData.itemID)
-                    MainWindow:RefreshItemList()
-                    return
-                end
-                ns.Dialogs:ConfirmDialog(
-                    L["OWSL_DIALOG_DELETE_CONFIRM"]:format(capturedData.displayName),
-                    L["OWSL_DIALOG_DELETE_CONFIRM2"],
-                    function()
-                        ns.ShoppingList:RemoveItemFromList(capturedListN, capturedData.itemID)
-                        MainWindow:RefreshItemList()
-                    end,
-                    DELETE,
-                    mainFrame,
-                    {
-                        showDontAskAgain = true,
-                        onDontAskAgain = function()
-                            GetSettings().confirmItemDelete = false
-                        end,
-                    }
-                )
-            end)
-            row:SetScript("OnMouseDown", function(_, btn)
-                if btn == "RightButton" then
-                    MainWindow:ShowItemContextMenu(capturedData.itemID, capturedListN)
-                elseif btn == "LeftButton" and IsShiftKeyDown() and capturedData.itemLink then
-                    if AuctionHouseFrame and AuctionHouseFrame:IsVisible() then
-                        AuctionHouseFrame.SearchBar:SetSearchText(capturedData.displayName)
-                        AuctionHouseFrame.SearchBar:StartSearch()
-                        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_AH"], capturedData.displayName))
-                    else
-                        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_OPEN_AH_FIRST"])
-                    end
-                elseif btn == "LeftButton" then
-                    ToggleExpanded()
-                end
-            end)
-            iconFrame:SetScript("OnMouseDown", function(_, btn)
-                if btn == "LeftButton" and IsShiftKeyDown() and capturedData.itemLink then
-                    if AuctionHouseFrame and AuctionHouseFrame:IsVisible() then
-                        AuctionHouseFrame.SearchBar:SetSearchText(capturedData.displayName)
-                        AuctionHouseFrame.SearchBar:StartSearch()
-                    else
-                        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_OPEN_AH_FIRST"])
-                    end
-                elseif btn == "LeftButton" then
-                    ToggleExpanded()
-                end
-            end)
-        end
-
-        row:SetScript("OnEnter", function(myself) myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_HOVER")) end)
-        row:SetScript("OnLeave", function(myself) myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY")) end)
-
-        row:Show()
-        table.insert(itemRows, row)
-        yOffset = yOffset - ((row.customHeight or rowHeight) + rowGap)
+        ConfigureItemRow(row, activeList, list, itemData)
     end
-
-    RepositionAllRows()
+    LayoutShoppingRows(scrollContent)
 
     if statusLabel then
         local totalItems     = 0
@@ -1556,60 +1377,55 @@ function MainWindow:StartCraftOrder(listName, itemID, quantity, recipe)
     MainWindow:RefreshItemList()
 end
 
-function MainWindow:ShowItemContextMenu(itemID, listName)
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(L["OWSL_TT_ITEM_TITLE"])
-
-        local moveToMenu = rootDescription:CreateButton(L["OWSL_MENU_MOVE_TO"])
-        for _, otherListName in ipairs(ns.ShoppingList:GetParentLists()) do
-            if otherListName ~= listName then
-                local capturedOther = otherListName
-                moveToMenu:CreateButton(otherListName, function()
-                    local ok, err = ns.ShoppingList:MoveItem(itemID, listName, capturedOther)
+function MainWindow:ShowItemContextMenu(anchor)
+    local data, listName = anchor.data, anchor.listName
+    local itemID = data.itemID
+    local entries = { { kind = "title", label = L["OWSL_TT_ITEM_TITLE"] } }
+    local destinations = {}
+    for _, otherListName in ipairs(ns.ShoppingList:GetParentLists()) do
+        if otherListName ~= listName then
+            tinsert(destinations, {
+                label = otherListName,
+                action = function()
+                    local ok, err = ns.ShoppingList:MoveItem(itemID, listName, otherListName)
                     if ok then
                         local name = C_Item.GetItemNameByID(itemID) or tostring(itemID)
-                        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_MOVED_ITEM"], name, listName, capturedOther))
+                        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_MOVED_ITEM"], name, listName, otherListName))
                         MainWindow:RefreshSidebar()
                         MainWindow:RefreshItemList()
                     else
                         print(L["ADDON_CHAT_PREFIX"] .. " " .. (err or L["OWSL_MSG_MOVE_FAILED"]:format("")))
                     end
-                end)
-            end
+                end,
+            })
         end
+    end
+    if #destinations > 0 then
+        tinsert(entries, {
+            kind = "submenu", label = L["OWSL_MENU_MOVE_TO"],
+            openSub = function(row) ns.ListMenu:ShowFlyout(1, row, destinations) end,
+        })
+    end
 
-        rootDescription:CreateButton(L["OWSL_SEND_TO_FARM"], function()
+    tinsert(entries, {
+        label = L["OWSL_SEND_TO_FARM"], flyoutLevel = 1,
+        action = function()
             ns.FarmList:AddFromShoppingList(itemID, listName, "farming")
             local name = C_Item.GetItemNameByID(itemID) or tostring(itemID)
             print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_LIST"], name, L["FARMING"]))
-        end)
+        end,
+    })
 
-        rootDescription:CreateButton(L["OWSL_MENU_CREATE_CRAFT_ORDER"], function()
-            local recipes = ns.ShoppingList:GetCraftableRecipes(itemID)
-            if #recipes == 0 then
-                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_NO_RECIPES"])
-                return
-            end
-            if #recipes == 1 then
-                local status = ns.ShoppingList:GetItemStatus(itemID, listName)
-                local qty    = status and status.needed or 1
-                MainWindow:StartCraftOrder(listName, itemID, qty, recipes[1])
-            else
-                local knownByData = {}
-                for _, r in ipairs(recipes) do
-                    knownByData[r.recipeID] = ns.ShoppingList:GetRecipeKnownBy(r.recipeID)
-                end
-                ns.Dialogs:RecipeSelectDialog(recipes, knownByData, function(recipe)
-                    local status = ns.ShoppingList:GetItemStatus(itemID, listName)
-                    local qty    = status and status.needed or 1
-                    MainWindow:StartCraftOrder(listName, itemID, qty, recipe)
-                end, mainFrame)
-            end
-        end)
-    end)
+    if data.isCraftable then
+        tinsert(entries, {
+            label = L["OWSL_MENU_CREATE_CRAFT_ORDER"], flyoutLevel = 1,
+            action = function() CraftShoppingItem(listName, data) end,
+        })
+    end
+    ns.ListMenu:Show(anchor, entries)
 end
 
-function MainWindow:ShowListContextMenu(listName)
+function MainWindow:ShowListContextMenu(anchor, listName)
     local list = ns.ShoppingList:GetList(listName)
     if not list then return end
 
@@ -1617,6 +1433,7 @@ function MainWindow:ShowListContextMenu(listName)
         OneWoW_GUI:ShowIconPickerDialog({
             current = list[key],
             allowClear = true,
+            defaultNoIcon = true,
             onAccept = function(design)
                 list[key] = design
                 if key == "iconDesign" then
@@ -1628,18 +1445,24 @@ function MainWindow:ShowListContextMenu(listName)
         })
     end
 
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(listName)
-        rootDescription:CreateButton(L["ICON_DESIGNER"], function() PickIcon("iconDesign") end)
-        rootDescription:CreateButton(L["ICON_DESIGNER"] .. " - " .. L["OWSL_ALERT_TITLE"], function()
-            PickIcon("reminderIconDesign")
-        end)
-        rootDescription:CreateButton(L["ICON_DESIGNER"] .. " - " .. COMPLETE, function()
-            PickIcon("completionIconDesign")
-        end)
+    local entries = {
+        { kind = "title", label = listName },
+        {
+            kind = "submenu", label = L["OWSL_CUSTOMIZE_ICONS"],
+            openSub = function(row)
+                ns.ListMenu:ShowFlyout(1, row, {
+                    { label = L["OWSL_LIST_ICON"], action = function() PickIcon("iconDesign") end },
+                    { label = L["OWSL_REMINDER_ICON"], action = function() PickIcon("reminderIconDesign") end },
+                    { label = L["OWSL_COMPLETION_ICON"], action = function() PickIcon("completionIconDesign") end },
+                })
+            end,
+        },
+    }
 
-        if listName ~= ns.MAIN_LIST_KEY then
-            rootDescription:CreateButton(L["OWSL_MENU_RENAME_LIST"], function()
+    if listName ~= ns.MAIN_LIST_KEY then
+        tinsert(entries, {
+            label = L["OWSL_MENU_RENAME_LIST"], flyoutLevel = 1,
+            action = function()
                 ns.Dialogs:InputDialog(
                     string.format(L["OWSL_DIALOG_RENAME"], listName),
                     listName,
@@ -1655,27 +1478,36 @@ function MainWindow:ShowListContextMenu(listName)
                     end,
                     L["RENAME"]
                 )
-            end)
-        end
+            end,
+        })
+    end
 
-        rootDescription:CreateButton(L["OWSL_MENU_EXPORT_LIST"], function()
+    tinsert(entries, {
+        label = L["OWSL_MENU_EXPORT_LIST"], flyoutLevel = 1,
+        action = function()
             local exportText = ns.ShoppingList:ExportList(listName)
             if exportText then
                 ns.Dialogs:ExportDialog(string.format(L["OWSL_EXPORT_TITLE"], listName), exportText, mainFrame)
             else
                 print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_EXPORT_FAILED"])
             end
-        end)
+        end,
+    })
 
-        if not ns.ShoppingList:GetDefaultListName() == listName then
-            rootDescription:CreateButton(L["OWSL_TT_SET_DEFAULT"], function()
+    if ns.ShoppingList:GetDefaultListName() ~= listName then
+        tinsert(entries, {
+            label = L["OWSL_TT_SET_DEFAULT"], flyoutLevel = 1,
+            action = function()
                 ns.ShoppingList:SetDefaultList(listName)
                 MainWindow:RefreshSidebar()
-            end)
-        end
+            end,
+        })
+    end
 
-        if listName ~= ns.MAIN_LIST_KEY then
-            rootDescription:CreateButton(L["OWSL_MENU_DELETE_LIST"], function()
+    if listName ~= ns.MAIN_LIST_KEY then
+        tinsert(entries, {
+            label = L["OWSL_MENU_DELETE_LIST"], flyoutLevel = 1,
+            action = function()
                 if GetSettings().confirmListDelete == false then
                     ns.ShoppingList:DeleteList(listName)
                     MainWindow:RefreshSidebar()
@@ -1704,61 +1536,45 @@ function MainWindow:ShowListContextMenu(listName)
                         end,
                     }
                 )
-            end)
-        end
-    end)
-end
-
-local function PaintModeTab(btn, selected)
-    if not btn then return end
-    if selected then
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-    else
-        btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
-        btn.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+            end,
+        })
     end
+    ns.ListMenu:Show(anchor, entries)
 end
 
 function MainWindow:ApplyWindowMode()
-    local farming = windowMode == "farming"
-    PaintModeTab(tabShoppingBtn, not farming)
-    PaintModeTab(tabFarmingBtn, farming)
+    local shopping = not inSettingsView and windowMode == "shopping"
+    local farming = not inSettingsView and windowMode == "farming"
+    local shipments = not inSettingsView and windowMode == "shipments"
+    tabShoppingBtn:SetActive(shopping)
+    tabFarmingBtn:SetActive(farming)
+    tabShipmentsBtn:SetActive(shipments)
+    settingsPanel:SetShown(inSettingsView)
+    columnsHost:SetShown(shopping or farming)
+    farmIntro:SetShown(farming)
+    shipmentsHost:SetShown(shipments)
+    if not (shopping or farming) then return end
 
-    if inSettingsView then return end
-
-    if newListBtn then
-        if farming then newListBtn:Hide() else newListBtn:Show() end
+    if farming then
+        columnsHost:SetPoint("TOPLEFT", farmIntro, "BOTTOMLEFT", 0, -OneWoW_GUI:SettingsPageGap())
+    else
+        columnsHost:SetPoint("TOPLEFT", columnsHost:GetParent(), "TOPLEFT")
     end
-    if farmAddByIdBtn then
-        if farming then farmAddByIdBtn:Show() else farmAddByIdBtn:Hide() end
-    end
-    if shoppingSidebarScroll then
-        if farming then shoppingSidebarScroll:Hide() else shoppingSidebarScroll:Show() end
-    end
-    if farmSidebarScrollContainer then
-        if farming then farmSidebarScrollContainer:Show() else farmSidebarScrollContainer:Hide() end
-    end
-    if contentHeaderFrame then
-        if farming then contentHeaderFrame:Hide() else contentHeaderFrame:Show() end
-    end
-    if addButtonRowFrame then
-        if farming then addButtonRowFrame:Hide() else addButtonRowFrame:Show() end
-    end
-    if contentPanel and contentPanel.listContainer then
-        if farming then contentPanel.listContainer:Hide() else contentPanel.listContainer:Show() end
-    end
-    if farmDetailPanel then
-        if farming then farmDetailPanel:Show() else farmDetailPanel:Hide() end
-    end
+    newListBtn:SetShown(shopping)
+    farmAddByIdBtn:SetShown(farming)
+    shoppingSidebarScroll:SetShown(shopping)
+    farmSidebarScrollContainer:SetShown(farming)
+    contentHeaderFrame:SetShown(shopping)
+    addButtonRowFrame:SetShown(shopping)
+    contentPanel.listContainer:SetShown(shopping)
+    farmDetailPanel:SetShown(farming)
 end
 
 function MainWindow:SetWindowMode(mode)
-    if mode ~= "farming" then
+    if mode ~= "farming" and mode ~= "shipments" then
         mode = "shopping"
     end
+    inSettingsView = false
     windowMode = mode
     if not mainFrame then return end
     self:ApplyWindowMode()
@@ -1768,150 +1584,191 @@ function MainWindow:SetWindowMode(mode)
     end
 end
 
-local function SearchAuctionHouse(displayName)
-    if not displayName or displayName == "" then
-        return
-    end
-    if AuctionHouseFrame and AuctionHouseFrame:IsVisible() then
-        AuctionHouseFrame.SearchBar:SetSearchText(displayName)
-        AuctionHouseFrame.SearchBar:StartSearch()
-        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_AH"], displayName))
-        return
-    end
-    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_OPEN_AH_FIRST"])
-end
-
 function MainWindow:BuildFarmDetailPanel()
-    farmDetailPanel = OneWoW_GUI:CreateFrame(contentPanel, {
-        backdrop    = OneWoW_GUI.Constants.BACKDROP_SOFT,
-        bgColor     = "BG_PRIMARY",
-        borderColor = "BORDER_SUBTLE",
-    })
-    farmDetailPanel:SetAllPoints(contentPanel)
+    farmDetailPanel = OneWoW_GUI:CreateLayoutFrame(contentPanel)
+    farmDetailPanel:SetAllPoints()
     farmDetailPanel:Hide()
 
-    local d = {}
+    local pad = C.GUI.PADDING
+    local gap = OneWoW_GUI:GetSpacing("SM")
+    local small = OneWoW_GUI:GetSpacing("XS")
+    local scroll, content = OneWoW_GUI:CreateSettingsPage(farmDetailPanel)
+    local d = { scroll = scroll, groups = {} }
     farmDetail = d
 
-    d.emptyHint = OneWoW_GUI:CreateFS(farmDetailPanel, 12)
-    d.emptyHint:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", 16, -16)
-    d.emptyHint:SetPoint("TOPRIGHT", farmDetailPanel, "TOPRIGHT", -16, -16)
-    d.emptyHint:SetJustifyH("LEFT")
-    d.emptyHint:SetText(L["OWSL_FARM_SELECT_ITEM"])
-    d.emptyHint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    d.icon = OneWoW_GUI:CreateSkinnedIcon(farmDetailPanel, { size = 36, itemID = 6948 })
-    d.icon:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", 12, -12)
-
-    d.nameText = OneWoW_GUI:CreateFS(farmDetailPanel, 14)
-    d.nameText:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 10, 0)
-    d.nameText:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -12, 0)
-    d.nameText:SetJustifyH("LEFT")
-    d.nameText:SetWordWrap(true)
-    d.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    d.idText = OneWoW_GUI:CreateFS(farmDetailPanel, 10)
-    d.idText:SetPoint("TOPLEFT", d.nameText, "BOTTOMLEFT", 0, -2)
-    d.idText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    d.statusText = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
-    d.statusText:SetPoint("TOPLEFT", d.icon, "BOTTOMLEFT", 0, -10)
-    d.statusText:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -12, 0)
-    d.statusText:SetJustifyH("LEFT")
-
-    d.buyInsteadHeader = OneWoW_GUI:CreateFS(farmDetailPanel, 12)
-    d.buyInsteadHeader:SetText(L["OWSL_BUY_INSTEAD"])
-    d.buyInsteadHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    d.buyInsteadText = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
-    d.buyInsteadText:SetJustifyH("LEFT")
-    d.buyInsteadText:SetWordWrap(true)
-    d.buyInsteadText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-    d.whereIsHeader = OneWoW_GUI:CreateFS(farmDetailPanel, 12)
-    d.whereIsHeader:SetText(L["WHERE_IT_IS"])
-    d.whereIsHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    d.whereIsLines = {}
-    for i = 1, 12 do
-        local fs = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
+    local function Text(card, size, color, text)
+        local fs = OneWoW_GUI:CreateFS(card, size)
         fs:SetJustifyH("LEFT")
+        fs:SetJustifyV("TOP")
         fs:SetWordWrap(true)
-        fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        d.whereIsLines[i] = fs
+        fs:SetNonSpaceWrap(true)
+        OneWoW_GUI:BindThemeColor(fs, "text", color)
+        if text then fs:SetText(text) end
+        return fs
     end
 
-    d.whereGetHeader = OneWoW_GUI:CreateFS(farmDetailPanel, 12)
-    d.whereGetHeader:SetText(L["WHERE_TO_GET"])
-    d.whereGetHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-
-    d.whereGetLines = {}
-    for i = 1, 16 do
-        local fs = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
-        fs:SetJustifyH("LEFT")
-        fs:SetWordWrap(true)
-        fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        d.whereGetLines[i] = fs
+    local function PlaceText(card, fs, y, inset)
+        local x = pad + (inset or 0)
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
+        fs:SetWidth(math.max(1, content:GetWidth() - pad - x))
+        return y + math.ceil(fs:GetStringHeight())
     end
 
-    d.noteLabel = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
-    d.noteLabel:SetText(NOTE_COLON)
-    d.noteLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    local function Section(title)
+        local card = OneWoW_GUI:CreateFrame(content, {
+            backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT, shadow = true,
+            bgColor = "BG_SECONDARY", borderColor = "BORDER_SUBTLE",
+        })
+        if title then card.heading = Text(card, 14, "ACCENT_PRIMARY", title) end
+        card:Hide()
+        return card
+    end
 
-    d.noteBox = OneWoW_GUI:CreateEditBox(farmDetailPanel, { height = 22 })
-    d.noteBox:SetScript("OnEditFocusLost", function(myself)
-        if selectedFarmItemID then
-            ns.FarmList:SetNotes(selectedFarmItemID, myself:GetText() or "")
-        end
+    local empty = Section()
+    local hint = Text(empty, 12, "TEXT_MUTED", L["OWSL_FARM_SELECT_ITEM"])
+    function empty:Measure()
+        return PlaceText(empty, hint, pad) + pad
+    end
+
+    local summary = Section()
+    local buy = Section(L["OWSL_BUY_INSTEAD"])
+    local owned = Section(L["WHERE_IT_IS"])
+    local sources = Section(L["WHERE_TO_GET"])
+    d.emptyCards = { empty }
+    d.itemCards = { summary, buy, owned }
+
+    function d.Layout()
+        local width = content:GetWidth()
+        if not d.cards or d.measuring or width <= 2 * pad then return end
+        d.width = width
+        d.measuring = true
+        OneWoW_GUI:LayoutSettingsCards(content, d.cards)
+        d.measuring = false
+    end
+    content:HookScript("OnSizeChanged", function(_, width)
+        if width ~= d.width then d.Layout() end
     end)
 
-    d.qtyLabel = OneWoW_GUI:CreateFS(farmDetailPanel, 11)
-    d.qtyLabel:SetText(L["OWSL_LABEL_QTY"])
-    d.qtyLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    d.icon = OneWoW_GUI:CreateSkinnedIcon(summary, {
+        tooltip = function() GameTooltip:SetItemByID(d.row.itemID) end,
+    })
+    d.icon:SetPoint("TOPLEFT", summary, "TOPLEFT", pad, -pad)
+    d.nameText = Text(summary, 16, "TEXT_PRIMARY")
+    d.idText = Text(summary, 11, "TEXT_MUTED")
+    d.statusText = Text(summary, 12, "TEXT_PRIMARY")
+    d.mailNotice = Text(summary, 12, "TEXT_WARNING")
+    local noteLabel = Text(summary, 12, "TEXT_SECONDARY", NOTE_COLON)
+    local qtyLabel = Text(summary, 12, "TEXT_SECONDARY", L["OWSL_LABEL_QTY"])
 
-    d.qtyBox = OneWoW_GUI:CreateEditBox(farmDetailPanel, { width = 56, height = 22 })
+    -- Selection may have changed before focus leaves the old item's editor.
+    local function BeginEdit(box)
+        box.editRow = d.row
+        box.original = box:GetText()
+    end
+    local function EndEdit(box)
+        local row, text = box.editRow, box:GetText()
+        box.editRow = nil
+        if not row or ns.FarmList:GetItem(row.itemID) ~= row then return end
+        if box == d.qtyBox then
+            local qty = tonumber(text)
+            if qty and qty > 0 and text ~= box.original and qty ~= row.quantity then
+                ns.FarmList:SetQuantity(row.itemID, qty)
+            end
+            box:SetText(tostring(row.quantity or 1))
+        elseif text ~= box.original and text ~= (row.notes or "") then
+            ns.FarmList:SetNotes(row.itemID, text)
+        end
+    end
+    d.qtyBox = OneWoW_GUI:CreateEditBox(summary, {
+        maxLetters = 4, showClear = false, height = C.GUI.BUTTON_HEIGHT,
+        onFocusGained = BeginEdit, onFocusLost = EndEdit,
+        onEnterPressed = function(box) box:ClearFocus() end,
+    })
     d.qtyBox:SetNumeric(true)
-    d.qtyBox:SetMaxLetters(4)
     d.qtyBox:SetJustifyH("CENTER")
-    local function CommitFarmQty(myself)
-        local qty = tonumber(myself:GetText()) or 0
-        if selectedFarmItemID and qty > 0 then
-            ns.FarmList:SetQuantity(selectedFarmItemID, qty)
-            myself:ClearFocus()
-            MainWindow:RefreshFarmSidebar()
-            MainWindow:RefreshFarmDetail()
-        elseif selectedFarmItemID then
-            local row = ns.FarmList:GetItem(selectedFarmItemID)
-            myself:SetText(tostring(row and row.quantity or 1))
-            myself:ClearFocus()
+    OneWoW_GUI:AttachPlatedTooltip(d.qtyBox, { tooltipTitle = L["OWSL_TT_ROW_QTY"] })
+    d.noteBox = OneWoW_GUI:CreateEditBox(summary, {
+        onFocusGained = BeginEdit, onFocusLost = EndEdit,
+        onClear = function()
+            local row = d.row
+            if row and ns.FarmList:GetItem(row.itemID) == row and (row.notes or "") ~= "" then
+                ns.FarmList:SetNotes(row.itemID, "")
+            end
+        end,
+    })
+    d.noteBox:SetMultiLine(true)
+    d.noteBox:HookScript("OnSizeChanged", d.Layout)
+
+    function d.EndEditing()
+        d.qtyBox:ClearFocus()
+        d.noteBox:ClearFocus()
+        d.mailRequest = nil
+    end
+    farmDetailPanel:HookScript("OnHide", d.EndEditing)
+
+    local function ActiveRow()
+        local row = d.row
+        if row and selectedFarmItemID == row.itemID and ns.FarmList:GetItem(row.itemID) == row then
+            d.qtyBox:ClearFocus()
+            d.noteBox:ClearFocus()
+            return row
         end
     end
-    d.qtyBox:SetScript("OnEnterPressed", CommitFarmQty)
-    d.qtyBox:SetScript("OnEditFocusLost", CommitFarmQty)
 
-    d.ahBtn = OneWoW_GUI:CreateFitTextButton(farmDetailPanel, { text = L["OWSL_SEARCH_AH"], height = 22 })
-    d.sendBtn = OneWoW_GUI:CreateFitTextButton(farmDetailPanel, { text = L["OWSL_SEND_TO_SHOPPING"], height = 22 })
-    d.removeBtn = OneWoW_GUI:CreateFitTextButton(farmDetailPanel, { text = DELETE, height = 22 })
-
-    d.ahBtn:SetScript("OnClick", function()
-        if not selectedFarmItemID then return end
-        local row = ns.FarmList:GetItem(selectedFarmItemID)
-        local name = C_Item.GetItemNameByID(selectedFarmItemID) or (row and row.name) or ""
-        SearchAuctionHouse(name)
+    local mailBtn = OneWoW_GUI:CreateFitTextButton(summary, { text = L["CREATE_SHIPMENT"] })
+    OneWoW_GUI:AttachPlatedTooltip(mailBtn, {
+        tooltipTitle = L["CREATE_SHIPMENT"], tooltipText = L["OWSL_TT_CREATE_SHIPMENT"],
+    })
+    function d.UpdateMail(reason)
+        local state = OneWoW:GetFeatureUnitState("OneWoW_Mail")
+        local unavailable = state == "missing" or state == "disabled"
+        mailBtn:SetEnabled(not unavailable)
+        if unavailable then reason = state:upper() end
+        d.mailNotice:SetShown(reason ~= nil)
+        if reason then
+            d.mailNotice:SetText(L["MAIL"] .. ": " .. OneWoW:GetLoadFailureText(reason))
+        end
+    end
+    mailBtn:SetScript("OnClick", function()
+        local row = ActiveRow()
+        if not row then return end
+        local request = {}
+        d.mailRequest = request
+        local function Failed(reason)
+            if d.mailRequest ~= request then return end
+            d.UpdateMail(reason or "UNKNOWN")
+            d.Layout()
+        end
+        OneWoW:WithAddon("OneWoW_Mail", function()
+            if d.mailRequest ~= request or selectedFarmItemID ~= row.itemID
+                or ns.FarmList:GetItem(row.itemID) ~= row then return end
+            if not OneWoW_Mail_API then return Failed("MISSING") end
+            OneWoW_Mail_API.OpenQuickShipment(row.itemID, row.quantity or 1, mainFrame)
+        end, Failed, { deferInCombat = true })
     end)
 
-    d.sendBtn:SetScript("OnClick", function()
-        if not selectedFarmItemID then return end
-        MainWindow:ShowSendToShoppingMenu(selectedFarmItemID)
+    local ahBtn = OneWoW_GUI:CreateFitTextButton(buy, { text = L["OWSL_SEARCH_AH"] })
+    ahBtn:SetScript("OnClick", function()
+        local row = ActiveRow()
+        if row then SearchAuctionHouse(C_Item.GetItemNameByID(row.itemID) or row.name or "") end
+    end)
+    local sendBtn = OneWoW_GUI:CreateFitTextButton(summary, { text = L["OWSL_SEND_TO_SHOPPING"] })
+    sendBtn:SetScript("OnClick", function(myself)
+        local row = ActiveRow()
+        if row then MainWindow:ShowSendToShoppingMenu(myself, row.itemID) end
     end)
 
-    d.removeBtn:SetScript("OnClick", function()
-        if not selectedFarmItemID then return end
-        local itemID = selectedFarmItemID
+    local removeBtn = OneWoW_GUI:CreateFitTextButton(summary, { text = DELETE, danger = true })
+    removeBtn:SetScript("OnClick", function()
+        local row = ActiveRow()
+        if not row then return end
+        local itemID = row.itemID
         local name = C_Item.GetItemNameByID(itemID) or string.format(L["OWSL_ITEM_PREFIX"], itemID)
         local function DoRemove()
+            if ns.FarmList:GetItem(itemID) ~= row then return end
             ns.FarmList:RemoveItem(itemID)
-            selectedFarmItemID = nil
+            if selectedFarmItemID == itemID then selectedFarmItemID = nil end
             MainWindow:RefreshFarmSidebar()
             MainWindow:RefreshFarmDetail()
         end
@@ -1933,12 +1790,106 @@ function MainWindow:BuildFarmDetailPanel()
             }
         )
     end)
-end
 
-local function MeasureOr(fs, fallback)
-    local h = fs:GetStringHeight()
-    if h and h > 0 then return h end
-    return fallback
+    local function PlaceButtons(card, buttons, y, x, rowHeight)
+        local width = content:GetWidth() - 2 * pad
+        for _, btn in ipairs(buttons) do
+            btn.text:SetWidth(0)
+            btn:SetFitText(btn.text:GetText())
+            if btn:GetWidth() > width then
+                btn:SetWidth(width)
+                btn.text:SetWordWrap(true)
+                btn.text:SetNonSpaceWrap(true)
+                btn.text:SetWidth(math.max(1, width - 2 * gap))
+                btn:SetHeight(math.max(btn:GetHeight(), math.ceil(btn.text:GetStringHeight()) + gap))
+            end
+            if x > 0 and x + btn:GetWidth() > width then
+                x, y, rowHeight = 0, y + rowHeight + gap, 0
+            end
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", card, "TOPLEFT", pad + x, -y)
+            rowHeight = math.max(rowHeight, btn:GetHeight())
+            x = x + btn:GetWidth() + gap
+        end
+        return y + rowHeight
+    end
+    local actions = { mailBtn, sendBtn, removeBtn }
+    local buyActions = { ahBtn }
+    function summary:Measure()
+        local width = content:GetWidth() - 2 * pad
+        local inset = d.icon:GetWidth() + gap
+        local y = PlaceText(summary, d.nameText, pad, inset)
+        y = PlaceText(summary, d.idText, y + small, inset)
+        y = math.max(y, pad + d.icon:GetHeight())
+        if d.statusText:IsShown() then y = PlaceText(summary, d.statusText, y + gap) end
+
+        y = y + pad
+        local qtyWidth = math.min(width, math.ceil(OneWoW_GUI:MeasureStringWidth("8888", 12)) + 2 * pad)
+        d.qtyBox:SetWidth(qtyWidth)
+        local labelWidth = math.ceil(qtyLabel:GetUnboundedStringWidth())
+        local x = labelWidth + gap
+        qtyLabel:ClearAllPoints()
+        d.qtyBox:ClearAllPoints()
+        if x + qtyWidth > width then
+            y = PlaceText(summary, qtyLabel, y) + small
+            x = 0
+        else
+            qtyLabel:SetWidth(labelWidth)
+            qtyLabel:SetPoint("LEFT", d.qtyBox, "LEFT", -x, 0)
+        end
+        d.qtyBox:SetPoint("TOPLEFT", summary, "TOPLEFT", pad + x, -y)
+        y = PlaceButtons(summary, actions, y, x + qtyWidth + gap, d.qtyBox:GetHeight())
+        if d.mailNotice:IsShown() then y = PlaceText(summary, d.mailNotice, y + gap) end
+        y = PlaceText(summary, noteLabel, y + pad) + small
+        d.noteBox:ClearAllPoints()
+        d.noteBox:SetPoint("TOPLEFT", summary, "TOPLEFT", pad, -y)
+        d.noteBox:SetWidth(width)
+        return y + math.max(C.GUI.SEARCH_HEIGHT, d.noteBox:GetHeight()) + pad
+    end
+
+    d.vendor = Text(buy, 12, "TEXT_PRIMARY")
+    function buy:Measure()
+        local y = PlaceText(buy, buy.heading, pad)
+        if d.vendor:IsShown() then y = PlaceText(buy, d.vendor, y + gap) end
+        return PlaceButtons(buy, buyActions, y + gap, 0, 0) + pad
+    end
+    d.locations = Text(owned, 12, "TEXT_PRIMARY")
+    function owned:Measure()
+        local y = PlaceText(owned, owned.heading, pad)
+        return PlaceText(owned, d.locations, y + gap) + pad
+    end
+
+    d.catalogNotice = Text(sources, 12, "TEXT_WARNING")
+    function d.SetSources(groups, notice)
+        d.catalogNotice:SetShown(notice ~= nil)
+        if notice then d.catalogNotice:SetText(notice) end
+        for i, group in ipairs(groups) do
+            local block = d.groups[i]
+            if not block then
+                block = { heading = Text(sources, 12, "TEXT_ACCENT"), body = Text(sources, 12, "TEXT_PRIMARY") }
+                d.groups[i] = block
+            end
+            block.heading:SetText(group.header)
+            block.body:SetText(table.concat(group.lines, "\n"))
+        end
+        for i, block in ipairs(d.groups) do
+            block.heading:SetShown(i <= #groups)
+            block.body:SetShown(i <= #groups)
+        end
+        d.itemCards[4] = (#groups > 0 or notice) and sources or nil
+        sources:SetShown(d.itemCards[4] ~= nil)
+    end
+    function sources:Measure()
+        local y = PlaceText(sources, sources.heading, pad)
+        if d.catalogNotice:IsShown() then y = PlaceText(sources, d.catalogNotice, y + gap) end
+        for _, block in ipairs(d.groups) do
+            if block.heading:IsShown() then
+                y = PlaceText(sources, block.heading, y + gap)
+                y = PlaceText(sources, block.body, y + small, gap)
+            end
+        end
+        return y + pad
+    end
 end
 
 function MainWindow:RefreshFarmSidebar()
@@ -1950,87 +1901,51 @@ function MainWindow:RefreshFarmSidebar()
 
     local groups = ns.FarmList:GetPlaceGroups()
     local scrollContent = sidebarPanel.farmScrollContent
-    local yOff = 0
+    local yOff = C.GUI.ROW_GAP
     local rowIdx = 1
     local headerIdx = 1
-    local rowH = 28
-    local rowGap = 2
+    local rowGap = C.GUI.ROW_GAP
 
     local function PlaceHeader(group)
-        if headerIdx > FARM_HEADER_POOL_SIZE then return end
         local header = farmHeaderPool[headerIdx]
+        if not header then
+            header = CreateFarmGroupHeader(scrollContent)
+            farmHeaderPool[headerIdx] = header
+        end
         header:ClearAllPoints()
         header:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, -yOff)
         header:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -yOff)
         header._placeSlot = "shopping:place:" .. (group.kind == "other" and group.kind or group.key)
         local design = OneWoW_GUI:GetIconSlot(header._placeSlot)
-        local canvas = OneWoW_GUI:ApplyIconDesign(header, design, header:GetHeight() - 6)
-        if canvas then
-            canvas:ClearAllPoints()
-            canvas:SetPoint("LEFT", header, "LEFT", 8, 0)
-        end
-        header.title:SetPoint("LEFT", canvas or header, canvas and "RIGHT" or "LEFT", canvas and 4 or 8, 0)
-        header.title:SetText(group.title)
-        header.count:SetText(tostring(#group.items))
+        header._leading = OneWoW_GUI:ApplyIconDesign(header, design, header:GetHeight() - 6)
+        header:SetText(1, group.title)
+        header:SetRightText(tostring(#group.items))
         header:Show()
         headerIdx = headerIdx + 1
-        yOff = yOff + 28
+        yOff = yOff + header:GetHeight() + rowGap
     end
 
     local function PlaceRows(items)
         for i = 1, #items do
-            if rowIdx > FARM_POOL_SIZE then break end
             local item = items[i]
             local row = farmRowPool[rowIdx]
-            local capturedID = item.itemID
-            local isSelected = selectedFarmItemID == capturedID
-            row.data.itemID = capturedID
-            row.data.isSelected = isSelected
-            row._zebraIndex = rowIdx
-
-            local icon = C_Item.GetItemIconByID(capturedID)
-            row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-            row.nameText:SetText(item.name)
-            row.qtyText:SetText(tostring(item.quantity or 1))
-
-            local status = ns.FarmList:GetItemStatus(capturedID)
-            if status then
-                local r, g, b = unpack(status.statusColor)
-                row.statusBar:SetColorTexture(r, g, b, 1)
-            else
-                row.statusBar:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+            if not row then
+                row = CreateFarmItemRow(scrollContent)
+                farmRowPool[rowIdx] = row
             end
-
-            if isSelected then
-                row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-                row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-            else
-                row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-                row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-            PaintFarmRow(row, false)
+            row.itemID = item.itemID
+            row:SetIcon(C_Item.GetItemIconByID(item.itemID) or "Interface\\Icons\\INV_Misc_QuestionMark")
+            row:SetText(1, item.name)
+            row:SetRightText(tostring(item.quantity or 1))
+            row:SetActive(selectedFarmItemID == item.itemID)
+            PaintItemOwnership(row, ns.FarmList:GetItemStatus(item.itemID))
 
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT",  scrollContent, "TOPLEFT",  0, -yOff)
             row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -yOff)
-            row:SetHeight(rowH)
-
-            row:SetScript("OnClick", function(_, btn)
-                if btn == "RightButton" then
-                    selectedFarmItemID = capturedID
-                    MainWindow:RefreshFarmSidebar()
-                    MainWindow:RefreshFarmDetail()
-                    MainWindow:ShowFarmItemContextMenu(capturedID)
-                else
-                    selectedFarmItemID = capturedID
-                    MainWindow:RefreshFarmSidebar()
-                    MainWindow:RefreshFarmDetail()
-                end
-            end)
-
             row:Show()
             rowIdx = rowIdx + 1
-            yOff = yOff + rowH + rowGap
+            yOff = yOff + row:GetHeight() + rowGap
         end
     end
 
@@ -2049,261 +1964,103 @@ function MainWindow:RefreshFarmDetail()
 
     local d = farmDetail
     local row = selectedFarmItemID and ns.FarmList:GetItem(selectedFarmItemID)
+    if row ~= d.row then
+        d.EndEditing()
+        d.row = row
+        d.scroll:SetVerticalScroll(0)
+    end
+    d.cards = row and d.itemCards or d.emptyCards
+    d.emptyCards[1]:SetShown(not row)
+    for _, card in ipairs(d.itemCards) do card:SetShown(row ~= nil) end
     if not row then
-        d.emptyHint:Show()
-        d.icon:Hide()
-        d.nameText:Hide()
-        d.idText:Hide()
-        d.statusText:Hide()
-        d.buyInsteadHeader:Hide()
-        d.buyInsteadText:Hide()
-        d.whereIsHeader:Hide()
-        d.whereGetHeader:Hide()
-        d.noteLabel:Hide()
-        d.noteBox:Hide()
-        d.qtyLabel:Hide()
-        d.qtyBox:Hide()
-        d.ahBtn:Hide()
-        d.sendBtn:Hide()
-        d.removeBtn:Hide()
-        for i = 1, #d.whereIsLines do d.whereIsLines[i]:Hide() end
-        for i = 1, #d.whereGetLines do d.whereGetLines[i]:Hide() end
+        d.Layout()
         return
     end
 
-    d.emptyHint:Hide()
-    d.icon:Show()
-    d.nameText:Show()
-    d.idText:Show()
-    d.statusText:Show()
-    d.noteLabel:Show()
-    d.noteBox:Show()
-    d.qtyLabel:Show()
-    d.qtyBox:Show()
-    d.ahBtn:Show()
-    d.sendBtn:Show()
-    d.removeBtn:Show()
-
     local itemID = row.itemID
-    local displayName = C_Item.GetItemNameByID(itemID) or row.name or string.format(L["OWSL_ITEM_PREFIX"], itemID)
+    local name = ns.GetShoppingItemName(itemID)
     local iconTex = C_Item.GetItemIconByID(itemID)
     OneWoW_GUI:UpdateIconTexture(d.icon, iconTex or "Interface\\Icons\\INV_Misc_QuestionMark")
-    local quality = C_Item.GetItemQualityByID(itemID)
-    OneWoW_GUI:UpdateIconQuality(d.icon, quality)
-
-    local itemLink = select(2, C_Item.GetItemInfo(itemID))
-    if itemLink then
-        d.icon:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(itemLink)
-            GameTooltip:Show()
-        end)
-        d.icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    else
-        d.icon:SetScript("OnEnter", nil)
-        d.icon:SetScript("OnLeave", nil)
-        C_Item.RequestLoadItemDataByID(itemID)
-    end
-
-    d.nameText:SetText(displayName)
+    OneWoW_GUI:UpdateIconQuality(d.icon, C_Item.GetItemQualityByID(itemID))
+    d.nameText:SetText(name or row.name or string.format(L["OWSL_ITEM_PREFIX"], itemID))
     d.idText:SetText(L["ITEM_ID"] .. " " .. tostring(itemID))
 
     local status = ns.FarmList:GetItemStatus(itemID)
+    d.statusText:SetShown(status ~= nil)
     if status then
-        local r, g, b = unpack(status.statusColor)
-        d.statusText:SetTextColor(r, g, b)
+        d.statusText:SetTextColor(unpack(status.statusColor))
         d.statusText:SetText(string.format(L["OWSL_STATUS_ALTS"], status.totalOwned, status.needed))
-    else
-        d.statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        d.statusText:SetText("")
     end
 
-    d.noteBox:SetText(row.notes or "")
-    d.qtyBox:SetText(tostring(row.quantity or 1))
-
-    local pad = 12
-    local y = -12
-    d.icon:ClearAllPoints()
-    d.icon:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    local nameH = MeasureOr(d.nameText, 16)
-    local idH = MeasureOr(d.idText, 12)
-    y = y - math.max(36, nameH + idH + 6) - 10
-
-    d.statusText:ClearAllPoints()
-    d.statusText:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    d.statusText:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-    y = y - MeasureOr(d.statusText, 14) - 12
+    if not d.noteBox:HasFocus() then d.noteBox:SetText(row.notes or "") end
+    if not d.qtyBox:HasFocus() then d.qtyBox:SetText(tostring(row.quantity or 1)) end
+    d.UpdateMail()
 
     local buy = ns.FarmList:GetBuyInstead(itemID)
-    d.buyInsteadHeader:Show()
-    d.buyInsteadHeader:ClearAllPoints()
-    d.buyInsteadHeader:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    y = y - MeasureOr(d.buyInsteadHeader, 14) - 4
-    d.buyInsteadText:Show()
+    d.vendor:SetShown(buy.hasVendor)
     if buy.hasVendor then
-        d.buyInsteadText:SetText(string.format(L["OWSL_SOLD_BY_VENDOR"], buy.vendorName))
-        d.buyInsteadText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    else
-        d.buyInsteadText:SetText(L["OWSL_SEARCH_AH"])
-        d.buyInsteadText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        d.vendor:SetText(string.format(L["OWSL_SOLD_BY_VENDOR"], buy.vendorName))
     end
-    d.buyInsteadText:ClearAllPoints()
-    d.buyInsteadText:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    d.buyInsteadText:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-    y = y - MeasureOr(d.buyInsteadText, 12) - 12
 
     local locations = status and status.locations or {}
-    d.whereIsHeader:Show()
-    d.whereIsHeader:ClearAllPoints()
-    d.whereIsHeader:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    y = y - MeasureOr(d.whereIsHeader, 14) - 4
-    if #locations == 0 then
-        d.whereIsLines[1]:Show()
-        d.whereIsLines[1]:SetText(NONE)
-        d.whereIsLines[1]:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        d.whereIsLines[1]:ClearAllPoints()
-        d.whereIsLines[1]:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-        d.whereIsLines[1]:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-        y = y - MeasureOr(d.whereIsLines[1], 12) - 2
-        for i = 2, #d.whereIsLines do d.whereIsLines[i]:Hide() end
-    else
-        for i = 1, #d.whereIsLines do
-            local fs = d.whereIsLines[i]
-            if locations[i] then
-                fs:Show()
-                fs:SetText(locations[i])
-                fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                fs:ClearAllPoints()
-                fs:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-                fs:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-                y = y - MeasureOr(fs, 12) - 2
-            else
-                fs:Hide()
-            end
-        end
-    end
-    y = y - 8
+    d.locations:SetText(#locations > 0 and table.concat(locations, "\n") or NONE)
+    OneWoW_GUI:BindThemeColor(d.locations, "text", #locations > 0 and "TEXT_PRIMARY" or "TEXT_MUTED")
 
     local sources = ns.FarmList:GetCatalogSources(itemID)
     local catalogNotice
     if #sources == 0 then
         catalogNotice = OneWoW:GetCatalogUnavailableNotice({ "journal", "vendors", "quests", "tradeskills" })
     end
-    if #sources == 0 and not catalogNotice then
-        d.whereGetHeader:Hide()
-        for i = 1, #d.whereGetLines do d.whereGetLines[i]:Hide() end
-    else
-        d.whereGetHeader:Show()
-        d.whereGetHeader:ClearAllPoints()
-        d.whereGetHeader:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-        y = y - MeasureOr(d.whereGetHeader, 14) - 4
-        local lineIdx = 1
-        if catalogNotice then
-            local fs = d.whereGetLines[1]
-            if fs then
-                fs:Show()
-                fs:SetText(catalogNotice)
-                fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_WARNING"))
-                fs:ClearAllPoints()
-                fs:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-                fs:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-                y = y - MeasureOr(fs, 12) - 2
-                lineIdx = 2
-            end
-        else
-            for g = 1, #sources do
-                local group = sources[g]
-                local headerFS = d.whereGetLines[lineIdx]
-                if headerFS then
-                    headerFS:Show()
-                    headerFS:SetText(group.header)
-                    headerFS:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_MUTED"))
-                    headerFS:ClearAllPoints()
-                    headerFS:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-                    headerFS:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-                    y = y - MeasureOr(headerFS, 12) - 2
-                    lineIdx = lineIdx + 1
-                end
-                for li = 1, #group.lines do
-                    local fs = d.whereGetLines[lineIdx]
-                    if not fs then break end
-                    fs:Show()
-                    fs:SetText(group.lines[li])
-                    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                    fs:ClearAllPoints()
-                    fs:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad + 8, y)
-                    fs:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-                    y = y - MeasureOr(fs, 12) - 2
-                    lineIdx = lineIdx + 1
-                end
-            end
-        end
-        for i = lineIdx, #d.whereGetLines do
-            d.whereGetLines[i]:Hide()
-        end
-    end
-    y = y - 10
-
-    d.noteLabel:ClearAllPoints()
-    d.noteLabel:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    y = y - MeasureOr(d.noteLabel, 12) - 4
-    d.noteBox:ClearAllPoints()
-    d.noteBox:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    d.noteBox:SetPoint("RIGHT", farmDetailPanel, "RIGHT", -pad, 0)
-    y = y - 28
-
-    d.qtyLabel:ClearAllPoints()
-    d.qtyLabel:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    d.qtyBox:ClearAllPoints()
-    d.qtyBox:SetPoint("LEFT", d.qtyLabel, "RIGHT", 6, 0)
-    y = y - 30
-
-    d.ahBtn:ClearAllPoints()
-    d.ahBtn:SetPoint("TOPLEFT", farmDetailPanel, "TOPLEFT", pad, y)
-    d.sendBtn:ClearAllPoints()
-    d.sendBtn:SetPoint("LEFT", d.ahBtn, "RIGHT", 6, 0)
-    d.removeBtn:ClearAllPoints()
-    d.removeBtn:SetPoint("LEFT", d.sendBtn, "RIGHT", 6, 0)
+    d.SetSources(sources, catalogNotice)
+    d.Layout()
 end
 
-function MainWindow:ShowSendToShoppingMenu(itemID)
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(L["OWSL_SEND_TO_SHOPPING"])
-        for _, listName in ipairs(ns.ShoppingList:GetParentLists()) do
-            local captured = listName
-            rootDescription:CreateButton(listName, function()
-                local ok = ns.FarmList:SendToShoppingList(itemID, captured)
+function MainWindow:ShowSendToShoppingMenu(anchor, itemID, asFlyout)
+    local entries = {}
+    if not asFlyout then
+        tinsert(entries, { kind = "title", label = L["OWSL_SEND_TO_SHOPPING"] })
+    end
+    for _, listName in ipairs(ns.ShoppingList:GetParentLists()) do
+        tinsert(entries, {
+            label = listName,
+            action = function()
+                local ok = ns.FarmList:SendToShoppingList(itemID, listName)
                 if ok then
                     local name = C_Item.GetItemNameByID(itemID) or tostring(itemID)
-                    print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_LIST"], name, captured))
+                    print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ADDED_TO_LIST"], name, listName))
                 else
                     print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_MOVE_FAILED"]:format(""))
                 end
-            end)
-        end
-    end)
+            end,
+        })
+    end
+    if asFlyout then
+        ns.ListMenu:ShowFlyout(1, anchor, entries)
+    else
+        ns.ListMenu:Show(anchor, entries)
+    end
 end
 
-function MainWindow:ShowFarmItemContextMenu(itemID)
+function MainWindow:ShowFarmItemContextMenu(anchor, itemID)
     local row = ns.FarmList:GetItem(itemID)
     if not row then return end
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(C_Item.GetItemNameByID(itemID) or row.name or L["ITEM"])
-        rootDescription:CreateButton(L["OWSL_SEARCH_AH"], function()
+    ns.ListMenu:Show(anchor, {
+        { kind = "title", label = C_Item.GetItemNameByID(itemID) or row.name or L["ITEM"] },
+        { label = L["OWSL_SEARCH_AH"], flyoutLevel = 1, action = function()
             SearchAuctionHouse(C_Item.GetItemNameByID(itemID) or row.name or "")
-        end)
-        rootDescription:CreateButton(L["OWSL_SEND_TO_SHOPPING"], function()
-            MainWindow:ShowSendToShoppingMenu(itemID)
-        end)
-        rootDescription:CreateButton(DELETE, function()
+        end },
+        { kind = "submenu", label = L["OWSL_SEND_TO_SHOPPING"], openSub = function(menuRow)
+            MainWindow:ShowSendToShoppingMenu(menuRow, itemID, true)
+        end },
+        { label = DELETE, flyoutLevel = 1, action = function()
             ns.FarmList:RemoveItem(itemID)
             if selectedFarmItemID == itemID then
                 selectedFarmItemID = nil
             end
             MainWindow:RefreshFarmSidebar()
             MainWindow:RefreshFarmDetail()
-        end)
-    end)
+        end },
+    })
 end
 
 function MainWindow:Show()

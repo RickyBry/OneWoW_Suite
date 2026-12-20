@@ -47,6 +47,10 @@ Screen(function() return L()["FARMING"] end, function()
     ns.MainWindow:Show()
     ns.MainWindow:SetWindowMode("farming")
 end)
+Screen(function() return L()["TAB_SHIPMENTS"] end, function()
+    ns.MainWindow:Show()
+    ns.MainWindow:SetWindowMode("shipments")
+end)
 Screen(function() return SETTINGS end, function()
     ns.MainWindow:Show()
     ns.MainWindow:ShowSettings()
@@ -59,7 +63,29 @@ Popup(function() return L()["OWSL_DIALOG_ADD_BY_ID"] end, function()
     ns.Dialogs:InputDialog(L()["OWSL_DIALOG_ADD_BY_ID"], "", function() end)
 end)
 Popup(function() return L()["OWSL_DIALOG_SELECT_RECIPE"] end, function()
-    ns.Dialogs:RecipeSelectDialog({}, {}, function() end)
+    local itemID = 7080
+    local recipes = ns.ShoppingList:GetCraftableRecipes(itemID)
+    local quantity = 3
+    local choices = ns.ShoppingList:GetRecipeChoices(recipes, quantity)
+    -- Keep the material layout testable without the Tradeskills pack.
+    if #choices == 0 then
+        itemID = 118
+        choices[1] = {
+            recipe = { name = ns.GetShoppingItemName(itemID) or L()["OWSL_ITEM_PREFIX"]:format(itemID) },
+            details = C_TradeSkillUI.GetTradeSkillDisplayName(171) or "",
+            crafters = {},
+            materials = {
+                { itemID = 2447, quantity = quantity },
+                { itemID = 765, quantity = quantity },
+                { itemID = 3371, quantity = quantity },
+            },
+        }
+    end
+    local item = {
+        itemID = itemID, displayName = ns.GetShoppingItemName(itemID) or L()["OWSL_ITEM_PREFIX"]:format(itemID),
+        icon = C_Item.GetItemIconByID(itemID), quantity = quantity,
+    }
+    ns.Dialogs:RecipeSelectDialog(item, choices, { searchAlts = true }, function() end)
 end)
 Popup(function() return L()["OWSL_CRAFTABLES_TITLE"]:format(L()["OWSL_WINDOW_TITLE"]) end, function()
     ns.Dialogs:CraftablesDialog({}, L()["OWSL_WINDOW_TITLE"], function() end)

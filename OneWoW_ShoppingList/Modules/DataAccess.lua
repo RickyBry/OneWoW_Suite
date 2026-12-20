@@ -1,14 +1,17 @@
 local _, ns = ...
+local OneWoW_GUI = OneWoW_GUI
 
 ns.DataAccess = {}
 local DataAccess = ns.DataAccess
 
 local qvCache = {}
+local bagCounts, storageCounts
 local storageWatchRegistered = false
 local storageChangedSubscribed = false
 local tradeskillsWatchRegistered = false
 
 local function NotifyStorageChanged()
+    bagCounts, storageCounts = nil, nil
     if ns.ShoppingList and ns.ShoppingList.RequestRefresh then
         ns.ShoppingList:RequestRefresh()
     end
@@ -31,6 +34,7 @@ local function OnStorageReady()
 end
 
 local function OnTradeskillsReady()
+    wipe(qvCache)
     if ns.ShoppingList and ns.ShoppingList.InvalidateCraftableCache then
         ns.ShoppingList:InvalidateCraftableCache()
     end
@@ -44,6 +48,7 @@ end
 
 function DataAccess:Initialize()
     qvCache = {}
+    bagCounts, storageCounts = nil, nil
     if not storageWatchRegistered then
         storageWatchRegistered = true
         OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", OnStorageReady)
@@ -62,130 +67,77 @@ function DataAccess:HasRecipeData()
     return OneWoW:IsCatalogPackAvailable("tradeskills")
 end
 
--- Read-only view over the Storage unit's data, assembled from its public API so
--- ShoppingList never touches OneWoW_AltTracker_Storage_DB directly. Shape mirrors
--- the store globals the iterate helpers below expect.
-local function GetStorageView()
-    local storageAPI = OneWoW_AltTracker_Storage_API
-    if not storageAPI then return nil end
-    return {
-        characters  = storageAPI.GetCharacters(),
-        warbandBank = storageAPI.GetWarbandBank(),
-        guildBanks  = storageAPI.GetGuildBanks(),
-    }
+-- Live bags can change without the optional Storage unit. Its saved copy
+-- of this character's bags must never be added to the live counts.
+function DataAccess:InvalidateBags()
+    bagCounts = nil
 end
 
-local function IterateBagsForCharacter(charData, itemIDs, onCount)
-    if not charData then return end
-
-    -- Current OneWoW_AltTracker_Storage shape: charData.bags[bagID].slots[slotID].stackCount
-    if charData.bags then
-        for _, bagData in pairs(charData.bags) do
-            if bagData and bagData.slots then
-                for _, slotData in pairs(bagData.slots) do
-                    if slotData and slotData.itemID and tContains(itemIDs, slotData.itemID) then
-                        onCount(slotData.stackCount or 1)
-                    end
-                end
-            end
-        end
-        return
-    end
-
-    -- Older shape used by ShoppingList previously: charData.bagData.bags[bagIdx].items[*].count
-    if charData.bagData and charData.bagData.bags then
-        for _, bagInfo in pairs(charData.bagData.bags) do
-            if bagInfo and bagInfo.items then
-                for _, item in pairs(bagInfo.items) do
-                    if item and tContains(itemIDs, item.itemID) then
-                        onCount(item.count or 1)
-                    end
-                end
+---@return table<number, number>
+local function IndexBags()
+    local counts = {}
+    for bagID = 0, 5 do
+        for slotID = 1, C_Container.GetContainerNumSlots(bagID) do
+            local info = C_Container.GetContainerItemInfo(bagID, slotID)
+            if info and info.itemID then
+                counts[info.itemID] = (counts[info.itemID] or 0) + (info.stackCount or 1)
             end
         end
     end
+    return counts
 end
 
-local function IteratePersonalBankForCharacter(charData, itemIDs, onCount)
-    if not charData then return end
-
-    -- Current storage shape: charData.personalBank.tabs[tabIndex].items[slotID].stackCount
-    if charData.personalBank and charData.personalBank.tabs then
-        for _, tabData in pairs(charData.personalBank.tabs) do
-            if tabData and tabData.items then
-                for _, slotData in pairs(tabData.items) do
-                    if slotData and slotData.itemID and tContains(itemIDs, slotData.itemID) then
-                        onCount(slotData.stackCount or 1)
-                    end
-                end
+---@param containers table|nil
+---@return table<number, number>
+local function IndexContainers(containers)
+    local counts = {}
+    for _, container in pairs(containers or {}) do
+        for _, slot in pairs(container.slots or container.items or {}) do
+            local id = slot.itemID
+            if id then
+                counts[id] = (counts[id] or 0) + (slot.stackCount or slot.count or 1)
             end
         end
-        return
     end
+    return counts
+end
 
-    -- Older shape: charData.bankData.tabs[*].items[*].count
-    if charData.bankData and charData.bankData.tabs then
-        for _, tabData in pairs(charData.bankData.tabs) do
-            if tabData and tabData.items then
-                for _, item in pairs(tabData.items) do
-                    if item and tContains(itemIDs, item.itemID) then
-                        onCount(item.count or 1)
-                    end
-                end
-            end
+---@param char table|nil
+---@return table<number, number>
+local function IndexPersonalBank(char)
+    local bank = char and (char.personalBank or char.bankData)
+    return IndexContainers(bank and bank.tabs)
+end
+
+-- Only index other characters and guilds when a list includes them.
+---@param api table
+---@param storage table
+local function IndexAlts(api, storage)
+    storage.characters, storage.guilds = {}, {}
+    for key, char in pairs(api.GetCharacters()) do
+        if key ~= storage.currentChar then
+            tinsert(storage.characters, {
+                name = key:match("([^%-]+)") or key,
+                bags = IndexContainers(char.bags or (char.bagData and char.bagData.bags)),
+                bank = IndexPersonalBank(char),
+            })
         end
+    end
+    for name, guild in pairs(api.GetGuildBanks() or {}) do
+        storage.guilds[name] = IndexContainers(guild.tabs)
     end
 end
 
-local function IterateWarbandBank(storageDB, itemIDs, onCount)
-    if not storageDB then return end
-
-    -- Current storage shape: storageDB.warbandBank.tabs[tabIndex].items[slotID].stackCount
-    if storageDB.warbandBank and storageDB.warbandBank.tabs then
-        for _, tabData in pairs(storageDB.warbandBank.tabs) do
-            if tabData and tabData.items then
-                for _, slotData in pairs(tabData.items) do
-                    if slotData and slotData.itemID and tContains(itemIDs, slotData.itemID) then
-                        onCount(slotData.stackCount or 1)
-                    end
-                end
-            end
-        end
-        return
+---@param counts table<number, number>|nil
+---@param ids number[]
+---@return number
+local function CountVariants(counts, ids)
+    if not counts then return 0 end
+    local total = 0
+    for i = 1, #ids do
+        total = total + (counts[ids[i]] or 0)
     end
-
-    -- Older ShoppingList expectation: storageDB.warbandBankData.tabs[*].items[*].count
-    if storageDB.warbandBankData and storageDB.warbandBankData.tabs then
-        for _, tabData in pairs(storageDB.warbandBankData.tabs) do
-            if tabData and tabData.items then
-                for _, item in pairs(tabData.items) do
-                    if item and tContains(itemIDs, item.itemID) then
-                        onCount(item.count or 1)
-                    end
-                end
-            end
-        end
-    end
-end
-
-local function IterateGuildBanks(storageDB, itemIDs, onCount)
-    if not storageDB or not storageDB.guildBanks then return end
-
-    -- Current storage shape: guildBanks[guildName].tabs[tabID].slots[slotID].stackCount
-    for guildName, guildData in pairs(storageDB.guildBanks) do
-        if guildData and guildData.tabs then
-            for _, tabData in pairs(guildData.tabs) do
-                if tabData and (tabData.slots or tabData.items) then
-                    local slots = tabData.slots or tabData.items
-                    for _, slotData in pairs(slots) do
-                        if slotData and slotData.itemID and tContains(itemIDs, slotData.itemID) then
-                            onCount(slotData.stackCount or slotData.count or 1, guildName)
-                        end
-                    end
-                end
-            end
-        end
-    end
+    return total
 end
 
 function DataAccess:GetQualityVariants(itemID)
@@ -200,102 +152,67 @@ function DataAccess:GetQualityVariants(itemID)
     return variants
 end
 
+---@param itemID number
+---@param list table|nil
+---@return table
 function DataAccess:GetItemInventoryData(itemID, list)
     local itemIDs   = self:GetQualityVariants(itemID)
     local searchAlts = list and list.searchAlts or false
 
-    local owned     = 0
+    if not bagCounts then bagCounts = IndexBags() end
+    local owned     = CountVariants(bagCounts, itemIDs)
     local altOwned  = 0
     local locations = {}
 
-    local OneWoW_GUI = OneWoW_GUI
-    local currentChar = OneWoW_GUI:BuildCharKey()
     local currentName = UnitName("player")
-
-    for bagID = 0, 5 do
-        local numSlots = C_Container.GetContainerNumSlots(bagID)
-        if numSlots then
-            for slotID = 1, numSlots do
-                local info = C_Container.GetContainerItemInfo(bagID, slotID)
-                if info and tContains(itemIDs, info.itemID) then
-                    local count = info.stackCount or 1
-                    owned = owned + count
-                end
-            end
-        end
-    end
-
     if owned > 0 then
-        table.insert(locations, string.format("%s Bags x%d", currentName, owned))
+        tinsert(locations, string.format("%s Bags x%d", currentName, owned))
     end
 
-    -- Warband Bank is account-wide, so include it even when not searching alts.
-    if self:HasAltData() then
-        local adb = GetStorageView()
-        if adb then
-            local wbCount = 0
-            IterateWarbandBank(adb, itemIDs, function(c)
-                wbCount = wbCount + c
-                owned = owned + c
-            end)
-            if wbCount > 0 then
-                table.insert(locations, string.format("Warband Bank x%d", wbCount))
-            end
+    local api = OneWoW_AltTracker_Storage_API
+    if api then
+        if not storageCounts then
+            local currentChar = OneWoW_GUI:BuildCharKey()
+            local warband = api.GetWarbandBank()
+            storageCounts = {
+                currentChar = currentChar,
+                bank = IndexPersonalBank(api.GetCharacters()[currentChar]),
+                warband = IndexContainers(warband and warband.tabs),
+            }
+        end
+        local currentBank = CountVariants(storageCounts.bank, itemIDs)
+        if currentBank > 0 then
+            owned = owned + currentBank
+            tinsert(locations, string.format("%s %s x%d", currentName, BANK, currentBank))
+        end
+        local wbCount = CountVariants(storageCounts.warband, itemIDs)
+        if wbCount > 0 then
+            owned = owned + wbCount
+            tinsert(locations, string.format("%s x%d", ACCOUNT_BANK_PANEL_TITLE, wbCount))
         end
     end
 
-    if searchAlts and self:HasAltData() then
-        local adb = GetStorageView()
-
-        if adb and adb.characters then
-            for charKey, charData in pairs(adb.characters) do
-                local charName = charKey:match("([^%-]+)") or charKey
-
-                if charKey ~= currentChar then
-                    local bagCount = 0
-                    local bankCount = 0
-                    IterateBagsForCharacter(charData, itemIDs, function(c)
-                        bagCount = bagCount + c
-                        altOwned = altOwned + c
-                    end)
-                    IteratePersonalBankForCharacter(charData, itemIDs, function(c)
-                        bankCount = bankCount + c
-                        altOwned = altOwned + c
-                    end)
-
-                    if bagCount > 0 then
-                        table.insert(locations, string.format("%s Bags x%d", charName, bagCount))
-                    end
-                    if bankCount > 0 then
-                        table.insert(locations, string.format("%s Bank x%d", charName, bankCount))
-                    end
+    if searchAlts and api then
+        if not storageCounts.characters then IndexAlts(api, storageCounts) end
+        for _, char in ipairs(storageCounts.characters) do
+            local bagCount = CountVariants(char.bags, itemIDs)
+            local bankCount = CountVariants(char.bank, itemIDs)
+            altOwned = altOwned + bagCount + bankCount
+            if bagCount > 0 then
+                tinsert(locations, string.format("%s Bags x%d", char.name, bagCount))
+            end
+            if bankCount > 0 then
+                tinsert(locations, string.format("%s %s x%d", char.name, BANK, bankCount))
+            end
+        end
+        for guildName, counts in pairs(storageCounts.guilds) do
+            local cnt = CountVariants(counts, itemIDs)
+            if cnt > 0 then
+                altOwned = altOwned + cnt
+                if guildName == "Guild" then
+                    tinsert(locations, string.format("Guild x%d", cnt))
                 else
-                    local bankCount = 0
-                    IteratePersonalBankForCharacter(charData, itemIDs, function(c)
-                        bankCount = bankCount + c
-                        owned = owned + c
-                    end)
-                    if bankCount > 0 then
-                        table.insert(locations, string.format("%s Bank x%d", currentName, bankCount))
-                    end
-                end
-            end
-        end
-
-        if adb then
-            local guildCounts = {}
-            IterateGuildBanks(adb, itemIDs, function(c, guildName)
-                local g = guildName or "Guild"
-                guildCounts[g] = (guildCounts[g] or 0) + c
-                altOwned = altOwned + c
-            end)
-            for guildName, cnt in pairs(guildCounts) do
-                if cnt > 0 then
-                    if guildName == "Guild" then
-                        table.insert(locations, string.format("Guild x%d", cnt))
-                    else
-                        table.insert(locations, string.format("Guild<%s> x%d", guildName, cnt))
-                    end
+                    tinsert(locations, string.format("Guild<%s> x%d", guildName, cnt))
                 end
             end
         end

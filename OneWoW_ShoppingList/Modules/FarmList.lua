@@ -18,7 +18,6 @@ local FarmList = ns.FarmList
 local STYLE_FARMING = "farming"
 local QTY_MIN = 1
 local QTY_MAX = 9999
-local SOURCE_LINE_CAP = 4
 local KIND_RANK = {
     instance = 1,
     vendor = 2,
@@ -133,7 +132,7 @@ end
 function FarmList:AddItem(itemID, style, extras)
     itemID = tonumber(itemID)
     if not itemID or itemID <= 0 then
-        return false, L["OWSL_INVALID_ITEM"]
+        return false, L["INVALID_ITEM_ID"]
     end
     extras = extras or {}
     style = STYLE_FARMING
@@ -203,7 +202,7 @@ end
 ---@return string|nil err
 function FarmList:RemoveItem(itemID)
     itemID = tonumber(itemID)
-    if not itemID then return false, L["OWSL_INVALID_ITEM"] end
+    if not itemID then return false, L["INVALID_ITEM_ID"] end
     local items = GetItems()
     if not items[itemID] then return false, L["OWSL_LIST_NOT_FOUND"] end
     items[itemID] = nil
@@ -273,7 +272,7 @@ end
 ---@return string|nil err
 function FarmList:AddFromShoppingList(itemID, listName, style)
     itemID = tonumber(itemID)
-    if not itemID then return false, L["OWSL_INVALID_ITEM"] end
+    if not itemID then return false, L["INVALID_ITEM_ID"] end
     local list = ns.ShoppingList:GetList(listName)
     local shopRow = list and list.items and list.items[itemID]
     local qty = shopRow and shopRow.quantity or 1
@@ -420,15 +419,6 @@ local function AppendSourceGroup(out, header, lines)
     out[#out + 1] = { header = header, lines = lines }
 end
 
-local function CapLines(lines)
-    if #lines <= SOURCE_LINE_CAP then return lines end
-    local capped = {}
-    for i = 1, SOURCE_LINE_CAP do
-        capped[i] = lines[i]
-    end
-    return capped
-end
-
 --- Catalog sources for the detail pane. Pack APIs only when already loaded.
 ---@param itemID number
 ---@return { header: string, lines: string[] }[]
@@ -458,7 +448,7 @@ function FarmList:GetCatalogSources(itemID)
                 dropLines[#dropLines + 1] = label
             end
         end
-        AppendSourceGroup(out, BATTLE_PET_SOURCE_1, CapLines(dropLines))
+        AppendSourceGroup(out, BATTLE_PET_SOURCE_1, dropLines)
 
         local achIDs = journal.GetAchievementsForItem(itemID)
         if achIDs then
@@ -469,7 +459,7 @@ function FarmList:GetCatalogSources(itemID)
                     achLines[#achLines + 1] = name
                 end
             end
-            AppendSourceGroup(out, BATTLE_PET_SOURCE_6, CapLines(achLines))
+            AppendSourceGroup(out, BATTLE_PET_SOURCE_6, achLines)
         end
     end
 
@@ -500,7 +490,7 @@ function FarmList:GetCatalogSources(itemID)
                 end
             end
         end
-        AppendSourceGroup(out, BATTLE_PET_SOURCE_3, CapLines(vendorLines))
+        AppendSourceGroup(out, BATTLE_PET_SOURCE_3, vendorLines)
     end
 
     local questAPI = OneWoW:GetCatalogPackAPI("quests")
@@ -514,7 +504,7 @@ function FarmList:GetCatalogSources(itemID)
                     questLines[#questLines + 1] = name
                 end
             end
-            AppendSourceGroup(out, BATTLE_PET_SOURCE_2, CapLines(questLines))
+            AppendSourceGroup(out, BATTLE_PET_SOURCE_2, questLines)
         end
     end
 
@@ -533,7 +523,7 @@ function FarmList:GetCatalogSources(itemID)
                 end
             end
         end
-        AppendSourceGroup(out, BATTLE_PET_SOURCE_4, CapLines(craftLines))
+        AppendSourceGroup(out, BATTLE_PET_SOURCE_4, craftLines)
     end
 
     return out

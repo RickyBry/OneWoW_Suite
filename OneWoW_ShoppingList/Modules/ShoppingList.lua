@@ -36,12 +36,11 @@ local function ScheduleRefresh()
     C_Timer.After(0.05, function()
         refreshPending = false
         InvalidateOverlayCache()
-        if ns.MainWindow and ns.MainWindow.RefreshSidebar then
+        if ns.MainWindow:IsShown() then
             ns.MainWindow:RefreshSidebar()
-        end
-        if ns.MainWindow and ns.MainWindow.RefreshItemList then
             ns.MainWindow:RefreshItemList()
         end
+        ns.Dialogs:RefreshRecipeMaterials()
         OverlayEngine:InvalidateAndRequestRefresh()
     end)
 end
@@ -86,8 +85,11 @@ function ShoppingList:RegisterOverlayIntegration()
     OverlayEngine:RebuildDefinitions()
 
     Inventory.RegisterDelayedCallback("ShoppingList_Overlays", function()
+        ns.DataAccess:InvalidateBags()
         InvalidateOverlayCache()
-        if NeededOverlayActive() then
+        if ns.MainWindow:IsShown() then
+            ScheduleRefresh()
+        elseif NeededOverlayActive() then
             OverlayEngine:InvalidateAndRequestRefresh()
         end
     end)
@@ -470,7 +472,7 @@ function ShoppingList:AddItemToList(listName, itemID, quantity, notes)
     if not list then return false, L["OWSL_LIST_NOT_FOUND"] end
 
     itemID = tonumber(itemID)
-    if not itemID then return false, L["OWSL_INVALID_ITEM"] end
+    if not itemID then return false, L["INVALID_ITEM_ID"] end
 
     quantity = tonumber(quantity) or 1
     if quantity < 1 then quantity = 1 end
@@ -529,7 +531,7 @@ function ShoppingList:RemoveItemFromList(listName, itemID)
     if not list then return false, L["OWSL_LIST_NOT_FOUND"] end
 
     itemID = tonumber(itemID)
-    if not itemID then return false, L["OWSL_INVALID_ITEM"] end
+    if not itemID then return false, L["INVALID_ITEM_ID"] end
 
     list.items[itemID] = nil
     if list.baseItems then list.baseItems[itemID] = nil end
@@ -555,7 +557,7 @@ function ShoppingList:ConvertUnresolvedToResolved(listName, unresolvedID, itemID
     end
 
     itemID = tonumber(itemID)
-    if not itemID then return false, L["OWSL_INVALID_ITEM"] end
+    if not itemID then return false, L["INVALID_ITEM_ID"] end
 
     local itemName = C_Item.GetItemNameByID(itemID)
     if not itemName then return false, "Item ID not found" end
@@ -705,6 +707,66 @@ function ShoppingList:GetStillNeededItemIDs()
     return out
 end
 
+local STATUS_COLORS = {
+    green  = {0, 1, 0},
+    blue   = {0.3, 0.5, 1},
+    yellow = {1, 1, 0},
+    red    = {1, 0, 0},
+}
+
+--- Combine actual (already scaled) requirements, not base items or craft
+--- metadata. Sibling orders draw from the same stock, including other ranks.
+---@param listName string
+---@param childrenOf table<string, string[]>
+---@return number[]|nil color
+function ShoppingList:GetListOwnershipColor(listName, childrenOf)
+    local requirements = {}
+    local function Include(name)
+        local list = self:GetList(name)
+        if list.unresolvedItems and next(list.unresolvedItems) then return false end
+        for itemID, item in pairs(list.items or {}) do
+            if not item.quantity or item.quantity <= 0 then return false end
+            local variants = ns.DataAccess:GetQualityVariants(itemID)
+            local family = itemID
+            for i = 1, #variants do
+                family = math.min(family, variants[i])
+            end
+            local need = requirements[family]
+            if not need then
+                need = { quantity = 0, localOnly = 0 }
+                requirements[family] = need
+            end
+            need.quantity = need.quantity + item.quantity
+            if list.searchAlts then
+                need.searchAlts = true
+            else
+                need.localOnly = need.localOnly + item.quantity
+            end
+        end
+        local children = childrenOf[name]
+        if children then
+            for i = 1, #children do
+                if not Include(children[i]) then return false end
+            end
+        end
+        return true
+    end
+    if not Include(listName) or not next(requirements) then return nil end
+
+    local any, short, usesAlts = false, false, false
+    for family, need in pairs(requirements) do
+        local inventory = ns.DataAccess:GetItemInventoryData(family, need)
+        local total = inventory.owned + inventory.altOwned
+        -- Rows with Search Alts off must be covered by bags and personal and Warband banks.
+        if inventory.owned < need.localOnly or total < need.quantity then short = true end
+        if inventory.owned < need.quantity then usesAlts = true end
+        if total > 0 then any = true end
+        if any and short then return STATUS_COLORS.yellow end
+    end
+    if not any then return STATUS_COLORS.red end
+    return usesAlts and STATUS_COLORS.blue or STATUS_COLORS.green
+end
+
 function ShoppingList:GetItemStatus(itemID, specificListName)
     itemID = tonumber(itemID)
     if not itemID then return nil end
@@ -719,24 +781,30 @@ function ShoppingList:GetItemStatus(itemID, specificListName)
     local list = self:GetList(listName)
     if not list or not list.items or not list.items[itemID] then return nil end
 
-    local needed = list.items[itemID].quantity
+    local status = self:GetMaterialStatus(itemID, list.items[itemID].quantity, list)
+    status.listName = listName
+    return status
+end
+
+--- Use the same inventory scope for listed items and materials not yet on the list.
+---@param itemID number
+---@param needed number
+---@param list table
+---@return table
+function ShoppingList:GetMaterialStatus(itemID, needed, list)
     local inventoryData = ns.DataAccess:GetItemInventoryData(itemID, list)
 
     local owned    = inventoryData.owned    or 0
     local altOwned = inventoryData.altOwned or 0
     local total    = owned + altOwned
 
-    local status, statusColor
+    local status
     if total >= needed then
-        if owned >= needed then
-            status = "green";  statusColor = {0, 1, 0}
-        else
-            status = "blue";   statusColor = {0.3, 0.5, 1}
-        end
+        status = owned >= needed and "green" or "blue"
     elseif total > 0 then
-        status = "yellow"; statusColor = {1, 1, 0}
+        status = "yellow"
     else
-        status = "red";    statusColor = {1, 0, 0}
+        status = "red"
     end
 
     return {
@@ -745,9 +813,8 @@ function ShoppingList:GetItemStatus(itemID, specificListName)
         altOwned    = altOwned,
         totalOwned  = total,
         status      = status,
-        statusColor = statusColor,
+        statusColor = STATUS_COLORS[status],
         locations   = inventoryData.locations or {},
-        listName    = listName,
     }
 end
 
@@ -787,12 +854,18 @@ function ShoppingList:IsItemCraftable(itemID)
         return false
     end
 
-    local recipes = {}
+    local recipes, seen = {}, {}
     for _, r in ipairs(raw) do
-        recipes[#recipes + 1] = {
-            recipeID = r.id,
-            name = C_Spell.GetSpellName(r.id) or tostring(r.id),
-        }
+        if not seen[r.id] then
+            seen[r.id] = true
+            tinsert(recipes, {
+                recipeID = r.id,
+                name = C_Spell.GetSpellName(r.id) or L["OWSL_RECIPE_UNKNOWN"]:format(r.id),
+                icon = r.icon,
+                profession = r.prof,
+                expansion = r.exp,
+            })
+        end
     end
     craftableCache[itemID] = { result = true, recipes = recipes }
     return true, recipes
@@ -814,44 +887,63 @@ function ShoppingList:CalculateCraftIngredients(recipeID, quantity)
     local reagents = api.GetRecipeReagents(recipeID)
     if not reagents or #reagents == 0 then return {} end
 
-    local ingredients = {}
+    local ingredients, byItem = {}, {}
     for _, rg in ipairs(reagents) do
         local reagentItemID = rg[1]
         local qtyRequired = rg[2]
         local reagentType = rg[3]
         -- Type 0 = optional slot reagents (shown separately in Catalog UI).
         if reagentType ~= 0 and reagentItemID and qtyRequired then
-            ingredients[#ingredients + 1] = {
-                itemID       = reagentItemID,
-                quantity     = qtyRequired * quantity,
-                baseQuantity = qtyRequired,
-            }
+            local material = byItem[reagentItemID]
+            if not material then
+                material = { itemID = reagentItemID, baseQuantity = 0 }
+                byItem[reagentItemID] = material
+                tinsert(ingredients, material)
+            end
+            material.baseQuantity = material.baseQuantity + qtyRequired
+            material.quantity = material.baseQuantity * quantity
         end
     end
 
     return ingredients
 end
 
-function ShoppingList:GetRecipeKnownBy(recipeID)
-    if not recipeID then return {} end
-
-    OneWoW:EnsureCatalogPack("tradeskills")
+--- Keep quantity and character knowledge out of the item craftability cache.
+---@param recipes table[]
+---@param quantity number
+---@return table[]
+function ShoppingList:GetRecipeChoices(recipes, quantity)
     local api = OneWoW:GetCatalogPackAPI("tradeskills")
     if not api then return {} end
 
-    local keys = api.GetRecipeKnownBy(recipeID)
-    if not keys then return {} end
-
-    local knownBy = {}
-    for _, key in ipairs(keys) do
-        knownBy[#knownBy + 1] = {
-            characterKey  = key,
-            characterName = key:match("([^%-]+)"),
-            realm         = key:match("%-(.+)"),
-        }
+    local expansions, choices = {}, {}
+    for _, exp in ipairs(api.GetExpansions()) do
+        expansions[exp.key] = exp.id
     end
-
-    return knownBy
+    for _, recipe in ipairs(recipes) do
+        local prof = api.GetProfessionByName(recipe.profession)
+        local name = prof and prof.pid and prof.pid > 0 and C_TradeSkillUI.GetTradeSkillDisplayName(prof.pid)
+        local pack = expansions[recipe.expansion]
+        local details = {}
+        if not name or name == "" then name = recipe.profession end
+        if name and name ~= "" then tinsert(details, name) end
+        local expansion = pack and OneWoW:GetPackName(pack)
+        if expansion then tinsert(details, expansion) end
+        tinsert(choices, {
+            recipe = recipe,
+            icon = recipe.icon or C_Spell.GetSpellTexture(recipe.recipeID) or (prof and prof.icon),
+            details = table.concat(details, " - "),
+            crafters = api.GetRecipeKnownBy(recipe.recipeID),
+            materials = self:CalculateCraftIngredients(recipe.recipeID, quantity),
+        })
+    end
+    sort(choices, function(a, b)
+        local knownA, knownB = #a.crafters > 0, #b.crafters > 0
+        if knownA ~= knownB then return knownA end
+        if a.recipe.name ~= b.recipe.name then return a.recipe.name < b.recipe.name end
+        return a.recipe.recipeID < b.recipe.recipeID
+    end)
+    return choices
 end
 
 function ShoppingList:CanShowAlert(itemID, alertType)

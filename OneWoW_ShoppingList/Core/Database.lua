@@ -25,7 +25,6 @@ local defaults = {
             showAHButton          = true,
             confirmItemDelete     = true,
             confirmListDelete     = true,
-            wrapItemNames         = true,
         },
         minimap = {
             hide  = false,

@@ -842,9 +842,9 @@ OneWoW_ShoppingList/GUI/Dialogs.lua	CreateDialog	1
 OneWoW_ShoppingList/GUI/Dialogs.lua	CreateDialog	2
 OneWoW_ShoppingList/GUI/Dialogs.lua	CreateDialog	3
 OneWoW_ShoppingList/GUI/Dialogs.lua	CreateDialog	4
-OneWoW_ShoppingList/GUI/Dialogs.lua	CreateDialog	5
 OneWoW_ShoppingList/GUI/Dialogs.lua	CreateEditBox	1
 OneWoW_ShoppingList/GUI/Dialogs.lua	CreateFitTextButton	1
+OneWoW_ShoppingList/GUI/Dialogs.lua	GetOrCreateDialog	1
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	1
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	2
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	3
@@ -853,7 +853,6 @@ OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	5
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	6
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	7
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	8
-OneWoW_ShoppingList/GUI/MainWindow.lua	CreateCheckbox	9
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateEditBox	1
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateEditBox	2
 OneWoW_ShoppingList/GUI/MainWindow.lua	CreateEditBox	3
