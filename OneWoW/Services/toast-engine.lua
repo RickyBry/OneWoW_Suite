@@ -154,11 +154,15 @@ end
 local function LayoutLargeToast(toast)
     local title = toast._title
     local sub = toast._subtitle
-    local titleH = StringHeight(title, INST_TEXT_W, 18)
-    local subH = StringHeight(sub, INST_TEXT_W, 12)
+    local inset = toast._instanceIcon and (ICON_SIZE + PAD) or 0
+    local titleH = StringHeight(title, INST_TEXT_W - inset, 18)
+    local subH = StringHeight(sub, INST_TEXT_W - inset, 12)
     local headerBottom = PAD + titleH + LINE_GAP + subH + LINE_GAP
     local statsTop = math.max(STAT_TOP, headerBottom)
-    title:SetPoint("TOP", toast, "TOP", 0, -PAD)
+    if toast._instanceIcon then
+        statsTop = math.max(statsTop, PAD + ICON_SIZE + LINE_GAP)
+    end
+    title:SetPoint("TOP", toast, "TOP", -inset / 2, -PAD)
     sub:SetPoint("TOP", title, "BOTTOM", 0, -LINE_GAP)
 
     local wide = toast._wideStat
@@ -477,13 +481,38 @@ local function GetToast(large)
     return large and CreateLargeToast() or CreateSmallToast()
 end
 
+local function PaintToastIcon(toast)
+    local design = OneWoW_GUI:GetIconSlot(toast._iconSlot)
+    if toast._isLarge then
+        -- Instance toasts normally have a full-width header and no icon well.
+        local canvas = OneWoW_GUI:ApplyIconDesign(toast, design, ICON_SIZE)
+        toast._instanceIcon = canvas
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("TOPRIGHT", toast, "TOPRIGHT", -PAD, -PAD)
+        end
+    else
+        local canvas = OneWoW_GUI:ApplyIconDesign(toast._icon:GetParent(), design, ICON_SIZE)
+        toast._icon:SetShown(not canvas)
+    end
+end
+
+OneWoW_GUI:RegisterIconDesignCallback(Toasts, function(owner)
+    for _, toast in ipairs(owner.activeToasts) do
+        PaintToastIcon(toast)
+        if toast._isLarge then LayoutLargeToast(toast) end
+    end
+end)
+
 local function ShowSmallToast(data)
     local toast = GetToast(false)
 
     local delay = DELAY_LOOT
     if data.toastType == "notes" then delay = DELAY_NOTES end
 
+    toast._iconSlot = "core:toast:" .. (data.toastType or "loot")
     toast._icon:SetTexture(data.icon)
+    PaintToastIcon(toast)
 
     toast._title:SetText(data.title or "")
     OneWoW_GUI:BindThemeColor(toast._title, "text", "TEXT_PRIMARY")
@@ -511,6 +540,8 @@ end
 local function ShowLargeToast(data)
     local toast = GetToast(true)
 
+    toast._iconSlot = "core:toast:instance"
+    PaintToastIcon(toast)
     toast._instanceMapID = data.instanceMapID
     toast._title:SetText(data.title or "")
     toast._subtitle:SetText(data.subtitle or "")
