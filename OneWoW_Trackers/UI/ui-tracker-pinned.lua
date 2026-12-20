@@ -72,7 +72,8 @@ local function AcquireSection(parent)
     f._collapseIcon:SetSize(10, 10)
     f._collapseIcon:SetPoint("LEFT", f._accent, "RIGHT", 4, 0)
     f._label = OneWoW_GUI:CreateFS(f, 10)
-    f._label:SetPoint("LEFT", f._collapseIcon, "RIGHT", 3, 0)
+    f._label:SetJustifyH("LEFT")
+    f._label:SetWordWrap(false)
     f._count = OneWoW_GUI:CreateFS(f, 10)
     f._count:SetPoint("RIGHT", f, "RIGHT", -6, 0)
     return f
@@ -145,12 +146,33 @@ local function ReleaseObj(f)
     tinsert(objPool, f)
 end
 
-local function SetDotStatus(dot, enabled)
-    if enabled then
-        dot:SetColorTexture(OneWoW_GUI:GetThemeColor("DOT_FEATURES_ENABLED"))
-    else
-        dot:SetColorTexture(OneWoW_GUI:GetThemeColor("DOT_FEATURES_DISABLED"))
+local function PaintStatus(row, complete, completionDesign, step)
+    local dot = row._dot
+    local color = complete and "DOT_FEATURES_ENABLED" or "DOT_FEATURES_DISABLED"
+    if step and step.optional then color = "TEXT_MUTED" end
+    dot:SetColorTexture(OneWoW_GUI:GetThemeColor(color))
+
+    local size = row:GetHeight() - 2
+    local mark = OneWoW_GUI:ApplyIconDesign(row, complete and completionDesign or nil, size)
+    dot:SetShown(not mark)
+    if mark then
+        mark:ClearAllPoints()
+        mark:SetPoint("LEFT", dot, "LEFT")
     end
+    local anchor = mark or dot
+    if step and (step.iconDesign or row._stepIconHost) then
+        if not row._stepIconHost then
+            row._stepIconHost = OneWoW_GUI:CreateLayoutFrame(row, { width = size, height = size })
+        end
+        local host = row._stepIconHost
+        host:SetPoint("LEFT", anchor, "RIGHT", 4, 0)
+        if OneWoW_GUI:ApplyIconDesign(host, step.iconDesign, size) then
+            anchor = host
+        end
+    end
+    row._label:ClearAllPoints()
+    row._label:SetPoint("LEFT", anchor, "RIGHT", step and 6 or 4, 0)
+    row._label:SetPoint("RIGHT", row, "RIGHT", step and -50 or -4, 0)
 end
 
 function TP:Create(listID)
@@ -199,6 +221,8 @@ function TP:Create(listID)
     local totalLabel = OneWoW_GUI:CreateFS(titleBar, 10)
     totalLabel:SetPoint("RIGHT", titleBar, "RIGHT", -28, 0)
     totalLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    local totalMark = OneWoW_GUI:CreateLayoutFrame(titleBar, { width = 14, height = 14 })
+    totalMark:SetPoint("RIGHT", totalLabel, "LEFT", -4, 0)
 
     -- ------------------------------------------------------------------
     -- Opacity application — re-applies BG_PRIMARY/BORDER_DEFAULT theme
@@ -272,6 +296,15 @@ function TP:Create(listID)
         local currentList = TD:GetList(listID)
         if not currentList then return end
 
+        local design = currentList.pinnedIconDesign or currentList.iconDesign
+            or OneWoW_GUI:GetIconSlot("tracker:category:" .. currentList.category)
+        local canvas = OneWoW_GUI:ApplyIconDesign(titleBar, design, OneWoW_GUI.Constants.GUI.ICON_BUTTON_SIZE)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("RIGHT", titleBar, "RIGHT", -36, 0)
+        end
+        totalLabel:SetPoint("RIGHT", canvas or titleBar, canvas and "LEFT" or "RIGHT", canvas and -4 or -28, 0)
+
         if frame.hideCompletedCB then
             frame.hideCompletedCB:SetChecked(currentList.pinnedHideCompleted and true or false)
         end
@@ -281,12 +314,17 @@ function TP:Create(listID)
 
         if currentList.listType == "farmvalue" and ns.TrackerFarmValue then
             totalLabel:SetText("")
+            totalMark:Hide()
+            titleBar:SetTitle(currentList.title)
             ns.TrackerFarmValue:RenderPinned(currentList, scrollChild, frame)
             return
         end
 
         local done, total = TD:GetListCompletion(listID)
         totalLabel:SetText(total > 0 and format("%d/%d", done, total) or "")
+        local completedDesign = total > 0 and done >= total and currentList.completionIconDesign or nil
+        totalMark:SetShown(OneWoW_GUI:ApplyIconDesign(totalMark, completedDesign, totalMark:GetHeight()) ~= nil)
+        titleBar:SetTitle(currentList.title)
 
         -- `pinnedHideCompleted` filters out finished steps and any section
         -- whose remaining (visible) steps are all complete. Computed once
@@ -315,6 +353,13 @@ function TP:Create(listID)
 
             secHeader._accent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
             secHeader._collapseIcon:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
+            local sectionIcon = OneWoW_GUI:ApplyIconDesign(secHeader, sec.iconDesign, secHeader:GetHeight() - 4)
+            if sectionIcon then
+                sectionIcon:ClearAllPoints()
+                sectionIcon:SetPoint("LEFT", secHeader._collapseIcon, "RIGHT", 3, 0)
+            end
+            secHeader._label:SetPoint("LEFT", sectionIcon or secHeader._collapseIcon, "RIGHT", 3, 0)
+            secHeader._label:SetPoint("RIGHT", secTotal > 0 and secHeader._count or secHeader, secTotal > 0 and "LEFT" or "RIGHT", -4, 0)
             secHeader._label:SetText(sec.label or L["TRACKER_SECTION_FALLBACK"])
             secHeader._label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
@@ -349,17 +394,7 @@ function TP:Create(listID)
                 stepRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                 tinsert(activeSteps, stepRow)
 
-                if step.optional then
-                    stepRow._dot:SetSize(6, 6)
-                    stepRow._dot:SetColorTexture(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                else
-                    stepRow._dot:SetSize(6, 6)
-                    SetDotStatus(stepRow._dot, isComplete)
-                end
-
-                stepRow._label:ClearAllPoints()
-                stepRow._label:SetPoint("LEFT", stepRow._dot, "RIGHT", 6, 0)
-                stepRow._label:SetPoint("RIGHT", stepRow, "RIGHT", -50, 0)
+                PaintStatus(stepRow, isComplete, currentList.completionIconDesign, step)
                 stepRow._label:SetText(step.label or L["TRACKER_STEP_FALLBACK"])
 
                 if step.optional then
@@ -432,10 +467,7 @@ function TP:Create(listID)
                         cRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, cRow)
 
-                        SetDotStatus(cRow._dot, true)
-                        cRow._label:ClearAllPoints()
-                        cRow._label:SetPoint("LEFT", cRow._dot, "RIGHT", 4, 0)
-                        cRow._label:SetPoint("RIGHT", cRow, "RIGHT", -4, 0)
+                        PaintStatus(cRow, true, currentList.completionIconDesign)
                         cRow._label:SetText(c.realm and (c.name .. "-" .. c.realm) or c.name)
 
                         local color = c.class and RAID_CLASS_COLORS[c.class]
@@ -462,10 +494,7 @@ function TP:Create(listID)
                         addRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, addRow)
 
-                        SetDotStatus(addRow._dot, false)
-                        addRow._label:ClearAllPoints()
-                        addRow._label:SetPoint("LEFT", addRow._dot, "RIGHT", 4, 0)
-                        addRow._label:SetPoint("RIGHT", addRow, "RIGHT", -4, 0)
+                        PaintStatus(addRow, false)
                         addRow._label:SetText(L["TRACKER_ROSTER_ADD_ME"])
                         addRow._label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
@@ -489,11 +518,7 @@ function TP:Create(listID)
                         objRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, objRow)
 
-                        SetDotStatus(objRow._dot, objComplete)
-
-                        objRow._label:ClearAllPoints()
-                        objRow._label:SetPoint("LEFT", objRow._dot, "RIGHT", 4, 0)
-                        objRow._label:SetPoint("RIGHT", objRow, "RIGHT", -4, 0)
+                        PaintStatus(objRow, objComplete, currentList.completionIconDesign)
                         objRow._label:SetText(obj.description or obj.type)
 
                         if objComplete then
@@ -756,6 +781,9 @@ function TP:Create(listID)
     ApplyMoveLock()
     frame.pinnedCollapsed = startCollapsed
     ApplyCollapseState()
+    OneWoW_GUI:RegisterFontRoot(frame, function()
+        if frame.pinnedCollapsed then ApplyCollapseState() end
+    end)
     frame:Refresh()
     frame:Show()
     return frame

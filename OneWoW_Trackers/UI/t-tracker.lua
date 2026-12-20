@@ -32,6 +32,30 @@ local LIST_TYPE_COLORS = {
     farmvalue = { 1.0, 0.84, 0.0 },
 }
 
+local function ListDesign(list)
+    return list.iconDesign or OneWoW_GUI:GetIconSlot("tracker:category:" .. list.category)
+end
+
+-- Keep the interactive checkbox separate from the optional completion mark.
+local function PlaceCompletion(check, design, complete)
+    local canvas = OneWoW_GUI:ApplyIconDesign(check, complete and design or nil, check:GetHeight())
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", check, "RIGHT", 4, 0)
+    end
+    return canvas or check
+end
+
+local function PlaceStepIcons(row, list, step, complete)
+    local anchor = PlaceCompletion(row._checkBtn, list.completionIconDesign, complete)
+    local canvas = OneWoW_GUI:ApplyIconDesign(row, step.iconDesign, row._checkBtn:GetHeight())
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", anchor, "RIGHT", 4, 0)
+    end
+    row._stepLabel:SetPoint("LEFT", canvas or anchor, "RIGHT", 6, 0)
+end
+
 function ns.UI.CreateTrackerTab(parent)
     local TD = ns.TrackerData
     local TE = ns.TrackerEngine
@@ -175,6 +199,52 @@ function ns.UI.CreateTrackerTab(parent)
     })
     restoreBtn:SetPoint("LEFT", importBtn, "RIGHT", 6, 0)
 
+    local function RefreshIcons()
+        parent.RefreshList()
+        if selectedListID then parent.ShowDetail(selectedListID) end
+        TE:RefreshAllPinnedWindows()
+    end
+
+    local function PickIcon(list, record, key)
+        OneWoW_GUI:ShowIconPickerDialog({
+            current = record[key],
+            allowClear = true,
+            onAccept = function(design)
+                record[key] = design
+                list.modified = time()
+                RefreshIcons()
+            end,
+        })
+    end
+
+    local function ShowListIcons(owner, listID)
+        local list = TD:GetList(listID)
+        if not list then return end
+        local category = list.category
+        MenuUtil.CreateContextMenu(owner, function(_, root)
+            root:CreateTitle(L["ICON_DESIGNER"])
+            root:CreateButton(list.title or L["TRACKER_UNTITLED"], function() PickIcon(list, list, "iconDesign") end)
+            root:CreateButton(L["TRACKER_CATEGORY_LABEL"] .. " " .. TD:GetCategoryDisplayName(category), function()
+                OneWoW_GUI:ShowIconSlotPicker("tracker:category:" .. category, {
+                    allowClear = true,
+                    onAccept = RefreshIcons,
+                })
+            end)
+            root:CreateButton(L["TRACKER_PIN"], function() PickIcon(list, list, "pinnedIconDesign") end)
+            if list.listType ~= "farmvalue" then
+                root:CreateButton(COMPLETE, function() PickIcon(list, list, "completionIconDesign") end)
+            end
+        end)
+    end
+
+    local iconButton = OneWoW_GUI:CreateFitTextButton(rightHeader, {
+        text = L["ICON_DESIGNER"],
+        height = newBtn:GetHeight(),
+        onClick = function(btn) ShowListIcons(btn, selectedListID) end,
+    })
+    iconButton:SetPoint("TOPLEFT", newBtn, "BOTTOMLEFT", 0, -6)
+    iconButton:Hide()
+
     local listPanel = OneWoW_GUI:CreateFrame(parent, {
         width    = LEFT_W,
         backdrop = BACKDROP_INNER_NO_INSETS,
@@ -309,10 +379,12 @@ function ns.UI.CreateTrackerTab(parent)
     local LIST_ROW_PAD = 8
 
     local function CreateListRow(content)
-        local row = OneWoW_GUI:CreateListingRow(content, {
+        local row
+        row = OneWoW_GUI:CreateListingRow(content, {
             linesSize = 2,
             linesText = 2,
             icon = true,
+            contextMenu = function(myself) ShowListIcons(myself, myself._listID) end,
             favorite = {
                 size = 18,
                 tooltipTitle = L["TRACKER_FAV"],
@@ -326,6 +398,7 @@ function ns.UI.CreateTrackerTab(parent)
             },
         })
         row._typeIcon = row.icon
+        row._typeRing = OneWoW_GUI:AttachIconRing(row.icon)
         row._meta = row.detail
         if row.favoriteBtn then
             row.favoriteBtn:SetFrameLevel((row:GetFrameLevel() or 0) + 15)
@@ -365,6 +438,14 @@ function ns.UI.CreateTrackerTab(parent)
         row._listID = listData.id
         row._titlePlain = listData.title or L["TRACKER_UNTITLED"]
         row._typeIcon:SetTexture(LIST_TYPE_ICONS[listData.listType] or LIST_TYPE_ICONS.todo)
+        local canvas = OneWoW_GUI:ApplyIconDesign(row, ListDesign(listData), row._typeIcon:GetWidth())
+        -- ListingRow reserves its text inset only while the texture is shown.
+        row._typeIcon:SetAlpha(canvas and 0 or 1)
+        row._typeRing:SetShown(not canvas)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("CENTER", row._typeIcon, "CENTER")
+        end
         row.label:SetText(row._titlePlain)
 
         local typeColor = LIST_TYPE_COLORS[listData.listType] or { 0.7, 0.7, 0.7 }
@@ -385,6 +466,13 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         local done, total = TD:GetListCompletion(listData.id)
+        local complete = total > 0 and done >= total
+        local mark = OneWoW_GUI:ApplyIconDesign(row._progressBar, complete and listData.completionIconDesign or nil, 12)
+        if mark then
+            mark:ClearAllPoints()
+            mark:SetPoint("RIGHT", row._progressLabel, "LEFT", -4, 0)
+        end
+        row._progressBar:SetPoint("RIGHT", row._progressLabel, "LEFT", mark and -20 or -LIST_ROW_PAD, 0)
         if total > 0 then
             row._progressLabel:SetText(format("%d/%d", done, total))
             row._progressLabel:Show()
@@ -647,6 +735,7 @@ function ns.UI.CreateTrackerTab(parent)
         detailProgressBar = nil
         emptyLabel:Show()
         detailTitle:Hide()
+        iconButton:Hide()
         pinBtn:Hide()
         hideStepsCheck:Hide()
         actionBar:Hide()
@@ -673,6 +762,7 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         emptyLabel:Hide()
+        iconButton:Show()
         detailTitle:SetText(list.title or L["TRACKER_UNTITLED"])
         detailTitle:Show()
         RefreshPinIcon(list.pinned)
@@ -749,7 +839,7 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
             size = ICON_BTN,
             tooltipTitle = DELETE,
             onClick = function()
@@ -905,7 +995,12 @@ function ns.UI.CreateTrackerTab(parent)
             collapseIcon:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
 
             local secLabel = OneWoW_GUI:CreateFS(secHeader, 12)
-            secLabel:SetPoint("LEFT", collapseIcon, "RIGHT", 4, 0)
+            local sectionIcon = OneWoW_GUI:ApplyIconDesign(secHeader, sec.iconDesign, ICON_BTN)
+            if sectionIcon then
+                sectionIcon:ClearAllPoints()
+                sectionIcon:SetPoint("LEFT", collapseIcon, "RIGHT", 4, 0)
+            end
+            secLabel:SetPoint("LEFT", sectionIcon or collapseIcon, "RIGHT", 4, 0)
             secLabel:SetText(sec.label or L["TRACKER_SECTION_FALLBACK"])
             secLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
@@ -920,6 +1015,7 @@ function ns.UI.CreateTrackerTab(parent)
                         TE:RebuildIndices()
                         parent.RefreshList()
                         parent.ShowDetail(list.id)
+                        TE:RefreshAllPinnedWindows()
                     end)
                 end,
             })
@@ -945,7 +1041,7 @@ function ns.UI.CreateTrackerTab(parent)
             secEditBtn:SetPoint("RIGHT", addStepBtn, "LEFT", -2, 0)
 
             local secDeleteBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
+                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
                 size = ICON_BTN,
                 tooltipTitle = DELETE,
                 onClick = function()
@@ -966,11 +1062,21 @@ function ns.UI.CreateTrackerTab(parent)
             secLabel:SetWordWrap(false)
 
             secHeader:EnableMouse(true)
-            secHeader:RegisterForClicks("LeftButtonUp")
-            secHeader:SetScript("OnClick", function()
+            secHeader:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            secHeader:SetScript("OnClick", function(myself, button)
                 if sectionReorder:ShouldSuppressClick() then return end
+                if button == "RightButton" then
+                    MenuUtil.CreateContextMenu(myself, function(_, root)
+                        root:CreateTitle(sec.label or L["TRACKER_SECTION_FALLBACK"])
+                        root:CreateButton(L["ICON_DESIGNER"], function()
+                            PickIcon(list, sec, "iconDesign")
+                        end)
+                    end)
+                    return
+                end
                 sec.collapsed = not sec.collapsed
                 parent.ShowDetail(list.id)
+                TE:RefreshAllPinnedWindows()
             end)
             secHeader:SetScript("OnEnter", function(self)
                 SetRowActionsShown(self, true)
@@ -1093,13 +1199,13 @@ function ns.UI.CreateTrackerTab(parent)
                 end
 
                 local stepLabel = OneWoW_GUI:CreateFS(stepRow, 12)
-                stepLabel:SetPoint("LEFT", checkBtn, "RIGHT", 6, 0)
                 stepLabel:SetPoint("RIGHT", stepEditBtn, "LEFT", -6, 0)
                 stepLabel:SetJustifyH("LEFT")
                 stepLabel:SetWordWrap(false)
                 stepLabel:SetText(step.label or L["TRACKER_STEP_FALLBACK"])
                 stepRow._checkBtn = checkBtn
                 stepRow._stepLabel = stepLabel
+                PlaceStepIcons(stepRow, list, step, isComplete)
                 stepRow._stepProgress = stepProgress
                 stepRow._isOptional = step.optional and true or false
                 stepRow._objChecks = {}
@@ -1156,7 +1262,7 @@ function ns.UI.CreateTrackerTab(parent)
                         end
 
                         local objLabel = OneWoW_GUI:CreateFS(stepRow, 10)
-                        objLabel:SetPoint("LEFT", objCheck, "RIGHT", 4, 0)
+                        objLabel:SetPoint("LEFT", PlaceCompletion(objCheck, list.completionIconDesign, objComplete), "RIGHT", 4, 0)
                         objLabel:SetWidth(math.max(50, DetailContentWidth() - 148))
                         objLabel:SetJustifyH("LEFT")
                         objLabel:SetWordWrap(true)
@@ -1186,7 +1292,13 @@ function ns.UI.CreateTrackerTab(parent)
                     else
                         for _, c in ipairs(rosterCompleters) do
                             local nameFS = OneWoW_GUI:CreateFS(stepRow, 10)
-                            nameFS:SetPoint("TOPLEFT", stepRow, "TOPLEFT", 30, rosterY)
+                            local mark
+                            if list.completionIconDesign then
+                                local host = OneWoW_GUI:CreateLayoutFrame(stepRow, { width = 14, height = 14 })
+                                host:SetPoint("TOPLEFT", stepRow, "TOPLEFT", 30, rosterY)
+                                mark = OneWoW_GUI:ApplyIconDesign(host, list.completionIconDesign, 14)
+                            end
+                            nameFS:SetPoint("TOPLEFT", stepRow, "TOPLEFT", mark and 48 or 30, rosterY)
                             nameFS:SetPoint("RIGHT", stepRow, "RIGHT", -80, 0)
                             nameFS:SetJustifyH("LEFT")
                             nameFS:SetText(c.realm and (c.name .. "-" .. c.realm) or c.name)
@@ -1252,6 +1364,9 @@ function ns.UI.CreateTrackerTab(parent)
                     elseif button == "RightButton" then
                         MenuUtil.CreateContextMenu(stepRow, function(_, rootDescription)
                             rootDescription:CreateTitle(step.label or L["TRACKER_STEP_FALLBACK"])
+                            rootDescription:CreateButton(L["ICON_DESIGNER"], function()
+                                PickIcon(list, step, "iconDesign")
+                            end)
                             rootDescription:CreateButton(EDIT, function()
                                 ns.TrackerEditor:ShowStepEditor(list.id, sec.key, step.key, function()
                                     TE:RebuildIndices()
@@ -1329,6 +1444,7 @@ function ns.UI.CreateTrackerTab(parent)
         if row._checkBtn and row._checkBtn.SetChecked then
             row._checkBtn:SetChecked(isComplete)
         end
+        PlaceStepIcons(row, list, step, isComplete)
 
         local stepLabel = row._stepLabel
         if stepLabel then
@@ -1353,6 +1469,7 @@ function ns.UI.CreateTrackerTab(parent)
             if entry.check.SetChecked then
                 entry.check:SetChecked(objComplete)
             end
+            entry.label:SetPoint("LEFT", PlaceCompletion(entry.check, list.completionIconDesign, objComplete), "RIGHT", 4, 0)
             if objComplete then
                 entry.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
             else

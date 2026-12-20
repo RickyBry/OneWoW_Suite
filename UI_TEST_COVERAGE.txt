@@ -879,6 +879,7 @@ OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	2
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	3
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	4
+OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	5
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	2
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	3
@@ -912,6 +913,7 @@ OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	4
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	5
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	6
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	7
+OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	8
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateListRowBasic	1
 OneWoW_Trackers/UI/ui-tracker-farmvalue.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/ui-tracker-farmvalue.lua	CreateDropdown	1

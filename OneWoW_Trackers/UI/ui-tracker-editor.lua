@@ -1088,7 +1088,7 @@ local function AddObjectiveRow(dialog, obj)
     row._typeDD = typeDD
 
     local removeBtn = OneWoW_GUI:CreateIconButton(row, {
-        iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "TrashCan-Open.tga",
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
         size = 18,
         tooltipTitle = DELETE,
         onClick = function()
@@ -1180,6 +1180,7 @@ local function CommitStep(dialog, listID, sectionKey, stepKey, isEdit, changes, 
         step = TD:AddStep(listID, sectionKey, changes)
     end
     if step then
+        step.iconDesign = dialog._iconDesign
         FlushObjectives(dialog, listID, sectionKey, step.key)
     end
     dialog:Hide(); dialog:SetParent(nil)
@@ -1841,6 +1842,30 @@ function TE_UI:ShowNewListDialog(callback)
     dialog:Show()
 end
 
+-- Keep the picker result on the form until its own Save/Create succeeds.
+local function WireIconEditor(dialog, nameBox, record)
+    local host = nameBox:GetParent()
+    local size = nameBox:GetHeight()
+    local button = OneWoW_GUI:CreateFitTextButton(host, { text = L["ICON_DESIGNER"], height = size })
+    local preview = OneWoW_GUI:CreateLayoutFrame(host, { width = size, height = size })
+    preview:SetPoint("RIGHT", button, "LEFT", -4, 0)
+
+    local function SetDesign(design)
+        dialog._iconDesign = design
+        local canvas = OneWoW_GUI:ApplyIconDesign(preview, design, size)
+        nameBox:SetPoint("RIGHT", canvas and preview or button, "LEFT", -6, 0)
+    end
+    SetDesign(record and record.iconDesign)
+    button:SetScript("OnClick", function()
+        OneWoW_GUI:ShowIconPickerDialog({
+            current = dialog._iconDesign,
+            allowClear = true,
+            onAccept = SetDesign,
+        })
+    end)
+    return button
+end
+
 function TE_UI:ShowCustomListForm(defaultType, defaultCategory, callback)
     local TD = ns.TrackerData
     local TE = ns.TrackerEngine
@@ -1871,6 +1896,7 @@ function TE_UI:ShowCustomListForm(defaultType, defaultCategory, callback)
                         opts.resetInterval = RepeatSecondsFromHoursText(frame._hoursBox:GetText())
                     end
                     local list = TD:CreateList(opts)
+                    list.iconDesign = frame._iconDesign
                     TD:AddSection(list.id, { label = L["TRACKER_DEFAULT_SECTION"] })
                     frame:Hide(); frame:SetParent(nil)
                     if callback then callback(list) end
@@ -1888,8 +1914,9 @@ function TE_UI:ShowCustomListForm(defaultType, defaultCategory, callback)
 
     MakeLabel(content, L["TRACKER_TITLE_LABEL"], 10, yOfs)
     yOfs = yOfs - 16
-    local titleBox = OneWoW_GUI:CreateEditBox(content, { width = 440, height = 26, placeholderText = L["TRACKER_TITLE_PLACEHOLDER"] })
+    local titleBox = OneWoW_GUI:CreateEditBox(content, { height = 26, placeholderText = L["TRACKER_TITLE_PLACEHOLDER"] })
     titleBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
+    WireIconEditor(dialog, titleBox, nil):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
     dialog._titleBox = titleBox
     yOfs = yOfs - 36
 
@@ -2033,8 +2060,9 @@ function TE_UI:ShowListEditor(listID, callback)
                     end
                     TD:UpdateList(listID, changes)
                     local edited = TD:GetList(listID)
+                    edited.iconDesign = frame._iconDesign
                     edited.pinScope = TD:NormalizePinScope(frame._pinScopeGet())
-                    TE:SyncAllPinnedOverlays()
+                    TE:RefreshAllPinnedWindows()
                     frame:Hide(); frame:SetParent(nil)
                     if callback then callback() end
                 end,
@@ -2051,8 +2079,9 @@ function TE_UI:ShowListEditor(listID, callback)
 
     MakeLabel(content, L["TRACKER_TITLE_LABEL"], 10, yOfs)
     yOfs = yOfs - 16
-    local titleBox = OneWoW_GUI:CreateEditBox(content, { width = 440, height = 26 })
+    local titleBox = OneWoW_GUI:CreateEditBox(content, { height = 26 })
     titleBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
+    WireIconEditor(dialog, titleBox, list):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
     titleBox:SetText(list.title or "")
     dialog._titleBox = titleBox
     yOfs = yOfs - 36
@@ -2130,23 +2159,21 @@ function TE_UI:ShowSectionEditor(listID, sectionKey, callback)
                     local resetOverride = (resetVal and resetVal ~= "none") and resetVal or false
                     local faction, professionRequired, eventRequired = ReadVisibilityGates(frame)
 
+                    local changes = {
+                        label = name,
+                        resetOverride = resetOverride,
+                        faction = faction,
+                        professionRequired = professionRequired,
+                        eventRequired = eventRequired,
+                    }
+                    local section = existing
                     if isEdit then
-                        TD:UpdateSection(listID, sectionKey, {
-                            label = name,
-                            resetOverride = resetOverride,
-                            faction = faction,
-                            professionRequired = professionRequired,
-                            eventRequired = eventRequired,
-                        })
+                        TD:UpdateSection(listID, sectionKey, changes)
                     else
-                        TD:AddSection(listID, {
-                            label = name,
-                            resetOverride = resetOverride,
-                            faction = faction,
-                            professionRequired = professionRequired,
-                            eventRequired = eventRequired,
-                        })
+                        section = TD:AddSection(listID, changes)
                     end
+                    if section then section.iconDesign = frame._iconDesign end
+                    ns.TrackerEngine:RefreshAllPinnedWindows()
                     frame:Hide(); frame:SetParent(nil)
                     if callback then callback() end
                 end,
@@ -2163,8 +2190,9 @@ function TE_UI:ShowSectionEditor(listID, sectionKey, callback)
 
     MakeLabel(content, L["TRACKER_SECTION_NAME"], 10, yOfs)
     yOfs = yOfs - 16
-    local nameBox = OneWoW_GUI:CreateEditBox(content, { width = 440, height = 26, placeholderText = L["TRACKER_SECTION_NAME_PLACEHOLDER"] })
+    local nameBox = OneWoW_GUI:CreateEditBox(content, { height = 26, placeholderText = L["TRACKER_SECTION_NAME_PLACEHOLDER"] })
     nameBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
+    WireIconEditor(dialog, nameBox, existing):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
     if existing then nameBox:SetText(existing.label or "") end
     dialog._nameBox = nameBox
     yOfs = yOfs - 36
@@ -2261,7 +2289,9 @@ function TE_UI:ShowStepEditor(listID, sectionKey, stepKey, callback)
 
     local nameBox = OneWoW_GUI:CreateEditBox(hero, { height = 26, placeholderText = L["TRACKER_STEP_NAME_PLACEHOLDER"] })
     nameBox:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 0, -2)
-    nameBox:SetPoint("RIGHT", hero, "RIGHT", 0, 0)
+    local iconButton = WireIconEditor(dialog, nameBox, existing)
+    iconButton:SetPoint("TOP", nameLabel, "BOTTOM", 0, -2)
+    iconButton:SetPoint("RIGHT", hero, "RIGHT")
     if existing then nameBox:SetText(existing.label or "") end
     dialog._nameBox = nameBox
 
