@@ -513,6 +513,9 @@ local function CountCell(charRow, rowHeight, text, colorKey, onEnter)
 end
 
 local function MakeText(charRow, col, charKey, charData, currentCharKey)
+    if col.key == "name" then
+        return ns.UI.CreateRosterNameCell(charRow, charKey, charData)
+    end
     local fs = OneWoW_GUI:CreateFS(charRow, 12)
     fs:SetText(ns.Fields:Text(col.key, charKey, charData))
     PaintField(fs, col.key, charKey, charData, currentCharKey)

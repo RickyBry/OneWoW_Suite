@@ -361,7 +361,7 @@ local function UpdateCharServerMinWidths(contentFrame, allChars)
     local maxServer = 0
     for _, charInfo in ipairs(allChars) do
         local charData = charInfo.data or {}
-        local nameW = OneWoW_GUI:MeasureStringWidth(charData.name or "", 12)
+        local nameW = ns.UI.RosterNameWidth(charInfo.key, charData)
         if nameW > maxName then maxName = nameW end
         local serverW = OneWoW_GUI:MeasureStringWidth(charData.realm or "", 12)
         if serverW > maxServer then maxServer = serverW end
@@ -1316,6 +1316,10 @@ CreateCellForColumn = function(charRow, col, charKey, charData, endgameData)
         local starBtn = ns.UI.CreateFavoriteStarButton(charRow, charKey)
         starBtn.columnKey = "star"
         table.insert(charRow.cells, starBtn)
+        return
+    end
+    if key == "name" then
+        table.insert(charRow.cells, ns.UI.CreateRosterNameCell(charRow, charKey, charData))
         return
     end
     if key == "faction" then

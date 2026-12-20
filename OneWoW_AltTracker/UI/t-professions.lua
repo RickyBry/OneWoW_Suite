@@ -289,8 +289,7 @@ local function MeasureColumns(tab, allChars)
     for i = 1, #allChars do
         local info = allChars[i]
         if nameCol then
-            local text = ns.Fields:Text("name", info.key, info.data)
-            local w = OneWoW_GUI:MeasureStringWidth(text, 12) + 16
+            local w = ns.UI.RosterNameWidth(info.key, info.data) + 16
             if w > maxName then
                 maxName = w
             end
@@ -806,6 +805,9 @@ local function CreateCell(charRow, col, ctx)
     end
     if key == "star" then
         return Tag(ns.UI.CreateFavoriteStarButton(charRow, ctx.charKey), key)
+    end
+    if key == "name" then
+        return ns.UI.CreateRosterNameCell(charRow, ctx.charKey, ctx.charData)
     end
     if key == "faction" then
         return Tag(OneWoW_GUI:CreateFactionIcon(charRow, { faction = ctx.charData.faction }), key)
