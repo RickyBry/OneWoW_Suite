@@ -104,6 +104,15 @@ Locales\ruRU.lua
 Locales\ptBR.lua
 Locales\itIT.lua
 
+Media\Picker\Catalog.lua
+GUI\IconDesignerModel.lua
+GUI\IconDesignerRenderer.lua
+GUI\IconDesignerApply.lua
+GUI\IconDesignerControls.lua
+GUI\IconDesignerGallery.lua
+GUI\IconDesignerLibrary.lua
+GUI\IconPickerDialog.lua
+
 # Core
 Core\Events.lua
 Core\Constants.lua
