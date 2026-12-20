@@ -9,7 +9,7 @@ local OneWoW_GUI = OneWoW_GUI
 -- Collector enhanced row). Keyed by addon folder name, plus synthetic keys
 -- for collector extras that are not load units (`settings`, `portals`).
 -- Brand crest for Core stays on OneWoW_GUI:GetBrandIcon — not listed here.
--- Faces are Icons/pngs/features/<stem>.png. The ring setting is not applied.
+-- Faces are Icons/pngs/features/<stem>.png.
 -- DevTools session errors tint the face red (EventRegistry
 -- OneWoW_DevTool.ErrorAlert) and send click through to the Errors tab.
 -- ============================================================================

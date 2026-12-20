@@ -39,7 +39,6 @@ function UI:CreateHomeTab(parent)
     local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_HomeScroll")
 
     local rowRefreshers = {}
-    local faceRefreshers = {}
     local coreVersion = ns:GetAddonVersion("OneWoW")
     local catalog = ns.FirstRun.CATALOG
 
@@ -132,22 +131,6 @@ function UI:CreateHomeTab(parent)
         card:HookScript("OnEnter", PaintAlert)
         card:HookScript("OnLeave", PaintAlert)
 
-        local function PaintFace()
-            local openable = IsOpenableState(state)
-            -- The red Dev Tools error face takes precedence over custom art.
-            local design
-            if not OneWoW:FeatureIconHasAlert(addonName) then
-                design = OneWoW_GUI:GetIconSlot("feature:" .. addonName)
-            end
-            local canvas = OneWoW_GUI:ApplyIconDesign(card.featureIcon, design, card.icon:GetWidth(), nil, openable)
-            card.icon:SetShown(not canvas)
-            if canvas then
-                canvas:SetAlpha(openable and 1 or 0.55)
-            else
-                PaintAlert()
-            end
-        end
-
         local function ApplyState()
             state = MapFeatureUnitState(ns:GetFeatureUnitState(addonName))
             local openable = IsOpenableState(state)
@@ -188,12 +171,11 @@ function UI:CreateHomeTab(parent)
                 card:SetMarker(isHub and ATLAS_HUB_TAB or ATLAS_STANDALONE)
                 card:SetFooter(nil, version)
             end
-            PaintFace()
+            PaintAlert()
         end
 
         ApplyState()
         rowRefreshers[#rowRefreshers + 1] = ApplyState
-        faceRefreshers[#faceRefreshers + 1] = PaintFace
         return card
     end
 
@@ -255,10 +237,6 @@ function UI:CreateHomeTab(parent)
     end
     parent.RefreshStatus = RefreshAll
     parent:HookScript("OnShow", RefreshAll)
-    OneWoW_GUI:RegisterIconDesignCallback(UI, function()
-        if not parent:IsVisible() then return end
-        for _, paint in ipairs(faceRefreshers) do paint() end
-    end)
     gridHost:HookScript("OnSizeChanged", Relayout)
     EventRegistry:UnregisterCallback(OneWoW:GetFeatureIconAlertEvent(), UI)
     EventRegistry:RegisterCallback(OneWoW:GetFeatureIconAlertEvent(), RefreshAll, UI)

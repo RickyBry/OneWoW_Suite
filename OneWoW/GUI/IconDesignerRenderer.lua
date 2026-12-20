@@ -161,7 +161,7 @@ local function Glint(plane, style, side, direction)
     plane.glintHost:SetSize(side, side)
     glint:ClearAllPoints()
     if style.effect == "sparkle" then
-        glint:SetTexture(C.ICON_TGA .. "sparkle.tga")
+        glint:SetTexture(C.MEDIA_BASE .. "OneWoW_QoL\\cursorenhancer\\sparkle.tga")
         glint:SetSize(side * 0.42, side * 0.42)
         glint:SetPoint("CENTER", plane.glintHost, "CENTER", side * 0.24, side * 0.24)
         glint:SetRotation(0)
@@ -317,7 +317,7 @@ function OneWoW_GUI:CreateIconDesign(parent, size)
                     plane = CreatePlane(self, index)
                     planes[layer] = plane
                 end
-                local baseSide = size * (layer == "icon" and 0.72 or 1)
+                local baseSide = size * (layer == "icon" and C.ICON_DESIGN_FOREGROUND or 1)
                 local side = baseSide * style.scale
                 if plane.side ~= side then
                     plane:SetSize(side, side)

@@ -15,8 +15,8 @@ place × combat  →  pick winning situation  →  show set + optional look over
 ```
 
 1. **Global look & feel** — shared geometry (size, offsets, opacity, mouse look),
-   then inset look groups for Outer / Middle / Center Marker / Trail (colors and
-   styles). GCD/cast/swipe/pips defaults live in their own sections below.
+   then Icon Designer for the outer ring, middle ring, center marker and trail head.
+   Trail particle style and swipe colors control the moving effects separately. GCD/cast/swipe/pips defaults live in their own sections below.
 2. **Situations** — ordered cards. Each says: in this **place** and **combat**
    context, **show** these pieces; optionally **override** look (and mouse look).
 3. Pieces not listed in the winning card’s `show` table are hidden.
@@ -24,8 +24,7 @@ place × combat  →  pick winning situation  →  show set + optional look over
 Features-panel marker toggles (outer/middle/marker/trail) and the Resource Pips
 “default for new situations” checkbox write **global** template defaults used when
 adding a new card. Runtime visibility still comes from the winning situation’s
-`show` set (including `pips` for class power on the ring). Center Marker style
-**None** always suppresses the marker even when a situation has it On.
+`show` set (including `pips` for class power on the ring). An old **None** marker stays hidden until a design is selected. Clearing the design restores the old marker.
 
 Resource pips read player class power (Soul Shards via `UnitPowerDisplayMod` for
 Warlocks, Holy Power, combo points, Chi, Essence, Arcane Charges, runes). Empty

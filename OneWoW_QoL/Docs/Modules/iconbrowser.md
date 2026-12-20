@@ -1,8 +1,8 @@
-# Icon Browser
+# Icon Designer Button
 
 Module id: `iconbrowser` · Folder: `Modules/external/iconbrowser/`
 
-Replaces Blizzard’s icon picker on macro, bank tab, guild bank tab, equipment-set, and transmog-outfit popups with a searchable grid and category filters. On by default.
+Adds an Icon Designer button to macro, bank tab, guild bank tab, equipment-set, and transmog-outfit popups. It sets the preview; Blizzard still owns the selector and final save. On by default.
 
 OneWoW Bags bank tabs use a cloned settings menu (`OneWoW_BankTabSettingsMenu`). Right-click a bank tab to open it — the same IconSelector template hook covers that menu. Guild-bank tabs still open stock `GuildBankPopupFrame`.
 
@@ -14,20 +14,9 @@ Icon names and category bits come from **LibRPMedia-1.2** (Unlicense, Meorawr), 
 
 If the standalone **IconBrowser** addon is loaded, this module does not inject. Disable that addon to use the OneWoW picker.
 
-## Public API
+## Using the shared picker
 
-Other addons (and suite units) can embed the same widget:
-
-```lua
-if OneWoW_QoL_API then
-    local browser = OneWoW_QoL_API.CreateIconBrowser(parent, {
-        onSelect = function(fileID, info) end,
-        width = 480,
-        height = 320,
-        stride = 9,
-    })
-    browser:Show()
-end
-```
-
-`CreateIconBrowser` is available whenever QoL is loaded, even if the module toggle is off. The toggle only controls injection into Blizzard popups.
+`OneWoW_GUI:ShowIconPickerDialog({ fileIDOnly = true, onAccept = callback })`
+passes a single game file ID to the callback. The shared gallery gets optional
+names and category filters from `OneWoW_QoL_API.GetIconCatalog()` when the
+module is active. Without it the gallery uses the client’s macro icon lists.

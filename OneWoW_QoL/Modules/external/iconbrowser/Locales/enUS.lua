@@ -3,11 +3,10 @@ local M = ns.ModuleRegistry:Current()
 if not M then return end
 
 OneWoW.Locale:Register(M._scope, "enUS", {
-    ["ICONBROWSER_TITLE"] = "Icon Browser",
-    ["ICONBROWSER_DESC"] = "Replaces the default icon picker on macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits with a searchable list and category filters. Stays off if the IconBrowser addon is also loaded.",
+    ["ICONBROWSER_TITLE"] = "Icon Designer Button",
+    ["ICONBROWSER_DESC"] = "Adds an Icon Designer button to the icon picker for macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits. The default picker stays available. This feature stays off if the IconBrowser addon is loaded.",
 
     ["ICONBROWSER_CULTURE"] = "Culture",
-    ["ICONBROWSER_FILE_ID"] = "File ID: %d",
 
     ["ICONBROWSER_ELVEN"] = "Elven",
     ["ICONBROWSER_DWARVEN"] = "Dwarven",

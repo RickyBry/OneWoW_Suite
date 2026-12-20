@@ -4,11 +4,10 @@ if not M then return end
 
 -- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
-    ["ICONBROWSER_TITLE"] = "Navegador de iconos",
-    ["ICONBROWSER_DESC"] = "Sustituye el selector de iconos predeterminado de macros, pestañas de banco, pestañas de banco de hermandad, conjuntos de equipo y atuendos de transfiguración por una lista con búsqueda y filtros. Permanece desactivado si también está cargado el addon IconBrowser.",
+    ["ICONBROWSER_TITLE"] = "Botón del Diseñador de iconos",
+    ["ICONBROWSER_DESC"] = "Añade el botón del Diseñador de iconos al selector de iconos de macros, pestañas del banco y del banco de hermandad, conjuntos de equipamiento y atuendos de transfiguración. El selector predeterminado sigue disponible. Esta función se desactiva si se carga el addon IconBrowser.",
 
     ["ICONBROWSER_CULTURE"] = "Cultura",
-    ["ICONBROWSER_FILE_ID"] = "ID de archivo: %d",
 
     ["ICONBROWSER_ELVEN"] = "Élfico",
     ["ICONBROWSER_DWARVEN"] = "Enano",

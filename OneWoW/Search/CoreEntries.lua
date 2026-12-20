@@ -94,11 +94,6 @@ local displayRows = {
         tags = { "icon", "crest", "faction", "minimap", "theme" },
     },
     {
-        id = "settings:icondesigner",
-        title = Shared("ICON_DESIGNER"),
-        tags = { "icon designer", "navigation", "favorites", "home", "feature icons", "toast", "notifications" },
-    },
-    {
         id = "settings:font",
         title = Shared("FONT_SECTION"),
         description = Shared("FONT_DESC"),

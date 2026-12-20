@@ -52,7 +52,7 @@ function Designer.Choice(parent, width, caption, entries, onSelect)
     local labels, items = {}, {}
     for _, pair in ipairs(entries) do
         labels[pair[1]] = pair[2]
-        tinsert(items, { value = pair[1], text = pair[2] })
+        tinsert(items, { value = pair[1], text = pair[2], tooltip = pair[3] })
     end
     function menu:Sync(value)
         self.value = value
@@ -166,6 +166,12 @@ function Designer.BuildPreview(dialog, parent)
         return surface
     end
     local hero = Canvas(panel, D.HERO).canvas
+    local empty = OneWoW_GUI:CreateFS(hero, 14)
+    empty:SetPoint("CENTER")
+    empty:SetWidth(D.HERO)
+    empty:SetJustifyH("CENTER")
+    empty:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_PRIMARY")
     local totalWidth, tallest = 0, 0
     for _, size in ipairs({ 16, 24, 32, 48, 64 }) do
         local surface = Canvas(strip, size)
@@ -271,13 +277,16 @@ function Designer.BuildPreview(dialog, parent)
     end
     function panel:Render()
         local static = StaticPreview(dialog)
-        local design = not static and dialog.comparing and dialog.original or dialog.draft
+        local design = dialog.tintPreview or (not static and dialog.comparing and dialog.original or dialog.draft)
         local scene = dialog.scene
         local animate = not static and dialog.motion and not Designer.Store().paused
         tools:SetShown(not static)
+        local unset = dialog.comparing and dialog.startedEmpty or not dialog.comparing and dialog:EmptyDraft()
+        empty:SetText(dialog.emptyLabel)
+        empty:SetShown(unset)
         local level = backdrop == "light" and 0.95 or 0.06
         for _, surface in ipairs(surfaces) do
-            surface.background:SetColorTexture(level, level, level, (static or backdrop == "transparent") and 0 or 1)
+            surface.background:SetColorTexture(level, level, level, (static or unset or backdrop == "transparent") and 0 or 1)
             surface.canvas:Apply(design, dialog.resolve, dialog.context, animate)
         end
         for id, row in pairs(samples) do
@@ -312,16 +321,60 @@ end
 local function LayerColors(dialog, row)
     local L = ns.L
     local first, second = L["PICKER_THEME"] .. " 1", L["PICKER_THEME"] .. " 2"
-    local swatch, editing
-    local function Select(value)
-        dialog:Edit("color", value)
-        if value == "custom" then swatch:Click() end
+    local swatch, color
+    local function Pick()
+        local layer = dialog.layer
+        local style = dialog.draft.style[layer]
+        if not style.visible then return end
+        -- Keep previews outside the editable draft: a canceled drag must not
+        -- break a preset link, change the color source or consume Undo steps.
+        local preview = Designer.Normalize(dialog.draft)
+        local tint = preview.style[layer].tint
+        preview.style[layer].color = "custom"
+        local function Finish()
+            dialog.tintPicker, dialog.tintPreview = nil, nil
+            if dialog.frame:IsShown() then
+                swatch.refresh()
+                dialog:Paint()
+            end
+        end
+        dialog.tintPicker = OneWoW_GUI:ShowColorPicker({
+            owner = row, r = tint[1], g = tint[2], b = tint[3],
+            onPreview = function(r, g, b)
+                tint[1], tint[2], tint[3] = r, g, b
+                dialog.tintPreview = preview
+                swatch:SetBackdropColor(r, g, b, 1)
+                dialog:Paint()
+            end,
+            onCancel = Finish,
+            onAccept = function(r, g, b)
+                Finish()
+                if layer ~= dialog.layer or style ~= dialog.draft.style[layer] or not style.visible then return end
+                if style.color == "custom" and style.tint[1] == r and style.tint[2] == g and style.tint[3] == b then return end
+                dialog:Record()
+                style.color, style.tint = "custom", { r, g, b }
+                dialog:Refresh()
+            end,
+        })
     end
-    local color = Designer.Choice(row, D.TOOLS_WIDTH, COLOR, {
-        { "original", L["PICKER_ORIGINAL"] }, { "custom", CUSTOM },
-        { "theme", first }, { "theme2", second },
-        { "class", CLASS }, { "quality", L["PICKER_QUALITY"] }, { "note", L["PICKER_NOTE_COLOR"] },
-        { "rarity", RARITY }, { "faction", FACTION },
+    local function Select(value)
+        if value == "custom" then
+            color:Sync(dialog.draft.style[dialog.layer].color)
+            Pick()
+        else
+            dialog:Edit("color", value)
+        end
+    end
+    color = Designer.Choice(row, D.TOOLS_WIDTH, COLOR, {
+        { "original", L["PICKER_ORIGINAL"], L["PICKER_TIP_ORIGINAL"] },
+        { "custom", CUSTOM, L["PICKER_TIP_CUSTOM"] },
+        { "theme", first, L["PICKER_TIP_THEME"] },
+        { "theme2", second, L["PICKER_TIP_THEME2"] },
+        { "class", CLASS, L["PICKER_TIP_CLASS"] },
+        { "quality", L["PICKER_QUALITY"], L["PICKER_TIP_QUALITY"] },
+        { "note", L["PICKER_NOTE_COLOR"], L["PICKER_TIP_NOTE"] },
+        { "rarity", RARITY, L["PICKER_TIP_RARITY"] },
+        { "faction", FACTION, L["PICKER_TIP_FACTION"] },
     }, Select)
     color.filter = function(value)
         return value == "original" or value == "custom" or value == "theme" or value == "theme2" or dialog.context[value]
@@ -336,19 +389,9 @@ local function LayerColors(dialog, row)
     swatch = OneWoW_GUI:CreateColorSwatch(row, {
         size = D.SWATCH,
         getColor = function() return unpack(dialog.draft.style[dialog.layer].tint) end,
-        onColorChanged = function(r, g, b)
-            -- A native picker can outlive the layer or even the dialog that opened it.
-            if not dialog.frame:IsShown() or editing ~= dialog.draft.style[dialog.layer] or editing.color ~= "custom" then return end
-            local tint = editing.tint
-            if tint[1] == r and tint[2] == g and tint[3] == b then return end
-            dialog:Edit("tint", { r, g, b }, true)
-        end,
+        onClick = Pick,
     })
     swatch:SetPoint("LEFT", color, "RIGHT", D.GAP, 0)
-    swatch:HookScript("PreClick", function()
-        editing = dialog.draft.style[dialog.layer]
-    end)
-    swatch:HookScript("OnClick", function() ColorPickerFrame:Raise() end)
     function row:PlaceColor(width)
         color:SetWidth(width - (swatch:IsShown() and D.SWATCH + D.GAP or 0))
         return math.max(color:GetHeight(), D.SWATCH)
@@ -357,7 +400,6 @@ local function LayerColors(dialog, row)
         color:Sync(style.color)
         color:SetEnabled(style.visible)
         swatch:SetEnabled(style.visible)
-        if not style.visible then editing = nil end
         swatch:SetShown(style.color == "custom")
         swatch.refresh()
     end
@@ -379,6 +421,7 @@ local function LayerControls(dialog, parent)
     }
     local reset = OneWoW_GUI:CreateFitTextButton(row, {
         text = L["PICKER_RESET_LAYER"], onClick = function()
+            if dialog.link and dialog.link == dialog.originalLink then return end
             dialog:Record()
             local id = dialog.layer
             dialog.draft[id] = dialog.original[id]
@@ -472,13 +515,14 @@ end
 --- Layer selection and style, advanced layer transforms, then caller-specific placement.
 ---@param dialog table
 ---@param parent Frame
+---@param pageHost Frame Fixed controls above the scrolling cards.
 ---@return Frame layerBar
 ---@return Frame options
 ---@return Frame advanced
 ---@return Frame special
-function Designer.BuildStyle(dialog, parent)
+function Designer.BuildStyle(dialog, parent, pageHost)
     local L = ns.L
-    local layerBar, options = LayerControls(dialog, dialog.contentFrame)
+    local layerBar, options = LayerControls(dialog, pageHost)
     local panel, special = Designer.Panel(parent), Designer.Panel(parent)
     local sliders, checks = {}, {}
     local function Slider(row, field, label, low, high, step, scene)

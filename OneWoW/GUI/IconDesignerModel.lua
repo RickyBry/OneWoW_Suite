@@ -33,9 +33,15 @@ function Designer.ArtworkKey(key)
     -- Byte-wise lowercasing in a localized Lua runtime can corrupt UTF-8 names.
     path = path:gsub("[A-Z]", string.lower):gsub("/", "\\")
     local extension = path:match("%.([a-z]+)$")
-    if kind == "file" then
-        if formats[extension] and path:match("^[%w_\128-\255%-][%w_\128-\255%. ()%-]*$") then
-            return "file:" .. path
+    local custom = kind == "media" and path:match("^customoverlays\\(.+)$")
+    if kind == "file" or custom then
+        -- User artwork need not be in the shipped manifest. Only one filename
+        -- is allowed under Picker or the original CustomOverlays directory.
+        -- Older overlays could omit the texture extension.
+        local extensionless = custom and not custom:find(".", 1, true)
+        if (formats[extension] or extensionless)
+            and (custom or path):match("^[%w_\128-\255%-][%w_\128-\255%. ()%-]*$") then
+            return kind .. ":" .. path
         end
     elseif kind == "media" then
         if formats[extension] and OneWoW_GUI.MediaFiles[path] then
@@ -224,7 +230,7 @@ function Designer.Import(text)
 end
 
 --- Live account-wide library. Normalize a saved look before editing it.
----@return {presets: table<string, table>, presetNames: table<number, string>, nextPresetId: number, retired: table<number, table>, favorites: table<string, boolean>, recent: string[], paused: boolean, last?: table}
+---@return {presets: table<string, table>, presetNames: table<number, string>, nextPresetId: number, retired: table<number, table>, customFiles: table<string, boolean>, recent: string[], paused: boolean, last?: table}
 function Designer.Store()
     return DB:Read(ns.db, "global", "iconDesigner")
 end

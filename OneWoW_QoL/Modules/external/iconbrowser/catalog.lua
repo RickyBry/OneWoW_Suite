@@ -1,5 +1,5 @@
 -- ============================================================================
--- Icon Browser catalog
+-- Icon Designer catalog
 -- ============================================================================
 -- Thin wrapper over LibRPMedia-1.2 (Unlicense, Meorawr). Filter labels use
 -- Blizzard globals / C_* display names where they exist; remaining phrases
@@ -16,16 +16,14 @@ local LRPM12 = LibStub:GetLibrary("LibRPMedia-1.2")
 local C_CreatureInfo = C_CreatureInfo
 local C_Item = C_Item
 local C_TradeSkillUI = C_TradeSkillUI
-local format = string.format
 local gsub = string.gsub
 local lower = string.lower
 local tostring = tostring
 local tinsert = tinsert
 
+---@class OneWoWIconCatalog
 local Catalog = {}
 M.Catalog = Catalog
-
-local QUESTION_MARK = 134400
 
 local CLASS_ORDER = {
     "DEATHKNIGHT", "DEMONHUNTER", "DRUID", "EVOKER", "HUNTER", "MAGE", "MONK",
@@ -66,29 +64,19 @@ local SKILL_LINE = {
     Tailoring      = 197,
 }
 
---- @return table lib LibRPMedia-1.2
-function Catalog.GetLibrary()
-    return LRPM12
-end
-
---- @return number
+---@return number
 function Catalog.GetNumIcons()
     return LRPM12:GetNumIcons()
 end
 
---- @param index number
---- @return table|nil
-function Catalog.GetIconInfo(index)
-    return LRPM12:GetIconInfoByIndex(index)
-end
-
---- @return function
+--- Each iteration reuses the same info table. Copy only the fields needed by the gallery.
+---@return function
 function Catalog.EnumerateIcons()
     return LRPM12:EnumerateIcons({ reuseTable = {} })
 end
 
---- @param categories number[]
---- @return function|nil
+---@param categories number[]|nil
+---@return (fun(index: number): boolean)|nil
 function Catalog.CategoryPredicate(categories)
     if not categories or #categories == 0 then
         return nil
@@ -96,32 +84,16 @@ function Catalog.CategoryPredicate(categories)
     return LRPM12:GenerateIconCategoryPredicate(categories)
 end
 
---- @param name string
---- @return number|nil
-function Catalog.Category(name)
-    return LRPM12.IconCategory[name]
-end
-
---- @param texture Texture
---- @param info table
-function Catalog.ApplyToTexture(texture, info)
-    if info.type == LRPM12.IconType.Atlas and info.name then
-        texture:SetAtlas(info.name)
-    else
-        texture:SetTexture(info.file or QUESTION_MARK)
-    end
-end
-
---- @param text string|nil
---- @return string
+---@param text string|nil
+---@return string
 function Catalog.NormalizeQuery(text)
     text = lower(text or "")
     return (gsub(text, "[%s_%-]", ""))
 end
 
---- @param info table
---- @param query string already normalized
---- @return boolean
+---@param info table
+---@param query string already normalized
+---@return boolean
 function Catalog.NameMatches(info, query)
     if query == "" then
         return true
@@ -171,7 +143,7 @@ local function ClassLabel(classFile)
 end
 
 --- Builds the filter menu spec. Labels are resolved at call time.
---- @return table
+---@return table
 function Catalog.GetFilterSpec()
     local Cat = LRPM12.IconCategory
 
@@ -298,6 +270,7 @@ function Catalog.GetFilterSpec()
         professionAll = Cat.Professions,
         itemAll     = Cat.Item,
         classes     = classes,
+        cultureLabel = L["ICONBROWSER_CULTURE"],
         cultures    = cultures,
         melee       = melee,
         ranged      = ranged,
@@ -308,11 +281,4 @@ function Catalog.GetFilterSpec()
         professions = professions,
         items       = items,
     }
-end
-
---- Tooltip second line for an icon.
---- @param file number|nil
---- @return string
-function Catalog.FormatFileID(file)
-    return format(L["ICONBROWSER_FILE_ID"], file or 0)
 end

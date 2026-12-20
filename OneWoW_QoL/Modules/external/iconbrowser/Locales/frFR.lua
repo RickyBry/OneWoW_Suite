@@ -4,11 +4,10 @@ if not M then return end
 
 -- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
-    ["ICONBROWSER_TITLE"] = "Navigateur d’icônes",
-    ["ICONBROWSER_DESC"] = "Remplace le sélecteur d’icônes par défaut des macros, onglets de banque, onglets de banque de guilde, ensembles d’équipement et tenues de transmogrification par une liste avec recherche et filtres. Reste inactif si l’addon IconBrowser est aussi chargé.",
+    ["ICONBROWSER_TITLE"] = "Bouton Créateur d'icônes",
+    ["ICONBROWSER_DESC"] = "Ajoute le bouton Créateur d'icônes au sélecteur d'icônes des macros, des onglets de banque et de banque de guilde, des ensembles d'équipement et des tenues de transmogrification. Le sélecteur par défaut reste disponible. Cette fonction reste inactive si l'addon IconBrowser est chargé.",
 
     ["ICONBROWSER_CULTURE"] = "Culture",
-    ["ICONBROWSER_FILE_ID"] = "ID de fichier : %d",
 
     ["ICONBROWSER_ELVEN"] = "Elfique",
     ["ICONBROWSER_DWARVEN"] = "Nain",

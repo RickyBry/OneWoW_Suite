@@ -180,7 +180,7 @@ function Situations.ShowTemplateFromGlobal(profile)
     return {
         outerRing     = profile.outerRingEnabled ~= false,
         middleRing    = profile.middleRingEnabled == true,
-        centerMarker  = not profile.centerMarkerHidden and (profile.centerMarker or "Dot") ~= "None",
+        centerMarker  = not profile.centerMarkerHidden,
         trail         = profile.mouseTrail == true,
         gcd           = profile.gcd and profile.gcd.enabled == true,
         cast          = profile.castCircle and profile.castCircle.enabled == true,
@@ -473,8 +473,7 @@ function Situations.Resolve(profile)
         if overrides.centerMarker.style then markerStyle = overrides.centerMarker.style end
         if overrides.centerMarker.color then markerColor = overrides.centerMarker.color end
     end
-    -- Style "None" means no marker, regardless of the situation show flag.
-    if markerStyle == "None" then
+    if markerStyle == "None" and not markerDesign then
         show.centerMarker = false
     end
 

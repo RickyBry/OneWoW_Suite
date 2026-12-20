@@ -22,36 +22,75 @@ local function DirectKey(text)
             key = "atlas:" .. text
         end
     end
-    return Designer.ArtworkKey(key)
+    key = Designer.ArtworkKey(key)
+    if key and key:find("^file:") and not Designer.ResolveArtwork("icon", key) then
+        return Designer.ArtworkKey("media:customoverlays\\" .. key:sub(6))
+    end
+    return key
 end
 
 -- Blizzard returns file IDs and loose icon names. Keep just their stable
 -- keys while browsing, not a texture or frame for each item and spell.
-local function GameIcons(dialog)
+local function GameIcons(dialog, names)
     local list = {}
     GetLooseMacroIcons(list)
     GetLooseMacroItemIcons(list)
     GetMacroIcons(list)
     GetMacroItemIcons(list)
-    local keys, seen = {}, {}
-    local ids = dialog.fileIDOnly and {} or nil
+    local keys, ids, seen = {}, {}, {}
     for _, value in ipairs(list) do
-        local key = tonumber(value) and "id:" .. value or "texture:interface\\icons\\" .. value:lower()
-        if not seen[key] and Designer.ArtworkKey(key) then
-            seen[key] = true
-            if ids then
-                local id = tonumber(value) or Designer.FileID({ icon = key })
-                if id and not ids[id] then
-                    ids[id] = true
-                    tinsert(keys, "id:" .. id)
-                end
-            else
-                tinsert(keys, key)
+        local id = tonumber(value)
+        local key = id and "id:" .. id or "texture:interface\\icons\\" .. value:lower()
+        if not id then
+            id = Designer.FileID({ icon = key })
+            if id then
+                key = "id:" .. id
+                names[key] = value
             end
+        end
+        if id then
+            ids[id] = true
+        end
+        if (id or not dialog.fileIDOnly) and not seen[key] and Designer.ArtworkKey(key) then
+            seen[key] = true
+            tinsert(keys, key)
         end
     end
     dialog.gameIDs = ids
     return keys
+end
+
+local function GameMenu(root, spec, selected, changed)
+    local function Check(parent, label, id)
+        if not id then return end
+        parent:CreateCheckbox(label, function() return selected[id] == true end, function()
+            selected[id] = not selected[id] or nil
+            changed()
+        end)
+    end
+    local function Group(label, items, all, more, heading, firstHeading)
+        local submenu = root:CreateButton(label)
+        Check(submenu, label, all)
+        if firstHeading then submenu:CreateTitle(firstHeading) end
+        for _, item in ipairs(items) do Check(submenu, item.label, item.category) end
+        if more then
+            submenu:CreateTitle(heading)
+            for _, item in ipairs(more) do Check(submenu, item.label, item.category) end
+        end
+    end
+    root:CreateButton(RESET, function() wipe(selected); changed() end)
+    root:CreateDivider()
+    Check(root, SPELLS, spec.ability)
+    Check(root, ACHIEVEMENTS, spec.achievement)
+    Check(root, AUCTION_CATEGORY_HOUSING, spec.housing)
+    Group(CLASS, spec.classes)
+    Group(spec.cultureLabel, spec.cultures)
+    Group(AUCTION_CATEGORY_WEAPONS, spec.melee, spec.weaponAll, spec.ranged, AUCTION_SUBCATEGORY_RANGED, MELEE)
+    Group(AUCTION_CATEGORY_ARMOR, spec.armorTypes, nil, spec.slots, ALL_INVENTORY_SLOTS)
+    Group(STRING_SCHOOL_MAGIC, spec.magic)
+    Group(FACTION, spec.factions)
+    Group(TRADE_SKILLS, spec.professions, spec.professionAll)
+    Group(ITEMS, spec.items, spec.itemAll)
 end
 
 local function Title(key)
@@ -65,10 +104,7 @@ local function Matches(key, category)
     if category == "effects" then
         return key:find("glow") or key:find("Glow") or key:find("FX") or key:find("Swirl") or key:find("Burst")
     end
-    if category == "shapes" then
-        return key:find("round") or key:find("Circle") or key:find("white8x8")
-            or key:find("Square") or key:find("RaidTargetingIcon")
-    end
+    if category == "file" then return key:find("^file:") or key:find("^media:customoverlays\\") end
     return key:find("^" .. category .. ":")
 end
 
@@ -76,12 +112,6 @@ local function GalleryKeys(dialog, category, game)
     local store = Designer.Store()
     if category == "recent" then return store.recent end
     if category == "game" then return game end
-    if category == "favorites" then
-        local keys = {}
-        for key in pairs(store.favorites) do tinsert(keys, key) end
-        sort(keys)
-        return keys
-    end
     if category == "all" or dialog.choices[category] then
         return dialog.choices[category] or dialog.choices[dialog.layer]
     end
@@ -94,7 +124,50 @@ local function GalleryKeys(dialog, category, game)
             end
         end
     end
+    if category == "file" then
+        for key in pairs(store.customFiles) do
+            if not seen[key] and dialog.resolve(dialog.layer, key) then tinsert(keys, key) end
+        end
+        sort(keys)
+    end
     return keys
+end
+
+local function CreateArtworkHelp(dialog, instructions)
+    local body, text
+    local pad = C.GUI.PADDING
+    local function Fit()
+        text:SetWidth(math.max(1, body:GetWidth() - pad * 2 - C.GUI.SCROLLBAR_CONTENT_GUTTER))
+        body:SetHeight(text:GetStringHeight() + pad * 2)
+    end
+    local help = OneWoW_GUI:CreateDialog({
+        name = "OneWoWIconArtworkHelp", title = ns.L["PICKER_CUSTOM_HELP"],
+        width = 380, height = 360, showScrollFrame = true, relayout = Fit,
+    })
+    body = help.scrollContent
+    text = OneWoW_GUI:CreateFS(body, 13)
+    text:SetPoint("TOPLEFT", pad, -pad)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(true)
+    text:SetNonSpaceWrap(true)
+    text:SetSpacing(3)
+    text:SetText(instructions)
+    OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
+    local frame, owner = help.frame, dialog.frame
+    frame:HookScript("OnShow", function()
+        frame:SetScale(owner:GetScale())
+        frame:ClearAllPoints()
+        local space = UIParent:GetWidth() / owner:GetScale() - owner:GetRight()
+        if space < frame:GetWidth() + gap and owner:GetLeft() > space then
+            frame:SetPoint("TOPRIGHT", owner, "TOPLEFT", -gap, 0)
+        else
+            frame:SetPoint("TOPLEFT", owner, "TOPRIGHT", gap, 0)
+        end
+        Fit()
+        help.scrollFrame:SetVerticalScroll(0)
+        frame:Raise()
+    end)
+    return frame
 end
 
 function Designer.BuildGallery(dialog, parent)
@@ -107,43 +180,85 @@ function Designer.BuildGallery(dialog, parent)
     local grid = panel:Row(maxRows * (cell + gap) - gap)
     local nav = panel:Row(28)
     local direct = panel:Row(28)
-    local menu = Designer.Choice(filters, 196, nil, {
-        { "all", ALL }, { "favorites", FAVORITES }, { "recent", L["PICKER_RECENT"] },
+    local sources = {
+        { "all", ALL }, { "recent", L["PICKER_RECENT"] },
         { "media", C.BRAND_NAME }, { "atlas", L["PICKER_ATLASES"] }, { "game", L["PICKER_GAME"] },
-        { "file", CUSTOM }, { "shapes", L["OVR_ICON_CAT_SHAPES"] },
+        { "file", CUSTOM },
         { "frame", L["PICKER_FRAMES"] }, { "background", L["PICKER_BACKGROUNDS"] },
         { "effects", EFFECTS_SUBHEADER },
-    }, function(value)
+    }
+    for _, group in ipairs(ns.PickerCatalog.groups) do
+        tinsert(sources, { group.label, L[group.label] })
+    end
+    local menu = Designer.Choice(filters, 196, nil, sources, function(value)
         category, page = value, 1
         panel:Filter()
+        dialog:Layout()
     end)
     menu:SetPoint("LEFT")
     menu.filter = function(value)
         if not dialog.static then return true end
-        return value == "favorites" or value == "recent"
+        return value == "recent"
             or (dialog.crestOnly and value == "all") or (dialog.fileIDOnly and value == "game")
     end
-    local favorite = OneWoW_GUI:CreateIconButton(filters, {
-        size = 24, check = true, tint = true, iconTexture = C.MEDIA_BASE .. "icon-fav.png",
-        tooltipTitle = SOCIAL_UI_FRIENDS_LIST_FAVORITE_TOOLTIP,
-        onToggle = function(active)
-            local key = dialog.draft[dialog.layer]
-            if key ~= "none" then Designer.Store().favorites[key] = active or nil end
-            panel:Filter()
+    local catalog, job, lastQuery
+    local categoriesSelected, names = {}, {}
+    local function StopSearch()
+        if job then job:Cancel(); job = nil end
+        lastQuery = nil
+    end
+    local function Label(key)
+        if not key then return "" end
+        return names[key] and names[key] .. " (" .. Title(key) .. ")" or Title(key)
+    end
+    local instructions = string.format(L["PICKER_CUSTOM_STEPS"], C.MEDIA_BASE .. "Picker\\", USE)
+        .. "\n\n" .. L["PICKER_CUSTOM_SIZE"]
+    local guide = OneWoW_GUI:CreateFS(grid, 12)
+    guide:SetPoint("CENTER")
+    guide:SetWordWrap(true)
+    guide:SetNonSpaceWrap(true)
+    guide:SetText(instructions)
+    OneWoW_GUI:BindThemeColor(guide, "text", "TEXT_SECONDARY")
+    function grid.reflow(width)
+        if not guide:IsShown() then return grid.baseHeight end
+        guide:SetWidth(math.max(1, width - C.GUI.PADDING * 2))
+        return math.max(grid.baseHeight, guide:GetStringHeight() + gap * 2)
+    end
+    local help
+    local helpButton = OneWoW_GUI:CreateIconButton(filters, {
+        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\help.png", tint = true, size = 28,
+        tooltipTitle = L["PICKER_CUSTOM_HELP"], tooltipAnchor = "ANCHOR_TOP",
+        onClick = function()
+            help = help or CreateArtworkHelp(dialog, instructions)
+            help:SetShown(not help:IsShown())
         end,
     })
-    favorite:SetPoint("RIGHT")
+    helpButton:SetPoint("RIGHT")
+    helpButton:HookScript("OnHide", function()
+        if help then help:Hide() end
+    end)
     local search = OneWoW_GUI:CreateEditBox(filters, {
         placeholderText = L["SEARCH"], maxLetters = 100,
         onTextChanged = function()
             if category then
                 page = 1
                 panel:Filter()
+                if category == "file" then dialog:Layout() end
             end
         end,
     })
-    search:SetPoint("LEFT", menu, "RIGHT", 10, 0)
-    search:SetPoint("RIGHT", favorite, "LEFT", -10, 0)
+    local filter = OneWoW_GUI:CreateFitTextButton(filters, {
+        text = FILTER,
+        onClick = function(button)
+            MenuUtil.CreateContextMenu(button, function(_, root)
+                GameMenu(root, catalog.GetFilterSpec(), categoriesSelected, function()
+                    page, lastQuery = 1, nil
+                    panel:Filter()
+                end)
+            end)
+        end,
+    })
+    filter:SetPoint("LEFT", menu, "RIGHT", 10, 0)
     local hint = OneWoW_GUI:CreateFS(nav, 12)
     hint:SetPoint("LEFT")
     hint:SetJustifyH("LEFT")
@@ -164,7 +279,8 @@ function Designer.BuildGallery(dialog, parent)
     hint:SetPoint("RIGHT", back, "LEFT", -10, 0)
     local function SelectionText()
         local key = dialog.draft[dialog.layer]
-        hint:SetText(#matches == 0 and L["PICKER_EMPTY"] or L["PICKER_LAYER"] .. ": " .. Title(key))
+        hint:SetText(job and SEARCH .. "..." or guide:IsShown() and L["PICKER_CUSTOM_HELP"]
+            or #matches == 0 and L["PICKER_EMPTY"] or L["PICKER_LAYER"] .. ": " .. Label(key))
     end
     for i = 1, perPage do
         local button = OneWoW_GUI:CreateTextureIconButton(grid, {
@@ -173,13 +289,16 @@ function Designer.BuildGallery(dialog, parent)
             onClick = function(self) dialog:Select(self.key) end,
         })
         button:SetPoint("TOPLEFT", ((i - 1) % columns) * (cell + gap), -math.floor((i - 1) / columns) * (cell + gap))
-        button:HookScript("OnEnter", function(self) hint:SetText(Title(self.key)) end)
+        button:HookScript("OnEnter", function(self) hint:SetText(Label(self.key)) end)
         button:HookScript("OnLeave", SelectionText)
         cells[i] = button
     end
     local function Use(box)
         local key = DirectKey(box:GetSearchText())
         if key and dialog:Allowed(key) and dialog.resolve(dialog.layer, key) then
+            if Matches(key, "file") then
+                Designer.Store().customFiles[key] = true
+            end
             dialog:Select(key)
             box:ClearFocus()
             hint:SetText(Title(key))
@@ -208,8 +327,7 @@ function Designer.BuildGallery(dialog, parent)
         nextPage:SetEnabled(enabled and page < total)
         count:SetText(page .. " / " .. total)
         local selected = dialog.draft[dialog.layer]
-        favorite:SetEnabled(enabled and selected ~= "none" and not not dialog:Allowed(selected))
-        favorite:SetActiveVisual(Designer.Store().favorites[selected] == true)
+        guide:SetShown(category == "file" and #matches == 0 and strtrim(search:GetSearchText()) == "")
         for i, button in ipairs(cells) do
             local key = i <= perPage and matches[(page - 1) * perPage + i] or nil
             button.key = key
@@ -241,17 +359,86 @@ function Designer.BuildGallery(dialog, parent)
         grid.baseHeight = rows * (cell + gap) - gap
         self:PaintPage()
     end
+    -- The optional game catalog supplies names and category bits, never a second picker.
+    local function SearchGame(query)
+        query = catalog.NormalizeQuery(query)
+        if query == lastQuery then return end
+        StopSearch()
+        lastQuery = query
+        local categories = {}
+        for id in pairs(categoriesSelected) do tinsert(categories, id) end
+        local predicate = catalog.CategoryPredicate(categories)
+        local found, seen = {}, {}
+        matches = {}
+        local provider, ids, filesOnly = catalog, dialog.gameIDs, dialog.fileIDOnly
+        job = ns.ChunkedJob.Start({
+            budgetMs = 4,
+            run = function(shouldYield)
+                for index, info in provider.EnumerateIcons() do
+                    local file = info.file and info.file > 0 and info.file
+                    if file then ids[file] = true end
+                    if (file or (not filesOnly and info.atlas and info.name))
+                        and (not predicate or predicate(index)) and provider.NameMatches(info, query) then
+                        local key = file and "id:" .. file or "atlas:" .. info.name
+                        if not seen[key] and (file or (Designer.ArtworkKey(key) and C_Texture.GetAtlasInfo(info.name))) then
+                            seen[key] = true
+                            if file and info.name then
+                                names[key] = info.name
+                            end
+                            tinsert(found, key)
+                        end
+                    end
+                    ns.ChunkedJob.YieldIfNeeded(shouldYield)
+                end
+                if not predicate then
+                    for _, key in ipairs(game) do
+                        if not seen[key] and (query == "" or key:find(query, 1, true)
+                            or (names[key] and provider.NormalizeQuery(names[key]):find(query, 1, true))) then
+                            tinsert(found, key)
+                        end
+                        ns.ChunkedJob.YieldIfNeeded(shouldYield)
+                    end
+                end
+            end,
+            onComplete = function()
+                job, matches = nil, found
+                panel:PaintPage()
+                dialog:Paint()
+            end,
+        })
+    end
     function panel:Filter()
-        if (category == "game" or dialog.fileIDOnly) and not game then game = GameIcons(dialog) end
-        local keys = GalleryKeys(dialog, category, game)
+        if (category == "game" or dialog.fileIDOnly) and not game then
+            game = GameIcons(dialog, names)
+            catalog = OneWoW_QoL_API and OneWoW_QoL_API.GetIconCatalog()
+        end
+        local withFilters = category == "game" and catalog ~= nil
+        filter:SetShown(withFilters)
+        helpButton:SetShown(category == "file")
+        search:ClearAllPoints()
+        search:SetPoint("LEFT", withFilters and filter or menu, "RIGHT", 10, 0)
+        if category == "file" then
+            search:SetPoint("RIGHT", helpButton, "LEFT", -10, 0)
+        else
+            search:SetPoint("RIGHT")
+        end
         local query = strtrim(search:GetSearchText()):lower()
+        if withFilters then
+            filter:SetFitText(next(categoriesSelected) and FILTER .. " *" or FILTER)
+            SearchGame(query)
+            self:PaintPage()
+            return
+        end
+        StopSearch()
+        local keys = GalleryKeys(dialog, category, game)
         local restricted = dialog.static and category ~= "game"
         if query == "" and not restricted then
             matches = keys
         else
             matches = {}
             for _, key in ipairs(keys) do
-                if (not restricted or dialog:Allowed(key)) and key:lower():find(query, 1, true) then
+                if (not restricted or dialog:Allowed(key)) and (key:lower():find(query, 1, true)
+                    or (names[key] and names[key]:lower():find(query, 1, true))) then
                     tinsert(matches, key)
                 end
             end
@@ -259,8 +446,11 @@ function Designer.BuildGallery(dialog, parent)
         self:PaintPage()
     end
     function panel:Reset()
+        StopSearch()
+        wipe(categoriesSelected)
+        wipe(names)
         category, currentLayer, page = nil, nil, 1
-        game, dialog.gameIDs = nil, nil
+        game, dialog.gameIDs, catalog = nil, nil, nil
         direct:SetShown(not dialog.crestOnly)
         search:SetText("")
         search:RestorePlaceholder()
@@ -271,6 +461,7 @@ function Designer.BuildGallery(dialog, parent)
         local enabled = dialog.draft.style[dialog.layer].visible
         self:SetAlpha(enabled and 1 or 0.4)
         menu:SetEnabled(enabled)
+        filter:SetEnabled(enabled)
         use:SetEnabled(enabled)
         if not enabled then
             search:ClearFocus()
@@ -287,6 +478,10 @@ function Designer.BuildGallery(dialog, parent)
         end
         self:Filter()
     end
-    panel:HookScript("OnHide", function() game, matches = nil, {} end)
+    panel:HookScript("OnHide", function()
+        StopSearch()
+        game, matches, catalog = nil, {}, nil
+        wipe(names)
+    end)
     return panel
 end

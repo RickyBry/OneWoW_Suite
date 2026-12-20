@@ -4,11 +4,10 @@ if not M then return end
 
 -- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
-    ["ICONBROWSER_TITLE"] = "图标浏览器",
-    ["ICONBROWSER_DESC"] = "用带搜索和分类筛选的列表替换宏、银行标签、公会银行标签、装备方案和幻化套装的默认图标选择器。如果同时加载了 IconBrowser 插件，则保持关闭。",
+    ["ICONBROWSER_TITLE"] = "图标设计器按钮",
+    ["ICONBROWSER_DESC"] = "在宏、银行标签、公会银行标签、装备配置方案和幻化外观方案的图标选择器中添加图标设计器按钮。仍可使用默认选择器。加载 IconBrowser 插件时，此功能保持关闭。",
 
     ["ICONBROWSER_CULTURE"] = "文化",
-    ["ICONBROWSER_FILE_ID"] = "文件 ID：%d",
 
     ["ICONBROWSER_ELVEN"] = "精灵",
     ["ICONBROWSER_DWARVEN"] = "矮人",

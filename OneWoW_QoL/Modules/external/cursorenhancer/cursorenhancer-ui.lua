@@ -59,13 +59,6 @@ local DISPLAY_KEYS = {
     "middleSwipe", "outerSwipe", "pips", "gcd", "cast",
 }
 
-local MARKER_ORDER = { "Dot", "Star", "Cross", "Diamond", "Ring", "None" }
-local MARKER_LABEL = {
-    Dot = "CURSORENHANCER_MARKER_DOT", Star = "CURSORENHANCER_MARKER_STAR",
-    Cross = "CURSORENHANCER_MARKER_CROSS", Diamond = "CURSORENHANCER_MARKER_DIAMOND",
-    Ring = "CURSORENHANCER_MARKER_RING",
-}
-
 local function AttachTooltip(frame, text)
     frame:EnableMouse(true)
     frame:SetScript("OnEnter", function(myself)
@@ -119,20 +112,6 @@ local function CombatItems()
         items[#items + 1] = { value = key, text = L[COMBAT_LABEL[key]] }
     end
     return items
-end
-
-local function MarkerItems()
-    local items = {}
-    for _, key in ipairs(MARKER_ORDER) do
-        local text = key == "None" and NONE or L[MARKER_LABEL[key]]
-        items[#items + 1] = { value = key, text = text }
-    end
-    return items
-end
-
-local function MarkerLabel(v)
-    if v == "None" then return NONE end
-    return L[MARKER_LABEL[v] or "CURSORENHANCER_MARKER_DOT"]
 end
 
 local function TrailStyleItems()
@@ -256,12 +235,17 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             return y
         end
 
-        function stack:Designer(record, key)
+        function stack:Designer(record, key, thing)
             local button = OneWoW_GUI:CreateFitTextButton(host, {
                 text = L["ICON_DESIGNER"],
                 onClick = function()
+                    local current = record[key]
+                    if not current and thing == "centerMarker" then
+                        current = CursorEnhancerModule.CE:MarkerDraft(record.style or record.centerMarker,
+                            record.color or record.centerMarkerColor)
+                    end
                     OneWoW_GUI:ShowIconPickerDialog({
-                        current = record[key],
+                        current = current,
                         allowClear = true,
                         onAccept = function(design)
                             record[key] = design
@@ -370,7 +354,7 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
     --- Inline look editors bound to a situation override snapshot (not global profile).
     local function RenderThingOverrideEditors(stack, thingKey, ov, apply)
         if thingKey == "outerRing" or thingKey == "middleRing" or thingKey == "centerMarker" or thingKey == "trail" then
-            stack:Designer(ov, "design")
+            stack:Designer(ov, "design", thingKey)
         end
         if thingKey == "outerRing" then
             ov.color = ov.color or { 1, 1, 1 }
@@ -386,20 +370,6 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         elseif thingKey == "middleRing" then
             ov.color = ov.color or { 1, 1, 1 }
             stack:Color(COLOR, ov.color, apply)
-
-        elseif thingKey == "centerMarker" then
-            local colorLbl, colorSwatch
-            stack:Dropdown(L["CURSORENHANCER_CENTER_MARKER_STYLE"],
-                MarkerLabel(ov.style or "Dot"), MarkerItems,
-                function() return ov.style or "Dot" end,
-                function(value)
-                    ov.style = value
-                    SetLabeledEnabled(colorLbl, colorSwatch, value ~= "None")
-                    apply()
-                end)
-            ov.color = ov.color or { 1, 1, 1 }
-            colorLbl, colorSwatch = stack:Color(COLOR, ov.color, apply)
-            SetLabeledEnabled(colorLbl, colorSwatch, (ov.style or "Dot") ~= "None")
 
         elseif thingKey == "trail" then
             stack:Dropdown(L["CURSORENHANCER_TRAIL_STYLE"], TrailStyleLabel(ov.style or "ring"), TrailStyleItems,
@@ -568,19 +538,7 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         -- Center Marker
         do
             local g, finish = BeginGroup(content, y, L["CURSORENHANCER_THING_MARKER"])
-            g:Designer(s, "markerDesign")
-            local colorLbl, colorSwatch
-            g:Dropdown(L["CURSORENHANCER_CENTER_MARKER_STYLE"],
-                MarkerLabel(s.centerMarker or "Dot"), MarkerItems,
-                function() return s.centerMarker or "Dot" end,
-                function(value)
-                    s.centerMarker = value
-                    SetLabeledEnabled(colorLbl, colorSwatch, value ~= "None")
-                    CursorEnhancerModule.CE:ApplyAll()
-                end)
-            colorLbl, colorSwatch = g:Color(COLOR, s.centerMarkerColor,
-                function() CursorEnhancerModule.CE:ApplyAll() end)
-            SetLabeledEnabled(colorLbl, colorSwatch, (s.centerMarker or "Dot") ~= "None")
+            g:Designer(s, "markerDesign", "centerMarker")
             y = finish()
         end
 

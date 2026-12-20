@@ -4,11 +4,10 @@ if not M then return end
 
 -- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
-    ["ICONBROWSER_TITLE"] = "아이콘 브라우저",
-    ["ICONBROWSER_DESC"] = "매크로, 은행 탭, 길드 은행 탭, 장비 구성, 형상변환 복장의 기본 아이콘 선택기를 검색과 분류 필터가 있는 목록으로 바꿉니다. IconBrowser 애드온이 켜져 있으면 동작하지 않습니다.",
+    ["ICONBROWSER_TITLE"] = "아이콘 디자이너 버튼",
+    ["ICONBROWSER_DESC"] = "매크로, 은행 보관함, 길드 은행 보관함, 장비 구성 및 형상변환 의상의 아이콘 선택기에 아이콘 디자이너 버튼을 추가합니다. 기본 선택기도 계속 사용할 수 있습니다. IconBrowser 애드온이 로드되면 이 기능은 작동하지 않습니다.",
 
     ["ICONBROWSER_CULTURE"] = "문화",
-    ["ICONBROWSER_FILE_ID"] = "파일 ID: %d",
 
     ["ICONBROWSER_ELVEN"] = "엘프",
     ["ICONBROWSER_DWARVEN"] = "드워프",

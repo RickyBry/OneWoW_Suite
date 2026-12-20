@@ -226,6 +226,32 @@ local function CreateCursorLayer(level, layer)
     return host:CreateTexture(nil, layer)
 end
 
+local cursorMedia = "media:onewow_qol\\cursorenhancer\\"
+local markers = {
+    Dot = { cursorMedia .. "sparkle.tga", 12, "ADD" },
+    Star = { cursorMedia .. "c3.tga", 20 },
+    Cross = { "atlas:uitools-icon-plus", 16 },
+    Diamond = { "atlas:UF-SoulShard-FX-FrameGlow", 20 },
+    Ring = { cursorMedia .. "c2.tga", 24 },
+    None = { "none", 20 },
+}
+
+-- The saved marker still determines the size of designs made before the
+-- style dropdown was retired. Clearing a design restores that marker.
+---@param style string|nil
+---@param color number[]|nil
+---@return table
+function CE:MarkerDraft(style, color)
+    local marker = markers[style] or markers.Dot
+    return {
+        icon = marker[1], background = "none", frame = "none",
+        style = { icon = {
+            color = "custom", tint = color, blend = marker[3],
+            scale = 1 / OneWoW_GUI.Constants.ICON_DESIGN_FOREGROUND,
+        } },
+    }
+end
+
 local function PaintCursorLayer(tex, shown, design, size)
     local host = tex:GetParent()
     host:SetShown(shown)
@@ -267,10 +293,9 @@ function CE:CreateCursorRing()
     middleRing:SetPoint("CENTER")
     middleRing:SetTexture(MEDIA .. "c2")
 
-    centerMarker = CreateCursorLayer(25, "OVERLAY")
-    centerMarker:SetSize(16, 16)
-    centerMarker:SetPoint("CENTER")
-    centerMarker:SetTexture(MEDIA .. "c3")
+    centerMarker = OneWoW_GUI:CreateLayoutFrame(mainFrame, {})
+    centerMarker:SetAllPoints()
+    centerMarker:SetFrameLevel(mainFrame:GetFrameLevel() + 25)
 
     -- On-ring cooldown swipes: GCD sweeps the middle ring, cast sweeps the
     -- outer ring. Swipe texture = the same ring art, so the sweep looks like
@@ -331,35 +356,14 @@ function CE:UpdateAll()
     self:ApplySwipeDriver()
     self:UpdatePips()
 
-    -- Style None is already folded into show by Resolve. Do not call
-    -- SetTexture(nil) after Hide — SetTexture re-shows the region in WoW.
-    local markerType = resolved.centerMarker or "Dot"
-    local showMarker = resolved.show.centerMarker == true and markerType ~= "None"
-    if showMarker then
-        if markerType == "Dot" then
-            centerMarker:SetTexture(MEDIA .. "sparkle")
-            centerMarker:SetBlendMode("ADD")
-            centerMarker:SetSize(12, 12)
-        elseif markerType == "Star" then
-            centerMarker:SetBlendMode("BLEND")
-            centerMarker:SetTexture(MEDIA .. "c3")
-            centerMarker:SetSize(20, 20)
-        elseif markerType == "Cross" then
-            centerMarker:SetBlendMode("BLEND")
-            centerMarker:SetAtlas("uitools-icon-plus")
-            centerMarker:SetSize(16, 16)
-        elseif markerType == "Diamond" then
-            centerMarker:SetBlendMode("BLEND")
-            centerMarker:SetAtlas("UF-SoulShard-FX-FrameGlow")
-            centerMarker:SetSize(20, 20)
-        elseif markerType == "Ring" then
-            centerMarker:SetBlendMode("BLEND")
-            centerMarker:SetTexture(MEDIA .. "c2")
-            centerMarker:SetSize(24, 24)
+    local marker = markers[resolved.centerMarker] or markers.Dot
+    centerMarker:SetShown(resolved.show.centerMarker == true)
+    if resolved.show.centerMarker then
+        if not resolved.markerDesign or not OneWoW_GUI:ApplyIconDesign(centerMarker, resolved.markerDesign, marker[2]) then
+            local draft = self:MarkerDraft(resolved.centerMarker, resolved.centerMarkerColor)
+            OneWoW_GUI:ApplyIconDesign(centerMarker, draft, marker[2])
         end
-        centerMarker:SetVertexColor(ResolveColor(resolved.centerMarkerColor))
     end
-    PaintCursorLayer(centerMarker, showMarker, resolved.markerDesign, centerMarker:GetWidth())
 
     -- Keep settings.ringSize etc. as global identity; resolved drives display.
     self:UpdateVisibility()

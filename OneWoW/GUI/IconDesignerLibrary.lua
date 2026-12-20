@@ -41,14 +41,14 @@ end
 function Designer.BuildLibrary(dialog, parent)
     local L = ns.L
     local panel = Designer.Panel(parent)
-    local thumbnails = Examples(dialog, panel)
     local selectRow, nameRow = panel:Row(30), panel:Row(30)
-    local linkRow, hintRow, shareRow = panel:Row(30), panel:Row(28), panel:Row(30)
     local feedback = panel:Row(28)
+    local linkRow, hintRow, shareRow = panel:Row(30), panel:Row(28), panel:Row(30)
+    local thumbnails = Examples(dialog, panel)
     local message = OneWoW_GUI:CreateFS(feedback, 12)
     message:SetPoint("LEFT")
     message:SetJustifyH("LEFT")
-    message:SetWordWrap(false)
+    message:SetWordWrap(true)
     local pending, hint
     local no = OneWoW_GUI:CreateFitTextButton(feedback, {
         text = NO, onClick = function() panel:Sync() end,
@@ -80,6 +80,9 @@ function Designer.BuildLibrary(dialog, parent)
         message:SetText(text or "")
         OneWoW_GUI:BindThemeColor(message, "text", warning and "TEXT_WARNING" or "TEXT_ACCENT")
     end
+    function feedback.reflow()
+        return math.max(feedback.baseHeight, message:GetStringHeight())
+    end
     local dropdown, caption = OneWoW_GUI:CreateDropdown(selectRow, { width = 316 })
     dropdown:SetPoint("LEFT")
     OneWoW_GUI:AttachFilterMenu(dropdown, {
@@ -109,6 +112,8 @@ function Designer.BuildLibrary(dialog, parent)
         local new = UniqueName(name:GetSearchText(), store.presets)
         if not new then
             Status(L["PICKER_BAD_NAME"], true)
+            name:SetFocus()
+            dialog:Layout()
             return
         end
         if rename then
@@ -120,16 +125,27 @@ function Designer.BuildLibrary(dialog, parent)
                 if snapshot.saved == old then snapshot.saved = new end
             end
         else
-            if not dialog:Available(dialog.draft) then
+            if not dialog:HasVisibleArtwork() or not dialog:Available(dialog.draft) then
                 Status(L["PICKER_INVALID"], true)
                 return
             end
             store.presets[new] = Designer.Normalize(dialog.draft)
             dialog.link = nil
         end
+        name:ClearFocus()
         dialog.saved = new
         dialog:Refresh()
+        Status(FAVORITES .. ": " .. new)
+        dialog:Layout()
     end
+    function panel:StartFavorite()
+        dialog:Navigate("presets")
+        self:SetName("")
+        Status(L["PICKER_FAVORITE_NAME"])
+        dialog:Layout()
+        name:SetFocus()
+    end
+    name:SetScript("OnEnterPressed", function() SaveAs(false) end)
     local save = OneWoW_GUI:CreateFitTextButton(selectRow, {
         text = SAVE, onClick = function()
             local id = Designer.PresetId(dialog.saved)
@@ -237,9 +253,9 @@ function Designer.BuildLibrary(dialog, parent)
         self:SetName(dialog.saved)
         local presets = Designer.Store().presets
         dropdown:SetEnabled(next(presets) ~= nil)
-        caption:SetText(dialog.saved or L["PICKER_PRESETS"])
+        caption:SetText(dialog.saved and FAVORITES .. ": " .. dialog.saved or FAVORITES)
         local saved = dialog.saved ~= nil
-        local available = dialog:Available(dialog.draft)
+        local available = dialog:HasVisibleArtwork() and dialog:Available(dialog.draft)
         local matches = saved and Designer.Export(presets[dialog.saved]) == Designer.Export(dialog.draft)
         linkRow:SetShown(matches)
         hintRow:SetShown(saved)
@@ -250,6 +266,7 @@ function Designer.BuildLibrary(dialog, parent)
         remove:SetEnabled(saved)
         rename:SetEnabled(saved)
         saveAs:SetEnabled(available)
+        export:SetEnabled(not dialog:EmptyDraft())
         for i, canvas in ipairs(thumbnails) do
             canvas:Apply(Designer.Presets[i].design, dialog.resolve, dialog.context, false)
         end

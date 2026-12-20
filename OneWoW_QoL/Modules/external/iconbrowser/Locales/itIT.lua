@@ -4,11 +4,10 @@ if not M then return end
 
 -- Machine-drafted — itIT, pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
-    ["ICONBROWSER_TITLE"] = "Browser delle icone",
-    ["ICONBROWSER_DESC"] = "Sostituisce il selettore di icone predefinito di macro, schede della banca, schede della banca di gilda, set di equipaggiamento e outfit di trasmogrificazione con un elenco ricercabile e filtri. Resta disattivato se è caricato anche l’addon IconBrowser.",
+    ["ICONBROWSER_TITLE"] = "Pulsante del Creatore di icone",
+    ["ICONBROWSER_DESC"] = "Aggiunge il pulsante del Creatore di icone al selettore di icone per macro, schede della banca e della banca di gilda, set di equipaggiamenti e completi di trasmogrificazione. Il selettore predefinito rimane disponibile. Questa funzione resta disattivata se l'addon IconBrowser è caricato.",
 
     ["ICONBROWSER_CULTURE"] = "Cultura",
-    ["ICONBROWSER_FILE_ID"] = "ID file: %d",
 
     ["ICONBROWSER_ELVEN"] = "Elfico",
     ["ICONBROWSER_DWARVEN"] = "Nanico",

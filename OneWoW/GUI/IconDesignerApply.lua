@@ -53,7 +53,11 @@ function Designer.ResolveArtwork(layer, key)
         local art = Probe()
         if not art:SetTexture(texture) then return nil end
         art:SetTexture(nil)
-        if kind == "file" then OneWoW_GUI.MediaFiles["picker\\" .. path] = true end
+        if kind == "file" then
+            OneWoW_GUI.MediaFiles["picker\\" .. path] = true
+        elseif kind == "media" and path:find("^customoverlays\\") then
+            OneWoW_GUI.MediaFiles[path] = true
+        end
         entry = { texture = texture }
     end
     resolved[key] = entry
@@ -183,13 +187,14 @@ end
 
 --- Open the designer for an account-wide slot.
 ---@param slot string
----@param options {allowClear?: boolean, context?: table, scene?: string, special?: table, onAccept?: fun(design: table|nil)}|nil
+---@param options {allowClear?: boolean, defaultNoIcon?: boolean, context?: table, scene?: string, special?: table, onAccept?: fun(design: table|nil)}|nil
 ---@return Frame
 function OneWoW_GUI:ShowIconSlotPicker(slot, options)
     options = options or {}
     return self:ShowIconPickerDialog({
         current = self:GetIconSlot(slot),
         allowClear = options.allowClear,
+        defaultNoIcon = options.defaultNoIcon,
         context = options.context,
         scene = options.scene,
         special = options.special,

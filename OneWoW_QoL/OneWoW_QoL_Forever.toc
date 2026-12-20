@@ -757,8 +757,6 @@ Modules\external\iconbrowser\Libs\LibRPMedia\LibRPMedia-1.2.lua
 Modules\external\iconbrowser\Libs\LibRPMedia\LibRPMediaData_Mainline.lua
 Modules\external\iconbrowser\Libs\LibRPMedia\LibRPMediaData_Default.lua
 Modules\external\iconbrowser\catalog.lua
-Modules\external\iconbrowser\browser.lua
-Modules\external\iconbrowser\inject.lua
 Modules\external\iconbrowser\api.lua
 Modules\external\iconbrowser\iconbrowser.lua
 
