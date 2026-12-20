@@ -28,11 +28,30 @@ function Flyouts:ApplyIconLabel(fs, text)
 	OneWoW_GUI:ApplyFontCapped(fs, ph.escIconFontSize, 0)
 end
 
+local groupHosts = {}
+
+-- The ESC strip recreates buttons. Retain one canvas host per strip position.
+local function StripHost(button, key)
+	local host = groupHosts[key]
+	if not host then
+		host = OneWoW_GUI:CreateLayoutFrame(button, {})
+		groupHosts[key] = host
+	else
+		host:ClearAllPoints()
+		host:SetParent(button)
+	end
+	host:SetAllPoints(button)
+	return host
+end
+
 --- Fill a button with an icon that tracks the button size.
 --- SetNormalTexture leaves a default-sized stamp that looks tiny on ESC slots.
 ---@param button Button
 ---@param texture number|string|nil
-function Flyouts:ApplyButtonIcon(button, texture)
+---@param groupID string|nil
+---@param instance string|nil Separate hosts for the same expansion in each flyout.
+---@return Frame labelParent
+function Flyouts:ApplyButtonIcon(button, texture, groupID, instance)
 	local icon = button.icon
 	if not icon then
 		icon = button:CreateTexture(nil, "BACKGROUND")
@@ -42,6 +61,45 @@ function Flyouts:ApplyButtonIcon(button, texture)
 	if texture then
 		icon:SetTexture(texture)
 	end
+	if not groupID then return button end
+
+	local design = OneWoW_GUI:GetIconSlot("qol:portal:group:" .. groupID)
+	local key = (instance or "") .. ":" .. groupID
+	if not design and not groupHosts[key] then return button end
+	local host = StripHost(button, key)
+	local canvas = OneWoW_GUI:ApplyIconDesign(host, design, button:GetWidth())
+	icon:SetShown(not canvas)
+	if not canvas then return button end
+	local labelParent = OneWoW_GUI:CreateLayoutFrame(button, {})
+	labelParent:SetAllPoints()
+	labelParent:SetFrameLevel(host:GetFrameLevel() + 12)
+	return labelParent
+end
+
+--- Keep actionable portal art intact, including asynchronously loaded items.
+---@param button Button
+---@param portal table
+---@param favorite boolean
+---@param stripIndex number|nil
+function Flyouts:ApplyFavoriteBadge(button, portal, favorite, stripIndex)
+	local design
+	if favorite then
+		design = OneWoW_GUI:GetIconSlot("qol:portal:favorite:" .. portal.type .. ":" .. portal.id)
+			or OneWoW_GUI:GetIconSlot("qol:portal:favorite")
+	end
+	local size = math.min(18, math.floor(button:GetWidth() * 0.45))
+	local host = button
+	if stripIndex then
+		local key = "top:" .. stripIndex
+		if not design and not groupHosts[key] then return end
+		host = StripHost(button, key)
+	end
+	local canvas = OneWoW_GUI:ApplyIconDesign(host, design, size, nil, false)
+	if canvas then
+		canvas:ClearAllPoints()
+		canvas:SetPoint("TOPRIGHT", button, "TOPRIGHT", 0, 0)
+	end
+	if button.favoriteIcon then button.favoriteIcon:SetShown(favorite and not canvas) end
 end
 
 local flyoutFramesPool = {}
@@ -77,7 +135,7 @@ function Flyouts:CreateFlyoutFrame(parent, side)
 			return
 		end
 		C_Timer.After(0.3, function()
-			if myself.alwaysExpanded then
+			if myself.alwaysExpanded or OneWoW.Restriction.IsProtectedActionBlocked() then
 				return
 			end
 			if not myself:IsMouseOver() and myself.parentButton and not myself.parentButton:IsMouseOver() then
@@ -109,6 +167,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 		button.text:SetShadowOffset(1, -1)
 
 		function button:Recycle()
+			self.portalData = nil
 			self:ClearAllPoints()
 			self:SetParent(nil)
 			self:Hide()
@@ -129,6 +188,8 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 	end
 
 	button:SetParent(flyoutFrame)
+	button.portalData = portalData
+	button.icon:SetTexture(nil)
 	button:SetSize(iconSize, iconSize)
 	button:SetPoint("TOPLEFT", flyoutFrame, "TOPLEFT", xOffset, yOffset)
 	button:EnableMouse(true)
@@ -140,6 +201,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 	button:SetAttribute("item", nil)
 
 	local isAvailable = portalData.available ~= false
+	self:ApplyFavoriteBadge(button, portalData, ns.PortalHubModule:IsFavorite(portalData.type, portalData.id))
 
 	if portalData.type == "toy" then
 		if isAvailable then
@@ -152,6 +214,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 		else
 			local item = Item:CreateFromItemID(portalData.id)
 			item:ContinueOnItemLoad(function()
+				if button.portalData ~= portalData then return end
 				local itemIcon = item:GetItemIcon()
 				if itemIcon then
 					button.icon:SetTexture(itemIcon)
@@ -165,6 +228,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 		end
 		local item = Item:CreateFromItemID(portalData.id)
 		item:ContinueOnItemLoad(function()
+			if button.portalData ~= portalData then return end
 			local icon = item:GetItemIcon()
 			if icon then
 				button.icon:SetTexture(icon)
@@ -197,7 +261,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 	end
 
 	button:SetScript("PostClick", function(_, mouseButton)
-		if not isAvailable then
+		if not isAvailable or OneWoW.Restriction.IsProtectedActionBlocked() then
 			return
 		end
 		if mouseButton == "LeftButton" then
@@ -259,7 +323,7 @@ function Flyouts:CreateFlyoutButton(flyoutFrame, portalData, xOffset, yOffset, i
 	return button
 end
 
-function Flyouts:CreateFlyoutParentButton(parent, iconTexture, iconSize, xOffset, yOffset, portals, side, label, layoutGrowLeft, alwaysExpanded)
+function Flyouts:CreateFlyoutParentButton(parent, iconTexture, iconSize, xOffset, yOffset, portals, side, label, layoutGrowLeft, groupID, alwaysExpanded)
 	local button = CreateFrame("Button", nil, parent)
 	button:SetSize(iconSize, iconSize)
 	if layoutGrowLeft then
@@ -268,11 +332,8 @@ function Flyouts:CreateFlyoutParentButton(parent, iconTexture, iconSize, xOffset
 		button:SetPoint("TOPLEFT", parent, "TOPRIGHT", xOffset, yOffset)
 	end
 
-	button.icon = button:CreateTexture(nil, "BACKGROUND")
-	button.icon:SetAllPoints()
-	button.icon:SetTexture(iconTexture)
-
-	button.text = OneWoW_GUI:CreateFS(button, 8)
+	local labelParent = self:ApplyButtonIcon(button, iconTexture, groupID)
+	button.text = OneWoW_GUI:CreateFS(labelParent, 8)
 	button.text:SetPoint("BOTTOM", button, "BOTTOM", 0, 2)
 	button.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 	button.text:SetShadowColor(0, 0, 0, 1)
@@ -321,6 +382,7 @@ function Flyouts:CreateFlyoutParentButton(parent, iconTexture, iconSize, xOffset
 
 	local tipAnchor = layoutGrowLeft and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
 	button:SetScript("OnEnter", function(myself)
+		if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 		flyoutFrame:Show()
 		if not alwaysExpanded then
 			GameTooltip:SetOwner(myself, tipAnchor)
@@ -335,7 +397,7 @@ function Flyouts:CreateFlyoutParentButton(parent, iconTexture, iconSize, xOffset
 			return
 		end
 		C_Timer.After(0.5, function()
-			if flyoutFrame.alwaysExpanded then
+			if flyoutFrame.parentButton ~= button or flyoutFrame.alwaysExpanded or OneWoW.Restriction.IsProtectedActionBlocked() then
 				return
 			end
 			if not flyoutFrame:IsMouseOver() and not button:IsMouseOver() then

@@ -29,6 +29,7 @@ function ns.UI.CreatePortalsTab(parent)
 	local leftStatusText = split.leftStatusText
 	local rightStatusText = split.rightStatusText
 	local selectedCategoryRow = nil
+	local categoryItems = {}
 	local selectedCategory = nil
 	local selectedCategoryName = nil
 	local layoutRefreshTimer = nil
@@ -38,6 +39,8 @@ function ns.UI.CreatePortalsTab(parent)
 	local RefreshCategories
 
 	local secureOverlay = CreateFrame("ScrollFrame", nil, UIParent)
+	local overlayOwner = "OneWoW_QoL.portalhub.overlay:" .. tostring(secureOverlay)
+	local overlayActive = parent:IsVisible()
 	secureOverlay:SetPoint("TOPLEFT", portalScrollFrame, "TOPLEFT")
 	secureOverlay:SetPoint("BOTTOMRIGHT", portalScrollFrame, "BOTTOMRIGHT")
 	secureOverlay:SetFrameStrata("HIGH")
@@ -68,6 +71,10 @@ function ns.UI.CreatePortalsTab(parent)
 	end
 
 	local function HideSecureOverlay()
+		if OneWoW.Restriction.IsProtectedActionBlocked() then
+			OneWoW.Restriction.RunWhenUnrestricted("protected", overlayOwner, HideSecureOverlay)
+			return
+		end
 		secureOverlay:SetAlpha(0)
 		secureOverlay:ClearAllPoints()
 		secureOverlay:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10000, 0)
@@ -77,7 +84,9 @@ function ns.UI.CreatePortalsTab(parent)
 	HideSecureOverlay()
 
 	local function ClearPortalButtons()
+		if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 		for _, button in ipairs(portalButtons) do
+			button.portalData = nil
 			button:Hide()
 			button:SetParent(nil)
 			button:ClearAllPoints()
@@ -89,7 +98,9 @@ function ns.UI.CreatePortalsTab(parent)
 	local CreatePortalButton
 
 	local function SyncSecureButtons()
+		if not overlayActive or not parent:IsVisible() then return end
 		if OneWoW.Restriction.IsProtectedActionBlocked() then
+			OneWoW.Restriction.RunWhenUnrestricted("protected", overlayOwner, SyncSecureButtons)
 			return
 		end
 
@@ -122,6 +133,7 @@ function ns.UI.CreatePortalsTab(parent)
 
 		secureScrollChild:SetWidth(GetPortalScrollWidth())
 		secureScrollChild:SetHeight(portalScrollChild:GetHeight() or 1)
+		secureOverlay:SetVerticalScroll(portalScrollFrame:GetVerticalScroll())
 		if any then
 			ShowSecureOverlay()
 		else
@@ -135,7 +147,11 @@ function ns.UI.CreatePortalsTab(parent)
 		end
 		layoutRefreshTimer = C_Timer.NewTimer(0, function()
 			layoutRefreshTimer = nil
-			if not parent:IsShown() then
+			if not overlayActive or not parent:IsVisible() then
+				return
+			end
+			if OneWoW.Restriction.IsProtectedActionBlocked() then
+				OneWoW.Restriction.RunWhenUnrestricted("protected", overlayOwner, SchedulePortalLayoutRefresh)
 				return
 			end
 			if selectedCategory == SETTINGS_ID then
@@ -150,7 +166,10 @@ function ns.UI.CreatePortalsTab(parent)
 	end
 
 	portalScrollFrame:HookScript("OnSizeChanged", function(_, width)
-		secureScrollChild:SetWidth(width)
+		if OneWoW.Restriction.IsProtectedActionBlocked() then
+			if overlayActive then SchedulePortalLayoutRefresh() end
+			return
+		end
 		if width and width > 0 and selectedCategory and selectedCategory ~= SETTINGS_ID then
 			if activeStack and activeStack.SyncContentWidth and activeStack:SyncContentWidth() then
 				wipe(slotAnchors)
@@ -173,6 +192,10 @@ function ns.UI.CreatePortalsTab(parent)
 	end)
 
 	portalScrollFrame:HookScript("OnVerticalScroll", function(_, offset)
+		if OneWoW.Restriction.IsProtectedActionBlocked() then
+			if overlayActive then SchedulePortalLayoutRefresh() end
+			return
+		end
 		secureOverlay:SetVerticalScroll(offset)
 	end)
 
@@ -229,6 +252,8 @@ function ns.UI.CreatePortalsTab(parent)
 
 		button:SetParent(secureScrollChild)
 		button:SetSize(size, size)
+		button.portalData = portal
+		button:SetNormalTexture(nil)
 		button:Show()
 		button._onewowHousingRequestToken = (button._onewowHousingRequestToken or 0) + 1
 
@@ -255,6 +280,7 @@ function ns.UI.CreatePortalsTab(parent)
 			else
 				local item = Item:CreateFromItemID(portal.id)
 				item:ContinueOnItemLoad(function()
+					if button.portalData ~= portal then return end
 					local loadedIcon = item:GetItemIcon()
 					if loadedIcon then
 						button:SetNormalTexture(loadedIcon)
@@ -271,6 +297,7 @@ function ns.UI.CreatePortalsTab(parent)
 			end
 			local item = Item:CreateFromItemID(portal.id)
 			item:ContinueOnItemLoad(function()
+				if button.portalData ~= portal then return end
 				local icon = item:GetItemIcon()
 				if icon then
 					button:SetNormalTexture(icon)
@@ -305,11 +332,7 @@ function ns.UI.CreatePortalsTab(parent)
 		end
 
 		local isFavorite = ns.PortalHubModule:IsFavorite(portal.type, portal.id)
-		if isFavorite then
-			button.favoriteIcon:Show()
-		else
-			button.favoriteIcon:Hide()
-		end
+		ns.PortalHubFlyouts:ApplyFavoriteBadge(button, portal, isFavorite)
 
 		button:RegisterForClicks("AnyDown", "AnyUp")
 
@@ -332,18 +355,18 @@ function ns.UI.CreatePortalsTab(parent)
 			end
 
 			local added = ns.PortalHubModule:ToggleFavorite(portal.type, portal.id, spellName or "Unknown")
-			if added then
-				portalButton.favoriteIcon:Show()
-			else
-				portalButton.favoriteIcon:Hide()
-			end
-
 			local favCount = #(OneWoW:GetPortalHub().escFavorites or {})
 			leftStatusText:SetText(string.format(L["Favorites: %d/%d"], favCount, 15))
 
-			if ns.PortalHubEsc then
-				ns.PortalHubEsc:Reload()
+			if OneWoW.Restriction.IsProtectedActionBlocked() then
+				OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.portalhub.favorite", function()
+					if parent:IsVisible() then SyncSecureButtons() end
+					ns.PortalHubEsc:Reload()
+				end)
+				return
 			end
+			ns.PortalHubFlyouts:ApplyFavoriteBadge(portalButton, portal, added)
+			ns.PortalHubEsc:Reload()
 		end)
 
 		button:SetScript("OnEnter", function(portalButton)
@@ -528,7 +551,6 @@ function ns.UI.CreatePortalsTab(parent)
 			HideSecureOverlay()
 			local h = host:GetHeight() or 0
 			portalScrollChild:SetHeight(math.max(h + 8, portalScrollFrame:GetHeight() or 1))
-			secureScrollChild:SetHeight(portalScrollChild:GetHeight())
 			C_Timer.After(0, SyncSecureButtons)
 		end
 
@@ -559,6 +581,69 @@ function ns.UI.CreatePortalsTab(parent)
 		OneWoW_GUI:ClearFrame(portalScrollChild)
 	end
 
+	local function PaintCategory(row)
+		local slot = "qol:portal:group:" .. row.categoryID
+		local canvas = OneWoW_GUI:ApplyIconDesign(row, OneWoW_GUI:GetIconSlot(slot), 18, nil, false)
+		row._textIndent = (row.isSubcat and 14 or 0) + (canvas and 22 or 0)
+		row:Layout()
+		if canvas then
+			canvas:ClearAllPoints()
+			canvas:SetPoint("RIGHT", row.label, "LEFT", -4, 0)
+			canvas:SetAlpha(row._dimmed and 0.5 or 1)
+		end
+	end
+
+	local function RefreshDesigns()
+		for _, row in ipairs(categoryItems) do PaintCategory(row) end
+		if overlayActive and parent:IsVisible() and selectedCategory ~= SETTINGS_ID then
+			for _, button in ipairs(portalButtons) do
+				local portal = button.portalData
+				ns.PortalHubFlyouts:ApplyFavoriteBadge(button, portal, ns.PortalHubModule:IsFavorite(portal.type, portal.id))
+			end
+		end
+		ns.PortalHubEsc:Reload()
+		ns.PortalHubLFG:RefreshIndicator()
+	end
+
+	local function DesignTargets()
+		local items = {
+			{ value = "qol:portal:favorite", text = L["FEATURES_FAVORITE_TT_TITLE"] },
+			{ value = "qol:portal:lfg", text = L["PORTAL_LFG_PROMPT_TITLE"] },
+		}
+		local function AddGroup(id, name)
+			tinsert(items, { value = "qol:portal:group:" .. id, text = name })
+		end
+		AddGroup(SETTINGS_ID, SETTINGS)
+		for _, category in ipairs(ns.PortalHubModule:GetCategories()) do
+			AddGroup(category.id, category.name)
+			if category.subcategories then
+				for _, sub in ipairs(category.subcategories) do AddGroup(sub.id, sub.name) end
+			end
+		end
+		AddGroup("hub", L["Open Portal Hub"])
+		AddGroup("dungeons", L["SETTINGS_PORTALHUB_DUNGEONS"])
+		AddGroup("raids", L["SETTINGS_PORTALHUB_RAIDS"])
+		AddGroup("mageTeleports", L["PORTAL_MAGE_TELEPORTS"])
+		AddGroup("magePortals", L["PORTAL_MAGE_PORTALS"])
+		AddGroup("season1", L["PORTAL_SHOW_SEASON1"])
+		AddGroup("season2", L["PORTAL_SHOW_SEASON2"])
+		for _, fav in ipairs(ns.PortalHubModule:GetFavorites()) do
+			local name
+			if fav.type == "toy" or fav.type == "item" then
+				name = C_Item.GetItemNameByID(fav.id)
+			elseif fav.type == "spell" then
+				name = C_Spell.GetSpellName(fav.id)
+			elseif fav.type == "housing" then
+				name = HOUSING_DASHBOARD_TELEPORT_TO_PLOT
+			end
+			tinsert(items, {
+				value = "qol:portal:favorite:" .. fav.type .. ":" .. fav.id,
+				text = L["Favorites"] .. ": " .. (name or fav.name or fav.id),
+			})
+		end
+		return items
+	end
+
 	ShowSettings = function()
 		if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 		selectedCategory = SETTINGS_ID
@@ -571,6 +656,38 @@ function ns.UI.CreatePortalsTab(parent)
 
 		local stack = MakeStack(host)
 		local ph = OneWoW:GetPortalHub()
+
+		stack:AddCard("settings:icons", L["ICON_DESIGNER"], function(content, contentWidth)
+			local slot = "qol:portal:favorite"
+			local target, label = OneWoW_GUI:CreateDropdown(content, {
+				width = math.min(340, math.max(160, contentWidth - 24)),
+				height = 26, text = L["FEATURES_FAVORITE_TT_TITLE"],
+			})
+			target:SetPoint("TOPLEFT", content, "TOPLEFT", 12, 0)
+			OneWoW_GUI:AttachFilterMenu(target, {
+				searchable = true,
+				menuHeight = 300,
+				buildItems = DesignTargets,
+				getActiveValue = function() return slot end,
+				onSelect = function(value, text)
+					slot = value
+					label:SetText(text)
+				end,
+			})
+			local designer = OneWoW_GUI:CreateFitTextButton(content, {
+				text = L["ICON_DESIGNER"],
+				onClick = function()
+					OneWoW_GUI:ShowIconSlotPicker(slot, {
+						allowClear = true,
+						onAccept = function()
+							OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.portalhub.design", RefreshDesigns)
+						end,
+					})
+				end,
+			})
+			designer:SetPoint("TOPLEFT", target, "BOTTOMLEFT", 0, -6)
+			return target:GetHeight() + designer:GetHeight() + 12
+		end)
 
 		stack:AddCard("settings:esc", SETTINGS, function(content, contentWidth)
 			local rowY = 0
@@ -1087,7 +1204,6 @@ function ns.UI.CreatePortalsTab(parent)
 			local total = math.abs(yTop) + cardsH + 8
 			host:SetHeight(total)
 			portalScrollChild:SetHeight(math.max(total + 8, portalScrollFrame:GetHeight() or 1))
-			secureScrollChild:SetHeight(portalScrollChild:GetHeight())
 			C_Timer.After(0, SyncSecureButtons)
 		end
 
@@ -1103,7 +1219,6 @@ function ns.UI.CreatePortalsTab(parent)
 		leftStatusText:SetText(string.format(L["Favorites: %d/%d"], favCount, 15))
 	end
 
-	local categoryItems = {}
 	local settingsRow = nil
 	local firstCategoryRow = nil
 	local favoritesRow = nil
@@ -1154,8 +1269,7 @@ function ns.UI.CreatePortalsTab(parent)
 		row.isSubcat = isSubcat
 		row._dimmed = dimmed
 
-		row._textIndent = isSubcat and 14 or 0
-		row:Layout()
+		PaintCategory(row)
 
 		if dimmed and row.label then
 			row.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -1278,28 +1392,22 @@ function ns.UI.CreatePortalsTab(parent)
 	end
 
 	local function RefreshPortalView()
-		if selectedCategory == SETTINGS_ID then
-			HideSecureOverlay()
-		else
-			ShowSecureOverlay()
-		end
+		overlayActive = true
+		OneWoW.Restriction.CancelWhenUnrestricted(overlayOwner)
 		SchedulePortalLayoutRefresh()
 	end
 
-	parent:HookScript("OnShow", RefreshPortalView)
-	parent:HookScript("OnHide", function()
+	local function DeactivatePortalView()
+		overlayActive = false
 		HideSecureOverlay()
-	end)
+	end
+
+	parent:HookScript("OnShow", RefreshPortalView)
+	parent:HookScript("OnHide", DeactivatePortalView)
 
 	OneWoW_GUI:ApplyFontToFrame(parent)
 
-	parent.Cleanup = function()
-		HideSecureOverlay()
-	end
-
+	parent.Cleanup = DeactivatePortalView
 	parent.Activate = RefreshPortalView
-
-	parent.Deactivate = function()
-		HideSecureOverlay()
-	end
+	parent.Deactivate = DeactivatePortalView
 end

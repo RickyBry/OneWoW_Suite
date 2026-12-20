@@ -16,9 +16,9 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 	else
 		mainButton:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yOffset)
 	end
-	ns.PortalHubFlyouts:ApplyButtonIcon(mainButton, config.icon)
+	local labelParent = ns.PortalHubFlyouts:ApplyButtonIcon(mainButton, config.icon, config.id)
 
-	mainButton.text = OneWoW_GUI:CreateFS(mainButton, 8)
+	mainButton.text = OneWoW_GUI:CreateFS(labelParent, 8)
 	mainButton.text:SetPoint("BOTTOM", mainButton, "BOTTOM", 0, 2)
 	mainButton.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 	mainButton.text:SetShadowColor(0, 0, 0, 1)
@@ -50,9 +50,9 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 		expButton:SetSize(iconSize, iconSize)
 		local xPad = (growLeft and (#validExpansions - i) or (i - 1)) * iconSize
 		expButton:SetPoint("TOPLEFT", expFlyout, "TOPLEFT", xPad, 0)
-		ns.PortalHubFlyouts:ApplyButtonIcon(expButton, expData.icon)
+		local expLabelParent = ns.PortalHubFlyouts:ApplyButtonIcon(expButton, expData.icon, expData.id, config.id)
 
-		expButton.text = OneWoW_GUI:CreateFS(expButton, 8)
+		expButton.text = OneWoW_GUI:CreateFS(expLabelParent, 8)
 		expButton.text:SetPoint("BOTTOM", expButton, "BOTTOM", 0, 2)
 		expButton.text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 		expButton.text:SetShadowColor(0, 0, 0, 1)
@@ -68,31 +68,20 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 			portalFlyout:SetSize(iconSize, iconSize * numPortals)
 			portalFlyout:SetPoint("TOP", expButton, "BOTTOM", 0, -2)
 
-			local portalButtons = {}
+			portalFlyout.buttons = {}
 			for j, portal in ipairs(expData.portals) do
-				if ns.PortalHubFlyouts then
-					local btn = ns.PortalHubFlyouts:CreateFlyoutButton(portalFlyout, portal, 0, -(j-1) * iconSize, iconSize)
-					if btn then
-						btn:HookScript("PostClick", function(_, mouseButton)
-							if mouseButton == "LeftButton" then
-								if ns.NestedFlyouts then ns.NestedFlyouts:RecycleAll() end
-								if ns.PortalHubFlyouts then ns.PortalHubFlyouts:RecycleAll() end
-								if GameMenuFrame then
-									C_Timer.After(0.1, function() HideUIPanel(GameMenuFrame) end)
-								end
-							end
-						end)
-						table.insert(portalButtons, btn)
-					end
-				end
+				local btn = ns.PortalHubFlyouts:CreateFlyoutButton(portalFlyout, portal, 0, -(j-1) * iconSize, iconSize)
+				tinsert(portalFlyout.buttons, btn)
 			end
 
 			expButton:SetScript("OnEnter", function()
+				if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 				portalFlyout:Show()
 			end)
 
 			expButton:SetScript("OnLeave", function(self)
 				C_Timer.After(0.3, function()
+					if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 					if not portalFlyout:IsMouseOver() and not self:IsMouseOver() then
 						portalFlyout:Hide()
 					end
@@ -101,6 +90,7 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 
 			portalFlyout:SetScript("OnLeave", function(self)
 				C_Timer.After(0.3, function()
+					if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 					if not self:IsMouseOver() and not expButton:IsMouseOver() then
 						self:Hide()
 					end
@@ -116,6 +106,7 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 
 	local tipAnchor = growLeft and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
 	mainButton:SetScript("OnEnter", function(self)
+		if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 		expFlyout:Show()
 		GameTooltip:SetOwner(self, tipAnchor)
 		GameTooltip:SetText(config.tooltip, 1, 1, 1)
@@ -124,6 +115,7 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 
 	mainButton:SetScript("OnLeave", function(self)
 		C_Timer.After(0.5, function()
+			if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 			if not expFlyout:IsMouseOver() and not self:IsMouseOver() then
 				expFlyout:Hide()
 				for _, btn in ipairs(expButtons) do
@@ -138,6 +130,7 @@ local function CreateInstanceButton(_, parent, iconSize, yOffset, expansions, co
 
 	expFlyout:SetScript("OnLeave", function(self)
 		C_Timer.After(0.5, function()
+			if OneWoW.Restriction.IsProtectedActionBlocked() then return end
 			local mouseOver = false
 			if self:IsMouseOver() or mainButton:IsMouseOver() then
 				mouseOver = true
@@ -169,6 +162,7 @@ end
 
 function Nested:CreateDungeonsButton(parent, iconSize, yOffset, expansions, growLeft)
 	return CreateInstanceButton(self, parent, iconSize, yOffset, expansions, {
+		id = "dungeons",
 		icon = "Interface\\Icons\\Achievement_Boss_Archaedas",
 		label = "Dun",
 		tooltip = L["SETTINGS_PORTALHUB_DUNGEONS"],
@@ -177,6 +171,7 @@ end
 
 function Nested:CreateRaidsButton(parent, iconSize, yOffset, expansions, growLeft)
 	return CreateInstanceButton(self, parent, iconSize, yOffset, expansions, {
+		id = "raids",
 		icon = 4062765,
 		label = "Raid",
 		tooltip = L["SETTINGS_PORTALHUB_RAIDS"],
@@ -189,7 +184,13 @@ function Nested:RecycleAll()
 		if data.flyout then data.flyout:Hide() end
 		if data.subButtons then
 			for _, btn in ipairs(data.subButtons) do
-				if btn.portalFlyout then btn.portalFlyout:Hide() end
+				if btn.portalFlyout then
+					for _, portalButton in ipairs(btn.portalFlyout.buttons) do
+						portalButton:Recycle()
+					end
+					wipe(btn.portalFlyout.buttons)
+					btn.portalFlyout:Hide()
+				end
 				btn:Hide()
 			end
 		end

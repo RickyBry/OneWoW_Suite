@@ -771,6 +771,8 @@ OneWoW_QoL/UI/t-overlays.lua	CreateSlider	5
 OneWoW_QoL/UI/t-overlays.lua	CreateSlider	6
 OneWoW_QoL/UI/t-overlays.lua	CreateSlider	7
 OneWoW_QoL/UI/t-portals.lua	CreateDropdown	1
+OneWoW_QoL/UI/t-portals.lua	CreateDropdown	2
+OneWoW_QoL/UI/t-portals.lua	CreateFitTextButton	1
 OneWoW_QoL/UI/t-portals.lua	CreateListRowBasic	1
 OneWoW_QoL/UI/t-portals.lua	CreateSlider	1
 OneWoW_QoL/UI/t-portals.lua	CreateSlider	2

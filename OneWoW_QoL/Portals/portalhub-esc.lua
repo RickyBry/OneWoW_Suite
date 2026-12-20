@@ -157,6 +157,14 @@ function EscMenu:SyncEscLayout()
 end
 
 function EscMenu:HidePortalFrames()
+	if OneWoW.Restriction.IsProtectedActionBlocked() then
+		OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.portalhub.eschide", function()
+			if not GameMenuFrame:IsShown() or not OneWoW:GetPortalHub().escEnabled then
+				EscMenu:HidePortalFrames()
+			end
+		end)
+		return
+	end
 	if iconSizeSlider and GameTooltip:GetOwner() == iconSizeSlider then
 		GameTooltip:Hide()
 	end
@@ -178,6 +186,14 @@ end
 
 function EscMenu:ShowPortalFrames()
 	if not GameMenuFrame then return end
+	if OneWoW.Restriction.IsProtectedActionBlocked() then
+		OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.portalhub.escshow", function()
+			if GameMenuFrame:IsShown() and OneWoW:GetPortalHub().escEnabled then
+				EscMenu:ShowPortalFrames()
+			end
+		end)
+		return
+	end
 
 	RecycleStripButtons()
 
@@ -420,8 +436,9 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		end
 
 		xOffset = 0
-		for _, hearth in ipairs(hearthButtons) do
+		for index, hearth in ipairs(hearthButtons) do
 			local button = self:CreatePortalButton(parent, hearth, xOffset, yOffset, iconSize, growLeft)
+			ns.PortalHubFlyouts:ApplyFavoriteBadge(button, hearth, ns.PortalHubModule:IsFavorite(hearth.type, hearth.id), index)
 			table.insert(secureButtons, button)
 			xOffset = xOffset + iconSize + iconGap
 		end
@@ -441,7 +458,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 	if #favAvailable > 0 then
 		local keepFavOpen = ph.escFavoritesAlwaysExpanded == true
 		local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-			parent, 1506458, iconSize, 0, yOffset, favAvailable, flyoutOrient, "Fav", growLeft, keepFavOpen
+			parent, 1506458, iconSize, 0, yOffset, favAvailable, flyoutOrient, "Fav", growLeft, "favorites", keepFavOpen
 		)
 		table.insert(flyoutButtons, button)
 		yOffset = yOffset - (iconSize + iconGap)
@@ -464,7 +481,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 
 	if #allAbilities > 0 then
 		local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-			parent, "Interface\\Icons\\Achievement_BG_winAB_underXminutes", iconSize, 0, yOffset, allAbilities, flyoutOrient, "Abil", growLeft
+			parent, "Interface\\Icons\\Achievement_BG_winAB_underXminutes", iconSize, 0, yOffset, allAbilities, flyoutOrient, "Abil", growLeft, "abilities"
 		)
 		table.insert(flyoutButtons, button)
 		yOffset = yOffset - (iconSize + iconGap)
@@ -481,7 +498,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 	for _, o in ipairs(engOther) do table.insert(allEng, o) end
 	if #allEng > 0 then
 		local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-			parent, "Interface\\Icons\\Trade_Engineering", iconSize, 0, yOffset, allEng, flyoutOrient, "Prof", growLeft
+			parent, "Interface\\Icons\\Trade_Engineering", iconSize, 0, yOffset, allEng, flyoutOrient, "Prof", growLeft, "professions"
 		)
 		table.insert(flyoutButtons, button)
 		yOffset = yOffset - (iconSize + iconGap)
@@ -492,7 +509,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		if #mageT > 0 then
 			local icon = C_Spell.GetSpellTexture(mageT[1].id) or C_Spell.GetSpellTexture(3561) or 237509
 			local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-				parent, icon, iconSize, 0, yOffset, mageT, flyoutOrient, L["PORTAL_ESC_MAGE_TELEPORT"], growLeft
+				parent, icon, iconSize, 0, yOffset, mageT, flyoutOrient, L["PORTAL_ESC_MAGE_TELEPORT"], growLeft, "mageTeleports"
 			)
 			table.insert(flyoutButtons, button)
 			yOffset = yOffset - (iconSize + iconGap)
@@ -503,7 +520,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		if #mageP > 0 then
 			local icon = C_Spell.GetSpellTexture(mageP[1].id) or C_Spell.GetSpellTexture(10059) or 237509
 			local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-				parent, icon, iconSize, 0, yOffset, mageP, flyoutOrient, L["PORTAL_ESC_MAGE_PORTAL"], growLeft
+				parent, icon, iconSize, 0, yOffset, mageP, flyoutOrient, L["PORTAL_ESC_MAGE_PORTAL"], growLeft, "magePortals"
 			)
 			table.insert(flyoutButtons, button)
 			yOffset = yOffset - (iconSize + iconGap)
@@ -592,7 +609,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		local season1Portals = ns.PortalHubDetection:GetSeasonPortals(1, season1ShowAll)
 		local seasonIcon = C_Spell.GetSpellTexture(1254400) or 4062765
 		local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-			parent, seasonIcon, iconSize, 0, yOffset, season1Portals, flyoutOrient, "S.1", growLeft
+			parent, seasonIcon, iconSize, 0, yOffset, season1Portals, flyoutOrient, "S.1", growLeft, "season1"
 		)
 		table.insert(flyoutButtons, button)
 		yOffset = yOffset - (iconSize + iconGap)
@@ -603,7 +620,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		local season2Portals = ns.PortalHubDetection:GetSeasonPortals(2, season2ShowAll)
 		local seasonIcon = C_Spell.GetSpellTexture(1286812) or C_Spell.GetSpellTexture(393256) or 4062765
 		local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-			parent, seasonIcon, iconSize, 0, yOffset, season2Portals, flyoutOrient, "S.2", growLeft
+			parent, seasonIcon, iconSize, 0, yOffset, season2Portals, flyoutOrient, "S.2", growLeft, "season2"
 		)
 		table.insert(flyoutButtons, button)
 		yOffset = yOffset - (iconSize + iconGap)
@@ -613,7 +630,7 @@ function EscMenu:BuildPortalStrip(parent, iconSize, iconGap, growLeft)
 		local allItems = ns.PortalHubItems:GetAllItems(false, true)
 		if #allItems > 0 then
 			local button = ns.PortalHubFlyouts:CreateFlyoutParentButton(
-				parent, "Interface\\Icons\\INV_Misc_Bag_10", iconSize, 0, yOffset, allItems, flyoutOrient, "Item", growLeft
+				parent, "Interface\\Icons\\INV_Misc_Bag_10", iconSize, 0, yOffset, allItems, flyoutOrient, "Item", growLeft, "items"
 			)
 			table.insert(flyoutButtons, button)
 			yOffset = yOffset - (iconSize + iconGap)
@@ -837,7 +854,7 @@ function EscMenu:CreateOpenHubButton(parent, xOffset, yOffset, iconSize, growLef
 	else
 		button:SetPoint("LEFT", parent, "TOPLEFT", xOffset, yOffset)
 	end
-	ns.PortalHubFlyouts:ApplyButtonIcon(button, "Interface\\Icons\\INV_Misc_Book_09")
+	ns.PortalHubFlyouts:ApplyButtonIcon(button, "Interface\\Icons\\INV_Misc_Book_09", "hub")
 
 	button:SetScript("OnClick", function()
 		HideUIPanel(GameMenuFrame)
