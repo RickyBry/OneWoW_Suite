@@ -914,6 +914,13 @@ function EscMenu:ShowInstanceStatsFrame()
 	self:CreateOrUpdateInstanceStatsFrame(name, instanceType, difficultyName, maxPlayers)
 end
 
+local function SizeInstanceStats()
+	local frame = instanceStatsFrame
+	local bodyH = frame.instanceName:GetStringHeight() + 10 + frame.statsText:GetStringHeight()
+	-- Keep the measured text above the divider and journal button.
+	frame:SetHeight(math.max(250, 1 + frame.titleBar:GetHeight() + 10 + bodyH + 10 + 52))
+end
+
 function EscMenu:CreateOrUpdateInstanceStatsFrame(instanceName, instanceType, difficultyName, maxPlayers, refreshCount)
 	if not instanceName then return end
 	refreshCount = refreshCount or 0
@@ -954,37 +961,37 @@ function EscMenu:CreateOrUpdateInstanceStatsFrame(instanceName, instanceType, di
 	end
 
 	if not instanceStatsFrame then
-		instanceStatsFrame = CreateFrame("Frame", "OneWoWInstanceStatsFrame", UIParent, "BackdropTemplate")
-		instanceStatsFrame:SetSize(375, 250)
-		instanceStatsFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+		local dialog = OneWoW_GUI:CreateDialog({
+			name = "OneWoWInstanceStatsFrame",
+			title = L["SETTINGS_PORTALHUB_INSTANCE_STATISTICS"],
+			width = 375,
+			height = 250,
+			strata = "FULLSCREEN_DIALOG",
+			movable = false,
+			escClose = false,
+			relayout = SizeInstanceStats,
+		})
+		instanceStatsFrame = dialog.frame
+		instanceStatsFrame.titleBar = dialog.titleBar
 		instanceStatsFrame:SetFrameLevel(1000)
-		instanceStatsFrame:EnableMouse(true)
-		instanceStatsFrame:SetMovable(true)
-		instanceStatsFrame:SetClampedToScreen(true)
-		instanceStatsFrame:RegisterForDrag("LeftButton")
+		OneWoW_GUI:BindWindowDrag(instanceStatsFrame, {
+			handles = { instanceStatsFrame, dialog.titleBar },
+			onStop = function() EscMenu:SaveInstanceStatsPosition() end,
+		})
 
-		instanceStatsFrame.bgTexture = instanceStatsFrame:CreateTexture(nil, "BACKGROUND")
-		instanceStatsFrame.bgTexture:SetAllPoints(instanceStatsFrame)
-		instanceStatsFrame.bgTexture:SetAtlas("GarrMissionLocation-Maw-bg-01", true)
-
-		local title = OneWoW_GUI:CreateFS(instanceStatsFrame, 18, "ARTWORK")
-		title:SetPoint("TOP", instanceStatsFrame, "TOP", 0, -15)
-		title:SetJustifyH("CENTER")
-		title:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-		title:SetShadowColor(0, 0, 0, 1)
-		title:SetShadowOffset(2, -2)
-		instanceStatsFrame.title = title
-
-		local subtitle = OneWoW_GUI:CreateFS(instanceStatsFrame, 12, "ARTWORK")
-		subtitle:SetPoint("TOP", title, "BOTTOM", 0, -10)
-		subtitle:SetJustifyH("CENTER")
-		subtitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-		subtitle:SetShadowColor(0, 0, 0, 1)
-		subtitle:SetShadowOffset(1, -1)
-		instanceStatsFrame.subtitle = subtitle
+		-- The instance name must remain readable even with the title bar hidden.
+		local nameText = OneWoW_GUI:CreateFS(instanceStatsFrame, 18, "ARTWORK")
+		nameText:SetPoint("TOP", dialog.contentFrame, "TOP", 0, -10)
+		nameText:SetWidth(350)
+		nameText:SetWordWrap(true)
+		nameText:SetJustifyH("CENTER")
+		OneWoW_GUI:BindThemeColor(nameText, "text", "TEXT_PRIMARY")
+		nameText:SetShadowColor(0, 0, 0, 1)
+		nameText:SetShadowOffset(2, -2)
+		instanceStatsFrame.instanceName = nameText
 
 		local statsTextObj = OneWoW_GUI:CreateFS(instanceStatsFrame, 12, "ARTWORK")
-		statsTextObj:SetPoint("TOP", subtitle, "BOTTOM", 0, -10)
+		statsTextObj:SetPoint("TOP", nameText, "BOTTOM", 0, -10)
 		statsTextObj:SetWidth(350)
 		statsTextObj:SetJustifyH("CENTER")
 		statsTextObj:SetWordWrap(true)
@@ -1007,18 +1014,14 @@ function EscMenu:CreateOrUpdateInstanceStatsFrame(instanceName, instanceType, di
 			HideUIPanel(GameMenuFrame)
 		end)
 
-		instanceStatsFrame:SetScript("OnDragStart", function(myself) myself:StartMoving() end)
-		instanceStatsFrame:SetScript("OnDragStop", function(myself)
-			myself:StopMovingOrSizing()
-			EscMenu:SaveInstanceStatsPosition()
-		end)
-
+		dialog.titleBar:HookScript("OnSizeChanged", SizeInstanceStats)
 		EscMenu:RestoreInstanceStatsPosition()
 	end
 
-	instanceStatsFrame.title:SetText(instanceName)
-	instanceStatsFrame.subtitle:SetText(L["SETTINGS_PORTALHUB_INSTANCE_STATISTICS"])
+	instanceStatsFrame.titleBar:SetTitle(L["SETTINGS_PORTALHUB_INSTANCE_STATISTICS"])
+	instanceStatsFrame.instanceName:SetText(instanceName)
 	instanceStatsFrame.statsText:SetText(statsText)
+	SizeInstanceStats()
 	instanceStatsFrame:Show()
 
 	if refreshCount < 3 then

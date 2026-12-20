@@ -46,19 +46,6 @@ end
 local function CollectionsProvider(_, context)
     if not context.itemID then return nil end
 
-    local classID, typeString, typeColor
-
-    local _, itemType, itemSubType
-    _, itemType, itemSubType, _, _, classID = C_Item.GetItemInfoInstant(context.itemID)
-    if not itemType then return nil end
-
-    typeString = itemType
-    if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
-        typeString = itemType .. " | " .. itemSubType
-    end
-
-    typeColor = ITEM_TYPE_COLORS[classID] or {0.9, 0.9, 0.9}
-
     local lines = {}
 
     local status = OneWoW.Collectibles.GetItemCollectionStatus(context.itemID, context.itemLink, {
@@ -73,22 +60,21 @@ local function CollectionsProvider(_, context)
         statusText = "|cFFFFD700" .. L["TIPS_COLLECTIONS_NOT_COLLECTABLE"] .. "|r"
     end
     if statusText then
-        local text = statusText .. " | " .. typeString
-        lines[#lines + 1] = {
-            type = "headerRight",
-            text = text,
-            r = typeColor[1],
-            g = typeColor[2],
-            b = typeColor[3],
-        }
-    else
-        lines[#lines + 1] = {
-            type = "headerRight",
-            text = typeString,
-            r = typeColor[1],
-            g = typeColor[2],
-            b = typeColor[3],
-        }
+        local header = { type = "headerRight", text = statusText }
+        if OneWoW.TooltipEngine:IsFeatureEnabled("itemtypes") then
+            local _, itemType, itemSubType, _, _, classID = C_Item.GetItemInfoInstant(context.itemID)
+            if itemType then
+                header.text = statusText .. " | " .. itemType
+                if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
+                    header.text = header.text .. " | " .. itemSubType
+                end
+                local color = ITEM_TYPE_COLORS[classID]
+                if color then
+                    header.r, header.g, header.b = color[1], color[2], color[3]
+                end
+            end
+        end
+        lines[#lines + 1] = header
     end
 
     local punch = OneWoW.Collectibles.GetPunchListSummary(context.itemID, context.data)

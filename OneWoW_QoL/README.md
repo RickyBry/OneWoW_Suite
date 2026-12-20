@@ -36,7 +36,7 @@ UI panels, map tools, bars, and screen customization.
 - **Frame Mover** — reposition Blizzard frames; Ctrl+Scroll to scale
 - **Hide Combat Error Spam** — suppress common red combat error text
 - **Inspect Gear** — gear list on inspect; save to Notes
-- **Icon Browser** — searchable icon picker for macros, bank tabs, and transmog outfits
+- **Icon Designer Button** — search and filter game icons for macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits
 - **LFG Lockouts** — raid and dungeon lockouts beside Group Finder
 - **Map (Mini) Tools** — minimap shape, border, clock, zoom, and layout
 - **Map (World) Tools** — world map reveal, tints, coordinates, and comfort options

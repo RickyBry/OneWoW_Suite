@@ -162,7 +162,6 @@ function BagBarModule:CreateBar()
     barFrame = CreateFrame("Frame", "OneWoW_QoL_BagBar", UIParent)
     barFrame:SetSize(40, 40)
     barFrame:SetFrameStrata("MEDIUM")
-    barFrame:SetClampedToScreen(true)
     barFrame:Hide()
 
     local s = GetSettings()
@@ -172,7 +171,6 @@ function BagBarModule:CreateBar()
         barFrame:SetPoint("LEFT", UIParent, "CENTER", 0, -200)
     end
 
-    barFrame:SetMovable(true)
     barFrame:EnableMouse(false)
 
     local dragHandle = CreateFrame("Frame", "OneWoW_QoL_BagBarDragHandle", barFrame, "BackdropTemplate")
@@ -186,9 +184,6 @@ function BagBarModule:CreateBar()
     })
     dragHandle:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     dragHandle:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-    dragHandle:EnableMouse(true)
-    dragHandle:RegisterForDrag("LeftButton")
-    dragHandle:SetMovable(true)
 
     local dragLine = dragHandle:CreateTexture(nil, "ARTWORK")
     dragLine:SetSize(3, 20)
@@ -217,20 +212,16 @@ function BagBarModule:CreateBar()
         myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
         GameTooltip:Hide()
     end)
-    dragHandle:SetScript("OnDragStart", function()
-        if not GetSettings().locked then
-            barFrame:StartMoving()
-        end
-    end)
-    dragHandle:SetScript("OnDragStop", function()
-        barFrame:StopMovingOrSizing()
-        BagBarModule:SavePosition()
-    end)
     dragHandle:SetScript("OnMouseUp", function(myself, mouseButton)
         if mouseButton == "RightButton" then
             BagBarModule:ShowContextMenu(myself)
         end
     end)
+    OneWoW_GUI:BindWindowDrag(barFrame, {
+        handles = { dragHandle },
+        canStart = function() return not GetSettings().locked end,
+        onStop = function() BagBarModule:SavePosition() end,
+    })
 
     barFrame.dragHandle = dragHandle
 
@@ -329,8 +320,7 @@ function BagBarModule:SavePosition()
 
     local s            = GetSettings()
     local dir          = s.growDirection or "RIGHT"
-    local screenWidth  = UIParent:GetWidth()
-    local screenHeight = UIParent:GetHeight()
+    local screenWidth, screenHeight = OneWoW_GUI:GetWindowScreenSize(barFrame)
     local anchorPoint, xOffset, yOffset
 
     if dir == "LEFT" then

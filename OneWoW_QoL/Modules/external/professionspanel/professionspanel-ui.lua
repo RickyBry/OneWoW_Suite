@@ -38,12 +38,6 @@ function ProfPanelUI:CreatePanel()
     panel:SetBackdropColor(bgR, bgG, bgB, 0.95)
     panel:SetBackdropBorderColor(borderR, borderG, borderB, 1)
     panel:SetToplevel(true)
-    panel:SetClampedToScreen(true)
-    panel:EnableMouse(true)
-    panel:SetMovable(true)
-    panel:RegisterForDrag("LeftButton")
-    panel:SetScript("OnDragStart", panel.StartMoving)
-    panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
     panel:SetFrameStrata("MEDIUM")
 
     PositionPanel(panel)
@@ -71,6 +65,7 @@ function ProfPanelUI:CreatePanel()
         end,
     })
     panel.titleBar = titleBar
+    OneWoW_GUI:BindWindowDrag(panel, { handles = { panel, titleBar } })
 
     local accentR, accentG, accentB = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
     local subtitle = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -289,7 +284,9 @@ function ProfPanelUI:LayoutRows(scrollChild)
 end
 
 function ProfPanelUI:UpdatePanel(panel, profName, expansionData, altData, hasMore, totalAlts)
-    PositionPanel(panel)
+    if not OneWoW_GUI:IsWindowDragging(panel) then
+        PositionPanel(panel)
+    end
     panel.subtitle:SetText(profName)
 
     local scrollChild = panel.scrollChild

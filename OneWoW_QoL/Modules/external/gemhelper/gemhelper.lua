@@ -172,24 +172,10 @@ end
 
 function M:Layout()
     local panel = self._panel
-    local pad = GUI.PADDING
-    local textW = PANEL_WIDTH - pad * 2
-    self._title:SetWidth(textW)
-    local titleText = L["GEMHELPER_TITLE"]
-    self._title:SetText(titleText)
-    self._title:SetText(titleText)
-    local titleH = self._title:GetStringHeight()
-    if not titleH or titleH < 1 then
-        titleH = GUI.BUTTON_HEIGHT
-    end
-    local header = pad + titleH + SPACING.SM
     local listH
     if #self._gems == 0 then
         self._emptyText:Show()
         self._scroll:Hide()
-        self._emptyText:ClearAllPoints()
-        self._emptyText:SetWidth(textW)
-        self._emptyText:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -header)
         local emptyText = L["GEMHELPER_EMPTY"]
         self._emptyText:SetText(emptyText)
         self._emptyText:SetText(emptyText)
@@ -209,11 +195,7 @@ function M:Layout()
         end
         self._scrollContent:SetHeight(contentH)
     end
-    panel:SetHeight(header + listH + pad)
-    local side = pad - SPACING.SM
-    self._body:ClearAllPoints()
-    self._body:SetPoint("TOPLEFT", panel, "TOPLEFT", side, -header)
-    self._body:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -side, pad)
+    panel:SetHeight(1 + self._titleBar:GetHeight() + SPACING.SM + listH + GUI.PADDING)
 end
 
 -- Insets match CreateListRowBasic: left 10, gap 4, value right 8.
@@ -423,7 +405,7 @@ function M:ShowList()
         return
     end
     self._refreshToken = (self._refreshToken or 0) + 1
-    self._title:SetText(L["GEMHELPER_TITLE"])
+    self._titleBar:SetTitle(L["GEMHELPER_TITLE"])
     self._emptyText:SetText(L["GEMHELPER_EMPTY"])
     self:CollectGems()
     self:LayoutRows()
@@ -436,6 +418,7 @@ end
 
 function M:OnSocketActivity()
     self:EnsureHooks()
+    if self._dismissed then return end
     if self._enabled
         and ItemSocketingFrame
         and ItemSocketingFrame:IsShown()
@@ -453,6 +436,7 @@ function M:EnsureHooks()
     end
     self._hostHooked = true
     ItemSocketingFrame:HookScript("OnShow", function()
+        self._dismissed = nil
         if self._enabled then
             self:OnSocketActivity()
         end
@@ -482,30 +466,29 @@ function M:EnsurePanel()
     self._rows = {}
     self._refreshToken = 0
 
-    local panel = OneWoW_GUI:CreateFrame(UIParent, {
+    local dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoW_QoL_GemHelper",
+        title = L["GEMHELPER_TITLE"],
         width = PANEL_WIDTH,
-        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
-        shadow = true,
-        borderColor = "BORDER_DEFAULT",
+        movable = false,
+        escClose = false,
+        onClose = function()
+            -- Inventory changes should not reopen a dismissed socketing list.
+            self._dismissed = ItemSocketingFrame and ItemSocketingFrame:IsShown()
+        end,
+        relayout = function()
+            if self._panel:IsShown() then
+                self:LayoutRows()
+                self:Layout()
+            end
+        end,
     })
-    panel:SetClampedToScreen(true)
-    panel:EnableMouse(true)
-    panel:Hide()
+    local panel = dialog.frame
     self._panel = panel
-
-    local title = OneWoW_GUI:CreateFS(panel, 14)
-    title:SetPoint("TOPLEFT", panel, "TOPLEFT", GUI.PADDING, -GUI.PADDING)
-    title:SetJustifyH("LEFT")
-    title:SetWordWrap(true)
-    title:SetWidth(PANEL_WIDTH - GUI.PADDING * 2)
-    local titleText = L["GEMHELPER_TITLE"]
-    title:SetText(titleText)
-    title:SetText(titleText)
-    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
-    self._title = title
+    self._titleBar = dialog.titleBar
 
     local emptyText = OneWoW_GUI:CreateFS(panel, 12)
+    emptyText:SetPoint("TOPLEFT", dialog.contentFrame, "TOPLEFT", GUI.PADDING - 1, -SPACING.SM)
     emptyText:SetJustifyH("LEFT")
     emptyText:SetWordWrap(true)
     emptyText:SetWidth(PANEL_WIDTH - GUI.PADDING * 2)
@@ -517,22 +500,21 @@ function M:EnsurePanel()
     self._emptyText = emptyText
 
     local body = OneWoW_GUI:CreateLayoutFrame(panel, {})
-    self._body = body
+    local side = GUI.PADDING - SPACING.SM
+    body:SetPoint("TOPLEFT", dialog.contentFrame, "TOPLEFT", side - 1, -SPACING.SM)
+    body:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -side, GUI.PADDING)
     local scroll, content = OneWoW_GUI:CreateScrollFrame(body, { name = "OneWoW_QoL_GemHelperScroll" })
     self._scroll = scroll
     self._scrollContent = content
 
-    OneWoW_GUI:RegisterFontRoot(panel, function()
-        if not self._panel or not self._panel:IsShown() then
-            return
-        end
-        self:LayoutRows()
-        self:Layout()
+    dialog.titleBar:HookScript("OnSizeChanged", function()
+        if panel:IsShown() then self:Layout() end
     end)
 
     self._eventFrame = CreateFrame("Frame")
     self._eventFrame:SetScript("OnEvent", function(_, event)
         if event == "SOCKET_INFO_CLOSE" then
+            self._dismissed = nil
             self:HideList()
         else
             self:OnSocketActivity()
@@ -542,6 +524,7 @@ end
 
 function M:OpenPanel()
     self:EnsurePanel()
+    self._dismissed = nil
     if self._enabled
         and ItemSocketingFrame
         and ItemSocketingFrame:IsShown()
@@ -549,7 +532,7 @@ function M:OpenPanel()
         self:ShowList()
         return
     end
-    self._title:SetText(L["GEMHELPER_TITLE"])
+    self._titleBar:SetTitle(L["GEMHELPER_TITLE"])
     self._emptyText:SetText(L["GEMHELPER_EMPTY"])
     wipe(self._gems)
     self:LayoutRows()
@@ -573,6 +556,7 @@ end
 
 function M:OnEnable()
     self._enabled = true
+    self._dismissed = nil
     self:EnsurePanel()
     self:EnsureHooks()
     self:EnsureLocale()
@@ -601,6 +585,7 @@ function M:OnToggle(toggleId, value)
     if toggleId ~= "showList" then
         return
     end
+    self._dismissed = nil
     if value and self._enabled and ItemSocketingFrame and ItemSocketingFrame:IsShown() then
         self:ShowList()
     else

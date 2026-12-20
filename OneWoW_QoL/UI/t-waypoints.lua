@@ -24,7 +24,7 @@ local function PlaceDesc(content, text, width)
 end
 
 function ns.UI.CreateWaypointsTab(parent)
-    local _, content = OneWoW_GUI:CreateScrollFrame(parent, { name = "OneWoW_QoL_WaypointsScroll" })
+    local _, content = OneWoW_GUI:CreateSettingsPage(parent, "OneWoW_QoL_WaypointsScroll")
 
     local function Paint()
         OneWoW_GUI:ClearFrame(content)

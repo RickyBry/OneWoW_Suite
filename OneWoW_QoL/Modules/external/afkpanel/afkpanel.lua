@@ -77,24 +77,6 @@ if IsMacClient() then
     printKeys[KEY_PRINTSCREEN_MAC or "PRINT"] = true
 end
 
-local function CreateTopBar(parent)
-    local topBar = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    topBar:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    topBar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-    topBar:SetHeight(60)
-    topBar:SetFrameLevel(CHROME_LEVEL)
-    topBar:SetBackdrop(backdrop)
-    topBar:SetBackdropColor(unpack(PALETTE.BAR_DARK_BG))
-    topBar:SetBackdropBorderColor(unpack(PALETTE.BAR_GOLD_BORDER))
-
-    local topText = OneWoW_GUI:CreateFS(topBar, 18)
-    topText:SetPoint("CENTER", topBar, "CENTER", 0, 0)
-    topText:SetText(L["AFKPANEL_MODE_TITLE"])
-    topText:SetTextColor(unpack(PALETTE.BAR_GOLD_BORDER))
-
-    return topBar
-end
-
 function AFKPanelModule:ApplyDockBackground()
     local parent = self._bottomPanel
     if ns.ModuleRegistry:GetToggleValue("afkpanel", "show_dock_bg") then
@@ -184,7 +166,14 @@ function AFKPanelModule:SetupFrames()
     afkFrame:Hide()
     self._afkFrame = afkFrame
 
-    self._topBar = CreateTopBar(afkFrame)
+    -- UIParent and its menus are hidden during AFK. The overlay owns exit.
+    self._topBar = OneWoW_GUI:CreateTitleBar(afkFrame, {
+        title = L["AFKPANEL_MODE_TITLE"],
+        height = 60,
+        interactive = false,
+    })
+    self._topBar:SetFrameLevel(CHROME_LEVEL)
+    OneWoW_GUI:RegisterFontRoot(self._topBar)
 
     local bottomPanel = CreateFrame("Frame", nil, afkFrame, "BackdropTemplate")
     bottomPanel:SetFrameLevel(CHROME_LEVEL)
@@ -331,6 +320,7 @@ function AFKPanelModule:SetAFK(status)
             self:PickIdleLine()
         end
 
+        self._topBar:SetTitle(L["AFKPANEL_MODE_TITLE"])
         self._afkFrame:Show()
         OneWoW.UIParent:Hide()
         self:RefreshCards()

@@ -73,18 +73,11 @@ function CoordsModule:CreateFrame()
         backdrop = C.BACKDROP_INNER_NO_INSETS,
     })
     f:SetFrameStrata("MEDIUM")
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:SetClampedToScreen(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", function(frame)
-        frame:StopMovingOrSizing()
-        local storage = GetPositionStorage()
-        if storage then
-            OneWoW_GUI:SaveWindowPosition(frame, storage)
-        end
-    end)
+    OneWoW_GUI:BindWindowDrag(f, {
+        onStop = function(myself)
+            OneWoW_GUI:SaveWindowPosition(myself, GetPositionStorage())
+        end,
+    })
 
     local storage = GetPositionStorage()
     if not storage or not OneWoW_GUI:RestoreWindowPosition(f, storage) then

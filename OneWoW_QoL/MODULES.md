@@ -117,9 +117,9 @@ Hides the most common red error messages (out of mana, out of range, target need
 
 - **Module id:** `hideerrors` · **Folder:** `Modules/external/hideerrors/`
 
-### Icon Browser
+### Icon Designer Button
 
-Replaces the default icon picker on macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits with a searchable list and category filters. On by default. Stays off if the IconBrowser addon is also loaded.
+Adds an Icon Designer button to the Blizzard picker for macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits. On by default. Stays off if the IconBrowser addon is also loaded.
 
 - **Module id:** `iconbrowser` · **Folder:** `Modules/external/iconbrowser/`
 - **Docs:** [Docs/Modules/iconbrowser.md](Docs/Modules/iconbrowser.md)

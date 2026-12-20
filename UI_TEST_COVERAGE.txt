@@ -615,6 +615,7 @@ OneWoW_QoL/Modules/external/framemover/framemover-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/framemover/framemover-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/framemover/framemover-ui.lua	CreateFitTextButton	3
 OneWoW_QoL/Modules/external/framemover/framemover-ui.lua	CreateToggleRow	1
+OneWoW_QoL/Modules/external/gemhelper/gemhelper.lua	CreateDialog	1
 OneWoW_QoL/Modules/external/gemhelper/gemhelper.lua	CreateListRowBasic	1
 OneWoW_QoL/Modules/external/iconbrowser/iconbrowser.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/inspectmog/inspectpanel.lua	CreateFitTextButton	1
@@ -670,7 +671,6 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateCheckbox	
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	3
-OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	4
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	2
@@ -678,6 +678,7 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	3
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	4
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	5
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	6
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateFitTextButton	3
@@ -718,6 +719,7 @@ OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	6
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	7
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	8
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	9
+OneWoW_QoL/Portals/portalhub-esc.lua	CreateDialog	1
 OneWoW_QoL/Portals/portalhub-esc.lua	CreateSlider	1
 OneWoW_QoL/Portals/portalhub-esc.lua	CreateSlider	2
 OneWoW_QoL/Portals/portalhub-lfg.lua	CreateDialog	1

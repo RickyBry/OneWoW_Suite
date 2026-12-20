@@ -420,7 +420,7 @@ local function ClampFrameToTextOnScreen(frame, fontString, justifyH, padX)
     local textBottom = fBottom + (fh - th) / 2
     local textTop    = textBottom + th
 
-    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    local sw, sh = OneWoW_GUI:GetWindowScreenSize(frame)
     local dx, dy = 0, 0
     if     textLeft  < 0  then dx = -textLeft
     elseif textRight > sw then dx = sw - textRight end
@@ -734,8 +734,9 @@ local function ReanchorFrameToMinimapByAlign(frame, getAnchorFn)
     local fx, fy = GetRegionPointXY(frame, point)
     local rx, ry = GetRegionPointXY(MINIMAP, relPoint)
     if not fx or not rx then return end
+    local ratio = MINIMAP:GetEffectiveScale() / frame:GetEffectiveScale()
     frame:ClearAllPoints()
-    frame:SetPoint(point, MINIMAP, relPoint, fx - rx, fy - ry)
+    frame:SetPoint(point, MINIMAP, relPoint, fx - rx * ratio, fy - ry * ratio)
 end
 
 ApplyDefaultZoneFrameAnchor = function()
@@ -748,74 +749,26 @@ ApplyDefaultZoneFrameAnchor = function()
     zoneFrame:SetPoint(point, MINIMAP, relPoint, x, y)
 end
 
-local function HookZoneClockDragScripts()
-    if zoneFrame and not zoneFrame._oneWoWDragHooked then
-        zoneFrame._oneWoWDragHooked = true
-        zoneFrame:SetScript("OnMouseDown", function(self, button)
-            if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
-            if not GetToggle("zoneClockDraggable") or button ~= "LeftButton" then return end
-            if not IsShiftKeyDown() then return end
-            if self:IsMovable() then
-                self._oneWoWDragging = true
-                self:StartMoving()
+local function BindLabelDrag(frame, label, getAnchor, getAlign, padding, key)
+    OneWoW_GUI:BindWindowDrag(frame, {
+        canStart = function()
+            return IsShiftKeyDown() and ns.ModuleRegistry:IsEnabled("map_mini_tools") and GetToggle("zoneClockDraggable")
+        end,
+        onStart = function(myself) myself._dragged = true end,
+        onStop = function(myself)
+            if GetToggle("zoneClockAnchorMinimap") then
+                ReanchorFrameToMinimapByAlign(myself, getAnchor)
             end
-        end)
-        zoneFrame:SetScript("OnMouseUp", function(self)
-            if self._oneWoWDragging then
-                self:StopMovingOrSizing()
-                self._oneWoWDragging = nil
-                if GetToggle("zoneClockAnchorMinimap") then
-                    ReanchorFrameToMinimapByAlign(self, GetZoneAnchor)
-                end
-                ClampFrameToTextOnScreen(self, zoneFontStr, GetZoneAlign(), ZONE_FRAME_PAD_X)
-                SaveFrameLayoutPos(self, "zoneTextPos")
-            end
-        end)
-        zoneFrame:SetScript("OnHide", function(self)
-            if self._oneWoWDragging then
-                self:StopMovingOrSizing()
-                self._oneWoWDragging = nil
-            end
-        end)
-    end
-
-    if clockFrame and not clockFrame._oneWoWDragHooked then
-        clockFrame._oneWoWDragHooked = true
-        clockFrame:SetScript("OnMouseDown", function(self, button)
-            if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
-            if not GetToggle("zoneClockDraggable") or button ~= "LeftButton" then return end
-            if not IsShiftKeyDown() then return end
-            if self:IsMovable() then
-                self._oneWoWDragging = true
-                self:StartMoving()
-            end
-        end)
-        clockFrame:SetScript("OnMouseUp", function(self, button)
-            if self._oneWoWDragging then
-                self:StopMovingOrSizing()
-                self._oneWoWDragging = nil
-                if GetToggle("zoneClockAnchorMinimap") then
-                    ReanchorFrameToMinimapByAlign(self, GetClockAnchor)
-                end
-                ClampFrameToTextOnScreen(self, clockFontStr, GetClockAlign(), 4)
-                SaveFrameLayoutPos(self, "clockPos")
-                return
-            end
-            if button == "LeftButton" and not OneWoW.Restriction.IsProtectedActionBlocked() and TimeManagerFrame then
-                TimeManagerFrame:SetShown(not TimeManagerFrame:IsShown())
-            end
-        end)
-        clockFrame:SetScript("OnHide", function(self)
-            if self._oneWoWDragging then
-                self:StopMovingOrSizing()
-                self._oneWoWDragging = nil
-            end
-        end)
-    end
+            ClampFrameToTextOnScreen(myself, label, getAlign(), padding)
+            SaveFrameLayoutPos(myself, key)
+        end,
+    })
+    -- The hit area can extend past the screen; only clamp the visible text.
+    frame:SetClampedToScreen(false)
 end
 
 local function ApplyZoneTextLayout()
-    if not zoneFrame then return end
+    if not zoneFrame or OneWoW_GUI:IsWindowDragging(zoneFrame) then return end
     if GetToggle("zoneClockDraggable") then
         if GetToggle("zoneClockAnchorMinimap") then
             zoneFrame:SetParent(MINIMAP)
@@ -826,31 +779,24 @@ local function ApplyZoneTextLayout()
         zoneFrame:SetFrameStrata(MINIMAP:GetFrameStrata() or "LOW")
         zoneFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 5)
         zoneFrame:SetMovable(true)
-        -- Outer frame can be much wider than the text in CENTER mode; let it
-        -- cross the screen edge. ClampFrameToTextOnScreen keeps the visible
-        -- glyphs on-screen after drag.
-        zoneFrame:SetClampedToScreen(false)
         if not ApplySavedFramePos(zoneFrame, "zoneTextPos") then
             ApplyDefaultZoneFrameAnchor()
         end
-        HookZoneClockDragScripts()
     else
         zoneFrame:SetParent(MINIMAP)
         zoneFrame:SetMovable(false)
-        zoneFrame:SetClampedToScreen(false)
         if GetToggle("zoneClockInside") then
             zoneFrame:SetFrameStrata("HIGH")
             zoneFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 25)
         end
         ApplyDefaultZoneFrameAnchor()
-        HookZoneClockDragScripts()
     end
 end
 
 M.RefreshZoneLayout = ApplyZoneTextLayout
 
 local function ApplyClockLayout()
-    if not clockFrame then return end
+    if not clockFrame or OneWoW_GUI:IsWindowDragging(clockFrame) then return end
     local point, relPoint, x, y = GetClockAnchor()
     if GetToggle("zoneClockDraggable") then
         if GetToggle("zoneClockAnchorMinimap") then
@@ -861,26 +807,19 @@ local function ApplyClockLayout()
         clockFrame:SetFrameStrata(MINIMAP:GetFrameStrata() or "LOW")
         clockFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 5)
         clockFrame:SetMovable(true)
-        -- Outer frame can be much wider than the text in CENTER mode; let it
-        -- cross the screen edge. ClampFrameToTextOnScreen keeps the visible
-        -- glyphs on-screen after drag.
-        clockFrame:SetClampedToScreen(false)
         if not ApplySavedFramePos(clockFrame, "clockPos") then
             clockFrame:ClearAllPoints()
             clockFrame:SetPoint(point, MINIMAP, relPoint, x, y)
         end
-        HookZoneClockDragScripts()
     else
         clockFrame:SetParent(MINIMAP)
         clockFrame:SetMovable(false)
-        clockFrame:SetClampedToScreen(false)
         clockFrame:ClearAllPoints()
         if GetToggle("zoneClockInside") then
             clockFrame:SetFrameStrata("HIGH")
             clockFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 25)
         end
         clockFrame:SetPoint(point, MINIMAP, relPoint, x, y)
-        HookZoneClockDragScripts()
     end
 end
 
@@ -893,6 +832,7 @@ local function CreateZoneText()
     zoneFrame:EnableMouse(true)
 
     zoneFontStr = zoneFrame:CreateFontString(nil, "OVERLAY")
+    BindLabelDrag(zoneFrame, zoneFontStr, GetZoneAnchor, GetZoneAlign, ZONE_FRAME_PAD_X, "zoneTextPos")
     zoneFontStr:SetJustifyH("CENTER")
 
     ApplyZoneFont()
@@ -1119,7 +1059,15 @@ local function CreateClock()
         tt:Show()
     end)
     clockFrame:SetScript("OnLeave", function() GetTooltip():Hide() end)
-    -- Click / Shift-drag handled in HookZoneClockDragScripts (OnMouseUp)
+    BindLabelDrag(clockFrame, clockFontStr, GetClockAnchor, GetClockAlign, 4, "clockPos")
+    clockFrame:SetScript("OnMouseDown", function(myself, button)
+        if button == "LeftButton" then myself._dragged = false end
+    end)
+    clockFrame:SetScript("OnMouseUp", function(myself, button)
+        if button == "LeftButton" and not myself._dragged and not OneWoW.Restriction.IsProtectedActionBlocked() and TimeManagerFrame then
+            TimeManagerFrame:SetShown(not TimeManagerFrame:IsShown())
+        end
+    end)
 end
 
 local function ShowClock()

@@ -48,6 +48,7 @@ local function CreateFontString(parent, size)
 end
 
 local function AnchorToInspect(frame)
+    if OneWoW_GUI:IsWindowDragging(frame) then return end
     frame:ClearAllPoints()
 
     if InspectFrame then
@@ -640,12 +641,6 @@ function UI:EnsureFrame()
         borderColor = "BORDER_DEFAULT",
     })
     frame:SetFrameStrata("MEDIUM")
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
         title = L["INSPECTMOG_PANEL_TITLE"],
@@ -655,14 +650,7 @@ function UI:EnsureFrame()
             frame:Hide()
         end,
     })
-    titleBar:EnableMouse(true)
-    titleBar:RegisterForDrag("LeftButton")
-    titleBar:SetScript("OnDragStart", function()
-        frame:StartMoving()
-    end)
-    titleBar:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-    end)
+    OneWoW_GUI:BindWindowDrag(frame, { handles = { frame, titleBar } })
     frame.titleBar = titleBar
     frame.title = titleBar._titleText
     frame.closeBtn = titleBar._closeBtn

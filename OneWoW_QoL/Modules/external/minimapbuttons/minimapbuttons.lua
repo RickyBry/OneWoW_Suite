@@ -312,12 +312,10 @@ local function SaveHubPosition()
 end
 
 local function RestoreHubPosition()
-    if not hubButton then return end
+    if not hubButton or OneWoW_GUI:IsWindowDragging(hubButton) then return end
     local s = GetSettings()
     if s.hubPosition then
-        hubButton:ClearAllPoints()
-        hubButton:SetPoint(s.hubPosition.point, UIParent, s.hubPosition.relativePoint,
-            s.hubPosition.x, s.hubPosition.y)
+        OneWoW_GUI:RestoreWindowAnchor(hubButton, s.hubPosition)
     else
         hubButton:ClearAllPoints()
         hubButton:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -20, -200)
@@ -2075,10 +2073,6 @@ local function CreateHubButton()
     hubButton:SetSize(36, 36)
     hubButton:SetFrameStrata(CONTAINER_STRATA)
     hubButton:SetFrameLevel(CONTAINER_LEVEL)
-    hubButton:SetMovable(true)
-    hubButton:SetClampedToScreen(true)
-    hubButton:EnableMouse(true)
-    hubButton:RegisterForDrag("LeftButton")
     hubButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     local tex = hubButton:CreateTexture(nil, "ARTWORK")
@@ -2123,14 +2117,10 @@ local function CreateHubButton()
         end
     end)
 
-    hubButton:SetScript("OnDragStart", function(self)
-        if GetSettings().locked then return end
-        self:StartMoving()
-    end)
-    hubButton:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        SaveHubPosition()
-    end)
+    OneWoW_GUI:BindWindowDrag(hubButton, {
+        canStart = function() return not GetSettings().locked end,
+        onStop = SaveHubPosition,
+    })
 
     RestoreHubPosition()
     hubButton:Show()
@@ -2284,52 +2274,49 @@ function MinimapButtonsModule:CollectPromptButtons()
     return out
 end
 
+local function FitCollectPromptHeight(prompt)
+    local bodyH = math.max(28, prompt.body:GetStringHeight() or 0)
+    local buttonH = math.max(prompt.collectBtn:GetHeight(), prompt.laterBtn:GetHeight(), prompt.neverBtn:GetHeight())
+    prompt:SetHeight(1 + prompt.titleBar:GetHeight() + 6 + bodyH + prompt.iconsH + 10 + buttonH + 12)
+end
+
+local function SizeCollectPrompt(prompt)
+    local buttonsW = 38 + prompt.collectBtn:GetWidth() + prompt.laterBtn:GetWidth()
+    if prompt.neverBtn:IsShown() then
+        buttonsW = buttonsW + prompt.neverBtn:GetWidth()
+    end
+    local width = math.max(320, buttonsW)
+    prompt:SetWidth(width)
+    prompt.body:SetWidth(width - 24)
+    FitCollectPromptHeight(prompt)
+end
+
 local function EnsureCollectPrompt()
     if collectPrompt then return collectPrompt end
 
-    local prompt = OneWoW_GUI:CreateFrame(UIParent, {
+    local dialog = OneWoW_GUI:CreateDialog({
         name = PROMPT_NAME,
+        title = L["MMBTNS_PROMPT_TITLE"],
         width = 320,
         height = 160,
-        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        movable = false,
+        relayout = function()
+            if collectPrompt:IsShown() then SizeCollectPrompt(collectPrompt) end
+        end,
     })
-    prompt:SetFrameStrata("DIALOG")
-    prompt:SetToplevel(true)
-    prompt:EnableMouse(true)
-    prompt:SetClampedToScreen(true)
-    prompt:Hide()
+    local prompt = dialog.frame
+    prompt.titleBar = dialog.titleBar
 
-    local listed = false
-    for _, name in ipairs(UISpecialFrames) do
-        if name == PROMPT_NAME then
-            listed = true
-            break
-        end
-    end
-    if not listed then
-        tinsert(UISpecialFrames, PROMPT_NAME)
-    end
-
-    local title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    OneWoW_GUI:SetFontBaseSize(title, 13)
-    OneWoW_GUI:SafeSetFont(title, OneWoW_GUI:GetFont(), 13)
-    OneWoW_GUI:BindThemeColor(title, "text", "TEXT_PRIMARY")
-    title:SetPoint("TOPLEFT", 12, -12)
-    title:SetJustifyH("LEFT")
-    title:SetText(L["MMBTNS_PROMPT_TITLE"])
-    prompt.title = title
-
-    local body = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    OneWoW_GUI:SetFontBaseSize(body, 12)
-    OneWoW_GUI:SafeSetFont(body, OneWoW_GUI:GetFont(), 12)
+    local body = OneWoW_GUI:CreateFS(prompt, 12)
     OneWoW_GUI:BindThemeColor(body, "text", "TEXT_SECONDARY")
-    body:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    body:SetPoint("TOPLEFT", dialog.contentFrame, "TOPLEFT", 11, -6)
     body:SetJustifyH("LEFT")
     body:SetWordWrap(true)
     body:SetSpacing(2)
     prompt.body = body
 
     prompt.icons = {}
+    prompt.iconsH = 0
 
     local collectBtn = OneWoW_GUI:CreateFitTextButton(prompt, {
         text = L["MMBTNS_PROMPT_COLLECT"],
@@ -2369,7 +2356,10 @@ local function EnsureCollectPrompt()
     end)
     prompt.neverBtn = neverBtn
 
-    prompt:SetScript("OnHide", function(self)
+    dialog.titleBar:HookScript("OnSizeChanged", function()
+        if prompt:IsShown() then FitCollectPromptHeight(prompt) end
+    end)
+    prompt:HookScript("OnHide", function(self)
         local reason = self._reason or "later"
         self._reason = nil
         if reason == "pause" then
@@ -2411,17 +2401,8 @@ end
 
 local function LayoutCollectPrompt(prompt, buttons)
     local count = #buttons
-    local width = 320
-    local buttonsW = 38 + prompt.collectBtn:GetWidth() + prompt.laterBtn:GetWidth()
+    prompt.titleBar:SetTitle(L["MMBTNS_PROMPT_TITLE"])
     prompt.neverBtn:SetShown((GetSettings().collectPromptCount or 0) > 1)
-    if prompt.neverBtn:IsShown() then
-        buttonsW = buttonsW + prompt.neverBtn:GetWidth()
-    end
-    if buttonsW > width then
-        width = buttonsW
-    end
-    prompt:SetWidth(width)
-    prompt.body:SetWidth(width - 24)
     if count == 1 then
         prompt.body:SetText(string.format(L["MMBTNS_PROMPT_ASK_ONE"], count))
     else
@@ -2459,12 +2440,9 @@ local function LayoutCollectPrompt(prompt, buttons)
         prompt.icons[i]:Hide()
     end
 
-    local bodyH = prompt.body:GetStringHeight() or 0
-    if bodyH < 28 then bodyH = 28 end
-    local titleH = prompt.title:GetStringHeight() or 14
     local rows = shown > 0 and math.ceil(shown / per) or 0
-    local iconsH = rows > 0 and (8 + rows * size + (rows - 1) * gap) or 0
-    prompt:SetHeight(12 + titleH + 6 + bodyH + iconsH + 10 + 24 + 12)
+    prompt.iconsH = rows > 0 and (8 + rows * size + (rows - 1) * gap) or 0
+    SizeCollectPrompt(prompt)
 end
 
 function MinimapButtonsModule:ShowCollectPrompt(buttons, inside)
@@ -2567,9 +2545,6 @@ function MinimapButtonsModule:OnEnable()
     end)
     OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", self, function()
         MinimapButtonsModule:UpdateIcon()
-    end)
-    OneWoW_GUI:RegisterSettingsCallback("OnFeatureIconStyleChanged", self, function()
-        MinimapButtonsModule:Refresh()
     end)
 
     local alertEvent = OneWoW:GetFeatureIconAlertEvent()

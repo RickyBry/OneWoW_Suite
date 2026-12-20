@@ -94,26 +94,18 @@ function PreyBarModule:CreateFrame()
         backdrop = C.BACKDROP_INNER_NO_INSETS,
     })
     f:SetFrameStrata("MEDIUM")
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:RegisterForDrag("LeftButton")
-    -- A left-press resets the drag flag; OnDragStart sets it only when an actual
-    -- drag begins. OnMouseUp then distinguishes a stationary click (set waypoint)
-    -- from the tail of a move (do nothing).
+    -- Keep the drag flag through mouse-up so releasing a move never sets a waypoint.
     f:SetScript("OnMouseDown", function() PreyBarModule._dragActive = false end)
-    f:SetScript("OnDragStart", function(frame)
-        if PreyBarModule.GetToggle("lock") then return end
-        PreyBarModule._dragActive = true
-        frame:StartMoving()
-    end)
-    f:SetScript("OnDragStop", function(frame)
-        frame:StopMovingOrSizing()
-        local storage = PreyBarModule.GetPositionStorage()
-        if storage then
-            OneWoW_GUI:SaveWindowPosition(frame, storage)
-        end
-    end)
+    OneWoW_GUI:BindWindowDrag(f, {
+        canStart = function() return not PreyBarModule.GetToggle("lock") end,
+        onStart = function() PreyBarModule._dragActive = true end,
+        onStop = function(myself)
+            local storage = PreyBarModule.GetPositionStorage()
+            if storage then
+                OneWoW_GUI:SaveWindowPosition(myself, storage)
+            end
+        end,
+    })
     f:SetScript("OnMouseUp", function(_, button)
         if button ~= "LeftButton" or PreyBarModule._dragActive then return end
         if not PreyBarModule.GetToggle("click_waypoint") then return end

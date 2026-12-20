@@ -254,11 +254,7 @@ end
 
 function ProfPanelModule:GetCurrentIcon()
     local OneWoW_GUI = OneWoW_GUI
-    if OneWoW_GUI then
-        local theme = (OneWoW_GUI.GetSetting and OneWoW_GUI:GetSetting("minimap.theme")) or "horde"
-        return OneWoW_GUI:GetBrandIcon(theme)
-    end
-    return "Interface\\AddOns\\OneWoW\\Media\\Icons\\tga_32\\Shield-One-Red.tga"
+    return OneWoW_GUI:GetBrandIcon(OneWoW_GUI:GetSetting("minimap.theme"))
 end
 
 function ProfPanelModule:UpdateToggleIcon()

@@ -314,10 +314,7 @@ end, {
         })
     end,
 })
-Button("QOL-t-overlays-W01", "UI/t-overlays.lua", function() return RESET end, { text = RESET, height = 20 })
-Button("QOL-t-overlays-W02", "UI/t-overlays.lua", function() return RESET end, { text = RESET, height = 20 })
-Button("QOL-t-overlays-W03", "UI/t-overlays.lua", function() return L()["OVR_ICON_USE_BTN"] end, { text = L()["OVR_ICON_USE_BTN"], height = 22 })
-Button("QOL-t-overlays-W04", "UI/t-overlays.lua", function() return L()["OVR_ICON_USE_BTN"] end, { text = L()["OVR_ICON_USE_BTN"], height = 22 })
+Button("QOL-t-overlays-W01", "UI/t-overlays.lua", function() return L()["ICON_DESIGNER"] end, { text = L()["ICON_DESIGNER"] })
 Button("QOL-t-overlays-W05", "UI/t-overlays.lua", function() return L()["OVR_ADD_OVERLAY_BTN"] end, { text = L()["OVR_ADD_OVERLAY_BTN"], height = 26 })
 Button("QOL-t-overlays-W06", "UI/t-overlays.lua", function() return L()["OVR_RESET_ALL_DEFAULTS_BTN"] end, { text = L()["OVR_RESET_ALL_DEFAULTS_BTN"], height = 26, danger = true })
 Check("QOL-t-overlays-W07", "UI/t-overlays.lua", function() return L()["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL"] end, { label = L()["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL"] })
@@ -417,8 +414,6 @@ local function OverlaySwatch(id, label)
     })
 end
 
-OverlaySwatch("QOL-t-overlays-K01", function() return L()["OVR_ICON_COLOR_LABEL"] end)
-OverlaySwatch("QOL-t-overlays-K02", function() return L()["OVR_BG_COLOR_LABEL"] end)
 OverlaySwatch("QOL-t-overlays-K03", function() return L()["OVR_ILVL_COLOR_CUSTOM"] end)
 
 local function OverlaySlider(id, label, minVal, maxVal, step, current, fmt)
@@ -440,7 +435,6 @@ end
 
 OverlaySlider("QOL-t-overlays-K04", function() return L()["OVR_SCALE_LABEL"] end, 0.5, 2.0, 0.1, 1.0, "%.1f")
 OverlaySlider("QOL-t-overlays-K05", function() return L()["OVR_ALPHA_LABEL"] end, 0.1, 1.0, 0.1, 1.0, "%.1f")
-OverlaySlider("QOL-t-overlays-K06", function() return L()["OVR_BG_SCALE_LABEL"] end, 0.1, 3.0, 0.1, 1.0, "%.1f")
 OverlaySlider("QOL-t-overlays-K07", function() return L()["OVR_FONTSIZE_LABEL"] end, 7, 20, 1, 10, "%d")
 OverlaySlider("QOL-t-overlays-K08", function() return L()["OVR_SCALE_LABEL"] end, 1, 6, 1, 2, "%d")
 OverlaySlider("QOL-t-overlays-K09", function() return L()["OVR_ALPHA_LABEL"] end, 0.1, 1.0, 0.1, 1.0, "%.1f")
@@ -465,61 +459,8 @@ local function OverlayEdit(id, label, placeholder, maxLetters)
 end
 
 OverlayEdit("QOL-t-overlays-K11", function() return L()["OVR_CUSTOM_DEFAULT_NAME"] end, function() return L()["OVR_CUSTOM_DEFAULT_NAME"] end, 40)
-OverlayEdit("QOL-t-overlays-K23", function() return L()["OVR_ICON_ATLAS_LABEL"] end, function() return L()["OVR_ICON_ATLAS_PLACEHOLDER"] end)
-OverlayEdit("QOL-t-overlays-K24", function() return L()["OVR_ICON_FILE_LABEL"] end, function() return L()["OVR_ICON_FILE_PLACEHOLDER"] end)
 OverlayEdit("QOL-t-overlays-K25", function() return NAME end, nil, 40)
 OverlayEdit("QOL-t-overlays-K26", function() return L()["OVR_RULE_LABEL"] end, function() return L()["OVR_RULE_PLACEHOLDER"] end)
-
-ns.UITest("QOL-t-overlays-K12", "controls", function()
-    return L()["OVR_ICON_LABEL"]
-end, {
-    file = OVR_FILE,
-    show = function(parent)
-        return OneWoW_GUI:CreateIconGrid(parent, {
-            categories = {
-                { name = L()["OVR_ICON_CAT_SHAPES"], icons = { "WhiteCircle-RaidBlips", "Gamepad_Shp_Circle_64" } },
-            },
-            width = 220,
-            applyIcon = function(tex, iconName)
-                OneWoW.OverlayIcons:ApplyToTexture(tex, iconName)
-            end,
-            getDisplayName = function(iconName)
-                return OneWoW.OverlayIcons:GetDisplayName(iconName)
-            end,
-            searchPlaceholder = L()["SEARCH_HINT"],
-            onSelect = function() end,
-        })
-    end,
-})
-
-ns.UITest("QOL-t-overlays-K13", "controls", function()
-    return L()["OVR_BG_STYLE_LABEL"]
-end, {
-    file = OVR_FILE,
-    show = function(parent)
-        return OneWoW_GUI:CreateIconGrid(parent, {
-            categories = {
-                { name = L()["OVR_BG_STYLE_LABEL"], icons = { "Solid-Circle", "Solid-Square" } },
-            },
-            width = 220,
-            applyIcon = function(tex, style)
-                tex:SetVertexColor(1, 1, 1)
-                if C_Texture.GetAtlasInfo(style) then
-                    tex:SetTexture(nil)
-                    tex:SetAtlas(style, false)
-                else
-                    tex:SetAtlas("")
-                    tex:SetTexture("Interface\\Buttons\\WHITE8x8")
-                end
-            end,
-            getDisplayName = function(style)
-                return OneWoW.OverlayIcons:GetDisplayName(style)
-            end,
-            searchPlaceholder = L()["SEARCH_HINT"],
-            onSelect = function() end,
-        })
-    end,
-})
 
 ns.UITest("QOL-t-overlays-K14", "controls", function()
     return L()["OVR_POSITION_LABEL"]
@@ -533,17 +474,12 @@ end, {
     end,
 })
 
-Dropdown("QOL-t-overlays-K15", OVR_FILE, function() return L()["OVR_ICON_TYPE_SYSTEM"] end, { text = L()["OVR_ICON_TYPE_SYSTEM"], width = 220 })
 Dropdown("QOL-t-overlays-K16", OVR_FILE, function() return L()["OVR_ILVL_COLOR_CUSTOM"] end, { text = L()["OVR_ILVL_COLOR_CUSTOM"], width = 220 })
 Dropdown("QOL-t-overlays-K17", OVR_FILE, function() return L()["OVR_FONT_LABEL"] end, { text = L()["OVR_FONT_WOW_DEFAULT"], width = 240 })
 Dropdown("QOL-t-overlays-K18", OVR_FILE, function() return L()["OVR_FONT_OUTLINE_LABEL"] end, { text = L()["OVR_FONT_STYLE_OUTLINE"], width = 240 })
 Dropdown("QOL-t-overlays-K19", OVR_FILE, function() return L()["OVR_UPGRADE_MODE_ILVL"] end, { text = L()["OVR_UPGRADE_MODE_ILVL"], width = 220 })
 Dropdown("QOL-t-overlays-K20", OVR_FILE, function() return L()["OVR_TOOLTIP_DETAIL_FULL"] end, { text = L()["OVR_TOOLTIP_DETAIL_FULL"], width = 110 })
 Dropdown("QOL-t-overlays-K21", OVR_FILE, function() return L()["OVR_UPGRADE_ALT_SORT_UPGRADE_DESC"] end, { text = L()["OVR_UPGRADE_ALT_SORT_UPGRADE_DESC"], width = 220 })
-Dropdown("QOL-t-overlays-K22", OVR_FILE, function() return L()["OVR_EFFECT_NONE"] end, { text = L()["OVR_EFFECT_NONE"], width = 160 })
-
-Check("QOL-t-overlays-K27", OVR_FILE, function() return L()["OVR_BG_ENABLE_LABEL"] end, { label = L()["OVR_BG_ENABLE_LABEL"] })
-Check("QOL-t-overlays-K28", OVR_FILE, function() return L()["OVR_BG_RARITY_LABEL"] end, { label = L()["OVR_BG_RARITY_LABEL"] })
 Check("QOL-t-overlays-K29", OVR_FILE, function() return L()["OVR_VENDOR_LABEL"] end, { label = L()["OVR_VENDOR_LABEL"] })
 Check("QOL-t-overlays-K30", OVR_FILE, function() return L()["OVR_AH_LABEL"] end, { label = L()["OVR_AH_LABEL"] })
 Check("QOL-t-overlays-K31", OVR_FILE, function() return L()["OVR_ILVL_PET_LEVEL"] end, { label = L()["OVR_ILVL_PET_LEVEL"] })
@@ -687,7 +623,7 @@ end, {
     file = CO_FILE,
     show = function(parent)
         return OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\settings.png",
             size = 22,
             tooltipTitle = CraftL()["OPEN_SETTINGS"],
             onClick = function() end,
@@ -1877,15 +1813,7 @@ Check("QOL-cursorenhancer-ui-K13", CE_FILE, function()
     return CeL()["CURSORENHANCER_DISABLED"]
 end)
 
-Dropdown("QOL-cursorenhancer-ui-K14", CE_FILE, function()
-    return CeL()["CURSORENHANCER_CENTER_MARKER_STYLE"]
-end, {
-    text = function()
-        return CeL()["CURSORENHANCER_MARKER_DOT"]
-    end,
-    width = 200,
-    height = 22,
-})
+Button("QOL-cursorenhancer-ui-K14", CE_FILE, function() return L()["ICON_DESIGNER"] end, { text = L()["ICON_DESIGNER"] })
 Dropdown("QOL-cursorenhancer-ui-K15", CE_FILE, function()
     return CeL()["CURSORENHANCER_TRAIL_STYLE"]
 end, {
@@ -1990,72 +1918,11 @@ end, {
     end,
 })
 
-local IB_FILE = "Modules/external/iconbrowser/browser.lua"
-
-local function IbL()
-    return OneWoW.Locale:GetTable("OneWoW_QoL.iconbrowser")
-end
-
-Row("QOL-iconbrowser-browser-M01", IB_FILE, "main", function()
-    return IbL()["ICONBROWSER_TITLE"]
+Row("QOL-iconbrowser-D01", "Modules/external/iconbrowser/iconbrowser.lua", "dialogs", function()
+    return OneWoW.Locale:GetTable("OneWoW_QoL.iconbrowser")["ICONBROWSER_TITLE"]
 end, function()
-    local result = OneWoW_GUI:GetOrCreateDialog({
-        name = "OneWoWQoLIconBrowserUITest",
-        title = IbL()["ICONBROWSER_TITLE"],
-        width = 560,
-        height = 480,
-    }, function(dialog)
-        local browser = OneWoW_QoL_API.CreateIconBrowser(dialog.contentFrame)
-        browser:SetAllPoints(dialog.contentFrame)
-    end)
-    result.frame:Show()
-    result.frame:Raise()
+    OneWoW_GUI:ShowIconPickerDialog({ fileIDOnly = true })
 end)
-
-ns.UITest("QOL-iconbrowser-browser-W01", "buttons", function()
-    return IbL()["ICONBROWSER_TITLE"]
-end, {
-    file = IB_FILE,
-    show = function(parent)
-        local icon = OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = 134400,
-            size = 42,
-            onClick = function() end,
-        })
-        local ring = OneWoW_GUI:CreateSquareEdgeRing(icon, { thickness = 2 })
-        ring:SetAllPoints(icon)
-        ring:EnableMouse(false)
-        OneWoW_GUI:BindThemePainter(ring, function(region)
-            local r, g, b = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
-            region:SetEdgeColor(r, g, b, 1)
-        end)
-        return icon
-    end,
-})
-
-Dropdown("QOL-iconbrowser-browser-K01", IB_FILE, function()
-    return FILTER
-end, {
-    text = function()
-        return FILTER
-    end,
-    width = 110,
-    height = 22,
-})
-
-ns.UITest("QOL-iconbrowser-browser-K02", "controls", function()
-    return SEARCH
-end, {
-    file = IB_FILE,
-    show = function(parent)
-        return OneWoW_GUI:CreateEditBox(parent, {
-            width = 180,
-            height = 22,
-            placeholderText = SEARCH,
-            showClear = true,
-        })
-    end,
-})
 
 local MB_FILE = "Modules/external/minimapbuttons/minimapbuttons.lua"
 local MB_UI_FILE = "Modules/external/minimapbuttons/minimapbuttons-ui.lua"
@@ -2223,15 +2090,6 @@ Dropdown("QOL-minimapbuttons-ui-K22", MB_UI_FILE, function()
 end, {
     text = function()
         return MbL()["MMBTNS_AUTO_CLOSE"]
-    end,
-    width = 140,
-    height = 26,
-})
-Dropdown("QOL-minimapbuttons-ui-K23", MB_UI_FILE, function()
-    return MbL()["MMBTNS_FEATURE_ICON_STYLE"]
-end, {
-    text = function()
-        return MbL()["MMBTNS_FEATURE_ICON_RING"]
     end,
     width = 140,
     height = 26,
