@@ -391,6 +391,7 @@ function TD:CreateList(opts)
         pinnedOpacity        = 1.0,
         pinnedLockMove       = false,
         pinnedLockResize     = false,
+        pinnedHideScrollBar  = false,
         pinnedHideCompleted  = false,
         pinnedAutoHideWhenComplete = false,
         pinScope      = self:NormalizePinScope(opts.pinScope),

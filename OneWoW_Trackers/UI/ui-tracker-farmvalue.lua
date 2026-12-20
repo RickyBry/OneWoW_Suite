@@ -470,6 +470,7 @@ function TFV:RenderPinned(list, scrollChild, hostFrame)
             end
         end)
         row:SetScript("OnEnter", function(myself)
+            hostFrame.hoverPanel:ShowForOwner()
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
             local iid = myself.itemID
             if iid then
@@ -489,7 +490,10 @@ function TFV:RenderPinned(list, scrollChild, hostFrame)
             end
             GameTooltip:Show()
         end)
-        row:SetScript("OnLeave", GameTooltip_Hide)
+        row:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+            hostFrame.hoverPanel:CheckLeave()
+        end)
         ApplyFarmColumnLayout(row, layoutW)
         LayoutFarmRow(row, id, counts[id] or 0, true)
         row:Show()
@@ -504,6 +508,7 @@ function TFV:RenderPinned(list, scrollChild, hostFrame)
         scrollFrameWidget._farmPinnedHooks = true
         scrollFrameWidget:EnableMouse(true)
         scrollChild:EnableMouse(true)
+        hostFrame.hoverPanel:Watch(scrollChild)
         scrollFrameWidget:HookScript("OnSizeChanged", function()
             local nw = scrollChild:GetWidth()
             local hf = scrollChild._farmHostFrame

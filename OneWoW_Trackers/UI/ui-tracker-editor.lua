@@ -1587,6 +1587,12 @@ local QUICK_START = {
         category = "General",
         showCustomForm = true,
     },
+    {
+        key = "import",
+        titleKey = "TRACKER_QS_IMPORT_TITLE",
+        descKey = "TRACKER_QS_IMPORT_DESC",
+        icon = "Interface\\Icons\\INV_Letter_15",
+    },
 }
 
 -- Presentation-only. Param widgets come from Schema.GetFields(trackType).
@@ -1711,135 +1717,79 @@ local function HasTypeCard(trackType)
     return false
 end
 
-local WIZARD_CARD_H = 60
-local WIZARD_CARD_PAD = 12
-local WIZARD_CARD_ICON = 36
+local function BuildNewListDialog(result)
+    local dialog, content = result.frame, result.scrollContent
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local headerLabel = OneWoW_GUI:CreateFS(content, 12)
+    headerLabel:SetJustifyH("LEFT")
+    headerLabel:SetWordWrap(true)
+    headerLabel:SetText(L["TRACKER_WIZARD_HEADER"])
+    OneWoW_GUI:BindThemeColor(headerLabel, "text", "TEXT_ACCENT")
+    local descLabel = OneWoW_GUI:CreateFS(content, 10)
+    descLabel:SetJustifyH("LEFT")
+    descLabel:SetWordWrap(true)
+    descLabel:SetText(L["TRACKER_WIZARD_DESC"])
+    OneWoW_GUI:BindThemeColor(descLabel, "text", "TEXT_MUTED")
+    local items = { headerLabel, descLabel }
 
---- Icon + title + wrapped description card used by the new-list wizard.
---- One click action per card; hover chrome comes from CreateListRowBasic.
-local function CreateWizardCard(parent, opts)
-    local card = OneWoW_GUI:CreateListRowBasic(parent, {
-        height = WIZARD_CARD_H,
-        label = opts.title,
-        onClick = opts.onClick,
-    })
-
-    local icon = card:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(WIZARD_CARD_ICON, WIZARD_CARD_ICON)
-    icon:SetPoint("LEFT", card, "LEFT", WIZARD_CARD_PAD, 0)
-    -- atlas takes precedence over a texture path; both stretch to the icon slot.
-    if opts.atlas then
-        icon:SetAtlas(opts.atlas)
-    else
-        icon:SetTexture(opts.icon)
+    for _, qs in ipairs(QUICK_START) do
+        local card = OneWoW_GUI:CreateSelectableCard(content, {
+            showCheck = false,
+            iconTexture = qs.icon,
+            iconAtlas = qs.atlas,
+            title = L[qs.titleKey],
+            summary = L[qs.descKey],
+            onOpen = function()
+                local callback = dialog._onCreateList
+                if qs.key == "import" then
+                    dialog:Hide()
+                    TE_UI:ShowImportDialog(callback)
+                elseif qs.showProfPicker then
+                    dialog:Hide()
+                    TE_UI:ShowProfessionPicker(callback)
+                elseif qs.showCustomForm then
+                    dialog:Hide()
+                    TE_UI:ShowCustomListForm(qs.listType, qs.category, callback)
+                else
+                    local list = TP:CreateListFromPreset(qs.preset)
+                    if list then
+                        dialog:Hide()
+                        if callback then callback(list) end
+                    end
+                end
+            end,
+        })
+        card.title:SetWordWrap(true)
+        card.summary:SetWordWrap(true)
+        -- Long descriptions must start at the card top, not a centered icon.
+        card.iconFrame:ClearAllPoints()
+        card.iconFrame:SetPoint("TOPLEFT", card, "TOPLEFT", OneWoW_GUI:GetSpacing("MD"), -pad)
+        tinsert(items, card)
     end
-
-    card.label:ClearAllPoints()
-    card.label:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -4)
-    card.label:SetPoint("RIGHT", card, "RIGHT", -WIZARD_CARD_PAD, 0)
-    card.label:SetJustifyH("LEFT")
-    card.label:SetWordWrap(false)
-
-    local desc = OneWoW_GUI:CreateFS(card, 10)
-    desc:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -2)
-    desc:SetPoint("RIGHT", card, "RIGHT", -WIZARD_CARD_PAD, 0)
-    desc:SetJustifyH("LEFT")
-    desc:SetWordWrap(true)
-    desc:SetText(opts.desc)
-    desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    return card
+    OneWoW_GUI:StackVertically(content, items, {
+        topPadding = pad,
+        sidePadding = OneWoW_GUI.Constants.GUI.SCROLLBAR_WIDTH + pad,
+        gap = OneWoW_GUI:SettingsPageGap(),
+        gaps = { OneWoW_GUI:GetSpacing("XS") },
+    })
+    dialog:HookScript("OnHide", function() dialog._onCreateList = nil end)
 end
 
 function TE_UI:ShowNewListDialog(callback)
-    local TD = ns.TrackerData
-    local TE = ns.TrackerEngine
-    if not TD or not TE then return end
-
-    local dialog = CreateDialog({
+    local result = OneWoW_GUI:GetOrCreateDialog({
         name = "TrackerNewListWizard",
         title = L["TRACKER_NEW_LIST"],
         width = 700,
         height = 600,
-        destroyOnClose = true,
+        showScrollFrame = true,
         buttons = {
-            { text = CANCEL, onClick = function(frame) frame:Hide(); frame:SetParent(nil) end },
+            { text = CANCEL, onClick = function(frame) frame:Hide() end },
         },
-    })
-    if not dialog then return end
-    local content = dialog.content
-
-    local headerLabel = OneWoW_GUI:CreateFS(content, 12)
-    headerLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 10, -6)
-    headerLabel:SetText(L["TRACKER_WIZARD_HEADER"])
-    headerLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
-
-    local descLabel = OneWoW_GUI:CreateFS(content, 10)
-    descLabel:SetPoint("TOPLEFT", headerLabel, "BOTTOMLEFT", 0, -4)
-    descLabel:SetText(L["TRACKER_WIZARD_DESC"])
-    descLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
-    local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(content, {})
-    scrollFrame:SetPoint("TOPLEFT", descLabel, "BOTTOMLEFT", 0, -10)
-    scrollFrame:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -6, 4)
-
-    local yOfs = 0
-    local CARD_GAP = 4
-
-    for _, qs in ipairs(QUICK_START) do
-        local card = CreateWizardCard(scrollChild, {
-            title = L[qs.titleKey],
-            desc = L[qs.descKey],
-            icon = qs.icon,
-            atlas = qs.atlas,
-            onClick = function()
-                if qs.showProfPicker then
-                    dialog:Hide(); dialog:SetParent(nil)
-                    TE_UI:ShowProfessionPicker(callback)
-                elseif qs.showCustomForm then
-                    dialog:Hide(); dialog:SetParent(nil)
-                    TE_UI:ShowCustomListForm(qs.listType, qs.category, callback)
-                elseif qs.preset and TP then
-                    local list = TP:CreateListFromPreset(qs.preset)
-                    if list then
-                        dialog:Hide(); dialog:SetParent(nil)
-                        if callback then callback(list) end
-                    end
-                else
-                    local list = TD:CreateList({
-                        title = L[qs.titleKey],
-                        listType = qs.listType,
-                        category = qs.category,
-                    })
-                    TD:AddSection(list.id, { label = L["TRACKER_DEFAULT_SECTION"] })
-                    dialog:Hide(); dialog:SetParent(nil)
-                    if callback then callback(list) end
-                end
-            end,
-        })
-        card:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, yOfs)
-        card:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, yOfs)
-
-        yOfs = yOfs - WIZARD_CARD_H - CARD_GAP
-    end
-
-    yOfs = yOfs - 12
-    local importCard = CreateWizardCard(scrollChild, {
-        title = L["TRACKER_QS_IMPORT_TITLE"],
-        desc = L["TRACKER_QS_IMPORT_DESC"],
-        icon = "Interface\\Icons\\INV_Letter_15",
-        onClick = function()
-            dialog:Hide(); dialog:SetParent(nil)
-            TE_UI:ShowImportDialog(callback)
-        end,
-    })
-    importCard:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, yOfs)
-    importCard:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, yOfs)
-
-    yOfs = yOfs - WIZARD_CARD_H - CARD_GAP
-    scrollChild:SetHeight(math.abs(yOfs) + 20)
-
-    dialog:Show()
+    }, BuildNewListDialog)
+    result.frame._onCreateList = callback
+    result.scrollFrame:SetVerticalScroll(0)
+    result.frame:Show()
+    result.frame:Raise()
 end
 
 -- Keep the picker result on the form until its own Save/Create succeeds.

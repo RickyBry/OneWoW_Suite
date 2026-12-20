@@ -217,33 +217,48 @@ function ns.UI.CreateTrackerTab(parent)
         })
     end
 
-    local function ShowListIcons(owner, listID)
+    local function TogglePin(listID)
         local list = TD:GetList(listID)
         if not list then return end
-        local category = list.category
-        MenuUtil.CreateContextMenu(owner, function(_, root)
-            root:CreateTitle(L["ICON_DESIGNER"])
-            root:CreateButton(list.title or L["TRACKER_UNTITLED"], function() PickIcon(list, list, "iconDesign") end)
-            root:CreateButton(L["TRACKER_CATEGORY_LABEL"] .. " " .. TD:GetCategoryDisplayName(category), function()
-                OneWoW_GUI:ShowIconSlotPicker("tracker:category:" .. category, {
-                    allowClear = true,
-                    onAccept = RefreshIcons,
-                })
-            end)
-            root:CreateButton(L["TRACKER_PIN"], function() PickIcon(list, list, "pinnedIconDesign") end)
-            if list.listType ~= "farmvalue" then
-                root:CreateButton(COMPLETE, function() PickIcon(list, list, "completionIconDesign") end)
-            end
+        if list.pinned then
+            TE:DestroyPinnedWindow(listID)
+        else
+            TE:CreatePinnedWindow(listID)
+        end
+        parent.RefreshList()
+        if selectedListID == listID then parent.ShowDetail(listID) end
+    end
+
+    local function EditList(listID)
+        ns.TrackerEditor:ShowListEditor(listID, function()
+            parent.RefreshList()
+            if selectedListID == listID then parent.ShowDetail(listID) end
         end)
     end
 
-    local iconButton = OneWoW_GUI:CreateFitTextButton(rightHeader, {
-        text = L["ICON_DESIGNER"],
-        height = newBtn:GetHeight(),
-        onClick = function(btn) ShowListIcons(btn, selectedListID) end,
-    })
-    iconButton:SetPoint("TOPLEFT", newBtn, "BOTTOMLEFT", 0, -6)
-    iconButton:Hide()
+    local function DeleteList(listID)
+        local list = TD:GetList(listID)
+        if not list then return end
+        local confirm = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_TrackersDeleteListConfirm",
+            title = DELETE,
+            message = format(L["OVR_DELETE_CONFIRM_MSG"], list.title or L["TRACKER_UNTITLED"]),
+            buttons = {
+                {
+                    text = DELETE,
+                    onClick = function(dlg)
+                        dlg:Hide()
+                        if list._bundledID then TP:OnBundledDeleted(list._bundledID) end
+                        TE:DestroyPinnedWindow(listID)
+                        TD:RemoveList(listID)
+                        parent.RefreshList()
+                    end,
+                },
+                { text = CANCEL, onClick = function(dlg) dlg:Hide() end },
+            },
+        })
+        confirm.frame:Show()
+    end
 
     local listPanel = OneWoW_GUI:CreateFrame(parent, {
         width    = LEFT_W,
@@ -254,8 +269,6 @@ function ns.UI.CreateTrackerTab(parent)
     listPanel:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
 
     local listScrollFrame, listScrollChild = OneWoW_GUI:CreateScrollFrame(listPanel, {})
-    listScrollFrame:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 6, -6)
-    listScrollFrame:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -6, 4)
 
     local detailPanel = OneWoW_GUI:CreateFrame(parent, {
         backdrop = BACKDROP_INNER_NO_INSETS,
@@ -265,42 +278,16 @@ function ns.UI.CreateTrackerTab(parent)
     detailPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
 
     local detailTitle = OneWoW_GUI:CreateFS(detailPanel, 12)
+    detailTitle:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 8, -8)
+    detailTitle:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -8, -8)
     detailTitle:SetJustifyH("LEFT")
     detailTitle:SetWordWrap(false)
     detailTitle:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
     detailTitle:Hide()
 
-    local pinBtn = OneWoW_GUI:CreateFavoriteToggleButton(detailPanel, {
-        size     = 18,
-        atlasOn  = "friends-icon-pinned",
-        atlasOff = "friends-icon-pinned-dis",
-        favorite = false,
-        onClick = function()
-            local list = selectedListID and TD:GetList(selectedListID)
-            if not list then return end
-            if list.pinned then
-                TE:DestroyPinnedWindow(list.id)
-            else
-                TE:CreatePinnedWindow(list.id)
-            end
-            parent.RefreshList()
-            parent.ShowDetail(list.id)
-        end,
-    })
-    pinBtn:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 8, -7)
-    pinBtn:Hide()
-    local function RefreshPinIcon(pinned)
-        pinBtn:SetFavorite(pinned and true or false)
-    end
-    pinBtn:SetScript("OnEnter", function(myself)
-        local list = selectedListID and TD:GetList(selectedListID)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText((list and list.pinned) and L["TRACKER_UNPIN"] or L["TRACKER_PIN"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    pinBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
     local actionBar = OneWoW_GUI:CreateLayoutFrame(detailPanel, { height = 28 })
+    actionBar:SetPoint("TOPLEFT", detailTitle, "BOTTOMLEFT", -2, -8)
+    actionBar:SetPoint("TOPRIGHT", detailTitle, "BOTTOMRIGHT", 2, -8)
     actionBar:Hide()
     local actionBarButtons = {}
 
@@ -329,27 +316,17 @@ function ns.UI.CreateTrackerTab(parent)
     hideStepsCheck.label:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     local detailScrollFrame, detailScrollChild = OneWoW_GUI:CreateScrollFrame(detailPanel, {})
+    actionBar:SetFrameLevel(detailScrollFrame:GetFrameLevel() + 5)
     local function LayoutDetailScroll()
         detailScrollFrame:ClearAllPoints()
-        -- Pin/title row plus the action strip below it (~62px). Farm value
-        -- still uses both rows; it only hides Hide completed on the strip.
-        if pinBtn:IsShown() then
-            detailScrollFrame:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 6, -62)
+        if detailTitle:IsShown() then
+            detailScrollFrame:SetPoint("TOPLEFT", actionBar, "BOTTOMLEFT", 0, -2)
             actionBar:Show()
         else
             detailScrollFrame:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 6, -6)
             actionBar:Hide()
         end
         detailScrollFrame:SetPoint("BOTTOMRIGHT", detailPanel, "BOTTOMRIGHT", -6, 4)
-        local aboveScroll = (detailScrollFrame:GetFrameLevel() or 0) + 5
-        pinBtn:SetFrameLevel(aboveScroll)
-        actionBar:SetFrameLevel(aboveScroll)
-        actionBar:ClearAllPoints()
-        actionBar:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 6, -32)
-        actionBar:SetPoint("TOPRIGHT", detailPanel, "TOPRIGHT", -6, -32)
-        detailTitle:ClearAllPoints()
-        detailTitle:SetPoint("LEFT", pinBtn, "RIGHT", 6, 0)
-        detailTitle:SetPoint("RIGHT", detailPanel, "RIGHT", -8, 0)
     end
     LayoutDetailScroll()
 
@@ -375,8 +352,19 @@ function ns.UI.CreateTrackerTab(parent)
     emptyLabel:SetText(L["TRACKER_SELECT"])
     emptyLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
-    local LIST_ROW_HEIGHT = OneWoW_GUI:StandardListRowHeight(2)
-    local LIST_ROW_PAD = 8
+    local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\"
+    local LIST_ROW_PAD = OneWoW_GUI:GetSpacing("SM")
+    local MARK_SIZE = 12
+    local MARK_GAP = OneWoW_GUI:GetSpacing("XS")
+    local progressMeasure = OneWoW_GUI:CreateFS(listPanel, 10)
+    progressMeasure:SetText(format("%d/%d", 0, 0))
+    progressMeasure:Hide()
+    local function ProgressInset()
+        return math.max(MARK_SIZE, progressMeasure:GetStringHeight()) + 2 * MARK_GAP
+    end
+    local function ListRowHeight()
+        return OneWoW_GUI:ListingRowHeight(2, true) + ProgressInset()
+    end
 
     local function CreateListRow(content)
         local row
@@ -384,7 +372,7 @@ function ns.UI.CreateTrackerTab(parent)
             linesSize = 2,
             linesText = 2,
             icon = true,
-            contextMenu = function(myself) ShowListIcons(myself, myself._listID) end,
+            bottomInset = ProgressInset(),
             favorite = {
                 size = 18,
                 tooltipTitle = L["TRACKER_FAV"],
@@ -396,29 +384,59 @@ function ns.UI.CreateTrackerTab(parent)
                     parent.RefreshList()
                 end,
             },
+            -- The shared row packs from the star inward, right to left.
+            optionalIcons = {
+                {
+                    id = "trash", iconTexture = SYMBOLS .. "trash.png", tint = true,
+                    tooltipTitle = DELETE,
+                    onClick = function() DeleteList(row._listID) end,
+                },
+                {
+                    id = "pin", iconTexture = SYMBOLS .. "pin.png", tint = true, toggle = true,
+                    onClick = function() TogglePin(row._listID) end,
+                },
+                {
+                    id = "edit", iconTexture = SYMBOLS .. "edit.png", tint = true,
+                    tooltipTitle = EDIT,
+                    onClick = function() EditList(row._listID) end,
+                },
+            },
         })
+        row.optionalIcons.pin:SetScript("OnEnter", function(btn)
+            local list = TD:GetList(row._listID)
+            GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+            GameTooltip:SetText(list.pinned and L["TRACKER_UNPIN"] or L["TRACKER_PIN"])
+            GameTooltip:Show()
+        end)
+        row.optionalIcons.pin:SetScript("OnLeave", GameTooltip_Hide)
         row._typeIcon = row.icon
         row._typeRing = OneWoW_GUI:AttachIconRing(row.icon)
         row._meta = row.detail
-        if row.favoriteBtn then
-            row.favoriteBtn:SetFrameLevel((row:GetFrameLevel() or 0) + 15)
-        end
 
         local progressLabel = OneWoW_GUI:CreateFS(row, 10)
-        progressLabel:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -LIST_ROW_PAD, LIST_ROW_PAD)
-        progressLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        progressLabel:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(progressLabel, "text", "TEXT_SECONDARY")
         row._progressLabel = progressLabel
 
         local progressBar = OneWoW_GUI:CreateProgressBar(row, {
             height = 3,
-            min = 0,
-            max = 1,
-            value = 0,
+            showText = false,
         })
-        progressBar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", LIST_ROW_PAD, LIST_ROW_PAD)
-        progressBar:SetPoint("RIGHT", progressLabel, "LEFT", -LIST_ROW_PAD, 0)
-        progressBar._text:Hide()
         row._progressBar = progressBar
+        local function LayoutProgress()
+            local inset = ProgressInset()
+            row._bottomInset = inset
+            row:Layout()
+            local _, _, _, textLeft = row.label:GetPoint(1)
+            row.detail:ClearAllPoints()
+            row.detail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", textLeft, inset + 2)
+            row.detail:SetPoint("RIGHT", row.right, "LEFT", -LIST_ROW_PAD, 0)
+            progressLabel:ClearAllPoints()
+            progressLabel:SetPoint("RIGHT", row, "BOTTOMRIGHT", -LIST_ROW_PAD, inset / 2)
+            progressBar:SetPoint("LEFT", row, "BOTTOMLEFT", LIST_ROW_PAD, inset / 2)
+        end
+        OneWoW_GUI:AddFontReflow(row, LayoutProgress)
+        LayoutProgress()
 
         row:HookScript("OnEnter", function(myself)
             if not myself._titleTrunc and not myself._metaTrunc then return end
@@ -461,24 +479,23 @@ function ns.UI.CreateTrackerTab(parent)
             typeColor[1] * 255, typeColor[2] * 255, typeColor[3] * 255,
             typeName, metaRest))
 
-        if row.favoriteBtn then
-            row.favoriteBtn:SetFavorite(listData.favorite == true)
-        end
+        row.favoriteBtn:SetFavorite(listData.favorite == true)
+        row.optionalIcons.pin:SetActiveVisual(listData.pinned)
 
         local done, total = TD:GetListCompletion(listData.id)
         local complete = total > 0 and done >= total
-        local mark = OneWoW_GUI:ApplyIconDesign(row._progressBar, complete and listData.completionIconDesign or nil, 12)
+        local mark = OneWoW_GUI:ApplyIconDesign(row._progressBar, complete and listData.completionIconDesign or nil, MARK_SIZE)
         if mark then
             mark:ClearAllPoints()
-            mark:SetPoint("RIGHT", row._progressLabel, "LEFT", -4, 0)
+            mark:SetPoint("RIGHT", row._progressLabel, "LEFT", -MARK_GAP, 0)
         end
-        row._progressBar:SetPoint("RIGHT", row._progressLabel, "LEFT", mark and -20 or -LIST_ROW_PAD, 0)
+        local reserve = mark and MARK_SIZE + MARK_GAP or 0
+        row._progressBar:SetPoint("RIGHT", row._progressLabel, "LEFT", -LIST_ROW_PAD - reserve, 0)
         if total > 0 then
             row._progressLabel:SetText(format("%d/%d", done, total))
             row._progressLabel:Show()
             row._progressBar:Show()
             row._progressBar:UpdateProgress(done, total)
-            row._progressBar._text:Hide()
         else
             row._progressLabel:Hide()
             row._progressBar:Hide()
@@ -491,7 +508,9 @@ function ns.UI.CreateTrackerTab(parent)
 
     listAPI = OneWoW_GUI:CreateVirtualizer(listPanel, {
         name = "OneWoWTrackersList",
-        rowHeight = LIST_ROW_HEIGHT,
+        rowHeight = ListRowHeight(),
+        getRowHeight = ListRowHeight,
+        minRowHeight = OneWoW_GUI:StandardListRowHeight(1),
         numVisibleRows = 16,
         rowInset = 4,
         scrollFrame = listScrollFrame,
@@ -512,6 +531,7 @@ function ns.UI.CreateTrackerTab(parent)
         enableKeyboardNav = true,
         focusCompetitor = searchBox,
     })
+    OneWoW_GUI:AddFontReflow(listScrollFrame, listAPI.Refresh)
 
     function parent.RefreshList()
         wipe(visibleLists)
@@ -580,7 +600,6 @@ function ns.UI.CreateTrackerTab(parent)
         end
     end
 
-    local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
     local ICON_BTN = OneWoW_GUI.Constants.GUI.ICON_BUTTON_SIZE
     local sectionReorderFrames = {}
     local stepReorderFrames = {}
@@ -735,8 +754,6 @@ function ns.UI.CreateTrackerTab(parent)
         detailProgressBar = nil
         emptyLabel:Show()
         detailTitle:Hide()
-        iconButton:Hide()
-        pinBtn:Hide()
         hideStepsCheck:Hide()
         actionBar:Hide()
         LayoutDetailScroll()
@@ -762,11 +779,8 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         emptyLabel:Hide()
-        iconButton:Show()
         detailTitle:SetText(list.title or L["TRACKER_UNTITLED"])
         detailTitle:Show()
-        RefreshPinIcon(list.pinned)
-        pinBtn:Show()
         hideStepsCheck:SetChecked(list.pinnedHideCompleted and true or false)
         if list.listType ~= "farmvalue" then
             hideStepsCheck:Show()
@@ -789,19 +803,26 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
+            iconTexture = SYMBOLS .. "edit.png",
+            tint = true,
             size = ICON_BTN,
             tooltipTitle = EDIT,
-            onClick = function()
-                ns.TrackerEditor:ShowListEditor(list.id, function()
-                    parent.RefreshList()
-                    parent.ShowDetail(list.id)
-                end)
-            end,
+            onClick = function() EditList(list.id) end,
         }))
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-flag.tga",
+            iconTexture = SYMBOLS .. "pin.png",
+            tint = true,
+            size = ICON_BTN,
+            check = true,
+            checked = list.pinned,
+            tooltipTitle = list.pinned and L["TRACKER_UNPIN"] or L["TRACKER_PIN"],
+            onClick = function() TogglePin(list.id) end,
+        }))
+
+        PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
+            iconTexture = SYMBOLS .. "export.png",
+            tint = true,
             size = ICON_BTN,
             tooltipTitle = L["TRACKER_EXPORT"],
             onClick = function()
@@ -810,7 +831,7 @@ function ns.UI.CreateTrackerTab(parent)
         }))
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            atlas = "communities-icon-addgroupplus",
+            iconTexture = SYMBOLS .. "copy.png",
             size = ICON_BTN,
             tint = true,
             tooltipTitle = L["DUPLICATE"],
@@ -826,7 +847,8 @@ function ns.UI.CreateTrackerTab(parent)
 
         if list.listType ~= "farmvalue" then
             PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-                atlas = "talents-button-undo",
+                iconTexture = SYMBOLS .. "reset.png",
+                tint = true,
                 size = ICON_BTN,
                 tooltipTitle = RESET,
                 onClick = function()
@@ -839,23 +861,17 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
+            iconTexture = SYMBOLS .. "trash.png",
+            tint = true,
             size = ICON_BTN,
             tooltipTitle = DELETE,
-            onClick = function()
-                if list._bundledID then
-                    TP:OnBundledDeleted(list._bundledID)
-                end
-                TE:DestroyPinnedWindow(list.id)
-                TD:RemoveList(list.id)
-                selectedListID = nil
-                parent.RefreshList()
-            end,
+            onClick = function() DeleteList(list.id) end,
         }))
 
         if list.listType ~= "farmvalue" then
             PlaceListAction(OneWoW_GUI:CreateIconButton(actionBar, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-add.tga",
+                iconTexture = SYMBOLS .. "add.png",
+                tint = true,
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_ADD_SECTION"],
                 onClick = function()
@@ -1007,7 +1023,7 @@ function ns.UI.CreateTrackerTab(parent)
             local secDone, secTotal = TD:GetSectionCompletion(list.id, sec.key)
 
             local addStepBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-add.tga",
+                iconTexture = SYMBOLS .. "add.png",
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_ADD_STEP"],
                 onClick = function()
@@ -1027,7 +1043,7 @@ function ns.UI.CreateTrackerTab(parent)
             addStepBtn:SetPoint("RIGHT", secCount, "LEFT", -4, 0)
 
             local secEditBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
+                iconTexture = SYMBOLS .. "edit.png",
                 size = ICON_BTN,
                 tooltipTitle = L["TRACKER_EDIT_SECTION"],
                 onClick = function()
@@ -1041,7 +1057,7 @@ function ns.UI.CreateTrackerTab(parent)
             secEditBtn:SetPoint("RIGHT", addStepBtn, "LEFT", -2, 0)
 
             local secDeleteBtn = OneWoW_GUI:CreateIconButton(secHeader, {
-                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
+                iconTexture = SYMBOLS .. "trash.png",
                 size = ICON_BTN,
                 tooltipTitle = DELETE,
                 onClick = function()
@@ -1131,7 +1147,7 @@ function ns.UI.CreateTrackerTab(parent)
                 stepRow._trackerComplete = isComplete
 
                 local stepEditBtn = OneWoW_GUI:CreateIconButton(stepRow, {
-                    iconTexture = OneWoW_GUI.Constants.ICON_TGA_32 .. "icon-gears.tga",
+                    iconTexture = SYMBOLS .. "edit.png",
                     size = ICON_BTN,
                     tooltipTitle = L["TRACKER_EDIT_STEP"],
                     onClick = function()

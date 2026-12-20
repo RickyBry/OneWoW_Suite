@@ -11,12 +11,9 @@ local ipairs, format, tinsert, tremove, pairs, math_max, math_min, math_abs = ip
 local GetTime, IsShiftKeyDown = GetTime, IsShiftKeyDown
 local tonumber = tonumber
 
-local BACKDROP_SOFT = OneWoW_GUI.Constants.BACKDROP_SOFT or OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 -- Tracker steps store coordinates as 0-100.
 
 local DOUBLE_CLICK_INTERVAL = 0.4
-local HOVER_HIDE_DELAY      = 0.05
 
 local SCALE_MIN     = 50
 local SCALE_MAX     = 200
@@ -36,15 +33,9 @@ function TP:ClampScalePercent(percent)
     return math_min(SCALE_MAX, math_max(SCALE_MIN, tonumber(percent) or SCALE_DEFAULT))
 end
 
-local function ScreenSizeInFrameUnits(frame)
-    local scale = frame:GetScale()
-    if scale <= 0 then scale = 1 end
-    return GetScreenWidth() / scale, GetScreenHeight() / scale
-end
-
 local function ApplyPinnedScale(frame)
     frame:SetScale(TP:ClampScalePercent(ns.db.global.pinnedScale) / 100)
-    local sw, sh = ScreenSizeInFrameUnits(frame)
+    local sw, sh = OneWoW_GUI:GetWindowScreenSize(frame)
     frame:SetResizeBounds(PIN_MIN_W, PIN_MIN_H, math_min(PIN_MAX_W, sw), math_min(PIN_MAX_H, sh))
 end
 
@@ -193,28 +184,26 @@ function TP:Create(listID)
         name = "TrackerPinned_" .. listID:gsub("%-", "_"),
         width = expandedW,
         height = expandedH,
-        backdrop = BACKDROP_SOFT,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT, shadow = true,
     })
     frame:SetParent(UIParent)
     frame:SetFrameStrata("MEDIUM")
     frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
     frame:SetResizable(true)
     ApplyPinnedScale(frame)
     frame:EnableMouse(true)
 
     if list.pinnedPosition then
-        local pp = list.pinnedPosition
-        frame:SetPoint(pp.point or "CENTER", UIParent, pp.relativePoint or "CENTER", pp.x or 0, pp.y or 0)
+        OneWoW_GUI:RestoreWindowAnchor(frame, list.pinnedPosition)
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 200, 0)
     end
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
-        title = list.title or "Tracker",
+        title = list.title or L["TRACKER_UNTITLED_LIST"],
         onClose = function()
             TE:DestroyPinnedWindow(listID)
+            if ns.UI.RefreshTab then ns.UI.RefreshTab() end
         end,
     })
 
@@ -234,45 +223,27 @@ function TP:Create(listID)
         frame:SetBackdropColor(r, g, b, value)
         local br, bg, bb = OneWoW_GUI:GetThemeColor("BORDER_DEFAULT")
         frame:SetBackdropBorderColor(br, bg, bb, value)
+        frame.hoverPanel:SetBackdropColor(r, g, b, value)
+        frame.hoverPanel:SetBackdropBorderColor(br, bg, bb, value)
     end
-    ApplyOpacity(list.pinnedOpacity or 1.0)
-
-    -- ------------------------------------------------------------------
-    -- Resize handle. Hidden when pinnedLockResize or collapsed; otherwise
-    -- a standard bottom-right sizer that records the new dimensions onto
-    -- the list as the expanded size (so collapse/restore round-trips it).
-    -- ------------------------------------------------------------------
-    local resizeBtn = CreateFrame("Button", nil, frame)
-    resizeBtn:SetSize(12, 12)
-    resizeBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
-    resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    resizeBtn:RegisterForDrag("LeftButton")
-    resizeBtn:SetScript("OnDragStart", function() frame:StartSizing("BOTTOMRIGHT") end)
-    resizeBtn:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        list.pinnedWidth          = frame:GetWidth()
-        list.pinnedHeight         = frame:GetHeight()
-        list.pinnedExpandedWidth  = list.pinnedWidth
-        list.pinnedExpandedHeight = list.pinnedHeight
-    end)
-
-    local function ApplyResizeLock()
-        if list.pinnedLockResize or frame.pinnedCollapsed then
-            resizeBtn:Hide()
-            frame:SetResizable(false)
-        else
-            resizeBtn:Show()
-            frame:SetResizable(true)
-        end
+    local function SavePosition()
+        local point, _, relativePoint, xOfs, yOfs = frame:GetPoint()
+        list.pinnedPosition = { point = point, relativePoint = relativePoint, x = xOfs, y = yOfs }
     end
+    local resizeBtn = OneWoW_GUI:CreateResizeGrip(frame, {
+        inset = 2,
+        onMouseUp = function()
+            SavePosition()
+            list.pinnedWidth, list.pinnedHeight = frame:GetSize()
+            list.pinnedExpandedWidth, list.pinnedExpandedHeight = list.pinnedWidth, list.pinnedHeight
+        end,
+    })
 
     local scrollContainer = CreateFrame("Frame", nil, frame)
     scrollContainer:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", 0, -2)
     scrollContainer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 14)
 
-    local _, scrollChild = OneWoW_GUI:CreateScrollFrame(scrollContainer, {})
+    local scroll, scrollChild = OneWoW_GUI:CreateScrollFrame(scrollContainer, {})
 
     local activeSections = {}
     local activeSteps = {}
@@ -339,6 +310,7 @@ function TP:Create(listID)
             local secDone, secTotal = TD:GetSectionCompletion(listID, sec.key)
 
             local secHeader = AcquireSection(scrollChild)
+            frame.hoverPanel:Watch(secHeader)
             secHeader:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, yOffset)
             secHeader:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, yOffset)
             secHeader:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SIMPLE)
@@ -449,11 +421,15 @@ function TP:Create(listID)
                 end
 
                 stepRow:SetScript("OnEnter", function(myself)
+                    frame.hoverPanel:ShowForOwner()
                     GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
                     ns.TrackerEngine:BuildStepTooltip(GameTooltip, listID, sec.key, step)
                     GameTooltip:Show()
                 end)
-                stepRow:SetScript("OnLeave", GameTooltip_Hide)
+                stepRow:SetScript("OnLeave", function()
+                    GameTooltip:Hide()
+                    frame.hoverPanel:CheckLeave()
+                end)
 
                 yOffset = yOffset - 20
 
@@ -463,6 +439,7 @@ function TP:Create(listID)
 
                     for _, c in ipairs(rosterCompleters) do
                         local cRow = AcquireObj(scrollChild)
+                        frame.hoverPanel:Watch(cRow)
                         cRow:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 20, yOffset)
                         cRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, cRow)
@@ -490,6 +467,7 @@ function TP:Create(listID)
 
                     if not meListed and myKey then
                         local addRow = AcquireObj(scrollChild)
+                        frame.hoverPanel:Watch(addRow)
                         addRow:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 20, yOffset)
                         addRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, addRow)
@@ -514,6 +492,7 @@ function TP:Create(listID)
                         local objComplete = TD:GetObjectiveProgress(listID, sec.key, step.key, obj.key)
 
                         local objRow = AcquireObj(scrollChild)
+                        frame.hoverPanel:Watch(objRow)
                         objRow:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 20, yOffset)
                         objRow:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -4, yOffset)
                         tinsert(activeObjs, objRow)
@@ -569,7 +548,7 @@ function TP:Create(listID)
             local h = list.pinnedExpandedHeight or list.pinnedHeight or 400
             frame:SetSize(w, h)
         end
-        ApplyResizeLock()
+        frame.hoverPanel:ApplyLocks()
     end
 
     local function ToggleCollapsed()
@@ -583,55 +562,32 @@ function TP:Create(listID)
             list.pinnedExpandedHeight = frame:GetHeight()
             frame.pinnedCollapsed = true
             list.pinnedCollapsed = true
-            if frame.hoverControlsPanel then frame.hoverControlsPanel:Hide() end
             ApplyCollapseState()
         end
     end
 
-    -- ------------------------------------------------------------------
-    -- Title bar interaction. Move-drag is gated on pinnedLockMove; the
-    -- existing left-button OnMouseUp doubles as a shift-click / double-
-    -- click handler for collapse, mirroring the OneWoW_Notes pinned-note
-    -- title bar behavior. OnDragStart suppresses the click counter so
-    -- that finishing a drag never triggers a collapse.
-    -- ------------------------------------------------------------------
-    titleBar:EnableMouse(true)
-    frame._titleBarLastClick = 0
-
-    local function ApplyMoveLock()
-        if list.pinnedLockMove then
-            titleBar:RegisterForDrag()
-            frame:SetMovable(false)
-        else
-            titleBar:RegisterForDrag("LeftButton")
-            frame:SetMovable(true)
-        end
-    end
-
-    titleBar:SetScript("OnDragStart", function()
-        if not list.pinnedLockMove then
-            frame:StartMoving()
-            frame._titleBarLastClick = 0
-        end
-    end)
-    titleBar:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        local point, _, relativePoint, xOfs, yOfs = frame:GetPoint()
-        list.pinnedPosition = { point = point, relativePoint = relativePoint, x = xOfs, y = yOfs }
+    -- A drag cancels the press even if OnDragStop fires before OnMouseUp.
+    local clickPending, lastClick
+    OneWoW_GUI:BindWindowDrag(frame, {
+        handles = { titleBar },
+        onStart = function()
+            clickPending, lastClick = false, nil
+            frame.hoverPanel:Hide()
+        end,
+        onStop = SavePosition,
+    })
+    titleBar:HookScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then clickPending = true end
     end)
     titleBar:SetScript("OnMouseUp", function(_, button)
-        if button ~= "LeftButton" then return end
-        if IsShiftKeyDown() then
-            ToggleCollapsed()
-            frame._titleBarLastClick = 0
-            return
-        end
+        if button ~= "LeftButton" or not clickPending then return end
+        clickPending = false
         local now = GetTime()
-        if frame._titleBarLastClick and (now - frame._titleBarLastClick) < DOUBLE_CLICK_INTERVAL then
+        if IsShiftKeyDown() or (lastClick and now - lastClick < DOUBLE_CLICK_INTERVAL) then
             ToggleCollapsed()
-            frame._titleBarLastClick = 0
+            lastClick = nil
         else
-            frame._titleBarLastClick = now
+            lastClick = now
         end
     end)
     titleBar:SetScript("OnEnter", function(myself)
@@ -641,145 +597,52 @@ function TP:Create(listID)
     end)
     titleBar:SetScript("OnLeave", GameTooltip_Hide)
 
-    -- ------------------------------------------------------------------
-    -- Hover-controls panel — anchors under the pinned tracker and shows
-    -- the opacity / lock-move / lock-resize / hide-completed controls
-    -- when the mouse is over the pin or the panel itself. Mirrors the
-    -- OneWoW_Notes pinned-note control strip so users see the same
-    -- vocabulary on both kinds of pin.
-    -- ------------------------------------------------------------------
-    local hoverControlsPanel = OneWoW_GUI:CreateFrame(frame, {
-        backdrop = BACKDROP_SOFT,
+    frame.pinnedCollapsed = startCollapsed
+    titleBar:RegisterAction(function()
+        return frame.pinnedCollapsed and CONTEXT_ACTION_LABEL_EXPAND or MINIMIZE
+    end, ToggleCollapsed)
+    local panel = OneWoW_GUI:CreatePinControls(frame, {
+        titleBar = titleBar, resizeGrip = resizeBtn, scrollFrames = { scroll },
+        getSettings = function() return TD:GetList(listID) end,
+        keys = {
+            opacity = "pinnedOpacity", lockMove = "pinnedLockMove",
+            lockResize = "pinnedLockResize", hideScrollBar = "pinnedHideScrollBar",
+        },
+        isCollapsed = function() return frame.pinnedCollapsed end,
+        defaultOpacity = 1, onOpacity = ApplyOpacity,
     })
-    hoverControlsPanel:SetPoint("TOPLEFT",  frame, "BOTTOMLEFT",  0, 0)
-    hoverControlsPanel:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-    local isFarm = list.listType == "farmvalue"
-    hoverControlsPanel:SetHeight(isFarm and 76 or 100)
-    hoverControlsPanel:SetFrameStrata(frame:GetFrameStrata())
-    hoverControlsPanel:SetFrameLevel(frame:GetFrameLevel() + 10)
-    hoverControlsPanel:EnableMouse(true)
-    hoverControlsPanel:Hide()
-    frame.hoverControlsPanel = hoverControlsPanel
-
-    local opacitySlider = OneWoW_GUI:CreateSlider(hoverControlsPanel, {
-        minVal = 0.1,
-        maxVal = 1.0,
-        step   = 0.05,
-        currentVal = list.pinnedOpacity or 1.0,
-        fmt    = "%.2f",
-        onChange = function(val)
-            list.pinnedOpacity = val
-            ApplyOpacity(val)
-        end,
-    })
-    opacitySlider:SetPoint("TOPLEFT",  hoverControlsPanel, "TOPLEFT",  10, -4)
-    opacitySlider:SetPoint("TOPRIGHT", hoverControlsPanel, "TOPRIGHT", -10, -4)
-
-    local lockMoveCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
-        label   = L["LOCK_MOVE"],
-        checked = list.pinnedLockMove,
-        onClick = function(myself)
-            list.pinnedLockMove = myself:GetChecked() and true or false
-            ApplyMoveLock()
-        end,
-    })
-    lockMoveCB:SetPoint("BOTTOMLEFT", hoverControlsPanel, "BOTTOMLEFT", 10, isFarm and 28 or 52)
-
-    local lockResizeCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
-        label   = L["LOCK_RESIZE"],
-        checked = list.pinnedLockResize,
-        onClick = function(myself)
-            list.pinnedLockResize = myself:GetChecked() and true or false
-            ApplyResizeLock()
-        end,
-    })
-    lockResizeCB:SetPoint("LEFT", lockMoveCB, "RIGHT", 90, 0)
-
-    local hideCompletedCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
-        label   = L["TRACKER_PIN_HIDE_COMPLETED"],
-        checked = list.pinnedHideCompleted,
-        onClick = function(myself)
-            list.pinnedHideCompleted = myself:GetChecked() and true or false
-            frame:Refresh()
-            if ns.UI.RefreshTab then
-                ns.UI.RefreshTab()
-            end
-        end,
-    })
-    hideCompletedCB:SetPoint("BOTTOMLEFT", hoverControlsPanel, "BOTTOMLEFT", 10, isFarm and 4 or 28)
-    frame.hideCompletedCB = hideCompletedCB
-    local function HideCompletedTooltip(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TRACKER_PIN_HIDE_COMPLETED"], 1, 1, 1)
-        GameTooltip:AddLine(L["TRACKER_PIN_HIDE_COMPLETED_DESC"]
-            or "Hide completed steps and any section with nothing left to do.", 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end
-    hideCompletedCB:SetScript("OnEnter", HideCompletedTooltip)
-    hideCompletedCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    if hideCompletedCB.label then
-        hideCompletedCB.label:SetScript("OnEnter", HideCompletedTooltip)
-        hideCompletedCB.label:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
-
-    local autoHideCB = OneWoW_GUI:CreateCheckbox(hoverControlsPanel, {
-        label   = L["TRACKER_PIN_AUTO_HIDE"],
-        checked = list.pinnedAutoHideWhenComplete,
-        onClick = function(myself)
-            list.pinnedAutoHideWhenComplete = myself:GetChecked() and true or false
-            TE:SyncPinnedOverlay(listID)
-            if frame:IsShown() then
+    frame.hoverPanel = panel
+    if list.listType ~= "farmvalue" then
+        frame.hideCompletedCB = panel:AddCheckbox({
+            label = L["TRACKER_PIN_HIDE_COMPLETED"],
+            checked = list.pinnedHideCompleted,
+            tooltipTitle = L["TRACKER_PIN_HIDE_COMPLETED"],
+            tooltipText = L["TRACKER_PIN_HIDE_COMPLETED_DESC"],
+            onClick = function(cb)
+                list.pinnedHideCompleted = cb:GetChecked()
                 frame:Refresh()
-            end
-        end,
-    })
-    autoHideCB:SetPoint("BOTTOMLEFT", hoverControlsPanel, "BOTTOMLEFT", 10, 4)
-    frame.autoHideCB = autoHideCB
-    local function AutoHideTooltip(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["TRACKER_PIN_AUTO_HIDE"], 1, 1, 1)
-        GameTooltip:AddLine(L["TRACKER_PIN_AUTO_HIDE_DESC"], 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
+                if ns.UI.RefreshTab then ns.UI.RefreshTab() end
+            end,
+        })
+        frame.autoHideCB = panel:AddCheckbox({
+            label = L["TRACKER_PIN_AUTO_HIDE"],
+            checked = list.pinnedAutoHideWhenComplete,
+            tooltipTitle = L["TRACKER_PIN_AUTO_HIDE"],
+            tooltipText = L["TRACKER_PIN_AUTO_HIDE_DESC"],
+            onClick = function(cb)
+                list.pinnedAutoHideWhenComplete = cb:GetChecked()
+                TE:SyncPinnedOverlay(listID)
+                if frame:IsShown() then frame:Refresh() end
+            end,
+        })
     end
-    autoHideCB:SetScript("OnEnter", AutoHideTooltip)
-    autoHideCB:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    if autoHideCB.label then
-        autoHideCB.label:SetScript("OnEnter", AutoHideTooltip)
-        autoHideCB.label:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
-    if isFarm then
-        hideCompletedCB:Hide()
-        autoHideCB:Hide()
-    end
-
-    local function HideHoverControls()
-        hoverControlsPanel:Hide()
-    end
-    local function ShowHoverControls()
-        if frame.pinnedCollapsed then return end
-        hoverControlsPanel:Show()
-    end
-    local function PinLeaveCheck()
-        C_Timer.After(HOVER_HIDE_DELAY, function()
-            if not frame:IsMouseOver() and not hoverControlsPanel:IsMouseOver() then
-                HideHoverControls()
-            end
-        end)
-    end
-
-    frame:SetScript("OnEnter", ShowHoverControls)
-    frame:SetScript("OnLeave", PinLeaveCheck)
-    hoverControlsPanel:SetScript("OnLeave", PinLeaveCheck)
 
     function frame:ApplyThemeColors()
         ApplyOpacity(list.pinnedOpacity or 1.0)
         frame:Refresh()
     end
 
-    -- Initial state — apply locks, then collapse/uncollapse to the saved
-    -- state, then render.
-    ApplyMoveLock()
-    frame.pinnedCollapsed = startCollapsed
+    ApplyOpacity(list.pinnedOpacity or 1.0)
     ApplyCollapseState()
     OneWoW_GUI:RegisterFontRoot(frame, function()
         if frame.pinnedCollapsed then ApplyCollapseState() end
@@ -821,9 +684,6 @@ function TP:Suppress(listID)
     local win = windows[listID]
     if not win then return end
     win:Hide()
-    if win.hoverControlsPanel then
-        win.hoverControlsPanel:Hide()
-    end
 end
 
 --- Hide the overlay and clear `list.pinned`.

@@ -17,7 +17,9 @@
 - Daily, weekly, repeating (hour interval), or one-time reset rules; optional account-wide progress
 
 ### Pinned Overlays & Map
-- Pin lists as floating progress windows while you play. Hide pin when done hides the window once every visible step is complete; the list stays pinned and the window comes back after reset. Edit the list to show that pin only for characters in selected Roles.
+- Click the pin on a list or in its detail toolbar to show or remove its floating progress window. Choose **Edit** to change the icon or show the pin only for characters in selected Roles.
+- Hover over each pinned tracker for its own opacity slider, **Lock Move**, **Lock Resize**, and **Hide Scrollbar**. The scrollbar appears when needed by default. You can still scroll with the mouse wheel when it's hidden.
+- For lists with steps, **Hide completed** hides finished steps and **Hide pin when done** hides the window until reset once every visible step is complete. Farm value trackers have no completion options.
 - World-map pins for coordinate steps on pinned lists
 
 ### Farm Value

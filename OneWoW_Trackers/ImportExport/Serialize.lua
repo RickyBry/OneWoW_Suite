@@ -96,6 +96,7 @@ function TD:ExportList(listID)
     exportData.pinnedOpacity        = nil
     exportData.pinnedLockMove       = nil
     exportData.pinnedLockResize     = nil
+    exportData.pinnedHideScrollBar  = nil
     exportData.pinnedHideCompleted  = nil
     exportData.pinnedLocked         = nil
     exportData.pinScope             = nil
@@ -191,6 +192,7 @@ function TD:ImportList(str)
     expanded.pinnedOpacity        = 1.0
     expanded.pinnedLockMove       = false
     expanded.pinnedLockResize     = false
+    expanded.pinnedHideScrollBar  = false
     expanded.pinnedHideCompleted  = false
 
     for _, sec in ipairs(expanded.sections) do
@@ -267,6 +269,7 @@ function TD:NormalizeAllLists()
             elseif list.pinnedOpacity > 1.0 then list.pinnedOpacity = 1.0 end
             list.pinnedLockMove       = list.pinnedLockMove and true or false
             list.pinnedLockResize     = list.pinnedLockResize and true or false
+            list.pinnedHideScrollBar  = list.pinnedHideScrollBar == true
             list.pinnedHideCompleted  = list.pinnedHideCompleted and true or false
             list.pinnedAutoHideWhenComplete = list.pinnedAutoHideWhenComplete and true or false
             list.pinScope             = TD:NormalizePinScope(list.pinScope)

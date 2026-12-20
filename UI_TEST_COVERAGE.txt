@@ -860,6 +860,7 @@ OneWoW_Trackers/UI/t-tracker.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateCheckbox	2
 OneWoW_Trackers/UI/t-tracker.lua	CreateCheckbox	3
 OneWoW_Trackers/UI/t-tracker.lua	CreateCheckbox	4
+OneWoW_Trackers/UI/t-tracker.lua	CreateConfirmDialog	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateDropdown	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateDropdown	2
 OneWoW_Trackers/UI/t-tracker.lua	CreateEditBox	1
@@ -867,7 +868,6 @@ OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	1
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	2
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	3
 OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	4
-OneWoW_Trackers/UI/t-tracker.lua	CreateFitTextButton	5
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	2
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	3
@@ -902,16 +902,11 @@ OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	5
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	6
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	7
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateFitTextButton	8
-OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateListRowBasic	1
+OneWoW_Trackers/UI/ui-tracker-editor.lua	GetOrCreateDialog	1
 OneWoW_Trackers/UI/ui-tracker-farmvalue.lua	CreateCheckbox	1
 OneWoW_Trackers/UI/ui-tracker-farmvalue.lua	CreateDropdown	1
 OneWoW_Trackers/UI/ui-tracker-farmvalue.lua	CreateDropdown	2
 OneWoW_Trackers/UI/ui-tracker-map.lua	CreateDialog	1
-OneWoW_Trackers/UI/ui-tracker-pinned.lua	CreateCheckbox	1
-OneWoW_Trackers/UI/ui-tracker-pinned.lua	CreateCheckbox	2
-OneWoW_Trackers/UI/ui-tracker-pinned.lua	CreateCheckbox	3
-OneWoW_Trackers/UI/ui-tracker-pinned.lua	CreateCheckbox	4
-OneWoW_Trackers/UI/ui-tracker-pinned.lua	CreateSlider	1
 OneWoW_Utility_DevTool/GUI/MainWindow.lua	CreateFitTextButton	1
 OneWoW_Utility_DevTool/GUI/Tabs/ColorToolsTab.lua	CreateFitTextButton	1
 OneWoW_Utility_DevTool/GUI/Tabs/ColorToolsTab.lua	CreateFitTextButton	2

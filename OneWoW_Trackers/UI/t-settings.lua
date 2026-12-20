@@ -6,40 +6,26 @@ local L = ns.L
 ns.UI = ns.UI or {}
 
 function ns.UI.CreateSettingsTab(parent)
-    local scrollFrame, scrollContent = OneWoW_GUI:CreateScrollFrame(parent, {
-        width = parent:GetWidth(),
-        height = parent:GetHeight(),
-    })
-    scrollFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-    scrollFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-
-    local yOffset = -10
-    local wrapWidth = (scrollContent:GetWidth() or 0) - 30
-    if wrapWidth < 200 then wrapWidth = 740 end
-
-    local displayHeader = OneWoW_GUI:CreateSectionHeader(scrollContent, { title = DISPLAY, yOffset = yOffset })
-    yOffset = displayHeader.bottomY - 8
+    local scroll, scrollContent = OneWoW_GUI:CreateSettingsPage(parent)
+    local gap = OneWoW_GUI:SettingsPageGap()
+    local pad = 15
+    local displayHeader = OneWoW_GUI:CreateSectionHeader(scrollContent, { title = DISPLAY })
 
     local scaleDesc = OneWoW_GUI:CreateFS(scrollContent, 12)
-    scaleDesc:SetPoint("TOPLEFT", 15, yOffset)
-    scaleDesc:SetPoint("TOPRIGHT", -15, yOffset)
     scaleDesc:SetJustifyH("LEFT")
     scaleDesc:SetWordWrap(true)
     scaleDesc:SetSpacing(3)
     scaleDesc:SetText(L["SETTINGS_PINNED_SCALE_DESC"])
-    scaleDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    scaleDesc:SetWidth(wrapWidth)
-    yOffset = yOffset - math.max(scaleDesc:GetStringHeight(), 12) - 10
+    OneWoW_GUI:BindThemeColor(scaleDesc, "text", "TEXT_SECONDARY")
 
     local scaleLbl = OneWoW_GUI:CreateFS(scrollContent, 12)
-    scaleLbl:SetPoint("TOPLEFT", 15, yOffset)
     scaleLbl:SetText(L["SETTINGS_PINNED_SCALE"])
-    scaleLbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    yOffset = yOffset - 18
+    scaleLbl:SetJustifyH("LEFT")
+    scaleLbl:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(scaleLbl, "text", "TEXT_PRIMARY")
 
     local TP = ns.TrackerPinned
     local slider = OneWoW_GUI:CreateSlider(scrollContent, {
-        width = math.max(140, wrapWidth - 40),
         minVal = TP.SCALE_MIN,
         maxVal = TP.SCALE_MAX,
         step = TP.SCALE_STEP,
@@ -50,33 +36,23 @@ function ns.UI.CreateSettingsTab(parent)
         end,
         fmt = "%d%%",
     })
-    slider:SetPoint("TOPLEFT", 15, yOffset)
-    yOffset = yOffset - 48
-
     local TD = ns.TrackerData
     local resetTitle, resetDescText = TD:GetWeeklyResetUIText()
 
-    local resetHeader = OneWoW_GUI:CreateSectionHeader(scrollContent, { title = resetTitle, yOffset = yOffset })
-    yOffset = resetHeader.bottomY - 8
+    local resetHeader = OneWoW_GUI:CreateSectionHeader(scrollContent, { title = resetTitle })
 
     local resetDesc = OneWoW_GUI:CreateFS(scrollContent, 12)
-    resetDesc:SetPoint("TOPLEFT", 15, yOffset)
-    resetDesc:SetPoint("TOPRIGHT", -15, yOffset)
     resetDesc:SetJustifyH("LEFT")
     resetDesc:SetWordWrap(true)
     resetDesc:SetSpacing(3)
     resetDesc:SetText(resetDescText)
-    resetDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
-    resetDesc:SetWidth(wrapWidth)
-    yOffset = yOffset - math.max(resetDesc:GetStringHeight(), 12) - 12
+    OneWoW_GUI:BindThemeColor(resetDesc, "text", "TEXT_SECONDARY")
 
     local dropdown = OneWoW_GUI:CreateDropdown(scrollContent, {
         width = 240,
         height = 28,
         text = TD:GetWeeklyResetRegionLabel(),
     })
-    dropdown:SetPoint("TOPLEFT", 15, yOffset)
-
     OneWoW_GUI:AttachFilterMenu(dropdown, {
         searchable = false,
         buildItems = function()
@@ -93,6 +69,30 @@ function ns.UI.CreateSettingsTab(parent)
         getActiveValue = function() return TD:GetWeeklyResetRegion() end,
     })
 
-    yOffset = yOffset - 50
-    scrollContent:SetHeight(math.abs(yOffset) + 20)
+    local function Relayout()
+        local width = scrollContent:GetWidth() - 2 * pad
+        if width <= 0 then return end
+        local y = displayHeader:GetMeasuredHeight() + gap
+        local function PlaceText(label)
+            label:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, -y)
+            label:SetWidth(width)
+            y = y + label:GetStringHeight() + gap
+        end
+        PlaceText(scaleDesc)
+        PlaceText(scaleLbl)
+        slider:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, -y)
+        slider:SetWidth(width)
+        y = y + slider:GetHeight() + gap
+        resetHeader:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, -y)
+        resetHeader:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, -y)
+        y = y + resetHeader:GetMeasuredHeight() + gap
+        PlaceText(resetDesc)
+        dropdown:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", pad, -y)
+        dropdown:SetWidth(math.min(240, width))
+        scrollContent:SetHeight(y + dropdown:GetHeight())
+    end
+    OneWoW_GUI:AddFontReflow(scrollContent, Relayout)
+    scroll:HookScript("OnSizeChanged", Relayout)
+    scroll:HookScript("OnShow", Relayout)
+    Relayout()
 end
