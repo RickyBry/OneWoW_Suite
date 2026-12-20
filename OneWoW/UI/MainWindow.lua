@@ -1718,7 +1718,7 @@ function UI:InitMainWindow()
     UI:SelectModuleTab(lastTab)
 end
 
-function UI:Show(moduleName)
+function UI:Show(moduleName, targetSub)
     local wasHidden = not (MainWindow and MainWindow:IsShown())
     if not isInitialized then
         UI:InitMainWindow()
@@ -1739,7 +1739,7 @@ function UI:Show(moduleName)
             end
         end
         if moduleName then
-            UI:SelectModuleTab(moduleName)
+            UI:SelectModuleTab(moduleName, targetSub)
         else
             -- Init selects the last tab while the window is still hidden; refit pins now.
             UI:RefreshSubNav()
@@ -1755,11 +1755,13 @@ function UI:Hide()
     end
 end
 
-function UI:Toggle()
-    if MainWindow and MainWindow:IsShown() then
+function UI:Toggle(moduleName, targetSub)
+    local atTarget = (not moduleName or currentModuleTab == moduleName)
+        and (not targetSub or currentSubTab == targetSub)
+    if MainWindow and MainWindow:IsShown() and atTarget then
         UI:Hide()
     else
-        UI:Show()
+        UI:Show(moduleName, targetSub)
     end
 end
 

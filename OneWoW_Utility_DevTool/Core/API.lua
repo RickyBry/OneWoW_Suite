@@ -27,10 +27,17 @@ function OneWoW_Utility_DevTool_API.Hide()
 end
 
 --- Open DevTool focused on the Errors tab (keybinding target).
-function OneWoW_Utility_DevTool_API.OpenDevToolErrorsTab()
-    if ns.OpenDevToolErrorsTab then
-        ns:OpenDevToolErrorsTab()
+---@param toggle boolean|nil
+function OneWoW_Utility_DevTool_API.OpenDevToolErrorsTab(toggle)
+    local ui = ns.UI
+    if toggle and ui.mainFrame and ui.mainFrame:IsShown() then
+        local target = ui:IsTabEnabled("errors") and "errors" or ui:GetDefaultTabKey()
+        if ui.currentTabKey == target then
+            ui:Hide()
+            return
+        end
     end
+    ns:OpenDevToolErrorsTab()
 end
 
 --- Whether the error logger has errors in the current session (feature-icon tint).

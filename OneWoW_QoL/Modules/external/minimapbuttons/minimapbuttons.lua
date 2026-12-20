@@ -1197,9 +1197,7 @@ end
 
 -- ─── Enhanced OneWoW Row ────────────────────────────────────────────────────
 
--- Resolves a loaded component to the open action the owning addon registered
--- via OneWoW:RegisterMinimap (callback, or hub tabKey -> GUI:Show). Match by
--- addon folder name stored on the load component.
+-- Standalone windows own their toggles. Hub entries share the minimap destination.
 ---@param addonName string|nil
 ---@return (fun())|nil
 local function FindMinimapEntryAction(addonName)
@@ -1211,9 +1209,9 @@ local function FindMinimapEntryAction(addonName)
             if entry.callback then
                 return entry.callback
             elseif entry.tabKey then
-                local tabKey = entry.tabKey
+                local tabKey, subTabKey = entry.tabKey, entry.subTabKey
                 return function()
-                    OneWoW.UI:Show(tabKey)
+                    OneWoW.UI:Toggle(tabKey, subTabKey)
                 end
             end
             return nil
@@ -1224,12 +1222,9 @@ end
 
 local function GetCompanionAction(comp)
     if not comp then return nil end
-    -- Core and GUI both ultimately just toggle the main OneWoW window.
-    -- Skip the slash dispatch (pairs(SlashCmdList) iteration order can
-    -- mis-resolve "/1w" on some clients, leaving the Core tile dead).
     if comp.name == "Core" or comp.name == "GUI" then
         return function()
-            OneWoW.UI:Toggle()
+            OneWoW.UI:Toggle("home")
         end
     end
     local entryAction = FindMinimapEntryAction(comp.addon)
@@ -1294,21 +1289,15 @@ local function AddEnhancedButton(comp, action)
         -- before later units call RegisterMinimap. A handler saved at build
         -- time is a slash scan that returns without opening anything.
         local clickAction = action or GetCompanionAction(comp)
-        local click = OneWoW:ResolveFeatureIconClick(comp.addon, clickAction)
+        local click = OneWoW:ResolveFeatureIconClick(comp.addon, clickAction, true)
         if click then
             click()
         else
-            OneWoW.UI:Toggle()
+            OneWoW.UI:Toggle("home")
         end
     end)
 
     table.insert(enhancedRow, btn)
-end
-
-local function OpenPortalHub()
-    local global = OneWoW:GetCoreGlobal()
-    global.lastSubTabs.qol = "portals"
-    OneWoW.UI:Show("qol")
 end
 
 local ENHANCED_TILE_SETTINGS = "settings"
@@ -1384,14 +1373,16 @@ local function AppendHubLaunchers()
             name  = SETTINGS,
             addon = ENHANCED_TILE_SETTINGS,
         }, function()
-            OneWoW.UI:Show("settings")
+            OneWoW.UI:Toggle("settings")
         end)
     end
     if IsEnhancedTileShown(ENHANCED_TILE_PORTALS) then
         AddEnhancedButton({
             name  = ns.L["PORTALS_SUBTAB"],
             addon = ENHANCED_TILE_PORTALS,
-        }, OpenPortalHub)
+        }, function()
+            OneWoW.UI:Toggle("qol", "portals")
+        end)
     end
 end
 
@@ -1409,7 +1400,7 @@ local function BuildEnhancedRow()
     enhancedBuiltCount = #companions
 
     for _, comp in ipairs(companions) do
-        -- GUI only opens the main OneWoW window, identical to the Core tile.
+        -- GUI and Core share the Home destination.
         if comp.name ~= "GUI" and IsEnhancedTileShown(EnhancedTileId(comp)) then
             AddEnhancedButton(comp)
         end

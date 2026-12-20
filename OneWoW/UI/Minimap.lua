@@ -41,8 +41,8 @@ local function ShowContextMenu(anchorFrame)
     for _, item in ipairs(otherEntries) do
         local action = item.callback
         if not action and item.tabKey then
-            local tabKey = item.tabKey
-            action = function() ns.UI:Show(tabKey) end
+            local tabKey, subTabKey = item.tabKey, item.subTabKey
+            action = function() ns.UI:Show(tabKey, subTabKey) end
         end
         if action then
             local hasErrorAlert = item.addon == "OneWoW_Utility_DevTool"

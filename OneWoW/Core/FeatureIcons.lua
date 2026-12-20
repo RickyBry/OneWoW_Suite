@@ -79,11 +79,12 @@ end
 --- Click opens the Errors tab while DevTools is alerting; otherwise `fallback`.
 ---@param addonName string
 ---@param fallback function|nil
+---@param toggle boolean|nil Close an already visible Errors tab from the Collector.
 ---@return function|nil
-function ns:ResolveFeatureIconClick(addonName, fallback)
+function ns:ResolveFeatureIconClick(addonName, fallback, toggle)
     if ns:FeatureIconHasAlert(addonName) then
         return function()
-            OneWoW_Utility_DevTool_API.OpenDevToolErrorsTab()
+            OneWoW_Utility_DevTool_API.OpenDevToolErrorsTab(toggle)
         end
     end
     return fallback

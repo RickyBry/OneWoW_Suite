@@ -8,12 +8,16 @@ ns._loadedComponents = {}
 ns._registeredAddons = {}
 ns._minimapEntries = {}
 
-function ns:RegisterMinimap(addon, label, tabKey, callback)
-    -- addon: global name (e.g. "OneWoW_AltTracker")
-    -- label: display string for context menu
-    -- tabKey: for ns.UI:Show(tabKey) or nil if callback used
-    -- callback: optional function() for custom open logic
-    tinsert(self._minimapEntries, { addon = addon, label = label, tabKey = tabKey, callback = callback })
+--- Hub destinations open from the menu and toggle from the Collector.
+---@param addon string
+---@param label string
+---@param tabKey string|nil
+---@param callback fun()|nil Custom window action instead of a hub destination.
+---@param subTabKey string|nil
+function ns:RegisterMinimap(addon, label, tabKey, callback, subTabKey)
+    tinsert(self._minimapEntries, {
+        addon = addon, label = label, tabKey = tabKey, callback = callback, subTabKey = subTabKey,
+    })
 end
 
 function ns:RegisterLoadComponent(displayName, version, command, addonName)

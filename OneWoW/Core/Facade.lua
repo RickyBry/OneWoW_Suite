@@ -162,15 +162,15 @@ function OneWoW:ApplyFeatureIconAlert(texture, addonName)
     return ns:ApplyFeatureIconAlert(texture, addonName)
 end
 
-function OneWoW:ResolveFeatureIconClick(addonName, fallback)
-    return ns:ResolveFeatureIconClick(addonName, fallback)
+function OneWoW:ResolveFeatureIconClick(addonName, fallback, toggle)
+    return ns:ResolveFeatureIconClick(addonName, fallback, toggle)
 end
 
 function OneWoW:GetFeatureIconAlertEvent()
     return ns:GetFeatureIconAlertEvent()
 end
 
---- Registered minimap launcher entries ({ addon, label, tabKey, callback }).
+--- Registered minimap launcher entries ({ addon, label, tabKey, callback, subTabKey }).
 function OneWoW:GetMinimapEntries()
     return ns._minimapEntries
 end

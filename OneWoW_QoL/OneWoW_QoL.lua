@@ -73,7 +73,7 @@ local function OnEnable()
 
     RegisterWithOneWoW()
 
-    OneWoW:RegisterMinimap("OneWoW_QoL", ns.L["CTX_OPEN_QOL"], "qol", nil)
+    OneWoW:RegisterMinimap(ADDON_NAME, ns.L["CTX_OPEN_QOL"], "qol", nil, "features")
 end
 
 function OneWoW_QoL:SlashCommandHandler()
