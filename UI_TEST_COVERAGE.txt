@@ -597,6 +597,7 @@ OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateDropdown	
 OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateFitTextButton	3
+OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateFitTextButton	4
 OneWoW_QoL/Modules/external/cursorenhancer/cursorenhancer-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/escpanel/escpanel.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/escpanel/escpanel.lua	CreateDropdown	1

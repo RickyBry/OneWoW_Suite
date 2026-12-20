@@ -133,16 +133,7 @@ function CE:CopyProfile(fromProfile, toProfile)
     if not ceDb.profiles then return false end
     local source = ceDb.profiles[fromProfile]
     if not source then return false end
-    local copy = {}
-    for key, value in pairs(source) do
-        if type(value) == "table" then
-            copy[key] = {}
-            for k2, v2 in pairs(value) do copy[key][k2] = v2 end
-        else
-            copy[key] = value
-        end
-    end
-    ceDb.profiles[toProfile] = copy
+    ceDb.profiles[toProfile] = CopyTable(source)
     return true
 end
 
@@ -228,6 +219,22 @@ end
 -- ----------------------------------------------------------------------------
 -- Cursor circle (outer / middle ring + center marker)
 -- ----------------------------------------------------------------------------
+local function CreateCursorLayer(level, layer)
+    local host = OneWoW_GUI:CreateLayoutFrame(mainFrame, {})
+    host:SetAllPoints()
+    host:SetFrameLevel(mainFrame:GetFrameLevel() + level)
+    return host:CreateTexture(nil, layer)
+end
+
+local function PaintCursorLayer(tex, shown, design, size)
+    local host = tex:GetParent()
+    host:SetShown(shown)
+    if shown then
+        local canvas = OneWoW_GUI:ApplyIconDesign(host, design, size)
+        tex:SetShown(not canvas)
+    end
+end
+
 local function CursorOnUpdate()
     local s = UIParent:GetEffectiveScale()
     local x, y = GetCursorPosition()
@@ -251,16 +258,16 @@ function CE:CreateCursorRing()
     mainFrame:SetScript("OnUpdate", CursorOnUpdate)
     mainFrame:Hide()
 
-    outerRing = mainFrame:CreateTexture(nil, "ARTWORK", nil, 1)
+    outerRing = CreateCursorLayer(1, "ARTWORK")
     outerRing:SetAllPoints()
     outerRing:SetTexture(MEDIA .. "c1")
 
-    middleRing = mainFrame:CreateTexture(nil, "ARTWORK", nil, 2)
+    middleRing = CreateCursorLayer(13, "ARTWORK")
     middleRing:SetSize(size * 0.75, size * 0.75)
     middleRing:SetPoint("CENTER")
     middleRing:SetTexture(MEDIA .. "c2")
 
-    centerMarker = mainFrame:CreateTexture(nil, "OVERLAY")
+    centerMarker = CreateCursorLayer(25, "OVERLAY")
     centerMarker:SetSize(16, 16)
     centerMarker:SetPoint("CENTER")
     centerMarker:SetTexture(MEDIA .. "c3")
@@ -279,13 +286,13 @@ function CE:CreateCursorRing()
         cd:Hide()
         return cd
     end
-    outerSwipeCD  = CreateRingSwipe(MEDIA .. "c1", 1)
-    middleSwipeCD = CreateRingSwipe(MEDIA .. "c2", 2)
+    outerSwipeCD  = CreateRingSwipe(MEDIA .. "c1", 37)
+    middleSwipeCD = CreateRingSwipe(MEDIA .. "c2", 38)
 
     -- Resource pips: small dots arced along the bottom of the ring.
     pipFrame = CreateFrame("Frame", nil, mainFrame)
     pipFrame:SetAllPoints(mainFrame)
-    pipFrame:SetFrameLevel(mainFrame:GetFrameLevel() + 3)
+    pipFrame:SetFrameLevel(middleSwipeCD:GetFrameLevel() + 1)
     pipFrame:Hide()
 
     self:UpdateAll()
@@ -303,11 +310,11 @@ function CE:UpdateAll()
 
     outerRing:SetSize(size, size)
     outerRing:SetVertexColor(ResolveColor(resolved.outerRingColor, resolved.outerRingClassColor))
-    outerRing:SetShown(resolved.show.outerRing == true)
+    PaintCursorLayer(outerRing, resolved.show.outerRing == true, resolved.outerDesign, size)
 
     middleRing:SetSize(size * 0.75, size * 0.75)
     middleRing:SetVertexColor(ResolveColor(resolved.middleRingColor))
-    middleRing:SetShown(resolved.show.middleRing == true)
+    PaintCursorLayer(middleRing, resolved.show.middleRing == true, resolved.middleDesign, size * 0.75)
 
     outerSwipeCD:SetSize(size, size)
     local oR, oG, oB = ResolveColor(resolved.outerRingColor, resolved.outerRingClassColor)
@@ -328,10 +335,7 @@ function CE:UpdateAll()
     -- SetTexture(nil) after Hide — SetTexture re-shows the region in WoW.
     local markerType = resolved.centerMarker or "Dot"
     local showMarker = resolved.show.centerMarker == true and markerType ~= "None"
-    if not showMarker then
-        centerMarker:Hide()
-    else
-        centerMarker:Show()
+    if showMarker then
         if markerType == "Dot" then
             centerMarker:SetTexture(MEDIA .. "sparkle")
             centerMarker:SetBlendMode("ADD")
@@ -355,6 +359,7 @@ function CE:UpdateAll()
         end
         centerMarker:SetVertexColor(ResolveColor(resolved.centerMarkerColor))
     end
+    PaintCursorLayer(centerMarker, showMarker, resolved.markerDesign, centerMarker:GetWidth())
 
     -- Keep settings.ringSize etc. as global identity; resolved drives display.
     self:UpdateVisibility()
@@ -364,6 +369,8 @@ end
 -- Cursor trail (own always-shown container so dots finish fading)
 -- ----------------------------------------------------------------------------
 local trailContainer
+local headHost, trailHead, headEntry
+local activeTrail
 local trailPool = {}
 local trailActive = {}
 local trailEntryPool = {}
@@ -394,6 +401,10 @@ local function AcquireTrailTex(stylePath)
 end
 
 local function ReleaseTrailEntry(e)
+    if e == headEntry then
+        trailHead:Hide()
+        headEntry = nil
+    end
     if e.tex then
         e.tex:Hide()
         trailPool[#trailPool + 1] = e.tex
@@ -402,6 +413,9 @@ local function ReleaseTrailEntry(e)
     trailEntryPool[#trailEntryPool + 1] = e
 end
 
+-- One designed leading stamp, followed by the existing pooled texture wake.
+---@param _ Frame
+---@param elapsed number
 local function TrailOnUpdate(_, elapsed)
     for i = #trailActive, 1, -1 do
         local e = trailActive[i]
@@ -414,12 +428,14 @@ local function TrailOnUpdate(_, elapsed)
             local pct = e.life / e.maxLife
             e.tex:SetAlpha(Clamp(pct * 0.8, 0, 1))
             e.tex:SetSize(e.size * pct, e.size * pct)
+            if e == headEntry then
+                trailHead:SetAlpha(pct * 0.8)
+                trailHead:SetScale(pct)
+            end
         end
     end
 
-    local settings = CE:GetSettings()
-    local resolved = CE:GetResolvedState()
-    if not (resolved.show.trail and CE:ShouldShow()) then return end
+    if not cursorVisible then return end
 
     local s = UIParent:GetEffectiveScale()
     local x, y = GetCursorPosition()
@@ -431,8 +447,8 @@ local function TrailOnUpdate(_, elapsed)
     trailTimer = 0
     trailLastX, trailLastY = x, y
 
-    local trail = resolved.trail
-    local c = trail.color or settings.trailColor
+    local trail = activeTrail
+    local c = trail.color
     local size = trail.size or 36
     local fade = trail.fadeTime or 0.6
     local stylePath = CE.TRAIL_STYLES[trail.style or "ring"] or CE.TRAIL_STYLES.ring
@@ -448,6 +464,16 @@ local function TrailOnUpdate(_, elapsed)
     local e = tremove(trailEntryPool) or {}
     e.tex, e.life, e.maxLife, e.size = tex, fade, fade, size
     trailActive[#trailActive + 1] = e
+    if trailHead then
+        if headEntry then headEntry.tex:Show() end
+        headEntry = e
+        tex:Hide()
+        trailHead:SetScale(1)
+        trailHead:SetAlpha(0.8)
+        trailHead:ClearAllPoints()
+        trailHead:SetPoint("CENTER", tex, "CENTER")
+        trailHead:Show()
+    end
 
     while #trailActive > TRAIL_MAX do
         local old = tremove(trailActive, 1)
@@ -464,17 +490,26 @@ end
 
 function CE:ApplyTrail()
     local resolved = self:GetResolvedState()
+    HideAllTrail()
     if resolved.show.trail and CursorEnhancerModule._moduleEnabled then
         if not trailContainer then
             trailContainer = CreateFrame("Frame", "OneWoW_QoL_CursorEnhancerTrail", UIParent)
             trailContainer:SetAllPoints(UIParent)
             trailContainer:SetFrameStrata("TOOLTIP")
-            trailContainer:SetFrameLevel(9998)
+            trailContainer:SetFrameLevel(9985)
             trailContainer:EnableMouse(false)
+        end
+        activeTrail = resolved.trail
+        if activeTrail.design and not headHost then
+            headHost = OneWoW_GUI:CreateLayoutFrame(trailContainer, { width = 1, height = 1 })
+        end
+        if headHost then
+            headHost:Hide()
+            local canvas = OneWoW_GUI:ApplyIconDesign(headHost, activeTrail.design, activeTrail.size, nil, false)
+            trailHead = canvas and headHost
         end
         trailContainer:SetScript("OnUpdate", TrailOnUpdate)
     else
-        HideAllTrail()
         if trailContainer then trailContainer:SetScript("OnUpdate", nil) end
     end
 end
@@ -1039,7 +1074,7 @@ function CE:UpdatePips()
     end
 
     -- Keep above ring art / cooldown swipes if mainFrame level shifts.
-    pipFrame:SetFrameLevel(mainFrame:GetFrameLevel() + 5)
+    pipFrame:SetFrameLevel(middleSwipeCD:GetFrameLevel() + 1)
     pipFrame:Show()
 end
 
@@ -1175,6 +1210,7 @@ function CE:StopUpdateTicker()
     if mainFrame then mainFrame:Hide() end
     cursorVisible = false
     HideAllTrail()
+    if trailContainer then trailContainer:SetScript("OnUpdate", nil) end
     if gcdRoot then gcdRoot:Hide(); gcdRoot:SetScript("OnUpdate", nil) end
     if castRoot then castRoot:Hide(); castRoot:SetScript("OnUpdate", nil) end
     if swipeDriver then swipeDriver:UnregisterAllEvents() end

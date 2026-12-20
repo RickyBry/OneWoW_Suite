@@ -337,18 +337,24 @@ function Situations.SnapshotOverride(profile, thing)
         return { alpha = profile.alpha or 1.0 }
     elseif thing == "outerRing" then
         return {
+            design = DeepCopyTable(profile.outerDesign),
             color = CopyColor(profile.outerRingColor),
             classColor = profile.outerRingClassColor == true,
         }
     elseif thing == "middleRing" then
-        return { color = CopyColor(profile.middleRingColor) }
+        return {
+            design = DeepCopyTable(profile.middleDesign),
+            color = CopyColor(profile.middleRingColor),
+        }
     elseif thing == "centerMarker" then
         return {
+            design = DeepCopyTable(profile.markerDesign),
             style = profile.centerMarker or "Dot",
             color = CopyColor(profile.centerMarkerColor),
         }
     elseif thing == "trail" then
         return {
+            design = DeepCopyTable(profile.trailDesign),
             color = CopyColor(profile.trailColor),
             fadeTime = profile.trailFadeTime or 0.6,
             style = profile.trailStyle or "ring",
@@ -445,19 +451,25 @@ function Situations.Resolve(profile)
     -- Build effective look tables for Apply* paths.
     local outerColor = profile.outerRingColor
     local outerClass = profile.outerRingClassColor
+    local outerDesign = profile.outerDesign
     if type(overrides.outerRing) == "table" then
+        outerDesign = overrides.outerRing.design
         if overrides.outerRing.color then outerColor = overrides.outerRing.color end
         if overrides.outerRing.classColor ~= nil then outerClass = overrides.outerRing.classColor end
     end
 
     local middleColor = profile.middleRingColor
-    if type(overrides.middleRing) == "table" and overrides.middleRing.color then
-        middleColor = overrides.middleRing.color
+    local middleDesign = profile.middleDesign
+    if type(overrides.middleRing) == "table" then
+        middleDesign = overrides.middleRing.design
+        if overrides.middleRing.color then middleColor = overrides.middleRing.color end
     end
 
     local markerStyle = profile.centerMarker or "Dot"
     local markerColor = profile.centerMarkerColor
+    local markerDesign = profile.markerDesign
     if type(overrides.centerMarker) == "table" then
+        markerDesign = overrides.centerMarker.design
         if overrides.centerMarker.style then markerStyle = overrides.centerMarker.style end
         if overrides.centerMarker.color then markerColor = overrides.centerMarker.color end
     end
@@ -474,6 +486,8 @@ function Situations.Resolve(profile)
     }
     if type(overrides.trail) == "table" then
         trail = MergeThingLook(trail, overrides.trail)
+    else
+        trail.design = profile.trailDesign
     end
 
     local gcd = DeepCopyTable(profile.gcd or {})
@@ -528,6 +542,9 @@ function Situations.Resolve(profile)
         offsetX            = offsetX,
         offsetY            = offsetY,
         outerRingColor     = outerColor,
+        outerDesign        = outerDesign,
+        middleDesign       = middleDesign,
+        markerDesign       = markerDesign,
         outerRingClassColor = outerClass,
         middleRingColor    = middleColor,
         centerMarker       = markerStyle,
