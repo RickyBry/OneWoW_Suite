@@ -95,6 +95,34 @@ local function HideSettingsPopover()
     end
 end
 
+local function ShowMailIconMenu(button)
+    MenuUtil.CreateContextMenu(button, function(_, root)
+        local function AddSlot(label, key, onAccept)
+            root:CreateButton(label, function()
+                HideSettingsPopover()
+                OneWoW_GUI:ShowIconSlotPicker(key, {
+                    allowClear = true,
+                    onAccept = onAccept,
+                })
+            end)
+        end
+        root:CreateTitle(L["TT_ADDRESS_BROWSE"])
+        for _, source in ipairs({ "alt", "favorite", "recent", "contact", "friend", "guild" }) do
+            AddSlot(L["SRC_" .. strupper(source)], "mail:source:" .. source)
+        end
+        root:CreateTitle(L["TAB_ACTIVITY"])
+        local function RefreshActivity()
+            if currentTab == "activity" then
+                ns.ActivityUI:Refresh()
+            else
+                Shell:UpdateActivityBadge()
+            end
+        end
+        AddSlot(L["ACTIVITY_PENDING_HEADER"], "mail:pending", RefreshActivity)
+        AddSlot(L["ACTIVITY_LOG_HEADER"], "mail:log", RefreshActivity)
+    end)
+end
+
 local function SelectTab(tab)
     currentTab = tab
     if not shellFrame then
@@ -605,6 +633,19 @@ function Shell:Ensure()
     useWowUI:HookScript("OnLeave", GameTooltip_Hide)
     shellFrame.settingsUseWowUI = useWowUI
 
+    local designer = OneWoW_GUI:CreateFitTextButton(popover, {
+        text = L["ICON_DESIGNER"],
+        height = Const.GUI.BUTTON_HEIGHT,
+        onClick = ShowMailIconMenu,
+    })
+    designer:SetPoint("TOPLEFT", useWowUI, "BOTTOMLEFT", 4, -8)
+    local function LayoutPopover()
+        popover:SetHeight(10 + popTitle:GetStringHeight() + 10 + ackLabel:GetStringHeight()
+            + 6 + ackSlider:GetHeight() + 8 + ackTip:GetStringHeight()
+            + 10 + useWowUI:GetHeight() + 8 + designer:GetHeight() + 12)
+    end
+    popover:HookScript("OnShow", LayoutPopover)
+
     -- Keep the gear above the dismisser so toggle still works while open.
     settingsBtn:SetFrameLevel(settingsDismisser:GetFrameLevel() + 2)
     settingsBtn:SetScript("OnClick", function()
@@ -633,7 +674,7 @@ function Shell:Ensure()
 
     tinsert(UISpecialFrames, "OneWoW_MailShell")
     -- Standalone mailbox window is outside the hub rebuild; opt in to live font changes.
-    OneWoW_GUI:RegisterFontRoot(shellFrame)
+    OneWoW_GUI:RegisterFontRoot(shellFrame, LayoutPopover)
     OneWoW_GUI:RegisterFontRoot(wowUiBtn, function()
         if shellFrame and shellFrame.wowUiBtn then
             shellFrame.wowUiBtn:SetFitText(L["USE_WOWUI"])
@@ -691,7 +732,13 @@ function Shell:UpdateActivityBadge()
     end
     local text = tostring(count)
     badge.text:SetText(text)
-    local w = math.max(14, (badge.text:GetStringWidth() or 8) + 10)
+    local canvas = OneWoW_GUI:ApplyIconDesign(badge, OneWoW_GUI:GetIconSlot("mail:pending"), 12)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", badge, "LEFT", 2, 0)
+    end
+    badge.text:SetPoint("CENTER", badge, "CENTER", canvas and 7 or 0, 0)
+    local w = math.max(14, (badge.text:GetStringWidth() or 8) + 10) + (canvas and 14 or 0)
     badge:SetWidth(w)
     badge:Show()
     if btn._baseWidth then

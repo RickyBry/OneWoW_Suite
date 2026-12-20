@@ -171,6 +171,13 @@ function AddressSuggest:Attach(box, options)
             btn:SetPoint("TOPLEFT", suggestionFrame, "TOPLEFT", 4, -3 - (i - 1) * SUGGEST_ROW_H)
             btn:SetPoint("TOPRIGHT", suggestionFrame, "TOPRIGHT", -4, -3 - (i - 1) * SUGGEST_ROW_H)
             btn:SetWidth(frameW - 8)
+            local design = OneWoW_GUI:GetIconSlot("mail:source:" .. entry.source)
+            local canvas = OneWoW_GUI:ApplyIconDesign(btn, design, SUGGEST_ROW_H - 6)
+            if canvas then
+                canvas:ClearAllPoints()
+                canvas:SetPoint("LEFT", btn, "LEFT", 4, 0)
+            end
+            btn.label:SetPoint("LEFT", btn, "LEFT", canvas and SUGGEST_ROW_H + 2 or 6, 0)
             local src = L["SRC_" .. strupper(entry.source)] or entry.source
             btn.label:SetText(entry.text .. " (" .. src .. ")")
             local text = entry.text

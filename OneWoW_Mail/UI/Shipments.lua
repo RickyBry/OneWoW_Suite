@@ -289,6 +289,17 @@ local function AcquireListRow()
     return row
 end
 
+---@param shipment table
+---@return table|nil
+function ShipmentsUI:GetIconDesign(shipment)
+    if shipment.iconDesign then return shipment.iconDesign end
+    local id = shipment.targetRoleId
+    if shipment.targetKind == "role" and id and id ~= "" and OneWoW.AltScope:GetRole(id) then
+        return OneWoW_GUI:GetIconSlot("mail:role:" .. id)
+    end
+    return nil
+end
+
 local function RefreshList()
     if not listChild then
         return
@@ -318,7 +329,14 @@ local function RefreshList()
             row.statusDot:SetColorTexture(0.53, 0.53, 0.53, 1)
         end
         row.label:SetText(s.name or s.id)
-        y = y + 30
+        local canvas = OneWoW_GUI:ApplyIconDesign(row, ShipmentsUI:GetIconDesign(s), 18)
+        if canvas then
+            canvas:ClearAllPoints()
+            canvas:SetPoint("LEFT", row, "LEFT", 6, 0)
+        end
+        row._textIndent = canvas and 20 or 0
+        row:Layout()
+        y = y + math.max(30, row:GetHeight() + 2)
     end
     listChild:SetHeight(math.max(1, y))
 end
@@ -328,6 +346,19 @@ end
 --- so their handlers must never capture a shipment table.
 local function Current()
     return selectedId and GetShipment(selectedId)
+end
+
+local function RefreshRoleIcon()
+    local s = Current()
+    local id = s and s.targetRoleId
+    local valid = id and id ~= "" and OneWoW.AltScope:GetRole(id)
+    dw.roleDesigner:SetShown(not not valid)
+    local design = valid and OneWoW_GUI:GetIconSlot("mail:role:" .. id) or nil
+    local canvas = OneWoW_GUI:ApplyIconDesign(dw.roleDesigner, design, 18)
+    if canvas then
+        canvas:ClearAllPoints()
+        canvas:SetPoint("LEFT", dw.roleDesigner, "RIGHT", 6, 0)
+    end
 end
 
 -- Detail widgets: build-once/bind. WoW never garbage-collects frames, so the
@@ -369,10 +400,31 @@ local function EnsureDetailWidgets()
     end
 
     -- Header: name, then auto-run mode (list dot mirrors the mode).
+    local designer = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["ICON_DESIGNER"],
+        height = ns.Constants.GUI.BUTTON_HEIGHT,
+        onClick = function()
+            local shipment = Current()
+            if not shipment then return end
+            OneWoW_GUI:ShowIconPickerDialog({
+                current = shipment.iconDesign,
+                allowClear = true,
+                onAccept = function(design)
+                    shipment.iconDesign = design
+                    TouchEdited(shipment)
+                    RefreshList()
+                end,
+            })
+        end,
+    })
+    designer:SetPoint("TOPRIGHT", content, "TOPRIGHT", -8, y)
     dw.nameFs = OneWoW_GUI:CreateFS(content, 13)
-    dw.nameFs:SetPoint("TOPLEFT", content, "TOPLEFT", 8, y)
+    dw.nameFs:SetPoint("LEFT", content, "TOPLEFT", 8, y - designer:GetHeight() / 2)
+    dw.nameFs:SetPoint("RIGHT", designer, "LEFT", -6, 0)
+    dw.nameFs:SetWordWrap(false)
+    dw.nameFs:SetJustifyH("LEFT")
     dw.nameFs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    nextY(20)
+    nextY(designer:GetHeight() + 4)
 
     dw.modeLabel = OneWoW_GUI:CreateFS(content, 11)
     dw.modeLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 8, y)
@@ -520,6 +572,7 @@ local function EnsureDetailWidgets()
                 if s then
                     s.targetKind = def.key
                     TouchEdited(s)
+                    RefreshList()
                 end
                 dw.SetTargetKindChecked(def.key)
                 if dw.SyncTargetKind then
@@ -580,6 +633,23 @@ local function EnsureDetailWidgets()
         text = L["TARGET_ROLE_PICK"],
     })
     dw.roleDropdown:SetPoint("TOPLEFT", content, "TOPLEFT", 8, y)
+    dw.roleDesigner = OneWoW_GUI:CreateFitTextButton(dw.roleDropdown, {
+        text = L["ICON_DESIGNER"],
+        height = ns.Constants.GUI.BUTTON_HEIGHT,
+        onClick = function()
+            local shipment = Current()
+            local id = shipment and shipment.targetRoleId
+            if not id or id == "" then return end
+            OneWoW_GUI:ShowIconSlotPicker("mail:role:" .. id, {
+                allowClear = true,
+                onAccept = function()
+                    if dw then RefreshRoleIcon() end
+                    RefreshList()
+                end,
+            })
+        end,
+    })
+    dw.roleDesigner:SetPoint("LEFT", dw.roleDropdown, "RIGHT", 6, 0)
     OneWoW_GUI:AttachFilterMenu(dw.roleDropdown, {
         searchable = false,
         menuHeight = 200,
@@ -604,6 +674,8 @@ local function EnsureDetailWidgets()
             end
             dw.roleDropdown._text:SetText(text)
             dw.roleDropdown._activeValue = value
+            RefreshRoleIcon()
+            RefreshList()
             if SyncActionButtons then
                 SyncActionButtons()
             end
@@ -1473,6 +1545,7 @@ local function RefreshDetail()
     dw.targetSuggest:SetText(s.target or "")
     local roleId = s.targetRoleId or ""
     dw.roleDropdown._activeValue = roleId
+    RefreshRoleIcon()
     if roleId ~= "" then
         local role = OneWoW.AltScope:GetRole(roleId)
         dw.roleDropdown._text:SetText((role and role.name) or roleId)
