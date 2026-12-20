@@ -1321,6 +1321,7 @@ end
 function OneWoW_GUI:CreateTreeMenu()
     local ROW_HEIGHT = 22
     local PAD = 4
+    local GAP = 2
     local rootMenu
     local flyouts = {}
 
@@ -1341,6 +1342,7 @@ function OneWoW_GUI:CreateTreeMenu()
             rootMenu = CreateFrame("Frame", nil, UIParent)
             rootMenu:SetFrameStrata("FULLSCREEN_DIALOG")
             rootMenu:SetToplevel(true)
+            rootMenu:SetClampedToScreen(true)
             rootMenu:EnableMouse(true)
             OneWoW_GUI:ApplyRoundChrome(rootMenu, nil, "menu")
             rootMenu.rows = {}
@@ -1376,6 +1378,7 @@ function OneWoW_GUI:CreateTreeMenu()
         panel = CreateFrame("Frame", nil, UIParent)
         panel:SetFrameStrata("FULLSCREEN_DIALOG")
         panel:SetToplevel(true)
+        panel:SetClampedToScreen(true)
         panel:EnableMouse(true)
         OneWoW_GUI:ApplyRoundChrome(panel, nil, "menu")
         panel.rows = {}
@@ -1420,51 +1423,70 @@ function OneWoW_GUI:CreateTreeMenu()
     local function PlacePanel(panel, anchor, preferRight)
         local screenW = UIParent:GetWidth()
         local screenH = UIParent:GetHeight()
-        local menuW = panel:GetWidth() or 160
-        local menuH = panel:GetHeight() or 40
-        local ancLeft = anchor:GetLeft() or 0
-        local ancRight = anchor:GetRight() or ancLeft
-        local ancBottom = anchor:GetBottom() or 0
-        local ancTop = anchor:GetTop() or ancBottom
+        local scale = math.min(1, screenW / panel:GetWidth(), screenH / panel:GetHeight())
+        panel:SetScale(scale)
+        local menuW = panel:GetWidth() * scale
+        local menuH = panel:GetHeight() * scale
+
+        -- Minimap buttons and flyout rows can use a different scale from UIParent.
+        local ratio = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local left = (anchor:GetLeft() or 0) * ratio
+        local right = (anchor:GetRight() or 0) * ratio
+        local bottom = (anchor:GetBottom() or 0) * ratio
+        local top = (anchor:GetTop() or 0) * ratio
+        local gap = GAP * scale
+        local below = bottom - gap
+        local above = screenH - top - gap
+        local toLeft = left - gap
+        local toRight = screenW - right - gap
         panel:ClearAllPoints()
-        if preferRight then
-            local goLeft = (ancRight + menuW) > screenW
-            local goAbove = (ancBottom - menuH) < 0
-            if goLeft and goAbove then
-                panel:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -2, 0)
-            elseif goLeft then
-                panel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -2, PAD)
-            elseif goAbove then
-                panel:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", 2, 0)
+        if preferRight or (menuH > math.max(below, above) and menuW <= math.max(toLeft, toRight)) then
+            if menuW > toRight and toLeft > toRight then
+                panel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -GAP, PAD)
             else
-                panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 2, PAD)
+                panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", GAP, PAD)
             end
+            return
+        end
+
+        local edge = left + menuW > screenW and "RIGHT" or "LEFT"
+        if menuH > below and above > below then
+            panel:SetPoint("BOTTOM" .. edge, anchor, "TOP" .. edge, 0, GAP)
         else
-            local goLeft = (ancLeft + menuW) > screenW
-            local goAbove = (ancBottom - menuH) < 0
-            if goAbove and goLeft then
-                panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 2)
-            elseif goAbove then
-                panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 2)
-            elseif goLeft then
-                panel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
-            else
-                panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
-            end
-            if ancTop + menuH > screenH and not goAbove then
-                panel:ClearAllPoints()
-                if goLeft then
-                    panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 2)
-                else
-                    panel:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 2)
-                end
-            end
+            panel:SetPoint("TOP" .. edge, anchor, "BOTTOM" .. edge, 0, -GAP)
         end
     end
 
-    local function FillPanel(panel, entries, anchor, preferRight)
+    local function LayoutPanel(panel)
         local maxWidth = 140
         local y = PAD
+        for i = 1, panel.rowCount do
+            local row = panel.rows[i]
+            local rowH = 8
+            if row.text:IsShown() then
+                local inset = 28 + (row.arrow:IsShown() and 18 or 0) + (row.alertIcon:IsShown() and 16 or 0)
+                maxWidth = math.max(maxWidth, row.text:GetUnboundedStringWidth() + inset)
+                rowH = math.max(ROW_HEIGHT, row.text:GetStringHeight() + PAD)
+            end
+            row:SetHeight(rowH)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -y)
+            row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -y)
+            y = y + rowH
+        end
+        panel:SetSize(maxWidth + 16, y + PAD)
+        PlacePanel(panel, panel.anchor, panel.preferRight)
+    end
+
+    local function FillPanel(panel, entries, anchor, preferRight)
+        if not panel.rowCount then
+            OneWoW_GUI:RegisterFontRoot(panel, function()
+                if panel:IsShown() then LayoutPanel(panel) end
+            end)
+        end
+        panel.anchor = anchor
+        panel.preferRight = preferRight
+        panel.rowCount = #entries
         for i = 1, #entries do
             local entry = entries[i]
             local row = GetRow(panel, i)
@@ -1473,11 +1495,6 @@ function OneWoW_GUI:CreateTreeMenu()
             local isCheck = entry.kind == "check"
             local hasSub = entry.kind == "submenu"
             local checked = isCheck and entry.checked
-            local rowH = isDivider and 8 or ROW_HEIGHT
-            row:SetHeight(rowH)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -y)
-            row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -y)
             local showAlert = entry.alert == true and not isDivider and not isTitle
             row.alertIcon:SetShown(showAlert)
             row.rule:SetShown(isDivider)
@@ -1538,19 +1555,11 @@ function OneWoW_GUI:CreateTreeMenu()
                 end
             end)
             row:Show()
-            if not isDivider then
-                local textW = row.text:GetStringWidth() + 28 + (hasSub and 18 or 0) + (showAlert and 16 or 0)
-                if textW > maxWidth then
-                    maxWidth = textW
-                end
-            end
-            y = y + rowH
         end
         for i = #entries + 1, #panel.rows do
             panel.rows[i]:Hide()
         end
-        panel:SetSize(maxWidth + 16, math.max(1, y + PAD))
-        PlacePanel(panel, anchor, preferRight)
+        LayoutPanel(panel)
         local baseLevel = (rootMenu and rootMenu:GetFrameLevel()) or 100
         if panel == rootMenu then
             panel:SetFrameLevel(baseLevel)
@@ -1569,7 +1578,6 @@ function OneWoW_GUI:CreateTreeMenu()
         Show = function(_, anchor, entries, preferRight)
             CloseAll()
             local menu = EnsurePanel(0)
-            menu.anchor = anchor
             menu.timeOutside = 0
             FillPanel(menu, entries, anchor, preferRight == true)
         end,
