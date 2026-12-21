@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Possui marcador de mapa local",
     ["QUESTS_FLAG_ON_MAP"] = "Mostrado no mapa",
     ["QUESTS_FLAG_START_EVENT"] = "Inicia um evento",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Erro de mescla EJ ao vivo: %s",
+    ["QUESTS_NPC_ID_LINE"] = "ID do PNJ: %s",
+    ["QUESTS_MAP_ID_LINE"] = "ID do mapa: %s",
+    ["QUESTS_PIN_LINE"] = "Marca: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Clique para abrir o mapa e adicionar a marca do quest giver",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Clique para abrir o mapa",
+    ["QUESTS_CURRENCY_ID_LINE"] = "ID da moeda: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d missoes agrupadas por nome compartilhado",
+    ["QUESTS_CLICK_COLLAPSE"] = "Clique para recolher",
+    ["QUESTS_CLICK_EXPAND"] = "Clique para expandir",
+    ["QUESTS_QUEST_ID_LINE"] = "ID da missao: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Clique para abrir esta missao",
+    ["TRADESKILLS_RECIPE_HASH"] = "Receita #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Espaco %s (%s, x%s) - %s opcoes:",
+    ["VENDORS_NPC_HASH"] = "PNJ #%s",
+
 })

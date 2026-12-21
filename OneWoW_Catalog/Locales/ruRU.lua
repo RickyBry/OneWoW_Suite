@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Имеет локальный маркер на карте",
     ["QUESTS_FLAG_ON_MAP"] = "Показано на карте",
     ["QUESTS_FLAG_START_EVENT"] = "Начинает событие",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Ошибка живого слияния EJ: %s",
+    ["QUESTS_NPC_ID_LINE"] = "ID НИП: %s",
+    ["QUESTS_MAP_ID_LINE"] = "ID карты: %s",
+    ["QUESTS_PIN_LINE"] = "Метка: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Нажмите, чтобы открыть карту и поставить метку выдающего задание",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Нажмите, чтобы открыть карту",
+    ["QUESTS_CURRENCY_ID_LINE"] = "ID валюты: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d заданий сгруппированы по общему имени",
+    ["QUESTS_CLICK_COLLAPSE"] = "Нажмите, чтобы свернуть",
+    ["QUESTS_CLICK_EXPAND"] = "Нажмите, чтобы развернуть",
+    ["QUESTS_QUEST_ID_LINE"] = "ID задания: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Нажмите, чтобы открыть это задание",
+    ["TRADESKILLS_RECIPE_HASH"] = "Рецепт #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Ячейка %s (%s, x%s) - %s вариантов:",
+    ["VENDORS_NPC_HASH"] = "НИП #%s",
+
 })

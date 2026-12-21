@@ -4,7 +4,6 @@ local OneWoW_GUI = OneWoW_GUI
 
 local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local BACKDROP_EDGE = OneWoW_GUI.Constants.BACKDROP_EDGE
 
 local ipairs, pairs = ipairs, pairs
 local tinsert, sort, wipe, tconcat = tinsert, sort, wipe, table.concat
@@ -1075,7 +1074,7 @@ local function BindVendorListRow(row, index, vendor, state)
             row.nameText:SetText(encounterName)
             row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         else
-            row.nameText:SetText("NPC #" .. (npcID or "?"))
+            row.nameText:SetText(string.format(L["VENDORS_NPC_HASH"], npcID or "?"))
             row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
     end
@@ -1383,7 +1382,7 @@ local function ShowVendorDetail(panels, vendor)
             nameHeader:SetText(encounterName)
             nameHeader:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
         else
-            nameHeader:SetText("NPC #" .. (vendor.npcID or "?"))
+            nameHeader:SetText(string.format(L["VENDORS_NPC_HASH"], vendor.npcID or "?"))
             nameHeader:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         end
         if vendor.npcID then
@@ -1563,12 +1562,14 @@ local function ShowVendorDetail(panels, vendor)
             parentW = 400
         end
         local insetW = parentW - 16
-        local inset = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+        local inset = OneWoW_GUI:CreateFrame(parent, {
+            width = insetW,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         inset:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
-        inset:SetWidth(insetW)
-        inset:SetBackdrop(BACKDROP_SIMPLE)
-        inset:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        inset:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         tinsert(detailElements, inset)
 
         local flavorFS = OneWoW_GUI:CreateFS(inset, 11)
@@ -1636,7 +1637,7 @@ local function ShowVendorDetail(panels, vendor)
     if panels.rightStatusText then
         local statusName = (vendor.name and vendor.name ~= "" and not IsGenericVendorName(vendor.name, vendor.npcID))
             and vendor.name
-            or (VendorEncounterName(vendor) or ("NPC #" .. (vendor.npcID or "?")))
+            or (VendorEncounterName(vendor) or string.format(L["VENDORS_NPC_HASH"], vendor.npcID or "?"))
         if itemCount > 0 then
             panels.rightStatusText:SetText(statusName .. " - " .. itemCount .. " " .. L["VENDORS_ITEMS_SHORT"])
         else
@@ -1671,20 +1672,25 @@ local function ShowVendorDetail(panels, vendor)
             local itemID = entry.id
             local itemData = entry.data
 
-            local itemRow = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+            local itemRow = OneWoW_GUI:CreateFrame(parent, {
+                backdrop = BACKDROP_SIMPLE,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             itemRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
             itemRow:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-            itemRow:SetBackdrop(BACKDROP_SIMPLE)
-            itemRow:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            itemRow:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(detailElements, itemRow)
 
-            local iconFrame = CreateFrame("Frame", nil, itemRow, "BackdropTemplate")
-            iconFrame:SetSize(ICON_SIZE, ICON_SIZE)
+            local iconFrame = OneWoW_GUI:CreateFrame(itemRow, {
+                width = ICON_SIZE,
+                height = ICON_SIZE,
+                backdrop = BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_PRIMARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             iconFrame:SetPoint("LEFT", itemRow, "LEFT", 6, 0)
-            iconFrame:SetBackdrop(BACKDROP_EDGE)
-            iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-            iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(detailElements, iconFrame)
 
             local iconTex = iconFrame:CreateTexture(nil, "ARTWORK")

@@ -811,7 +811,7 @@ local function BindRecipeListRow(row, index, entry, state)
     else
         row.icon:SetTexture(recipe and recipe.icon)
         local spellName = recipe and C_Spell.GetSpellName(recipe.id)
-        row.nameText:SetText(spellName or (recipe and ("Recipe #" .. recipe.id)) or "")
+        row.nameText:SetText(spellName or (recipe and string.format(L["TRADESKILLS_RECIPE_HASH"], recipe.id)) or "")
         row.nameText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         row:SetIconRing()
     end
@@ -831,19 +831,23 @@ ShowRecipeDetail = function(recipe)
     local child = panels.detailScrollChild
     local yOffset = -8
 
-    local headerFrame = CreateFrame("Frame", nil, child, "BackdropTemplate")
-    headerFrame:SetHeight(50)
+    local headerFrame = OneWoW_GUI:CreateFrame(child, {
+        height = 50,
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     headerFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
     headerFrame:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-    headerFrame:SetBackdrop(BACKDROP_SIMPLE)
-    headerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    headerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     tinsert(detailElements, headerFrame)
 
-    local hIconFrame = CreateFrame("Button", nil, headerFrame, "BackdropTemplate")
-    hIconFrame:SetSize(40, 40)
+    local hIconFrame = OneWoW_GUI:CreateChromeButton(headerFrame, {
+        width = 40,
+        height = 40,
+        clicks = { "LeftButtonUp" },
+    })
     hIconFrame:SetPoint("LEFT", 8, 0)
-    hIconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     hIconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     hIconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
@@ -893,7 +897,7 @@ ShowRecipeDetail = function(recipe)
         end
     else
         hIcon:SetTexture(recipe.icon)
-        recipeName:SetText(C_Spell.GetSpellName(recipe.id) or ("Recipe #" .. recipe.id))
+        recipeName:SetText(C_Spell.GetSpellName(recipe.id) or string.format(L["TRADESKILLS_RECIPE_HASH"], recipe.id))
         recipeName:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
 
@@ -1052,13 +1056,15 @@ ShowRecipeDetail = function(recipe)
         recipeItemID = OneWoW.RecipeKnownUtil:GetRecipeItemID(recipe.id)
     end
     if recipeItemID then
-        local recipeItemHeader = CreateFrame("Frame", nil, child, "BackdropTemplate")
-        recipeItemHeader:SetHeight(24)
+        local recipeItemHeader = OneWoW_GUI:CreateFrame(child, {
+            height = 24,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         recipeItemHeader:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
         recipeItemHeader:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-        recipeItemHeader:SetBackdrop(BACKDROP_SIMPLE)
-        recipeItemHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        recipeItemHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         tinsert(detailElements, recipeItemHeader)
 
         local recipeItemTitle = OneWoW_GUI:CreateFS(recipeItemHeader, 12)
@@ -1067,21 +1073,26 @@ ShowRecipeDetail = function(recipe)
         recipeItemTitle:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
         yOffset = yOffset - 28
 
-        local riRow = CreateFrame("Frame", nil, child, "BackdropTemplate")
-        riRow:SetHeight(REAGENT_ROW_HEIGHT)
+        local riRow = OneWoW_GUI:CreateFrame(child, {
+            height = REAGENT_ROW_HEIGHT,
+            backdrop = BACKDROP_SIMPLE,
+            shadow = true,
+        })
         riRow:SetPoint("TOPLEFT", child, "TOPLEFT", 8, yOffset)
         riRow:SetPoint("TOPRIGHT", child, "TOPRIGHT", -8, yOffset)
-        riRow:SetBackdrop(BACKDROP_SIMPLE)
         riRow._zebraIndex = 1
         PaintDetailReagentRow(riRow, false)
         tinsert(detailElements, riRow)
 
-        local riIcon = CreateFrame("Frame", nil, riRow, "BackdropTemplate")
-        riIcon:SetSize(22, 22)
+        local riIcon = OneWoW_GUI:CreateFrame(riRow, {
+            width = 22,
+            height = 22,
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_PRIMARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         riIcon:SetPoint("LEFT", 4, 0)
-        riIcon:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-        riIcon:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-        riIcon:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
         local riIconTex = riIcon:CreateTexture(nil, "ARTWORK")
         riIconTex:SetPoint("TOPLEFT", 1, -1)
@@ -1129,13 +1140,15 @@ ShowRecipeDetail = function(recipe)
     local reagents, slots = addon.GetRecipeReagents(recipe.id)
 
     if reagents and #reagents > 0 then
-        local reagentHeader = CreateFrame("Frame", nil, child, "BackdropTemplate")
-        reagentHeader:SetHeight(24)
+        local reagentHeader = OneWoW_GUI:CreateFrame(child, {
+            height = 24,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         reagentHeader:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
         reagentHeader:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-        reagentHeader:SetBackdrop(BACKDROP_SIMPLE)
-        reagentHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        reagentHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         tinsert(detailElements, reagentHeader)
 
         local reagentTitle = OneWoW_GUI:CreateFS(reagentHeader, 12)
@@ -1156,21 +1169,26 @@ ShowRecipeDetail = function(recipe)
             else
             rgIndex = rgIndex + 1
 
-            local rgRow = CreateFrame("Frame", nil, child, "BackdropTemplate")
-            rgRow:SetHeight(REAGENT_ROW_HEIGHT)
+            local rgRow = OneWoW_GUI:CreateFrame(child, {
+                height = REAGENT_ROW_HEIGHT,
+                backdrop = BACKDROP_SIMPLE,
+                shadow = true,
+            })
             rgRow:SetPoint("TOPLEFT", child, "TOPLEFT", 8, yOffset)
             rgRow:SetPoint("TOPRIGHT", child, "TOPRIGHT", -8, yOffset)
-            rgRow:SetBackdrop(BACKDROP_SIMPLE)
             rgRow._zebraIndex = rgIndex
             PaintDetailReagentRow(rgRow, false)
             tinsert(detailElements, rgRow)
 
-            local rgIcon = CreateFrame("Frame", nil, rgRow, "BackdropTemplate")
-            rgIcon:SetSize(22, 22)
+            local rgIcon = OneWoW_GUI:CreateFrame(rgRow, {
+                width = 22,
+                height = 22,
+                backdrop = BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_PRIMARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             rgIcon:SetPoint("LEFT", 4, 0)
-            rgIcon:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-            rgIcon:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-            rgIcon:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
             local rgIconTex = rgIcon:CreateTexture(nil, "ARTWORK")
             rgIconTex:SetPoint("TOPLEFT", 1, -1)
@@ -1249,7 +1267,7 @@ ShowRecipeDetail = function(recipe)
                     local slotText = OneWoW_GUI:CreateFS(slotLabel, 10)
                     slotText:SetPoint("LEFT", 0, 0)
                     local reqStr = sl[3] and L["TRADESKILLS_REAGENT_REQ"] or L["TRADESKILLS_REAGENT_OPT"]
-                    slotText:SetText("Slot " .. sl[1] .. " (" .. reqStr .. ", x" .. sl[2] .. ") - " .. #opts .. " options:")
+                    slotText:SetText(string.format(L["TRADESKILLS_SLOT_OPTIONS"], sl[1], reqStr, sl[2], #opts))
                     slotText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                     yOffset = yOffset - 18
 
@@ -1305,13 +1323,15 @@ ShowRecipeDetail = function(recipe)
 
         local onHandEntries = CollectOnHandEntries(reagents, slots)
         if #onHandEntries > 0 then
-            local onHandHeader = CreateFrame("Frame", nil, child, "BackdropTemplate")
-            onHandHeader:SetHeight(24)
+            local onHandHeader = OneWoW_GUI:CreateFrame(child, {
+                height = 24,
+                backdrop = BACKDROP_SIMPLE,
+                bgColor = "BG_TERTIARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             onHandHeader:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
             onHandHeader:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-            onHandHeader:SetBackdrop(BACKDROP_SIMPLE)
-            onHandHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            onHandHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(detailElements, onHandHeader)
 
             local onHandTitle = OneWoW_GUI:CreateFS(onHandHeader, 12)
@@ -1324,11 +1344,13 @@ ShowRecipeDetail = function(recipe)
                 local itemID = entry.itemID
                 local isExpanded = expandedOnHand[itemID] == true
 
-                local ohBtn = CreateFrame("Button", nil, child, "BackdropTemplate")
-                ohBtn:SetHeight(REAGENT_ROW_HEIGHT)
+                local ohBtn = OneWoW_GUI:CreateChromeButton(child, {
+                    height = REAGENT_ROW_HEIGHT,
+                    backdrop = BACKDROP_SIMPLE,
+                    clicks = { "LeftButtonUp" },
+                })
                 ohBtn:SetPoint("TOPLEFT", child, "TOPLEFT", 8, yOffset)
                 ohBtn:SetPoint("TOPRIGHT", child, "TOPRIGHT", -8, yOffset)
-                ohBtn:SetBackdrop(BACKDROP_SIMPLE)
                 ohBtn._zebraIndex = i
                 PaintDetailReagentRow(ohBtn, false)
                 tinsert(detailElements, ohBtn)
@@ -1338,12 +1360,15 @@ ShowRecipeDetail = function(recipe)
                 expandIcon:SetPoint("LEFT", ohBtn, "LEFT", 6, 0)
                 expandIcon:SetAtlas(isExpanded and "Gamepad_Rev_Minus_64" or "Gamepad_Rev_Plus_64")
 
-                local ohIcon = CreateFrame("Frame", nil, ohBtn, "BackdropTemplate")
-                ohIcon:SetSize(22, 22)
+                local ohIcon = OneWoW_GUI:CreateFrame(ohBtn, {
+                    width = 22,
+                    height = 22,
+                    backdrop = BACKDROP_INNER_NO_INSETS,
+                    bgColor = "BG_PRIMARY",
+                    borderColor = "BORDER_SUBTLE",
+                    shadow = true,
+                })
                 ohIcon:SetPoint("LEFT", expandIcon, "RIGHT", 6, 0)
-                ohIcon:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-                ohIcon:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-                ohIcon:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
                 local ohIconTex = ohIcon:CreateTexture(nil, "ARTWORK")
                 ohIconTex:SetPoint("TOPLEFT", 1, -1)
@@ -1432,13 +1457,15 @@ ShowRecipeDetail = function(recipe)
         end
     end
 
-    local knownByHeader = CreateFrame("Frame", nil, child, "BackdropTemplate")
-    knownByHeader:SetHeight(24)
+    local knownByHeader = OneWoW_GUI:CreateFrame(child, {
+        height = 24,
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     knownByHeader:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
     knownByHeader:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-    knownByHeader:SetBackdrop(BACKDROP_SIMPLE)
-    knownByHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    knownByHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     tinsert(detailElements, knownByHeader)
 
     local knownByTitle = OneWoW_GUI:CreateFS(knownByHeader, 12)

@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Tiene marcador de mapa local",
     ["QUESTS_FLAG_ON_MAP"] = "Mostrado en el mapa",
     ["QUESTS_FLAG_START_EVENT"] = "Inicia un evento",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Error de fusion EJ en vivo: %s",
+    ["QUESTS_NPC_ID_LINE"] = "ID de PNJ: %s",
+    ["QUESTS_MAP_ID_LINE"] = "ID de mapa: %s",
+    ["QUESTS_PIN_LINE"] = "Marca: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Clic para abrir el mapa y anadir la marca del otorgante",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Clic para abrir el mapa",
+    ["QUESTS_CURRENCY_ID_LINE"] = "ID de moneda: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d misiones agrupadas por nombre compartido",
+    ["QUESTS_CLICK_COLLAPSE"] = "Clic para contraer",
+    ["QUESTS_CLICK_EXPAND"] = "Clic para expandir",
+    ["QUESTS_QUEST_ID_LINE"] = "ID de mision: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Clic para abrir esta mision",
+    ["TRADESKILLS_RECIPE_HASH"] = "Receta #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Hueco %s (%s, x%s) - %s opciones:",
+    ["VENDORS_NPC_HASH"] = "PNJ #%s",
+
 })

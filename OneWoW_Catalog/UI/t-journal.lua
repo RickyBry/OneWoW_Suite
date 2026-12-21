@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local FILTER_ALL = "all"
 
 local OneWoW = OneWoW
 local OneWoW_GUI = OneWoW_GUI
@@ -17,7 +18,6 @@ local ADVENTURE_JOURNAL = ADVENTURE_JOURNAL
 
 local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local BACKDROP_EDGE = OneWoW_GUI.Constants.BACKDROP_EDGE
 
 ns.UI = ns.UI or {}
 
@@ -1409,10 +1409,11 @@ local function SetBountifulCornersShown(card, shown)
 end
 
 local function CreateInstanceListRow(parent, _)
-    local card = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    card:SetHeight(CARD_HEIGHT)
-    card:SetClipsChildren(true)
-    card:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    local card = OneWoW_GUI:CreateChromeButton(parent, {
+        height = CARD_HEIGHT,
+        clicks = { "LeftButtonUp" },
+        clips = true,
+    })
     ns.CardChrome.Attach(card)
     AttachBountifulCorners(card)
     ApplyInstanceRowChrome(card, false, false)
@@ -1831,20 +1832,25 @@ end
 -- Renders one row in the "Quest Related / Quest Drop" encounter:
 -- {icon} {name}   {itemID}  Quest: (faction: id ...)   [Click For Link]
 local function BuildQuestItemRow(parent, item, yOffset, zebraIndex)
-    local itemRow = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local itemRow = OneWoW_GUI:CreateFrame(parent, {
+        height = ITEM_ROW_HEIGHT,
+        backdrop = BACKDROP_SIMPLE,
+        shadow = true,
+    })
     itemRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
     itemRow:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-    itemRow:SetHeight(ITEM_ROW_HEIGHT)
-    itemRow:SetBackdrop(BACKDROP_SIMPLE)
     itemRow._zebraIndex = zebraIndex or 1
     PaintDetailItemRow(itemRow, false)
     table.insert(detailElements, itemRow)
 
-    local iconFrame = CreateFrame("Frame", nil, itemRow, "BackdropTemplate")
-    iconFrame:SetSize(26, 26)
+    local iconFrame = OneWoW_GUI:CreateFrame(itemRow, {
+        width = 26,
+        height = 26,
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        shadow = true,
+    })
     iconFrame:SetPoint("LEFT", itemRow, "LEFT", 6, 0)
-    iconFrame:SetBackdrop(BACKDROP_EDGE)
-    iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetItemQualityColor(item.quality))
     table.insert(detailElements, iconFrame)
 
@@ -2223,11 +2229,13 @@ local function BuildAchievementsTable(parent, instData, yOffset)
     local ACH_STATUS_ICON  = 14
     local ACH_STATUS_GAP   = 3
 
-    local colHdrFrame = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local colHdrFrame = OneWoW_GUI:CreateChromeButton(parent, {
+        height = 20,
+        backdrop = BACKDROP_SIMPLE,
+        clicks = { "LeftButtonUp" },
+    })
     colHdrFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
     colHdrFrame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-    colHdrFrame:SetHeight(20)
-    colHdrFrame:SetBackdrop(BACKDROP_SIMPLE)
     colHdrFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     colHdrFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     table.insert(detailElements, colHdrFrame)
@@ -2280,11 +2288,13 @@ local function BuildAchievementsTable(parent, instData, yOffset)
     --- Nested Stories criteria: same row height, name indented, no icon column.
     local function AppendStoryCriterionRow(achID, critName, critDone, isActive)
         zebra = zebra + 1
-        local critRow = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        local critRow = OneWoW_GUI:CreateChromeButton(parent, {
+            height = ITEM_ROW_HEIGHT,
+            backdrop = BACKDROP_SIMPLE,
+            clicks = { "LeftButtonUp" },
+        })
         critRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
         critRow:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-        critRow:SetHeight(ITEM_ROW_HEIGHT)
-        critRow:SetBackdrop(BACKDROP_SIMPLE)
         critRow._zebraIndex = zebra
         PaintDetailItemRow(critRow, false)
         table.insert(detailElements, critRow)
@@ -2350,21 +2360,26 @@ local function BuildAchievementsTable(parent, instData, yOffset)
             GetAchievementInfo(achID)
         if id then
             zebra = zebra + 1
-            local itemRow = CreateFrame("Button", nil, parent, "BackdropTemplate")
+            local itemRow = OneWoW_GUI:CreateChromeButton(parent, {
+                height = ITEM_ROW_HEIGHT,
+                backdrop = BACKDROP_SIMPLE,
+                clicks = { "LeftButtonUp" },
+            })
             itemRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
             itemRow:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-            itemRow:SetHeight(ITEM_ROW_HEIGHT)
-            itemRow:SetBackdrop(BACKDROP_SIMPLE)
             itemRow._zebraIndex = zebra
             PaintDetailItemRow(itemRow, false)
             table.insert(detailElements, itemRow)
 
-            local iconFrame = CreateFrame("Frame", nil, itemRow, "BackdropTemplate")
-            iconFrame:SetSize(26, 26)
+            local iconFrame = OneWoW_GUI:CreateFrame(itemRow, {
+                width = 26,
+                height = 26,
+                backdrop = BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_PRIMARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             iconFrame:SetPoint("LEFT", itemRow, "LEFT", 6, 0)
-            iconFrame:SetBackdrop(BACKDROP_EDGE)
-            iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-            iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             table.insert(detailElements, iconFrame)
 
             local iconTex = iconFrame:CreateTexture(nil, "ARTWORK")
@@ -2507,12 +2522,14 @@ local function AppendLorePanel(parent, yOffset, blocks)
         parentW = 400
     end
     local insetW = parentW - 16
-    local inset = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local inset = OneWoW_GUI:CreateFrame(parent, {
+        width = insetW,
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     inset:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
-    inset:SetWidth(insetW)
-    inset:SetBackdrop(BACKDROP_SIMPLE)
-    inset:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    inset:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     table.insert(detailElements, inset)
 
     local prev
@@ -2658,13 +2675,15 @@ RefreshDetailView = function(isSecondRefresh)
     table.insert(detailElements, divider2)
     yOffset = yOffset - 10
 
-    local colHdrFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local colHdrFrame = OneWoW_GUI:CreateFrame(parent, {
+        height = 20,
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     colHdrFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
     colHdrFrame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-    colHdrFrame:SetHeight(20)
-    colHdrFrame:SetBackdrop(BACKDROP_SIMPLE)
-    colHdrFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    colHdrFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     table.insert(detailElements, colHdrFrame)
 
     -- Header toggle: collapses/expands every encounter at once. Shows minus when
@@ -2737,13 +2756,15 @@ RefreshDetailView = function(isSecondRefresh)
 
     for _, encounter in ipairs(instData.encounters) do
         if encounter.sectionHeader then
-            local section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+            local section = OneWoW_GUI:CreateFrame(parent, {
+                height = 22,
+                backdrop = BACKDROP_SIMPLE,
+                bgColor = "BG_TERTIARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             section:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
             section:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-            section:SetHeight(22)
-            section:SetBackdrop(BACKDROP_SIMPLE)
-            section:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            section:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             table.insert(detailElements, section)
             local sectionName = OneWoW_GUI:CreateFS(section, 12)
             sectionName:SetPoint("LEFT", section, "LEFT", 10, 0)
@@ -2771,11 +2792,13 @@ RefreshDetailView = function(isSecondRefresh)
         local ringKind = ns.CardChrome.PortraitKindForEncounter(encounter, instData.instanceType)
         local showPortrait = displayID and ringKind
 
-        local encBtn = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        local encBtn = OneWoW_GUI:CreateChromeButton(parent, {
+            height = showPortrait and ENC_ROW_HEIGHT_PORTRAIT or ENC_ROW_HEIGHT,
+            backdrop = BACKDROP_SIMPLE,
+            clicks = { "LeftButtonUp" },
+        })
         encBtn:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
         encBtn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-        encBtn:SetHeight(showPortrait and ENC_ROW_HEIGHT_PORTRAIT or ENC_ROW_HEIGHT)
-        encBtn:SetBackdrop(BACKDROP_SIMPLE)
         encBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         encBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         table.insert(detailElements, encBtn)
@@ -2861,20 +2884,25 @@ RefreshDetailView = function(isSecondRefresh)
                 end
             else
             for i, item in ipairs(filteredItems) do
-                local itemRow = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+                local itemRow = OneWoW_GUI:CreateFrame(parent, {
+                    height = ITEM_ROW_HEIGHT,
+                    backdrop = BACKDROP_SIMPLE,
+                    shadow = true,
+                })
                 itemRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, yOffset)
                 itemRow:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, yOffset)
-                itemRow:SetHeight(ITEM_ROW_HEIGHT)
-                itemRow:SetBackdrop(BACKDROP_SIMPLE)
                 itemRow._zebraIndex = i
                 PaintDetailItemRow(itemRow, false)
                 table.insert(detailElements, itemRow)
 
-                local iconFrame = CreateFrame("Frame", nil, itemRow, "BackdropTemplate")
-                iconFrame:SetSize(26, 26)
+                local iconFrame = OneWoW_GUI:CreateFrame(itemRow, {
+                    width = 26,
+                    height = 26,
+                    backdrop = BACKDROP_INNER_NO_INSETS,
+                    bgColor = "BG_PRIMARY",
+                    shadow = true,
+                })
                 iconFrame:SetPoint("LEFT", itemRow, "LEFT", 6, 0)
-                iconFrame:SetBackdrop(BACKDROP_EDGE)
-                iconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
                 iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetItemQualityColor(item.quality))
                 table.insert(detailElements, iconFrame)
 
@@ -3069,7 +3097,7 @@ function ShowInstanceDetail(panels, instData, encounterID)
                     end,
                     onSelect = function(value, text)
                         selectedDifficulty = value
-                        panels.diffText:SetText(value == "all" and L["ALL_DIFFICULTIES"] or text)
+                        panels.diffText:SetText(value == FILTER_ALL and L["ALL_DIFFICULTIES"] or text)
                         RefreshDetailView(false)
                     end,
                 })
@@ -3566,7 +3594,7 @@ local function InitializeDropdowns(panels)
             end,
             onSelect = function(value, text)
                 filterCollection = value
-                panels.collectionFilterText:SetText(value == "all" and L["JOURNAL_FILTER_SHOW_ALL"] or text)
+                panels.collectionFilterText:SetText(value == FILTER_ALL and L["JOURNAL_FILTER_SHOW_ALL"] or text)
                 if selectedInstance then
                     RefreshDetailView(false)
                 end

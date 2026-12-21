@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "A un marqueur de carte locale",
     ["QUESTS_FLAG_ON_MAP"] = "Montré sur la carte",
     ["QUESTS_FLAG_START_EVENT"] = "Démarre un événement",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Erreur de fusion EJ en direct : %s",
+    ["QUESTS_NPC_ID_LINE"] = "ID PNJ : %s",
+    ["QUESTS_MAP_ID_LINE"] = "ID de carte : %s",
+    ["QUESTS_PIN_LINE"] = "Repere : %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Cliquez pour ouvrir la carte et ajouter le repere du donneur de quete",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Cliquez pour ouvrir la carte",
+    ["QUESTS_CURRENCY_ID_LINE"] = "ID de monnaie : %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d quetes groupees par nom partage",
+    ["QUESTS_CLICK_COLLAPSE"] = "Cliquez pour reduire",
+    ["QUESTS_CLICK_EXPAND"] = "Cliquez pour developper",
+    ["QUESTS_QUEST_ID_LINE"] = "ID de quete : %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Cliquez pour ouvrir cette quete",
+    ["TRADESKILLS_RECIPE_HASH"] = "Recette #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Emplacement %s (%s, x%s) - %s options :",
+    ["VENDORS_NPC_HASH"] = "PNJ #%s",
+
 })

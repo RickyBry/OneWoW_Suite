@@ -507,6 +507,24 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Has Local Map Marker",
     ["QUESTS_FLAG_ON_MAP"] = "Shown on Map",
     ["QUESTS_FLAG_START_EVENT"] = "Starts an Event",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Live EJ merge error: %s",
+    ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",
+    ["QUESTS_MAP_ID_LINE"] = "Map ID: %s",
+    ["QUESTS_PIN_LINE"] = "Pin: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Click to open map and add quest giver pin",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Click to open map",
+    ["QUESTS_CURRENCY_ID_LINE"] = "Currency ID: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d quests grouped by shared name",
+    ["QUESTS_CLICK_COLLAPSE"] = "Click to collapse",
+    ["QUESTS_CLICK_EXPAND"] = "Click to expand",
+    ["QUESTS_QUEST_ID_LINE"] = "Quest ID: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Click to open this quest",
+    ["TRADESKILLS_RECIPE_HASH"] = "Recipe #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Slot %s (%s, x%s) - %s options:",
+    ["VENDORS_NPC_HASH"] = "NPC #%s",
+
 })
 
 -- Identity-stable read-only view (scope -> shared -> key name). Cached once here so

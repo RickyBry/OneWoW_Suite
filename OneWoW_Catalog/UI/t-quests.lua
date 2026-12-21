@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local FILTER_ALL = "all"
 
 local OneWoW_GUI = OneWoW_GUI
 
@@ -1660,7 +1661,7 @@ local function GetFactionDisplayName(value)
 end
 
 local function GetAdvancedValueText(fieldName, value)
-    if not value or value == "all" then
+    if not value or value == FILTER_ALL then
         return nil
     end
 
@@ -2330,7 +2331,7 @@ function ShowQuestDetail(panels, questData)
 
             if npcID then
                 GameTooltip:AddLine(
-                    "NPC ID: " .. tostring(npcData.npcID),
+                    string.format(L["QUESTS_NPC_ID_LINE"], tostring(npcData.npcID)),
                     0.6,
                     0.6,
                     0.6
@@ -2463,7 +2464,7 @@ function ShowQuestDetail(panels, questData)
         )
 
         GameTooltip:AddLine(
-            "Map ID: " .. tostring(displayMapID or 0),
+            string.format(L["QUESTS_MAP_ID_LINE"], tostring(displayMapID or 0)),
             0.6,
             0.6,
             0.6
@@ -2471,7 +2472,7 @@ function ShowQuestDetail(panels, questData)
 
         if pinX and pinY then
             GameTooltip:AddLine(
-                string.format("Pin: %.1f, %.1f", pinX <= 1 and pinX * 100 or pinX, pinY <= 1 and pinY * 100 or pinY),
+                string.format(L["QUESTS_PIN_LINE"], pinX <= 1 and pinX * 100 or pinX, pinY <= 1 and pinY * 100 or pinY),
                 0.6,
                 0.6,
                 0.6
@@ -2481,7 +2482,7 @@ function ShowQuestDetail(panels, questData)
         GameTooltip:AddLine(" ")
 
         GameTooltip:AddLine(
-            pinX and pinY and "Click to open map and add quest giver pin" or "Click to open map",
+            pinX and pinY and L["QUESTS_CLICK_OPEN_MAP_PIN"] or L["QUESTS_CLICK_OPEN_MAP"],
             0,
             1,
             0
@@ -2862,7 +2863,7 @@ function ShowQuestDetail(panels, questData)
                         GameTooltip:SetCurrencyByID(currencyID, quantity)
 
                         GameTooltip:AddLine(" ")
-                        GameTooltip:AddLine("Currency ID: " .. tostring(currencyID), 0.6, 0.6, 0.6)
+                        GameTooltip:AddLine(string.format(L["QUESTS_CURRENCY_ID_LINE"], tostring(currencyID)), 0.6, 0.6, 0.6)
                         GameTooltip:Show()
                     end)
 
@@ -3392,10 +3393,10 @@ function ShowQuestDetail(panels, questData)
                     function(self)
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         GameTooltip:AddLine(groupText, 1, 0.82, 0)
-                        GameTooltip:AddLine(tostring(#segment.ids) .. " quests grouped by shared name", 0.6, 0.6, 0.6)
+                        GameTooltip:AddLine(string.format(L["QUESTS_GROUPED_BY_NAME"], #segment.ids), 0.6, 0.6, 0.6)
                         GameTooltip:AddLine(" ")
                         GameTooltip:AddLine(
-                            questChainGroupExpanded[segment.key] and "Click to collapse" or "Click to expand",
+                            questChainGroupExpanded[segment.key] and L["QUESTS_CLICK_COLLAPSE"] or L["QUESTS_CLICK_EXPAND"],
                             0,
                             1,
                             0
@@ -3418,10 +3419,10 @@ function ShowQuestDetail(panels, questData)
                     function(self)
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         GameTooltip:AddLine(segment.name, 1, 0.82, 0)
-                        GameTooltip:AddLine("Quest ID: " .. tostring(segment.id), 0.6, 0.6, 0.6)
+                        GameTooltip:AddLine(string.format(L["QUESTS_QUEST_ID_LINE"], tostring(segment.id)), 0.6, 0.6, 0.6)
                         if not isCurrent then
                             GameTooltip:AddLine(" ")
-                            GameTooltip:AddLine("Click to open this quest", 0, 1, 0)
+                            GameTooltip:AddLine(L["QUESTS_CLICK_OPEN_QUEST"], 0, 1, 0)
                         end
                         GameTooltip:Show()
                     end
@@ -3456,10 +3457,10 @@ function ShowQuestDetail(panels, questData)
                         function(self)
                             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                             GameTooltip:AddLine(groupQuestName, 1, 0.82, 0)
-                            GameTooltip:AddLine("Quest ID: " .. tostring(groupQuestID), 0.6, 0.6, 0.6)
+                            GameTooltip:AddLine(string.format(L["QUESTS_QUEST_ID_LINE"], tostring(groupQuestID)), 0.6, 0.6, 0.6)
                             if not isCurrent then
                                 GameTooltip:AddLine(" ")
-                                GameTooltip:AddLine("Click to open this quest", 0, 1, 0)
+                                GameTooltip:AddLine(L["QUESTS_CLICK_OPEN_QUEST"], 0, 1, 0)
                             end
                             GameTooltip:Show()
                         end,
@@ -3912,10 +3913,12 @@ local function CreateQuestListRow(parent, api)
         btn.catTexts[i] = catText
     end
 
-    local groupToggle = CreateFrame("Button", nil, btn, "BackdropTemplate")
-    groupToggle:SetSize(18, 18)
+    local groupToggle = OneWoW_GUI:CreateChromeButton(btn, {
+        width = 18,
+        height = 18,
+        clicks = { "LeftButtonUp" },
+    })
     groupToggle:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -4, -6)
-    groupToggle:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     groupToggle:SetBackdropColor(OneWoW_GUI:GetThemeColor("QUEST_ROW_GROUP_TOGGLE"))
     groupToggle:SetBackdropBorderColor(unpack(WOW_QUEST_GOLD))
 
@@ -4756,7 +4759,7 @@ local function SetupProgressDropdown(panels)
         end,
         onSelect = function(value, text)
             completionFilter = value
-            panels.progText:SetText(value == "all" and L["QUESTS_PROGRESS_ALL"] or text)
+            panels.progText:SetText(value == FILTER_ALL and L["QUESTS_PROGRESS_ALL"] or text)
             RefreshQuestListFromFilters(panels)
         end,
     })
@@ -4848,7 +4851,7 @@ local function SetupSimpleAdvancedDropdown(def)
         buildItems = def.buildItems,
         onSelect = function(value, text)
             def.setValue(value)
-            def.text:SetText(value == "all" and def.allText or text)
+            def.text:SetText(value == FILTER_ALL and def.allText or text)
             if def.panels.UpdateAdvancedTexts then
                 def.panels.UpdateAdvancedTexts()
             end
@@ -4871,7 +4874,7 @@ local function SetupAdvancedDropdowns(panels)
         end,
         onSelect = function(value, text)
             typeFilter = value
-            panels.advGroup.text:SetText(value == "all" and L["QUESTS_TYPE_ALL"] or text)
+            panels.advGroup.text:SetText(value == FILTER_ALL and L["QUESTS_TYPE_ALL"] or text)
             panels.UpdateAdvancedTexts()
             RefreshQuestListFromFilters(panels)
         end,
@@ -4895,7 +4898,7 @@ local function SetupAdvancedDropdowns(panels)
         end,
         onSelect = function(value, text)
             questTypeFilter = value
-            panels.advQuestType.text:SetText(value == "all" and L["QUESTS_QTYPE_ALL"] or text)
+            panels.advQuestType.text:SetText(value == FILTER_ALL and L["QUESTS_QTYPE_ALL"] or text)
             panels.UpdateAdvancedTexts()
             RefreshQuestListFromFilters(panels)
         end,
@@ -4952,7 +4955,7 @@ local function SetupAdvancedDropdowns(panels)
         end,
         onSelect = function(value, text)
             storyFilter = value
-            panels.advStory.text:SetText(value == "all" and L["QUESTS_FILTER_STORY_ALL"] or text)
+            panels.advStory.text:SetText(value == FILTER_ALL and L["QUESTS_FILTER_STORY_ALL"] or text)
             panels.UpdateAdvancedTexts()
             RefreshQuestListFromFilters(panels)
         end,
@@ -4975,7 +4978,7 @@ local function SetupAdvancedDropdowns(panels)
         end,
         onSelect = function(value, text)
             runtimeFilter = value
-            panels.advRuntime.text:SetText(value == "all" and L["QUESTS_FILTER_DATA_ALL"] or text)
+            panels.advRuntime.text:SetText(value == FILTER_ALL and L["QUESTS_FILTER_DATA_ALL"] or text)
             panels.UpdateAdvancedTexts()
             RefreshQuestListFromFilters(panels)
         end,
@@ -5035,13 +5038,15 @@ function ns.UI.CreateQuestsTab(parent)
     rightHeader:SetPoint("TOPLEFT", leftHeader, "TOPRIGHT", GAP, 0)
     rightHeader:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
 
-    local advancedDrawer = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local advancedDrawer = OneWoW_GUI:CreateFrame(parent, {
+        height = DRAWER_H,
+        backdrop = BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     advancedDrawer:SetPoint("TOPLEFT", leftHeader, "BOTTOMLEFT", 0, -GAP)
     advancedDrawer:SetPoint("TOPRIGHT", rightHeader, "BOTTOMRIGHT", 0, -GAP)
-    advancedDrawer:SetHeight(DRAWER_H)
-    advancedDrawer:SetBackdrop(BACKDROP_INNER_NO_INSETS)
-    advancedDrawer:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    advancedDrawer:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     advancedDrawer:SetShown(advancedOpen)
 
     local contentArea = CreateFrame("Frame", nil, parent)
@@ -5359,14 +5364,14 @@ function ns.UI.CreateQuestsTab(parent)
     panels.UpdateAdvancedTexts = function()
         SetButtonText(advancedBtn, GetAdvancedButtonText())
         UpdateFavoritesFilterButton(favFilterBtn)
-        advGroup.text:SetText(typeFilter == "all" and L["QUESTS_TYPE_ALL"] or FormatQuestMetadataValue(typeFilter))
-        advQuestType.text:SetText(questTypeFilter == "all" and L["QUESTS_QTYPE_ALL"] or FormatQuestMetadataValue(questTypeFilter))
-        advCategory.text:SetText(categoryFilter == "all" and L["QUESTS_FILTER_CATEGORY_ALL"] or FormatQuestMetadataValue(categoryFilter))
-        advFlag.text:SetText(flagFilter == "all" and L["QUESTS_FILTER_TRAIT_ALL"] or FormatQuestMetadataValue(flagFilter))
-        advProfession.text:SetText(professionFilter == "all" and L["QUESTS_FILTER_PROFESSION_ALL"] or FormatQuestMetadataValue(professionFilter))
-        advClass.text:SetText(classFilter == "all" and L["QUESTS_FILTER_CLASS_ALL"] or GetClassDisplayName(classFilter))
-        advRace.text:SetText(raceFilter == "all" and L["QUESTS_FILTER_RACE_ALL"] or GetRaceDisplayName(raceFilter))
-        advFaction.text:SetText(factionFilter == "all" and L["QUESTS_FILTER_FACTION_ALL"] or GetFactionDisplayName(factionFilter))
+        advGroup.text:SetText(typeFilter == FILTER_ALL and L["QUESTS_TYPE_ALL"] or FormatQuestMetadataValue(typeFilter))
+        advQuestType.text:SetText(questTypeFilter == FILTER_ALL and L["QUESTS_QTYPE_ALL"] or FormatQuestMetadataValue(questTypeFilter))
+        advCategory.text:SetText(categoryFilter == FILTER_ALL and L["QUESTS_FILTER_CATEGORY_ALL"] or FormatQuestMetadataValue(categoryFilter))
+        advFlag.text:SetText(flagFilter == FILTER_ALL and L["QUESTS_FILTER_TRAIT_ALL"] or FormatQuestMetadataValue(flagFilter))
+        advProfession.text:SetText(professionFilter == FILTER_ALL and L["QUESTS_FILTER_PROFESSION_ALL"] or FormatQuestMetadataValue(professionFilter))
+        advClass.text:SetText(classFilter == FILTER_ALL and L["QUESTS_FILTER_CLASS_ALL"] or GetClassDisplayName(classFilter))
+        advRace.text:SetText(raceFilter == FILTER_ALL and L["QUESTS_FILTER_RACE_ALL"] or GetRaceDisplayName(raceFilter))
+        advFaction.text:SetText(factionFilter == FILTER_ALL and L["QUESTS_FILTER_FACTION_ALL"] or GetFactionDisplayName(factionFilter))
 
         local storyText = L["QUESTS_FILTER_STORY_ALL"]
         if storyFilter == "campaign" then storyText = L["CAMPAIGN"]

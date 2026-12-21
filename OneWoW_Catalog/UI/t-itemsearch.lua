@@ -3,7 +3,6 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 
 ns.UI = ns.UI or {}
@@ -398,19 +397,23 @@ ShowItemDetail = function(result)
     local yOffset = -8
     local needsItemRefresh = result.itemID and (not result.name or not result.icon)
 
-    local headerFrame = CreateFrame("Frame", nil, child, "BackdropTemplate")
-    headerFrame:SetHeight(50)
+    local headerFrame = OneWoW_GUI:CreateFrame(child, {
+        height = 50,
+        backdrop = BACKDROP_SIMPLE,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     headerFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
     headerFrame:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-    headerFrame:SetBackdrop(BACKDROP_SIMPLE)
-    headerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    headerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     table.insert(detailElements, headerFrame)
 
-    local hIconFrame = CreateFrame("Button", nil, headerFrame, "BackdropTemplate")
-    hIconFrame:SetSize(40, 40)
+    local hIconFrame = OneWoW_GUI:CreateChromeButton(headerFrame, {
+        width = 40,
+        height = 40,
+        clicks = { "LeftButtonUp" },
+    })
     hIconFrame:SetPoint("LEFT", 8, 0)
-    hIconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     hIconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     hIconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
@@ -464,13 +467,15 @@ ShowItemDetail = function(result)
         or { drops = {}, vendors = {}, crafted = {}, owned = {} }
 
     local function AddSectionHeader(titleKey)
-        local sec = CreateFrame("Frame", nil, child, "BackdropTemplate")
-        sec:SetHeight(24)
+        local sec = OneWoW_GUI:CreateFrame(child, {
+            height = 24,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_TERTIARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         sec:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
         sec:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-        sec:SetBackdrop(BACKDROP_SIMPLE)
-        sec:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        sec:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         table.insert(detailElements, sec)
 
         local title = OneWoW_GUI:CreateFS(sec, 12)

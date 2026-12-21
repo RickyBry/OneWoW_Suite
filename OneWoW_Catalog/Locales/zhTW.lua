@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["QUESTS_FLAG_LOCAL_POI"] = "有本地地圖標記",
     ["QUESTS_FLAG_ON_MAP"] = "顯示在地圖上",
     ["QUESTS_FLAG_START_EVENT"] = "開始活動",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "即時 EJ 合併錯誤: %s",
+    ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",
+    ["QUESTS_MAP_ID_LINE"] = "地圖 ID: %s",
+    ["QUESTS_PIN_LINE"] = "圖釘: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "點擊開啟地圖並新增任務給予者圖釘",
+    ["QUESTS_CLICK_OPEN_MAP"] = "點擊開啟地圖",
+    ["QUESTS_CURRENCY_ID_LINE"] = "貨幣 ID: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d 個同名任務已分組",
+    ["QUESTS_CLICK_COLLAPSE"] = "點擊收合",
+    ["QUESTS_CLICK_EXPAND"] = "點擊展開",
+    ["QUESTS_QUEST_ID_LINE"] = "任務 ID: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "點擊開啟此任務",
+    ["TRADESKILLS_RECIPE_HASH"] = "配方 #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "欄位 %s (%s, x%s) - %s 個選項:",
+    ["VENDORS_NPC_HASH"] = "NPC #%s",
+
 })

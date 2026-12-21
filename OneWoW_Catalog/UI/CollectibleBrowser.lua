@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local FILTER_ALL = "all"
 
 local OneWoW = OneWoW
 local OneWoW_GUI = OneWoW_GUI
@@ -8,7 +9,6 @@ local ipairs, wipe, tinsert = ipairs, wipe, tinsert
 local CreateFrame = CreateFrame
 local C_Timer = C_Timer
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
 local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 
 ns.UI = ns.UI or {}
@@ -245,19 +245,23 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         local child = panels.detailScrollChild
         local yOffset = -8
 
-        local headerFrame = CreateFrame("Frame", nil, child, "BackdropTemplate")
-        headerFrame:SetHeight(50)
+        local headerFrame = OneWoW_GUI:CreateFrame(child, {
+            height = 50,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_SECONDARY",
+            borderColor = "BORDER_SUBTLE",
+            shadow = true,
+        })
         headerFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
         headerFrame:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-        headerFrame:SetBackdrop(BACKDROP_SIMPLE)
-        headerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        headerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         tinsert(detailElements, headerFrame)
 
-        local hIconFrame = CreateFrame("Button", nil, headerFrame, "BackdropTemplate")
-        hIconFrame:SetSize(40, 40)
+        local hIconFrame = OneWoW_GUI:CreateChromeButton(headerFrame, {
+            width = 40,
+            height = 40,
+            clicks = { "LeftButtonUp" },
+        })
         hIconFrame:SetPoint("LEFT", 8, 0)
-        hIconFrame:SetBackdrop(BACKDROP_INNER_NO_INSETS)
         hIconFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
         hIconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
@@ -308,13 +312,15 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         yOffset = yOffset - 58
 
         local function AddSectionHeader(title)
-            local sec = CreateFrame("Frame", nil, child, "BackdropTemplate")
-            sec:SetHeight(24)
+            local sec = OneWoW_GUI:CreateFrame(child, {
+                height = 24,
+                backdrop = BACKDROP_SIMPLE,
+                bgColor = "BG_TERTIARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             sec:SetPoint("TOPLEFT", child, "TOPLEFT", 0, yOffset)
             sec:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, yOffset)
-            sec:SetBackdrop(BACKDROP_SIMPLE)
-            sec:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            sec:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(detailElements, sec)
 
             local titleFS = OneWoW_GUI:CreateFS(sec, 12)
@@ -782,7 +788,7 @@ function ns.UI.CreateCollectibleBrowser(parent, spec)
         end,
         onSelect = function(value, text)
             currentCollectedFilter = value
-            collectedFilterText:SetText(value == "all" and L["JOURNAL_FILTER_SHOW_ALL"] or text)
+            collectedFilterText:SetText(value == FILTER_ALL and L["JOURNAL_FILTER_SHOW_ALL"] or text)
             selectedEntry = nil
             ClearDetailElements()
             if emptyDetail then

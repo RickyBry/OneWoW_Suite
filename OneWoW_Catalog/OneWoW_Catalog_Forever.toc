@@ -70,6 +70,7 @@ CatDB\Zones\Modules\ATTLiveExtras.lua
 CatDB\Core\Core.lua
 
 # Main
+Search.lua
 OneWoW_Catalog.lua
 Core\DataPackLoader.lua
 

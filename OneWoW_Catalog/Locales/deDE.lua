@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Hat eine lokale Kartenmarkierung",
     ["QUESTS_FLAG_ON_MAP"] = "Auf der Karte angezeigt",
     ["QUESTS_FLAG_START_EVENT"] = "Startet ein Ereignis",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Live-EJ-Zusammenfuhrung fehlgeschlagen: %s",
+    ["QUESTS_NPC_ID_LINE"] = "NPC-ID: %s",
+    ["QUESTS_MAP_ID_LINE"] = "Karten-ID: %s",
+    ["QUESTS_PIN_LINE"] = "Pin: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Klicken, um die Karte zu offnen und den Questgeber-Pin zu setzen",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Klicken, um die Karte zu offnen",
+    ["QUESTS_CURRENCY_ID_LINE"] = "Wahrungs-ID: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d Quests nach gleichem Namen gruppiert",
+    ["QUESTS_CLICK_COLLAPSE"] = "Klicken zum Einklappen",
+    ["QUESTS_CLICK_EXPAND"] = "Klicken zum Ausklappen",
+    ["QUESTS_QUEST_ID_LINE"] = "Quest-ID: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Klicken, um diese Quest zu offnen",
+    ["TRADESKILLS_RECIPE_HASH"] = "Rezept #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Platz %s (%s, x%s) - %s Optionen:",
+    ["VENDORS_NPC_HASH"] = "NPC #%s",
+
 })

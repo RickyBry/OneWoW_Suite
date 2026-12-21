@@ -8,6 +8,7 @@
 local _, ns = ...
 
 local Card = ns.JournalCard
+local L = ns.L
 local EJLive = {}
 ns.EJLiveLoot = EJLive
 
@@ -474,7 +475,7 @@ local function ProcessOneInstance(inst)
     end)
     UnsuppressEJ()
     if not ok then
-        print("|cffff6060OneWoW Catalog:|r Live EJ merge error: " .. tostring(err))
+        print(L["CATALOG_CHAT_PREFIX"] .. " " .. string.format(L["LIVE_EJ_MERGE_ERROR"], tostring(err)))
     end
 end
 

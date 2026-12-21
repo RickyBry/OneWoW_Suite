@@ -509,4 +509,22 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Ha un indicatore di mappa locale",
     ["QUESTS_FLAG_ON_MAP"] = "Mostrato sulla mappa",
     ["QUESTS_FLAG_START_EVENT"] = "Avvia un evento",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "Errore unione EJ live: %s",
+    ["QUESTS_NPC_ID_LINE"] = "ID PNG: %s",
+    ["QUESTS_MAP_ID_LINE"] = "ID mappa: %s",
+    ["QUESTS_PIN_LINE"] = "Segnaposto: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "Clicca per aprire la mappa e aggiungere il segnaposto del quest giver",
+    ["QUESTS_CLICK_OPEN_MAP"] = "Clicca per aprire la mappa",
+    ["QUESTS_CURRENCY_ID_LINE"] = "ID valuta: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "%d missioni raggruppate per nome condiviso",
+    ["QUESTS_CLICK_COLLAPSE"] = "Clicca per comprimere",
+    ["QUESTS_CLICK_EXPAND"] = "Clicca per espandere",
+    ["QUESTS_QUEST_ID_LINE"] = "ID missione: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "Clicca per aprire questa missione",
+    ["TRADESKILLS_RECIPE_HASH"] = "Ricetta #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "Slot %s (%s, x%s) - %s opzioni:",
+    ["VENDORS_NPC_HASH"] = "PNG #%s",
+
 })

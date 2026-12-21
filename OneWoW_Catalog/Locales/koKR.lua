@@ -508,4 +508,22 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "지역 지도 표시가 있음",
     ["QUESTS_FLAG_ON_MAP"] = "지도에 표시됨",
     ["QUESTS_FLAG_START_EVENT"] = "이벤트를 시작합니다",
+    -- machine-drafted locale-ui keys
+    ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
+    ["LIVE_EJ_MERGE_ERROR"] = "실시간 EJ 병합 오류: %s",
+    ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",
+    ["QUESTS_MAP_ID_LINE"] = "지도 ID: %s",
+    ["QUESTS_PIN_LINE"] = "핀: %.1f, %.1f",
+    ["QUESTS_CLICK_OPEN_MAP_PIN"] = "클릭하여 지도를 열고 퀘스트 제공자 핀을 추가합니다",
+    ["QUESTS_CLICK_OPEN_MAP"] = "클릭하여 지도를 엽니다",
+    ["QUESTS_CURRENCY_ID_LINE"] = "화폐 ID: %s",
+    ["QUESTS_GROUPED_BY_NAME"] = "같은 이름으로 묶인 퀘스트 %d개",
+    ["QUESTS_CLICK_COLLAPSE"] = "클릭하여 접기",
+    ["QUESTS_CLICK_EXPAND"] = "클릭하여 펼치기",
+    ["QUESTS_QUEST_ID_LINE"] = "퀘스트 ID: %s",
+    ["QUESTS_CLICK_OPEN_QUEST"] = "클릭하여 이 퀘스트를 엽니다",
+    ["TRADESKILLS_RECIPE_HASH"] = "제조법 #%s",
+    ["TRADESKILLS_SLOT_OPTIONS"] = "칸 %s (%s, x%s) - 옵션 %s개:",
+    ["VENDORS_NPC_HASH"] = "NPC #%s",
+
 })
