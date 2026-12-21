@@ -316,7 +316,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "Collez ci-dessous la sortie de recherche d'événements, puis cliquez sur Importer :",
     ["EVENT_IMPORT_NOTHING"] = "Rien à importer — collez d'abord la sortie",
     ["EVENT_IMPORT_NONE_FOUND"] = "Aucun événement trouvé dans le texte collé",
-    ["EVENT_IMPORT_SUCCESS"] = "{count} événement(s) importé(s) — surveillance active",
+    ["EVENT_IMPORT_SUCCESS"] = "%d événement(s) importé(s) — surveillance active",
     ["MSG_CLICK_START"] = "Cliquez sur 'Démarrer' pour commencer la surveillance (sélectionne automatiquement les événements courants)\nOu cliquez sur 'Sélectionner les événements' pour personnaliser",
     ["MSG_GRID_ENABLED"] = "Grille activée",
     ["MSG_GRID_DISABLED"] = "Grille désactivée",
@@ -472,8 +472,8 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["INSTALL_NOTICE_BTN_OK"] = "Compris",
     ["MSG_INSTALL_NOTICE_RESET"] = "L'avis d'installation s'affichera de nouveau à la prochaine connexion.",
     ["MSG_REOPEN_ON_RELOAD"] = "Rouvrir au /reload",
-    ["MSG_ADDED_COMMON_EVENTS"] = "Événements courants ajoutés ({count} au total)",
-    ["MSG_SELECTED_ALL_EVENTS"] = "Tous les événements sélectionnés ({count} au total)",
+    ["MSG_ADDED_COMMON_EVENTS"] = "Événements courants ajoutés (%d au total)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "Tous les événements sélectionnés (%d au total)",
     ["MSG_CLEARED_ALL_EVENTS"] = "Tous les événements effacés",
     ["MSG_ADDED_EVENT"] = "Événement ajouté : {event}",
     ["LABEL_SELECTED"] = "Sélectionné :",
@@ -698,5 +698,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["GLOBALS_TIP_SCOPE"] = "Portee :",
     ["GLOBALS_TIP_ENTRIES"] = "Entrees :",
     ["ERR_EXPORT_LOCALE"] = "Langue : %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "La version du jeu %s ne correspond pas a la version des donnees %s (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "La version du jeu %s ne correspond pas aux versions des donnees %s (%s)",
 
 })

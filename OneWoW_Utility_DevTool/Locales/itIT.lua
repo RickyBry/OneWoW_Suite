@@ -317,7 +317,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "Incolla qui sotto l'output della ricerca eventi, poi clicca Importa:",
     ["EVENT_IMPORT_NOTHING"] = "Niente da importare - incolla prima l'output degli eventi",
     ["EVENT_IMPORT_NONE_FOUND"] = "Nessun evento trovato nel testo incollato",
-    ["EVENT_IMPORT_SUCCESS"] = "Importati {count} evento/i - monitoraggio in corso",
+    ["EVENT_IMPORT_SUCCESS"] = "Importati %d evento/i - monitoraggio in corso",
     ["MSG_CLICK_START"] = "Clicca 'Avvia' per iniziare il monitoraggio (seleziona automaticamente gli eventi comuni)\nOppure clicca 'Seleziona eventi' per personalizzare",
     ["MSG_GRID_ENABLED"] = "Griglia attivata",
     ["MSG_GRID_DISABLED"] = "Griglia disattivata",
@@ -473,8 +473,8 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["INSTALL_NOTICE_BTN_OK"] = "Capito",
     ["MSG_INSTALL_NOTICE_RESET"] = "L'avviso di installazione verrà mostrato di nuovo al prossimo accesso.",
     ["MSG_REOPEN_ON_RELOAD"] = "Riapri al /reload",
-    ["MSG_ADDED_COMMON_EVENTS"] = "Eventi comuni aggiunti ({count} in totale)",
-    ["MSG_SELECTED_ALL_EVENTS"] = "Tutti gli eventi selezionati ({count} in totale)",
+    ["MSG_ADDED_COMMON_EVENTS"] = "Eventi comuni aggiunti (%d in totale)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "Tutti gli eventi selezionati (%d in totale)",
     ["MSG_CLEARED_ALL_EVENTS"] = "Tutti gli eventi cancellati",
     ["MSG_ADDED_EVENT"] = "Evento aggiunto: {event}",
     ["LABEL_SELECTED"] = "Selezionato:",
@@ -699,5 +699,9 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["GLOBALS_TIP_SCOPE"] = "Ambito:",
     ["GLOBALS_TIP_ENTRIES"] = "Voci:",
     ["ERR_EXPORT_LOCALE"] = "Lingua: %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "La versione di gioco %s non corrisponde alla versione dati %s (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "La versione di gioco %s non corrisponde alle versioni dati %s (%s)",
 
 })

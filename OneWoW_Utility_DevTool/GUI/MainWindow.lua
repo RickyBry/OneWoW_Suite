@@ -471,10 +471,12 @@ function UI:Initialize()
     self.tabHeight = OneWoW_GUI.Constants.GUI.ROW2_FAVORITE_HEIGHT
 
     -- Same window as the hub: round surface, title bar with no fill, pages under the bar.
-    local frame = OneWoW_GUI:CreateLayoutFrame(UIParent, {
+    local frame = OneWoW_GUI:CreateFrame(UIParent, {
         name = "OneWoW_Utility_DevToolFrame",
         width = defaultW,
         height = defaultH,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
     })
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("MEDIUM")
@@ -486,8 +488,6 @@ function UI:Initialize()
     local maxW = math.floor(GetScreenWidth() * resizeCap)
     local maxH = math.floor(GetScreenHeight() * resizeCap)
     frame:SetResizeBounds(defaultW, defaultH, maxW, maxH)
-    OneWoW_GUI:PaintRoundShadow(frame, 26, 12, 0.55)
-    OneWoW_GUI:PaintRoundSurface(frame, 16, "BG_PRIMARY", 0.97)
     frame:Hide()
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {

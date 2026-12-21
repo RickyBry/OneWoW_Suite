@@ -296,39 +296,20 @@ function ns.UI:CreateMonitorTab(parent)
         height = btnH,
         onClick = function()
             if not Monitor then return end
-            MenuUtil.CreateContextMenu(viewBtn, function(_, rootDescription)
-                rootDescription:CreateTitle(L["MON_VIEW_MENU_TITLE"])
-                rootDescription:CreateButton(L["MON_PRESET_BALANCED"], function()
-                    Monitor:SetViewPreset(MP.BALANCED)
-                    UpdateViewButtonLabel()
-                    tab:ApplyMonitorColumnLayout()
-                    Monitor:RefreshDisplayedList()
-                end)
-                rootDescription:CreateButton(L["MON_PRESET_MEMORY_DIG"], function()
-                    Monitor:SetViewPreset(MP.MEMORY_DIG)
-                    UpdateViewButtonLabel()
-                    tab:ApplyMonitorColumnLayout()
-                    Monitor:RefreshDisplayedList()
-                end)
-                rootDescription:CreateButton(L["MON_PRESET_CPU_SPIKES"], function()
-                    Monitor:SetViewPreset(MP.CPU_SPIKES)
-                    UpdateViewButtonLabel()
-                    tab:ApplyMonitorColumnLayout()
-                    Monitor:RefreshDisplayedList()
-                end)
-                rootDescription:CreateButton(L["MON_PRESET_MINIMAL"], function()
-                    Monitor:SetViewPreset(MP.MINIMAL)
-                    UpdateViewButtonLabel()
-                    tab:ApplyMonitorColumnLayout()
-                    Monitor:RefreshDisplayedList()
-                end)
-                rootDescription:CreateButton(L["MON_PRESET_ENGINE_PROFILER"], function()
-                    Monitor:SetViewPreset(MP.ENGINE_PROFILER)
-                    UpdateViewButtonLabel()
-                    tab:ApplyMonitorColumnLayout()
-                    Monitor:RefreshDisplayedList()
-                end)
-            end)
+            local function ApplyPreset(preset)
+                Monitor:SetViewPreset(preset)
+                UpdateViewButtonLabel()
+                tab:ApplyMonitorColumnLayout()
+                Monitor:RefreshDisplayedList()
+            end
+            OneWoW_GUI:ShowContextMenu(viewBtn, {
+                { kind = "title", label = L["MON_VIEW_MENU_TITLE"] },
+                { label = L["MON_PRESET_BALANCED"], action = function() ApplyPreset(MP.BALANCED) end },
+                { label = L["MON_PRESET_MEMORY_DIG"], action = function() ApplyPreset(MP.MEMORY_DIG) end },
+                { label = L["MON_PRESET_CPU_SPIKES"], action = function() ApplyPreset(MP.CPU_SPIKES) end },
+                { label = L["MON_PRESET_MINIMAL"], action = function() ApplyPreset(MP.MINIMAL) end },
+                { label = L["MON_PRESET_ENGINE_PROFILER"], action = function() ApplyPreset(MP.ENGINE_PROFILER) end },
+            })
         end,
     })
     viewBtn:SetPoint("LEFT", filterBox, "RIGHT", pad, 0)
@@ -685,17 +666,17 @@ function ns.UI:CreateMonitorTab(parent)
         onClick = function(myself, button)
             if button == "RightButton" and myself.addonInfo and myself.addonInfo.loaded and Monitor then
                 local info = myself.addonInfo
-                MenuUtil.CreateContextMenu(myself, function(_, rootDescription)
-                    local pinTitle = (L["MON_CTX_PIN_TITLE"]):gsub("{title}", tostring(info.title or ""))
-                    rootDescription:CreateTitle(pinTitle)
-                    rootDescription:CreateButton(L["MON_CTX_MONITOR_THIS"], function()
+                local pinTitle = (L["MON_CTX_PIN_TITLE"]):gsub("{title}", tostring(info.title or ""))
+                OneWoW_GUI:ShowContextMenu(myself, {
+                    { kind = "title", label = pinTitle },
+                    { label = L["MON_CTX_MONITOR_THIS"], action = function()
                         Monitor:CreatePinnedPopup(info.name, info.title)
                         if Monitor:IsMonitoring() then
                             Monitor:StopMonitoring()
                             SyncTransport()
                         end
-                    end)
-                end)
+                    end },
+                })
             end
         end,
         })

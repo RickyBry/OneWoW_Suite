@@ -465,7 +465,7 @@ function ns.UI:ShowEventImportDialog()
                         if count == 0 then
                             statusLabel:SetText(L["EVENT_IMPORT_NONE_FOUND"])
                         else
-                            statusLabel:SetText((L["EVENT_IMPORT_SUCCESS"]):gsub("{count}", tostring(count)))
+                            statusLabel:SetText(string.format(L["EVENT_IMPORT_SUCCESS"], count))
                             if not ns.EventMonitor.monitoring then
                                 ns.EventMonitor:Start()
                             end

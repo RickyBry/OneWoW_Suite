@@ -60,11 +60,13 @@ local function refreshDropdownLabels(tab)
         return
     end
     if tab.soundDropdown and tab.soundDropdown._text then
-        tab.soundDropdown._text:SetText(soundChoiceLabel(db.soundChoice or "off"))
+        local soundChoice = db.soundChoice or "off"
+        tab.soundDropdown._text:SetText(soundChoiceLabel(soundChoice))
         tab.soundDropdown._activeValue = db.soundChoice
     end
     if tab.copyFormatDropdown and tab.copyFormatDropdown._text then
-        tab.copyFormatDropdown._text:SetText(copyFormatLabel(db.copyFormat or "plain"))
+        local copyFormat = db.copyFormat or "plain"
+        tab.copyFormatDropdown._text:SetText(copyFormatLabel(copyFormat))
         tab.copyFormatDropdown._activeValue = db.copyFormat
     end
     if tab.keepSessionsDropdown and tab.keepSessionsDropdown._text then

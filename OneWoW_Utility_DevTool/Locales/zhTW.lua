@@ -317,7 +317,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "在下方貼上事件搜尋輸出，然後點擊匯入：",
     ["EVENT_IMPORT_NOTHING"] = "沒有可匯入的內容 - 請先貼上事件輸出",
     ["EVENT_IMPORT_NONE_FOUND"] = "在貼上的文字中找不到事件",
-    ["EVENT_IMPORT_SUCCESS"] = "已匯入 {count} 個事件 - 正在監視",
+    ["EVENT_IMPORT_SUCCESS"] = "已匯入 %d 個事件 - 正在監視",
     ["MSG_CLICK_START"] = "點擊 '開始' 以開始監視（自動選擇常用事件）\n或點擊 '選擇事件' 進行自訂",
     ["MSG_GRID_ENABLED"] = "網格已啟用",
     ["MSG_GRID_DISABLED"] = "網格已停用",
@@ -473,8 +473,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["INSTALL_NOTICE_BTN_OK"] = "知道了",
     ["MSG_INSTALL_NOTICE_RESET"] = "安裝提示將在下次登入時再次顯示。",
     ["MSG_REOPEN_ON_RELOAD"] = "在 /reload 時重新開啟",
-    ["MSG_ADDED_COMMON_EVENTS"] = "已新增常用事件（共 {count} 個）",
-    ["MSG_SELECTED_ALL_EVENTS"] = "已選擇所有事件（共 {count} 個）",
+    ["MSG_ADDED_COMMON_EVENTS"] = "已新增常用事件（共 %d 個）",
+    ["MSG_SELECTED_ALL_EVENTS"] = "已選擇所有事件（共 %d 個）",
     ["MSG_CLEARED_ALL_EVENTS"] = "已清除所有事件",
     ["MSG_ADDED_EVENT"] = "已新增事件：{event}",
     ["LABEL_SELECTED"] = "已選擇：",
@@ -699,5 +699,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["GLOBALS_TIP_SCOPE"] = "範圍：",
     ["GLOBALS_TIP_ENTRIES"] = "項目：",
     ["ERR_EXPORT_LOCALE"] = "語言：%s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "遊戲版本 %s 與資料版本 %s 不相符 (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "遊戲版本 %s 與資料版本 %s 不相符 (%s)",
 
 })

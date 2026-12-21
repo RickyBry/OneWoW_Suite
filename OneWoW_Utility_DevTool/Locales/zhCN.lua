@@ -317,7 +317,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "在下方粘贴事件搜索输出，然后点击导入：",
     ["EVENT_IMPORT_NOTHING"] = "没有可导入的内容 - 请先粘贴事件输出",
     ["EVENT_IMPORT_NONE_FOUND"] = "在粘贴的文本中未找到事件",
-    ["EVENT_IMPORT_SUCCESS"] = "已导入 {count} 个事件 - 正在监视",
+    ["EVENT_IMPORT_SUCCESS"] = "已导入 %d 个事件 - 正在监视",
     ["MSG_CLICK_START"] = "点击 '开始' 以开始监视（自动选择常用事件）\n或点击 '选择事件' 进行自定义",
     ["MSG_GRID_ENABLED"] = "网格已启用",
     ["MSG_GRID_DISABLED"] = "网格已禁用",
@@ -473,8 +473,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["INSTALL_NOTICE_BTN_OK"] = "知道了",
     ["MSG_INSTALL_NOTICE_RESET"] = "安装提示将在下次登录时再次显示。",
     ["MSG_REOPEN_ON_RELOAD"] = "在 /reload 时重新打开",
-    ["MSG_ADDED_COMMON_EVENTS"] = "已添加常用事件（共 {count} 个）",
-    ["MSG_SELECTED_ALL_EVENTS"] = "已选择所有事件（共 {count} 个）",
+    ["MSG_ADDED_COMMON_EVENTS"] = "已添加常用事件（共 %d 个）",
+    ["MSG_SELECTED_ALL_EVENTS"] = "已选择所有事件（共 %d 个）",
     ["MSG_CLEARED_ALL_EVENTS"] = "已清除所有事件",
     ["MSG_ADDED_EVENT"] = "已添加事件：{event}",
     ["LABEL_SELECTED"] = "已选择：",
@@ -699,5 +699,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["GLOBALS_TIP_SCOPE"] = "范围：",
     ["GLOBALS_TIP_ENTRIES"] = "条目：",
     ["ERR_EXPORT_LOCALE"] = "语言：%s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "游戏版本 %s 与数据版本 %s 不匹配 (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "游戏版本 %s 与数据版本 %s 不匹配 (%s)",
 
 })

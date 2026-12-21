@@ -3,6 +3,7 @@ local _, ns = ...
 local format = format
 local table_concat = table.concat
 local type = type
+local L = ns.L
 
 local SOUND_UNCAT = "uncategorized"
 local SOUND_PATH_PREFIX = (ns.Constants and ns.Constants.SOUND_PATH_PREFIX) or "sound/"
@@ -58,7 +59,7 @@ function ns.ValidateDataBuildGameBuild(dataType, expectedVersion, verbose)
 			return true
 		end
 		if verbose then
-			print(format("Game version %s doesn't match Data version %s (%s)", gameVersion, expectedVersion, dataType))
+			print(format(L["DATA_VERSION_MISMATCH"], gameVersion, expectedVersion, dataType))
 		end
 		return false
 	end
@@ -74,13 +75,13 @@ function ns.ValidateDataBuildGameBuild(dataType, expectedVersion, verbose)
 		end
 		if #allowed > 0 then
 			if verbose then
-				print(format("Game version %s doesn't match Data versions %s (%s)", gameVersion, table_concat(allowed, ", "), dataType))
+				print(format(L["DATA_VERSIONS_MISMATCH"], gameVersion, table_concat(allowed, ", "), dataType))
 			end
 			return false
 		end
 	end
 	if verbose then
-		print(format("Game version %s doesn't match Data version %s (%s)", gameVersion, tostring(expectedVersion), dataType))
+		print(format(L["DATA_VERSION_MISMATCH"], gameVersion, tostring(expectedVersion), dataType))
 	end
 	return false
 end

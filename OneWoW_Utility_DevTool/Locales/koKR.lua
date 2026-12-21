@@ -316,7 +316,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "아래에 이벤트 검색 결과를 붙여넣은 뒤 가져오기를 클릭하세요:",
     ["EVENT_IMPORT_NOTHING"] = "가져올 내용 없음 — 먼저 출력을 붙여넣으세요",
     ["EVENT_IMPORT_NONE_FOUND"] = "붙여넣은 텍스트에서 이벤트를 찾지 못함",
-    ["EVENT_IMPORT_SUCCESS"] = "이벤트 {count}개 가져옴 — 모니터링 중",
+    ["EVENT_IMPORT_SUCCESS"] = "이벤트 %d개 가져옴 — 모니터링 중",
     ["MSG_CLICK_START"] = "'시작'을 클릭하여 모니터링 시작 (일반 이벤트 자동 선택)\n또는 '이벤트 선택'을 클릭하여 사용자 지정",
     ["MSG_GRID_ENABLED"] = "격자 활성화됨",
     ["MSG_GRID_DISABLED"] = "격자 비활성화됨",
@@ -472,8 +472,8 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["INSTALL_NOTICE_BTN_OK"] = "확인",
     ["MSG_INSTALL_NOTICE_RESET"] = "설치 알림이 다음 접속 시 다시 표시됩니다.",
     ["MSG_REOPEN_ON_RELOAD"] = "/reload 시 다시 열기",
-    ["MSG_ADDED_COMMON_EVENTS"] = "일반 이벤트 추가됨 (총 {count}개)",
-    ["MSG_SELECTED_ALL_EVENTS"] = "모든 이벤트 선택됨 (총 {count}개)",
+    ["MSG_ADDED_COMMON_EVENTS"] = "일반 이벤트 추가됨 (총 %d개)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "모든 이벤트 선택됨 (총 %d개)",
     ["MSG_CLEARED_ALL_EVENTS"] = "모든 이벤트 지움",
     ["MSG_ADDED_EVENT"] = "이벤트 추가됨: {event}",
     ["LABEL_SELECTED"] = "선택됨:",
@@ -698,5 +698,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["GLOBALS_TIP_SCOPE"] = "범위:",
     ["GLOBALS_TIP_ENTRIES"] = "항목:",
     ["ERR_EXPORT_LOCALE"] = "로케일: %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "게임 버전 %s이(가) 데이터 버전 %s과(와) 일치하지 않습니다 (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "게임 버전 %s이(가) 데이터 버전 %s과(와) 일치하지 않습니다 (%s)",
 
 })

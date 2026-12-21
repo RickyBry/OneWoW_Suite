@@ -316,7 +316,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "Paste event search output below, then click Import:",
     ["EVENT_IMPORT_NOTHING"] = "Nothing to import - paste event output first",
     ["EVENT_IMPORT_NONE_FOUND"] = "No events found in pasted text",
-    ["EVENT_IMPORT_SUCCESS"] = "Imported {count} event(s) - now monitoring",
+    ["EVENT_IMPORT_SUCCESS"] = "Imported %d event(s) - now monitoring",
     ["MSG_CLICK_START"] = "Click 'Start' to begin monitoring (auto-selects common events)\nOr click 'Select Events' to customize",
     ["MSG_GRID_ENABLED"] = "Grid enabled",
     ["MSG_GRID_DISABLED"] = "Grid disabled",
@@ -472,8 +472,8 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["INSTALL_NOTICE_BTN_OK"] = "Got it",
     ["MSG_INSTALL_NOTICE_RESET"] = "Install notice will show again on next login.",
     ["MSG_REOPEN_ON_RELOAD"] = "Reopen on /reload",
-    ["MSG_ADDED_COMMON_EVENTS"] = "Added common events ({count} total)",
-    ["MSG_SELECTED_ALL_EVENTS"] = "Selected all events ({count} total)",
+    ["MSG_ADDED_COMMON_EVENTS"] = "Added common events (%d total)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "Selected all events (%d total)",
     ["MSG_CLEARED_ALL_EVENTS"] = "Cleared all events",
     ["MSG_ADDED_EVENT"] = "Added event: {event}",
     ["LABEL_SELECTED"] = "Selected:",
@@ -698,6 +698,10 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["GLOBALS_TIP_SCOPE"] = "Scope:",
     ["GLOBALS_TIP_ENTRIES"] = "Entries:",
     ["ERR_EXPORT_LOCALE"] = "Locale: %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "Game version %s doesn't match Data version %s (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "Game version %s doesn't match Data versions %s (%s)",
 
 })
 

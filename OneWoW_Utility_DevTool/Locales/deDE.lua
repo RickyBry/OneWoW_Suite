@@ -316,7 +316,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "Füge die Ereignissuche unten ein, dann auf Importieren klicken:",
     ["EVENT_IMPORT_NOTHING"] = "Nichts zu importieren – zuerst Ausgabe einfügen",
     ["EVENT_IMPORT_NONE_FOUND"] = "Keine Ereignisse im eingefügten Text gefunden",
-    ["EVENT_IMPORT_SUCCESS"] = "{count} Ereignis(se) importiert – Überwachung aktiv",
+    ["EVENT_IMPORT_SUCCESS"] = "%d Ereignis(se) importiert – Überwachung aktiv",
     ["MSG_CLICK_START"] = "Klicke auf 'Start' zum Überwachen (wählt häufige Ereignisse automatisch)\nOder klicke auf 'Ereignisse auswählen' zum Anpassen",
     ["MSG_GRID_ENABLED"] = "Raster aktiviert",
     ["MSG_GRID_DISABLED"] = "Raster deaktiviert",
@@ -472,8 +472,8 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["INSTALL_NOTICE_BTN_OK"] = "Verstanden",
     ["MSG_INSTALL_NOTICE_RESET"] = "Der Installationshinweis wird beim nächsten Anmelden erneut angezeigt.",
     ["MSG_REOPEN_ON_RELOAD"] = "Bei /reload erneut öffnen",
-    ["MSG_ADDED_COMMON_EVENTS"] = "Häufige Ereignisse hinzugefügt ({count} insgesamt)",
-    ["MSG_SELECTED_ALL_EVENTS"] = "Alle Ereignisse ausgewählt ({count} insgesamt)",
+    ["MSG_ADDED_COMMON_EVENTS"] = "Häufige Ereignisse hinzugefügt (%d insgesamt)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "Alle Ereignisse ausgewählt (%d insgesamt)",
     ["MSG_CLEARED_ALL_EVENTS"] = "Alle Ereignisse gelöscht",
     ["MSG_ADDED_EVENT"] = "Ereignis hinzugefügt: {event}",
     ["LABEL_SELECTED"] = "Ausgewählt:",
@@ -698,5 +698,9 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["GLOBALS_TIP_SCOPE"] = "Bereich:",
     ["GLOBALS_TIP_ENTRIES"] = "Eintraege:",
     ["ERR_EXPORT_LOCALE"] = "Sprache: %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "Spielversion %s stimmt nicht mit Datenversion %s uberein (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "Spielversion %s stimmt nicht mit Datenversionen %s uberein (%s)",
 
 })

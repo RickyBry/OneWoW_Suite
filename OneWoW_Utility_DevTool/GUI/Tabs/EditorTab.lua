@@ -1125,14 +1125,14 @@ function ns.UI:CreateEditorTab(parent)
                     if button == "RightButton" then
                         local catName = entry.name
                         if catName == getDefaultCategoryName() then return end
-                        MenuUtil.CreateContextMenu(myself, function(_, root)
-                            root:CreateButton(L["EDITOR_CTX_RENAME_CATEGORY"], function()
+                        OneWoW_GUI:ShowContextMenu(myself, {
+                            { label = L["EDITOR_CTX_RENAME_CATEGORY"], action = function()
                                 tab:ShowCategoryRenameDialog(catName)
-                            end)
-                            root:CreateButton(L["EDITOR_CTX_DELETE_CATEGORY"], function()
+                            end },
+                            { label = L["EDITOR_CTX_DELETE_CATEGORY"], action = function()
                                 tab:ShowCategoryDeleteConfirm(catName)
-                            end)
-                        end)
+                            end },
+                        })
                         return
                     end
                     local edb = getDB()
@@ -1145,11 +1145,26 @@ function ns.UI:CreateEditorTab(parent)
                 if button == "RightButton" then
                     local snippet = EE:GetSnippet(snippetId)
                     if not snippet then return end
-                    MenuUtil.CreateContextMenu(myself, function(_, root)
-                        root:CreateButton(L["RENAME"], function()
+                    local moveEntries = {}
+                    for _, cat in ipairs(EE:GetCategories()) do
+                        if cat ~= snippet.category then
+                            tinsert(moveEntries, {
+                                label = cat,
+                                action = function()
+                                    if EE:MoveSnippet(snippetId, cat) then
+                                        refreshSnippetList()
+                                    else
+                                        updateStatusMessage(format(L["EDITOR_ERROR_SNIPPET_MOVE_EXISTS"], cat))
+                                    end
+                                end,
+                            })
+                        end
+                    end
+                    local entries = {
+                        { label = L["RENAME"], action = function()
                             tab:ShowRenameDialog(snippetId)
-                        end)
-                        root:CreateButton(L["DUPLICATE"], function()
+                        end },
+                        { label = L["DUPLICATE"], action = function()
                             local newId = EE:DuplicateSnippet(snippetId)
                             if newId then
                                 local duplicatedSnippet = EE:GetSnippet(newId)
@@ -1157,23 +1172,17 @@ function ns.UI:CreateEditorTab(parent)
                                 refreshSnippetList()
                                 tab:SwitchToSnippet(newId, true)
                             end
-                        end)
-                        local moveSub = root:CreateButton(L["EDITOR_CTX_MOVE_TO"], function() end)
-                        for _, cat in ipairs(EE:GetCategories()) do
-                            if cat ~= snippet.category then
-                                moveSub:CreateButton(cat, function()
-                                    if EE:MoveSnippet(snippetId, cat) then
-                                        refreshSnippetList()
-                                    else
-                                        updateStatusMessage(format(L["EDITOR_ERROR_SNIPPET_MOVE_EXISTS"], cat))
-                                    end
-                                end)
-                            end
-                        end
-                        root:CreateButton(DELETE, function()
+                        end },
+                        { kind = "submenu", label = L["EDITOR_CTX_MOVE_TO"] },
+                        { label = DELETE, action = function()
                             tab:ShowDeleteConfirm(snippetId)
-                        end)
-                    end)
+                        end },
+                    }
+                    local menu
+                    entries[3].openSub = function(row)
+                        menu:ShowFlyout(1, row, moveEntries)
+                    end
+                    menu = OneWoW_GUI:ShowContextMenu(myself, entries)
                     return
                 end
                 tab:SwitchToSnippet(snippetId)

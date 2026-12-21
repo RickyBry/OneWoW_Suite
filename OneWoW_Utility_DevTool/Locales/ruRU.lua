@@ -316,7 +316,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["EVENT_IMPORT_INSTRUCTIONS"] = "Вставьте ниже вывод поиска событий, затем нажмите «Импорт»:",
     ["EVENT_IMPORT_NOTHING"] = "Нечего импортировать — сначала вставьте вывод",
     ["EVENT_IMPORT_NONE_FOUND"] = "В тексте не найдено событий",
-    ["EVENT_IMPORT_SUCCESS"] = "Импортировано событий: {count} — мониторинг включён",
+    ["EVENT_IMPORT_SUCCESS"] = "Импортировано событий: %d — мониторинг включён",
     ["MSG_CLICK_START"] = "Нажмите 'Старт' для начала мониторинга (автоматически выбираются частые события)\nИли нажмите 'Выбрать события' для настройки",
     ["MSG_GRID_ENABLED"] = "Сетка включена",
     ["MSG_GRID_DISABLED"] = "Сетка выключена",
@@ -472,8 +472,8 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["INSTALL_NOTICE_BTN_OK"] = "Понятно",
     ["MSG_INSTALL_NOTICE_RESET"] = "Уведомление об установке снова появится при следующем входе.",
     ["MSG_REOPEN_ON_RELOAD"] = "Открывать заново при /reload",
-    ["MSG_ADDED_COMMON_EVENTS"] = "Добавлены частые события (всего {count})",
-    ["MSG_SELECTED_ALL_EVENTS"] = "Выбраны все события (всего {count})",
+    ["MSG_ADDED_COMMON_EVENTS"] = "Добавлены частые события (всего %d)",
+    ["MSG_SELECTED_ALL_EVENTS"] = "Выбраны все события (всего %d)",
     ["MSG_CLEARED_ALL_EVENTS"] = "Все события очищены",
     ["MSG_ADDED_EVENT"] = "Событие добавлено: {event}",
     ["LABEL_SELECTED"] = "Выбрано:",
@@ -698,5 +698,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["GLOBALS_TIP_SCOPE"] = "Область:",
     ["GLOBALS_TIP_ENTRIES"] = "Записи:",
     ["ERR_EXPORT_LOCALE"] = "Язык: %s",
+
+    -- machine-drafted locale-ui keys
+    ["DATA_VERSION_MISMATCH"] = "Версия игры %s не совпадает с версией данных %s (%s)",
+    ["DATA_VERSIONS_MISMATCH"] = "Версия игры %s не совпадает с версиями данных %s (%s)",
 
 })
