@@ -2,6 +2,7 @@ local _, ns = ...
 
 local Search = OneWoW.Search
 local SR = OneWoW.SearchRegistry
+local tinsert = tinsert
 
 local portalsNav = { module = "qol", subtab = "portals" }
 local waypointsNav = { module = "settings", subtab = "waypoints" }
@@ -38,6 +39,49 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_HEARTHSTONE_CHOICE"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_DROPDOWN",
+    control = {
+        kind = "dropdown",
+        get = function()
+            return OneWoW:GetPortalHub().hearthstoneChoice
+        end,
+        set = function(value)
+            OneWoW:GetPortalHub().hearthstoneChoice = value
+            OneWoW:GetPortalHub().randomHearthstone = (value == "random")
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+        options = function()
+            local items = {
+                { value = "random", text = ns.L["PORTAL_RANDOM_HEARTHSTONE"] },
+                { value = "default", text = DEFAULT },
+                { value = "none", text = NONE },
+            }
+            local toys = ns.PortalData_Hearthstones:GetOwnedToys()
+            for i = 1, #toys do
+                tinsert(items, { value = toys[i].id, text = toys[i].name })
+            end
+            return items
+        end,
+        label = function(value)
+            if value == "random" then
+                return ns.L["PORTAL_RANDOM_HEARTHSTONE"]
+            end
+            if value == "default" then
+                return DEFAULT
+            end
+            if value == "none" then
+                return NONE
+            end
+            local id = tonumber(value)
+            if id then
+                local _, name = C_ToyBox.GetToyInfo(id)
+                return name or tostring(id)
+            end
+            return tostring(value or "")
+        end,
+    },
 })
 
 Search:Register({
@@ -49,6 +93,19 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_SEASONAL_ONLY"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().seasonalOnly == true
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().seasonalOnly = on and true or false
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+    },
 })
 
 Search:Register({
@@ -60,6 +117,19 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_LIVE_PATH_FLYOUTS"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().useLivePathFlyouts ~= false
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().useLivePathFlyouts = on and true or false
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+    },
 })
 
 Search:Register({
@@ -71,6 +141,19 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_LFG_PROMPT"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().lfgTeleportPrompt == true
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().lfgTeleportPrompt = on and true or false
+            if ns.PortalHubLFG then
+                ns.PortalHubLFG:SetEnabled(on and true or false)
+            end
+        end,
+    },
 })
 
 Search:Register({
@@ -92,6 +175,19 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_SHOW_MAGE_TELEPORTS"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().showMageTeleports and true or false
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().showMageTeleports = on and true or false
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+    },
 })
 
 Search:Register({
@@ -103,6 +199,19 @@ Search:Register({
     addonKey = "OneWoW_QoL",
     path = PortalsPath("PORTAL_SHOW_MAGE_PORTALS"),
     nav = portalsNav,
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().showMagePortals and true or false
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().showMagePortals = on and true or false
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+    },
 })
 
 local escScope = "OneWoW_QoL.escpanel"
@@ -127,6 +236,19 @@ Search:Register({
         EscPanelText("ESCPANEL_GOLD_ONLY"),
     },
     nav = { module = "qol", subtab = "features" },
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return OneWoW:GetPortalHub().escGoldOnly and true or false
+        end,
+        set = function(on)
+            OneWoW:GetPortalHub().escGoldOnly = on and true or false
+            if ns.PortalHubEsc and ns.PortalHubEsc.Reload then
+                ns.PortalHubEsc:Reload()
+            end
+        end,
+    },
 })
 
 local questScope = "OneWoW_QoL.questtools"
@@ -152,4 +274,34 @@ Search:Register({
         QuestToolsText("QUESTTOOLS_MODIFIER_KEY"),
     },
     nav = { module = "qol", subtab = "features" },
+    hintKey = "SEARCH_HINT_DROPDOWN",
+    control = {
+        kind = "dropdown",
+        get = function()
+            local key = ns.ModuleRegistry:GetModuleBucket("questtools").modifierKey
+            if key == "CTRL" or key == "ALT" then
+                return key
+            end
+            return "SHIFT"
+        end,
+        set = function(value)
+            ns.ModuleRegistry:GetModuleBucket("questtools").modifierKey = value
+        end,
+        options = function()
+            return {
+                { value = "SHIFT", text = SHIFT_KEY_TEXT },
+                { value = "CTRL", text = CTRL_KEY_TEXT },
+                { value = "ALT", text = ALT_KEY_TEXT },
+            }
+        end,
+        label = function(value)
+            if value == "CTRL" then
+                return CTRL_KEY_TEXT
+            end
+            if value == "ALT" then
+                return ALT_KEY_TEXT
+            end
+            return SHIFT_KEY_TEXT
+        end,
+    },
 })

@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["CHARINFO_SLOT_OFFHAND"] = "副手",
     ["FEATURES_ON"] = "開",
     ["FEATURES_OFF"] = "關",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d 個空插槽",
+    ["CHARINFO_FILLED_EMPTY"] = "%d 已鑲嵌，%d 空置",
+    ["CHARINFO_GEMS_SOCKETED"] = "已鑲嵌 %d 顆寶石",
+
 })

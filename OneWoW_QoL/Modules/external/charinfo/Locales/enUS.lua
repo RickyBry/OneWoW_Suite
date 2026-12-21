@@ -35,4 +35,9 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["CHARINFO_SLOT_OFFHAND"] = "Off Hand",
     ["FEATURES_ON"] = "On",
     ["FEATURES_OFF"] = "Off",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d empty socket(s)",
+    ["CHARINFO_FILLED_EMPTY"] = "%d filled, %d empty",
+    ["CHARINFO_GEMS_SOCKETED"] = "%d gem(s) socketed",
+
 })

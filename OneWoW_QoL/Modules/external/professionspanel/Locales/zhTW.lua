@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["PROFPANEL_NO_ALT_DATA"] = "未找到擁有此專業的其他分身",
     ["PROFPANEL_OTHER_ALTS"] = "擁有此專業的其他分身",
     ["PROFPANEL_LAST_SCANNED"] = "上次掃描：%s",
+
+    ["PROFPANEL_TOTAL"] = "總計：",
+    ["PROFPANEL_KNOWN"] = "已知：",
+    ["PROFPANEL_MISSING"] = "缺少：",
+    ["PROFPANEL_FIRST_CRAFT"] = "首次製造：",
+    ["PROFPANEL_AND_MORE"] = "... 還有 %d 個",
+    ["PROFPANEL_SKILL"] = "技能：%d/%d",
+
 })

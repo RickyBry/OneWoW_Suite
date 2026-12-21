@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "Con quanta rapidità risalire dopo la raccolta.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Annulla auto. Forma da viaggio",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Annulla automaticamente la Forma da viaggio quando entri in un'area dove è consentito volare, permettendoti di evocare invece una cavalcatura volante.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "In combattimento",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Aure limitate",
+
 })

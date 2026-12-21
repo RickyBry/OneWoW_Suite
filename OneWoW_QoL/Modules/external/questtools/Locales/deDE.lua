@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "Wenn aktiv, laufen Auto-Annahme, Abgabe und Quest-Gespräch nur, solange der Modifikator gehalten wird. Wenn inaktiv, laufen sie, sofern du den Modifikator nicht hältst.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "Modifikator",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "Die Taste, die Quest-Automatisierung prüft. Umschalt, Strg oder Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r Gespräch: API-Name vs. UI-Schaltflächentext",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API Reihenfolge %s Name %s Symbol %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame-Scrollschaltflächen):",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (keine - ist GossipFrame geöffnet?)",
+
 })

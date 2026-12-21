@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "À quelle vitesse remonter après la récolte.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Annuler auto la Forme de voyage",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Annule automatiquement la Forme de voyage lorsque vous entrez dans une zone où le vol est autorisé, vous permettant d'enfourcher une monture volante à la place.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "En combat",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restreintes",
+
 })

@@ -27,4 +27,9 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "Ausdrucksfilter",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "Schlüsselwort-Ausdruck dafür, welche Taschengegenstände erscheinen (dieselben Schlüsselwörter wie bei der Taschensuche). Klicke auf ? für Hilfe. Anlegbare Ausrüstung und Questgegenstände werden automatisch von diesem Ausdruck ausgeschlossen.",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "z. B. #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "Die Taschenleiste ist noch nicht bereit.",
+    ["BAGBAR_SHOWN"] = "Taschenleiste |cFF00FF00angezeigt|r.",
+    ["BAGBAR_HIDDEN"] = "Taschenleiste |cFFFF6666ausgeblendet|r.",
+
 })

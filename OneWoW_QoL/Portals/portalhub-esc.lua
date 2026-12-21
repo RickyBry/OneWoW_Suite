@@ -699,7 +699,7 @@ function EscMenu:CreatePortalButton(parent, portalData, xOffset, yOffset, iconSi
 
 		if #available == 0 then
 			button:SetAttribute("type", "macro")
-			button:SetAttribute("macrotext", "/run print('|cFF00FF00OneWoW:|r No hearthstones available!')")
+			button:SetAttribute("macrotext", ("/run %s(%s)"):format("print", string.format("%q", L["PORTAL_NO_HEARTHSTONES"])))
 		else
 			local selectedID = available[math.random(1, #available)]
 			if selectedID == 6948 then
@@ -871,7 +871,7 @@ function EscMenu:CreateOpenHubButton(parent, xOffset, yOffset, iconSize, growLef
 
 	button:SetScript("OnEnter", function(myself)
 		GameTooltip:SetOwner(myself, growLeft and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-		GameTooltip:SetText(L["Open Portal Hub"], 1, 1, 1)
+		GameTooltip:SetText(L["PORTAL_OPEN_HUB"], 1, 1, 1)
 		GameTooltip:Show()
 	end)
 
@@ -1006,13 +1006,14 @@ function EscMenu:CreateOrUpdateInstanceStatsFrame(instanceName, instanceType, di
 		divider:SetPoint("BOTTOM", instanceStatsFrame, "BOTTOM", 0, 48)
 		divider:SetSize(350, 8)
 
-		local openJournalButton = CreateFrame("Button", nil, instanceStatsFrame, "UIPanelButtonTemplate")
-		openJournalButton:SetSize(150, 30)
+		local openJournalButton = OneWoW_GUI:CreateFitTextButton(instanceStatsFrame, {
+			text = L["SETTINGS_PORTALHUB_UPDATE_DATA"],
+			height = 30,
+			onClick = function()
+				HideUIPanel(GameMenuFrame)
+			end,
+		})
 		openJournalButton:SetPoint("BOTTOM", instanceStatsFrame, "BOTTOM", 0, 10)
-		openJournalButton:SetText(L["SETTINGS_PORTALHUB_UPDATE_DATA"])
-		openJournalButton:SetScript("OnClick", function()
-			HideUIPanel(GameMenuFrame)
-		end)
 
 		dialog.titleBar:HookScript("OnSizeChanged", SizeInstanceStats)
 		EscMenu:RestoreInstanceStatsPosition()

@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["CHARINFO_SLOT_OFFHAND"] = "Левая рука",
     ["FEATURES_ON"] = "Вкл",
     ["FEATURES_OFF"] = "Выкл",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d пустых гнёзд",
+    ["CHARINFO_FILLED_EMPTY"] = "%d заполнено, %d пусто",
+    ["CHARINFO_GEMS_SOCKETED"] = "%d самоцветов вставлено",
+
 })

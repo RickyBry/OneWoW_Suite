@@ -241,8 +241,10 @@ function ESCPanelModule:CreateCustomDetail(detailScrollChild, yOffset, _, regist
             local p = OneWoW:GetPortalHub()
             local ps = (p.escPanelsSide == "right") and "right" or "left"
             local pr = (p.escPortalsSide == "left") and "left" or "right"
-            panelsDDText:SetText(ps == "right" and (L["ESCPANEL_SIDE_RIGHT"]) or (L["ESCPANEL_SIDE_LEFT"]))
-            portalsDDText:SetText(pr == "left" and (L["ESCPANEL_SIDE_LEFT"]) or (L["ESCPANEL_SIDE_RIGHT"]))
+            local panelsSideText = (ps == "right") and L["ESCPANEL_SIDE_RIGHT"] or L["ESCPANEL_SIDE_LEFT"]
+            local portalsSideText = (pr == "left") and L["ESCPANEL_SIDE_LEFT"] or L["ESCPANEL_SIDE_RIGHT"]
+            panelsDDText:SetText(panelsSideText)
+            portalsDDText:SetText(portalsSideText)
             local sz = p.escIconSize or 40
             if iconSizeSlider.slider:GetValue() ~= sz then
                 iconSizeSlider.slider:SetValue(sz)

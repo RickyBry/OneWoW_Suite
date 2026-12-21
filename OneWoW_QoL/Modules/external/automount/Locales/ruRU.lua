@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "Как быстро снова призывать средство после сбора.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Автоотмена облика странника",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Автоматически отменяет облик странника при входе в зону, где разрешён полёт, позволяя вместо этого призвать летающее средство.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "В бою",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Ауры ограничены",
+
 })

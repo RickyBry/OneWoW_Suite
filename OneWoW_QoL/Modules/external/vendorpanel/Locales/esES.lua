@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["VENDOR_SOULBOUND_NONE"] = "No se encontró equipo ligado.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Añadir equipo por debajo del nivel de objeto",
     ["VENDOR_SKIP_ILVL1"] = "Omitir objetos de nivel 1",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "Vendedor OneWoW",
+    ["VENDOR_DESTROY_COMBAT"] = "No se pueden destruir objetos en combate.",
+    ["VENDOR_DESTROYED"] = "%s destruido.",
+    ["VENDOR_DESTROY_NONE"] = "No hay objetos de chatarra que destruir.",
+    ["VENDOR_DELETE_COMBAT"] = "No se pueden eliminar objetos en combate.",
+    ["VENDOR_DELETE_NONE"] = "No hay objetos de chatarra sin valor que eliminar.",
+    ["VENDOR_DELETING"] = "Eliminando %d objetos de chatarra sin valor...",
+    ["VENDOR_DELETED"] = "Se eliminaron %d objetos de chatarra sin valor.",
+    ["VENDOR_REAGENTS_ADDED"] = "Se añadieron %d componentes/objetos de profesión no ligados a la lista de venta.",
+    ["VENDOR_REAGENTS_NONE"] = "No se encontraron componentes u objetos de profesion no ligados.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "Se añadieron %d consumibles no ligados a la lista de venta.",
+    ["VENDOR_CONSUMABLES_NONE"] = "No se encontraron consumibles no ligados.",
+    ["VENDOR_WHITES_ADDED"] = "Se añadieron %d objetos de calidad común a la lista de venta.",
+    ["VENDOR_WHITES_NONE"] = "No se encontraron objetos de calidad común.",
+    ["VENDOR_MIGRATED"] = "Se migraron %d estados de objeto a OneWoW Core",
+
 })

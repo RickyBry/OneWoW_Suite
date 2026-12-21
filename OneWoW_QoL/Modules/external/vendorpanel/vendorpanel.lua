@@ -1113,7 +1113,7 @@ end
 
 function VendorPanel:DestroyNextJunkItem()
     if OneWoW.Restriction.IsInCombat() then
-        print("OneWoW QoL: Cannot destroy items while in combat.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_DESTROY_COMBAT"])
         return
     end
     for bag = 0, NUM_BAG_SLOTS + 1 do
@@ -1141,7 +1141,7 @@ function VendorPanel:DestroyNextJunkItem()
                                 ClearCursor()
                                 C_Container.PickupContainerItem(bag, slot)
                                 DeleteCursorItem()
-                                print("OneWoW QoL: Destroyed " .. (itemName or "item") .. ".")
+                                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_DESTROYED"], itemName or UNKNOWN))
                                 C_Timer.After(0.2, function()
                                     VendorPanel:UpdatePreviewPanel()
                                     VendorPanel:UpdateButton()
@@ -1154,12 +1154,12 @@ function VendorPanel:DestroyNextJunkItem()
             end
         end
     end
-    print("OneWoW QoL: No junk items to destroy.")
+    print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_DESTROY_NONE"])
 end
 
 function VendorPanel:DeleteAllNoValueJunk()
     if OneWoW.Restriction.IsInCombat() then
-        print("OneWoW QoL: Cannot delete items while in combat.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_DELETE_COMBAT"])
         return
     end
     local itemsToDelete = {}
@@ -1191,16 +1191,16 @@ function VendorPanel:DeleteAllNoValueJunk()
         end
     end
     if #itemsToDelete == 0 then
-        print("OneWoW QoL: No no-value junk items to delete.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_DELETE_NONE"])
         return
     end
-    print("OneWoW QoL: Deleting " .. #itemsToDelete .. " no-value junk items...")
+    print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_DELETING"], #itemsToDelete))
     local currentIndex = 1
     local deleteTicker
     deleteTicker = C_Timer.NewTicker(0.2, function()
         if currentIndex > #itemsToDelete then
             deleteTicker:Cancel()
-            print("OneWoW QoL: Deleted " .. #itemsToDelete .. " no-value junk items.")
+            print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_DELETED"], #itemsToDelete))
             C_Timer.After(0.2, function()
                 VendorPanel:UpdatePreviewPanel()
                 VendorPanel:UpdateButton()
@@ -1245,11 +1245,11 @@ function VendorPanel:AddNonSoulboundReagents()
         end
     end
     if count > 0 then
-        print("OneWoW QoL: Added " .. count .. " non-soulbound reagents/tradeskill items to sell list.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_REAGENTS_ADDED"], count))
         self:UpdatePreviewPanel()
         self:UpdateButton()
     else
-        print("OneWoW QoL: No non-soulbound reagents or tradeskill items found.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_REAGENTS_NONE"])
     end
 end
 
@@ -1280,11 +1280,11 @@ function VendorPanel:AddConsumables()
         end
     end
     if count > 0 then
-        print("OneWoW QoL: Added " .. count .. " non-soulbound consumables to sell list.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_CONSUMABLES_ADDED"], count))
         self:UpdatePreviewPanel()
         self:UpdateButton()
     else
-        print("OneWoW QoL: No non-soulbound consumables found.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_CONSUMABLES_NONE"])
     end
 end
 
@@ -1315,11 +1315,11 @@ function VendorPanel:AddWhiteQuality()
         end
     end
     if count > 0 then
-        print("OneWoW QoL: Added " .. count .. " white quality items to sell list.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_WHITES_ADDED"], count))
         self:UpdatePreviewPanel()
         self:UpdateButton()
     else
-        print("OneWoW QoL: No white quality items found.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_WHITES_NONE"])
     end
 end
 
@@ -1824,28 +1824,6 @@ function VendorPanelModule:OnEnable()
     if settings.gearSkipIlvl1 == nil then settings.gearSkipIlvl1 = true end
     state.moduleActive = true
 
-    if not VendorPanel._saveFilterPopupRegistered then
-        VendorPanel._saveFilterPopupRegistered = true
-        StaticPopupDialogs["ONEWOW_VP_REPLACE_FILTER"] = {
-            text = "",
-            button1 = YES,
-            button2 = NO,
-            OnAccept = function()
-                local pending = state._pendingFilterSave
-                if pending then
-                    VendorPanel:SaveCustomFilterSlot(pending.slotIndex, pending.name, pending.expr)
-                    VendorPanel:RefreshCustomFilterButtons()
-                    if state.saveFilterDialog then state.saveFilterDialog:Hide() end
-                    print("OneWoW QoL: " .. string.format(L["VENDOR_FILTER_SAVED"], pending.name))
-                    state._pendingFilterSave = nil
-                end
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            preferredIndex = 3,
-        }
-    end
 
     local coreIS = GetItemStatus()
     if coreIS and (db.itemStatus or db.charItemStatus) then
@@ -1869,7 +1847,7 @@ function VendorPanelModule:OnEnable()
                 end
             end
             if migrated > 0 then
-                print("|cFF00FF00OneWoW QoL|r: Migrated " .. migrated .. " item statuses to OneWoW Core")
+                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_MIGRATED"], migrated))
             end
             db.itemStatus = nil
             db.charItemStatus = nil

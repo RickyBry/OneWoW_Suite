@@ -1,5 +1,5 @@
 local _, ns = ...
-local AutoRepairModule = ns.ModuleRegistry:Current()
+local AutoRepairModule, L = ns.ModuleRegistry:Current()
 if not AutoRepairModule then return end
 
 local OneWoW = OneWoW
@@ -29,11 +29,11 @@ function AutoRepairModule:OnMerchantShow()
 
     if useGuildBank then
         RepairAllItems(true)
-        print(string.format("|cFFFFD100OneWoW QoL:|r Auto-repaired using guild bank for %s", OneWoW.Format.FormatGold(repairAllCost)))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_GUILD"], OneWoW.Format.FormatGold(repairAllCost)))
     elseif repairAllCost <= GetMoney() then
         RepairAllItems(false)
-        print(string.format("|cFFFFD100OneWoW QoL:|r Auto-repaired for %s", OneWoW.Format.FormatGold(repairAllCost)))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_DONE"], OneWoW.Format.FormatGold(repairAllCost)))
     else
-        print("|cFFFFD100OneWoW QoL:|r Insufficient funds for auto-repair")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["AUTOREPAIR_NO_FUNDS"])
     end
 end

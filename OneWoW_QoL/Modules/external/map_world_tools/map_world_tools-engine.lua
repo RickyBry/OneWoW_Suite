@@ -465,23 +465,20 @@ local function OnWorldMapAddonLoaded()
         M.RefreshBattlefieldEnhance()
     end
 
-    if Menu and Menu.ModifyMenu and GetToggle("tintMenuShortcut") then
-        pcall(function()
-            Menu.ModifyMenu("MENU_WORLD_MAP_TRACKING", function(_, rootDescription)
-                rootDescription:CreateDivider()
-                rootDescription:CreateTitle(L["MAPWORLD_TITLE"])
-                local btn = MenuUtil.CreateCheckbox(
-                    L["MAPWORLD_TINT_UNEXPLORED"],
-                    function() return GetToggle("tintUnexplored") end,
-                    function()
-                        local on = GetToggle("tintUnexplored")
-                        ns.ModuleRegistry:SetToggleValue("map_world_tools", "tintUnexplored", not on)
-                        if M.RefreshExploreTint then M.RefreshExploreTint() end
-                        M.RefreshFogAppearance()
-                    end
-                )
-                rootDescription:Insert(btn)
-            end)
+    if GetToggle("tintMenuShortcut") then
+        OneWoW_GUI:ModifyMenu("MENU_WORLD_MAP_TRACKING", function(root)
+            root:CreateDivider()
+            root:CreateTitle(L["MAPWORLD_TITLE"])
+            root:CreateCheckbox(
+                L["MAPWORLD_TINT_UNEXPLORED"],
+                function() return GetToggle("tintUnexplored") end,
+                function()
+                    local on = GetToggle("tintUnexplored")
+                    ns.ModuleRegistry:SetToggleValue("map_world_tools", "tintUnexplored", not on)
+                    if M.RefreshExploreTint then M.RefreshExploreTint() end
+                    M.RefreshFogAppearance()
+                end
+            )
         end)
     end
 end

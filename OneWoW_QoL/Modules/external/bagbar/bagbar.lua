@@ -173,15 +173,16 @@ function BagBarModule:CreateBar()
 
     barFrame:EnableMouse(false)
 
-    local dragHandle = CreateFrame("Frame", "OneWoW_QoL_BagBarDragHandle", barFrame, "BackdropTemplate")
-    dragHandle:SetSize(20, 36)
-    dragHandle:SetPoint("RIGHT", barFrame, "LEFT", -2, 0)
-    dragHandle:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        tile   = false,
-        edgeSize = 0,
-        insets = { left = 0, right = 0, top = 0, bottom = 0 },
+    local dragHandle = OneWoW_GUI:CreateFrame(barFrame, {
+        name = "OneWoW_QoL_BagBarDragHandle",
+        width = 20,
+        height = 36,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = false,
     })
+    dragHandle:SetPoint("RIGHT", barFrame, "LEFT", -2, 0)
     dragHandle:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     dragHandle:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
@@ -775,19 +776,16 @@ end
 
 function BagBarModule:ShowContextMenu(anchor)
     if not ModuleBagEnabled() then return end
-    if MenuUtil and MenuUtil.CreateContextMenu then
-        MenuUtil.CreateContextMenu(anchor, function(_, rootDescription)
-            local s = GetSettings()
-            rootDescription:CreateTitle(L["BAGBAR_TITLE"])
-            local lockLabel = s.locked and L["UNLOCK_POSITION"] or L["BAGBAR_CONTEXT_LOCK"]
-            rootDescription:CreateButton(lockLabel, function()
-                BagBarModule:SetLocked(not s.locked)
-            end)
-            rootDescription:CreateButton(L["OPEN_SETTINGS"], function()
-                BagBarModule:OpenSettings()
-            end)
-        end)
-    end
+    local s = GetSettings()
+    OneWoW_GUI:ShowContextMenu(anchor, {
+        { kind = "title", label = L["BAGBAR_TITLE"] },
+        { label = s.locked and L["UNLOCK_POSITION"] or L["BAGBAR_CONTEXT_LOCK"], action = function()
+            BagBarModule:SetLocked(not s.locked)
+        end },
+        { label = L["OPEN_SETTINGS"], action = function()
+            BagBarModule:OpenSettings()
+        end },
+    })
 end
 
 -- ============================================================================
@@ -799,7 +797,7 @@ end
 
 local function ToggleBagBarModule()
     if not ns.db then
-        print("|cFFFFD100OneWoW QoL:|r BagBar isn't ready yet.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["BAGBAR_NOT_READY"])
         return
     end
 
@@ -807,9 +805,9 @@ local function ToggleBagBarModule()
     ns.ModuleRegistry:SetEnabled("bagbar", nowEnabled)
 
     if nowEnabled then
-        print("|cFFFFD100OneWoW QoL:|r BagBar |cFF00FF00shown|r.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["BAGBAR_SHOWN"])
     else
-        print("|cFFFFD100OneWoW QoL:|r BagBar |cFFFF6666hidden|r.")
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["BAGBAR_HIDDEN"])
     end
 end
 

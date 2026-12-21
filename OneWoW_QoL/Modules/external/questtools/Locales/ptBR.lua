@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "Quando ligado, a auto-aceitação, a entrega e o diálogo de missão só ocorrem enquanto o modificador estiver pressionado. Quando desligado, ocorrem a menos que você segure o modificador.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "Modificador",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "A tecla que a Automação de missões verifica. Shift, Ctrl ou Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r Diálogo: nome da API vs texto do botão da UI",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API ordem %s nome %s icone %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (botoes de rolagem do GossipFrame):",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (nenhum - o GossipFrame esta aberto?)",
+
 })

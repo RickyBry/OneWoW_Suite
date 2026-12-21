@@ -32,4 +32,8 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "채집 후 다시 탈것에 올라타기까지의 시간입니다.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "여행 형상 자동 해제",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "비행 가능 구역에 들어가면 여행 형상을 자동으로 해제하여 비행 탈것을 탈 수 있게 합니다.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "전투 중",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "오라 제한됨",
+
 })

@@ -1073,7 +1073,8 @@ local function ShowValueDetail(split, dsc, feature, selectedRow)
             placeholderText = "",
         })
         tsmStrEb:SetPoint("TOPLEFT", content, "TOPLEFT", 12, rowY)
-        tsmStrEb:SetText(valSettings.tsmPriceString or "dbmarket")
+        local tsmPriceString = valSettings.tsmPriceString or "dbmarket"
+        tsmStrEb:SetText(tsmPriceString)
         tsmStrEb:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
         tsmStrEb:HookScript("OnEditFocusLost", function(self)
             local t = self:GetText()
@@ -1426,7 +1427,7 @@ local function BuildFeatureList(split, tabName)
                 enabledCount = enabledCount + 1
             end
         end
-        split.leftStatusText:SetText(string.format("Features: %d/%d", enabledCount, #features))
+        split.leftStatusText:SetText(string.format(L["UI_FEATURES_COUNT"], enabledCount, #features))
     end
 
     local function RenderRows(filterText)

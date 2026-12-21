@@ -216,8 +216,7 @@ local function AddInstanceNote(dsc, yOffset)
     infoText:SetPoint("TOPRIGHT", dsc, "TOPRIGHT", -12, yOffset)
     infoText:SetJustifyH("LEFT")
     infoText:SetWordWrap(true)
-    infoText:SetText(L["TOAST_INSTANCE_DELAY_INFO"] or
-        "Shown 3 seconds after entering an instance. Requires Catalog data modules for completion data.")
+    infoText:SetText(L["TOAST_INSTANCE_DELAY_INFO"])
     infoText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
     return yOffset - infoText:GetStringHeight() - 10
 end
@@ -375,7 +374,7 @@ local function BuildFeatureList(split, tabName)
             enabledCount = enabledCount + 1
         end
     end
-    split.leftStatusText:SetText(string.format("Features: %d/%d", enabledCount, #features))
+    split.leftStatusText:SetText(string.format(L["UI_FEATURES_COUNT"], enabledCount, #features))
 end
 
 function ns.UI.CreateToastAlertsTab(parent)

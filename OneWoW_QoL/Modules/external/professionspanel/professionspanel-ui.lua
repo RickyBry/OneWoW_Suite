@@ -32,9 +32,15 @@ function ProfPanelUI:CreatePanel()
     local bgR, bgG, bgB = OneWoW_GUI:GetThemeColor("BG_PRIMARY")
     local borderR, borderG, borderB = OneWoW_GUI:GetThemeColor("BORDER_DEFAULT")
 
-    local panel = CreateFrame("Frame", "OneWoW_QoL_ProfessionStatsPanel", UIParent, "BackdropTemplate")
-    panel:SetSize(PANEL_WIDTH, PANEL_HEIGHT)
-    panel:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+    local panel = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_QoL_ProfessionStatsPanel",
+        width = PANEL_WIDTH,
+        height = PANEL_HEIGHT,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     panel:SetBackdropColor(bgR, bgG, bgB, 0.95)
     panel:SetBackdropBorderColor(borderR, borderG, borderB, 1)
     panel:SetToplevel(true)
@@ -89,11 +95,15 @@ function ProfPanelUI:CreatePanel()
     local altsBgR, altsBgG, altsBgB = OneWoW_GUI:GetThemeColor("BG_SECONDARY")
     local altsBorderR, altsBorderG, altsBorderB = OneWoW_GUI:GetThemeColor("BORDER_SUBTLE")
 
-    local altsFrame = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+    local altsFrame = OneWoW_GUI:CreateFrame(panel, {
+        height = ALTS_HEIGHT,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     altsFrame:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 6)
     altsFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 6)
-    altsFrame:SetHeight(ALTS_HEIGHT)
-    altsFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
     altsFrame:SetBackdropColor(altsBgR, altsBgG, altsBgB, 0.8)
     altsFrame:SetBackdropBorderColor(altsBorderR, altsBorderG, altsBorderB, 1)
     altsFrame:SetClipsChildren(true)
@@ -151,7 +161,7 @@ function ProfPanelUI:CreateExpansionRow(parent, expansion, index)
 
     local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameText:SetPoint("TOPLEFT", row, "TOPLEFT", 10, -6)
-    nameText:SetText(expansion.name or "Unknown")
+    nameText:SetText(expansion.name or UNKNOWN)
     nameText:SetTextColor(textR, textG, textB, 1)
     row.nameText = nameText
 
@@ -208,7 +218,7 @@ function ProfPanelUI:CreateDetailsFrame(row)
 
     local totalLabel = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     totalLabel:SetPoint("TOPLEFT", details, "TOPLEFT", 10, -8)
-    totalLabel:SetText("Total:")
+    totalLabel:SetText(L["PROFPANEL_TOTAL"])
     totalLabel:SetTextColor(mutedR, mutedG, mutedB, 1)
 
     local totalVal = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -218,7 +228,7 @@ function ProfPanelUI:CreateDetailsFrame(row)
 
     local knownLabel = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     knownLabel:SetPoint("TOPLEFT", details, "TOP", 0, -8)
-    knownLabel:SetText("Known:")
+    knownLabel:SetText(L["PROFPANEL_KNOWN"])
     knownLabel:SetTextColor(mutedR, mutedG, mutedB, 1)
 
     local knownVal = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -228,7 +238,7 @@ function ProfPanelUI:CreateDetailsFrame(row)
 
     local missingLabel = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     missingLabel:SetPoint("TOPLEFT", totalLabel, "BOTTOMLEFT", 0, -4)
-    missingLabel:SetText("Missing:")
+    missingLabel:SetText(L["PROFPANEL_MISSING"])
     missingLabel:SetTextColor(mutedR, mutedG, mutedB, 1)
 
     local missingVal = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -238,7 +248,7 @@ function ProfPanelUI:CreateDetailsFrame(row)
 
     local fcLabel = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     fcLabel:SetPoint("TOPLEFT", knownLabel, "BOTTOMLEFT", 0, -4)
-    fcLabel:SetText("First Craft:")
+    fcLabel:SetText(L["PROFPANEL_FIRST_CRAFT"])
     fcLabel:SetTextColor(mutedR, mutedG, mutedB, 1)
 
     local fcVal = details:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -365,7 +375,7 @@ function ProfPanelUI:UpdateAlts(panel, altData, hasMore, totalAlts)
         moreFrame:SetPoint("TOPLEFT", altsFrame, "TOPLEFT", leftX, moreY)
         local fs = moreFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         fs:SetAllPoints()
-        fs:SetText(string.format("... and %d more", totalAlts - #altData))
+        fs:SetText(string.format(L["PROFPANEL_AND_MORE"], totalAlts - #altData))
         fs:SetTextColor(mutedR, mutedG, mutedB, 1)
         fs:SetJustifyH("LEFT")
         table.insert(altsFrame._altElements, moreFrame)
@@ -414,7 +424,7 @@ function ProfPanelUI:CreateAltEntry(parent, alt, xOffset, yOffset)
                 GameTooltip:AddLine(string.format("%s: %d/%d", exp.label, exp.skillLevel, exp.maxSkill), 0.8, 0.8, 0.8)
             end
         elseif alt.skillLevel and alt.maxSkill then
-            GameTooltip:AddLine(string.format("Skill: %d/%d", alt.skillLevel, alt.maxSkill), 0.8, 0.8, 0.8)
+            GameTooltip:AddLine(string.format(L["PROFPANEL_SKILL"], alt.skillLevel, alt.maxSkill), 0.8, 0.8, 0.8)
         end
         if alt.lastScan and alt.lastScan > 0 then
             GameTooltip:AddLine(string.format(L["PROFPANEL_LAST_SCANNED"], Helpers.FormatTimeSince(time() - alt.lastScan)), 0.6, 0.6, 0.6)

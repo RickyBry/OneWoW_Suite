@@ -32,4 +32,8 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "How quickly to remount after gathering.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Auto-cancel Travel Form",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Automatically cancels Travel Form when you enter a flyable area, allowing you to mount a flying mount instead.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "In combat",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restricted",
+
 })

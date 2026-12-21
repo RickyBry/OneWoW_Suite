@@ -175,21 +175,20 @@ local function BuildContent(container, onRelayout)
         maxLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
         y = y - maxLabel:GetStringHeight() - 4
 
-        local maxSlider = CreateFrame("Slider", "OneWoW_QoL_BagBarMaxSlider", content, "OptionsSliderTemplate")
+        local maxSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = 1,
+            maxVal = 24,
+            step = 1,
+            currentVal = math.min(s.maxButtons or 12, 24),
+            width = SLIDER_WIDTH + 40,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().maxButtons = v
+                maxLabel:SetText(string.format("%s: %d", L["BAGBAR_MAX_BUTTONS"], v))
+                BagBarModule:ScheduleUpdate()
+            end,
+        })
         maxSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
-        maxSlider:SetWidth(SLIDER_WIDTH)
-        maxSlider:SetMinMaxValues(1, 24)
-        maxSlider:SetValue(math.min(s.maxButtons or 12, 24))
-        maxSlider:SetValueStep(1)
-        maxSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(maxSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(maxSlider, "1", "24")
-        maxSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.min(math.floor(value + 0.5), 24)
-            GetSettings().maxButtons = v
-            maxLabel:SetText(string.format("%s: %d", L["BAGBAR_MAX_BUTTONS"], v))
-            BagBarModule:ScheduleUpdate()
-        end)
 
         local colsLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         colsLabel:SetPoint("TOP", maxLabel, "TOP")
@@ -197,22 +196,21 @@ local function BuildContent(container, onRelayout)
         colsLabel:SetText(string.format("%s: %d", L["BAGBAR_COLUMNS"], math.min(s.columns or 12, 24)))
         colsLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local colsSlider = CreateFrame("Slider", "OneWoW_QoL_BagBarColsSlider", content, "OptionsSliderTemplate")
+        local colsSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = 1,
+            maxVal = 24,
+            step = 1,
+            currentVal = math.min(s.columns or 12, 24),
+            width = SLIDER_WIDTH + 40,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().columns = v
+                colsLabel:SetText(string.format("%s: %d", L["BAGBAR_COLUMNS"], v))
+                BagBarModule:ScheduleUpdate()
+            end,
+        })
         colsSlider:SetPoint("TOP", maxSlider, "TOP")
         colsSlider:SetPoint("LEFT", maxSlider, "RIGHT", SLIDER_PAIR_GAP, 0)
-        colsSlider:SetWidth(SLIDER_WIDTH)
-        colsSlider:SetMinMaxValues(1, 24)
-        colsSlider:SetValue(math.min(s.columns or 12, 24))
-        colsSlider:SetValueStep(1)
-        colsSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(colsSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(colsSlider, "1", "24")
-        colsSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.min(math.floor(value + 0.5), 24)
-            GetSettings().columns = v
-            colsLabel:SetText(string.format("%s: %d", L["BAGBAR_COLUMNS"], v))
-            BagBarModule:ScheduleUpdate()
-        end)
         y = y - 46
 
         local sliderRowY = y
@@ -221,21 +219,20 @@ local function BuildContent(container, onRelayout)
         sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], s.buttonSize or 36))
         sizeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local sizeSlider = CreateFrame("Slider", "OneWoW_QoL_BagBarSizeSlider", content, "OptionsSliderTemplate")
+        local sizeSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = 24,
+            maxVal = 48,
+            step = 2,
+            currentVal = s.buttonSize or 36,
+            width = SLIDER_WIDTH + 40,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().buttonSize = v
+                sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], v))
+                BagBarModule:ScheduleUpdate()
+            end,
+        })
         sizeSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 12, sliderRowY - sizeLabel:GetStringHeight() - 4)
-        sizeSlider:SetWidth(SLIDER_WIDTH)
-        sizeSlider:SetMinMaxValues(24, 48)
-        sizeSlider:SetValue(s.buttonSize or 36)
-        sizeSlider:SetValueStep(2)
-        sizeSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(sizeSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(sizeSlider, "24", "48")
-        sizeSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.floor(value + 0.5)
-            GetSettings().buttonSize = v
-            sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], v))
-            BagBarModule:ScheduleUpdate()
-        end)
 
         local spacingLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         spacingLabel:SetPoint("TOP", sizeLabel, "TOP")
@@ -243,22 +240,21 @@ local function BuildContent(container, onRelayout)
         spacingLabel:SetText(string.format("%s: %d", L["ICON_SPACING"], s.iconSpacing or 4))
         spacingLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local spacingSlider = CreateFrame("Slider", "OneWoW_QoL_BagBarSpacingSlider", content, "OptionsSliderTemplate")
+        local spacingSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = 0,
+            maxVal = 12,
+            step = 1,
+            currentVal = s.iconSpacing or 4,
+            width = SLIDER_WIDTH + 40,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().iconSpacing = v
+                spacingLabel:SetText(string.format("%s: %d", L["ICON_SPACING"], v))
+                BagBarModule:ScheduleUpdate()
+            end,
+        })
         spacingSlider:SetPoint("TOP", sizeSlider, "TOP")
         spacingSlider:SetPoint("LEFT", sizeSlider, "RIGHT", SLIDER_PAIR_GAP, 0)
-        spacingSlider:SetWidth(SLIDER_WIDTH)
-        spacingSlider:SetMinMaxValues(0, 12)
-        spacingSlider:SetValue(s.iconSpacing or 4)
-        spacingSlider:SetValueStep(1)
-        spacingSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(spacingSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(spacingSlider, "0", "12")
-        spacingSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.floor(value + 0.5)
-            GetSettings().iconSpacing = v
-            spacingLabel:SetText(string.format("%s: %d", L["ICON_SPACING"], v))
-            BagBarModule:ScheduleUpdate()
-        end)
         y = y - 50
 
         if not uiEnabled then
@@ -266,10 +262,10 @@ local function BuildContent(container, onRelayout)
             lockBtn:Disable()
             hideAnchorCheck:Disable()
             growDirDropdown:Disable()
-            maxSlider:Disable()
-            sizeSlider:Disable()
-            colsSlider:Disable()
-            spacingSlider:Disable()
+            maxSlider.slider:Disable()
+            sizeSlider.slider:Disable()
+            colsSlider.slider:Disable()
+            spacingSlider.slider:Disable()
         end
 
         return math.max(1, math.abs(y))

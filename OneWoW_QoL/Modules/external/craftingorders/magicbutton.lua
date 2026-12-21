@@ -245,25 +245,41 @@ local function HideBlizzardButtons(view)
     end
 end
 
+-- InsecureActionButtonTemplate cannot take BackdropTemplate. Paint a child
+-- OneWoW_GUI frame and keep the click target on the insecure button.
+function M:AttachActionChrome(btn)
+    local chrome = OneWoW_GUI:CreateFrame(btn, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BTN_NORMAL",
+        borderColor = "BTN_BORDER",
+        shadow = false,
+    })
+    chrome:SetAllPoints(btn)
+    chrome:EnableMouse(false)
+    btn._chrome = chrome
+    return chrome
+end
+
 -- Standard suite button chrome (matches CreateFitTextButton): backdrop fill,
 -- themed border, hover/pressed states, muted label when disabled. The magic
 -- button cannot be a CreateFitTextButton (it must stay an
 -- InsecureActionButtonTemplate for the secure click mirror), so it carries
--- the same chrome by hand.
+-- the same chrome on a child frame.
 function M:ApplyMagicChrome(magic, hover)
+    local chrome = magic._chrome
     if not magic:IsEnabled() then
-        magic:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        magic:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
+        chrome:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
+        chrome:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
         magic.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         return
     end
     if hover then
-        magic:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
-        magic:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
+        chrome:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_HOVER"))
+        chrome:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER_HOVER"))
         magic.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
     else
-        magic:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
-        magic:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
+        chrome:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_NORMAL"))
+        chrome:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_BORDER"))
         magic.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     end
 end
@@ -362,15 +378,15 @@ function M:EnsureMagicButton()
     end)
 
     local magic = CreateFrame("Button", MAGIC_NAME, view.OrderInfo,
-        "InsecureActionButtonTemplate, BackdropTemplate")
+        "InsecureActionButtonTemplate")
     PlaceMagic(magic, view)
     magic:RegisterForClicks("LeftButtonUp")
-    magic:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+    local chrome = M:AttachActionChrome(magic)
     -- Blocked-in-combat tooltip must still show while the button is disabled.
     magic:SetMotionScriptsWhileDisabled(true)
-    local label = OneWoW_GUI:CreateFS(magic, 12)
-    label:SetPoint("LEFT", magic, "LEFT", 8, 0)
-    label:SetPoint("RIGHT", magic, "RIGHT", -8, 0)
+    local label = OneWoW_GUI:CreateFS(chrome, 12)
+    label:SetPoint("LEFT", chrome, "LEFT", 8, 0)
+    label:SetPoint("RIGHT", chrome, "RIGHT", -8, 0)
     label:SetJustifyH("CENTER")
     label:SetWordWrap(false)
     label:SetMaxLines(1)
@@ -416,7 +432,7 @@ function M:EnsureMagicButton()
     end)
     magic:SetScript("OnMouseDown", function(myself)
         if not myself:IsEnabled() then return end
-        myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
+        myself._chrome:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
     end)
     magic:SetScript("OnMouseUp", function(myself)
         if not myself:IsEnabled() then return end

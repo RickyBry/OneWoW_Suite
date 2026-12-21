@@ -220,7 +220,7 @@ local function FillPetTooltip(tip, speciesID)
     if cfg.showTechnicalIDs ~= false then
         tip:AddLine(" ")
         tip:AddLine(
-            string.format("  |cFFFFDD00SpeciesID|r |cFFFFFFFF%d|r  |cFFFFDD00ItemID|r |cFFFFFFFF%d|r", speciesID, BATTLE_PET_CAGE_ID),
+            string.format("  |cFFFFDD00%s|r |cFFFFFFFF%d|r  |cFFFFDD00%s|r |cFFFFFFFF%d|r", L["TIPS_TECHID_SHOW_PETID"], speciesID, L["TIPS_TECHID_SHOW_ITEMID"], BATTLE_PET_CAGE_ID),
             1, 1, 1
         )
     end

@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["CHARINFO_SLOT_OFFHAND"] = "Mano izquierda",
     ["FEATURES_ON"] = "Activado",
     ["FEATURES_OFF"] = "Desactivado",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d ranura(s) vacía(s)",
+    ["CHARINFO_FILLED_EMPTY"] = "%d ocupada(s), %d vacía(s)",
+    ["CHARINFO_GEMS_SOCKETED"] = "%d gema(s) engarzada(s)",
+
 })

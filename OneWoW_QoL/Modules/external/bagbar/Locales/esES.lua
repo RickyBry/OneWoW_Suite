@@ -27,4 +27,9 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "Filtro de expresión",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "Expresión de palabras clave que determina qué objetos de bolsa aparecen (mismas palabras clave que la búsqueda de bolsa). Haz clic en ? para ayuda. El equipo equipable y los objetos de misión se excluyen automáticamente de esta expresión.",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "p. ej. #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "La barra de bolsas aún no está lista.",
+    ["BAGBAR_SHOWN"] = "Barra de bolsas |cFF00FF00mostrada|r.",
+    ["BAGBAR_HIDDEN"] = "Barra de bolsas |cFFFF6666ocultada|r.",
+
 })

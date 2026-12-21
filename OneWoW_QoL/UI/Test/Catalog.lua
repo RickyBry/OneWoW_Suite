@@ -2451,7 +2451,7 @@ end, function()
 end)
 
 ns.UITest("QOL-portalhub-esc-W01", "buttons", function()
-    return L()["Open Portal Hub"]
+    return L()["PORTAL_OPEN_HUB"]
 end, {
     file = ESC_FILE,
     show = function(parent)

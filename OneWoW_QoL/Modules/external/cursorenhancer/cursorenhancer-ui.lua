@@ -721,7 +721,7 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         end)
         layoutY = layoutY - 30
 
-        situationsHost = CreateFrame("Frame", nil, content, "BackdropTemplate")
+        situationsHost = CreateFrame("Frame", nil, content)
         situationsHost:SetPoint("TOPLEFT", content, "TOPLEFT", 0, layoutY)
         situationsHost:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, layoutY)
         situationsHost:SetHeight(40)
@@ -746,8 +746,12 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         local function BuildCard(parent, sit, index, conflicts)
             local inConflict = conflicts[sit.id] == true
             local expanded = sit._uiExpanded == true
-            local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-            card:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+            local card = OneWoW_GUI:CreateFrame(parent, {
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_SECONDARY",
+                borderColor = "ACCENT_PRIMARY",
+                shadow = true,
+            })
             ApplyCardChrome(card, sit, inConflict)
             card._sit = sit
             card._index = index

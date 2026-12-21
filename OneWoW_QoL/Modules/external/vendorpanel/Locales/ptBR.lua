@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDOR_SOULBOUND_NONE"] = "Nenhum equipamento de alma encontrado.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Adicionar equipamento abaixo do nível de item",
     ["VENDOR_SKIP_ILVL1"] = "Ignorar itens de nível 1",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "Vendedor OneWoW",
+    ["VENDOR_DESTROY_COMBAT"] = "Não é possível destruir itens em combate.",
+    ["VENDOR_DESTROYED"] = "%s destruído.",
+    ["VENDOR_DESTROY_NONE"] = "Nenhum item de lixo para destruir.",
+    ["VENDOR_DELETE_COMBAT"] = "Não é possível excluir itens em combate.",
+    ["VENDOR_DELETE_NONE"] = "Nenhum item de lixo sem valor para excluir.",
+    ["VENDOR_DELETING"] = "Excluindo %d itens de lixo sem valor...",
+    ["VENDOR_DELETED"] = "%d itens de lixo sem valor excluídos.",
+    ["VENDOR_REAGENTS_ADDED"] = "%d reagentes/itens de profissao nao vinculados adicionados a lista de venda.",
+    ["VENDOR_REAGENTS_NONE"] = "Nenhum reagente ou item de profissao nao vinculado encontrado.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "%d consumiveis nao vinculados adicionados a lista de venda.",
+    ["VENDOR_CONSUMABLES_NONE"] = "Nenhum consumivel nao vinculado encontrado.",
+    ["VENDOR_WHITES_ADDED"] = "%d itens de qualidade comum adicionados a lista de venda.",
+    ["VENDOR_WHITES_NONE"] = "Nenhum item de qualidade comum encontrado.",
+    ["VENDOR_MIGRATED"] = "%d status de item migrados para o OneWoW Core",
+
 })

@@ -26,4 +26,9 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "Expression Filter",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "Keyword expression for which bag items appear (same keywords as Bag search). Click ? for help. Equippable gear and quest items are excluded automatically from this expression.",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "e.g. #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "BagBar isn't ready yet.",
+    ["BAGBAR_SHOWN"] = "BagBar |cFF00FF00shown|r.",
+    ["BAGBAR_HIDDEN"] = "BagBar |cFFFF6666hidden|r.",
+
 })

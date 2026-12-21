@@ -9,4 +9,9 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["AUTOREPAIR_DESC"] = "Repariert automatisch deine gesamte Ausrüstung, wenn du einen Händler besuchst, der Reparaturen unterstützt. Gibt die Kosten im Chat aus.",
     ["AUTOREPAIR_TOGGLE_GUILD"] = "Gildenbank-Reparatur verwenden",
     ["AUTOREPAIR_TOGGLE_GUILD_DESC"] = "Versucht, die Gildenbank für die Reparaturkosten zu nutzen, bevor dein eigenes Gold verwendet wird.",
+
+    ["AUTOREPAIR_GUILD"] = "Automatisch mit Gildenbank repariert für %s",
+    ["AUTOREPAIR_DONE"] = "Automatisch repariert für %s",
+    ["AUTOREPAIR_NO_FUNDS"] = "Nicht genug Gold fuer die automatische Reparatur",
+
 })

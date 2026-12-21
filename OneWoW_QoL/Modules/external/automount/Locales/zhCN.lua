@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "采集后多快重新召唤坐骑。",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "自动取消旅行形态",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "当你进入可飞行区域时自动取消旅行形态，使你可以改为召唤飞行坐骑。",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "战斗中",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "光环受限",
+
 })

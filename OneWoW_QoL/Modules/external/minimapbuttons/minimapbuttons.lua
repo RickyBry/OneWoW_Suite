@@ -196,28 +196,34 @@ end
 MinimapButtonsModule.GetSettings = GetSettings
 
 -- Disabling tears down hooks/parenting; LibDBIcon + square minimap need a full UI reload to behave (same class of issue as Leatrix/minimap shape).
+local disableReloadConfirm
+
 local function ShowDisableReloadDialog()
-    local d = StaticPopupDialogs["ONEWOW_MMBTNS_RELOAD"]
-    if not d then
-        StaticPopupDialogs["ONEWOW_MMBTNS_RELOAD"] = {
-            text = "",
-            button1 = ACCEPT,
-            button2 = CANCEL,
-            OnAccept = function() OneWoW_GUI:ReloadUI() end,
-            OnCancel = function()
-                print("|cFFFFD100OneWoW QoL:|r " .. (L["MMBTNS_DISABLE_RELOAD_CHAT"]))
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-            preferredIndex = 3,
-        }
-        d = StaticPopupDialogs["ONEWOW_MMBTNS_RELOAD"]
+    if not disableReloadConfirm then
+        disableReloadConfirm = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_MMBtnsReload",
+            title = L["MMBTNS_DISABLE_RELOAD_BTN"],
+            message = L["MMBTNS_DISABLE_RELOAD_TEXT"],
+            buttons = {
+                {
+                    text = L["MMBTNS_DISABLE_RELOAD_BTN"],
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        OneWoW_GUI:ReloadUI()
+                    end,
+                },
+                {
+                    text = CANCEL,
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_DISABLE_RELOAD_CHAT"])
+                    end,
+                },
+            },
+        })
     end
-    d.text = L["MMBTNS_DISABLE_RELOAD_TEXT"]
-        or "Disabling this feature requires a UI reload to restore minimap buttons.\n\nReload now?"
-    d.button1 = L["MMBTNS_DISABLE_RELOAD_BTN"]
-    StaticPopup_Show("ONEWOW_MMBTNS_RELOAD")
+    disableReloadConfirm.messageLabel:SetText(L["MMBTNS_DISABLE_RELOAD_TEXT"])
+    disableReloadConfirm.frame:Show()
 end
 
 -- ─── Per-button preference model ────────────────────────────────────────────
@@ -1593,22 +1599,23 @@ local function BuildAddonGridButtons()
             btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
             btn:SetScript("OnClick", function(self, button)
                 if button == "RightButton" then
-                    MenuUtil.CreateContextMenu(self, function(_, root)
-                        root:CreateTitle(entry.label)
-                        if entry.disabled then
-                            root:CreateButton(ENABLE, function()
-                                C_AddOns.EnableAddOn(entry.name)
-                                print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
-                                MinimapButtonsModule:LayoutContainer()
-                            end)
-                        else
-                            root:CreateButton(DISABLE, function()
-                                C_AddOns.DisableAddOn(entry.name)
-                                print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
-                                MinimapButtonsModule:LayoutContainer()
-                            end)
-                        end
-                    end)
+                    local entries = {
+                        { kind = "title", label = entry.label },
+                    }
+                    if entry.disabled then
+                        tinsert(entries, { label = ENABLE, action = function()
+                            C_AddOns.EnableAddOn(entry.name)
+                            print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                            MinimapButtonsModule:LayoutContainer()
+                        end })
+                    else
+                        tinsert(entries, { label = DISABLE, action = function()
+                            C_AddOns.DisableAddOn(entry.name)
+                            print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                            MinimapButtonsModule:LayoutContainer()
+                        end })
+                    end
+                    OneWoW_GUI:ShowContextMenu(self, entries)
                     return
                 end
                 if off then return end
@@ -1719,32 +1726,23 @@ function MinimapButtonsModule:LayoutContainer()
     local showSearch = C_AddOns.GetNumAddOns() > 12 or #collectedButtons > 12 or searchFilter ~= ""
     if showSearch then
         if not searchBox then
-            searchBox = CreateFrame("EditBox", nil, containerFrame, "BackdropTemplate")
-            searchBox:SetSize(140, 26)
-            OneWoW_GUI:ApplyRoundChrome(searchBox, nil, "panel")
-            OneWoW_GUI:BindThemeColor(searchBox, "bg", "BG_SECONDARY")
-            searchBox:SetFontObject(GameFontHighlightSmall)
-            searchBox:SetTextInsets(4, 4, 0, 0)
-            searchBox:SetAutoFocus(false)
-            searchBox:SetMaxLetters(30)
+            searchBox = OneWoW_GUI:CreateEditBox(containerFrame, {
+                width = 140,
+                height = 26,
+                placeholderText = L["SEARCH"],
+                maxLetters = 30,
+                showClear = false,
+                textInsets = { 4, 4, 0, 0 },
+                onTextChanged = function(text)
+                    searchFilter = text or ""
+                    MinimapButtonsModule:LayoutContainer()
+                end,
+                onEscapePressed = function(myself)
+                    myself:SetText("")
+                end,
+            })
+            searchBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
             searchBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-            searchBox._placeholder = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            searchBox._placeholder:SetPoint("LEFT", 6, 0)
-            searchBox._placeholder:SetText(L["SEARCH"])
-
-            searchBox:SetScript("OnTextChanged", function(myself)
-                local text = myself:GetText() or ""
-                searchFilter = text
-                if myself._placeholder then
-                    myself._placeholder:SetShown(text == "")
-                end
-                MinimapButtonsModule:LayoutContainer()
-            end)
-            searchBox:SetScript("OnEscapePressed", function(myself)
-                myself:SetText("")
-                myself:ClearFocus()
-            end)
         end
 
         searchBox:ClearAllPoints()
@@ -1820,14 +1818,20 @@ end
 local function CreateContainer()
     if containerFrame then return end
 
-    containerFrame = CreateFrame("Frame", "OneWoW_QoL_MMBtnContainer", UIParent,
-        BackdropTemplateMixin and "BackdropTemplate")
+    containerFrame = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_QoL_MMBtnContainer",
+        width = 100,
+        height = 100,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        role = "menu",
+        shadow = true,
+    })
     containerFrame:SetFrameStrata(CONTAINER_STRATA)
     containerFrame:SetFrameLevel(CONTAINER_LEVEL)
     containerFrame:SetClampedToScreen(true)
-    OneWoW_GUI:ApplyRoundChrome(containerFrame, nil, "menu")
     containerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    containerFrame:SetSize(100, 100)
     containerFrame:Hide()
 end
 
@@ -2149,24 +2153,19 @@ end
 -- ─── Context Menu ───────────────────────────────────────────────────────────
 
 function MinimapButtonsModule:ShowContextMenu(anchor)
-    if MenuUtil and MenuUtil.CreateContextMenu then
-        MenuUtil.CreateContextMenu(anchor, function(_, rootDescription)
-            local s = GetSettings()
-            rootDescription:CreateTitle(L["MMBTNS_TITLE"])
-            local lockLabel = s.locked
-                and (L["UNLOCK_POSITION"])
-                or  (L["MMBTNS_CONTEXT_LOCK"])
-            rootDescription:CreateButton(lockLabel, function()
-                s.locked = not s.locked
-            end)
-            rootDescription:CreateButton(L["MMBTNS_CONTEXT_REFRESH"], function()
-                MinimapButtonsModule:CollectAll()
-            end)
-            rootDescription:CreateButton(L["OPEN_SETTINGS"], function()
-                MinimapButtonsModule:OpenSettings()
-            end)
-        end)
-    end
+    local s = GetSettings()
+    OneWoW_GUI:ShowContextMenu(anchor, {
+        { kind = "title", label = L["MMBTNS_TITLE"] },
+        { label = s.locked and L["UNLOCK_POSITION"] or L["MMBTNS_CONTEXT_LOCK"], action = function()
+            s.locked = not s.locked
+        end },
+        { label = L["MMBTNS_CONTEXT_REFRESH"], action = function()
+            MinimapButtonsModule:CollectAll()
+        end },
+        { label = L["OPEN_SETTINGS"], action = function()
+            MinimapButtonsModule:OpenSettings()
+        end },
+    })
 end
 
 function MinimapButtonsModule:OpenSettings()
@@ -2178,15 +2177,15 @@ end
 -- ─── Theme Update ───────────────────────────────────────────────────────────
 
 function MinimapButtonsModule:ApplyTheme()
-    if containerFrame and OneWoW_GUI then
+    if containerFrame then
         containerFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
         containerFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
         ApplyPanelChrome()
     end
-    if containerFrame and containerFrame._divider and OneWoW_GUI then
+    if containerFrame and containerFrame._divider then
         containerFrame._divider:SetColorTexture(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     end
-    if searchBox and OneWoW_GUI then
+    if searchBox then
         searchBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         searchBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         searchBox:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))

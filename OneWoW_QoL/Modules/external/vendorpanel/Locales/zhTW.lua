@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["VENDOR_SOULBOUND_NONE"] = "找不到靈魂綁定裝備。",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "新增低於物品等級的裝備",
     ["VENDOR_SKIP_ILVL1"] = "略過物品等級 1 的物品",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "OneWoW 商人",
+    ["VENDOR_DESTROY_COMBAT"] = "戰鬥中無法摧毀物品。",
+    ["VENDOR_DESTROYED"] = "已摧毀 %s。",
+    ["VENDOR_DESTROY_NONE"] = "沒有可摧毀的垃圾物品。",
+    ["VENDOR_DELETE_COMBAT"] = "戰鬥中無法刪除物品。",
+    ["VENDOR_DELETE_NONE"] = "沒有可刪除的無價值垃圾物品。",
+    ["VENDOR_DELETING"] = "正在刪除 %d 個無價值垃圾物品...",
+    ["VENDOR_DELETED"] = "已刪除 %d 個無價值垃圾物品。",
+    ["VENDOR_REAGENTS_ADDED"] = "已將 %d 個非綁定材料/商業技能物品加入出售列表。",
+    ["VENDOR_REAGENTS_NONE"] = "未找到非綁定材料或商業技能物品。",
+    ["VENDOR_CONSUMABLES_ADDED"] = "已將 %d 個非綁定消耗品加入出售列表。",
+    ["VENDOR_CONSUMABLES_NONE"] = "未找到非綁定消耗品。",
+    ["VENDOR_WHITES_ADDED"] = "已將 %d 個普通品質物品加入出售列表。",
+    ["VENDOR_WHITES_NONE"] = "未找到普通品質物品。",
+    ["VENDOR_MIGRATED"] = "已將 %d 個物品狀態遷移到 OneWoW Core",
+
 })

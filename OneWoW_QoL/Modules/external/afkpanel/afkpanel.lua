@@ -54,15 +54,6 @@ local PALETTE = {
     BAR_GOLD_BORDER = { 0.8, 0.6, 0.2, 1 },
 }
 
-local backdrop = {
-    bgFile   = "Interface\\ChatFrame\\ChatFrameBackground",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile     = true,
-    tileSize = 16,
-    edgeSize = 16,
-    insets   = {left = 4, right = 4, top = 4, bottom = 4},
-}
-
 local ignoreKeys = {
     LALT   = true,
     LSHIFT = true,
@@ -78,13 +69,13 @@ if IsMacClient() then
 end
 
 function AFKPanelModule:ApplyDockBackground()
-    local parent = self._bottomPanel
+    local chrome = self._dockChrome
     if ns.ModuleRegistry:GetToggleValue("afkpanel", "show_dock_bg") then
-        parent:SetBackdrop(backdrop)
-        parent:SetBackdropColor(unpack(PALETTE.BAR_DARK_BG))
-        parent:SetBackdropBorderColor(unpack(PALETTE.BAR_GOLD_BORDER))
+        chrome:Show()
+        chrome:SetBackdropColor(unpack(PALETTE.BAR_DARK_BG))
+        chrome:SetBackdropBorderColor(unpack(PALETTE.BAR_GOLD_BORDER))
     else
-        parent:SetBackdrop(nil)
+        chrome:Hide()
     end
 end
 
@@ -175,12 +166,17 @@ function AFKPanelModule:SetupFrames()
     self._topBar:SetFrameLevel(CHROME_LEVEL)
     OneWoW_GUI:RegisterFontRoot(self._topBar)
 
-    local bottomPanel = CreateFrame("Frame", nil, afkFrame, "BackdropTemplate")
+    local bottomPanel = CreateFrame("Frame", nil, afkFrame)
     bottomPanel:SetFrameLevel(CHROME_LEVEL)
     bottomPanel:SetPoint("BOTTOMLEFT", afkFrame, "BOTTOMLEFT", 0, 0)
     bottomPanel:SetPoint("BOTTOMRIGHT", afkFrame, "BOTTOMRIGHT", 0, 0)
     bottomPanel:SetHeight(HERE_H + 2 * DOCK_PAD)
     self._bottomPanel = bottomPanel
+    local dockChrome = OneWoW_GUI:CreateChromeBar(bottomPanel, { shadow = true })
+    dockChrome:SetAllPoints(bottomPanel)
+    dockChrome:EnableMouse(false)
+    dockChrome:SetFrameLevel(bottomPanel:GetFrameLevel())
+    self._dockChrome = dockChrome
     self:ApplyDockBackground()
     OneWoW_GUI:RegisterFontRoot(bottomPanel)
 

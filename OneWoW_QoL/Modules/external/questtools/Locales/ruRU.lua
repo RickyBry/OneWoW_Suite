@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "Если включено, автопринятие, сдача и диалог задания выполняются только пока удерживается модификатор. Если выключено, они выполняются, пока вы не удерживаете модификатор.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "Модификатор",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "Клавиша, которую проверяет автоматизация заданий. Shift, Ctrl или Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r Диалог: имя API и текст кнопки UI",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API порядок %s имя %s значок %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (кнопки прокрутки GossipFrame):",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (нет - открыт ли GossipFrame?)",
+
 })

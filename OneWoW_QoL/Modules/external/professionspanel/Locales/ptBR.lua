@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["PROFPANEL_NO_ALT_DATA"] = "Nenhum outro alt encontrado com esta profissão",
     ["PROFPANEL_OTHER_ALTS"] = "Outros alts com esta profissão",
     ["PROFPANEL_LAST_SCANNED"] = "Último escaneamento: %s",
+
+    ["PROFPANEL_TOTAL"] = "Total:",
+    ["PROFPANEL_KNOWN"] = "Conhecidas:",
+    ["PROFPANEL_MISSING"] = "Faltando:",
+    ["PROFPANEL_FIRST_CRAFT"] = "Primeira fabricação:",
+    ["PROFPANEL_AND_MORE"] = "... e mais %d",
+    ["PROFPANEL_SKILL"] = "Perícia: %d/%d",
+
 })

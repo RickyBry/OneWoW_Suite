@@ -4,8 +4,6 @@ local QuestItemBarModule, L = ns.ModuleRegistry:Current()
 if not QuestItemBarModule then return end
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
-
 -- Session-only collapse memory (survives tab switches; cleared on /reload)
 local collapsedCards = {}
 
@@ -114,15 +112,15 @@ local function BuildContent(container, onRelayout, contentYOffset)
             QuestItemBarModule._refreshCustomDetail()
         end)
 
-        local hideCheck = CreateFrame("CheckButton", nil, content, "InterfaceOptionsCheckButtonTemplate")
+        local hideCheck = OneWoW_GUI:CreateCheckbox(content, {
+            label = L["QUESTITEMBAR_HIDE_IF_EMPTY"],
+            checked = s.hideWhenEmpty,
+            onClick = function(myself)
+                GetSettings().hideWhenEmpty = myself:GetChecked()
+                QuestItemBarModule:ScheduleUpdate()
+            end,
+        })
         hideCheck:SetPoint("LEFT", sortBtn, "RIGHT", 16, 0)
-        hideCheck.Text:SetText(L["QUESTITEMBAR_HIDE_IF_EMPTY"])
-        hideCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        hideCheck:SetChecked(s.hideWhenEmpty)
-        hideCheck:SetScript("OnClick", function(self)
-            GetSettings().hideWhenEmpty = self:GetChecked()
-            QuestItemBarModule:ScheduleUpdate()
-        end)
         y = y - 36
 
         local designer = OneWoW_GUI:CreateFitTextButton(content, {
@@ -138,15 +136,15 @@ local function BuildContent(container, onRelayout, contentYOffset)
         y = y - designer:GetHeight() - 8
 
         -- Hide anchor toggle
-        local hideAnchorCheck = CreateFrame("CheckButton", nil, content, "InterfaceOptionsCheckButtonTemplate")
-        hideAnchorCheck:SetPoint("TOPLEFT", content, "TOPLEFT", -4, y)
-        hideAnchorCheck.Text:SetText(L["HIDE_ANCHOR_SHOW_ON_HOVER"])
-        hideAnchorCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        hideAnchorCheck:SetChecked(s.hideAnchor)
-        hideAnchorCheck:SetScript("OnClick", function(self)
-            GetSettings().hideAnchor = self:GetChecked()
-            QuestItemBarModule:ScheduleUpdate()
-        end)
+        local hideAnchorCheck = OneWoW_GUI:CreateCheckbox(content, {
+            label = L["HIDE_ANCHOR_SHOW_ON_HOVER"],
+            checked = s.hideAnchor,
+            onClick = function(myself)
+                GetSettings().hideAnchor = myself:GetChecked()
+                QuestItemBarModule:ScheduleUpdate()
+            end,
+        })
+        hideAnchorCheck:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         y = y - 28
 
         -- Grow direction dropdown
@@ -203,47 +201,39 @@ local function BuildContent(container, onRelayout, contentYOffset)
         filterLabel:SetText(L["QUESTITEMBAR_SHOW_ONLY_THESE"])
         filterLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local superCheck = CreateFrame("CheckButton", nil, row2, "InterfaceOptionsCheckButtonTemplate")
+        local superCheck = OneWoW_GUI:CreateCheckbox(row2, {
+            label = L["QUESTITEMBAR_FILTER_SUPERTRACKED"],
+            checked = s.showOnlySupertracked,
+            tooltipText = L["QUESTITEMBAR_FILTER_SUPERTRACKED_TOOLTIP"],
+            onClick = function(myself)
+                GetSettings().showOnlySupertracked = myself:GetChecked()
+                QuestItemBarModule:ScheduleUpdate()
+                QuestItemBarModule._refreshCustomDetail()
+            end,
+        })
         superCheck:SetPoint("LEFT", filterLabel, "RIGHT", 8, 0)
-        superCheck:SetPoint("CENTER", row2, "CENTER", 0, 0)
-        superCheck.Text:SetText(L["QUESTITEMBAR_FILTER_SUPERTRACKED"])
-        superCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        superCheck:SetChecked(s.showOnlySupertracked)
-        superCheck:SetScript("OnClick", function(self)
-            GetSettings().showOnlySupertracked = self:GetChecked()
-            QuestItemBarModule:ScheduleUpdate()
-            QuestItemBarModule._refreshCustomDetail()
-        end)
-        superCheck:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["QUESTITEMBAR_FILTER_SUPERTRACKED_TOOLTIP"])
-            GameTooltip:Show()
-        end)
-        superCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-        local zoneCheck = CreateFrame("CheckButton", nil, row2, "InterfaceOptionsCheckButtonTemplate")
-        zoneCheck:SetPoint("LEFT", superCheck.Text, "RIGHT", 8, 0)
-        zoneCheck:SetPoint("CENTER", row2, "CENTER", 0, 0)
-        zoneCheck.Text:SetText(L["QUESTITEMBAR_FILTER_CURRENT_ZONE"])
-        zoneCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        zoneCheck:SetChecked(s.showOnlyCurrentZone)
-        zoneCheck:SetScript("OnClick", function(self)
-            GetSettings().showOnlyCurrentZone = self:GetChecked()
-            QuestItemBarModule:ScheduleUpdate()
-            QuestItemBarModule._refreshCustomDetail()
-        end)
+        local zoneCheck = OneWoW_GUI:CreateCheckbox(row2, {
+            label = L["QUESTITEMBAR_FILTER_CURRENT_ZONE"],
+            checked = s.showOnlyCurrentZone,
+            onClick = function(myself)
+                GetSettings().showOnlyCurrentZone = myself:GetChecked()
+                QuestItemBarModule:ScheduleUpdate()
+                QuestItemBarModule._refreshCustomDetail()
+            end,
+        })
+        zoneCheck:SetPoint("LEFT", superCheck.label, "RIGHT", 8, 0)
 
-        local trackedCheck = CreateFrame("CheckButton", nil, row2, "InterfaceOptionsCheckButtonTemplate")
-        trackedCheck:SetPoint("LEFT", zoneCheck.Text, "RIGHT", 8, 0)
-        trackedCheck:SetPoint("CENTER", row2, "CENTER", 0, 0)
-        trackedCheck.Text:SetText(L["QUESTITEMBAR_FILTER_TRACKED"])
-        trackedCheck.Text:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-        trackedCheck:SetChecked(s.showOnlyTracked)
-        trackedCheck:SetScript("OnClick", function(self)
-            GetSettings().showOnlyTracked = self:GetChecked()
-            QuestItemBarModule:ScheduleUpdate()
-            QuestItemBarModule._refreshCustomDetail()
-        end)
+        local trackedCheck = OneWoW_GUI:CreateCheckbox(row2, {
+            label = L["QUESTITEMBAR_FILTER_TRACKED"],
+            checked = s.showOnlyTracked,
+            onClick = function(myself)
+                GetSettings().showOnlyTracked = myself:GetChecked()
+                QuestItemBarModule:ScheduleUpdate()
+                QuestItemBarModule._refreshCustomDetail()
+            end,
+        })
+        trackedCheck:SetPoint("LEFT", zoneCheck.label, "RIGHT", 8, 0)
         y = y - 34
 
         -- Dynamic order panel (only when sortMode == 5): horizontal drag chips
@@ -347,22 +337,20 @@ local function BuildContent(container, onRelayout, contentYOffset)
         sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], s.buttonSize or QuestItemBarModule.defaultButtonSize))
         sizeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local sizeSlider = CreateFrame("Slider", "OneWoW_QoL_QIBarSizeSlider", content, "OptionsSliderTemplate")
+        local sizeSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = QuestItemBarModule.MIN_BUTTON_SIZE,
+            maxVal = QuestItemBarModule.MAX_BUTTON_SIZE,
+            step = 2,
+            currentVal = s.buttonSize or QuestItemBarModule.defaultButtonSize,
+            width = 210,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().buttonSize = v
+                sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], v))
+                QuestItemBarModule:ScheduleUpdate()
+            end,
+        })
         sizeSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 12, sliderRowY - sizeLabel:GetStringHeight() - 4)
-        sizeSlider:SetWidth(170)
-        sizeSlider:SetMinMaxValues(QuestItemBarModule.MIN_BUTTON_SIZE, QuestItemBarModule.MAX_BUTTON_SIZE)
-        sizeSlider:SetValue(s.buttonSize or QuestItemBarModule.defaultButtonSize)
-        sizeSlider:SetValueStep(2)
-        sizeSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(sizeSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(sizeSlider, tostring(QuestItemBarModule.MIN_BUTTON_SIZE),
-            tostring(QuestItemBarModule.MAX_BUTTON_SIZE))
-        sizeSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.floor(value + 0.5)
-            GetSettings().buttonSize = v
-            sizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], v))
-            QuestItemBarModule:ScheduleUpdate()
-        end)
 
         local colsLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         colsLabel:SetPoint("TOP", sizeLabel, "TOP")
@@ -370,23 +358,21 @@ local function BuildContent(container, onRelayout, contentYOffset)
         colsLabel:SetText(string.format("%s: %d", L["QUESTITEMBAR_COLUMNS"], s.columns or QuestItemBarModule.defaultColumns))
         colsLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
-        local colsSlider = CreateFrame("Slider", "OneWoW_QoL_QIBarColsSlider", content, "OptionsSliderTemplate")
+        local colsSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = QuestItemBarModule.MIN_COLUMNS,
+            maxVal = QuestItemBarModule.MAX_COLUMNS,
+            step = 1,
+            currentVal = s.columns or QuestItemBarModule.defaultColumns,
+            width = 210,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().columns = v
+                colsLabel:SetText(string.format("%s: %d", L["QUESTITEMBAR_COLUMNS"], v))
+                QuestItemBarModule:ScheduleUpdate()
+            end,
+        })
         colsSlider:SetPoint("TOP", sizeSlider, "TOP")
         colsSlider:SetPoint("LEFT", sizeSlider, "RIGHT", 24, 0)
-        colsSlider:SetWidth(170)
-        colsSlider:SetMinMaxValues(QuestItemBarModule.MIN_COLUMNS, QuestItemBarModule.MAX_COLUMNS)
-        colsSlider:SetValue(s.columns or QuestItemBarModule.defaultColumns)
-        colsSlider:SetValueStep(1)
-        colsSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(colsSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(colsSlider, tostring(QuestItemBarModule.MIN_COLUMNS),
-            tostring(QuestItemBarModule.MAX_COLUMNS))
-        colsSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.floor(value + 0.5)
-            GetSettings().columns = v
-            colsLabel:SetText(string.format("%s: %d", L["QUESTITEMBAR_COLUMNS"], v))
-            QuestItemBarModule:ScheduleUpdate()
-        end)
         y = y - 50
 
         local spacingLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -395,21 +381,20 @@ local function BuildContent(container, onRelayout, contentYOffset)
         spacingLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
         y = y - spacingLabel:GetStringHeight() - 4
 
-        local spacingSlider = CreateFrame("Slider", "OneWoW_QoL_QIBarSpacingSlider", content, "OptionsSliderTemplate")
+        local spacingSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal = 0,
+            maxVal = 12,
+            step = 1,
+            currentVal = s.iconSpacing or 4,
+            width = 210,
+            fmt = "%d",
+            onChange = function(v)
+                GetSettings().iconSpacing = v
+                spacingLabel:SetText(string.format("%s: %d", L["ICON_SPACING"], v))
+                QuestItemBarModule:ScheduleUpdate()
+            end,
+        })
         spacingSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
-        spacingSlider:SetWidth(170)
-        spacingSlider:SetMinMaxValues(0, 12)
-        spacingSlider:SetValue(s.iconSpacing or 4)
-        spacingSlider:SetValueStep(1)
-        spacingSlider:SetObeyStepOnDrag(true)
-        OneWoW_GUI:SkinRoundSlider(spacingSlider)
-        OneWoW_GUI:ConfigureOptionsSliderEnds(spacingSlider, "0", "12")
-        spacingSlider:SetScript("OnValueChanged", function(_, value)
-            local v = math.floor(value + 0.5)
-            GetSettings().iconSpacing = v
-            spacingLabel:SetText(string.format("%s: %d", L["ICON_SPACING"], v))
-            QuestItemBarModule:ScheduleUpdate()
-        end)
         y = y - 50
 
         return math.max(1, math.abs(y))
@@ -433,18 +418,23 @@ local function BuildContent(container, onRelayout, contentYOffset)
             listHeight = math.max(MIN_LIST_HEIGHT, availableForList)
         end
 
-        local listScrollWrap = CreateFrame("Frame", nil, content, "BackdropTemplate")
+        local listScrollWrap = OneWoW_GUI:CreateFrame(content, {
+            height = listHeight,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+            bgColor = "BG_PRIMARY",
+            shadow = false,
+        })
         listScrollWrap:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
         listScrollWrap:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, 0)
-        listScrollWrap:SetHeight(listHeight)
-        listScrollWrap:SetBackdrop(BACKDROP_SIMPLE)
         listScrollWrap:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
 
-        local colHeader = CreateFrame("Frame", nil, listScrollWrap, "BackdropTemplate")
+        local colHeader = OneWoW_GUI:CreateChromeBar(listScrollWrap, {
+            height = 18,
+            bgColor = "BG_TERTIARY",
+            shadow = false,
+        })
         colHeader:SetPoint("TOPLEFT", listScrollWrap, "TOPLEFT", 4, -4)
         colHeader:SetPoint("TOPRIGHT", listScrollWrap, "TOPRIGHT", -(4 + SCROLLBAR_GUTTER), -4)
-        colHeader:SetHeight(18)
-        colHeader:SetBackdrop(BACKDROP_SIMPLE)
         colHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
 
         local listWidth = math.max(0, contentWidth or 0)
@@ -482,11 +472,14 @@ local function BuildContent(container, onRelayout, contentYOffset)
         local entries = QuestItemBarModule.BuildQuestItemDebugList()
         local rowY = -2
         for _, entry in ipairs(entries) do
-            local row = CreateFrame("Frame", nil, scrollContent, "BackdropTemplate")
-            row:SetHeight(ROW_HEIGHT)
+            local row = OneWoW_GUI:CreateFrame(scrollContent, {
+                height = ROW_HEIGHT,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+                bgColor = "BG_PRIMARY",
+                shadow = false,
+            })
             row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, rowY)
             row:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, rowY)
-            row:SetBackdrop(BACKDROP_SIMPLE)
             row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
             row:EnableMouse(true)
 

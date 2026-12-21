@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDOR_SOULBOUND_NONE"] = "Aucun équipement lié trouvé.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Ajouter l'équipement sous le niveau d'objet",
     ["VENDOR_SKIP_ILVL1"] = "Ignorer les objets de niveau 1",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "Vendeur OneWoW",
+    ["VENDOR_DESTROY_COMBAT"] = "Impossible de détruire des objets en combat.",
+    ["VENDOR_DESTROYED"] = "%s détruit.",
+    ["VENDOR_DESTROY_NONE"] = "Aucun objet de camelote à détruire.",
+    ["VENDOR_DELETE_COMBAT"] = "Impossible de supprimer des objets en combat.",
+    ["VENDOR_DELETE_NONE"] = "Aucun objet de camelote sans valeur a supprimer.",
+    ["VENDOR_DELETING"] = "Suppression de %d objets de camelote sans valeur...",
+    ["VENDOR_DELETED"] = "%d objets de camelote sans valeur supprimes.",
+    ["VENDOR_REAGENTS_ADDED"] = "%d composants/objets de metier non lies ajoutes a la liste de vente.",
+    ["VENDOR_REAGENTS_NONE"] = "Aucun composant ou objet de metier non lie trouve.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "%d consommables non lies ajoutes a la liste de vente.",
+    ["VENDOR_CONSUMABLES_NONE"] = "Aucun consommable non lie trouve.",
+    ["VENDOR_WHITES_ADDED"] = "%d objets de qualite commune ajoutes a la liste de vente.",
+    ["VENDOR_WHITES_NONE"] = "Aucun objet de qualite commune trouve.",
+    ["VENDOR_MIGRATED"] = "%d etats d'objet migres vers OneWoW Core",
+
 })

@@ -165,4 +165,21 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["VENDOR_SOULBOUND_NONE"] = "No soulbound equipment found.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Add Gear Below iLvl",
     ["VENDOR_SKIP_ILVL1"] = "Skip iLvl 1 items",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "OneWoW Vendor",
+    ["VENDOR_DESTROY_COMBAT"] = "Cannot destroy items while in combat.",
+    ["VENDOR_DESTROYED"] = "Destroyed %s.",
+    ["VENDOR_DESTROY_NONE"] = "No junk items to destroy.",
+    ["VENDOR_DELETE_COMBAT"] = "Cannot delete items while in combat.",
+    ["VENDOR_DELETE_NONE"] = "No no-value junk items to delete.",
+    ["VENDOR_DELETING"] = "Deleting %d no-value junk items...",
+    ["VENDOR_DELETED"] = "Deleted %d no-value junk items.",
+    ["VENDOR_REAGENTS_ADDED"] = "Added %d non-soulbound reagents/tradeskill items to sell list.",
+    ["VENDOR_REAGENTS_NONE"] = "No non-soulbound reagents or tradeskill items found.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "Added %d non-soulbound consumables to sell list.",
+    ["VENDOR_CONSUMABLES_NONE"] = "No non-soulbound consumables found.",
+    ["VENDOR_WHITES_ADDED"] = "Added %d white quality items to sell list.",
+    ["VENDOR_WHITES_NONE"] = "No white quality items found.",
+    ["VENDOR_MIGRATED"] = "Migrated %d item statuses to OneWoW Core",
+
 })

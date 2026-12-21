@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "Con qué rapidez volver a montar tras recolectar.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Cancelar auto. Forma de viaje",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Cancela automáticamente la Forma de viaje cuando entras en una zona donde se puede volar, permitiéndote montar una montura voladora en su lugar.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "En combate",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restringidas",
+
 })

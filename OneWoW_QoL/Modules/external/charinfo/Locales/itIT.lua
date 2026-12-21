@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["CHARINFO_SLOT_OFFHAND"] = "Mano secondaria",
     ["FEATURES_ON"] = "Attivo",
     ["FEATURES_OFF"] = "Disattivo",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d incastonatura(e) vuota(e)",
+    ["CHARINFO_FILLED_EMPTY"] = "%d riempita(e), %d vuota(e)",
+    ["CHARINFO_GEMS_SOCKETED"] = "%d gemma(e) incastonata(e)",
+
 })

@@ -17,8 +17,6 @@ local OneWoW_GUI = OneWoW_GUI
 
 local L = ns.L
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 local PREVIEW_SLOT_SIZE = 44
 local PREVIEW_ICONS = {
     "Interface\\Icons\\INV_Chest_Plate06",
@@ -168,9 +166,15 @@ end
 -- ----------------------------------------------------------------------------
 
 local function CreatePreviewSlot(parent, iconPath, size)
-    local slot = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    slot:SetSize(size or PREVIEW_SLOT_SIZE, size or PREVIEW_SLOT_SIZE)
-    slot:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    local slotSize = size or PREVIEW_SLOT_SIZE
+    local slot = OneWoW_GUI:CreateFrame(parent, {
+        width = slotSize,
+        height = slotSize,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = false,
+    })
     slot:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     slot:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     local tex = slot:CreateTexture(nil, "ARTWORK")
@@ -192,8 +196,12 @@ end
 --- Returns RefreshPreview.
 local function AddHeroBlock(stack, opts)
     local dsc = stack.dsc
-    local hero = CreateFrame("Frame", nil, dsc, "BackdropTemplate")
-    hero:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    local hero = OneWoW_GUI:CreateFrame(dsc, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     hero:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
     hero:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     stack:AddFrame(hero)
@@ -292,8 +300,12 @@ end
 local SIDE_PREVIEW_WIDTH = 132
 
 local function CreateSidePreviewPanel(split)
-    local panel = CreateFrame("Frame", nil, split.detailPanel, "BackdropTemplate")
-    panel:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+    local panel = OneWoW_GUI:CreateFrame(split.detailPanel, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     panel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
     panel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     panel:SetWidth(SIDE_PREVIEW_WIDTH)
@@ -770,14 +782,17 @@ local function ShowItemLevelDetail(split, dsc, selectedRow)
         local radios = {}
 
         for _, modeInfo in ipairs(COLOR_MODES) do
-            local radio = CreateFrame("CheckButton", nil, content, "UIRadioButtonTemplate")
+            local radio = OneWoW_GUI:CreateCheckbox(content, {
+                label = modeInfo.label,
+                checked = currentMode == modeInfo.value,
+                onClick = function()
+                    reg:SetOverlaySetting(featureId, "colorMode", modeInfo.value)
+                    for _, rb in ipairs(radios) do rb:SetChecked(false) end
+                    radio:SetChecked(true)
+                    RefreshPreview()
+                end,
+            })
             radio:SetPoint("TOPLEFT", content, "TOPLEFT", 2, y)
-            radio:SetChecked(currentMode == modeInfo.value)
-
-            local radioLabel = OneWoW_GUI:CreateFS(content, 12)
-            radioLabel:SetPoint("LEFT", radio, "RIGHT", 5, 0)
-            radioLabel:SetText(modeInfo.label)
-            radioLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
             if modeInfo.value == "custom" then
                 local swatch = OneWoW_GUI:CreateColorSwatch(content, {
@@ -790,15 +805,9 @@ local function ShowItemLevelDetail(split, dsc, selectedRow)
                         RefreshPreview()
                     end,
                 })
-                swatch:SetPoint("LEFT", radioLabel, "RIGHT", 10, 0)
+                swatch:SetPoint("LEFT", radio.label, "RIGHT", 10, 0)
             end
 
-            radio:SetScript("OnClick", function()
-                reg:SetOverlaySetting(featureId, "colorMode", modeInfo.value)
-                for _, rb in ipairs(radios) do rb:SetChecked(false) end
-                radio:SetChecked(true)
-                RefreshPreview()
-            end)
             radios[#radios + 1] = radio
             y = y - 24
         end
@@ -1050,14 +1059,19 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         local refreshEnforcePawnState
 
         for _, modeInfo in ipairs(MODES) do
-            local radio = CreateFrame("CheckButton", nil, content, "UIRadioButtonTemplate")
+            local radio = OneWoW_GUI:CreateCheckbox(content, {
+                label = modeInfo.label,
+                checked = currentMode == modeInfo.value,
+                onClick = function()
+                    reg:SetOverlaySetting(featureId, "mode", modeInfo.value)
+                    for _, rb in ipairs(radioButtons) do rb:SetChecked(false) end
+                    radio:SetChecked(true)
+                    if refreshEnforcePawnState then
+                        refreshEnforcePawnState(modeInfo.value)
+                    end
+                end,
+            })
             radio:SetPoint("TOPLEFT", content, "TOPLEFT", 2, y)
-            radio:SetChecked(currentMode == modeInfo.value)
-
-            local radioLabel = OneWoW_GUI:CreateFS(content, 12)
-            radioLabel:SetPoint("LEFT", radio, "RIGHT", 5, 0)
-            radioLabel:SetText(modeInfo.label)
-            radioLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
             y = y - 20
 
             local radioDesc = OneWoW_GUI:CreateFS(content, 10)
@@ -1071,17 +1085,9 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
 
             if modeInfo.needsPawn and not hasPawn then
                 radio:Disable()
-                radioLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+                radio.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
             end
 
-            radio:SetScript("OnClick", function()
-                reg:SetOverlaySetting(featureId, "mode", modeInfo.value)
-                for _, rb in ipairs(radioButtons) do rb:SetChecked(false) end
-                radio:SetChecked(true)
-                if refreshEnforcePawnState then
-                    refreshEnforcePawnState(modeInfo.value)
-                end
-            end)
             radioButtons[#radioButtons + 1] = radio
         end
 

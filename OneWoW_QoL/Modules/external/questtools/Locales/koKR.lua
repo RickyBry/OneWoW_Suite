@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "켜면 자동 수락, 완료 보고, 퀘스트 대화는 보조 키를 누르고 있는 동안에만 실행됩니다. 끄면 보조 키를 누르고 있지 않을 때 실행됩니다.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "보조 키",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "퀘스트 자동화가 확인하는 키입니다. Shift, Ctrl 또는 Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r 대화: API 이름 vs UI 버튼 텍스트",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API 순서 %s 이름 %s 아이콘 %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame 스크롤 버튼):",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (없음 - GossipFrame이 열려 있나요?)",
+
 })

@@ -1,5 +1,5 @@
 local _, ns = ...
-local AchieveUntrackModule = ns.ModuleRegistry:Current()
+local AchieveUntrackModule, L = ns.ModuleRegistry:Current()
 if not AchieveUntrackModule then return end
 
 local ACHIEVE = Enum.ContentTrackingType.Achievement
@@ -12,7 +12,7 @@ local function ScanAndUntrack()
         if (not id) or completed then
             C_ContentTracking.StopTracking(ACHIEVE, achievementID, COLLECTED)
             local link = GetAchievementLink(achievementID) or ("<removed:" .. achievementID .. ">")
-            print("|cFFFFD100OneWoW QoL|r: Untracked completed achievement: " .. link)
+            print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["ACHIEVEUNTRACK_UNTRACKED"], link))
         end
     end
 end

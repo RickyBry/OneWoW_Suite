@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["PROFPANEL_NO_ALT_DATA"] = "Keine anderen Twinks mit diesem Beruf gefunden",
     ["PROFPANEL_OTHER_ALTS"] = "Andere Twinks mit diesem Beruf",
     ["PROFPANEL_LAST_SCANNED"] = "Zuletzt gescannt: %s",
+
+    ["PROFPANEL_TOTAL"] = "Gesamt:",
+    ["PROFPANEL_KNOWN"] = "Bekannt:",
+    ["PROFPANEL_MISSING"] = "Fehlend:",
+    ["PROFPANEL_FIRST_CRAFT"] = "Erstherstellung:",
+    ["PROFPANEL_AND_MORE"] = "... und %d weitere",
+    ["PROFPANEL_SKILL"] = "Fertigkeit: %d/%d",
+
 })

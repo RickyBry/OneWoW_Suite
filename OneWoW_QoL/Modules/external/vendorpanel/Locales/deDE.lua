@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDOR_SOULBOUND_NONE"] = "Keine seelengebundene Ausrüstung gefunden.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Ausrüstung unter GS hinzufügen",
     ["VENDOR_SKIP_ILVL1"] = "GS-1-Gegenstände überspringen",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "OneWoW-Händler",
+    ["VENDOR_DESTROY_COMBAT"] = "Gegenstände können im Kampf nicht zerstört werden.",
+    ["VENDOR_DESTROYED"] = "%s zerstört.",
+    ["VENDOR_DESTROY_NONE"] = "Keine Plündergegenstände zum Zerstören.",
+    ["VENDOR_DELETE_COMBAT"] = "Gegenstände können im Kampf nicht gelöscht werden.",
+    ["VENDOR_DELETE_NONE"] = "Keine wertlosen Plündergegenstände zum Löschen.",
+    ["VENDOR_DELETING"] = "Lösche %d wertlose Plündergegenstände...",
+    ["VENDOR_DELETED"] = "%d wertlose Plündergegenstände gelöscht.",
+    ["VENDOR_REAGENTS_ADDED"] = "%d nicht seelengebundene Reagenzien/Berufsgegenstände zur Verkaufsliste hinzugefügt.",
+    ["VENDOR_REAGENTS_NONE"] = "Keine nicht seelengebundenen Reagenzien oder Berufsgegenstaende gefunden.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "%d nicht seelengebundene Verbrauchsgüter zur Verkaufsliste hinzugefügt.",
+    ["VENDOR_CONSUMABLES_NONE"] = "Keine nicht seelengebundenen Verbrauchsgüter gefunden.",
+    ["VENDOR_WHITES_ADDED"] = "%d gewöhnliche Gegenstände zur Verkaufsliste hinzugefügt.",
+    ["VENDOR_WHITES_NONE"] = "Keine gewöhnlichen Gegenstände gefunden.",
+    ["VENDOR_MIGRATED"] = "%d Gegenstandsstatus nach OneWoW Core migriert",
+
 })

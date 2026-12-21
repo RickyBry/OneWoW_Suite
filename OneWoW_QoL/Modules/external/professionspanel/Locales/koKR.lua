@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["PROFPANEL_NO_ALT_DATA"] = "이 전문기술을 가진 다른 부캐릭터가 없습니다",
     ["PROFPANEL_OTHER_ALTS"] = "이 전문기술을 가진 다른 부캐릭터",
     ["PROFPANEL_LAST_SCANNED"] = "마지막 검색: %s",
+
+    ["PROFPANEL_TOTAL"] = "전체:",
+    ["PROFPANEL_KNOWN"] = "배움:",
+    ["PROFPANEL_MISSING"] = "없음:",
+    ["PROFPANEL_FIRST_CRAFT"] = "첫 제작:",
+    ["PROFPANEL_AND_MORE"] = "... 외 %d개",
+    ["PROFPANEL_SKILL"] = "숙련도: %d/%d",
+
 })

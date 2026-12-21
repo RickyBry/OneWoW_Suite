@@ -15,11 +15,6 @@ local GetShowPanel = ns.VPGetShowPanel
 local GetSettings = ns.VPGetSettings
 local GetExclusions = ns.VPGetExclusions
 
-local backdropIconEdge = {
-    edgeFile = "Interface\\Buttons\\WHITE8x8",
-    edgeSize = 1,
-}
-
 local SEARCH_PREVIEW_HEIGHT = 132
 local SEARCH_PREVIEW_DEBOUNCE = 0.2
 
@@ -180,7 +175,7 @@ function VendorPanel:CreatePanelToggleButton()
 
     local tab, tabIndex = OneWoW_GUI:CreateSideBarTab(sidebar, {
         icon = GetBrandIcon(),
-        tooltip = "|cff00ccffOneWoW Vendor",
+        tooltip = L["VENDOR_SIDEBAR_TOOLTIP"],
         onToggle = function(show)
             if show then
                 if not state.junkPreviewPanel then VendorPanel:CreatePreviewPanel() end
@@ -249,8 +244,14 @@ function VendorPanel:CreatePreviewPanel()
 
     local panelWidth = GetSettings().panelWidth or 320
 
-    state.junkPreviewPanel = CreateFrame("Frame", "OneWoW_QoL_JunkPreviewPanel", MerchantFrame, "BackdropTemplate")
-    state.junkPreviewPanel:SetWidth(panelWidth)
+    state.junkPreviewPanel = OneWoW_GUI:CreateFrame(MerchantFrame, {
+        name = "OneWoW_QoL_JunkPreviewPanel",
+        width = panelWidth,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     state.junkPreviewPanel:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 0, 0)
     state.junkPreviewPanel:SetPoint("BOTTOMLEFT", MerchantFrame, "BOTTOMRIGHT", 0, 0)
     state.junkPreviewPanel:SetFrameStrata("MEDIUM")
@@ -259,7 +260,6 @@ function VendorPanel:CreatePreviewPanel()
     state.junkPreviewPanel:SetClipsChildren(true)
     state.junkPreviewPanel:SetResizable(true)
     state.junkPreviewPanel:SetResizeBounds(250, 100, 600, 2000)
-    state.junkPreviewPanel:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
     state.junkPreviewPanel:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
     state.junkPreviewPanel:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
@@ -311,13 +311,10 @@ function VendorPanel:CreatePreviewPanel()
     addTabContent:Hide()
     state.junkPreviewPanel.addTabContent = addTabContent
 
-    local addScroll = CreateFrame("ScrollFrame", nil, addTabContent, "UIPanelScrollFrameTemplate")
+    local addScroll, addScrollChild = OneWoW_GUI:CreateScrollFrame(addTabContent, { place = false, edge = 0 })
     addScroll:SetPoint("TOPLEFT", addTabContent, "TOPLEFT", 0, 0)
     addScroll:SetPoint("BOTTOMRIGHT", addTabContent, "BOTTOMRIGHT", 0, 0)
-    OneWoW_GUI:StyleScrollBar(addScroll, { offset = -5 })
-    local addScrollChild = CreateFrame("Frame", nil, addScroll)
     addScrollChild:SetWidth(panelWidth - 28)
-    addScroll:SetScrollChild(addScrollChild)
     state.junkPreviewPanel.addTabScroll = addScroll
     state.junkPreviewPanel.addTabScrollChild = addScrollChild
 
@@ -326,24 +323,16 @@ function VendorPanel:CreatePreviewPanel()
     optionsTabContent:Hide()
     state.junkPreviewPanel.optionsTabContent = optionsTabContent
 
-    local optionsScroll = CreateFrame("ScrollFrame", nil, optionsTabContent, "UIPanelScrollFrameTemplate")
+    local optionsScroll, optionsScrollChild = OneWoW_GUI:CreateScrollFrame(optionsTabContent, { place = false, edge = 0 })
     optionsScroll:SetPoint("TOPLEFT", optionsTabContent, "TOPLEFT", 0, 0)
     optionsScroll:SetPoint("BOTTOMRIGHT", optionsTabContent, "BOTTOMRIGHT", 0, 0)
-    OneWoW_GUI:StyleScrollBar(optionsScroll, { offset = -5 })
-    local optionsScrollChild = CreateFrame("Frame", nil, optionsScroll)
     optionsScrollChild:SetWidth(panelWidth - 28)
-    optionsScroll:SetScrollChild(optionsScrollChild)
     state.junkPreviewPanel.optionsTabScroll = optionsScroll
     state.junkPreviewPanel.optionsTabScrollChild = optionsScrollChild
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, sellTabContent, "UIPanelScrollFrameTemplate")
+    local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(sellTabContent, { place = false, edge = 0 })
     state.junkPreviewPanel.scrollFrame = scrollFrame
-
-    OneWoW_GUI:StyleScrollBar(scrollFrame, { offset = -5 })
-
-    local scrollChild = CreateFrame("Frame", nil, scrollFrame)
     scrollChild:SetSize(panelWidth - 28, 1)
-    scrollFrame:SetScrollChild(scrollChild)
     state.junkPreviewPanel.scrollChild = scrollChild
 
     -- Bottom action buttons share a container that RelayoutPreviewPanel centers.
@@ -656,7 +645,7 @@ function VendorPanel:CreateOptionsTabContent()
         end,
     })
     vendorDropdown.RefreshFilters = function()
-        dropText:SetText(state.currentVendorFilter == "Cosmetic Items" and "Cosmetics" or state.currentVendorFilter)
+        dropText:SetText(VendorPanel:GetVendorFilterDisplayLabel(state.currentVendorFilter))
     end
     state.vendorDropdown = vendorDropdown
 
@@ -1055,12 +1044,10 @@ function VendorPanel:CreateAddTabContent()
     d.searchPreviewHeader:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
     d.searchPreviewHeader:SetJustifyH("LEFT")
 
-    d.searchPreviewScroll = CreateFrame("ScrollFrame", nil, d.searchPreviewSection, "UIPanelScrollFrameTemplate")
-    OneWoW_GUI:StyleScrollBar(d.searchPreviewScroll, { offset = -4 })
-
-    d.searchPreviewScrollChild = CreateFrame("Frame", nil, d.searchPreviewScroll)
+    local searchPreviewScroll, searchPreviewScrollChild = OneWoW_GUI:CreateScrollFrame(d.searchPreviewSection, { place = false, edge = 0 })
+    d.searchPreviewScroll = searchPreviewScroll
+    d.searchPreviewScrollChild = searchPreviewScrollChild
     d.searchPreviewScrollChild:SetWidth(190)
-    d.searchPreviewScroll:SetScrollChild(d.searchPreviewScrollChild)
 
     VendorPanel:CreateSaveFilterDialog()
     VendorPanel:RelayoutAddTab()
@@ -1271,9 +1258,32 @@ function VendorPanel:ConfirmSaveFilterDialog()
     if not self:CustomFilterSlotIsEmpty(slotIndex) then
         local existing = self:GetCustomFilterSlotLabel(slotIndex)
         state._pendingFilterSave = { slotIndex = slotIndex, name = name, expr = expr }
-        local popup = StaticPopupDialogs["ONEWOW_VP_REPLACE_FILTER"]
-        popup.text = string.format(L["VENDOR_FILTER_REPLACE"], existing)
-        StaticPopup_Show("ONEWOW_VP_REPLACE_FILTER")
+        if not state._replaceFilterConfirm then
+            state._replaceFilterConfirm = OneWoW_GUI:CreateConfirmDialog({
+                name = "OneWoW_VPReplaceFilter",
+                title = YES,
+                message = "",
+                buttons = {
+                    {
+                        text = YES,
+                        onClick = function(dialog)
+                            dialog:Hide()
+                            local pending = state._pendingFilterSave
+                            if pending then
+                                VendorPanel:SaveCustomFilterSlot(pending.slotIndex, pending.name, pending.expr)
+                                VendorPanel:RefreshCustomFilterButtons()
+                                if state.saveFilterDialog then state.saveFilterDialog:Hide() end
+                                print("OneWoW QoL: " .. string.format(L["VENDOR_FILTER_SAVED"], pending.name))
+                                state._pendingFilterSave = nil
+                            end
+                        end,
+                    },
+                    { text = NO, onClick = function(dialog) dialog:Hide() end },
+                },
+            })
+        end
+        state._replaceFilterConfirm.messageLabel:SetText(string.format(L["VENDOR_FILTER_REPLACE"], existing))
+        state._replaceFilterConfirm.frame:Show()
         return
     end
 
@@ -1365,17 +1375,24 @@ function VendorPanel:UpdateSearchPreview()
     local yOffset = 0
 
     for _, item in ipairs(result.items) do
-        local itemFrame = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-        itemFrame:SetSize(rowWidth, 24)
+        local itemFrame = OneWoW_GUI:CreateChromeButton(scrollChild, {
+            width = rowWidth,
+            height = 24,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+            clicks = { "LeftButtonUp" },
+        })
         itemFrame:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, -yOffset)
-        itemFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
         itemFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         itemFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
-        local iconFrame = CreateFrame("Frame", nil, itemFrame, "BackdropTemplate")
-        iconFrame:SetSize(20, 20)
+        local iconFrame = OneWoW_GUI:CreateFrame(itemFrame, {
+            width = 20,
+            height = 20,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+            borderColor = "BORDER_DEFAULT",
+            shadow = false,
+        })
         iconFrame:SetPoint("LEFT", itemFrame, "LEFT", 3, 0)
-        iconFrame:SetBackdrop(backdropIconEdge)
         iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
         local icon = iconFrame:CreateTexture(nil, "ARTWORK")
@@ -1612,16 +1629,11 @@ function VendorPanel:CreateNeverSellDialog()
 
     local content = result.contentFrame
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, content, "UIPanelScrollFrameTemplate")
+    local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(content, { place = false, edge = 0 })
     scrollFrame:SetPoint("TOPLEFT", content, "TOPLEFT", OneWoW_GUI:GetSpacing("SM"), -OneWoW_GUI:GetSpacing("XS"))
     scrollFrame:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("SM"), 20)
     state.neverSellDialog.scrollFrame = scrollFrame
-
-    OneWoW_GUI:StyleScrollBar(scrollFrame, { offset = -5 })
-
-    local scrollChild = CreateFrame("Frame", nil, scrollFrame)
     scrollChild:SetSize(320, 1)
-    scrollFrame:SetScrollChild(scrollChild)
     state.neverSellDialog.scrollChild = scrollChild
 
     local helpText = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1649,17 +1661,24 @@ function VendorPanel:UpdateNeverSellDialog()
         if not itemName then itemName = "Item " .. itemID; C_Item.RequestLoadItemDataByID(itemID) end
         if not itemTexture then itemTexture = "Interface\\Icons\\INV_Misc_QuestionMark" end
 
-        local itemFrame = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-        itemFrame:SetSize(295, 32)
+        local itemFrame = OneWoW_GUI:CreateChromeButton(scrollChild, {
+            width = 295,
+            height = 32,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+            clicks = { "LeftButtonUp" },
+        })
         itemFrame:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 4, -yOffset)
-        itemFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
         itemFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         itemFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
-        local iconFrame = CreateFrame("Frame", nil, itemFrame, "BackdropTemplate")
-        iconFrame:SetSize(24, 24)
+        local iconFrame = OneWoW_GUI:CreateFrame(itemFrame, {
+            width = 24,
+            height = 24,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+            borderColor = "BORDER_DEFAULT",
+            shadow = false,
+        })
         iconFrame:SetPoint("LEFT", itemFrame, "LEFT", 4, 0)
-        iconFrame:SetBackdrop(backdropIconEdge)
         iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
         local icon = iconFrame:CreateTexture(nil, "ARTWORK")
@@ -1670,7 +1689,11 @@ function VendorPanel:UpdateNeverSellDialog()
         local text = itemFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         text:SetPoint("LEFT", iconFrame, "RIGHT", 6, 0)
         text:SetPoint("RIGHT", itemFrame, "RIGHT", -10, 0)
-        text:SetText(type(itemLink) == "string" and itemLink or itemName)
+        local displayText = itemName
+        if type(itemLink) == "string" then
+            displayText = itemLink
+        end
+        text:SetText(displayText)
         text:SetJustifyH("LEFT")
 
         itemFrame:SetScript("OnClick", function()
@@ -1858,12 +1881,14 @@ function VendorPanel:UpdatePreviewPanel()
 end
 
 function VendorPanel:CreateCategory(parent, items, yOffset, title, color, category, isMarkedJunk, isOneTime, isNoValueJunk)
-    local headerFrame = CreateFrame("Button", nil, parent, "BackdropTemplate")
     local parentWidth = parent:GetWidth()
-    headerFrame:SetSize(parentWidth - 8, 28)
+    local headerFrame = OneWoW_GUI:CreateChromeButton(parent, {
+        width = parentWidth - 8,
+        height = 28,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        clicks = { "LeftButtonUp" },
+    })
     headerFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -yOffset)
-    headerFrame:RegisterForClicks("LeftButtonUp")
-    headerFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
     headerFrame:SetBackdropColor(color.r * 0.15, color.g * 0.15, color.b * 0.15, 0.95)
     headerFrame:SetBackdropBorderColor(color.r * 0.9, color.g * 0.9, color.b * 0.9, 1)
 
@@ -1899,10 +1924,13 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
     end
 
     if isNoValueJunk then
-        local deleteAllBtn = CreateFrame("Button", nil, headerFrame, "BackdropTemplate")
-        deleteAllBtn:SetSize(75, 20)
+        local deleteAllBtn = OneWoW_GUI:CreateChromeButton(headerFrame, {
+            width = 75,
+            height = 20,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+            clicks = { "LeftButtonUp" },
+        })
         deleteAllBtn:SetPoint("RIGHT", headerFrame, "RIGHT", -3, 0)
-        deleteAllBtn:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
         deleteAllBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
         deleteAllBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
         local deleteFS = deleteAllBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1932,11 +1960,13 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
 
     if not state.collapsedCategories[category] then
         for _, item in ipairs(items) do
-            local itemFrame = CreateFrame("Button", nil, parent, "BackdropTemplate")
-            itemFrame:SetSize(parentWidth - 10, 32)
+            local itemFrame = OneWoW_GUI:CreateChromeButton(parent, {
+                width = parentWidth - 10,
+                height = 32,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                clicks = { "LeftButtonUp", "RightButtonUp" },
+            })
             itemFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -yOffset)
-            itemFrame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            itemFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
             itemFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
             itemFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
@@ -1945,10 +1975,14 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
             highlight:SetColorTexture(OneWoW_GUI:GetThemeColor("BG_HOVER"))
             highlight:SetBlendMode("ADD")
 
-            local iconFrame = CreateFrame("Frame", nil, itemFrame, "BackdropTemplate")
-            iconFrame:SetSize(24, 24)
+            local iconFrame = OneWoW_GUI:CreateFrame(itemFrame, {
+                width = 24,
+                height = 24,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                borderColor = "BORDER_DEFAULT",
+                shadow = false,
+            })
             iconFrame:SetPoint("LEFT", itemFrame, "LEFT", 4, 0)
-            iconFrame:SetBackdrop(backdropIconEdge)
             iconFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
 
             local icon = iconFrame:CreateTexture(nil, "ARTWORK")
@@ -1969,10 +2003,13 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
 
             local totalPriceBox
             if item.noSellPrice then
-                totalPriceBox = CreateFrame("Button", nil, itemFrame, "BackdropTemplate")
-                totalPriceBox:SetSize(55, 20)
+                totalPriceBox = OneWoW_GUI:CreateChromeButton(itemFrame, {
+                    width = 55,
+                    height = 20,
+                    backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                    clicks = { "LeftButtonUp" },
+                })
                 totalPriceBox:SetPoint("RIGHT", itemFrame, "RIGHT", -4, 0)
-                totalPriceBox:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
                 totalPriceBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL"))
                 totalPriceBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BTN_DANGER_BORDER"))
                 local deleteText = totalPriceBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -2009,10 +2046,15 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
                 totalPriceText:SetText(OneWoW.Format.FormatGold(item.totalValue))
                 totalPriceText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
                 local totalWidth = totalPriceText:GetStringWidth() + 12
-                totalPriceBox = CreateFrame("Frame", nil, itemFrame, "BackdropTemplate")
-                totalPriceBox:SetSize(totalWidth, 20)
+                totalPriceBox = OneWoW_GUI:CreateFrame(itemFrame, {
+                    width = totalWidth,
+                    height = 20,
+                    backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                    bgColor = "BG_TERTIARY",
+                    borderColor = "BORDER_SUBTLE",
+                    shadow = false,
+                })
                 totalPriceBox:SetPoint("RIGHT", itemFrame, "RIGHT", -4, 0)
-                totalPriceBox:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
                 totalPriceBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
                 totalPriceBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
                 totalPriceText:SetParent(totalPriceBox)
@@ -2026,10 +2068,15 @@ function VendorPanel:CreateCategory(parent, items, yOffset, title, color, catego
                 eaPriceText:SetText(OneWoW.Format.FormatGold(item.sellPrice) .. " ea")
                 eaPriceText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
                 local eaWidth = eaPriceText:GetStringWidth() + 10
-                local eaPriceBox = CreateFrame("Frame", nil, itemFrame, "BackdropTemplate")
-                eaPriceBox:SetSize(eaWidth, 18)
+                local eaPriceBox = OneWoW_GUI:CreateFrame(itemFrame, {
+                    width = eaWidth,
+                    height = 18,
+                    backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                    bgColor = "BG_SECONDARY",
+                    borderColor = "BORDER_DEFAULT",
+                    shadow = false,
+                })
                 eaPriceBox:SetPoint("RIGHT", totalPriceBox, "LEFT", -2, 0)
-                eaPriceBox:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
                 eaPriceBox:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
                 eaPriceBox:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
                 eaPriceText:SetParent(eaPriceBox)

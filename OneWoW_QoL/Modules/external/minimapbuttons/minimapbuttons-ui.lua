@@ -4,8 +4,6 @@ if not MinimapButtonsModule then return end
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 -- Session-only collapse memory (survives tab switches; cleared on /reload).
 local collapsedCards = {}
 
@@ -38,11 +36,13 @@ local function BuildIconRow(parent, info, yOffset, refreshFn, zebraIndex)
     local capturedName = info.name
     local pref = info.pref or "mini"
 
-    local row = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    row:SetHeight(ICON_ROW_HEIGHT)
+    local row = OneWoW_GUI:CreateFrame(parent, {
+        height = ICON_ROW_HEIGHT,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        shadow = false,
+    })
     row:SetPoint("TOPLEFT",  parent, "TOPLEFT",   ROW_PADDING_X, yOffset)
     row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -ROW_PADDING_X, yOffset)
-    row:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     row._zebraIndex = zebraIndex or 1
     OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
     row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
@@ -139,8 +139,7 @@ local function BuildMinimapIconsSection(parent, yOffset, refreshFn)
     desc:SetJustifyH("LEFT")
     desc:SetWordWrap(true)
     desc:SetSpacing(2)
-    desc:SetText(L["MMBTNS_ICONS_DESC"]
-        or "Each detected minimap icon is listed here. Pick where it should live: Collector (inside the OneWoW panel), Map (back on the minimap), or Hide (out of sight entirely). The X removes a stale entry for an addon you've uninstalled.")
+    desc:SetText(L["MMBTNS_ICONS_DESC"])
     desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
     -- Re-scan every time the settings panel is rebuilt so the Enabled /
@@ -160,8 +159,7 @@ local function BuildMinimapIconsSection(parent, yOffset, refreshFn)
         empty:SetPoint("TOPRIGHT", rowsContainer, "TOPRIGHT", 0, 0)
         empty:SetJustifyH("CENTER")
         empty:SetWordWrap(true)
-        empty:SetText(L["MMBTNS_ICONS_EMPTY"]
-            or "No minimap icons detected yet. Open the collector to trigger a scan, then re-open Settings.")
+        empty:SetText(L["MMBTNS_ICONS_EMPTY"])
         empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         rowsContainer:SetHeight((empty:GetStringHeight() or 14) + 8)
     else

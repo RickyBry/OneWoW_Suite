@@ -14,8 +14,6 @@ end
 
 local OneWoW_GUI = OneWoW_GUI
 
-local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-
 local PREVIEW_MAX_HEIGHT = 200
 local PREVIEW_TEXTURE_BASE = "Interface\\AddOns\\OneWoW_QoL\\Modules\\external\\"
 local PREVIEW_EXTENSIONS = { ".png", ".blp", ".tga" }
@@ -72,30 +70,27 @@ local function CreateReadOnlyContactBox(parent, label, text, yOffset)
     lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
     yOffset = yOffset - lbl:GetStringHeight() - 2
 
-    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    local box = OneWoW_GUI:CreateEditBox(parent, {
+        height = 22,
+        showClear = false,
+        textInsets = { 6, 6, 0, 0 },
+    })
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yOffset)
     box:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, yOffset)
-    box:SetHeight(22)
-    box:SetBackdrop(BACKDROP_INNER_NO_INSETS)
     box:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
     box:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-    box:SetFontObject(GameFontHighlight)
-    box:SetTextInsets(6, 6, 0, 0)
-    box:SetAutoFocus(false)
-    box:EnableMouse(true)
     box:SetText(text)
     box:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnEditFocusGained", function(self)
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
-        self:HighlightText()
+    box:HookScript("OnEditFocusGained", function(myself)
+        myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
+        myself:HighlightText()
     end)
-    box:SetScript("OnEditFocusLost", function(self)
-        self:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    box:HookScript("OnEditFocusLost", function(myself)
+        myself:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     end)
-    box:SetScript("OnMouseUp", function(self)
-        self:SetFocus()
-        self:HighlightText()
+    box:SetScript("OnMouseUp", function(myself)
+        myself:SetFocus()
+        myself:HighlightText()
     end)
     return yOffset - 22 - 8
 end
@@ -184,13 +179,17 @@ local function ShowModuleDetailsDialog(module)
             previewLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
             yOffset = yOffset - previewLabel:GetStringHeight() - 4
 
-            local container = CreateFrame("Frame", nil, modDetailsContent, "BackdropTemplate")
-            container:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+            local container = OneWoW_GUI:CreateFrame(modDetailsContent, {
+                height = PREVIEW_MAX_HEIGHT,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_SUBTLE",
+                shadow = true,
+            })
             container:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
             container:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             container:SetPoint("TOPLEFT", modDetailsContent, "TOPLEFT", 0, yOffset)
             container:SetPoint("TOPRIGHT", modDetailsContent, "TOPRIGHT", 0, yOffset)
-            container:SetHeight(PREVIEW_MAX_HEIGHT)
 
             local img = container:CreateTexture(nil, "ARTWORK")
             img:SetPoint("TOPLEFT", container, "TOPLEFT", 2, -2)

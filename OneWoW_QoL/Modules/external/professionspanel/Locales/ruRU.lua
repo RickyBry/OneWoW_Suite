@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["PROFPANEL_NO_ALT_DATA"] = "Других персонажей с этой профессией не найдено",
     ["PROFPANEL_OTHER_ALTS"] = "Другие персонажи с этой профессией",
     ["PROFPANEL_LAST_SCANNED"] = "Последнее сканирование: %s",
+
+    ["PROFPANEL_TOTAL"] = "Всего:",
+    ["PROFPANEL_KNOWN"] = "Известно:",
+    ["PROFPANEL_MISSING"] = "Нет:",
+    ["PROFPANEL_FIRST_CRAFT"] = "Первое создание:",
+    ["PROFPANEL_AND_MORE"] = "... и ещё %d",
+    ["PROFPANEL_SKILL"] = "Навык: %d/%d",
+
 })

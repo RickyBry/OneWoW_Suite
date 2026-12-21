@@ -47,26 +47,26 @@ end
 function M:ShowAddMenu(owner, entry)
     if not OneWoW_ShoppingList_API then return end
     local api = OneWoW_ShoppingList_API
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        local active = api.GetActiveListName()
-        if active then
-            rootDescription:CreateButton(L["CRAFTORDERS_ADD_ACTIVE"]:format(active), function()
-                M:AddReagentsToList(active, entry.missingReagents)
-            end)
-        end
-        rootDescription:CreateButton(L["CRAFTORDERS_MAKE_LIST"], function()
-            M:MakeListForOrder(entry)
-        end)
-        local names = api.GetParentListNames()
-        if names then
-            for i = 1, #names do
-                local listName = names[i]
-                if listName ~= active then
-                    rootDescription:CreateButton(listName, function()
-                        M:AddReagentsToList(listName, entry.missingReagents)
-                    end)
-                end
+    local entries = {}
+    local active = api.GetActiveListName()
+    if active then
+        tinsert(entries, { label = L["CRAFTORDERS_ADD_ACTIVE"]:format(active), action = function()
+            M:AddReagentsToList(active, entry.missingReagents)
+        end })
+    end
+    tinsert(entries, { label = L["CRAFTORDERS_MAKE_LIST"], action = function()
+        M:MakeListForOrder(entry)
+    end })
+    local names = api.GetParentListNames()
+    if names then
+        for i = 1, #names do
+            local listName = names[i]
+            if listName ~= active then
+                tinsert(entries, { label = listName, action = function()
+                    M:AddReagentsToList(listName, entry.missingReagents)
+                end })
             end
         end
-    end)
+    end
+    OneWoW_GUI:ShowContextMenu(owner, entries)
 end

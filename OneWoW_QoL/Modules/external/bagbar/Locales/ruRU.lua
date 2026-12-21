@@ -27,4 +27,9 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "Фильтр-выражение",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "Выражение из ключевых слов, определяющее, какие предметы из сумки появляются (те же ключевые слова, что и в поиске по сумке). Нажмите ? для справки. Экипируемое снаряжение и предметы заданий автоматически исключаются из этого выражения.",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "напр. #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "Панель сумок ещё не готова.",
+    ["BAGBAR_SHOWN"] = "Панель сумок |cFF00FF00показана|r.",
+    ["BAGBAR_HIDDEN"] = "Панель сумок |cFFFF6666скрыта|r.",
+
 })

@@ -27,4 +27,9 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "表达式筛选",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "决定哪些背包物品出现的关键词表达式（与背包搜索的关键词相同）。点击 ? 获取帮助。可装备的装备和任务物品会自动从此表达式中排除。",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "例如 #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "背包栏尚未就绪。",
+    ["BAGBAR_SHOWN"] = "背包栏 |cFF00FF00已显示|r。",
+    ["BAGBAR_HIDDEN"] = "背包栏 |cFFFF6666已隐藏|r。",
+
 })

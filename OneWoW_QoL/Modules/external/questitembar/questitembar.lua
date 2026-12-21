@@ -472,9 +472,7 @@ local function EnsureButton(i)
     b.icon = icon
     b._skinnedIcon = icon
 
-    if OneWoW_GUI then
-        OneWoW_GUI:SkinIconFrame(b, { preset = "clean" })
-    end
+    OneWoW_GUI:SkinIconFrame(b, { preset = "clean" })
 
     b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.count:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -484,9 +482,7 @@ local function EnsureButton(i)
     b.cooldown:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT")
     b.cooldown:SetDrawEdge(false)
     b.cooldown:SetHideCountdownNumbers(false)
-    if OneWoW_GUI then
-        OneWoW_GUI:SkinCooldown(b.cooldown)
-    end
+    OneWoW_GUI:SkinCooldown(b.cooldown)
 
     b:RegisterForClicks("AnyDown", "AnyUp")
 
@@ -825,15 +821,16 @@ function QuestItemBarModule:CreateBar()
 
     local dragOffsetX, dragOffsetY = 0, 0
 
-    local dragHandle = CreateFrame("Frame", "OneWoW_QoL_QuestItemBarDrag", barFrame, "BackdropTemplate")
-    dragHandle:SetSize(20, defaultButtonSize)
-    dragHandle:SetPoint("RIGHT", barFrame, "LEFT", -2, 0)
-    dragHandle:SetBackdrop({
-        bgFile   = "Interface\\ChatFrame\\ChatFrameBackground",
-        tile     = false,
-        edgeSize = 0,
-        insets   = { left = 0, right = 0, top = 0, bottom = 0 },
+    local dragHandle = OneWoW_GUI:CreateFrame(barFrame, {
+        name = "OneWoW_QoL_QuestItemBarDrag",
+        width = 20,
+        height = defaultButtonSize,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = false,
     })
+    dragHandle:SetPoint("RIGHT", barFrame, "LEFT", -2, 0)
     dragHandle:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     dragHandle:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     dragHandle:EnableMouse(true)
@@ -1077,17 +1074,14 @@ function QuestItemBarModule:OpenSettings()
 end
 
 function QuestItemBarModule:ShowContextMenu(anchor)
-    if MenuUtil and MenuUtil.CreateContextMenu then
-        MenuUtil.CreateContextMenu(anchor, function(_, rootDescription)
-            local s = GetSettings()
-            rootDescription:CreateTitle(L["QUESTITEMBAR_TITLE"])
-            local lockLabel = s.locked and L["UNLOCK_POSITION"] or L["QUESTITEMBAR_CONTEXT_LOCK"]
-            rootDescription:CreateButton(lockLabel, function()
-                QuestItemBarModule:SetLocked(not s.locked)
-            end)
-            rootDescription:CreateButton(L["OPEN_SETTINGS"], function()
-                QuestItemBarModule:OpenSettings()
-            end)
-        end)
-    end
+    local s = GetSettings()
+    OneWoW_GUI:ShowContextMenu(anchor, {
+        { kind = "title", label = L["QUESTITEMBAR_TITLE"] },
+        { label = s.locked and L["UNLOCK_POSITION"] or L["QUESTITEMBAR_CONTEXT_LOCK"], action = function()
+            QuestItemBarModule:SetLocked(not s.locked)
+        end },
+        { label = L["OPEN_SETTINGS"], action = function()
+            QuestItemBarModule:OpenSettings()
+        end },
+    })
 end

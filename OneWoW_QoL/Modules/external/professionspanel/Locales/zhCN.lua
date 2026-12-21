@@ -16,4 +16,12 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["PROFPANEL_NO_ALT_DATA"] = "未找到拥有此专业的其他小号",
     ["PROFPANEL_OTHER_ALTS"] = "拥有此专业的其他小号",
     ["PROFPANEL_LAST_SCANNED"] = "上次扫描：%s",
+
+    ["PROFPANEL_TOTAL"] = "总计：",
+    ["PROFPANEL_KNOWN"] = "已知：",
+    ["PROFPANEL_MISSING"] = "缺少：",
+    ["PROFPANEL_FIRST_CRAFT"] = "首次制造：",
+    ["PROFPANEL_AND_MORE"] = "... 还有 %d 个",
+    ["PROFPANEL_SKILL"] = "技能：%d/%d",
+
 })

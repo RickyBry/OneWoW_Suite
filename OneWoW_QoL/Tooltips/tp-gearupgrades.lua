@@ -264,14 +264,14 @@ local function GearUpgradeProvider(tooltip, context)
 
     if not ok then
         return {
-            { type = "text", text = "GearComp ERR: " .. tostring(result), r = 1, g = 0, b = 0 },
+            { type = "text", text = string.format(ns.L["TIPS_GEARCOMP_ERR"], tostring(result)), r = 1, g = 0, b = 0 },
         }
     end
 
     if not result then
         if showSkipReason and debugMsg then
             return {
-                { type = "text", text = "GearComp skip: " .. debugMsg, r = 1, g = 0.5, b = 0 },
+                { type = "text", text = string.format(ns.L["TIPS_GEARCOMP_SKIP"], debugMsg), r = 1, g = 0.5, b = 0 },
             }
         end
         return nil

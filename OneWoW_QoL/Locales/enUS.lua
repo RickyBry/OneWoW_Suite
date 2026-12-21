@@ -316,10 +316,10 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["Categories"] = "Categories",
     ["Select a Category"] = "Select a Category",
     ["Favorites"] = "Favorites",
-    ["Favorites: %d/%d"] = "Favorites: %d/%d",
+    ["PORTAL_FAVORITES_COUNT"] = "Favorites: %d/%d",
     ["PORTAL_STATUS_AVAILABLE"] = "%s (%d available)",
     ["PORTAL_STATUS_AVAILABLE_UNAVAILABLE"] = "%s (%d available, %d unavailable)",
-    ["Right-click to favorite"] = "Right-click to favorite",
+    ["PORTAL_RIGHTCLICK_FAVORITE"] = "Right-click to favorite",
     ["UI_PORTAL_ITEM_ID"] = "Item ID: %s",
     ["UI_PORTAL_HOUSE_ID"] = "House ID: %s",
     ["UI_PORTAL_TELEPORT_HOME"] = "Click to teleport to your home",
@@ -360,7 +360,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["Dimensional Rippers"] = "Dimensional Rippers",
     ["Ultrasafe Transporters"] = "Ultrasafe Transporters",
     ["Engineering Devices"] = "Engineering Devices",
-    ["Open Portal Hub"] = "Open Portal Hub",
+    ["PORTAL_OPEN_HUB"] = "Open Portal Hub",
     ["SETTINGS_PORTALHUB_TELEPORT_HOME"] = "Teleport Home",
     ["SETTINGS_PORTALHUB_UPDATE_DATA"] = "Update Data",
     ["SETTINGS_PORTALHUB_INSTANCE_STATISTICS"] = "Instance Statistics",
@@ -761,6 +761,14 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["BINDING_NAME_QUESTDIALOG_9"] = "Quest Dialog Option 9",
     ["BINDING_NAME_QUESTDIALOG_ACCEPT"] = "Quest Dialog Accept / Continue / Complete",
     ["BINDING_NAME_COPY_TEXT"] = "Copy Text",
+
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW QoL:|r ",
+    ["SEARCH_BAGBAR_FILTER"] = "Bag Bar filter",
+    ["PORTAL_NO_HEARTHSTONES"] = "|cFF00FF00OneWoW:|r No hearthstones available!",
+    ["UI_FEATURES_COUNT"] = "Features: %d/%d",
+    ["TIPS_GEARCOMP_ERR"] = "GearComp ERR: %s",
+    ["TIPS_GEARCOMP_SKIP"] = "GearComp skip: %s",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

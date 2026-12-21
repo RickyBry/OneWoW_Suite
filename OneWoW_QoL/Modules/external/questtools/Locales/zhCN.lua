@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "开启后，自动接受、交付和任务对话仅在按住修饰键时执行。关闭后，除非按住修饰键，否则会执行。",
     ["QUESTTOOLS_MODIFIER_KEY"] = "修饰键",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "任务自动化检查的按键。Shift、Ctrl 或 Alt。",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r 对话：API 名称 vs UI 按钮文本",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API 顺序 %s 名称 %s 图标 %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame 滚动按钮)：",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (无 - GossipFrame 是否已打开？)",
+
 })

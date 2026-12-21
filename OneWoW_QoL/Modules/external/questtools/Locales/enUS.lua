@@ -21,4 +21,11 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "When on, auto-accept, turn-in, and quest gossip run only while the modifier is held. When off, they run unless you hold the modifier.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "Modifier",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "The key Quest Automation checks. Shift, Ctrl, or Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r Gossip: API name vs. UI button text",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API order %s name %s icon %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame scroll buttons):",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (none - is GossipFrame open?)",
+
 })

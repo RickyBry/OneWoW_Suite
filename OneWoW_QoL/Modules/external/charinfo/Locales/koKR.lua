@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["CHARINFO_SLOT_OFFHAND"] = "보조장비",
     ["FEATURES_ON"] = "켜짐",
     ["FEATURES_OFF"] = "꺼짐",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "빈 보석 홈 %d개",
+    ["CHARINFO_FILLED_EMPTY"] = "%d개 장착, %d개 비어 있음",
+    ["CHARINFO_GEMS_SOCKETED"] = "보석 %d개 장착됨",
+
 })

@@ -22,4 +22,11 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["QUESTTOOLS_REQUIRE_MODIFIER_DESC"] = "Si activé, l'auto-acceptation, le rendu et le dialogue de quête ne s'exécutent que tant que le modificateur est maintenu. Sinon, ils s'exécutent sauf si vous maintenez le modificateur.",
     ["QUESTTOOLS_MODIFIER_KEY"] = "Modificateur",
     ["QUESTTOOLS_MODIFIER_KEY_DESC"] = "La touche vérifiée par Automatisation des quêtes. Maj, Ctrl ou Alt.",
+
+    ["QUESTTOOLS_DEBUG_HEADER"] = "|cff00ff00[OneWoW_QoL QuestTools]|r Conversation : nom API vs texte du bouton UI",
+    ["QUESTTOOLS_DEBUG_API_LINE"] = "  API ordre %s nom %s icône %s",
+    ["QUESTTOOLS_DEBUG_API_NIL"] = "  API : (nil)",
+    ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (boutons de defilement GossipFrame) :",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (aucun - GossipFrame est-il ouvert ?)",
+
 })

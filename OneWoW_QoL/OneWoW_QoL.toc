@@ -100,6 +100,7 @@ Portals\portalhub-esc-panels.lua
 Portals\portalhub-lfg.lua
 UI\t-portals.lua
 Search.lua
+SearchExtras.lua
 
 # Overlay feature content (engine, icons, and detection stay in core as
 # OneWoW.OverlayEngine / OneWoW.OverlayIcons / OneWoW.UpgradeDetection /

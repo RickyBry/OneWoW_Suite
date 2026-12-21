@@ -356,7 +356,7 @@ function ns.UI.CreatePortalsTab(parent)
 
 			local added = ns.PortalHubModule:ToggleFavorite(portal.type, portal.id, spellName or "Unknown")
 			local favCount = #(OneWoW:GetPortalHub().escFavorites or {})
-			leftStatusText:SetText(string.format(L["Favorites: %d/%d"], favCount, 15))
+			leftStatusText:SetText(string.format(L["PORTAL_FAVORITES_COUNT"], favCount, 15))
 
 			if OneWoW.Restriction.IsProtectedActionBlocked() then
 				OneWoW.Restriction.RunWhenUnrestricted("protected", "OneWoW_QoL.portalhub.favorite", function()
@@ -395,7 +395,7 @@ function ns.UI.CreatePortalsTab(parent)
 			end
 			if isAvailable then
 				GameTooltip:AddLine(" ")
-				GameTooltip:AddLine(L["Right-click to favorite"], 0.5, 0.8, 0.5)
+				GameTooltip:AddLine(L["PORTAL_RIGHTCLICK_FAVORITE"], 0.5, 0.8, 0.5)
 			end
 			GameTooltip:Show()
 		end)
@@ -620,7 +620,7 @@ function ns.UI.CreatePortalsTab(parent)
 				for _, sub in ipairs(category.subcategories) do AddGroup(sub.id, sub.name) end
 			end
 		end
-		AddGroup("hub", L["Open Portal Hub"])
+		AddGroup("hub", L["PORTAL_OPEN_HUB"])
 		AddGroup("dungeons", L["SETTINGS_PORTALHUB_DUNGEONS"])
 		AddGroup("raids", L["SETTINGS_PORTALHUB_RAIDS"])
 		AddGroup("mageTeleports", L["PORTAL_MAGE_TELEPORTS"])
@@ -1106,7 +1106,7 @@ function ns.UI.CreatePortalsTab(parent)
 		stack:Finish()
 
 		local favCount = #(OneWoW:GetPortalHub().escFavorites or {})
-		leftStatusText:SetText(string.format(L["Favorites: %d/%d"], favCount, 15))
+		leftStatusText:SetText(string.format(L["PORTAL_FAVORITES_COUNT"], favCount, 15))
 		rightStatusText:SetText(SETTINGS)
 		HideSecureOverlay()
 	end
@@ -1216,7 +1216,7 @@ function ns.UI.CreatePortalsTab(parent)
 			knownTotal,
 			knownTotal + unknownTotal
 		))
-		leftStatusText:SetText(string.format(L["Favorites: %d/%d"], favCount, 15))
+		leftStatusText:SetText(string.format(L["PORTAL_FAVORITES_COUNT"], favCount, 15))
 	end
 
 	local settingsRow = nil

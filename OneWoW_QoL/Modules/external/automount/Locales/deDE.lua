@@ -33,4 +33,8 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["AUTOMOUNT_GATHER_DELAY_DESC"] = "Wie schnell nach dem Sammeln wieder aufgestiegen wird.",
     ["AUTOMOUNT_DRUID_CANCEL_LABEL"] = "Reisegestalt automatisch abbrechen",
     ["AUTOMOUNT_DRUID_CANCEL_DESC"] = "Bricht die Reisegestalt automatisch ab, wenn du ein flugfähiges Gebiet betrittst, sodass du stattdessen ein Flugreittier rufen kannst.",
+
+    ["AUTOMOUNT_STATUS_IN_COMBAT"] = "Im Kampf",
+    ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auren eingeschränkt",
+
 })

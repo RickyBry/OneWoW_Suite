@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["VENDOR_SOULBOUND_NONE"] = "Nessun equipaggiamento legato trovato.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Aggiungi equip. sotto il livello oggetto",
     ["VENDOR_SKIP_ILVL1"] = "Salta oggetti di livello 1",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "Venditore OneWoW",
+    ["VENDOR_DESTROY_COMBAT"] = "Impossibile distruggere oggetti in combattimento.",
+    ["VENDOR_DESTROYED"] = "%s distrutto.",
+    ["VENDOR_DESTROY_NONE"] = "Nessun oggetto spazzatura da distruggere.",
+    ["VENDOR_DELETE_COMBAT"] = "Impossibile eliminare oggetti in combattimento.",
+    ["VENDOR_DELETE_NONE"] = "Nessun oggetto spazzatura senza valore da eliminare.",
+    ["VENDOR_DELETING"] = "Eliminazione di %d oggetti spazzatura senza valore...",
+    ["VENDOR_DELETED"] = "Eliminati %d oggetti spazzatura senza valore.",
+    ["VENDOR_REAGENTS_ADDED"] = "Aggiunti %d reagenti/oggetti di professione non vincolati alla lista di vendita.",
+    ["VENDOR_REAGENTS_NONE"] = "Nessun reagente o oggetto di professione non vincolato trovato.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "Aggiunti %d consumabili non vincolati alla lista di vendita.",
+    ["VENDOR_CONSUMABLES_NONE"] = "Nessun consumabile non vincolato trovato.",
+    ["VENDOR_WHITES_ADDED"] = "Aggiunti %d oggetti di qualità comune alla lista di vendita.",
+    ["VENDOR_WHITES_NONE"] = "Nessun oggetto di qualità comune trovato.",
+    ["VENDOR_MIGRATED"] = "Migrati %d stati oggetto in OneWoW Core",
+
 })

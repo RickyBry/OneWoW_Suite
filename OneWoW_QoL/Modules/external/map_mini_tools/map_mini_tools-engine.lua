@@ -209,18 +209,29 @@ end
 -- Leatrix_Plus solves this by requiring a UI reload.
 -- We take the Leatrix_Plus approach: going back to round requires a reload.
 
--- text is resolved at show time (L is still being built when this file
--- loads; ns.ApplyLanguage() runs later in the startup sequence).
-StaticPopupDialogs["ONEWOW_MMSKIN_RELOAD"] = {
-    text = "%s",
-    button1 = ACCEPT,
-    button2 = CANCEL,
-    OnAccept = function() OneWoW_GUI:ReloadUI() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-}
+local reloadConfirm
+
+local function ShowReloadPrompt()
+    if not reloadConfirm then
+        reloadConfirm = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_MMSkinReload",
+            title = ACCEPT,
+            message = L["MMSKIN_RELOAD_PROMPT"],
+            buttons = {
+                {
+                    text = ACCEPT,
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        OneWoW_GUI:ReloadUI()
+                    end,
+                },
+                { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
+            },
+        })
+    end
+    reloadConfirm.messageLabel:SetText(L["MMSKIN_RELOAD_PROMPT"])
+    reloadConfirm.frame:Show()
+end
 
 local function NotifyLibDBIconShapeChanged()
     local mbm = ns.ModuleRegistry:GetById("minimapbuttons")
@@ -303,11 +314,26 @@ end
 
 local function CreateBorder()
     if borderFrame then return end
-    borderFrame = CreateFrame("Frame", nil, MINIMAP, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    borderFrame = CreateFrame("Frame", nil, MINIMAP)
     borderFrame:SetFrameStrata("BACKGROUND")
     borderFrame:SetFrameLevel(1)
     borderFrame:SetFixedFrameStrata(true)
     borderFrame:SetFixedFrameLevel(true)
+    local edges = {}
+    for i = 1, 4 do
+        local edge = borderFrame:CreateTexture(nil, "BACKGROUND")
+        edge:SetColorTexture(1, 1, 1, 1)
+        edges[i] = edge
+    end
+    edges[1]:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", 0, 0)
+    edges[1]:SetPoint("TOPRIGHT", borderFrame, "TOPRIGHT", 0, 0)
+    edges[2]:SetPoint("BOTTOMLEFT", borderFrame, "BOTTOMLEFT", 0, 0)
+    edges[2]:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", 0, 0)
+    edges[3]:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", 0, 0)
+    edges[3]:SetPoint("BOTTOMLEFT", borderFrame, "BOTTOMLEFT", 0, 0)
+    edges[4]:SetPoint("TOPRIGHT", borderFrame, "TOPRIGHT", 0, 0)
+    edges[4]:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", 0, 0)
+    borderFrame._edges = edges
 end
 
 local function UpdateBorder()
@@ -324,16 +350,16 @@ local function UpdateBorder()
     borderFrame:ClearAllPoints()
     borderFrame:SetPoint("TOPLEFT",     MINIMAP, "TOPLEFT",     -bw,  bw)
     borderFrame:SetPoint("BOTTOMRIGHT", MINIMAP, "BOTTOMRIGHT",  bw, -bw)
-    borderFrame:SetBackdrop({
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = bw,
-    })
-    -- Clear any cached fill Blizzard may keep around the backdrop; we only
-    -- want the edge, not a translucent rectangle inside the minimap.
-    borderFrame:SetBackdropColor(0, 0, 0, 0)
+    local edges = borderFrame._edges
+    edges[1]:SetHeight(bw)
+    edges[2]:SetHeight(bw)
+    edges[3]:SetWidth(bw)
+    edges[4]:SetWidth(bw)
 
     local r, g, b, a = GetBorderColor()
-    borderFrame:SetBackdropBorderColor(r, g, b, a)
+    for i = 1, 4 do
+        edges[i]:SetVertexColor(r, g, b, a)
+    end
     borderFrame:Show()
 end
 
@@ -2167,7 +2193,7 @@ function M:OnDisable()
     -- Reload only if the square mask was actually applied this session;
     -- disabling the module without ever applying the mask needs no reload.
     if M._squareMaskApplied then
-        StaticPopup_Show("ONEWOW_MMSKIN_RELOAD", L["MMSKIN_RELOAD_PROMPT"])
+        ShowReloadPrompt()
     end
 
     RestoreLayout()
@@ -2244,7 +2270,7 @@ function M:OnToggle(toggleId, value)
         if value then
             ApplySquareMask()
         else
-            StaticPopup_Show("ONEWOW_MMSKIN_RELOAD", L["MMSKIN_RELOAD_PROMPT"])
+            ShowReloadPrompt()
         end
         UpdateBorder()
         ApplyAddonCompartmentSquareLayout()

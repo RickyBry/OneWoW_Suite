@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["VENDOR_SOULBOUND_NONE"] = "Персональное снаряжение не найдено.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "Добавить снаряжение ниже уровня предмета",
     ["VENDOR_SKIP_ILVL1"] = "Пропускать предметы 1 уровня",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "Торговец OneWoW",
+    ["VENDOR_DESTROY_COMBAT"] = "Нельзя уничтожать предметы в бою.",
+    ["VENDOR_DESTROYED"] = "%s уничтожен.",
+    ["VENDOR_DESTROY_NONE"] = "Нет хлама для уничтожения.",
+    ["VENDOR_DELETE_COMBAT"] = "Нельзя удалять предметы в бою.",
+    ["VENDOR_DELETE_NONE"] = "Нет бесполезного хлама для удаления.",
+    ["VENDOR_DELETING"] = "Удаление %d бесполезных предметов...",
+    ["VENDOR_DELETED"] = "Удалено %d бесполезных предметов.",
+    ["VENDOR_REAGENTS_ADDED"] = "Добавлено %d неперсональных реагентов/товаров для продажи.",
+    ["VENDOR_REAGENTS_NONE"] = "Неперсональные реагенты или товары не найдены.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "Добавлено %d неперсональных расходуемых предметов для продажи.",
+    ["VENDOR_CONSUMABLES_NONE"] = "Неперсональные расходуемые предметы не найдены.",
+    ["VENDOR_WHITES_ADDED"] = "Добавлено %d предметов обычного качества для продажи.",
+    ["VENDOR_WHITES_NONE"] = "Предметы обычного качества не найдены.",
+    ["VENDOR_MIGRATED"] = "Перенесено %d статусов предметов в OneWoW Core",
+
 })

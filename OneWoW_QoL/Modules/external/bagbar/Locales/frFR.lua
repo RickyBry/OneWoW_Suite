@@ -27,4 +27,9 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["BAGBAR_EXPRESSION_FILTER_HEADER"] = "Filtre d'expression",
     ["BAGBAR_EXPRESSION_FILTER_DESC"] = "Expression de mots-clés déterminant quels objets de sac apparaissent (mêmes mots-clés que la recherche de sac). Cliquez sur ? pour l'aide. L'équipement équipable et les objets de quête sont exclus automatiquement de cette expression.",
     ["BAGBAR_EXPRESSION_FILTER_PLACEHOLDER"] = "p. ex. #usable & #mount",
+
+    ["BAGBAR_NOT_READY"] = "La barre de sacs n'est pas encore prête.",
+    ["BAGBAR_SHOWN"] = "Barre de sacs |cFF00FF00affichée|r.",
+    ["BAGBAR_HIDDEN"] = "Barre de sacs |cFFFF6666masquée|r.",
+
 })

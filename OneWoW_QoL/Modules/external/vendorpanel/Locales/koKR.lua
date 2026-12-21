@@ -167,4 +167,21 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["VENDOR_SOULBOUND_NONE"] = "귀속 장비를 찾을 수 없습니다.",
     ["VENDOR_ADD_GEAR_BELOW_ILVL"] = "아이템 레벨 미만 장비 추가",
     ["VENDOR_SKIP_ILVL1"] = "아이템 레벨 1 아이템 건너뛰기",
+
+    ["VENDOR_SIDEBAR_TOOLTIP"] = "OneWoW 상인",
+    ["VENDOR_DESTROY_COMBAT"] = "전투 중에는 아이템을 파괴할 수 없습니다.",
+    ["VENDOR_DESTROYED"] = "%s을(를) 파괴했습니다.",
+    ["VENDOR_DESTROY_NONE"] = "파괴할 잡동사니가 없습니다.",
+    ["VENDOR_DELETE_COMBAT"] = "전투 중에는 아이템을 삭제할 수 없습니다.",
+    ["VENDOR_DELETE_NONE"] = "삭제할 무가치 잡동사니가 없습니다.",
+    ["VENDOR_DELETING"] = "무가치 잡동사니 %d개를 삭제하는 중...",
+    ["VENDOR_DELETED"] = "무가치 잡동사니 %d개를 삭제했습니다.",
+    ["VENDOR_REAGENTS_ADDED"] = "귀속되지 않은 재료/전문기술 아이템 %d개를 판매 목록에 추가했습니다.",
+    ["VENDOR_REAGENTS_NONE"] = "귀속되지 않은 재료 또는 전문기술 아이템이 없습니다.",
+    ["VENDOR_CONSUMABLES_ADDED"] = "귀속되지 않은 소모품 %d개를 판매 목록에 추가했습니다.",
+    ["VENDOR_CONSUMABLES_NONE"] = "귀속되지 않은 소모품이 없습니다.",
+    ["VENDOR_WHITES_ADDED"] = "일반 품질 아이템 %d개를 판매 목록에 추가했습니다.",
+    ["VENDOR_WHITES_NONE"] = "일반 품질 아이템이 없습니다.",
+    ["VENDOR_MIGRATED"] = "아이템 상태 %d개를 OneWoW Core로 이전했습니다",
+
 })

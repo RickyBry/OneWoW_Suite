@@ -56,7 +56,7 @@ function ns:InitializeDatabase()
             local bagbar = ns.db.global.modules.bagbar
             local expr = bagbar and bagbar.expressionFilter
             if type(expr) ~= "string" or expr == "" then return {} end
-            return { { expression = expr, label = "Bag Bar filter" } }
+            return { { expression = expr, label = ns.L["SEARCH_BAGBAR_FILTER"] } }
         end,
     })
 

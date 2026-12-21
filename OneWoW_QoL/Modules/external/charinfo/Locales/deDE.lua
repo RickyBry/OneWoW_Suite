@@ -36,4 +36,9 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["CHARINFO_SLOT_OFFHAND"] = "Schildhand",
     ["FEATURES_ON"] = "An",
     ["FEATURES_OFF"] = "Aus",
+
+    ["CHARINFO_EMPTY_SOCKETS"] = "%d leere Sockel",
+    ["CHARINFO_FILLED_EMPTY"] = "%d gefüllt, %d leer",
+    ["CHARINFO_GEMS_SOCKETED"] = "%d Edelstein(e) gesockelt",
+
 })

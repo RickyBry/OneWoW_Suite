@@ -585,10 +585,10 @@ function AutoMountModule:CreateCustomDetail(detailScrollChild, yOffset, isEnable
                 elseif IsPollIdle() then
                     -- Idle poll: no CanMount / aura scan. Show the hard stop only.
                     if UnitAffectingCombat("player") then
-                        GameTooltip:AddLine("InCombat", 1, 0.5, 0.5)
+                        GameTooltip:AddLine(L["AUTOMOUNT_STATUS_IN_COMBAT"], 1, 0.5, 0.5)
                     end
                     if OneWoW.Restriction.ShouldAurasBeSecret() then
-                        GameTooltip:AddLine("AurasRestricted", 1, 0.5, 0.5)
+                        GameTooltip:AddLine(L["AUTOMOUNT_STATUS_AURAS_RESTRICTED"], 1, 0.5, 0.5)
                     end
                 else
                     if IsMounted() then
@@ -681,10 +681,13 @@ function AutoMountModule:CreateCustomDetail(detailScrollChild, yOffset, isEnable
                 contentWidth = contentWidth,
                 label = mountInfo.label,
                 createContent = function(container)
-                    local mountBtn = CreateFrame("Button", nil, container, "BackdropTemplate")
-                    mountBtn:SetSize(220, 30)
+                    local mountBtn = OneWoW_GUI:CreateChromeButton(container, {
+                        width = 220,
+                        height = 30,
+                        backdrop = BACKDROP_INNER_NO_INSETS,
+                        clicks = { "LeftButtonUp" },
+                    })
                     mountBtn:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
-                    mountBtn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
                     mountBtn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
                     mountBtn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
@@ -836,22 +839,17 @@ function AutoMountModule:CreateCustomDetail(detailScrollChild, yOffset, isEnable
 
             local disableCheck = nil
             if def.disableKey then
-                disableCheck = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-                disableCheck:SetSize(26, 26)
-                disableCheck:SetPoint("LEFT", sliderContainer, "RIGHT", 8, 10)
-                disableCheck:SetChecked(timingPrefs[def.disableKey] == true)
-
-                local disableLabel = disableCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                disableLabel:SetPoint("LEFT", disableCheck, "RIGHT", 2, 0)
-                disableLabel:SetText(DISABLE)
-                disableLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-
                 local capturedDisableKey = def.disableKey
-                disableCheck:SetScript("OnClick", function(myself)
-                    local checked = myself:GetChecked()
-                    SavePreference(capturedDisableKey, checked)
-                    UpdateTimingSliders()
-                end)
+                disableCheck = OneWoW_GUI:CreateCheckbox(content, {
+                    label = DISABLE,
+                    checked = timingPrefs[def.disableKey] == true,
+                    onClick = function(myself)
+                        SavePreference(capturedDisableKey, myself:GetChecked())
+                        UpdateTimingSliders()
+                    end,
+                })
+                disableCheck:SetPoint("LEFT", sliderContainer, "RIGHT", 8, 10)
+                disableCheck.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
             end
 
             cy = cy - 36 - 8
@@ -1023,18 +1021,24 @@ function AutoMountModule:ShowMountPicker(mountType, onSelect)
         popup._scrollFrame:SetPoint("BOTTOMRIGHT", listContainer, "BOTTOMRIGHT", -scrollBarWidth, 0)
         popup._scrollFrame:EnableMouseWheel(true)
 
-        local scrollTrack = CreateFrame("Frame", nil, listContainer, "BackdropTemplate")
+        local scrollTrack = OneWoW_GUI:CreateFrame(listContainer, {
+            width = 8,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "BG_TERTIARY",
+            shadow = false,
+        })
         scrollTrack:SetPoint("TOPRIGHT",    listContainer, "TOPRIGHT",    -2, 0)
         scrollTrack:SetPoint("BOTTOMRIGHT", listContainer, "BOTTOMRIGHT", -2, 0)
-        scrollTrack:SetWidth(8)
-        scrollTrack:SetBackdrop(BACKDROP_SIMPLE)
         scrollTrack:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
 
-        local scrollThumb = CreateFrame("Frame", nil, scrollTrack, "BackdropTemplate")
-        scrollThumb:SetWidth(6)
-        scrollThumb:SetHeight(30)
+        local scrollThumb = OneWoW_GUI:CreateFrame(scrollTrack, {
+            width = 6,
+            height = 30,
+            backdrop = BACKDROP_SIMPLE,
+            bgColor = "ACCENT_PRIMARY",
+            shadow = false,
+        })
         scrollThumb:SetPoint("TOP", scrollTrack, "TOP", 0, 0)
-        scrollThumb:SetBackdrop(BACKDROP_SIMPLE)
         scrollThumb:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
 
         popup._scrollChild = CreateFrame("Frame", nil, popup._scrollFrame)
@@ -1123,9 +1127,12 @@ function AutoMountModule:ShowMountPicker(mountType, onSelect)
     local rowWidth     = contentWidth - 10
 
     local function CreateMountRow(mountData, isAuto)
-        local btn = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-        btn:SetSize(rowWidth, 30)
-        btn:SetBackdrop(BACKDROP_INNER_NO_INSETS)
+        local btn = OneWoW_GUI:CreateChromeButton(scrollChild, {
+            width = rowWidth,
+            height = 30,
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            clicks = { "LeftButtonUp" },
+        })
         btn:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         btn:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 

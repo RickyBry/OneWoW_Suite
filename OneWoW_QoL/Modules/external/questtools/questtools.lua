@@ -83,21 +83,21 @@ function QuestToolsModule:GetGossipDisplayedButtonTexts()
 end
 
 function QuestToolsModule:DebugPrintGossipApiVsUi()
-    print("|cff00ff00[OneWoW_QoL QuestTools]|r Gossip: API name vs. UI button text")
+    print(L["QUESTTOOLS_DEBUG_HEADER"])
 
     local opts = C_GossipInfo.GetOptions()
     if opts then
         for _, o in pairs(opts) do
-            print("  API", "order", tostring(o.orderIndex), "name", tostring(o.name), "icon", tostring(o.icon))
+            print(string.format(L["QUESTTOOLS_DEBUG_API_LINE"], tostring(o.orderIndex), tostring(o.name), tostring(o.icon)))
         end
     else
-        print("  API: (nil)")
+        print(L["QUESTTOOLS_DEBUG_API_NIL"])
     end
 
-    print("  UI (GossipFrame scroll buttons):")
+    print(L["QUESTTOOLS_DEBUG_UI_HEADER"])
     local lines = self:GetGossipDisplayedButtonTexts()
     if #lines == 0 then
-        print("    (none — is GossipFrame open?)")
+        print(L["QUESTTOOLS_DEBUG_UI_NONE"])
     else
         for i, line in ipairs(lines) do
             print("   ", i, line)

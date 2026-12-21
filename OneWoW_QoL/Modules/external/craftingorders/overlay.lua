@@ -1001,13 +1001,17 @@ function M:EnsureOverlay()
     local browse = GetBrowseFrame()
     if not browse then return nil end
 
-    local overlay = CreateFrame("Frame", nil, browse, "BackdropTemplate")
+    local overlay = OneWoW_GUI:CreateFrame(browse, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_DEFAULT",
+        shadow = true,
+    })
     overlay:ClearAllPoints()
     overlay:SetPoint("TOPLEFT", browse.RecipeList, "TOPRIGHT")
     overlay:SetPoint("BOTTOMLEFT", browse.RecipeList, "BOTTOMRIGHT")
     overlay:SetPoint("TOPRIGHT", browse, "TOPRIGHT")
     overlay:SetPoint("BOTTOMRIGHT", browse, "BOTTOMRIGHT")
-    overlay:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
     overlay:EnableMouse(true)
     overlay:SetFrameLevel(browse:GetFrameLevel() + 20)
     overlay:Hide()
@@ -1033,11 +1037,14 @@ function M:EnsureOverlay()
     statusText:SetJustifyH("LEFT")
     overlay.statusText = statusText
 
-    local headerBar = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
+    local headerBar = OneWoW_GUI:CreateChromeBar(overlay, {
+        height = COL_H,
+        bgColor = "BG_TERTIARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = false,
+    })
     headerBar:SetPoint("TOPLEFT", overlay, "TOPLEFT", HEADER_LEFT, -(4 + STATUS_H))
     headerBar:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -OverlayChromeRight(), -(4 + STATUS_H))
-    headerBar:SetHeight(COL_H)
-    headerBar:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
     overlay.headerBar = headerBar
 
     local colCraft = CreateFrame("Button", nil, headerBar)
@@ -1148,12 +1155,13 @@ function M:EnsureOverlay()
             -- Fresh sizes per row: the pool can grow after a resize, and a
             -- stale capture would build new rows at the old icon size.
             local sizes = M:IconSizes()
-            local row = CreateFrame("Button", nil, content, "BackdropTemplate")
-            row:SetHeight(rowH)
-            row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+            local row = OneWoW_GUI:CreateChromeButton(content, {
+                height = rowH,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                clicks = { "LeftButtonUp", "RightButtonUp" },
+            })
             row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
             row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-            row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             row:SetScript("OnClick", function(myself, button)
                 if button == "RightButton" then
                     M:OnRowRightClick(myself._entry)
@@ -1332,15 +1340,15 @@ function M:EnsureOverlay()
             row.actionLane = actionLane
             M:EnsureMagicButton()
             local actionBtn = CreateFrame("Button", nil, actionLane,
-                "InsecureActionButtonTemplate, BackdropTemplate")
+                "InsecureActionButtonTemplate")
             actionBtn:SetSize(lane.actionW or 140, 22)
             actionBtn:SetPoint("CENTER", actionLane, "CENTER")
             actionBtn:RegisterForClicks("LeftButtonUp")
-            actionBtn:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+            local actionChrome = M:AttachActionChrome(actionBtn)
             actionBtn:SetMotionScriptsWhileDisabled(true)
-            local actionLabel = OneWoW_GUI:CreateFS(actionBtn, 11)
-            actionLabel:SetPoint("LEFT", actionBtn, "LEFT", 4, 0)
-            actionLabel:SetPoint("RIGHT", actionBtn, "RIGHT", -4, 0)
+            local actionLabel = OneWoW_GUI:CreateFS(actionChrome, 11)
+            actionLabel:SetPoint("LEFT", actionChrome, "LEFT", 4, 0)
+            actionLabel:SetPoint("RIGHT", actionChrome, "RIGHT", -4, 0)
             actionLabel:SetJustifyH("CENTER")
             actionLabel:SetWordWrap(false)
             actionLabel:SetMaxLines(1)
@@ -1396,7 +1404,7 @@ function M:EnsureOverlay()
             end)
             actionBtn:SetScript("OnMouseDown", function(myself)
                 if not myself:IsEnabled() then return end
-                myself:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
+                myself._chrome:SetBackdropColor(OneWoW_GUI:GetThemeColor("BTN_PRESSED"))
             end)
             actionBtn:SetScript("OnMouseUp", function(myself)
                 if not myself:IsEnabled() then return end
@@ -1406,9 +1414,12 @@ function M:EnsureOverlay()
             M:ApplyMagicChrome(actionBtn, false)
             row.actionBtn = actionBtn
 
-            local releaseBtn = CreateFrame("Button", nil, actionLane, "BackdropTemplate")
-            releaseBtn:SetSize(RELEASE_W, 22)
-            releaseBtn:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER)
+            local releaseBtn = OneWoW_GUI:CreateChromeButton(actionLane, {
+                width = RELEASE_W,
+                height = 22,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER,
+                clicks = { "LeftButtonUp" },
+            })
             releaseBtn:SetMotionScriptsWhileDisabled(true)
             local releaseLabel = OneWoW_GUI:CreateFS(releaseBtn, 11)
             releaseLabel:SetPoint("CENTER")
@@ -1509,22 +1520,29 @@ function M:OnRowRightClick(entry)
     if not entry or entry.kind == "header" then return end
     local page = GetOrdersPage()
     if not page then return end
-    MenuUtil.CreateContextMenu(M._overlay, function(_, rootDescription)
-        local recipeID = entry.spellID
-        if recipeID then
-            local currentlyFavorite = C_TradeSkillUI.IsRecipeFavorite(recipeID)
-            local text = currentlyFavorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE
-            rootDescription:CreateButton(text, function()
+    local entries = {}
+    local recipeID = entry.spellID
+    if recipeID then
+        local currentlyFavorite = C_TradeSkillUI.IsRecipeFavorite(recipeID)
+        tinsert(entries, {
+            label = currentlyFavorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE,
+            action = function()
                 C_TradeSkillUI.SetRecipeFavorite(recipeID, not currentlyFavorite)
-            end)
-        end
-        if entry.kind == "order" and entry.orderType == Enum.CraftingOrderType.Personal then
-            local professionInfo = page.professionInfo
-            rootDescription:CreateButton(PROFESSIONS_DECLINE_ORDER, function()
+            end,
+        })
+    end
+    if entry.kind == "order" and entry.orderType == Enum.CraftingOrderType.Personal then
+        local professionInfo = page.professionInfo
+        tinsert(entries, {
+            label = PROFESSIONS_DECLINE_ORDER,
+            action = function()
                 C_CraftingOrders.RejectOrder(entry.orderID, "", professionInfo.profession)
-            end)
-        end
-    end)
+            end,
+        })
+    end
+    if #entries > 0 then
+        OneWoW_GUI:ShowContextMenu(M._overlay, entries)
+    end
 end
 
 function M:UpdateStatusHeader()
