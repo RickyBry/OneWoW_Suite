@@ -12,7 +12,7 @@
 
 * Create lists by type: guide, daily, weekly, todo, repeating, or farm value. Repeating lists clear after a custom hour interval you set.
 * Organize with categories (topic folders, not daily/weekly cadence), favorites, and filters. Hide Done drops finished lists; Hide completed on an open list (and on its pin) hides finished steps and empty sections. Clear resets search, type, category, and Hide Done.
-* Author sections and steps; import, export, and share lists. The step editor covers every shipped step type, including nested objectives. Typing an ID shows the name. Faction, profession, and holiday gates hide steps that do not apply on the pinned window; the Trackers tab still shows every section and step so you can edit them. Required steps must be done before you can check one off.
+* Author sections and steps; import, export, and share lists. The step editor covers every shipped step type, including nested objectives. Typing an ID shows the name. **Edit** on a tracker, or **Edit** on a section or step, sets Faction, profession, and calendar event. Those hide unmatched sections and steps on the pinned window; the Trackers tab still shows every section and step so you can edit them. Required steps must be done before you can check one off.
 * Start from bundled presets and examples. Midnight Zone Rares builds a daily list of outdoor rares grouped by zone. Click a rare to set a waypoint when spawn coords are known. That waypoint follows **Waypoint arrow** under Settings. Create the list again if you already have one from before waypoints.
 
 ### Auto-tracking
@@ -21,8 +21,9 @@ Many step types complete themselves from game events — quests, renown, vault s
 
 ### Overlays and map
 
-* Click the pin on a tracker or in its detail toolbar to show or remove its floating progress window. Choose **Edit** to change the icon or show the pin only for characters in selected Roles (Settings >> Roles & Alts). The list stays in the hub on every character.
+* Click the pin on a tracker or in its detail toolbar to show or remove its floating progress window. The pin comes to the front. Choose **Edit** to change the icon, Faction, or show the pin only for characters in selected Roles (Settings >> Roles & Alts). The list stays in the hub on every character. If nothing on the pin applies to this character, the window says so.
 * Hover over a pinned tracker to adjust its opacity or turn on **Lock Move** or **Lock Resize**. Each window has its own settings.
+* Use **minimize** on the title bar, or double-click / Shift-click the bar, to show only the title bar. The X matches the other pinned windows.
 * The scrollbar appears when the list is too long to fit. Turn on **Hide Scrollbar** to hide it and keep scrolling with the mouse wheel.
 * **Hide pin when done** hides the window once every visible step is complete. The list stays pinned and the window comes back after reset or when a step is incomplete again. Farm value trackers have no steps, so they skip **Hide completed** and **Hide pin when done**.
 * World-map pins for coordinate steps on pinned lists. Map pins hide with the window when Hide pin when done or a Role filter puts that pin away.

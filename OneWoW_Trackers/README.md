@@ -9,7 +9,7 @@
 ### Tracker Lists
 - Create lists by type: guide, daily, weekly, todo, repeating, or farm value. Repeating lists clear after a custom hour interval.
 - Organize with topic-folder categories, favorites, and filters (including hide completed)
-- Author sections and steps; import, export, and share lists. Faction, profession, and holiday gates hide steps on the pinned window; the Trackers tab still shows every section and step so you can edit them.
+- Author sections and steps; import, export, and share lists. **Edit** on a tracker, section, or step sets Faction, profession, and calendar event. Those hide unmatched sections and steps on the pinned window; the Trackers tab still shows every section and step so you can edit them.
 - Bundled presets and example lists to get started quickly
 
 ### Auto-Tracking
@@ -17,8 +17,9 @@
 - Daily, weekly, repeating (hour interval), or one-time reset rules; optional account-wide progress
 
 ### Pinned Overlays & Map
-- Click the pin on a list or in its detail toolbar to show or remove its floating progress window. Choose **Edit** to change the icon or show the pin only for characters in selected Roles.
+- Click the pin on a list or in its detail toolbar to show or remove its floating progress window. The pin comes to the front. Choose **Edit** to change the icon, Faction, or show the pin only for characters in selected Roles. If nothing on the pin applies to this character, the window says so.
 - Hover over each pinned tracker for its own opacity slider, **Lock Move**, **Lock Resize**, and **Hide Scrollbar**. The scrollbar appears when needed by default. You can still scroll with the mouse wheel when it's hidden.
+- Use **minimize** on the title bar, or double-click / Shift-click the bar, to show only the title bar. The X matches the other pinned windows.
 - For lists with steps, **Hide completed** hides finished steps and **Hide pin when done** hides the window until reset once every visible step is complete. Farm value trackers have no completion options.
 - World-map pins for coordinate steps on pinned lists
 

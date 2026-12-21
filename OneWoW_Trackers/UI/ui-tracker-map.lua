@@ -84,7 +84,7 @@ function TMU:ShowWaypointList(listID)
             if step.mapID and step.coordX and step.coordY then
                 local completed = TD:IsStepComplete(listID, sec.key, step.key)
                 tinsert(waypoints, {
-                    label = step.label,
+                    label = ns.TrackerPresets:DisplayText(step.label),
                     mapID = step.mapID,
                     x = step.coordX,
                     y = step.coordY,
@@ -97,7 +97,7 @@ function TMU:ShowWaypointList(listID)
                 if obj.type == "coordinates" and obj.params then
                     local completed = TD:GetObjectiveProgress(listID, sec.key, step.key, obj.key)
                     tinsert(waypoints, {
-                        label = obj.description ~= "" and obj.description or step.label,
+                        label = obj.description ~= "" and ns.TrackerPresets:DisplayText(obj.description) or ns.TrackerPresets:DisplayText(step.label),
                         mapID = tonumber(obj.params.mapID),
                         x = tonumber(obj.params.x),
                         y = tonumber(obj.params.y),
@@ -110,13 +110,13 @@ function TMU:ShowWaypointList(listID)
     end
 
     if #waypoints == 0 then
-        print((L["ADDON_CHAT_PREFIX"]) .. " No waypoints found in this list.")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["TRACKER_MAP_NO_WAYPOINTS"])
         return
     end
 
     local dialog = CreateDialog({
         name = "TrackerWaypointList",
-        title = format("Waypoints: %s", list.title or ""),
+        title = format(L["TRACKER_WAYPOINTS_FOR"], ns.TrackerPresets:DisplayText(list.title) or ""),
         width = 400,
         height = 500,
         destroyOnClose = true,
@@ -148,7 +148,7 @@ function TMU:ShowWaypointList(listID)
         label:SetPoint("LEFT", dot, "RIGHT", 6, 0)
         label:SetPoint("RIGHT", row, "RIGHT", -80, 0)
         label:SetJustifyH("LEFT")
-        label:SetText(wp.label or "Waypoint")
+        label:SetText(ns.TrackerPresets:DisplayText(wp.label) or L["TRACKER_WAYPOINT"])
 
         if wp.completed then
             label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -171,6 +171,6 @@ function TMU:ShowWaypointList(listID)
 
     local summaryLabel = OneWoW_GUI:CreateFS(content, 10)
     summaryLabel:SetPoint("BOTTOMLEFT", content, "TOPLEFT", 10, 4)
-    summaryLabel:SetText(format("Complete: %d  |  Remaining: %d  |  Total: %d", complete, incomplete, #waypoints))
+    summaryLabel:SetText(format(L["TRACKER_WAYPOINT_SUMMARY"], complete, incomplete, #waypoints))
     summaryLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 end

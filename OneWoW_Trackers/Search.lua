@@ -82,3 +82,33 @@ OneWoW.SearchRegistry:RegisterProvider({
         return hits
     end,
 })
+
+OneWoW.Search:Register({
+    id = "trackers:pin-scale",
+    title = "SETTINGS_PINNED_SCALE",
+    description = "SETTINGS_PINNED_SCALE_DESC",
+    scope = "OneWoW_Trackers",
+    tags = { "pin scale", "tracker scale" },
+    addonKey = "OneWoW_Trackers",
+    path = {
+        function() return ns.L["ADDON_TITLE_SHORT"] end,
+        function() return SETTINGS end,
+        function() return ns.L["SETTINGS_PINNED_SCALE"] end,
+    },
+    nav = { module = "settings", subtab = "trackers" },
+    hintKey = "SEARCH_HINT_SLIDER",
+    control = {
+        kind = "slider",
+        min = 50,
+        max = 200,
+        step = 5,
+        fmt = "%d%%",
+        get = function()
+            return ns.TrackerPinned:ClampScalePercent(ns.db.global.pinnedScale)
+        end,
+        set = function(value)
+            ns.db.global.pinnedScale = ns.TrackerPinned:ClampScalePercent(value)
+            ns.TrackerPinned:ApplyAllScales()
+        end,
+    },
+})

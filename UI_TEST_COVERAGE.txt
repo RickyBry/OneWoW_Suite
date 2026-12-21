@@ -901,7 +901,6 @@ OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	5
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	6
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	7
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	8
-OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateCheckbox	9
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateDialog	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateDropdown	1
 OneWoW_Trackers/UI/ui-tracker-editor.lua	CreateDropdown	2

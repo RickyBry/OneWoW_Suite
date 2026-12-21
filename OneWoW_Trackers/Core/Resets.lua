@@ -9,6 +9,7 @@ local _, ns = ...
 -- ============================================================================
 
 local TD = ns.TrackerData
+local L = ns.L
 
 local pairs, ipairs, tonumber, wipe = pairs, ipairs, tonumber, wipe
 local time = time
@@ -230,10 +231,10 @@ function TD:CheckResets()
     end
 
     if needsCharWeekly or needsAcctWeekly then
-        print("|cFFFFD100OneWoW Trackers:|r Tracker weekly progress has been reset.")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["TRACKER_RESET_WEEKLY_MSG"])
     end
     if needsCharDaily or needsAcctDaily then
-        print("|cFFFFD100OneWoW Trackers:|r Tracker daily progress has been reset.")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["TRACKER_RESET_DAILY_MSG"])
     end
 end
 

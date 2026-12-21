@@ -7,7 +7,6 @@ local Location = OneWoW.Location
 ns.UI = ns.UI or {}
 
 local BACKDROP_INNER_NO_INSETS = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS
-local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 
 local ipairs, format, tinsert, wipe = ipairs, format, tinsert, wipe
 
@@ -127,7 +126,11 @@ function ns.UI.CreateTrackerTab(parent)
         end,
         onSelect = function(value)
             filterType = value
-            typeText:SetText(value == "all" and (L["TRACKER_ALL_TYPES"]) or TE:GetListTypeDisplayName(value))
+            local typeLabel = L["TRACKER_ALL_TYPES"]
+            if value ~= "all" then
+                typeLabel = TE:GetListTypeDisplayName(value)
+            end
+            typeText:SetText(typeLabel)
             parent.RefreshList()
         end,
         getActiveValue = function() return filterType end,
@@ -152,7 +155,11 @@ function ns.UI.CreateTrackerTab(parent)
         end,
         onSelect = function(value)
             filterCategory = value
-            catText:SetText(value == "All" and (L["TRACKER_ALL_CATEGORIES"]) or TD:GetCategoryDisplayName(value))
+            local catLabel = L["TRACKER_ALL_CATEGORIES"]
+            if value ~= "All" then
+                catLabel = TD:GetCategoryDisplayName(value)
+            end
+            catText:SetText(catLabel)
             parent.RefreshList()
         end,
         getActiveValue = function() return filterCategory end,
@@ -242,7 +249,7 @@ function ns.UI.CreateTrackerTab(parent)
         local confirm = OneWoW_GUI:CreateConfirmDialog({
             name = "OneWoW_TrackersDeleteListConfirm",
             title = DELETE,
-            message = format(L["OVR_DELETE_CONFIRM_MSG"], list.title or L["TRACKER_UNTITLED"]),
+            message = format(L["OVR_DELETE_CONFIRM_MSG"], ns.TrackerPresets:DisplayText(list.title) or L["TRACKER_UNTITLED"]),
             buttons = {
                 {
                     text = DELETE,
@@ -454,7 +461,7 @@ function ns.UI.CreateTrackerTab(parent)
 
     local function BindListRow(row, _, listData, rowState)
         row._listID = listData.id
-        row._titlePlain = listData.title or L["TRACKER_UNTITLED"]
+        row._titlePlain = ns.TrackerPresets:DisplayText(listData.title) or L["TRACKER_UNTITLED"]
         row._typeIcon:SetTexture(LIST_TYPE_ICONS[listData.listType] or LIST_TYPE_ICONS.todo)
         local canvas = OneWoW_GUI:ApplyIconDesign(row, ListDesign(listData), row._typeIcon:GetWidth())
         -- ListingRow reserves its text inset only while the texture is shown.
@@ -779,7 +786,7 @@ function ns.UI.CreateTrackerTab(parent)
         end
 
         emptyLabel:Hide()
-        detailTitle:SetText(list.title or L["TRACKER_UNTITLED"])
+        detailTitle:SetText(ns.TrackerPresets:DisplayText(list.title) or L["TRACKER_UNTITLED"])
         detailTitle:Show()
         hideStepsCheck:SetChecked(list.pinnedHideCompleted and true or false)
         if list.listType ~= "farmvalue" then
@@ -897,7 +904,7 @@ function ns.UI.CreateTrackerTab(parent)
             descText:SetWidth(math.max(50, DetailContentWidth() - 28))
             descText:SetJustifyH("LEFT")
             descText:SetWordWrap(true)
-            descText:SetText(list.description)
+            descText:SetText(ns.TrackerPresets:DisplayText(list.description))
             descText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
 
             local descH = descText:GetStringHeight() + 12
@@ -991,11 +998,12 @@ function ns.UI.CreateTrackerTab(parent)
           if not list.pinnedHideCompleted or TE:HasIncompleteStep(list.id, sec) then
             yOffset = yOffset - 8
 
-            local secHeader = CreateFrame("Button", nil, detailScrollChild, "BackdropTemplate")
+            local secHeader = OneWoW_GUI:CreateChromeButton(detailScrollChild, {
+                height = 32,
+                backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+            })
             secHeader:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 4, yOffset)
             secHeader:SetPoint("TOPRIGHT", detailScrollChild, "TOPRIGHT", -4, yOffset)
-            secHeader:SetHeight(32)
-            secHeader:SetBackdrop(BACKDROP_SIMPLE)
             secHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
             secHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(detailRows, secHeader)
@@ -1017,7 +1025,13 @@ function ns.UI.CreateTrackerTab(parent)
                 sectionIcon:SetPoint("LEFT", collapseIcon, "RIGHT", 4, 0)
             end
             secLabel:SetPoint("LEFT", sectionIcon or collapseIcon, "RIGHT", 4, 0)
-            secLabel:SetText(sec.label or L["TRACKER_SECTION_FALLBACK"])
+            local sectionTitle = ns.TrackerPresets:DisplayText(sec.label) or L["TRACKER_SECTION_FALLBACK"]
+            if sec.faction == "alliance" then
+                sectionTitle = sectionTitle .. " | " .. FACTION_ALLIANCE
+            elseif sec.faction == "horde" then
+                sectionTitle = sectionTitle .. " | " .. FACTION_HORDE
+            end
+            secLabel:SetText(sectionTitle)
             secLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
             local secDone, secTotal = TD:GetSectionCompletion(list.id, sec.key)
@@ -1082,12 +1096,19 @@ function ns.UI.CreateTrackerTab(parent)
             secHeader:SetScript("OnClick", function(myself, button)
                 if sectionReorder:ShouldSuppressClick() then return end
                 if button == "RightButton" then
-                    MenuUtil.CreateContextMenu(myself, function(_, root)
-                        root:CreateTitle(sec.label or L["TRACKER_SECTION_FALLBACK"])
-                        root:CreateButton(L["ICON_DESIGNER"], function()
+                    OneWoW_GUI:ShowContextMenu(myself, {
+                        { kind = "title", label = ns.TrackerPresets:DisplayText(sec.label) or L["TRACKER_SECTION_FALLBACK"] },
+                        { label = L["TRACKER_EDIT_SECTION"], action = function()
+                            ns.TrackerEditor:ShowSectionEditor(list.id, sec.key, function()
+                                TE:RebuildIndices()
+                                parent.RefreshList()
+                                parent.ShowDetail(list.id)
+                            end)
+                        end },
+                        { label = L["ICON_DESIGNER"], action = function()
                             PickIcon(list, sec, "iconDesign")
-                        end)
-                    end)
+                        end },
+                    })
                     return
                 end
                 sec.collapsed = not sec.collapsed
@@ -1123,10 +1144,11 @@ function ns.UI.CreateTrackerTab(parent)
 
                 local depsMet = TD:AreStepDependenciesMet(list.id, step)
 
-                local stepRow = CreateFrame("Button", nil, detailScrollChild, "BackdropTemplate")
+                local stepRow = OneWoW_GUI:CreateChromeButton(detailScrollChild, {
+                    backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+                })
                 stepRow:SetPoint("TOPLEFT", detailScrollChild, "TOPLEFT", 10, yOffset)
                 stepRow:SetPoint("TOPRIGHT", detailScrollChild, "TOPRIGHT", -10, yOffset)
-                stepRow:SetBackdrop(BACKDROP_SIMPLE)
                 tinsert(detailRows, stepRow)
 
                 if isComplete then
@@ -1218,7 +1240,7 @@ function ns.UI.CreateTrackerTab(parent)
                 stepLabel:SetPoint("RIGHT", stepEditBtn, "LEFT", -6, 0)
                 stepLabel:SetJustifyH("LEFT")
                 stepLabel:SetWordWrap(false)
-                stepLabel:SetText(step.label or L["TRACKER_STEP_FALLBACK"])
+                stepLabel:SetText(ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"])
                 stepRow._checkBtn = checkBtn
                 stepRow._stepLabel = stepLabel
                 PlaceStepIcons(stepRow, list, step, isComplete)
@@ -1248,7 +1270,7 @@ function ns.UI.CreateTrackerTab(parent)
                     descFS:SetWidth(math.max(50, DetailContentWidth() - 128))
                     descFS:SetJustifyH("LEFT")
                     descFS:SetWordWrap(true)
-                    descFS:SetText(step.description)
+                    descFS:SetText(ns.TrackerPresets:DisplayText(step.description))
                     descFS:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                     rowHeight = rowHeight + descFS:GetStringHeight() + 4
                 end
@@ -1362,9 +1384,9 @@ function ns.UI.CreateTrackerTab(parent)
                         if hasCoords then
                             if Location.SetWaypoint(step.mapID, step.coordX, step.coordY, {
                                 format = "percent",
-                                title = step.label or L["TRACKER_STEP_FALLBACK"],
+                                title = ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"],
                             }) then
-                                print(format("%s %s", L["ADDON_CHAT_PREFIX"], format(L["TRACKER_WAYPOINT_SET"], step.label or L["TRACKER_STEP_FALLBACK"], tonumber(step.coordX), tonumber(step.coordY))))
+                                print(format("%s %s", L["ADDON_CHAT_PREFIX"], format(L["TRACKER_WAYPOINT_SET"], ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"], tonumber(step.coordX), tonumber(step.coordY))))
                             else
                                 print(format("%s %s", L["ADDON_CHAT_PREFIX"], L["MSG_CANNOT_SET_WAYPOINT"]))
                             end
@@ -1378,22 +1400,25 @@ function ns.UI.CreateTrackerTab(parent)
                             TE:RefreshAllPinnedWindows()
                         end
                     elseif button == "RightButton" then
-                        MenuUtil.CreateContextMenu(stepRow, function(_, rootDescription)
-                            rootDescription:CreateTitle(step.label or L["TRACKER_STEP_FALLBACK"])
-                            rootDescription:CreateButton(L["ICON_DESIGNER"], function()
+                        local entries = {
+                            { kind = "title", label = ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"] },
+                            { label = L["ICON_DESIGNER"], action = function()
                                 PickIcon(list, step, "iconDesign")
-                            end)
-                            rootDescription:CreateButton(EDIT, function()
+                            end },
+                            { label = EDIT, action = function()
                                 ns.TrackerEditor:ShowStepEditor(list.id, sec.key, step.key, function()
                                     TE:RebuildIndices()
                                     parent.RefreshList()
                                     parent.ShowDetail(list.id)
                                     TE:RefreshAllPinnedWindows()
                                 end)
-                            end)
-                            if not step.optional and step.trackType == "manual" and (not step.objectives or #step.objectives == 0) then
-                                rootDescription:CreateDivider()
-                                rootDescription:CreateButton(stepRow._trackerComplete and (L["TRACKER_MARK_INCOMPLETE"]) or (L["TRACKER_MARK_COMPLETE"]), function()
+                            end },
+                        }
+                        if not step.optional and step.trackType == "manual" and (not step.objectives or #step.objectives == 0) then
+                            tinsert(entries, { kind = "divider" })
+                            tinsert(entries, {
+                                label = stepRow._trackerComplete and L["TRACKER_MARK_INCOMPLETE"] or L["TRACKER_MARK_COMPLETE"],
+                                action = function()
                                     if not stepRow._trackerComplete and not TE:TryUserComplete(list.id, sec.key, step.key) then
                                         return
                                     end
@@ -1401,17 +1426,21 @@ function ns.UI.CreateTrackerTab(parent)
                                     parent.RefreshList()
                                     parent.RefreshDetailProgress()
                                     TE:RefreshAllPinnedWindows()
-                                end)
-                            end
-                            rootDescription:CreateDivider()
-                            rootDescription:CreateButton("|cFFFF4444" .. (DELETE) .. "|r", function()
+                                end,
+                            })
+                        end
+                        tinsert(entries, { kind = "divider" })
+                        tinsert(entries, {
+                            label = DELETE,
+                            action = function()
                                 TD:RemoveStep(list.id, sec.key, step.key)
                                 TE:RebuildIndices()
                                 parent.RefreshList()
                                 parent.ShowDetail(list.id)
                                 TE:RefreshAllPinnedWindows()
-                            end)
-                        end)
+                            end,
+                        })
+                        OneWoW_GUI:ShowContextMenu(stepRow, entries)
                     end
                 end)
 

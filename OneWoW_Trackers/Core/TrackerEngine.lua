@@ -218,6 +218,7 @@ function TE:SyncPinnedOverlay(listID)
             if not win:IsShown() then
                 win:Show()
                 win:Refresh()
+                OneWoW_GUI:BringWindowToFront(win)
             end
         else
             self:CreatePinnedWindow(listID)
@@ -863,21 +864,23 @@ end
 function TE:BuildStepTooltip(tooltip, listID, sectionKey, step)
     if not tooltip or not step then return end
 
-    tooltip:AddLine(step.label or "Step", 1, 1, 1)
+    local L = ns.L
+    local presets = ns.TrackerPresets
+    tooltip:AddLine(presets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"], 1, 1, 1)
 
     if step.description and step.description ~= "" then
-        tooltip:AddLine(step.description, 0.7, 0.7, 0.7, true)
+        tooltip:AddLine(presets:DisplayText(step.description), 0.7, 0.7, 0.7, true)
     end
 
     if step.userNote and step.userNote ~= "" then
         tooltip:AddLine(" ")
-        tooltip:AddLine("Notes:", 0.5, 0.7, 1.0)
+        tooltip:AddLine(L["TRACKER_TT_NOTES"], 0.5, 0.7, 1.0)
         tooltip:AddLine(step.userNote, 0.6, 0.8, 1.0, true)
     end
 
     local tt = step.trackType or "manual"
     tooltip:AddLine(" ")
-    tooltip:AddDoubleLine("Track Type:", self:GetTrackTypeDisplayName(tt), 0.5, 0.5, 0.5, 1, 0.82, 0)
+    tooltip:AddDoubleLine(L["TRACKER_TRACK_TYPE"], self:GetTrackTypeDisplayName(tt), 0.5, 0.5, 0.5, 1, 0.82, 0)
 
     if step.rosterMode then
         local completers = TD:GetRosterCompleters(listID, step.key)
@@ -889,13 +892,13 @@ function TE:BuildStepTooltip(tooltip, listID, sectionKey, step)
     if not step.rosterMode then
         local progressStr = ns.TrackerEvaluators.FormatStepProgress(step, sp)
         if progressStr ~= "" then
-            tooltip:AddDoubleLine("Current:", progressStr, 0.5, 0.5, 0.5, 1, 1, 1)
+            tooltip:AddDoubleLine(L["TRACKER_TT_CURRENT"], progressStr, 0.5, 0.5, 0.5, 1, 1, 1)
         end
     end
     if sp.completed then
-        tooltip:AddLine("Status: Complete", 0.4, 0.8, 0.4)
+        tooltip:AddLine(L["FEATURE_STATUS_LABEL"] .. " " .. COMPLETE, 0.4, 0.8, 0.4)
     else
-        tooltip:AddLine("Status: In Progress", 1, 0.82, 0)
+        tooltip:AddLine(L["FEATURE_STATUS_LABEL"] .. " " .. IN_PROGRESS, 1, 0.82, 0)
     end
 
     if sp.lastCompleted and sp.lastCompleted > 0 then
@@ -906,29 +909,29 @@ function TE:BuildStepTooltip(tooltip, listID, sectionKey, step)
         elseif diff < 86400 then timeStr = format("%d hr ago", math.floor(diff / 3600))
         else timeStr = format("%d days ago", math.floor(diff / 86400))
         end
-        tooltip:AddDoubleLine("Last Done:", timeStr, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
+        tooltip:AddDoubleLine(L["TRACKER_TT_LAST_DONE"], timeStr, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
     end
 
     local list = TD:GetList(listID)
     local sec = TD:GetSection(listID, sectionKey)
     local resetType = TD:GetEffectiveResetType(list, sec, step)
     if resetType ~= "todo" then
-        tooltip:AddDoubleLine("Reset:", self:GetListTypeDisplayName(resetType), 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
+        tooltip:AddDoubleLine(L["TRACKER_RESET_LABEL"], self:GetListTypeDisplayName(resetType), 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
     end
 
     if step.mapID then
         local mapInfo = C_Map.GetMapInfo(step.mapID)
         if mapInfo then
-            tooltip:AddDoubleLine("Location:", mapInfo.name, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
+            tooltip:AddDoubleLine(L["TRACKER_TT_LOCATION"], mapInfo.name, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
         end
         if step.coordX and step.coordY then
-            tooltip:AddDoubleLine("Coords:", format("%.1f, %.1f", step.coordX, step.coordY), 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
+            tooltip:AddDoubleLine(L["TRACKER_TT_COORDS"], format("%.1f, %.1f", step.coordX, step.coordY), 0.5, 0.5, 0.5, 0.7, 0.7, 0.7)
         end
     end
 
     if step.objectives and #step.objectives > 0 then
         tooltip:AddLine(" ")
-        tooltip:AddLine("Objectives:", 1, 0.82, 0)
+        tooltip:AddLine(L["TRACKER_TT_OBJECTIVES"], 1, 0.82, 0)
         for _, obj in ipairs(step.objectives) do
             local complete = TD:GetObjectiveProgress(listID, sectionKey, step.key, obj.key)
             local prefix = complete and "|cFF66CC66Done|r" or "|cFFFF6666Todo|r"

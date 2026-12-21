@@ -372,9 +372,10 @@ end
 
 local function AcquireFarmRow(parent, pool, index)
     if not pool[index] then
-        local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-        row:SetHeight(ROW_H - 2)
-        row:SetBackdrop(BACKDROP_INNER)
+        local row = OneWoW_GUI:CreateChromeButton(parent, {
+            height = ROW_H - 2,
+            backdrop = BACKDROP_INNER,
+        })
         row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -866,7 +867,11 @@ function TFV:RenderDetailEditor(list, detailScrollChild, detailRows, yOffset, pa
         end,
         onSelect = function(value)
             fp.mode = value
-            modeText:SetText(value == "allbags" and L["FARM_MODE_ALL"] or L["FARM_MODE_WATCH"])
+            local modeLabel = L["FARM_MODE_WATCH"]
+            if value == "allbags" then
+                modeLabel = L["FARM_MODE_ALL"]
+            end
+            modeText:SetText(modeLabel)
             parent.RefreshList()
             parent.ShowDetail(list.id)
             RefreshAllFarmWindows()

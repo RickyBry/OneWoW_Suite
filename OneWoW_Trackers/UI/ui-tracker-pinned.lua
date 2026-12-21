@@ -8,12 +8,9 @@ ns.TrackerPinned = {}
 local TP = ns.TrackerPinned
 
 local ipairs, format, tinsert, tremove, pairs, math_max, math_min, math_abs = ipairs, format, tinsert, tremove, pairs, math.max, math.min, math.abs
-local GetTime, IsShiftKeyDown = GetTime, IsShiftKeyDown
 local tonumber = tonumber
 
 -- Tracker steps store coordinates as 0-100.
-
-local DOUBLE_CLICK_INTERVAL = 0.4
 
 local SCALE_MIN     = 50
 local SCALE_MAX     = 200
@@ -54,8 +51,10 @@ local function AcquireSection(parent)
         f:SetScript("OnClick", nil)
         return f
     end
-    f = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    f:SetHeight(20)
+    f = OneWoW_GUI:CreateChromeButton(parent, {
+        height = 20,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SIMPLE,
+    })
     f._accent = f:CreateTexture(nil, "ARTWORK")
     f._accent:SetSize(3, 20)
     f._accent:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
@@ -200,15 +199,28 @@ function TP:Create(listID)
     end
 
     local titleBar = OneWoW_GUI:CreateTitleBar(frame, {
-        title = list.title or L["TRACKER_UNTITLED_LIST"],
+        title = ns.TrackerPresets:DisplayText(list.title) or L["TRACKER_UNTITLED_LIST"],
         onClose = function()
             TE:DestroyPinnedWindow(listID)
             if ns.UI.RefreshTab then ns.UI.RefreshTab() end
         end,
     })
+    frame.titleBar = titleBar
+    frame.pinnedCollapsed = startCollapsed
+
+    local ToggleCollapsed
+    local minimizeBtn = OneWoW_GUI:CreatePinCollapseButton(titleBar, {
+        onClick = function()
+            ToggleCollapsed()
+        end,
+        isCollapsed = function()
+            return frame.pinnedCollapsed
+        end,
+    })
+    frame.minimizeBtn = minimizeBtn
 
     local totalLabel = OneWoW_GUI:CreateFS(titleBar, 10)
-    totalLabel:SetPoint("RIGHT", titleBar, "RIGHT", -28, 0)
+    totalLabel:SetPoint("RIGHT", minimizeBtn, "LEFT", -4, 0)
     totalLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
     local totalMark = OneWoW_GUI:CreateLayoutFrame(titleBar, { width = 14, height = 14 })
     totalMark:SetPoint("RIGHT", totalLabel, "LEFT", -4, 0)
@@ -272,9 +284,9 @@ function TP:Create(listID)
         local canvas = OneWoW_GUI:ApplyIconDesign(titleBar, design, OneWoW_GUI.Constants.GUI.ICON_BUTTON_SIZE)
         if canvas then
             canvas:ClearAllPoints()
-            canvas:SetPoint("RIGHT", titleBar, "RIGHT", -36, 0)
+            canvas:SetPoint("RIGHT", minimizeBtn, "LEFT", -4, 0)
         end
-        totalLabel:SetPoint("RIGHT", canvas or titleBar, canvas and "LEFT" or "RIGHT", canvas and -4 or -28, 0)
+        totalLabel:SetPoint("RIGHT", canvas or minimizeBtn, "LEFT", -4, 0)
 
         if frame.hideCompletedCB then
             frame.hideCompletedCB:SetChecked(currentList.pinnedHideCompleted and true or false)
@@ -303,8 +315,13 @@ function TP:Create(listID)
         local hideCompleted = currentList.pinnedHideCompleted and true or false
 
         local yOffset = 0
+        local shownRows = 0
+        local hiddenByGate = false
 
         for _, sec in ipairs(currentList.sections) do
+          if not TE:IsSectionVisible(sec) then
+            hiddenByGate = true
+          end
           if TE:IsSectionVisible(sec) then
            if not hideCompleted or TE:HasIncompleteVisibleStep(listID, sec) then
             local secDone, secTotal = TD:GetSectionCompletion(listID, sec.key)
@@ -313,7 +330,6 @@ function TP:Create(listID)
             frame.hoverPanel:Watch(secHeader)
             secHeader:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, yOffset)
             secHeader:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, yOffset)
-            secHeader:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_SIMPLE)
 
             if secTotal > 0 and secDone >= secTotal then
                 secHeader:SetBackdropColor(OneWoW_GUI:GetThemeColor("ACCENT_MUTED"))
@@ -322,6 +338,7 @@ function TP:Create(listID)
             end
             secHeader:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
             tinsert(activeSections, secHeader)
+            shownRows = shownRows + 1
 
             secHeader._accent:SetColorTexture(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
             secHeader._collapseIcon:SetTexture(sec.collapsed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
@@ -332,7 +349,7 @@ function TP:Create(listID)
             end
             secHeader._label:SetPoint("LEFT", sectionIcon or secHeader._collapseIcon, "RIGHT", 3, 0)
             secHeader._label:SetPoint("RIGHT", secTotal > 0 and secHeader._count or secHeader, secTotal > 0 and "LEFT" or "RIGHT", -4, 0)
-            secHeader._label:SetText(sec.label or L["TRACKER_SECTION_FALLBACK"])
+            secHeader._label:SetText(ns.TrackerPresets:DisplayText(sec.label) or L["TRACKER_SECTION_FALLBACK"])
             secHeader._label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
             if secTotal > 0 then
@@ -367,7 +384,7 @@ function TP:Create(listID)
                 tinsert(activeSteps, stepRow)
 
                 PaintStatus(stepRow, isComplete, currentList.completionIconDesign, step)
-                stepRow._label:SetText(step.label or L["TRACKER_STEP_FALLBACK"])
+                stepRow._label:SetText(ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"])
 
                 if step.optional then
                     stepRow._label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
@@ -388,9 +405,9 @@ function TP:Create(listID)
                     stepRow:SetScript("OnClick", function()
                         if Location.SetWaypoint(step.mapID, step.coordX, step.coordY, {
                             format = "percent",
-                            title = step.label or L["TRACKER_STEP_FALLBACK"],
+                            title = ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"],
                         }) then
-                            print(format("%s %s", L["ADDON_CHAT_PREFIX"], format(L["TRACKER_WAYPOINT_SET"], step.label or L["TRACKER_STEP_FALLBACK"], tonumber(step.coordX), tonumber(step.coordY))))
+                            print(format("%s %s", L["ADDON_CHAT_PREFIX"], format(L["TRACKER_WAYPOINT_SET"], ns.TrackerPresets:DisplayText(step.label) or L["TRACKER_STEP_FALLBACK"], tonumber(step.coordX), tonumber(step.coordY))))
                         else
                             print(format("%s %s", L["ADDON_CHAT_PREFIX"], L["MSG_CANNOT_SET_WAYPOINT"]))
                         end
@@ -518,6 +535,8 @@ function TP:Create(listID)
                     end
                 end
                end
+              else
+                hiddenByGate = true
               end
             end
           end
@@ -525,6 +544,25 @@ function TP:Create(listID)
             yOffset = yOffset - 4
            end
           end
+        end
+
+        if shownRows == 0 and hiddenByGate then
+            local empty = frame._pinEmpty
+            if not empty then
+                empty = OneWoW_GUI:CreateFS(scrollChild, 10)
+                empty:SetJustifyH("LEFT")
+                empty:SetWordWrap(true)
+                OneWoW_GUI:BindThemeColor(empty, "text", "TEXT_MUTED")
+                frame._pinEmpty = empty
+            end
+            empty:ClearAllPoints()
+            empty:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 8, -8)
+            empty:SetPoint("RIGHT", scrollChild, "RIGHT", -8, 0)
+            empty:SetText(L["TRACKER_PIN_GATED_EMPTY"])
+            empty:Show()
+            yOffset = -(empty:GetStringHeight() + 16)
+        elseif frame._pinEmpty then
+            frame._pinEmpty:Hide()
         end
 
         scrollChild:SetHeight(math_max(1, math_abs(yOffset)))
@@ -540,18 +578,18 @@ function TP:Create(listID)
     local function ApplyCollapseState()
         if frame.pinnedCollapsed then
             scrollContainer:Hide()
-            local titleH = titleBar:GetHeight() or 22
-            frame:SetHeight(titleH + 6)
+            frame:SetHeight(OneWoW_GUI:GetCollapsedPinHeight(frame))
         else
             scrollContainer:Show()
             local w = list.pinnedExpandedWidth  or list.pinnedWidth  or 300
             local h = list.pinnedExpandedHeight or list.pinnedHeight or 400
             frame:SetSize(w, h)
         end
+        minimizeBtn:SetCollapsed(frame.pinnedCollapsed)
         frame.hoverPanel:ApplyLocks()
     end
 
-    local function ToggleCollapsed()
+    ToggleCollapsed = function()
         if frame.pinnedCollapsed then
             frame.pinnedCollapsed = false
             list.pinnedCollapsed = false
@@ -566,30 +604,14 @@ function TP:Create(listID)
         end
     end
 
-    -- A drag cancels the press even if OnDragStop fires before OnMouseUp.
-    local clickPending, lastClick
     OneWoW_GUI:BindWindowDrag(frame, {
         handles = { titleBar },
         onStart = function()
-            clickPending, lastClick = false, nil
             frame.hoverPanel:Hide()
         end,
         onStop = SavePosition,
     })
-    titleBar:HookScript("OnMouseDown", function(_, button)
-        if button == "LeftButton" then clickPending = true end
-    end)
-    titleBar:SetScript("OnMouseUp", function(_, button)
-        if button ~= "LeftButton" or not clickPending then return end
-        clickPending = false
-        local now = GetTime()
-        if IsShiftKeyDown() or (lastClick and now - lastClick < DOUBLE_CLICK_INTERVAL) then
-            ToggleCollapsed()
-            lastClick = nil
-        else
-            lastClick = now
-        end
-    end)
+    OneWoW_GUI:BindPinTitleCollapse(titleBar, ToggleCollapsed)
     titleBar:SetScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
         GameTooltip:SetText(L["DOUBLE_CLICK_OR_SHIFT_CLICK_TO_COLLAPSE_OR_EXPAND"], 1, 1, 1)
@@ -597,10 +619,9 @@ function TP:Create(listID)
     end)
     titleBar:SetScript("OnLeave", GameTooltip_Hide)
 
-    frame.pinnedCollapsed = startCollapsed
     titleBar:RegisterAction(function()
         return frame.pinnedCollapsed and CONTEXT_ACTION_LABEL_EXPAND or MINIMIZE
-    end, ToggleCollapsed)
+    end, ToggleCollapsed, minimizeBtn)
     local panel = OneWoW_GUI:CreatePinControls(frame, {
         titleBar = titleBar, resizeGrip = resizeBtn, scrollFrames = { scroll },
         getSettings = function() return TD:GetList(listID) end,
@@ -649,6 +670,7 @@ function TP:Create(listID)
     end)
     frame:Refresh()
     frame:Show()
+    OneWoW_GUI:BringWindowToFront(frame)
     return frame
 end
 
@@ -668,6 +690,7 @@ function TP:Show(listID)
     local existing = windows[listID]
     if existing then
         existing:Show()
+        OneWoW_GUI:BringWindowToFront(existing)
         return existing
     end
     local win = self:Create(listID)

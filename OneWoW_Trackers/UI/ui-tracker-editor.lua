@@ -23,8 +23,8 @@ local BACKDROP_SIMPLE = OneWoW_GUI.Constants.BACKDROP_SIMPLE
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 
 local DEFAULT_REPEAT_HOURS = 24
-local LIST_FORM_HEIGHT = 484
-local LIST_FORM_HEIGHT_REPEAT = 534
+local LIST_FORM_HEIGHT = 634
+local LIST_FORM_HEIGHT_REPEAT = 684
 local TYPE_LIST_H = 300
 local STEP_EDITOR_HEIGHT = 700
 local stepEditorCollapsed = {}
@@ -476,9 +476,7 @@ local function FieldLayoutHeight(layout)
 end
 
 local function ProfessionDisplayName(prof)
-    local name = C_TradeSkillUI.GetTradeSkillDisplayName(prof.baseSkillLineID)
-    if name and name ~= "" then return name end
-    return prof.name
+    return TP:GetProfessionDisplayName(prof)
 end
 
 local function ProfessionBySkillLine(skillLineID)
@@ -636,22 +634,29 @@ local function WireRequiresPicker(dialog, content, anchor, listID, excludeKey, e
 
     dd:SetScript("OnClick", function()
         OneWoW_GUI:CloseAttachFilterMenu()
-        MenuUtil.CreateContextMenu(dd, function(_, rootDescription)
-            rootDescription:CreateTitle(L["TRACKER_FL_REQUIRES"])
-            if #siblings == 0 then
-                rootDescription:CreateTitle(L["TRACKER_REQUIRES_EMPTY"])
-                return
-            end
+        local entries = {
+            { kind = "title", label = L["TRACKER_FL_REQUIRES"] },
+        }
+        if #siblings == 0 then
+            tinsert(entries, { kind = "title", label = L["TRACKER_REQUIRES_EMPTY"] })
+        else
             for _, step in ipairs(siblings) do
                 local key = step.key
-                rootDescription:CreateCheckbox(labels[key], function()
-                    return selected[key] == true
-                end, function()
-                    selected[key] = not selected[key]
+                local entry = {
+                    kind = "check",
+                    label = labels[key],
+                    checked = selected[key] == true,
+                    keepOpen = true,
+                }
+                entry.action = function()
+                    selected[key] = not selected[key] or nil
+                    entry.checked = selected[key] == true
                     RefreshRequiresLabel(dialog)
-                end)
+                end
+                tinsert(entries, entry)
             end
-        end)
+        end
+        OneWoW_GUI:ShowContextMenu(dd, entries)
     end)
 
     local reqHint = OneWoW_GUI:CreateFS(content, 10)
@@ -1485,6 +1490,32 @@ local function WirePinScope(dialog, content, accountWideHint, existing)
         if not modeSelected then return nil end
         return { mode = "selected", roles = CopyTable(scopeRoles), chars = {} }
     end
+    return linkBtn
+end
+
+--- First section's gates, or Both when the list has no sections yet.
+local function ListGateSnapshot(list)
+    local first = list.sections[1]
+    if not first then
+        return { faction = "both" }
+    end
+    return {
+        faction = first.faction or "both",
+        professionRequired = first.professionRequired,
+        eventRequired = first.eventRequired,
+    }
+end
+
+local function ApplyListGates(listID, faction, professionRequired, eventRequired)
+    local list = ns.TrackerData:GetList(listID)
+    if not list then return end
+    for _, sec in ipairs(list.sections) do
+        ns.TrackerData:UpdateSection(listID, sec.key, {
+            faction = faction,
+            professionRequired = professionRequired,
+            eventRequired = eventRequired,
+        })
+    end
 end
 
 local QUICK_START = {
@@ -1964,7 +1995,7 @@ function TE_UI:ShowProfessionPicker(callback)
     local profPresets = TP:GetProfessionPresets()
 
     for _, prof in ipairs(profPresets) do
-        local check = OneWoW_GUI:CreateCheckbox(content, { label = prof.name })
+        local check = OneWoW_GUI:CreateCheckbox(content, { label = TP:GetProfessionDisplayName(prof) })
         check:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
         check:SetScript("OnClick", function(myself)
             if myself:GetChecked() then
@@ -2012,6 +2043,13 @@ function TE_UI:ShowListEditor(listID, callback)
                     local edited = TD:GetList(listID)
                     edited.iconDesign = frame._iconDesign
                     edited.pinScope = TD:NormalizePinScope(frame._pinScopeGet())
+                    local faction, professionRequired, eventRequired = ReadVisibilityGates(frame)
+                    local initial = frame._gateInitial
+                    if faction ~= initial.faction
+                        or professionRequired ~= (initial.professionRequired or false)
+                        or eventRequired ~= (initial.eventRequired or false) then
+                        ApplyListGates(listID, faction, professionRequired, eventRequired)
+                    end
                     TE:RefreshAllPinnedWindows()
                     frame:Hide(); frame:SetParent(nil)
                     if callback then callback() end
@@ -2032,7 +2070,7 @@ function TE_UI:ShowListEditor(listID, callback)
     local titleBox = OneWoW_GUI:CreateEditBox(content, { height = 26 })
     titleBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
     WireIconEditor(dialog, titleBox, list):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
-    titleBox:SetText(list.title or "")
+    titleBox:SetText(ns.TrackerPresets:DisplayText(list.title) or "")
     dialog._titleBox = titleBox
     yOfs = yOfs - 36
 
@@ -2045,7 +2083,7 @@ function TE_UI:ShowListEditor(listID, callback)
     descContainer:SetHeight(50)
     local descScroll, descBox = OneWoW_GUI:CreateScrollEditBox(descContainer, { name = "TrackerEditDesc", maxLetters = 1000 })
     descScroll:SetAllPoints(descContainer)
-    descBox:SetText(list.description or "")
+    descBox:SetText(ns.TrackerPresets:DisplayText(list.description) or "")
     dialog._descBox = descBox
     yOfs = yOfs - 60
 
@@ -2081,7 +2119,14 @@ function TE_UI:ShowListEditor(listID, callback)
     accountWideHint:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
     WireRepeatInterval(dialog, content, typeDD, intervalY, accountWideCheck, list.listType or "todo", list.resetInterval)
-    WirePinScope(dialog, content, accountWideHint, list.pinScope)
+    local pinBottom = WirePinScope(dialog, content, accountWideHint, list.pinScope)
+    local gateExisting = ListGateSnapshot(list)
+    WireVisibilityGates(dialog, content, gateExisting, { anchor = pinBottom, dx = 0 })
+    dialog._gateInitial = {
+        faction = gateExisting.faction or "both",
+        professionRequired = gateExisting.professionRequired,
+        eventRequired = gateExisting.eventRequired,
+    }
 
     dialog:Show()
 end
@@ -2143,7 +2188,7 @@ function TE_UI:ShowSectionEditor(listID, sectionKey, callback)
     local nameBox = OneWoW_GUI:CreateEditBox(content, { height = 26, placeholderText = L["TRACKER_SECTION_NAME_PLACEHOLDER"] })
     nameBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
     WireIconEditor(dialog, nameBox, existing):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
-    if existing then nameBox:SetText(existing.label or "") end
+    if existing then nameBox:SetText(ns.TrackerPresets:DisplayText(existing.label) or "") end
     dialog._nameBox = nameBox
     yOfs = yOfs - 36
 
@@ -2242,7 +2287,7 @@ function TE_UI:ShowStepEditor(listID, sectionKey, stepKey, callback)
     local iconButton = WireIconEditor(dialog, nameBox, existing)
     iconButton:SetPoint("TOP", nameLabel, "BOTTOM", 0, -2)
     iconButton:SetPoint("RIGHT", hero, "RIGHT")
-    if existing then nameBox:SetText(existing.label or "") end
+    if existing then nameBox:SetText(ns.TrackerPresets:DisplayText(existing.label) or "") end
     dialog._nameBox = nameBox
 
     local trackCheck = OneWoW_GUI:CreateCheckbox(hero, { label = L["TRACKER_TRACK_AS_TASK"] })
@@ -2368,7 +2413,7 @@ function TE_UI:ShowStepEditor(listID, sectionKey, stepKey, callback)
     descContainer:SetHeight(50)
     local descScroll, descBox = OneWoW_GUI:CreateScrollEditBox(descContainer, { name = "TrackerStepDesc", maxLetters = 500 })
     descScroll:SetAllPoints(descContainer)
-    if existing and existing.description and existing.description ~= "" then descBox:SetText(existing.description) end
+    if existing and existing.description and existing.description ~= "" then descBox:SetText(ns.TrackerPresets:DisplayText(existing.description)) end
     dialog._descBox = descBox
     notesCard:SetContentHeight(14 + 2 + 50 + 8 + 14 + 2 + 50)
 
@@ -2488,8 +2533,9 @@ function TE_UI:ShowStepEditor(listID, sectionKey, stepKey, callback)
             fields = {}
         end
 
-        local card = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-        card:SetBackdrop(BACKDROP_SIMPLE)
+        local card = OneWoW_GUI:CreateChromeButton(scrollChild, {
+            backdrop = BACKDROP_SIMPLE,
+        })
 
         if isActive then
             card:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
