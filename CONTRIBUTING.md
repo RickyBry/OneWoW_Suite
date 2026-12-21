@@ -52,8 +52,9 @@ QoL external modules use per-module locale scopes — see [OneWoW_QoL/DEVELOPERS
 3. Do not hand-edit `esMX` — from OneWoW_Workspace run `python bin/gen_esmx.py` after `esES` changes
 4. **Verify before submitting** (from OneWoW_Workspace, paths relative to Suite):
    - `python bin/locale_keydiff.py --scope <Scope>`
-   - `python bin/locale_verify.py <path/to/Locales>` (must exit 0; also the `locale-parity` pre-commit hook)
-   - `python bin/check_locale_encoding.py <path/to/Locales>` (must exit 0; also the `locale-encoding` pre-commit hook)
+   - `python .github/scripts/locale_verify.py <path/to/Locales>` (must exit 0; also the `locale-parity` pre-commit hook and GitHub Suite gates)
+   - `python .github/scripts/check_locale_encoding.py <path/to/Locales>` (must exit 0; also the `locale-encoding` pre-commit hook and GitHub Suite gates)
+   - `python .github/scripts/check_locale_ui.py` and `python .github/scripts/check_gui_bypass.py` (also GitHub Suite gates)
 
 ### Translation guidelines
 

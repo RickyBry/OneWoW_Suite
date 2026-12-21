@@ -354,7 +354,7 @@ repos:
           enUS.lua: key parity (missing/extra), matching printf specifiers
           (%s/%d/%d%%), and no duplicate keys (duplicate-index). A changed
           enUS.lua re-checks all siblings. See OneWoW/Docs/LOCALES.md.
-        entry: python bin/run_devs.py locale_verify.py
+        entry: python .github/scripts/locale_verify.py
         language: python
         files: (^|/)Locales/.*\.lua$
 
@@ -364,9 +364,49 @@ repos:
           For each changed Locales/*.lua file, checks Register() string values
           for Windows-1252 mojibake of UTF-8 (e.g. ÐŸÐ¾Ñ‡Ñ‚Ð° instead of
           Почта). Comments are ignored. See OneWoW/Docs/LOCALES.md.
-        entry: python bin/run_devs.py check_locale_encoding.py
+        entry: python .github/scripts/check_locale_encoding.py
         language: python
         files: (^|/)Locales/.*\.lua$
+
+      - id: locale-ui
+        name: No hardcoded player text or English locale fallbacks
+        description: |
+          Fails when Lua UI code uses a quoted English string or
+          L["KEY"] or "English". Missing translations already fall back to
+          enUS inside LocaleService. See OneWoW/Docs/LOCALES.md.
+        entry: python .github/scripts/check_locale_ui.py
+        language: python
+        types: [lua]
+        exclude: |
+          (?x)^(
+            (.*/)?Libs/
+            | (.*/)?Locales/
+            | OneWoW_Utility_DevTool/Bundled/
+            | OneWoW_CatDB_[^/]+/(Data|DataExtra|Data_Forever)/
+            | OneWoW_Bag2/
+          )
+
+      - id: gui-bypass
+        name: Menus, popups, chrome, and Blizzard widgets go through OneWoW_GUI
+        description: |
+          Fails on StaticPopup suite dialogs, UIDropDownMenu, EasyMenu,
+          ToggleDropDownMenu, MenuUtil, MenuUtil.CreateContextMenu,
+          Menu.ModifyMenu, rootDescription, ColorPickerFrame, Blizzard
+          widget templates, BackdropTemplate, SetBackdrop, and private
+          round-chrome paint outside OneWoW/GUI. See OneWoW/Docs/GUI.md.
+        entry: python .github/scripts/check_gui_bypass.py
+        language: python
+        types: [lua]
+        exclude: |
+          (?x)^(
+            (.*/)?Libs/
+            | (.*/)?Locales/
+            | OneWoW/GUI/
+            | OneWoW_Utility_DevTool/Bundled/
+            | OneWoW_Utility_DevTool/Data/LuaSyntax\.lua
+            | OneWoW_CatDB_[^/]+/(Data|DataExtra|Data_Forever)/
+            | OneWoW_Bag2/
+          )
 
       - id: report-nearby-off
         name: VersionCheck REPORT_NEARBY must ship false

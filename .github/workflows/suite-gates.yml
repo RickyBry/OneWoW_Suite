@@ -1,0 +1,21 @@
+name: Suite gates
+
+# Locale parity, encoding, hardcoded UI text, and shared-GUI bypasses.
+# Scripts live in this repo so the check runs for every push, including forks
+# and machines without OneWoW_Workspace.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python .github/scripts/check_suite_gates.py

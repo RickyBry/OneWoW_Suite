@@ -144,13 +144,17 @@ translated — never collapse keys by value without a meaning check:
 
 ## 6. Tooling
 
-All under `OneWoW_Workspace/bin/` unless noted. Run from the **OneWoW_Workspace** repo
-root (Suite pre-commit calls the same scripts via `bin/run_devs.py`).
+Locale authoring tools live under `OneWoW_Workspace/bin/`. The blocking gates
+also live in Suite `.github/scripts/` so GitHub and a clone without Workspace
+still fail a bad push. Run from the **OneWoW_Workspace** repo root, or from
+Suite with the `.github/scripts/` paths below.
 
 | Tool | Purpose | When |
 |---|---|---|
-| `locale_verify.py [Locales… \| files… \| (none)]` | **Parity gate.** Per locale vs `enUS`: key parity (missing/extra), matching printf specifiers (`%s`/`%d`/`%d%%`), and duplicate keys (checks `enUS` too). Accepts Locales dirs, individual locale files (mapped to their scope), or no args (scans every scope). Exits non-zero. | After every locale edit. **Wired as the `locale-parity` pre-commit hook** (runs on changed locale files; a changed `enUS.lua` re-checks all siblings). |
-| `check_locale_encoding.py [Locales… \| files… \| (none)]` | **Encoding gate.** Register() string values must be real UTF-8, not Windows-1252 mojibake of UTF-8 (`ÐŸÐ¾Ñ‡Ñ‚Ð°` instead of `Почта`). Comments are ignored. Same args as `locale_verify`. | After locale edits, especially paste/import from a Windows editor. **Wired as the `locale-encoding` pre-commit hook** (changed `Locales/*.lua`). |
+| `locale_verify.py [Locales… \| files… \| (none)]` | **Parity gate.** Per locale vs `enUS`: key parity (missing/extra), matching printf specifiers (`%s`/`%d`/`%d%%`), and duplicate keys (checks `enUS` too). Accepts Locales dirs, individual locale files (mapped to their scope), or no args (scans every scope). Exits non-zero. | After every locale edit. **Wired as the `locale-parity` pre-commit hook** and the GitHub **Suite gates** workflow. A missing key in one language fails the gate; in game, LocaleService still shows the `enUS` value until that language is filled in. |
+| `check_locale_encoding.py [Locales… \| files… \| (none)]` | **Encoding gate.** Register() string values must be real UTF-8, not Windows-1252 mojibake of UTF-8 (`ÐŸÐ¾Ñ‡Ñ‚Ð°` instead of `Почта`). Comments are ignored. Same args as `locale_verify`. | After locale edits, especially paste/import from a Windows editor. **Wired as the `locale-encoding` pre-commit hook** and the GitHub **Suite gates** workflow. |
+| `.github/scripts/check_locale_ui.py` | **Hardcoded UI / fallback gate.** Bans `L["KEY"] or "English"` and quoted English on `SetText` / `AddLine` / `print` / similar. | Pre-commit `locale-ui` and GitHub **Suite gates**. |
+| `.github/scripts/check_gui_bypass.py` | **Shared GUI gate.** Bans suite `StaticPopup`, `UIDropDownMenu`, `EasyMenu`, `ToggleDropDownMenu`, `MenuUtil`, `MenuUtil.CreateContextMenu`, `Menu.ModifyMenu`, `rootDescription`, and Blizzard widget templates outside `OneWoW/GUI`. | Pre-commit `gui-bypass` and GitHub **Suite gates**. |
 | `locale_keydiff.py [--scope X] [--consolidate]` | **Value analysis.** Flags Blizzard-global adoption candidates (B), cross-scope consolidation (C), and name-match traps (E); `--scope` prints a delete/blizzard/consolidate/translate worklist. Reads the enUS GlobalStrings (§4). | Before adding keys; when auditing a scope. |
 | `locale_gen.py --enus … --locale … [--existing …] [--dict …] --out …` | Regenerate a locale file from the `enUS` template, overlaying existing translations + a `--dict` JSON; preserves layout/comments/escapes; handles addon-table **and** module-style headers; unmapped keys fall back to `enUS` (reported as TODO). | Authoring/refilling a whole locale. |
 | `gen_esmx.py <Locales…>` | Generate `esMX` from `esES` + apply the Latin-American term map (`LATAM_SUBS`: `presionar`, `mouse`) + machine-draft header. Re-runnable (terms live in the tool). | After any `esES` change. |
