@@ -2,7 +2,7 @@
   <img src="onewow_icon.png" alt="OneWoW" width="160">
 </p>
 
-**OneWoW** is a modular World of Warcraft addon suite for **Retail**. One shared hub, unified themes, eleven locales, and optional feature addons you turn on only when you need them.
+**OneWoW** is a modular World of Warcraft addon suite for **Retail** and **WoW Forever**. One shared hub, unified themes, eleven locales, and optional feature addons you turn on only when you need them.
 
 **Website:** [https://onewow.net/](https://onewow.net/)
 

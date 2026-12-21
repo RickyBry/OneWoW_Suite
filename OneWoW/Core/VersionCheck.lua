@@ -86,7 +86,7 @@ local NEARBY_LABEL = {
     BN = "VERSION_NEARBY_BN",
 }
 
---- Parse shipped core TOC versions (`R6.2608.2805`). Unparseable strings
+--- Parse shipped core TOC versions (`R7.2612.2121`). Unparseable strings
 --- (Unknown, Git, hashes) return nil so they never count as newer.
 ---@param version string|nil
 ---@return number|nil major

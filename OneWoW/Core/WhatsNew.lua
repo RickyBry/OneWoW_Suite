@@ -6,11 +6,11 @@ local OneWoW_GUI = OneWoW_GUI
 -- What's New dialog
 -- ============================================================================
 -- Left: installed addons (core, then the feature catalog). Right: that
--- addon's version and its notes for this cycle. Account map whatsNewSeen
--- stores the TOC version last dismissed per addon. Checking the box writes
--- every installed addon's current version. A later patch on any one addon
--- clears that match and auto-shows, opened on the addon that changed.
--- Home force-opens via Show(true).
+-- addon's version, its R7 notes, and every changelog line for this cycle.
+-- Account map whatsNewSeen stores the TOC version last dismissed per addon.
+-- Checking the box writes every installed addon's current version. A later
+-- patch on any one addon clears that match and auto-shows, opened on the
+-- addon that changed. Home force-opens via Show(true).
 -- ============================================================================
 
 local WhatsNew = {}
@@ -19,12 +19,30 @@ ns.WhatsNew = WhatsNew
 local activeDialog = nil
 local ROW_H = 40
 
-local function NotesFor(addon)
+local function AddonEntry(addon)
     local data = ns.WhatsNewData
     local byAddon = data and data.byAddon
-    local notes = byAddon and byAddon[addon]
+    local entry = byAddon and byAddon[addon]
+    if type(entry) == "table" then
+        return entry
+    end
+    return nil
+end
+
+local function NotesFor(addon)
+    local entry = AddonEntry(addon)
+    local notes = entry and entry.notes
     if type(notes) == "table" then
         return notes
+    end
+    return {}
+end
+
+local function ChangesFor(addon)
+    local entry = AddonEntry(addon)
+    local changes = entry and entry.changes
+    if type(changes) == "table" then
+        return changes
     end
     return {}
 end
@@ -210,6 +228,24 @@ local function BuildDialog()
         return block
     end
 
+    local function PaintBlock(block, kind)
+        block.kind = kind
+        if kind == "line" then
+            block.title:Hide()
+            block.body:Show()
+            OneWoW_GUI:BindThemeColor(block.body, "text", "TEXT_PRIMARY")
+        elseif kind == "heading" then
+            block.title:Show()
+            block.body:Hide()
+            OneWoW_GUI:BindThemeColor(block.title, "text", "ACCENT_PRIMARY")
+        else
+            block.title:Show()
+            block.body:Show()
+            OneWoW_GUI:BindThemeColor(block.title, "text", "TEXT_PRIMARY")
+            OneWoW_GUI:BindThemeColor(block.body, "text", "TEXT_SECONDARY")
+        end
+    end
+
     local function HideBlocks()
         for _, block in ipairs(blocks) do
             if not block._used then
@@ -237,16 +273,30 @@ local function BuildDialog()
         local y = -12 - (detailTitle:GetStringHeight() or 16) - 4 - (detailVersion:GetStringHeight() or 14) - 12
         for _, block in ipairs(blocks) do
             if block._used then
-                block.title:ClearAllPoints()
-                block.title:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
-                block.title:SetWidth(textW)
-                local titleH = block.title:GetStringHeight() or 14
-                y = y - titleH - 4
-                block.body:ClearAllPoints()
-                block.body:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
-                block.body:SetWidth(textW)
-                local bodyH = block.body:GetStringHeight() or 14
-                y = y - bodyH - 12
+                if block.kind == "line" then
+                    block.body:ClearAllPoints()
+                    block.body:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
+                    block.body:SetWidth(textW)
+                    local bodyH = block.body:GetStringHeight() or 14
+                    y = y - bodyH - 8
+                elseif block.kind == "heading" then
+                    block.title:ClearAllPoints()
+                    block.title:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
+                    block.title:SetWidth(textW)
+                    local titleH = block.title:GetStringHeight() or 14
+                    y = y - titleH - 8
+                else
+                    block.title:ClearAllPoints()
+                    block.title:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
+                    block.title:SetWidth(textW)
+                    local titleH = block.title:GetStringHeight() or 14
+                    y = y - titleH - 4
+                    block.body:ClearAllPoints()
+                    block.body:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 12, y)
+                    block.body:SetWidth(textW)
+                    local bodyH = block.body:GetStringHeight() or 14
+                    y = y - bodyH - 12
+                end
             end
         end
         local h = math.max(40, math.abs(y) + 8)
@@ -281,18 +331,29 @@ local function BuildDialog()
             block._used = false
         end
         local notes = NotesFor(picked.addon)
-        if #notes == 0 then
+        local changes = ChangesFor(picked.addon)
+        if #notes == 0 and #changes == 0 then
             local block = AcquireBlock()
+            PaintBlock(block, "heading")
             block.title:SetText(L["WHATS_NEW_NO_NOTES"])
-            block.body:SetText("")
-            block.body:Hide()
             block._used = true
         else
             for _, note in ipairs(notes) do
                 local block = AcquireBlock()
+                PaintBlock(block, "note")
                 block.title:SetText(L[note.titleKey] or note.titleKey)
                 block.body:SetText(L[note.bodyKey] or note.bodyKey)
-                block.body:Show()
+            end
+            if #changes > 0 then
+                local heading = AcquireBlock()
+                PaintBlock(heading, "heading")
+                heading.title:SetText(L["WHATS_NEW_ALL_CHANGES"])
+                heading._used = true
+                for _, key in ipairs(changes) do
+                    local block = AcquireBlock()
+                    PaintBlock(block, "line")
+                    block.body:SetText("- " .. L[key])
+                end
             end
         end
         HideBlocks()

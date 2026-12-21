@@ -392,7 +392,7 @@ OneWoW.Locale:Register("OneWoW", "esMX", {
     ["WHATS_NEW_DONT_SHOW"] = "No volver a mostrar hasta que un addon se actualice",
     ["WHATS_NEW_NO_NOTES"] = "No hay notas para esta versión.",
     ["WHATS_NEW_UPDATED"] = "Actualizado",
-    ["WHATS_NEW_FOOTER"] = "Para las notas de la versión completas, usa el botón de abajo.",
+    ["WHATS_NEW_FOOTER"] = "La lista de arriba recoge todos los cambios de este addon. El botón Notas de la versión abre la copia de la wiki.",
     ["WHATS_NEW_URL"] = "https://github.com/RickyBry/OneWoW_Suite/wiki/Release-Notes",
     ["WHATS_NEW_RELEASE_NOTES_BTN"] = "Notas de la versión",
     ["WHATS_NEW_H_HOME_BODY"] = "\"Necesita atención\" en Principal solo lista problemas reales (desajuste de versión, fallos de carga, paquetes de datos faltantes), no funciones que desactivasteis a propósito. Podéis descartar las no críticas.",
@@ -988,4 +988,572 @@ OneWoW.Locale:Register("OneWoW", "esMX", {
     ["PUNCH_DEBUG_SUMMARY"] = "summary cacheName=%q missingCount=%d",
     ["PUNCH_DEBUG_MISSING_ROW"] = "  missing[%d] %d %q quality=%s",
     ["PUNCH_DEBUG_EMPTY"] = "(nada falta >> el tooltip muestra Todo reunido)",
+    -- Machine-drafted.
+    ["WHATS_NEW_ALL_CHANGES"] = "Todos los cambios",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TITLE"] = "OneWoW R7",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_CORE_BODY"] = "Esta es una actualización importante. Se reescribió cada ventana, se optimizó el código, cada addon funciona solo con Core y todos los addons se cargan en Retail y en WoW Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SEARCH_BODY"] = "Buscar encuentra objetos, PNJ, misiones, monturas, mascotas, apariencias y ajustes. Los resultados de objetos muestran si lo tienes y dónde hay una copia. Haz clic en un resultado de ajuste para cambiarlo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ICONDESIGN_BODY"] = "Crea iconos para notas, pines, bolsas, correo y el resto de la suite. Guarda un diseño y reutilízalo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ALTS_BODY"] = "Desde el personaje que estás jugando, aplica las opciones de funciones a todos los personajes, a un rol o a un alt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_REWRITE_TITLE"] = "Reescritura",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOL_BODY"] = "QoL se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOLFEAT_TITLE"] = "Quest Plates y minimapa",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOLFEAT_BODY"] = "Quest Plates ha vuelto. Haz clic en un icono reunido del minimapa para abrir ese addon, y haz clic otra vez para cerrarlo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DEVTOOL_BODY"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ALTTRACKER_BODY"] = "AltTracker se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ATFEAT_TITLE"] = "Objetos, correo y subastas",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ATFEAT_BODY"] = "Las bolsas y los bancos guardados se abren en Bags Explorer. El correo a un alt muestra En tránsito. Los escaneos de subasta esperan la lista completa.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_CATALOG_BODY"] = "Catalog se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_BAGS_BODY"] = "Bags se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_BAGSFEAT_BODY"] = "Explorer abre las bolsas o el banco de un alt guardado. El banco personal, el de la banda guerrera y el de hermandad comparten una sola ventana de Banco.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAIL_BODY"] = "Mail se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAILFEAT_TITLE"] = "Envíos",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAILFEAT_BODY"] = "Mail y Shopping List comparten los mismos envíos rápidos y avanzados.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SL_BODY"] = "Shopping List se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SLFEAT_TITLE"] = "Fabricación y bancos",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SLFEAT_BODY"] = "Fabricar muestra cuánto tienes, cuánto necesitas y cuánto te falta. Tu banco personal cuenta para lo que tienes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DD_BODY"] = "Direct Deposit se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DDFEAT_TITLE"] = "Oro y objetos",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DDFEAT_BODY"] = "Las reglas de oro pueden depositar, retirar o ambas cosas, con una vista previa. Las listas de objetos se dividen en ligados a la banda guerrera, conservar y depositar.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRACKERS_BODY"] = "Trackers se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRFEAT_TITLE"] = "Filtros y pines",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRFEAT_BODY"] = "Un rastreador puede ocultar secciones por facción, profesión o calendario. Fija, edita o marca como favorito desde la fila.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTES_BODY"] = "Notes se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTESFEAT_TITLE"] = "Pines y notas",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTESFEAT_BODY"] = "Busca en OneWay Pins, acopla la lista de pines a una nota de zona y edita una nota fijada desde el pin.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_001"] = "Esta es una actualización importante.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_002"] = "Se reescribió cada ventana de OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_003"] = "Cada addon funciona solo con Core. Ya no hace falta la suite completa.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_004"] = "Se optimizó el código de cada addon.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_005"] = "Cada addon se carga en Retail y en WoW Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_006"] = "En esta versión llegaron muchas funciones nuevas. Las notas de abajo listan cada cambio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_007"] = "Las ventanas de addon, las filas de lista y las barras usan los paneles redondeados compartidos de OneWoW. Ya no hay recuadros cuadrados de barras privadas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_008"] = "Las páginas del hub comparten un mismo margen desde el borde de la ventana. Resumen, Ajustes y las páginas divididas empiezan en el mismo sitio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_009"] = "El blasón grande de Principal es el elegido en Tema - Icono. Cambiar esa opción actualiza Principal.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_010"] = "Las tarjetas de addon de Principal usan las imágenes de función. El botón para borrar la búsqueda usa la imagen de borrar de la ventana.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_011"] = "Novedades lista a la izquierda cada addon instalado. Ese addon muestra sus notas de R7 y cada cambio de esta versión. Actualizar un addon la abre de nuevo, en ese addon. Cada addon muestra su propia versión.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_012"] = "Principal muestra la versión propia de cada addon. Los addons ya no tienen que coincidir entre sí, y una versión distinta no aparece en Necesita atención.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_013"] = "Cada tarjeta de addon en Principal lista los comandos de ese addon. La descripción, los comandos y la versión ya no se pisan.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_014"] = "Cerrar, Ajustes, Favorito y las demás imágenes de ventana vuelven a verse después de reorganizar las carpetas de iconos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_015"] = "Los iconos de superposición, de colección de Principal y de alerta de objeto que aún usaban las imágenes redondas doradas antiguas ahora usan el conjunto de reemplazo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_016"] = "Buscar encuentra más ajustes, incluido Mostrar addons desactivados en Colector de botones del minimapa. Escribe el nombre de la opción y cámbiala desde el resultado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_017"] = "La búsqueda del hub encuentra PNJ, objetos, misiones, recetas, mascotas, juguetes, monturas y apariencias de Catalog, incluidos los que no tienes. Los resultados de objetos muestran el estado de colección y dónde hay una copia en este personaje, un alt, un banco, el correo o el banco de la banda guerrera. Un objeto o receta fabricados pueden indicar quién puede hacerlo, como Valmark - Sastre.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_018"] = "La búsqueda del hub y la barra de búsqueda flotante muestran primero el nombre del resultado, luego qué es y dónde está. Los resultados se agrupan, con una franja de detalle bajo la lista.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_019"] = "Haz clic en un resultado de búsqueda para leer su descripción. Haz clic en el interruptor, el deslizador o el valor de esa fila para cambiarlo. Alt-clic sigue abriendo esa página.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_020"] = "Buscar encuentra opciones de Visualización, funciones de tooltip y superposición, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List y más ajustes de QoL, y muchos de ellos se pueden cambiar desde el resultado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_021"] = "La barra de búsqueda flotante empieza visible en el centro superior de la pantalla. Arrástrala para moverla, o haz clic derecho en el blasón para atenuarla u ocultarla.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_022"] = "Los resultados de ajustes usan la imagen de engranajes redondos dorados de reemplazo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_023"] = "Favoritos ya no ocupan una fila aparte. Elige Favoritos en el primer menú y luego una página en el segundo. En modo pestañas, abre Favs después de Ajustes. Arrastra páginas allí para reordenarlas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_024"] = "El menú de clic derecho del botón del minimapa de OneWoW se queda en pantalla, incluso cerca de una esquina. Los menús de encabezado de tabla y los submenús también.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_025"] = "Navegación en Visualización cambia la parte superior de la ventana entre menús y pestañas. Las pestañas comparten el ancho de cada fila. La elección se recuerda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_026"] = "El menú de secciones lista solo los addons cargados. Los favoritos de un addon no cargado se quedan guardados y reaparecen cuando se carga.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_027"] = "Los menús de clic derecho usan la misma ventana emergente con tema que el resto de OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_028"] = "Los ajustes que activan o desactivan algo usan ahora el mismo interruptor Activado / Desactivado. Los filtros y las elecciones de lista siguen siendo casillas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_029"] = "En Gestionar funciones, usa Aplicar a desde cualquier personaje para definir valores predeterminados para todos los personajes, un rol o un alt. Los cambios sin conexión se aplican al iniciar sesión. Restablecer ajustes heredados devuelve un personaje o un rol a las opciones heredadas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_030"] = "En Roles y alts, pon los roles en orden de prioridad y previsualiza las listas de personajes. Elige colores de clase, reino, nivel y rango de hermandad. Los miembros de la hermandad pueden aparecer en Mail sin convertirse en objetivos de tus ajustes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_031"] = "Los deslizadores ahora siguen el arrastre a izquierda y derecha y se ajustan a sus propios incrementos. Mover el mouse arriba o abajo ya no hace saltar el valor.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_032"] = "Ajustes lista sus páginas a la izquierda. La página que eliges se abre a la derecha. Notes, AltTracker, Catalog y Trackers aparecen allí cuando están instalados.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_033"] = "La lista de ajustes de la izquierda es un cuarto más estrecha, así que la página de al lado tiene más espacio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_034"] = "El tamaño de fuente ahora va en ambos sentidos. Botones, menús, interruptores, campos de búsqueda, cantidades de oro, encabezados y filas de lista crecen y se reducen con él, y la etiqueta Buscar se queda dentro del campo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_035"] = "Las listas de Catalog, Notes, Ajustes y QoL comparten una misma fila. El icono queda en el mismo sitio. Búsqueda de objetos, Notes y la mayoría de esas listas tienen dos líneas. Las misiones tienen tres. Las opciones de punto de ruta están en Ajustes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_036"] = "Las filas de progreso de bandas y de la gran cámara vuelven a abrirse.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_037"] = "Los paneles, las tarjetas, los avisos y la búsqueda ya no tienen una barra de color a la izquierda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_038"] = "El tamaño de fuente se arrastra sin reconstruir la página. El nuevo tamaño se aplica al soltar el deslizador, y va de -10 a +32. El cero sigue marcado en la pista.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_039"] = "En Visualización, Idioma, Navegación y Botón del minimapa se apilan junto a Tema. Fuente y Moneda van lado a lado, con Restablecer ventana a lo ancho de la parte inferior. Los encabezados y las descripciones se alinean a la izquierda, y los menús muestran tu selección sin una segunda etiqueta.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_040"] = "Los interruptores de visualización de valores se mueven al hacer clic en ellos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_041"] = "Coreano, chino y ruso muestran sus propios nombres en la lista de idiomas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_042"] = "Al cambiar de idioma se muestran las letras de ese idioma en paneles, menús, botones y búsqueda. Una fuente que no incluye esas letras pasa a una que sí las tiene.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_043"] = "Las sombras suaves siguen las esquinas redondeadas de ventanas, menús y paneles al cambiar de tamaño.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_044"] = "Visualización tiene un interruptor Sombras bajo Tema - Color. Al desactivarlo se quita la sombra de ventanas, menús, paneles y deslizadores.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_045"] = "Los menús usan la misma flecha que Atrás y Adelante, más pequeña y apuntando hacia abajo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_046"] = "El filtro de búsqueda del hub usa esa misma flecha, y su lista de filtros se abre en el menú compartido.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_047"] = "Los paneles de Roles y alts crecen con el texto, y ese texto usa todo el ancho de cada panel.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_048"] = "Roles y alts te pide instalar o activar AltTracker. Activar también enciende los addons de datos de AltTracker. Roles y Personajes siguen apagados hasta que esté en marcha.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_049"] = "Los personajes y los roles se listan cada uno en dos columnas. Un rol muestra los personajes asignados a él.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_050"] = "El asa de redimensionado de la ventana sigue la esquina redonda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_051"] = "Las pestañas de favoritos usan los mismos botones que el resto del hub.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_052"] = "Atajos de búsqueda explica qué escribir, y su lista y su editor usan los paneles compartidos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_053"] = "Las páginas de ajustes empiezan en el mismo sitio. Perfiles usa esos mismos paneles para perfiles de ajustes y copia de seguridad del personaje.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_054"] = "Gestionar funciones usa esos mismos paneles. Cada función conserva su icono, nombre, descripción e interruptor. Sus subaddons van en burbujas pequeñas, de tres en tres, en columnas iguales. Los addons independientes van de dos en dos. Mientras una expansión está activa, su tarjeta tiene una flecha que abre los interruptores de tema. Pasar el mouse por una función o un subaddon muestra qué hace.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_055"] = "Abrir Gestionar funciones ya no congela el juego.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_056"] = "Aplicar y recargar usa la recarga actual. Recargar ahora, y la tecla Recargar la interfaz, recargan la interfaz.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_057"] = "El cuadro de búsqueda del hub, el menú del minimapa, las tarjetas de estado y los avisos usan los paneles compartidos. El panel Prueba de interfaz puede mostrar un aviso y un aviso de estancia.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_058"] = "Las ventanas emergentes muestran 1W en lugar de OneWoW cuando el tamaño de fuente es +4 o superior.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_059"] = "Los diálogos de confirmación ponen el título en la barra de título, y Eliminar usa el botón de peligro.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_060"] = "Las ventanas emergentes se pueden arrastrar por la barra de título.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_061"] = "La barra de desplazamiento queda junto a los paneles, no en el borde de la ventana.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_062"] = "Las barras de título muestran el icono y el nombre de OneWoW a la izquierda, el nombre de la página en el centro y Cerrar a la derecha. Las ventanas estrechas acortan el nombre a 1W.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_063"] = "El blasón de la barra de título es un poco más grande. Una barra de título fina conserva el blasón más pequeño.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_064"] = "Cerrar en esas barras de título usa una X. El icono negro de OneWoW usa el blasón.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_065"] = "Tema - Icono es un menú: Neutral, Horda 1 y 2, Alianza 1 y 2, Plata 1 y 2, Negro 1 y 2, y De temporada.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_066"] = "De temporada te deja elegir fiestas de US, EU o Asia, activar o desactivar el calendario del juego y elegir un blasón de reserva de esa misma lista. El Festival de Invierno puede verse durante diciembre, y Navidad toma el 25 de diciembre.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_067"] = "El botón de filtro de búsqueda usa la imagen de filtro.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_068"] = "Un favorito que activas usa la estrella rellena, coloreada con el acento del tema. Uno que está apagado usa la estrella vacía y se queda atenuado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_069"] = "Las barras de título quedan en la parte superior de la ventana, en la ventana principal y en los diálogos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_070"] = "Las páginas conservan el mismo ancho cuando se muestra una barra de desplazamiento. La barra queda en el borde derecho, y la página llega más cerca del fondo de la ventana. Las listas largas hacen lo mismo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_071"] = "Los paneles de ajustes dejan ahora el mismo espacio a ambos lados, incluidas las tres pestañas de Direct Deposit. Los ajustes de Catalog y Trackers se adaptan a la ventana al cambiar su tamaño.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_072"] = "Una flecha pequeña hacia abajo rebota en el fondo de la barra de desplazamiento cuando queda más por ver. Se queda en el mismo sitio si ocultas la barra y desaparece al llegar al fondo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_073"] = "La búsqueda del hub está en la barra de título de la ventana principal, a la izquierda de Atrás y Adelante.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_074"] = "Atrás y Adelante usan las flechas nuevas. Siguen el tema igual que Cerrar, y un botón que no puedes usar se queda atenuado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_075"] = "Una barra de título fina reduce Atrás, Adelante y el botón de contraer de una nota fijada junto con Cerrar.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_076"] = "En modo Fina, el fondo de la barra de título sigue ahora las esquinas redondeadas de la ventana.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_077"] = "Pon la barra de título en Ninguna y usa el menú junto al blasón para los botones ocultos. Haz clic derecho en el blasón para cambiar la barra de título o cerrar la ventana.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_078"] = "Los resultados de búsqueda se abren en la barra en la que escribiste. La barra flotante conserva su lista, y la barra del hub conserva la suya.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_079"] = "Hacer clic fuera de una barra de búsqueda la borra. Cerrar el hub también borra la búsqueda del hub.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_080"] = "Los resultados de búsqueda de coleccionables muestran Obtenido o No obtenido a la derecha. Una receta que conoce un alt muestra Obtenido en alt. Los títulos muestran Conocido o No conocido.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_081"] = "La línea bajo un resultado de búsqueda es qué es, y luego de dónde viene. Una montura del puesto comercial se lee Montura - Puesto comercial. Los adornos de vivienda hacen lo mismo. Las líneas de origen extra se quedan en la descripción al pasar el mouse.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_082"] = "La ayuda de búsqueda usa el icono de interrogación.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_083"] = "Añadir a favoritos guarda el diseño completo, incluidas sus capas, colores y efectos. Ponle nombre y presiona Intro. Vuelve a encontrarlo en Diseños predefinidos de la lista de Favoritos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_084"] = "Elige Personalizado para las instrucciones de imagen. El signo de interrogación abre la guía incluso después de añadir imágenes. Pasa el mouse por una elección de color para ver qué hace.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_085"] = "Icon Designer se abre en el diseño actual. Si no has elegido uno, abrir el selector y hacer clic en Aceptar ya no añade un icono. Usar predeterminado restaura el arte original, o elige Sin icono para una lista que empieza sin uno.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_086"] = "Personaliza iconos para notas, pines del mapa, superposiciones y atajos de búsqueda. Busca Icon Designer también en QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker y Catalog.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_087"] = "Navegación, Favoritos, las tarjetas de addon de Principal y las notificaciones usan sus iconos estándar. Navegación en Visualización ahora solo cambia entre pestañas y menús.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_088"] = "Redondea, anima y colorea el fondo, el marco y el icono por separado. Elige un color personalizado para cada capa o usa Tema 1 o Tema 2 para seguir tu tema.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_089"] = "Elige Vincular al diseño para actualizar cada icono vinculado cuando cambies el diseño predefinido. Elige Usar una copia para que este icono sea independiente.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_090"] = "Abre Opciones especiales para cambiar el tamaño de los pines o mover una superposición en un objeto.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_091"] = "Edita iconos de superposición, indicadores de mejora de equipo y marcas del cursor en Icon Designer. Tu arte existente se queda en su sitio hasta que lo cambies.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_092"] = "En Ajustes, elige un blasón de OneWoW. En las ventanas de Blizzard compatibles, incluidas las macros, usa Icon Designer para buscar y filtrar iconos del juego. Blizzard guarda un solo icono, no un diseño por capas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_093"] = "La lista de arte incluye las carpetas de iconos organizadas, como Letras, Números y Blasones. Blasones muestra cada blasón, incluidas las imágenes de US, EU, Asia, fiestas de WoW y otros blasones. Bolsas y objetos, Marcadores del mapa, Iconos de misión y las demás listas coincidentes muestran tanto las imágenes originales como las de las carpetas nuevas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_094"] = "Todo muestra cada imagen, incluidos los iconos del juego. El menú de categorías empieza con Todo, Usados recientemente, Personalizado y OneWoW, y luego las demás listas en orden de nombre.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_095"] = "Los diseños guardados que usaban las carpetas de iconos antiguas conservan sus imágenes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_096"] = "Los diseños guardados que aún nombraban las imágenes redondas doradas de la raíz de Media ahora cargan el conjunto de reemplazo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_097"] = "El signo de interrogación junto a Buscar abre Ayuda de palabras clave con la barra de título habitual y el botón Cerrar.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_098"] = "Previsualiza colores con el selector de color de OneWoW. Usa la rueda, introduce valores RGB o hex, o elige un color del tema. Marca colores con estrella para reutilizarlos junto a tus elecciones recientes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_099"] = "Las ventanas emergentes usan un borde del color de acento. Desactívalo en Ajustes, Tema de color.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_100"] = "Arrastra las ventanas flotantes, incluida Novedades, por sus barras de título en OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_101"] = "El aviso de Pawn, y los avisos de Auctionator y TSM, usan el mismo diálogo de confirmación que el resto de OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_102"] = "Novedades y el aviso de versión se cierran con el botón Cerrar habitual.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_103"] = "Los diálogos de copia te dicen cómo copiar en tu idioma.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_104"] = "Los resultados de búsqueda se abren en el panel compartido.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_105"] = "Los avisos usan el panel compartido. El ancla del aviso está traducida.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_106"] = "Hacer clic en el asa de redimensionado ya no hace saltar la ventana. Al arrastrar, la esquina superior izquierda se queda en su sitio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_107"] = "Arrastra la esquina inferior derecha de Mail, Direct Deposit o Shopping List para cambiar su tamaño. Cada ventana recuerda su propio tamaño.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_108"] = "El hub, Shopping List, Direct Deposit, Bags y las ventanas de banco se reducen solo si se saldrían de la pantalla. Vuelven a tu tamaño preferido cuando hay sitio otra vez.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_001"] = "QoL se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_002"] = "Funciones QoL lista sus módulos más juntos a la izquierda. Cada burbuja conserva el nombre y la descripción, con el mismo hueco que las demás listas de QoL.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_003"] = "Ayuda de gemas, el aviso de colección del botón del minimapa y las estadísticas de estancia usan la barra de título estándar y el botón Cerrar. La pantalla AFK usa el mismo encabezado y conserva sus controles de salida habituales.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_004"] = "Abrir QoL en el menú del minimapa y el icono de QoL del colector llevan ambos a Funciones QoL. El icono de Portales va directo a Portales.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_005"] = "Haz clic en un icono mejorado del Colector de botones del minimapa para abrir su página o ventana. Haz clic otra vez para cerrarlo. El icono de OneWoW va a Principal, y un icono rojo de Dev Tools va a Errores.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_006"] = "Quest Plates ha vuelto en Funciones, Combate. Una criatura que aún cuenta para una misión que tienes muestra un icono de misión en su placa de nombre, con el porcentaje o el recuento de muertes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_007"] = "Mascota de compañía, Ayuda de gemas y Piedra angular mítica se cargan en Retail. Mascota de compañía, Consumibles de nivel, Herramientas de pesca, Rangos de hechizos y Guía de ruta se cargan en Forever. Estaban presentes, pero no en la lista de carga.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_008"] = "Desactivar Tipos de objeto ahora oculta el tipo de objeto en los tooltips aunque Colecciones esté activado. El estado de colección sigue mostrándose.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_001"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_002"] = "Prueba de interfaz lista pantallas de Core, ventanas emergentes y cuadros de confirmación. Ábrela con /1wdt test, o con la pestaña Prueba de interfaz. Las vistas previas de confirmación solo se cierran. Bienvenida es la ventana real.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_003"] = "La ventana usa la misma barra de título que la ventana principal de OneWoW. Las pestañas quedan bajo esa barra, y el asa de redimensionado sigue la esquina redonda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_004"] = "Las pestañas de DevTool usan los mismos botones del ancho del texto que las páginas de favoritos del hub.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_005"] = "La pestaña Eventos, el selector de eventos y la ventana de importación usan los paneles, botones y barra de desplazamiento compartidos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_006"] = "Errores, Monitor, Globals, Texturas y Fuentes usan los paneles, botones y barra de desplazamiento compartidos. Sus listas y etiquetas siguen el tamaño de fuente.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_007"] = "La pestaña Errores mantiene un hueco uniforme entre las opciones, la lista de errores, los detalles y el análisis.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_008"] = "Reproducir de Monitor se queda encendido mientras está en marcha, y Detener lo termina. La lista muestra iconos de addon, incluye addons apagados, y el tooltip lista lo que hace el addon.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_009"] = "Los nombres de addon se detienen antes de los números. Los gráficos de memoria escalan del valor bajo al valor alto. Mostrar solo activados, activado por defecto, oculta los addons apagados. El perfilado de CPU pregunta con la confirmación compartida.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_010"] = "Monitorizar este addon se abre en una ventana compartida, con un gráfico de memoria en vivo. La pestaña Monitor muestra el mismo tipo de gráfico para toda la sesión.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_011"] = "Esa ventana pone la memoria, su parte y el cambio desde que la abriste en una burbuja. En vivo y el gráfico de memoria van en la siguiente. CPU ahora, media y pico tienen su propia burbuja y gráfico. La puntuación de picos tiene un gráfico bajo los demás números.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_012"] = "El inspector de marcos usa los paneles y botones compartidos. La jerarquía y los detalles del marco siguen el tamaño de fuente y el idioma.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_013"] = "Prueba de interfaz añade una pestaña DevTool junto a Core. Cada botón abre esa pantalla de DevTool, o la ventana que usa esa pantalla, para que puedas comprobar el diseño real.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_014"] = "La pestaña Prueba de interfaz lista esas secciones en la propia pestaña.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_015"] = "DevTool funciona con OneWoW desactivado. Conserva una copia de las ventanas compartidas, y refresh_bundled_gui.py actualiza esa copia antes de una versión.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_016"] = "Con OneWoW apagado, DevTool se carga cuando está activado y pone su propio botón en el minimapa. Ábrelo con /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_001"] = "AltTracker se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_002"] = "En Finanzas, Ingresos, Gastos, Beneficio y Cartera usan los mismos paneles redondeados y sombras que las tarjetas de debajo. Sombras en Visualización sigue apagando esas sombras.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_003"] = "Haz clic en un listado de Finanzas en cualquier punto de la línea para expandir o contraer sus detalles.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_004"] = "La pestaña Banco ya no está. Abre un inventario guardado de bolsas, banco, banda guerrera o hermandad desde Bags Explorer, o haz clic en una ubicación en Objetos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_005"] = "Objetos se abre con la barra de búsqueda, los filtros y la lista completa de objetos. No hace falta cambiar el tamaño de la ventana primero. La pestaña ya no tiene una segunda barra de desplazamiento alrededor de la lista de objetos. Buscar y ordenar reutilizan la lista mientras se cargan los precios de subasta.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_006"] = "Subastas se abre con la barra de búsqueda, los filtros y la lista de subastas. No hace falta cambiar el tamaño de la ventana primero.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_007"] = "Cuando envías correo a un alt rastreado, ves el remitente y el contenido marcados En tránsito en cuanto el envío tiene éxito, incluso antes de iniciar sesión en ese alt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_008"] = "Al expandir un personaje en Profesiones se listan habilidades, equipo y recetas en un bloque corto. Cada línea tiene solo la altura de su texto, y las etiquetas se quedan en tu idioma. Cuando la lista de recetas no está cargada, esa profesión muestra cuántas recetas hay guardadas, y el total de recetas de arriba hace lo mismo en lugar de terminar en /0.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_009"] = "Las filas expandidas de Progreso y Bloqueos colorean esas líneas en lugar de imprimir el nombre del color después de las palabras.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_010"] = "Las listas de personajes dan a cada columna espacio para su texto completo antes de repartir el ancho extra. En Equipo, Fuerza y las demás estadísticas se ensanchan con la ventana hasta que cabe el número. Cuando la ventana es lo bastante ancha, cada columna se queda en la fila.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_011"] = "En Equipo, al expandir un personaje se nombra cada ranura encima de su equipo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_012"] = "Editar una cantidad de oro usa los mismos iconos de moneda o letras, agrupación y colores de dígitos que Visualización - Moneda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_013"] = "El panel de precios de la casa de subastas usa la misma ventana, fuente y colores que el resto de OneWoW, y su texto sigue tu idioma.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_014"] = "La pestaña de precios vuelve a mostrarse en la casa de subastas cuando la abres.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_015"] = "Escanear la casa de subastas inicia el escaneo, y te dice cuando aún está en tiempo de reutilización. El panel se divide en escaneo, escaneo automático y fuente de precio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_016"] = "Se borran los precios de la casa de subastas de un escaneo que se detuvo demasiado pronto, incluidos los objetos que mostraban todos el mismo precio en oro. Escanea de nuevo en la casa de subastas. La lectura empieza en cuanto la casa envía la lista. El panel de precios muestra este reino, cuándo terminó el último escaneo, cuántas subastas leyó, cuántos precios guardó y cuándo puedes escanear de nuevo. Haz clic en Siguiente escaneo para iniciar uno. Puedes escanear de nuevo después de 5 minutos. Dentro de 15 minutos te avisa primero, porque la casa de subastas puede no enviar una lista nueva.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_017"] = "Datos de precio de CS es un menú en el panel de la casa de subastas y en los ajustes de valor del tooltip. Lista OneWoW, Auctionator y TradeSkillMaster, y cada fila muestra si esa fuente está instalada. Una que no está instalada se queda en la lista y no se puede seleccionar. Pasa el mouse para ver por qué.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_018"] = "El panel de precios de la casa de subastas se desplaza cuando la fuente es más grande. Escanear la casa de subastas es tan ancho como su etiqueta. Último escaneo, siguiente escaneo, subastas y precios usan el color de texto normal, y Siguiente escaneo muestra una marca de mouse porque al hacer clic inicia un escaneo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_019"] = "Las entradas de oro de reparaciones, correo, vendedores y las demás fuentes rastreadas siguen tu idioma, incluidas las ya guardadas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_020"] = "AltTracker y las tarjetas de AFK y Esc cuentan ahora el correo leído que sigue en tu bandeja de entrada, omiten el correo caducado y muestran cuando lo has recogido todo. Los detalles del correo se ajustan y listan cada mensaje cargado, no solo los primeros 20.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_021"] = "Los mensajes de guardar y restaurar barras de acción siguen tu idioma.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_022"] = "Los ajustes de AltTracker pueden mantener arriba de las listas de personajes el personaje que estás jugando. Fijar el personaje actual está activado por defecto, después de los favoritos. Desactívalo para ordenar solo por la columna que elijas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_023"] = "Esos ajustes listan cada base de datos guardada en dos columnas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_001"] = "Catalog se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_002"] = "Las ventanas, listas y ajustes de Catalog usan el diseño compartido de OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_003"] = "La búsqueda de Catalog encuentra entradas en la ventana de Catalog. La búsqueda del hub también encuentra objetos, PNJ, misiones, recetas y coleccionables de Catalog.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_004"] = "Las listas de Catalog usan las filas compartidas. Búsqueda de objetos y la mayoría de las listas tienen dos líneas. Las misiones tienen tres.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_005"] = "Las tarjetas, listas y entradas de diario de Catalog pueden usar arte de Icon Designer.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_006"] = "Las filas de misión usan el estado más fuerte como icono: completada para tu banda guerrera, completada en este personaje, activa en este personaje, completada en un alt rastreado, activa en un alt rastreado, o sin empezar. Una marca roja significa que también aplica otro estado. Pasa el mouse por el icono para ver cuál. La estrella de favorito está en el centro del lado derecho.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_001"] = "Bags se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_002"] = "El almacenamiento del banco de la banda guerrera lee ahora cada pestaña de la banda guerrera. Abre el banco de la banda guerrera una vez para que Explorer pueda mostrar los objetos de cada pestaña.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_003"] = "Las vistas Bolsa y Pestaña de Explorer mantienen cada ranura dentro de su sección de bolsa o pestaña, y muestran cada pestaña guardada de la banda guerrera más la bolsa de componentes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_004"] = "Bags Explorer y Bank Explorer usan la misma lista. El banco de la banda guerrera y el banco de hermandad se quedan arriba, luego el personaje actual, luego los alts. Abre un personaje para elegir Bolsas, Banco o el banco de hermandad de ese personaje.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_005"] = "Desactivar Borde de calidad en Explorer quita los bordes al momento.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_006"] = "Las ranuras vacías de Explorer usan el mismo relleno oscuro que las ranuras del banco.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_007"] = "El botón de Explorer dice Cambiar a Explorer, o Cambiar a Bolsas / Cambiar al banco mientras Explorer está abierto.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_008"] = "Espaciado vertical de categorías también cambia el hueco en la vista de categorías compactas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_009"] = "Superposiciones de objetos, Borde de calidad y Mostrar huecos vacíos tienen un interruptor de Explorer. Inutilizable, atenuar basura, superposición de basura y las demás opciones de Todo también actualizan Explorer.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_010"] = "Los ajustes que aplican a cada ventana muestran Todo encima del interruptor.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_011"] = "Historial de búsqueda puede guardar hasta 50 búsquedas. El valor predeterminado sigue siendo 10.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_012"] = "Bolsas, Banco y Explorer usan los mismos paneles redondeados de OneWoW que el resto de la suite. Los grupos de categorías, la búsqueda y las barras de bolsas y banco ya no dibujan recuadros cuadrados.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_013"] = "Los ajustes de barras tienen un interruptor de Explorer junto a Bolsas y Banco para la barra de búsqueda, la barra de encabezado y el filtro de expansión. Mostrar lista de Explorer oculta la lista de personajes de la izquierda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_014"] = "Los interruptores de barras de bolsas, banco y Explorer actualizan la ventana abierta de la misma forma.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_015"] = "Las ranuras de bolsas y banco usan un relleno más oscuro y un borde más grueso. Explorer ya no ilumina cada ranura con el brillo de objeto nuevo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_016"] = "Las ranuras de Explorer ya no usan el marco azul de ranura de bolsa de Blizzard. Las ranuras vacías son la misma ranura oscura de OneWoW que el resto de Bags.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_017"] = "Explorer muestra las mismas superposiciones, bordes de calidad, atenuado de basura y lavado de inutilizable que las bolsas y bancos en vivo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_018"] = "Los ajustes de Bags dan a los interruptores de Bolsas y Banco su propio espacio de fila, así que las etiquetas y los interruptores ya no se solapan.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_019"] = "Mover objetos en el banco actualiza la ventana del banco igual que se actualizan las bolsas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_020"] = "Hacer clic en una pestaña del banco y luego cambiar a Categoría o Lista ya no deja en pantalla las secciones de la otra pestaña.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_021"] = "Los objetos de Explorer se quedan dentro de la ventana de Bolsas o Banco.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_022"] = "Los ajustes de visualización se dividen en Visualización de objetos y Ubicación de categorías. Las etiquetas se alinean a la izquierda.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_023"] = "El banco de hermandad vuelve a mostrar el menú de vista, la búsqueda, el botón de categoría, los iconos de pestaña, el oro y los controles de depósito.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_024"] = "Los ajustes de Bags agrupan las opciones compartidas. Superposiciones y Borde de calidad tienen cada uno un interruptor de Bolsas y un interruptor de Banco. Desactivar las superposiciones deja los bordes de calidad en su sitio.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_025"] = "Banco, banco de la banda guerrera y banco de hermandad se abren en vista de pestaña, así que los objetos se quedan en sus ranuras y puedes dejar huecos. La vista de lista sigue ordenando. Hueco entre categorías compactas aplica a bolsas y bancos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_026"] = "Cerrar automáticamente al salir cierra las bolsas y el banco cuando sales de un vendedor, el banco o el banco de hermandad.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_027"] = "Las listas desplegables se abren lo bastante anchas para los nombres completos de los objetos, incluida Expansión.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_028"] = "Bolsas y Banco comparten una misma visualización de inventario. El banco personal, el banco de la banda guerrera y el banco de hermandad se abren en la misma ventana de Banco.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_029"] = "Explorer abre las bolsas de un personaje guardado, o un banco personal, de la banda guerrera o de hermandad guardado, como vista de solo lectura de esas ventanas. Elige un personaje o hermandad en la lista lateral. /1wbags explore también lo abre.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_030"] = "Los ajustes de Bags empiezan con Uso. Sustitución completa conserva las bolsas y bancos de OneWoW. Solo Explorer deja las bolsas en vivo a Blizzard u otro addon, y las teclas de bolsas, el botón del minimapa y /1wbags abren Explorer.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_031"] = "Visualización, barras, categorías y superposiciones van agrupadas. La vista de pestaña del banco se etiqueta Pestaña. El banco de hermandad tiene vista de categorías.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_032"] = "Con la barra de título oculta, abre Ajustes, Shopping List y Direct Deposit desde el menú junto al blasón en Bolsas, Banco y Banco de hermandad.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_033"] = "Bolsas, banco, banco de hermandad y el registro del banco de hermandad siguen la barra de título. Fina, normal y ninguna devuelven ese espacio a los objetos. Arrastra la barra de título para mover la ventana.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_034"] = "Categorías, ajustes, limpieza, Shopping List, Direct Deposit, guardar búsqueda y depositar objetos coincidentes usan los iconos nuevos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_001"] = "Mail se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_002"] = "Mail y Shopping List muestran los mismos Envíos. Crea o edita cualquier envío en cualquiera de las dos ventanas. Eliminar te avisa de que quita el envío de ambas, sin quitar objetos de Farmeo ni recuperar el correo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_003"] = "Elige Envío rápido (caja) para mandar varios objetos a un alt rastreado. Suelta objetos o introduce sus ID y define cada cantidad. Hasta completar reanuda envíos parciales. Hasta que lo detengas se repite en cada visita al buzón.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_004"] = "Los envíos rápidos nuevos esperan Actividad >> Procesar en el buzón del remitente. Desactiva Revisar antes de enviar para enviar automáticamente. Los pedidos de Farmeo existentes siguen enviándose automáticamente.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_005"] = "Elige Envío avanzado (sobre) para roles, oro, horarios y reglas de búsqueda o una lista de objetos concretos. Ajustes avanzados convierte un envío rápido sin perder su remitente ni su progreso.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_006"] = "El buzón se reduce para mantener cada pestaña y botón en pantalla, también en dispositivos de mano y con escalas de interfaz mayores. Aún puedes arrastrarlo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_007"] = "Los botones de la bandeja de entrada se ajustan cuando la ventana se estrecha. Usa Recoger por para el correo de subasta y otras categorías. Marca una carta para ver Recoger selección, Devolver y Eliminar. Cancelar aparece mientras se recoge.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_008"] = "Abre Ajustes de Mail desde el engranaje junto a Cerrar, o junto a las pestañas si ocultas la barra de título. Define allí la recogida automática de oro y objetos, o cambia al buzón de WoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_009"] = "Activa Modo seguro junto a Para para confirmar destinatarios desconocidos antes de enviar. Cancelar conserva tu borrador. Modo seguro empieza desactivado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_010"] = "Mail te impide enviarte correo a ti mismo. Actividad muestra el motivo cuando WoW rechaza un envío, en lugar de informar de un tiempo de espera.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_011"] = "La barra Recoger de la bandeja de entrada agrupa Todo, Oro, Objetos y Recoger por, con el orden por caducidad a la derecha. Una bandeja de entrada vacía muestra un mensaje y filas atenuadas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_012"] = "Redactar te da más espacio para escribir. Los adjuntos usan las mismas ranuras que Bags, y el botón Enviar muestra el franqueo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_013"] = "Pasar el mouse por un envío ya no provoca un error.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_001"] = "Shopping List se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_002"] = "Abre Ajustes desde el engranaje junto a Cerrar. Si ocultas la barra de título, el engranaje se mueve junto a las pestañas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_003"] = "Atrás desde Ajustes vuelve a mostrar tus objetos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_004"] = "Favoritos, recuentos y controles de lista se alinean a la derecha. Compras y Farmeo usan el mismo resaltado de selección que las demás listas de OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_005"] = "Las órdenes de fabricación de la barra lateral muestran el icono de Fabricar seguido del objeto que estás haciendo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_006"] = "Fabricar muestra las recetas junto a sus materiales, incluido cuánto tienes, cuánto necesitas y cuánto te falta. Las recetas conocidas aparecen primero. Las columnas se apilan en ventanas estrechas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_007"] = "Tu banco personal cuenta ahora junto a tus bolsas y el banco de la banda guerrera aunque Buscar alts esté desactivado. Actívalo para incluir las bolsas y bancos de otros personajes y todos los bancos de hermandad rastreados.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_008"] = "Bordes curvos más suaves muestran cuánto tienes de cada lista, orden de fabricación u objeto. Haz clic en un objeto de compras para ver dónde tienes copias.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_009"] = "Los nombres de objetos de compras se alinean a la izquierda y se quedan en una línea. Los recuentos aparecen en cuanto abres la lista, debajo de los nombres más largos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_010"] = "Farmeo muestra su descripción encima de ambas columnas y agrupa los objetos por origen. Selecciona un objeto para ver ubicaciones y orígenes. Crear envío rellena el objeto y la cantidad para un envío rápido.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_011"] = "Las cantidades y las acciones se quedan en las mismas columnas. El icono de Fabricar se atenúa cuando no hay receta. La estrella y la papelera coinciden con Notes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_012"] = "Pasa el mouse por un objeto de Compras o Farmeo para ver atajos bajo su tooltip. Farmeo explica cómo se agrupan por origen los objetos de todo OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_013"] = "Haz clic derecho en una lista y elige Personalizar iconos para cambiar el icono de lista, recordatorio o finalización. Elige Sin icono para quitarlo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_001"] = "Direct Deposit se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_002"] = "En Oro, elige la regla de cuenta o una anulación del personaje, define la cantidad a conservar y elige depósito, retirada o ambas. Una vista previa muestra lo que ocurrirá en el banco y te avisa si no hay ninguna seleccionada.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_003"] = "Objetos separa los objetos y componentes ligados a la banda guerrera, los objetos a conservar y la lista de depósito. Depositar objetos ahora solo mueve los objetos listados.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_001"] = "Trackers se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_002"] = "Edita, fija, elimina o marca como favorito un rastreador desde su fila. También puedes fijarlo desde la barra de herramientas de detalle. Elige Editar para cambiar su icono.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_003"] = "Cada rastreador tiene líneas separadas para su título, los detalles de categoría y el progreso. Eliminar un rastreador pide confirmación.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_004"] = "En Nuevo, las plantillas muestran iconos a todo color y crecen para caber sus descripciones.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_005"] = "Pasa el mouse por un rastreador fijado para ajustar su opacidad, bloquear el movimiento o el cambio de tamaño, u ocultar su barra de desplazamiento. Cada rastreador muestra la barra cuando hace falta, por defecto. La rueda del mouse sigue funcionando con la barra oculta.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_006"] = "Un rastreador fijado tiene el mismo botón de minimizar y la misma X que las demás ventanas fijadas. Haz doble clic o Mayús-clic en la barra de título para minimizarlo o restaurarlo. Minimizado, muestra solo la barra de título.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_007"] = "Un rastreador fijado pasa al frente cuando lo abres. Haz clic en una ventana fijada para ponerla delante del hub.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_008"] = "Editar en un rastreador incluye ahora Facción, profesión y evento del calendario. Esos ocultan las secciones que no coinciden en el rastreador fijado. Una sección puesta en Alianza u Horda lo muestra en su encabezado.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_009"] = "Si nada de un rastreador fijado aplica a este personaje, el pin lo dice en lugar de quedarse en blanco.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_001"] = "Notes se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_002"] = "Notas, Jugadores, PNJ, Zonas, OneWay Pins, Objetos y Coleccionables ya no desplazan toda la página. La lista sigue desplazándose cuando tiene más entradas de las que caben.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_003"] = "Las siete pestañas de Notes alinean el panel de control, el cuadro de búsqueda, la lista y las barras de estado. Cuando los botones necesitan más espacio, abre Añadir para encontrarlos.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_004"] = "Los paneles del editor usan tu tema. Los colores de pin siguen apareciendo en las entradas de lista y en las notas flotantes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_005"] = "Busca encima de la lista de OneWay Pins para filtrar pines y packs. Si solo coinciden pines dentro de un pack, al abrir el pack se muestran esos pines. Mostrar packs desactivados está en el panel de control.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_006"] = "Ajustes en la pestaña OneWay Pins vuelve a abrirse.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_007"] = "Ventana de zona fijada se queda en el panel de control de Zonas. Pasa el mouse para ver que muestra u oculta cada ventana flotante de zona. El mismo interruptor sigue en los ajustes de Notes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_008"] = "Desfijar una nota de subzona deja en pantalla la nota de zona padre y la lista de OneWay Pins.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_009"] = "Haz clic en Editar en una nota fijada o una nota de zona para editarla, o en la lista de pines para abrir OneWay Pins. Si la barra de título está oculta, elige Editar en el menú junto al blasón.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_010"] = "Pasa el mouse por una nota fijada o una nota de zona para ver su propio deslizador de opacidad, Bloquear movimiento, Bloquear tamaño y Ocultar barra de desplazamiento. El texto de la nota y la lista de tareas ocultan sus barras de desplazamiento por defecto. Aún puedes desplazar ambas con la rueda del mouse.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_011"] = "La lista de OneWay Pins tiene los mismos controles al pasar el mouse, en el color del diálogo de pines. Conserva sus propios ajustes y funciona sin una nota de zona.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_012"] = "Con Acoplar a las notas de zona activado por defecto, la lista pasa al lado con más espacio mientras arrastras la nota. Arrastra la propia lista para separarla y guardar una posición aparte.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_013"] = "Haz doble clic o Mayús-clic en la barra de título de OneWay Pins para minimizar o restaurar la lista. Sigue acoplada a la misma nota de zona cuando minimizas o restauras cualquiera de las dos ventanas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_014"] = "Mostrar notas de zona en la lista usa ahora el mismo interruptor que Ventana de zona fijada en Ajustes. Muestra u oculta todas las ventanas de zona sin cambiar qué notas fijaste.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_015"] = "Los iconos de lista brillan en el color de la nota o de la clase, o coinciden con la calidad del objeto cuando está disponible. El brillo ahora cabe en miembros de conjunto más pequeños en Coleccionables. Los iconos de bandera, brújula, pin, alerta y estrella vuelven a verse para PNJ y Zonas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_016"] = "Los iconos de bandera y brújula de nota usan las imágenes redondas doradas de reemplazo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_017"] = "Los botones de contraer y abrir de una nota fijada coinciden con Cerrar: mismo tamaño, y siguen el tema en lugar de quedarse brillantes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_018"] = "Las notas fijadas, las notas de zona, la lista de OneWay Pins y los rastreadores fijados comparten el mismo botón de minimizar, la misma X y el mismo doble clic. Minimizada, cada ventana muestra solo la barra de título.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_019"] = "Eliminar en una nota usa la imagen de papelera. Fijar usa la imagen de pin, las propiedades de nota usan la imagen de ajustes, y la alerta usa la imagen de alerta. Crear punto de ruta en un PNJ usa la imagen de ruta. Restablecer, añadir y eliminar en una tarea usan esas imágenes. Gestionar categorías usa la imagen de gestionar, la ayuda usa la imagen de ayuda, y ordenar usa la imagen de ordenar.",
 })

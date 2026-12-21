@@ -1,11 +1,19 @@
 # OneWoW Suite Changelog
 
+## OneWoW R7
+- This is a major update.
+- Every OneWoW window was rewritten.
+- Each addon runs with Core only. You no longer need the full suite.
+- The code in every addon was optimized.
+- Every addon loads on Retail and on WoW Forever.
+- Many new features landed in this release. The notes below list every change.
+
 ## Home
 - Addon windows, list rows, and bars use the shared rounded OneWoW panels. Square boxes from private chrome are gone.
 - Hub pages share one margin from the window edge. Summary, Settings, and the split pages start in the same place.
 - Home's large crest is the one chosen in Theme - Icon. Changing that choice updates Home.
 - Home addon cards use the feature pictures. The search clear button uses the window clear picture.
-- What's New lists each installed addon on the left and that addon's notes on the right. Updating one addon opens it again, on that addon. Each addon shows its own version.
+- What's New lists each installed addon on the left. That addon shows its R7 notes and every change for this release. Updating one addon opens it again, on that addon. Each addon shows its own version.
 - Home shows each addon's own version. Addons no longer need to match each other, and a different version is not listed under Needs attention.
 - Each addon card on Home lists that addon's commands. The description, the commands, and the version no longer sit on top of each other.
 - Close, Settings, Favorite, and the other window pictures show again after the icon folders were reorganized.
@@ -119,6 +127,7 @@
 ---
 
 # QoL
+- QoL was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - QoL Features lists its modules closer together on the left. Each bubble keeps the name and description, with the same gap as the other QoL lists.
 - Gem Helper, the minimap button collection prompt, and instance statistics use the standard title bar and Close button. The AFK screen uses the same header and keeps its usual exit controls.
 - Open QoL in the minimap menu and the Collector's QoL icon both go to QoL Features. The Portals icon goes straight to Portals.
@@ -132,6 +141,7 @@
 ---
 
 # DevTool
+- Dev Tools was rewritten and optimized. It loads on Retail and Forever, and it can run with OneWoW turned off.
 - UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
 - The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.
 - DevTool tabs use the same text-width buttons as the hub's favorite pages.
@@ -151,6 +161,7 @@
 ---
 
 # AltTracker
+- AltTracker was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - On Financials, Income, Expenses, Profit, and Wallet use the same rounded panels and drop shadows as the cards under them. Drop shadows on Display still turns those shadows off.
 - Click a Financials listing anywhere on the line to expand or collapse its details.
 - The Bank tab is gone. Open a saved bags, bank, warband, or guild inventory from Bags Explorer, or click a location on Items.
@@ -177,11 +188,17 @@
 ---
 
 # Catalog
+- Catalog was rewritten and optimized. It runs with Core only, on Retail and Forever.
+- Catalog windows, lists, and settings use the shared OneWoW layout.
+- Catalog search finds entries on the Catalog window. Hub search also finds Catalog items, NPCs, quests, recipes, and collectibles.
+- Catalog lists use the shared rows. Item Search and most lists are two lines. Quests are three.
+- Catalog cards, lists, and journal entries can use Icon Designer artwork.
 - Quest rows use the strongest status as the icon: completed for your Warband, completed on this character, active on this character, completed on a tracked alt, active on a tracked alt, or not started. A red mark means another status also applies. Hover the icon to see which. The favorite star sits in the middle of the right side.
 
 ---
 
 # Bags
+- Bags was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - Warband Bank storage now reads every warband tab. Open the warband bank once so Explorer can show the items on each tab.
 - Explorer Bag and Tab views keep each slot inside its bag or tab section, and show every stored warband tab plus the reagent bag.
 - Bags Explorer and Bank Explorer use the same list. Warband Bank and Guild Bank stay at the top, then the current character, then Alts. Open a character to choose Bags, Bank, or that character's guild bank.
@@ -220,6 +237,7 @@
 
 # Mail
 ## All versions
+- Mail was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - Mail and Shopping List show the same **Shipments**. Create or edit any shipment in either window. Delete warns you that it removes the shipment from both, without removing Farming items or recalling mail.
 - Choose **Quick Shipment** (crate) to send several items to a tracked alt. Drop in items or enter their IDs and set each quantity. **Until Filled** resumes partial sends. **Until Stopped** repeats on each mailbox visit.
 - New Quick shipments wait for **Activity** > **Process** at the sender's mailbox. Turn off **Review before sending** to send automatically. Existing Farming orders keep sending automatically.
@@ -236,6 +254,7 @@
 ---
 
 # Shopping List
+- Shopping List was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - Open Settings from the gear beside Close. If you hide the title bar, the gear moves beside the tabs.
 - Back from Settings brings your items back into view.
 - Favorites, counts, and list controls line up on the right. Shopping and Farming use the same selection highlight as other OneWoW lists.
@@ -252,12 +271,14 @@
 ---
 
 # Direct Deposit
+- Direct Deposit was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - On Gold, choose the account rule or a character override, set the amount to keep, and choose deposit, withdrawal, or both. A preview shows what will happen at the bank and warns you if neither is selected.
 - Items separates warbound items and reagents, items to keep, and the deposit list. Deposit Items Now only moves listed items.
 
 ---
 
 # Trackers
+- Trackers was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - Edit, pin, delete, or favorite a tracker from its row. You can also pin it from the detail toolbar. Choose **Edit** to change its icon.
 - Each tracker has separate lines for its title, category details, and progress. Deleting a tracker asks for confirmation.
 - In **New**, templates show full-color icons and grow to fit their descriptions.
@@ -270,6 +291,7 @@
 ---
 
 # Notes
+- Notes was rewritten and optimized. It runs with Core only, on Retail and Forever.
 - Notes, Players, NPCs, Zones, OneWay Pins, Items, and Collectibles no longer scroll the whole page. The list still scrolls when it has more entries than fit.
 - All seven Notes tabs line up the control panel, search box, list, and status bars. When the buttons need more room, open **Add** to find them.
 - Editor panels use your theme. Pin colors still appear on list entries and floating notes.

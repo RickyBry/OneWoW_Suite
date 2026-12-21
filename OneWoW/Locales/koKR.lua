@@ -390,7 +390,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_DONT_SHOW"] = "애드온이 업데이트될 때까지 다시 표시하지 않음",
     ["WHATS_NEW_NO_NOTES"] = "이 버전에는 변경 내용이 없습니다.",
     ["WHATS_NEW_UPDATED"] = "업데이트됨",
-    ["WHATS_NEW_FOOTER"] = "전체 릴리스 노트는 아래 버튼을 사용하세요.",
+    ["WHATS_NEW_FOOTER"] = "위 목록이 이 애드온의 모든 변경입니다. 릴리스 노트 버튼은 위키 사본을 엽니다.",
     ["WHATS_NEW_URL"] = "https://github.com/RickyBry/OneWoW_Suite/wiki/Release-Notes",
     ["WHATS_NEW_RELEASE_NOTES_BTN"] = "릴리스 노트",
     ["WHATS_NEW_H_HOME_BODY"] = "홈의 '주의 필요'는 실제 문제(버전 불일치, 로드 실패, 데이터 팩 누락)만 표시하며, 의도적으로 끈 기능은 세지 않습니다. 중요하지 않은 항목은 닫을 수 있습니다.",
@@ -986,4 +986,572 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["PUNCH_DEBUG_SUMMARY"] = "summary cacheName=%q missingCount=%d",
     ["PUNCH_DEBUG_MISSING_ROW"] = "  missing[%d] %d %q quality=%s",
     ["PUNCH_DEBUG_EMPTY"] = "(빠진 항목 없음 >> 툴팁에 모두 수집됨 표시)",
+    -- Machine-drafted.
+    ["WHATS_NEW_ALL_CHANGES"] = "모든 변경",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TITLE"] = "OneWoW R7",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_CORE_BODY"] = "대규모 업데이트입니다. 모든 창을 다시 작성했고, 코드를 최적화했으며, 각 애드온은 Core만으로 실행되고, 모든 애드온이 Retail과 WoW Forever에서 로드됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SEARCH_BODY"] = "검색은 아이템, NPC, 퀘스트, 탈것, 애완동물, 형상변환, 설정을 찾습니다. 아이템 결과는 보유 여부와 사본이 어디에 보관되어 있는지 보여 줍니다. 설정 결과를 클릭하면 바꿀 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ICONDESIGN_BODY"] = "메모, 핀, 가방, 우편, 나머지 스위트에 쓸 아이콘을 만듭니다. 디자인을 저장하고 다시 쓰세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ALTS_BODY"] = "지금 플레이 중인 캐릭터에서 기능 선택을 모든 캐릭터, 역할, 또는 부캐 하나에 적용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_REWRITE_TITLE"] = "다시 작성",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOL_BODY"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOLFEAT_TITLE"] = "Quest Plates와 미니맵",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_QOLFEAT_BODY"] = "Quest Plates가 돌아왔습니다. 수집된 미니맵 아이콘을 클릭하면 그 애드온이 열리고, 다시 클릭하면 닫힙니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DEVTOOL_BODY"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ALTTRACKER_BODY"] = "AltTracker를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ATFEAT_TITLE"] = "아이템, 우편, 경매",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_ATFEAT_BODY"] = "저장된 가방과 은행은 Bags Explorer에서 열립니다. 부캐에게 보낸 Mail은 배송 중으로 표시됩니다. 경매 검색은 전체 목록을 기다립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_CATALOG_BODY"] = "Catalog를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_BAGS_BODY"] = "Bags를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_BAGSFEAT_BODY"] = "Explorer는 저장된 부캐의 가방이나 은행을 엽니다. 개인, 전투부대, 길드 은행은 하나의 은행 창을 공유합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAIL_BODY"] = "Mail을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAILFEAT_TITLE"] = "배송",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_MAILFEAT_BODY"] = "Mail과 Shopping List는 같은 빠른 배송과 고급 배송을 공유합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SL_BODY"] = "Shopping List를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SLFEAT_TITLE"] = "제작과 은행",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_SLFEAT_BODY"] = "제작은 보유량, 필요량, 아직 부족한 양을 보여 줍니다. 개인 은행도 보유량에 포함됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DD_BODY"] = "Direct Deposit을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DDFEAT_TITLE"] = "골드와 아이템",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_DDFEAT_BODY"] = "골드 규칙은 입금, 인출, 또는 둘 다를 할 수 있고 미리보기가 있습니다. 아이템 목록은 전투귀속, 보관, 입금으로 나뉩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRACKERS_BODY"] = "Trackers를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRFEAT_TITLE"] = "필터와 핀",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_TRFEAT_BODY"] = "추적기는 진영, 전문 기술, 달력으로 섹션을 숨길 수 있습니다. 행에서 고정, 편집, 즐겨찾기를 할 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTES_BODY"] = "Notes를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTESFEAT_TITLE"] = "핀과 메모",
+    -- Machine-drafted.
+    ["WHATS_NEW_R7_NOTESFEAT_BODY"] = "OneWay Pins를 검색하고, 핀 목록을 지역 메모에 붙이고, 핀에서 고정된 메모를 편집합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_001"] = "대규모 업데이트입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_002"] = "모든 OneWoW 창을 다시 작성했습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_003"] = "각 애드온은 Core만으로 실행됩니다. 전체 스위트가 더 이상 필요하지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_004"] = "모든 애드온의 코드를 최적화했습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_005"] = "모든 애드온이 Retail과 WoW Forever에서 로드됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_006"] = "이번 배포에 새 기능이 많이 들어왔습니다. 아래 노트에 모든 변경이 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_007"] = "애드온 창, 목록 행, 바는 공유된 둥근 OneWoW 패널을 사용합니다. 개별 창 구성의 사각 상자는 없어졌습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_008"] = "허브 페이지는 창 가장자리에서 같은 여백을 씁니다. 요약, 설정, 분할 페이지가 같은 위치에서 시작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_009"] = "홈의 큰 문장은 테마 - 아이콘에서 고른 문장입니다. 그 선택을 바꾸면 홈도 바뀝니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_010"] = "홈 애드온 카드는 기능 그림을 사용합니다. 검색 지우기 버튼은 창 지우기 그림을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_011"] = "새로운 기능은 왼쪽에 설치된 애드온을 나열합니다. 그 애드온은 R7 노트와 이번 배포의 모든 변경을 보여 줍니다. 애드온 하나를 업데이트하면 그 애드온에서 다시 열립니다. 각 애드온은 자기 버전을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_012"] = "홈은 각 애드온의 자기 버전을 보여 줍니다. 애드온끼리 버전을 맞출 필요가 없고, 다른 버전은 주의 필요에 나오지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_013"] = "홈의 각 애드온 카드는 그 애드온의 명령어를 나열합니다. 설명, 명령어, 버전이 더 이상 서로 겹치지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_014"] = "아이콘 폴더를 다시 정리한 뒤 닫기, 설정, 즐겨찾기와 다른 창 그림이 다시 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_015"] = "예전 금색 둥근 그림을 쓰던 오버레이, 홈 수집, 아이템 알림 아이콘은 이제 교체 세트를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_016"] = "검색이 더 많은 설정을 찾습니다. 미니맵 버튼 수집기의 꺼진 애드온 표시도 포함됩니다. 옵션 이름을 입력하고 결과에서 바꾸세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_017"] = "허브 검색은 Catalog NPC, 아이템, 퀘스트, 제조법, 애완동물, 장난감, 탈것, 형상변환을 찾으며, 가지지 않은 것도 포함합니다. 아이템 결과는 수집 상태와 이 캐릭터, 부캐, 은행, 우편, 전투부대 은행에 사본이 어디에 있는지를 보여 줍니다. 제작 아이템이나 제조법은 누가 만들 수 있는지 보여 줄 수 있습니다. 예: Valmark - 재봉술.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_018"] = "허브 검색과 떠 있는 검색창은 결과 이름을 먼저 보여 주고, 그다음 무엇인지와 어디에 있는지를 보여 줍니다. 결과는 그룹으로 묶이고, 목록 아래에 상세 칸이 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_019"] = "검색 결과를 클릭하면 설명을 읽습니다. 그 행의 토글, 슬라이더, 값을 클릭하면 바뀝니다. Alt-클릭은 그 페이지를 엽니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_020"] = "검색은 표시 옵션, 툴팁과 오버레이 기능, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List와 더 많은 QoL 설정을 찾으며, 그중 많은 것을 결과에서 바꿀 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_021"] = "떠 있는 검색창은 화면 위쪽 가운데에 표시된 채로 시작합니다. 끌어서 옮기거나, 문장을 오른쪽 클릭해 흐리게 하거나 숨기세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_022"] = "설정 결과는 교체된 금색 둥근 톱니 그림을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_023"] = "즐겨찾기는 더 이상 별도 행을 차지하지 않습니다. 첫 드롭다운에서 즐겨찾기를 고른 뒤 두 번째에서 페이지를 고르세요. 탭 모드에서는 설정 다음에 즐겨찾기를 여세요. 페이지를 그곳으로 끌어 순서를 바꿉니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_024"] = "OneWoW 미니맵 버튼의 오른쪽 클릭 메뉴는 구석 근처에서도 화면 안에 남습니다. 표 머리글 메뉴와 하위 메뉴도 그렇습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_025"] = "표시의 이동 방식은 창 위를 드롭다운과 탭 사이에서 바꿉니다. 탭은 각 행의 너비를 나눠 씁니다. 선택은 기억됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_026"] = "섹션 메뉴는 로드된 애드온만 나열합니다. 로드되지 않은 애드온의 즐겨찾기는 저장된 채로 남고, 그 애드온이 로드되면 다시 나타납니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_027"] = "오른쪽 클릭 메뉴는 나머지 OneWoW와 같은 테마 팝업을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_028"] = "무언가를 켜거나 끄는 설정은 이제 같은 켜기 / 끄기 스위치를 사용합니다. 필터와 목록 선택은 체크박스로 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_029"] = "기능 관리에서 어느 캐릭터에서든 적용 대상을 써서 모든 캐릭터, 역할, 또는 부캐 하나의 기본값을 정하세요. 오프라인 변경은 로그인할 때 적용됩니다. 개별 설정 초기화는 캐릭터나 역할을 상속한 선택으로 되돌립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_030"] = "역할 및 부캐에서 역할을 우선순위 순으로 두고 캐릭터 목록을 미리 보세요. 직업 색상, 서버, 레벨, 길드 등급을 고르세요. 길드원은 설정 대상이 되지 않고 Mail에 나타날 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_031"] = "슬라이더는 이제 좌우로 끌면 따라가고 자기 증가 단위에 맞춰집니다. 마우스를 위아래로 움직여도 값이 뛰지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_032"] = "설정은 왼쪽에 페이지를 나열합니다. 고른 페이지는 오른쪽에 열립니다. Notes, AltTracker, Catalog, Trackers가 설치되어 있으면 거기에 나타납니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_033"] = "왼쪽 설정 목록이 4분의 1만큼 좁아져, 옆 페이지에 공간이 더 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_034"] = "글자 크기는 이제 양쪽으로 바뀝니다. 버튼, 드롭다운, 토글, 검색 칸, 골드 금액, 머리글, 목록 행이 함께 커지고 작아지며, 검색 라벨은 칸 안에 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_035"] = "Catalog, Notes, 설정, QoL 목록은 하나의 행을 공유합니다. 아이콘은 같은 자리에 있습니다. 아이템 검색, Notes, 그 목록 대부분은 두 줄입니다. 퀘스트는 세 줄입니다. 웨이포인트 옵션은 설정에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_036"] = "공격대와 위대한 금고의 진행 행이 다시 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_037"] = "패널, 카드, 알림, 검색에는 더 이상 왼쪽 색 바가 없습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_038"] = "글자 크기는 페이지를 다시 만들지 않고 끌어 바꿉니다. 슬라이더를 놓으면 새 크기가 적용되며, 범위는 -10에서 +32입니다. 0은 트랙에 표시된 채로 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_039"] = "표시에서 언어, 이동 방식, 미니맵 버튼은 테마 옆에 쌓입니다. 글꼴과 화폐는 나란히 있고, 창 재설정은 아래를 가로지릅니다. 제목과 설명은 왼쪽에 맞춰지고, 드롭다운은 두 번째 라벨 없이 선택을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_040"] = "값 표시 스위치는 클릭하면 움직입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_041"] = "한국어, 중국어, 러시아어는 언어 목록에 자기 이름으로 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_042"] = "언어를 바꾸면 패널, 메뉴, 버튼, 검색에 그 언어의 글자가 표시됩니다. 그 글자가 없는 글꼴은 있는 글꼴로 대체됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_043"] = "부드러운 그림자는 창, 메뉴, 패널이 크기를 바꿀 때 둥근 모서리를 따라갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_044"] = "표시에는 테마 - 색상 아래에 그림자 스위치가 있습니다. 끄면 창, 메뉴, 패널, 슬라이더에서 그림자가 사라집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_045"] = "드롭다운은 뒤로와 앞으로와 같은 화살표를 쓰며, 더 작고 아래를 가리킵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_046"] = "허브 검색 필터도 같은 화살표를 쓰며, 필터 목록은 공유 메뉴에서 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_047"] = "역할 및 부캐 패널은 글에 맞춰 커지고, 그 글은 각 패널의 전체 너비를 씁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_048"] = "역할 및 부캐는 AltTracker를 설치하거나 켜라고 요청합니다. 켜기는 AltTracker의 데이터 애드온도 켭니다. 역할과 캐릭터는 그것이 실행될 때까지 꺼져 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_049"] = "캐릭터와 역할은 각각 두 열로 나열됩니다. 역할은 배정된 캐릭터를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_050"] = "창 크기 조절 손잡이는 둥근 모서리를 따라갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_051"] = "즐겨찾기 탭은 나머지 허브와 같은 버튼을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_052"] = "Search Shortcuts는 무엇을 입력할지 설명하며, 목록과 편집기는 공유 패널을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_053"] = "설정 페이지는 같은 위치에서 시작합니다. 프로필은 설정 프로필과 캐릭터 백업에 같은 패널을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_054"] = "기능 관리는 같은 패널을 사용합니다. 각 기능은 아이콘, 이름, 설명, 스위치를 유지합니다. 하위 애드온은 작은 칸에 세 개씩, 고른 열로 놓입니다. 독립형 애드온은 두 개씩 놓입니다. 확장팩이 켜져 있는 동안 그 카드에는 주제 스위치를 여는 화살표가 있습니다. 기능이나 하위 애드온에 마우스를 올리면 무엇을 하는지 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_055"] = "기능 관리를 열어도 게임이 멈추지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_056"] = "적용 및 재시작은 현재 재시작을 사용합니다. 지금 재시작과 UI 재시작 키는 UI를 다시 불러옵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_057"] = "허브 검색 칸, 미니맵 메뉴, 상태 카드, 알림은 공유 패널을 사용합니다. UI 테스트 패널은 알림과 인스턴스 알림을 보여 줄 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_058"] = "글자 크기가 +4 이상이면 팝업은 OneWoW 대신 1W를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_059"] = "확인 대화 상자는 제목을 제목 표시줄에 두고, 삭제는 위험 버튼을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_060"] = "팝업은 제목 표시줄로 끌 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_061"] = "스크롤바는 창 가장자리가 아니라 패널 옆에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_062"] = "창 제목 표시줄은 왼쪽에 OneWoW 아이콘과 이름, 가운데에 페이지 이름, 오른쪽에 닫기를 보여 줍니다. 좁은 창은 이름을 1W로 줄입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_063"] = "제목 표시줄 문장이 조금 더 큽니다. 얇은 제목 표시줄은 작은 문장을 유지합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_064"] = "그 제목 표시줄의 닫기는 X를 사용합니다. 검은 OneWoW 아이콘은 문장을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_065"] = "테마 - 아이콘은 드롭다운입니다. 중립, 호드 1과 2, 얼라이언스 1과 2, 은색 1과 2, 검정 1과 2, 시즌.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_066"] = "시즌에서는 미국, 유럽, 아시아 기념일을 고르고, 게임 달력을 켜거나 끄고, 같은 드롭다운 목록에서 예비 문장을 고를 수 있습니다. 겨울맞이 축제는 12월 내내 보일 수 있고, 크리스마스는 12월 25일에 나옵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_067"] = "검색 필터 버튼은 필터 그림을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_068"] = "켠 즐겨찾기는 테마 강조색의 채워진 별을 사용합니다. 끈 즐겨찾기는 빈 별을 쓰고 흐리게 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_069"] = "제목 표시줄은 메인 창과 대화 상자에서 창 맨 위에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_070"] = "스크롤바가 보여도 페이지 너비는 같습니다. 바는 오른쪽 가장자리에 있고, 페이지는 창 아래쪽에 더 가깝게 이어집니다. 긴 목록도 같습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_071"] = "설정 패널은 이제 양쪽에 같은 공간을 남기며, Direct Deposit의 세 탭도 포함합니다. Catalog와 Trackers 설정은 창 크기를 바꿀 때 창에 맞습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_072"] = "더 볼 내용이 있으면 스크롤바 아래에서 작은 아래 화살표가 움직입니다. 바를 숨겨도 같은 자리에 있고, 바닥에 닿으면 사라집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_073"] = "허브 검색은 메인 창 제목 표시줄에서 뒤로와 앞으로의 왼쪽에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_074"] = "뒤로와 앞으로는 새 화살표를 사용합니다. 닫기와 같이 테마를 따르며, 쓸 수 없는 버튼은 흐리게 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_075"] = "얇은 제목 표시줄은 뒤로, 앞으로, 고정된 메모의 접기 버튼을 닫기와 함께 줄입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_076"] = "얇게 모드에서 제목 표시줄 배경은 이제 창의 둥근 모서리를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_077"] = "제목 표시줄을 없음으로 두고, 문장 옆 메뉴에서 숨긴 버튼을 쓰세요. 문장을 오른쪽 클릭하면 제목 표시줄을 바꾸거나 창을 닫습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_078"] = "검색 결과는 입력한 검색창에서 열립니다. 떠 있는 검색창은 자기 목록을 함께 두고, 허브 검색창은 자기 목록을 둡니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_079"] = "검색창 밖을 클릭하면 검색창이 지워집니다. 허브를 닫으면 허브 검색도 지워집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_080"] = "수집품 검색 결과는 오른쪽에 수집함 또는 미수집을 보여 줍니다. 부캐가 아는 제조법은 부 캐릭터 수집함을 보여 줍니다. 칭호는 알고 있음 또는 모름을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_081"] = "검색 결과 아래 줄은 무엇인지, 그다음 어디서 오는지입니다. 교역소 탈것은 탈것 - 교역소로 읽힙니다. 하우징 장식도 같습니다. 추가 출처 줄은 마우스 오버 툴팁에 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_082"] = "검색 도움말은 물음표 아이콘을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_083"] = "즐겨찾기에 추가는 레이어, 색, 효과를 포함한 디자인 전체를 저장합니다. 이름을 짓고 Enter를 누르세요. 즐겨찾기 목록의 디자인 프리셋에서 다시 찾습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_084"] = "이미지 안내는 사용자 설정을 고르세요. 물음표는 이미지를 추가한 뒤에도 안내를 엽니다. 색 선택에 마우스를 올리면 무엇을 하는지 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_085"] = "Icon Designer는 현재 디자인에서 열립니다. 고른 것이 없으면, 선택기를 열고 확인을 눌러도 아이콘이 추가되지 않습니다. 기본값 사용은 원래 그림을 되돌리고, 아이콘 없음은 아이콘 없이 시작하는 목록에 씁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_086"] = "메모, 지도 핀, 오버레이, 검색 단축키의 아이콘을 꾸미세요. QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker, Catalog에서도 Icon Designer를 찾으세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_087"] = "이동 방식, 즐겨찾기, 홈 애드온 카드, 알림은 기본 아이콘을 사용합니다. 표시의 이동 방식은 이제 탭과 드롭다운만 바꿉니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_088"] = "배경, 테두리, 아이콘을 각각 둥글게 하고, 움직이게 하고, 색을 입히세요. 레이어마다 사용자 지정 색을 고르거나, 테마 1 또는 테마 2로 테마를 따르세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_089"] = "프리셋을 바꿀 때 연결된 모든 아이콘을 갱신하려면 프리셋에 연결을 고르세요. 이 아이콘을 독립적으로 두려면 복사본 사용을 고르세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_090"] = "특수 옵션을 열어 핀 크기를 바꾸거나 아이템 위 오버레이를 옮기세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_091"] = "Icon Designer에서 오버레이 아이콘, 장비 업그레이드 표시, 커서 표시를 편집하세요. 바꾸기 전까지 기존 그림은 그대로입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_092"] = "설정에서 OneWoW 문장을 고르세요. 매크로를 포함한 지원되는 블리자드 창에서는 Icon Designer로 게임 아이콘을 검색하고 필터하세요. 블리자드는 레이어 디자인이 아니라 아이콘 하나만 저장합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_093"] = "그림 목록에는 문자, 숫자, 문장 같은 정리된 아이콘 폴더가 있습니다. 문장은 미국, 유럽, 아시아, WoW 기념일, 기타 문장 그림을 포함한 모든 문장을 보여 줍니다. Bags & Items, 지도 표시, 퀘스트 아이콘과 맞는 다른 목록은 원래 그림과 새 폴더 그림을 모두 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_094"] = "전체는 게임 아이콘을 포함한 모든 그림을 보여 줍니다. 분류 메뉴는 전체, 최근 사용, 사용자 설정, OneWoW로 시작한 뒤, 나머지 목록을 이름 순으로 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_095"] = "예전 아이콘 폴더를 쓰던 저장된 디자인은 그림을 유지합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_096"] = "예전 Media 루트의 금색 둥근 그림을 가리키던 저장된 디자인은 이제 교체 세트를 불러옵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_097"] = "검색 옆 물음표는 일반 제목 표시줄과 닫기 버튼이 있는 검색 키워드 도움말을 엽니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_098"] = "OneWoW 색 지정으로 색을 미리 보세요. 원판을 쓰거나, RGB 또는 hex 값을 입력하거나, 테마 색을 고르세요. 색에 별을 달아 최근 선택과 함께 다시 쓰세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_099"] = "팝업은 강조색 테두리를 사용합니다. 설정, 색상 테마에서 끄세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_100"] = "새로운 기능을 포함한 떠 있는 창은 OneWoW 전체에서 제목 표시줄로 끄세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_101"] = "Pawn 안내와 Auctionator 및 TSM 알림은 나머지 OneWoW와 같은 확인 대화 상자를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_102"] = "새로운 기능과 버전 안내는 일반 닫기 버튼으로 닫힙니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_103"] = "복사 대화 상자는 사용 중인 언어로 복사 방법을 알려 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_104"] = "검색 결과는 공유 패널에서 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_105"] = "알림은 공유 패널을 사용합니다. 알림 기준점은 번역되어 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_106"] = "크기 조절 손잡이를 클릭해도 창이 뛰지 않습니다. 끌 때 왼쪽 위 모서리가 제자리에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_107"] = "Mail, Direct Deposit, Shopping List의 오른쪽 아래 모서리를 끌어 크기를 바꾸세요. 각 창은 자기 크기를 기억합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_108"] = "허브, Shopping List, Direct Deposit, Bags, 은행 창은 화면 밖으로 나갈 때만 줄어듭니다. 공간이 다시 생기면 선호 크기로 돌아갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_001"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_002"] = "QoL 기능은 왼쪽에서 모듈을 더 가깝게 나열합니다. 각 칸은 이름과 설명을 유지하며, 다른 QoL 목록과 같은 간격을 둡니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_003"] = "보석 도우미, 미니맵 버튼 수집 안내, 인스턴스 통계는 기본 제목 표시줄과 닫기 버튼을 사용합니다. 자리 비움 화면은 같은 머리글을 쓰고 평소 나가기 조작을 유지합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_004"] = "미니맵 메뉴에서 QoL을 열기와 수집기의 QoL 아이콘은 모두 QoL 기능으로 갑니다. 포털 아이콘은 바로 포털로 갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_005"] = "미니맵 버튼 수집기에서 향상된 아이콘을 클릭하면 그 페이지나 창이 열립니다. 다시 클릭하면 닫힙니다. OneWoW 아이콘은 홈으로 가고, 빨간 Dev Tools 아이콘은 오류로 갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_006"] = "Quest Plates가 기능, 전투 아래에 돌아왔습니다. 가진 퀘스트에 아직 집계되는 몬스터는 이름표에 퀘스트 아이콘과 함께 퍼센트 또는 처치 수를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_007"] = "애완동물 동행, 보석 도우미, 신화 쐐기돌은 Retail에서 로드됩니다. 애완동물 동행, 레벨 소모품, 낚시 도구, 주문 등급, 길안내는 Forever에서 로드됩니다. 있었지만 로드 목록에 없었습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_008"] = "아이템 유형을 끄면 수집품이 켜져 있어도 툴팁의 아이템 유형이 숨겨집니다. 수집 상태는 계속 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_002"] = "UI 테스트는 Core 화면, 팝업, 확인 창을 나열합니다. /1wdt test 또는 UI 테스트 탭으로 여세요. 확인 미리보기는 닫기만 합니다. 환영은 실제 창입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_003"] = "창은 메인 OneWoW 창과 같은 제목 표시줄을 사용합니다. 탭은 그 바 아래에 있고, 크기 조절 손잡이는 둥근 모서리를 따라갑니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_004"] = "DevTool 탭은 허브 즐겨찾기 페이지와 같은 글자 너비 버튼을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_005"] = "이벤트 탭, 이벤트 선택기, 가져오기 창은 공유 패널, 버튼, 스크롤바를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_006"] = "오류, Monitor, Globals, 텍스처, 글꼴은 공유 패널, 버튼, 스크롤바를 사용합니다. 목록과 라벨은 글자 크기를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_007"] = "오류 탭은 옵션, 오류 목록, 세부 정보, 분석 사이에 고른 간격을 유지합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_008"] = "Monitor 시작은 실행 중에 켜진 채로 있고, 중지가 끝냅니다. 목록은 애드온 아이콘을 보여 주고, 꺼진 애드온도 포함하며, 툴팁은 그 애드온이 하는 일을 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_009"] = "애드온 이름은 숫자 앞에서 멈춥니다. 메모리 그래프는 낮은 값부터 높은 값까지 맞춰집니다. 기본으로 켜진 사용 중인 항목만은 꺼진 애드온을 숨깁니다. CPU 프로파일링은 공유 확인으로 묻습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_010"] = "이 애드온 감시는 공유 창에서 열리며, 실시간 메모리 그래프가 있습니다. Monitor 탭은 세션 전체에 같은 종류의 그래프를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_011"] = "그 창은 메모리, 점유율, 연 뒤의 변화를 한 칸에 둡니다. 라이브와 메모리 그래프는 다음 칸에 있습니다. 현재 CPU, 평균, 최고는 자기 칸과 그래프가 있습니다. 스파이크 점수는 다른 숫자 아래에 그래프가 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_012"] = "프레임 검사기는 공유 패널과 버튼을 사용합니다. 계층과 프레임 세부 정보는 글자 크기와 언어를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_013"] = "UI 테스트는 Core 옆에 DevTool 탭을 추가합니다. 각 버튼은 그 DevTool 화면, 또는 그 화면이 쓰는 창을 열어 실제 배치를 확인할 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_014"] = "UI 테스트 탭은 그 섹션을 탭 자체에 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_015"] = "DevTool은 OneWoW를 끈 상태에서도 실행됩니다. 공유 창의 사본을 유지하며, refresh_bundled_gui.py가 배포 전에 그 사본을 갱신합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_016"] = "OneWoW가 꺼져 있으면 DevTool은 켜져 있을 때 로드되고 미니맵에 자기 버튼을 둡니다. /1wdt로 여세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_001"] = "AltTracker를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_002"] = "재정에서 수입, 지출, 수익, 소지 골드는 아래 카드와 같은 둥근 패널과 그림자를 사용합니다. 표시의 그림자는 그 그림자를 여전히 끕니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_003"] = "재정 목록의 줄 아무 곳이나 클릭하면 세부 정보가 펼쳐지거나 접힙니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_004"] = "은행 탭은 없어졌습니다. 저장된 가방, 은행, 전투부대, 길드 보관함은 Bags Explorer에서 열거나, 아이템에서 위치를 클릭하세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_005"] = "아이템은 검색창, 필터, 전체 아이템 목록과 함께 열립니다. 창 크기를 먼저 바꿀 필요가 없습니다. 탭에는 더 이상 아이템 목록 둘레의 두 번째 스크롤바가 없습니다. 검색과 정렬은 경매 가격이 로드되는 동안 목록을 다시 씁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_006"] = "경매는 검색창, 필터, 경매 목록과 함께 열립니다. 창 크기를 먼저 바꿀 필요가 없습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_007"] = "추적 중인 부캐에게 우편을 보내면, 보내기가 성공하는 즉시 보낸이와 내용이 배송 중으로 표시되며, 그 부캐로 로그인하기 전에도 보입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_008"] = "전문기술에서 캐릭터를 펼치면 기술, 장비, 제조법이 짧은 블록으로 나열됩니다. 각 줄은 글 높이만큼만 크고, 라벨은 사용 중인 언어로 남습니다. 제조법 목록이 로드되지 않으면 그 전문 기술은 저장된 제조법 수를 보여 주고, 위쪽 제조법 합계도 /0으로 끝나지 않고 같이 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_009"] = "진행도와 잠금의 펼친 행은 글 뒤에 색 이름을 찍지 않고 그 줄에 색을 입힙니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_010"] = "캐릭터 목록은 남는 너비를 나누기 전에 각 열에 전체 글이 들어갈 공간을 줍니다. 장비에서 힘과 다른 능력치는 숫자가 들어갈 때까지 창과 함께 넓어집니다. 창이 충분히 넓으면 모든 열이 행에 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_011"] = "장비에서 캐릭터를 펼치면 각 칸 이름이 그 장비 위에 나옵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_012"] = "골드 금액 편집은 표시 - 화폐와 같은 동전 아이콘 또는 글자, 구분, 숫자 색을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_013"] = "경매장 가격 패널은 나머지 OneWoW와 같은 창, 글꼴, 색을 사용하며, 글은 사용 중인 언어를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_014"] = "경매장을 열면 가격 탭이 다시 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_015"] = "경매장 검색은 검색을 시작하고, 아직 재사용 대기 중이면 알려 줍니다. 패널은 검색, 자동 검색, 가격 소스로 나뉩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_016"] = "너무 일찍 끝난 검색의 경매장 가격은 지워졌으며, 모두 같은 골드 가격으로 보이던 아이템도 포함됩니다. 경매장에서 다시 검색하세요. 경매장이 목록을 보내는 즉시 읽기가 시작됩니다. 가격 패널은 이 서버, 마지막 검색이 끝난 때, 읽은 경매 수, 저장한 가격 수, 다시 검색할 수 있는 때를 보여 줍니다. 다음 검색을 클릭하면 시작합니다. 5분 뒤에 다시 검색할 수 있습니다. 15분 안에는 경매장이 새 목록을 보내지 않을 수 있어 먼저 경고합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_017"] = "경매장 가격 데이터는 경매장 패널과 툴팁 가치 설정의 드롭다운입니다. OneWoW, Auctionator, TradeSkillMaster를 나열하고, 각 행은 그 출처가 설치되어 있는지 보여 줍니다. 설치되지 않은 것은 목록에 남고 고를 수 없습니다. 마우스를 올리면 이유를 봅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_018"] = "글꼴이 크면 경매장 가격 패널이 스크롤됩니다. 경매장 검색은 라벨만큼 넓습니다. 마지막 검색, 다음 검색, 경매, 가격은 일반 글자 색을 쓰고, 다음 검색은 클릭하면 검색이 시작되므로 마우스 표시를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_019"] = "수리, 우편, 상인, 다른 추적 출처의 골드 항목은 이미 저장된 것도 포함해 사용 중인 언어를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_020"] = "AltTracker와 자리 비움 및 Esc 카드는 이제 받은 우편함에 남은 읽은 우편을 세고, 만료된 우편은 건너뛰며, 모두 수령했을 때 보여 줍니다. Mail 세부 정보는 줄바꿈되고, 처음 20통만이 아니라 로드된 모든 편지를 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_021"] = "행동 단축바 저장과 복원 메시지는 사용 중인 언어를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_022"] = "AltTracker 설정은 지금 플레이 중인 캐릭터를 캐릭터 목록 맨 위에 둘 수 있습니다. 현재 캐릭터 고정은 즐겨찾기 다음으로 기본 켜짐입니다. 끄면 고른 열로만 정렬합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_023"] = "그 설정은 저장된 각 데이터베이스를 두 열로 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_001"] = "Catalog를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_002"] = "Catalog 창, 목록, 설정은 공유 OneWoW 배치를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_003"] = "Catalog 검색은 Catalog 창의 항목을 찾습니다. 허브 검색은 Catalog 아이템, NPC, 퀘스트, 제조법, 수집품도 찾습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_004"] = "Catalog 목록은 공유 행을 사용합니다. 아이템 검색과 대부분 목록은 두 줄입니다. 퀘스트는 세 줄입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_005"] = "Catalog 카드, 목록, 저널 항목은 Icon Designer 그림을 쓸 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CAT_006"] = "퀘스트 행은 가장 강한 상태를 아이콘으로 씁니다. 전투부대 완료, 이 캐릭터에서 완료, 이 캐릭터에서 진행 중, 추적 부캐에서 완료, 추적 부캐에서 진행 중, 또는 시작 전입니다. 빨간 표시는 다른 상태도 해당된다는 뜻입니다. 아이콘에 마우스를 올리면 무엇이 해당되는지 봅니다. 즐겨찾기 별은 오른쪽 가운데에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_001"] = "Bags를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_002"] = "전투부대 은행 보관은 이제 모든 전투부대 탭을 읽습니다. Explorer가 각 탭의 아이템을 보여 주려면 전투부대 은행을 한 번 여세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_003"] = "Explorer 가방 보기와 탭 보기는 각 칸을 그 가방이나 탭 섹션 안에 두고, 저장된 모든 전투부대 탭과 재료 가방을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_004"] = "Bags Explorer와 Bank Explorer는 같은 목록을 사용합니다. 전투부대 은행과 길드 은행은 맨 위에 있고, 그다음 현재 캐릭터, 그다음 부캐입니다. 캐릭터를 열어 Bags, 은행, 또는 그 캐릭터의 길드 은행을 고르세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_005"] = "Explorer에서 품질 테두리를 끄면 테두리가 바로 사라집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_006"] = "Explorer 빈 칸은 은행 칸과 같은 어두운 채우기를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_007"] = "Explorer 버튼은 Explorer로 전환이라고 하거나, Explorer가 열려 있으면 Bags로 전환 / 은행으로 전환이라고 합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_008"] = "분류 세로 간격은 컴팩트 분류 보기의 간격도 바꿉니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_009"] = "아이템 오버레이, 품질 테두리, 빈 칸 표시에는 Explorer 스위치가 있습니다. 사용 불가, 잡동사니 흐리게, 잡동사니 오버레이와 다른 전체 옵션도 Explorer를 새로 고칩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_010"] = "모든 창에 적용되는 설정은 스위치 위에 전체를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_011"] = "검색 기록은 최대 50개까지 보관할 수 있습니다. 기본값은 10입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_012"] = "Bags, 은행, Explorer는 나머지 스위트와 같은 둥근 OneWoW 패널을 사용합니다. 분류 그룹, 검색, 가방 바와 은행 바는 더 이상 사각 상자를 그리지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_013"] = "창 구성 설정에는 검색창, 머리글 바, 확장팩 필터용으로 Bags와 은행 옆에 Explorer 스위치가 있습니다. Explorer 목록 표시는 왼쪽 캐릭터 목록을 숨깁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_014"] = "가방, 은행, Explorer 창 구성 스위치는 열린 창을 같은 방식으로 새로 고칩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_015"] = "가방과 은행 칸은 더 어두운 채우기와 더 두꺼운 테두리를 사용합니다. Explorer는 더 이상 모든 칸을 새 아이템 광채로 밝히지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_016"] = "Explorer 칸은 더 이상 블리자드의 파란 가방 칸 테두리를 쓰지 않습니다. 빈 칸은 나머지 Bags와 같은 어두운 OneWoW 칸입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_017"] = "Explorer는 실시간 가방과 은행과 같은 오버레이, 품질 테두리, 잡동사니 흐리게, 사용 불가 덮개를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_018"] = "Bags 설정은 Bags와 은행 토글에 자기 행 공간을 주어, 라벨과 스위치가 더 이상 겹치지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_019"] = "은행에서 아이템을 옮기면 가방이 갱신되는 것과 같이 은행 창이 갱신됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_020"] = "은행 탭을 클릭한 뒤 분류나 목록으로 바꿔도 다른 탭 섹션이 화면에 남지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_021"] = "Explorer 아이템은 Bags 또는 은행 창 안에 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_022"] = "표시 설정은 아이템 표시와 분류 배치로 나뉩니다. 라벨은 왼쪽에 맞춰집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_023"] = "길드 은행은 보기 메뉴, 검색, 분류 버튼, 탭 아이콘, 골드, 맡기기 조작을 다시 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_024"] = "Bags 설정은 공유 옵션을 함께 묶습니다. 오버레이와 품질 테두리는 각각 Bags 스위치와 은행 스위치가 있습니다. 오버레이를 꺼도 품질 테두리는 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_025"] = "은행, 전투부대 은행, 길드 은행은 탭 보기로 열려 아이템이 칸에 남고 빈칸을 둘 수 있습니다. 목록 보기는 여전히 정렬합니다. 컴팩트 분류 간격은 가방과 은행에 적용됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_026"] = "떠날 때 자동 닫기는 상인, 은행, 길드 은행을 떠나면 가방과 은행을 닫습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_027"] = "드롭다운 목록은 확장팩을 포함한 전체 아이템 이름이 들어갈 만큼 넓게 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_028"] = "Bags와 은행은 하나의 보관함 표시를 공유합니다. 개인 은행, 전투부대 은행, 길드 은행은 같은 은행 창에서 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_029"] = "Explorer는 저장된 캐릭터의 가방, 또는 저장된 개인, 전투부대, 길드 은행을 그 창의 읽기 전용 보기로 엽니다. 옆 목록에서 캐릭터나 길드를 고르세요. /1wbags explore로도 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_030"] = "Bags 설정은 사용 방식으로 시작합니다. 전체 교체는 OneWoW 가방과 은행을 유지합니다. Explorer만은 실시간 가방을 블리자드나 다른 애드온에 맡기고, 가방 키, 미니맵 버튼, /1wbags가 Explorer를 엽니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_031"] = "표시, 창 구성, 분류, 오버레이가 함께 묶입니다. 은행 탭 보기는 탭으로 표시됩니다. 길드 은행에는 분류 보기가 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_032"] = "제목 표시줄이 숨겨져 있으면 Bags, 은행, 길드 은행에서 문장 옆 메뉴로 설정, Shopping List, Direct Deposit을 여세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_033"] = "가방, 은행, 길드 은행, 길드 은행 기록은 제목 표시줄을 따릅니다. 얇게, 보통, 없음은 그 공간을 아이템에 돌려줍니다. 제목 표시줄을 끌어 창을 옮기세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_BAGS_034"] = "분류, 설정, 정리, Shopping List, Direct Deposit, 검색 저장, 일치 아이템 맡기기는 새 아이콘을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_001"] = "Mail을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_002"] = "Mail과 Shopping List는 같은 배송을 보여 줍니다. 어느 창에서든 배송을 만들거나 편집하세요. 삭제는 양쪽에서 배송을 제거한다고 경고하며, 파밍 아이템을 지우거나 우편을 회수하지는 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_003"] = "빠른 배송(상자)을 골라 추적 중인 부캐에게 여러 아이템을 보내세요. 아이템을 넣거나 ID를 입력하고 각 수량을 정하세요. 목표 달성까지는 일부만 보낸 뒤 이어서 보냅니다. 직접 중지할 때까지는 우체통을 방문할 때마다 반복합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_004"] = "새 빠른 배송은 보낸이 우체통에서 활동 >> 처리를 기다립니다. 발송 전 검토를 끄면 자동으로 보냅니다. 기존 파밍 주문은 자동 발송을 유지합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_005"] = "역할, 골드, 일정, 검색 규칙 또는 특정 아이템 목록에는 고급 배송(봉투)을 고르세요. 고급 설정은 보낸이와 진행을 잃지 않고 빠른 배송을 바꿉니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_006"] = "우체통은 휴대 기기와 더 큰 UI 확대/축소에서도 모든 탭과 버튼이 화면에 남도록 줄어듭니다. 여전히 끌 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_007"] = "창이 좁아지면 받은 우편함 버튼이 줄바꿈됩니다. 경매 우편과 다른 분류에는 유형별 수령을 쓰세요. 편지를 체크하면 선택한 우편 수령, 반송, 삭제가 보입니다. 수령 중에는 취소가 나타납니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_008"] = "닫기 옆 톱니, 또는 제목 표시줄을 숨겼다면 탭 옆 톱니에서 Mail 설정을 여세요. 거기서 자동 골드와 아이템 수령을 정하거나 WoW 우편함으로 바꾸세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_009"] = "받는이 옆 안전 모드를 켜면 익숙하지 않은 받는이를 보내기 전에 확인합니다. 취소는 초안을 유지합니다. 안전 모드는 꺼진 채로 시작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_010"] = "Mail은 자기 자신에게 보내지 못하게 합니다. WoW가 발송을 거절하면 활동은 시간 초과 대신 이유를 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_011"] = "받은 우편함 수령 바는 모두, 골드, 아이템, 유형별 수령을 묶고, 만료 정렬은 오른쪽에 있습니다. 빈 받은 우편함은 메시지와 흐린 행을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_012"] = "보내기는 글을 쓸 공간이 더 있습니다. 첨부는 Bags와 같은 칸을 쓰고, 보내기 버튼은 우편 요금을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_MAIL_013"] = "배송에 마우스를 올려도 오류가 나지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_001"] = "Shopping List를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_002"] = "닫기 옆 톱니에서 설정을 여세요. 제목 표시줄을 숨기면 톱니가 탭 옆으로 옮겨집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_003"] = "설정에서 뒤로 가면 아이템이 다시 보입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_004"] = "즐겨찾기, 수량, 목록 조작은 오른쪽에 맞춰집니다. 쇼핑과 파밍은 다른 OneWoW 목록과 같은 선택 강조를 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_005"] = "사이드바의 제작 주문은 제작 아이콘 다음에 만드는 아이템을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_006"] = "제작은 제조법 옆에 재료를 보여 주며, 보유량, 필요량, 아직 부족한 양을 포함합니다. 아는 제조법이 먼저 나옵니다. 좁은 창에서는 열이 쌓입니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_007"] = "다른 캐릭터 검색이 꺼져 있어도 개인 은행은 가방과 전투부대 은행과 함께 계산됩니다. 켜면 다른 캐릭터의 가방과 은행, 추적 중인 모든 길드 은행도 포함합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_008"] = "더 부드러운 곡선 가장자리는 각 목록, 제작 주문, 아이템의 보유량을 보여 줍니다. 쇼핑 아이템을 클릭하면 사본이 어디에 있는지 봅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_009"] = "쇼핑 아이템 이름은 왼쪽에 맞춰지고 한 줄에 남습니다. 수량은 목록을 열자마자 긴 이름 아래에 나타납니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_010"] = "파밍은 두 열 위에 설명을 보여 주고 아이템을 출처별로 묶습니다. 아이템을 고르면 위치와 출처가 나옵니다. 배송 만들기는 빠른 배송에 아이템과 수량을 채웁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_011"] = "수량과 동작은 같은 열에 남습니다. 제조법이 없으면 제작 아이콘이 흐려집니다. 별과 휴지통은 Notes와 맞습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_012"] = "쇼핑 또는 파밍 아이템에 마우스를 올리면 툴팁 아래에 단축 동작이 나옵니다. 파밍은 OneWoW 곳곳의 아이템이 출처별로 어떻게 묶이는지 설명합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_SL_013"] = "목록을 오른쪽 클릭하고 아이콘 사용자 지정을 골라 목록, 알림, 완료 아이콘을 바꾸세요. 아이콘 없음을 고르면 제거됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_001"] = "Direct Deposit을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_002"] = "골드에서 계정 규칙 또는 캐릭터 재정의를 고르고, 유지할 금액을 정하고, 입금, 인출, 또는 둘 다를 고르세요. 미리보기는 은행에서 일어날 일을 보여 주고, 둘 다 고르지 않으면 경고합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DD_003"] = "아이템은 전투귀속 아이템과 재료, 보관할 아이템, 입금 목록을 나눕니다. 지금 아이템 입금은 목록에 있는 아이템만 옮깁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_001"] = "Trackers를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_002"] = "행에서 추적기를 편집, 고정, 삭제, 즐겨찾기하세요. 상세 도구 모음에서도 고정할 수 있습니다. 아이콘을 바꾸려면 편집을 고르세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_003"] = "각 추적기는 제목, 분류 세부 정보, 진행을 위한 별도 줄이 있습니다. 추적기를 삭제하면 확인을 묻습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_004"] = "만들기에서 서식은 전체 색 아이콘을 보여 주고 설명에 맞게 커집니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_005"] = "고정된 추적기에 마우스를 올려 투명도를 조절하고, 이동이나 크기 조절을 잠그거나, 스크롤바를 숨기세요. 각 추적기는 기본으로 필요할 때 바를 보여 줍니다. 바가 숨겨져 있어도 마우스 휠은 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_006"] = "고정된 추적기는 다른 고정 창과 같은 최소화 버튼과 X가 있습니다. 제목 표시줄을 더블클릭하거나 Shift-클릭하면 최소화하거나 되돌립니다. 최소화되면 제목 표시줄만 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_007"] = "고정된 추적기는 열면 앞으로 옵니다. 고정된 창을 클릭하면 허브 앞으로 가져옵니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_008"] = "추적기의 편집에는 이제 진영, 전문 기술, 달력 일정이 있습니다. 그것들은 고정된 추적기에서 맞지 않는 섹션을 숨깁니다. 얼라이언스 또는 호드로 정한 섹션은 머리글에 그것을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_TR_009"] = "고정된 추적기에서 이 캐릭터에 해당하는 것이 없으면, 핀은 빈칸으로 남지 않고 그렇다고 말합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_001"] = "Notes를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_002"] = "Notes, 플레이어, NPC, 지역, OneWay Pins, 아이템, 수집품은 더 이상 페이지 전체를 스크롤하지 않습니다. 목록은 들어갈 수 있는 것보다 항목이 많을 때 여전히 스크롤됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_003"] = "Notes의 일곱 탭은 조작 패널, 검색 칸, 목록, 상태 바를 맞춥니다. 버튼에 공간이 더 필요하면 추가를 열어 찾으세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_004"] = "편집기 패널은 테마를 사용합니다. 핀 색은 목록 항목과 떠 있는 메모에 계속 나타납니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_005"] = "OneWay Pins 목록 위에서 검색해 핀과 팩을 필터하세요. 팩 안의 핀만 맞으면, 팩을 열면 그 핀이 보입니다. 비활성 팩 표시는 조작 패널에 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_006"] = "OneWay Pins 탭의 설정이 다시 열립니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_007"] = "지역 고정 창은 지역 조작 패널에 남습니다. 마우스를 올리면 떠 있는 모든 지역 창을 보이거나 숨긴다고 나옵니다. 같은 스위치는 Notes 설정에도 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_008"] = "하위 지역 메모의 고정을 해제해도 상위 지역 메모와 OneWay Pins 목록은 화면에 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_009"] = "고정된 메모나 지역 메모에서 편집을 클릭해 편집하거나, 핀 목록에서 클릭해 OneWay Pins를 여세요. 제목 표시줄이 숨겨져 있으면 문장 옆 메뉴에서 편집을 고르세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_010"] = "고정된 메모나 지역 메모에 마우스를 올리면 자기 투명도 슬라이더, 이동 고정, 크기 고정, 스크롤바 숨기기가 나옵니다. 메모 글과 할 일 목록은 기본으로 스크롤바를 숨깁니다. 둘 다 마우스 휠로 여전히 스크롤할 수 있습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_011"] = "OneWay Pins 목록은 핀 대화 상자 색으로 같은 마우스 오버 조작이 있습니다. 자기 설정을 유지하며 지역 메모 없이도 동작합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_012"] = "지역 메모에 붙이기가 기본으로 켜져 있으면, 메모를 끌 때 목록이 공간이 더 있는 쪽으로 바뀝니다. 목록 자체를 끌어 떼고 별도 위치를 저장하세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_013"] = "OneWay Pins 제목 표시줄을 더블클릭하거나 Shift-클릭하면 목록을 최소화하거나 되돌립니다. 어느 창을 최소화하거나 되돌려도 같은 지역 메모에 붙은 채로 남습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_014"] = "목록의 지역 메모 표시는 이제 설정의 지역 고정 창과 같은 스위치를 사용합니다. 고정한 메모를 바꾸지 않고 모든 지역 창을 보이거나 숨깁니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_015"] = "목록 아이콘은 메모 색이나 직업 색으로 빛나거나, 가능하면 아이템 품질에 맞춥니다. 광채는 이제 수집품의 더 작은 세트 구성원에도 맞습니다. 깃발, 나침반, 핀, 알림, 별 아이콘이 NPC와 지역에 다시 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_016"] = "메모 깃발과 나침반 아이콘은 교체된 금색 둥근 그림을 사용합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_017"] = "고정된 메모의 접기와 밖으로 열기 버튼은 닫기와 맞습니다. 크기가 같고, 밝게 남지 않고 테마를 따릅니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_018"] = "고정된 메모, 지역 메모, OneWay Pins 목록, 고정된 추적기는 같은 최소화 버튼, X, 더블클릭을 공유합니다. 최소화되면 각 창은 제목 표시줄만 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_NOTES_019"] = "메모의 삭제는 휴지통 그림을 사용합니다. 고정은 핀 그림, 메모 속성은 설정 그림, 알림은 알림 그림을 사용합니다. NPC의 길 표시 만들기는 경로 그림을 사용합니다. 할 일의 초기화, 추가, 삭제는 그 그림들을 사용합니다. 분류 관리는 관리 그림, 도움말은 도움말 그림, 정렬은 정렬 그림을 사용합니다.",
 })
