@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["ITEMS_FILTER_BOUND"] = "Masquer liés",
     ["ITEMS_FILTER_NO_VENDOR"] = "Masquer sans vendeur",
     ["ITEMS_NO_ITEMS"] = "Aucun objet trouvé",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Activez OneWoW Bags pour ouvrir cet inventaire dans l'Explorateur.",
     ["ITEMS_LOCATION_AH"] = "HV",
     ["ITEMS_NOTICE"] = "Ce sont uniquement les objets que vous possédez quelque part. Rerolls, courrier, enchères, inventaires, banques, etc.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "Les prix de l'HV utilisent Auctionator (paramètre OneWoW). Analysez avec Auctionator pour actualiser les prix.",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["AB_FAIL_SPELL_ID"] = "Sort introuvable (ID : %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "Le sort n'a pas d'ID",
     ["AB_FAIL_ITEM_NO_ID"] = "L'objet n'a pas d'ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "%d cle(s) de personnage en double consolidee(s) dans les favoris / donnees du catalogue.",
+    ["SEASON_RAID_VENOMOUS"] = "L'Abime venimeux",
+    ["SEASON_RAID_TIDEBOUND"] = "La Grotte liee aux marees",
+
 })

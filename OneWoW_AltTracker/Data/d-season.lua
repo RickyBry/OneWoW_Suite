@@ -20,7 +20,8 @@ ns.SeasonData = ns.SeasonData or {}
 ns.SeasonData.raids = {
     {
         key = "venomous",
-        label = "The Venomous Abyss",
+        name = "The Venomous Abyss",
+        labelKey = "SEASON_RAID_VENOMOUS",
         short = "Abyss",
         journalInstanceID = 1320,
         mapID = 3004,
@@ -33,7 +34,8 @@ ns.SeasonData.raids = {
     },
     {
         key = "tidebound",
-        label = "The Tidebound Grotto",
+        name = "The Tidebound Grotto",
+        labelKey = "SEASON_RAID_TIDEBOUND",
         short = "Tide",
         journalInstanceID = 1317,
         mapID = 2987,
@@ -165,10 +167,11 @@ function ns.SeasonData:ResolveRaid(raidEntry)
     end
 
     local cache = self:GetRaidCache()
-    local info = cache[raidEntry.label]
+    local raidName = raidEntry.name
+    local info = cache[raidName]
     if not info then
         for cacheName, cacheInfo in pairs(cache) do
-            if ChallengeNamesMatch(cacheName, raidEntry.label) then
+            if ChallengeNamesMatch(cacheName, raidName) then
                 info = cacheInfo
                 break
             end

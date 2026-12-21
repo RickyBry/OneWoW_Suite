@@ -244,8 +244,8 @@ function Fields:RegisterRosterColumns()
                 id = "raid_" .. raid.key,
                 width = 80,
                 align = "center",
-                label = function() return raid.label or raid.short or raid.key end,
-                tip = raid.label or raid.key,
+                label = function() return L[raid.labelKey] or raid.short or raid.key end,
+                tip = L[raid.labelKey] or raid.key,
                 raidData = raid,
                 text = function(charKey)
                     return RaidProgressText(charKey, raid.key)

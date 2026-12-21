@@ -59,3 +59,31 @@ OneWoW.SearchRegistry:RegisterProvider({
         return hits
     end,
 })
+
+OneWoW.Search:Register({
+    id = "alttracker:pin-current",
+    title = "AT_PIN_CURRENT",
+    description = "AT_PIN_CURRENT_DESC",
+    scope = "OneWoW_AltTracker",
+    tags = { "pin current", "character list" },
+    addonKey = "OneWoW_AltTracker",
+    path = {
+        function() return ns.L["ADDON_TITLE_SHORT"] end,
+        function() return SETTINGS end,
+        function() return ns.L["AT_PIN_CURRENT"] end,
+    },
+    nav = { module = "settings", subtab = "alttracker" },
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return ns.db.global.altTrackerSettings.pinCurrentCharacter ~= false
+        end,
+        set = function(on)
+            ns.db.global.altTrackerSettings.pinCurrentCharacter = on and true or false
+            if ns.UI.RefreshAllFavoriteRosters then
+                ns.UI.RefreshAllFavoriteRosters()
+            end
+        end,
+    },
+})

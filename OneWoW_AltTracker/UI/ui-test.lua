@@ -90,16 +90,6 @@ local function SetCheck(box, want)
     end
 end
 
-local function OpenBank(kind)
-    local buttons = OpenModule("bank").bankTypeButtons
-    for i = 1, #buttons do
-        if buttons[i].bankType == kind then
-            buttons[i]:Click()
-            return
-        end
-    end
-end
-
 local function OpenProgress(sub)
     local function selectSub()
         local frame = OpenModule("progress")
@@ -157,10 +147,6 @@ for i = 1, #progressSubs do
     end
 end
 
-Screen(function() return Join(BANK, L()["BANK_PERSONAL"]) end, function() OpenBank("personal") end)
-Screen(function() return Join(BANK, L()["BANK_WARBAND"]) end, function() OpenBank("warband") end)
-Screen(function() return Join(BANK, GUILD) end, function() OpenBank("guild") end)
-Screen(function() return Join(BANK, L()["BANK_BAGS"]) end, function() OpenBank("bags") end)
 Screen(function() return L()["SUBTAB_EQUIPMENT"] end, function() OpenModule("equipment") end)
 Screen(function() return L()["SUBTAB_PROFESSIONS"] end, function() OpenModule("professions") end)
 Screen(function() return AUCTIONS end, function() OpenModule("auctions") end)

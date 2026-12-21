@@ -997,7 +997,8 @@ local function CreateAuctionListRow(parent, _)
             local dr, dg, db = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
             GameTooltip:SetText(L["AUCTIONS_TT_EXPIRES_AT"], tr, tg, tb)
-            GameTooltip:AddLine(date("%Y-%m-%d %H:%M:%S", auction.endsAt), dr, dg, db)
+            local expiresStamp = date("%Y-%m-%d %H:%M:%S", auction.endsAt)
+            GameTooltip:AddLine(expiresStamp, dr, dg, db)
             local remainingSecs = auction.endsAt - GetServerTime()
             if remainingSecs > 0 then
                 local remain = math.floor(remainingSecs / 3600) .. L["FMT_HOUR_SHORT"] .. " " .. math.floor((remainingSecs % 3600) / 60) .. L["FMT_MINUTE_SHORT"]
@@ -1302,7 +1303,11 @@ local function FinishAuctionsList(auctionsTab, allAuctions)
 end
 
 function ns.UI.CreateAuctionsTab(parent)
-    local overview = OneWoW_GUI:CreateOverviewPanel(parent, {
+    local topHost = OneWoW_GUI:CreateLayoutFrame(parent)
+    topHost:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    topHost:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+
+    local overview = OneWoW_GUI:CreateOverviewPanel(topHost, {
         height = 110,
         columns = 5,
         stats = {
@@ -1319,7 +1324,16 @@ function ns.UI.CreateAuctionsTab(parent)
         },
     })
 
-    local searchBar = OneWoW_GUI:CreateFilterBar(parent, { height = 32, anchorBelow = overview.panel, offset = -8 })
+    local function SyncOverviewHost()
+        local h = overview.panel:GetHeight()
+        if h > 10 then
+            topHost:SetHeight(h)
+        end
+    end
+    overview.panel._syncHost = SyncOverviewHost
+    SyncOverviewHost()
+
+    local searchBar = OneWoW_GUI:CreateFilterBar(parent, { height = 32, anchorBelow = topHost, offset = -8 })
 
     local searchDebounce
     local searchBox = OneWoW_GUI:CreateEditBox(searchBar, {
@@ -1668,18 +1682,69 @@ function ns.UI.CreateAuctionsTab(parent)
     parent.listAPI = listAPI
     parent.rosterPanel = rosterPanel
     parent.statBoxes = overview.statBoxes
+    parent.overviewPanel = overview.panel
+    parent.topHost = topHost
     parent.statusText = statusBar.text
     parent.statusBar = statusBar.bar
     parent.filterPanel = filterPanel
+    parent.searchBar = searchBar
     activeAuctionsTab = parent
 
     OneWoW_GUI:ApplyFontToFrame(parent)
+
+    local layingChrome = false
+    local function PinBelow(frame, anchor, offset)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, offset)
+        frame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, offset)
+    end
+    function parent.LayoutAuctionsChrome()
+        if layingChrome then
+            return
+        end
+        layingChrome = true
+        SyncOverviewHost()
+        searchHelpBtn:ClearAllPoints()
+        searchHelpBtn:SetPoint("RIGHT", searchBar, "RIGHT", -8, 0)
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("LEFT", searchBar, "LEFT", 8, 0)
+        searchBox:SetPoint("RIGHT", searchHelpBtn, "LEFT", -4, 0)
+        PinBelow(searchBar, topHost, -8)
+        PinBelow(filterPanel, searchBar, -4)
+        rosterPanel:ClearAllPoints()
+        rosterPanel:SetPoint("TOPLEFT", filterPanel, "BOTTOMLEFT", 0, -8)
+        rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
+        if parent.dataTable then
+            parent.dataTable.UpdateColumnLayout()
+        end
+        layingChrome = false
+    end
+
+    searchBar:HookScript("OnSizeChanged", function()
+        parent.LayoutAuctionsChrome()
+    end)
+    topHost:HookScript("OnSizeChanged", function()
+        parent.LayoutAuctionsChrome()
+    end)
 
     local function RefreshAuctions()
         if ns.UI.RefreshAuctionsTab then
             ns.UI.RefreshAuctionsTab(parent)
         end
+        if ns.UI.RefreshAuctionsStats then
+            ns.UI.RefreshAuctionsStats(parent)
+        end
     end
+
+    parent.Activate = function()
+        parent.LayoutAuctionsChrome()
+        RefreshAuctions()
+    end
+    parent:HookScript("OnShow", function()
+        parent.LayoutAuctionsChrome()
+        RefreshAuctions()
+    end)
+
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Auctions", RefreshAuctions)
     local storageSubscribed = false
     OneWoW:RegisterDataReadyWatcher("OneWoW_AltTracker_Storage", function()
@@ -1698,6 +1763,8 @@ function ns.UI.CreateAuctionsTab(parent)
         end)
         RefreshAuctions()
     end)
+
+    parent.LayoutAuctionsChrome()
 end
 
 function ns.UI.RefreshAuctionsTab(auctionsTab)

@@ -450,6 +450,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ITEMS_FILTER_BOUND"] = "Hide Bound",
     ["ITEMS_FILTER_NO_VENDOR"] = "Hide No Vendor",
     ["ITEMS_NO_ITEMS"] = "No items found",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Enable OneWoW Bags to open this inventory in Explorer.",
     ["ITEMS_LOCATION_AH"] = "AH",
     ["ITEMS_NOTICE"] = "These are only items you have possession of somewhere. Alts, mail, auctions, inventories, banks, etc.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "AH prices use Auctionator (OneWoW setting). Scan with Auctionator to refresh prices.",
@@ -1150,6 +1151,11 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["AB_FAIL_SPELL_ID"] = "Spell not found (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "Spell has no ID",
     ["AB_FAIL_ITEM_NO_ID"] = "Item has no ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "consolidated %d duplicate character key(s) across favorites / catalog data.",
+    ["SEASON_RAID_VENOMOUS"] = "The Venomous Abyss",
+    ["SEASON_RAID_TIDEBOUND"] = "The Tidebound Grotto",
+
 })
 
 -- Identity-stable read-only view (scope -> shared -> key name). Cached once here so

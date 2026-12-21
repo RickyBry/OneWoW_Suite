@@ -297,7 +297,13 @@ local function GetAmountDialog()
     amountDialog._titleBar = result.titleBar
     amountDialog._contentFrame = result.contentFrame
 
-    local moneyBox = CreateFrame("Frame", "OneWoW_FinAmountInput", result.contentFrame, "MoneyInputFrameTemplate")
+    local moneyBox = OneWoW_GUI:CreateMoneyInput(result.contentFrame, {
+        onEnterPressed = function()
+            if amountDialog._save then
+                amountDialog._save()
+            end
+        end,
+    })
     moneyBox:SetPoint("TOP", result.contentFrame, "TOP", 0, -10)
     amountDialog.moneyBox = moneyBox
 
@@ -312,14 +318,6 @@ local function GetAmountDialog()
     })
     saveBtn:SetPoint("BOTTOM", result.contentFrame, "BOTTOM", 0, 10)
     amountDialog.saveBtn = saveBtn
-    local function SubmitAmount()
-        if amountDialog._save then
-            amountDialog._save()
-        end
-    end
-    moneyBox.gold:SetScript("OnEnterPressed", SubmitAmount)
-    moneyBox.silver:SetScript("OnEnterPressed", SubmitAmount)
-    moneyBox.copper:SetScript("OnEnterPressed", SubmitAmount)
 
     return amountDialog
 end
@@ -328,15 +326,11 @@ local function ShowEditAmountDialog(tx)
     if not tx or not tx.id then return end
     local dialog = GetAmountDialog()
     dialog:Hide()
-    MoneyInputFrame_ResetMoney(dialog.moneyBox)
-
-    local currentGold = math.floor((tx.amount or 0) / 10000)
-    local currentSilver = math.floor(((tx.amount or 0) % 10000) / 100)
-    local currentCopper = (tx.amount or 0) % 100
-    MoneyInputFrame_SetCopper(dialog.moneyBox, currentGold * 10000 + currentSilver * 100 + currentCopper)
+    dialog.moneyBox:SetCopper(0)
+    dialog.moneyBox:SetCopper(tx.amount or 0)
 
     local function doSave()
-        local copper = MoneyInputFrame_GetCopper(dialog.moneyBox)
+        local copper = dialog.moneyBox:GetCopper()
         if copper >= 0 then
             if OneWoW_AltTracker_Accounting_API then
                 OneWoW_AltTracker_Accounting_API.UpdateTransaction(tx.id, { amount = copper })
@@ -568,32 +562,25 @@ end
 
 local function ShowTransactionContextMenu(tx)
     if not tx then return end
-    MenuUtil.CreateContextMenu(UIParent, function(_, rootDescription)
-        rootDescription:CreateTitle(L["FIN_CONTEXT_TITLE"])
-
-        if not tx.isRollup then
-            rootDescription:CreateButton(L["FIN_EDIT_AMOUNT"], function()
-                ShowEditAmountDialog(tx)
-            end)
-
-            rootDescription:CreateButton(L["FIN_EDIT_ITEM"], function()
-                ShowEditItemNameDialog(tx)
-            end)
-
-            rootDescription:CreateButton(L["FIN_EDIT_CATEGORY"], function()
-                ShowChangeCategoryMenu(tx)
-            end)
-
-            rootDescription:CreateDivider()
-        end
-
-        local deleteBtn = rootDescription:CreateButton(L["FIN_DELETE_TX"], function()
-            ShowDeleteConfirmation(tx)
-        end)
-        deleteBtn:AddInitializer(function(button)
-            OneWoW_GUI:BindThemeColor(button.fontString, "text", "TEXT_WARNING")
-        end)
-    end)
+    local entries = {
+        { kind = "title", label = L["FIN_CONTEXT_TITLE"] },
+    }
+    if not tx.isRollup then
+        tinsert(entries, { label = L["FIN_EDIT_AMOUNT"], action = function()
+            ShowEditAmountDialog(tx)
+        end })
+        tinsert(entries, { label = L["FIN_EDIT_ITEM"], action = function()
+            ShowEditItemNameDialog(tx)
+        end })
+        tinsert(entries, { label = L["FIN_EDIT_CATEGORY"], action = function()
+            ShowChangeCategoryMenu(tx)
+        end })
+        tinsert(entries, { kind = "divider" })
+    end
+    tinsert(entries, { label = L["FIN_DELETE_TX"], action = function()
+        ShowDeleteConfirmation(tx)
+    end })
+    OneWoW_GUI:OpenCursorMenu(entries)
 end
 
 ns.UI.ShowEditAmountDialog = ShowEditAmountDialog
@@ -1027,8 +1014,13 @@ local function CreateFinancialListRow(parent, _)
         GameTooltip:Hide()
     end)
     row:SetScript("OnMouseDown", function(myself, button)
-        if button == "RightButton" and myself.entry and myself.entry.tx then
+        if not myself.entry or not myself.entry.tx then
+            return
+        end
+        if button == "RightButton" then
             ShowTransactionContextMenu(myself.entry.tx)
+        elseif button == "LeftButton" and myself.entry.type == "tx" then
+            ToggleFinancialExpand(myself.entry.tx)
         end
     end)
 
@@ -1098,7 +1090,8 @@ local function BindFinancialListRow(row, _, entry, _)
     local secondaryColor = tx.isRollup and "TEXT_MUTED" or "TEXT_SECONDARY"
     local primaryColor = tx.isRollup and "TEXT_MUTED" or "TEXT_PRIMARY"
 
-    row.dateText:SetText(date("%m/%d %H:%M", tx.timestamp or 0))
+    local txStamp = date("%m/%d %H:%M", tx.timestamp or 0)
+    row.dateText:SetText(txStamp)
     OneWoW_GUI:BindThemeColor(row.dateText, "text", secondaryColor)
 
     local charName = (tx.character or ""):match("^([^%-]+)")

@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["ITEMS_FILTER_BOUND"] = "Nascondi legati",
     ["ITEMS_FILTER_NO_VENDOR"] = "Nascondi senza venditore",
     ["ITEMS_NO_ITEMS"] = "Nessun oggetto trovato",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Attiva OneWoW Bags per aprire questo inventario in Esplora.",
     ["ITEMS_LOCATION_AH"] = "CA",
     ["ITEMS_NOTICE"] = "Questi sono solo gli oggetti che possiedi da qualche parte. Alt, posta, aste, inventari, banche, ecc.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "I prezzi della CA usano Auctionator (impostazione OneWoW). Scansiona con Auctionator per aggiornare i prezzi.",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["AB_FAIL_SPELL_ID"] = "Incantesimo non trovato (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "L'incantesimo non ha un ID",
     ["AB_FAIL_ITEM_NO_ID"] = "L'oggetto non ha un ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "consolidate %d chiave/i personaggio duplicate in preferiti / dati catalogo.",
+    ["SEASON_RAID_VENOMOUS"] = "L'Abisso Velenoso",
+    ["SEASON_RAID_TIDEBOUND"] = "La Grotta Legata alla Marea",
+
 })

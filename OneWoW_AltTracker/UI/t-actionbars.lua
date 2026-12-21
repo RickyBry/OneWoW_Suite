@@ -468,7 +468,8 @@ function ns.UI.ShowSetDetails(split, setName)
         updatedText = OneWoW_GUI:CreateFS(headerBox, 10)
         updatedText:SetJustifyH("LEFT")
         updatedText:SetWordWrap(true)
-        updatedText:SetText(string.format(L["AB_SET_UPDATED"], date("%Y-%m-%d %H:%M", setData.lastUpdate)))
+        local updatedStamp = date("%Y-%m-%d %H:%M", setData.lastUpdate)
+        updatedText:SetText(string.format(L["AB_SET_UPDATED"], updatedStamp))
         OneWoW_GUI:BindThemeColor(updatedText, "text", "TEXT_SECONDARY")
     end
 
@@ -742,7 +743,7 @@ function ns.UI.ShowSetDetails(split, setName)
                     slotFrame:SetScript("OnEnter", function(self)
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         local displayName = ns.ActionBarsModule:GetDisplayText(slotData)
-                        GameTooltip:SetText(displayName or L["Unknown"], r, g, b, 1)
+                        GameTooltip:SetText(displayName or UNKNOWN, r, g, b, 1)
 
                         local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
                         if slotData.actionType == "spell" and slotData.spellID == 1229376 then
@@ -1019,7 +1020,8 @@ function ns.UI.CreateActionBarsTab(parent)
     controlTitle:SetJustifyH("LEFT")
     controlTitle:SetWordWrap(false)
     local currentSpec = select(2, C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())) or UNKNOWN
-    controlTitle:SetText(UnitName("player") .. " - " .. currentSpec)
+    local playerName = UnitName("player")
+    controlTitle:SetText(playerName .. " - " .. currentSpec)
     OneWoW_GUI:BindThemeColor(controlTitle, "text", "ACCENT_PRIMARY")
 
     local splitContainer = OneWoW_GUI:CreateLayoutFrame(contentPanel)

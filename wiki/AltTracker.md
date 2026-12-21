@@ -12,7 +12,7 @@
 |------|------------|
 | **Summary** | Account gold, characters, factions/realms, guild and rank, collection totals, rested, playtime |
 | **Progress** | Quests/campaigns, levels, zones, expansion milestones |
-| **Bank / storage** | Personal banks, warband bank, guild bank, bags, reagents — find items across alts |
+| **Items / storage** | Search bags, banks, warband, guild, mail, and auctions across alts. Click a bags or bank location to open it in Bags Explorer. |
 | **Equipment** | Equipped gear, item levels, sets, comparisons |
 | **Professions** | Skill levels, recipes learned, specializations, materials |
 | **Auctions** | Active auctions/bids, sales, mail gold, history and filters |
@@ -61,6 +61,7 @@ AltTracker and the AFK and Esc cards count unexpired messages still in the inbox
 
 * [Shopping List](Shopping-List)
 * [Catalog](Catalog)
+* [Bags](Bags) — Explorer for saved bags and banks
 * [Slash commands](Slash-Commands)
 
 ### Sources

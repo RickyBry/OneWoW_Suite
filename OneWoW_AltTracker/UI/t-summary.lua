@@ -180,7 +180,8 @@ function ns.UI.CreateRosterNameCell(charRow, charKey, charData)
         canvas = OneWoW_GUI:ApplyIconDesign(cell, design, 18, nil, false)
     end
     local text = OneWoW_GUI:CreateFS(cell or charRow, 12)
-    text:SetText(ns.Fields:Text("name", charKey, charData))
+    local nameField = "name"
+    text:SetText(ns.Fields:Text(nameField, charKey, charData))
     PaintSummaryCellColor(text, "name", charData)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
@@ -273,7 +274,8 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
         if isMaxLevel then
             local levelText = OneWoW_GUI:CreateFS(levelContainer, 12)
             levelText:SetPoint("CENTER")
-            levelText:SetText(ns.Fields:Text("level", charKey, charData))
+            local levelField = "level"
+            levelText:SetText(ns.Fields:Text(levelField, charKey, charData))
             OneWoW_GUI:BindThemeColor(levelText, "text", "ACCENT_PRIMARY")
         else
             local iconTexture = levelContainer:CreateTexture(nil, "ARTWORK")
@@ -288,7 +290,8 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
             end
             local levelText = OneWoW_GUI:CreateFS(levelContainer, 12)
             levelText:SetPoint("LEFT", iconTexture, "RIGHT", 2, 0)
-            levelText:SetText(ns.Fields:Text("level", charKey, charData))
+            local levelField = "level"
+            levelText:SetText(ns.Fields:Text(levelField, charKey, charData))
             OneWoW_GUI:BindThemeColor(levelText, "text", "TEXT_PRIMARY")
         end
         levelContainer:EnableMouse(true)
@@ -396,7 +399,8 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
     if key == "rested" then
         local restedText = OneWoW_GUI:CreateFS(charRow, 12)
         local percent = RestedPercent(charKey, charData)
-        restedText:SetText(ns.Fields:Text("rested", charKey, charData))
+        local restedField = "rested"
+        restedText:SetText(ns.Fields:Text(restedField, charKey, charData))
         PaintRestedColor(restedText, percent)
         local restedFrame = CreateFrame("Frame", nil, charRow)
         restedFrame:SetAllPoints(restedText)
@@ -515,7 +519,8 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
         lastSeenText:SetPoint("RIGHT", lastSeenContainer, "RIGHT", 0, 0)
         lastSeenText:SetJustifyH("CENTER")
         lastSeenText:SetWordWrap(false)
-        lastSeenText:SetText(ns.Fields:Text("lastSeen", charKey, charData))
+        local lastSeenField = "lastSeen"
+        lastSeenText:SetText(ns.Fields:Text(lastSeenField, charKey, charData))
         if charKey == currentCharKey then
             OneWoW_GUI:BindThemeColor(lastSeenText, "text", "TEXT_FEATURES_ENABLED")
         else
@@ -527,7 +532,8 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
             if lastLogin > 0 then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-                GameTooltip:SetText(date("%Y-%m-%d %H:%M", lastLogin), sr, sg, sb)
+                local lastLoginStamp = date("%Y-%m-%d %H:%M", lastLogin)
+                GameTooltip:SetText(lastLoginStamp, sr, sg, sb)
                 GameTooltip:Show()
             end
         end)

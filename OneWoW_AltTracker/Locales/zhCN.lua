@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["ITEMS_FILTER_BOUND"] = "隐藏绑定",
     ["ITEMS_FILTER_NO_VENDOR"] = "隐藏无商人价",
     ["ITEMS_NO_ITEMS"] = "未找到物品",
+    ["ITEMS_EXPLORER_REQUIRED"] = "启用 OneWoW Bags 才能在浏览器中打开此库存。",
     ["ITEMS_LOCATION_AH"] = "拍卖行",
     ["ITEMS_NOTICE"] = "这些只是你在某处拥有的物品。小号、邮件、拍卖、背包、银行等。",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "拍卖价格使用 Auctionator（OneWoW 设置）。请用 Auctionator 扫描以刷新价格。",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["AB_FAIL_SPELL_ID"] = "未找到法术（ID: %s）",
     ["AB_FAIL_SPELL_NO_ID"] = "法术没有 ID",
     ["AB_FAIL_ITEM_NO_ID"] = "物品没有 ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "已合并收藏 / 目录数据中的 %d 个重复角色键.",
+    ["SEASON_RAID_VENOMOUS"] = "剧毒深渊",
+    ["SEASON_RAID_TIDEBOUND"] = "潮缚洞窟",
+
 })

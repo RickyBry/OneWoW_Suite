@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["ITEMS_FILTER_BOUND"] = "Ocultar ligados",
     ["ITEMS_FILTER_NO_VENDOR"] = "Ocultar sin vendedor",
     ["ITEMS_NO_ITEMS"] = "No se encontraron objetos",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Activa OneWoW Bags para abrir este inventario en el Explorador.",
     ["ITEMS_LOCATION_AH"] = "CS",
     ["ITEMS_NOTICE"] = "Estos son solo los objetos que tienes en posesión en algún lugar. Alts, correo, subastas, inventarios, bancos, etc.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "Los precios de la CS usan Auctionator (ajuste de OneWoW). Analiza con Auctionator para actualizar los precios.",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["AB_FAIL_SPELL_ID"] = "Hechizo no encontrado (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "El hechizo no tiene ID",
     ["AB_FAIL_ITEM_NO_ID"] = "El objeto no tiene ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "se consolidaron %d clave(s) de personaje duplicada(s) en favoritos / datos del catalogo.",
+    ["SEASON_RAID_VENOMOUS"] = "El Abismo Venenoso",
+    ["SEASON_RAID_TIDEBOUND"] = "La Gruta Ligada a la Marea",
+
 })

@@ -477,6 +477,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["ITEMS_FILTER_BOUND"] = "귀속 숨기기",
     ["ITEMS_FILTER_NO_VENDOR"] = "상인가 없음 숨기기",
     ["ITEMS_NO_ITEMS"] = "아이템을 찾을 수 없습니다",
+    ["ITEMS_EXPLORER_REQUIRED"] = "이 보관함을 탐색기에서 열려면 OneWoW Bags를 켜세요.",
     ["ITEMS_LOCATION_AH"] = "AH",
     ["ITEMS_NOTICE"] = "소지 중인 아이템만 표시됩니다. 부캐, 우편, 경매, 인벤토리, 은행 등.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "AH 가격은 Auctionator(OneWoW 설정)를 사용합니다. Auctionator로 스캔하여 가격을 갱신하세요.",
@@ -1147,4 +1148,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["AB_FAIL_SPELL_ID"] = "주문을 찾을 수 없음 (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "주문에 ID가 없습니다",
     ["AB_FAIL_ITEM_NO_ID"] = "아이템에 ID가 없습니다",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "즐겨찾기 / 도감 데이터에서 중복 캐릭터 키 %d개를 통합했습니다.",
+    ["SEASON_RAID_VENOMOUS"] = "맹독 심연",
+    ["SEASON_RAID_TIDEBOUND"] = "해일에 묶인 동굴",
+
 })

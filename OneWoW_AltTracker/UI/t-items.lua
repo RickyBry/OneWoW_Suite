@@ -624,7 +624,7 @@ local function BuildCopyLines(group, anchorName)
     end)
     local lines = {}
     for _, agg in ipairs(order) do
-        lines[#lines + 1] = { text = ComposeCopyLine(agg.m, agg.qty), link = agg.m.itemLink }
+        lines[#lines + 1] = { text = ComposeCopyLine(agg.m, agg.qty), link = agg.m.itemLink, where = agg.m.where, itemID = agg.m.itemID }
     end
     return lines
 end
@@ -657,7 +657,7 @@ local function AddInstance(snapshot, inst)
     local key = LocationSignature(inst)
     local loc = item.byLocation[key]
     if not loc then
-        loc = { label = LocationLabel(inst), qty = 0 }
+        loc = { label = LocationLabel(inst), qty = 0, where = inst.where, itemID = inst.itemID }
         item.byLocation[key] = loc
         tinsert(item.locations, loc)
     end
@@ -738,7 +738,7 @@ local function DetailLines(entry)
     if entry.members then return BuildCopyLines(entry, DupeItem(entry).itemName) end
     local lines = {}
     for _, loc in ipairs(entry.locations) do
-        tinsert(lines, { text = loc.label .. " x" .. loc.qty })
+        tinsert(lines, { text = loc.label .. " x" .. loc.qty, where = loc.where, itemID = loc.itemID })
     end
     return lines
 end
@@ -825,7 +825,32 @@ local function CreateItemRow(tab, content)
         ShowRows(tab)
     end
     row:HookScript("OnMouseDown", function(_, button)
-        if button == "LeftButton" then Toggle() end
+        if button ~= "LeftButton" then return end
+        local entry = row.entry
+        if entry and entry.text and entry.where then
+            local w = entry.where
+            if w.type == "mail" or w.type == "auction" then
+                return
+            end
+            OneWoW:EnsureLoaded("OneWoW_Bags")
+            if not OneWoW_Bags_API then
+                print(L["ITEMS_EXPLORER_REQUIRED"])
+                return
+            end
+            local container = w.type
+            if container == "bank" then
+                container = "personal"
+            end
+            OneWoW_Bags_API.OpenInventory({
+                charKey = w.charKey,
+                container = container,
+                guildName = w.guildName,
+                tab = w.tabIndex or w.bagID,
+                highlightItemID = entry.itemID,
+            })
+            return
+        end
+        Toggle()
     end)
     local expand = OneWoW_GUI:CreateChromeButton(main, { chrome = false, onClick = Toggle })
     expand.icon = expand:CreateTexture(nil, "ARTWORK")
@@ -878,7 +903,13 @@ local dupeFields = { "ilvl", "copies", "primary", "secondary", "socket", "track"
 local function PaintMoney(cell, value)
     if not cell then return end
     local priced = value and value > 0
-    cell:SetText(priced and OneWoW.Format.FormatGold(value) or (value and L["ITEMS_NO_VALUE"] or "..."))
+    if priced then
+        cell:SetText(OneWoW.Format.FormatGold(value))
+    elseif value then
+        cell:SetText(L["ITEMS_NO_VALUE"])
+    else
+        cell:SetText("...")
+    end
     OneWoW_GUI:BindThemeColor(cell, "text", priced and "TEXT_PRIMARY" or "TEXT_SECONDARY")
 end
 
@@ -1030,7 +1061,7 @@ end
 ---@param tab table
 function ns.UI.RefreshItemsTab(tab)
     local view = tab.itemsView
-    if tab ~= itemsTabRef or not view.ready or not storageReady or not tab:IsVisible() then return end
+    if tab ~= itemsTabRef or not storageReady or not tab:IsVisible() then return end
     if view.loading and view.job and view.job:IsActive() then return end
     CancelWork(view)
     local results = {}
@@ -1118,27 +1149,28 @@ local function StorageChanged()
     end)
 end
 
---- Build the controls once; the table's first valid layout unlocks the list.
+--- Roster tab: overview host, filter bar, notice, table, status.
+--- The host gets an explicit height so the bars and roster can pin to a
+--- finished rectangle on first open. CreateDataTable owns the table wait.
 ---@param parent Frame
 function ns.UI.CreateItemsTab(parent)
     local view = {
         search = "", sortKey = "item", ascending = true, dupes = false, rows = {}, results = {}, expanded = {},
     }
     parent.itemsView = view
+
     local SetDupeMode
     local function FilterChanged()
         wipe(view.expanded)
         parent.dataTable.scrollFrame:SetVerticalScroll(0)
         ns.UI.RefreshItemsTab(parent)
     end
-    local scroll, page = OneWoW_GUI:CreateSettingsPage(parent)
-    local function FitPage()
-        page:SetHeight(math.max(1, scroll:GetHeight()))
-    end
-    scroll:HookScript("OnSizeChanged", FitPage)
-    scroll:HookScript("OnShow", FitPage)
-    FitPage()
-    local overview = OneWoW_GUI:CreateOverviewPanel(page, {
+
+    local topHost = OneWoW_GUI:CreateLayoutFrame(parent)
+    topHost:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    topHost:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+
+    local overview = OneWoW_GUI:CreateOverviewPanel(topHost, {
         height = 70,
         columns = 5,
         stats = {
@@ -1150,7 +1182,16 @@ function ns.UI.CreateItemsTab(parent)
         },
     })
 
-    local filterBar = OneWoW_GUI:CreateFilterBar(page, { height = 32, anchorBelow = overview.panel, offset = -8 })
+    local function SyncOverviewHost()
+        local h = overview.panel:GetHeight()
+        if h > 10 then
+            topHost:SetHeight(h)
+        end
+    end
+    overview.panel._syncHost = SyncOverviewHost
+    SyncOverviewHost()
+
+    local filterBar = OneWoW_GUI:CreateFilterBar(parent, { height = 32, anchorBelow = topHost, offset = -8 })
 
     local searchBox = OneWoW_GUI:CreateEditBox(filterBar, {
         height = 20,
@@ -1168,11 +1209,9 @@ function ns.UI.CreateItemsTab(parent)
     OneWoW_GUI:AttachSearchTooltip(searchBox)
     local searchHelpBtn = OneWoW_GUI:CreateKeywordHelpButton(filterBar, { editBox = searchBox, size = 20 })
 
-    -- Filter checkboxes sit at the far right; the search box flexes to fill the
-    -- space to their left.
     local filterCluster = OneWoW_GUI:CreateLayoutFrame(filterBar)
-    filterCluster:SetHeight(20)
-    filterCluster:SetPoint("RIGHT", filterBar, "RIGHT", -8, 0)
+    filterCluster:SetPoint("TOPRIGHT", filterBar, "TOPRIGHT", -8, -6)
+    filterCluster:SetPoint("BOTTOMRIGHT", filterBar, "BOTTOMRIGHT", -8, 6)
 
     local checkBound = OneWoW_GUI:CreateCheckbox(filterCluster, {
         label = L["ITEMS_FILTER_BOUND"],
@@ -1202,26 +1241,17 @@ function ns.UI.CreateItemsTab(parent)
     AttachTooltip(checkDupes, L["TT_DUPE_TOGGLE"], L["TT_DUPE_TOGGLE_DESC"])
     parent.checkDupes = checkDupes
 
-    -- Size the cluster to its checkboxes so the right anchor lines up; re-measure
-    -- once strings/fonts settle (label widths are 0 before first layout).
     local function SizeFilterCluster()
         filterCluster:SetWidth(checkBound:GetMeasuredWidth() + 15 + checkVendor:GetMeasuredWidth() + 15 + checkDupes:GetMeasuredWidth())
     end
     SizeFilterCluster()
-    C_Timer.After(0, SizeFilterCluster)
 
-    -- Search box (+ keyword help) flex to fill the space left of the cluster.
-    searchBox:SetPoint("LEFT", filterBar, "LEFT", 8, 0)
+    searchBox:SetPoint("TOPLEFT", filterBar, "TOPLEFT", 8, -6)
+    searchBox:SetPoint("BOTTOMLEFT", filterBar, "BOTTOMLEFT", 8, 6)
     searchHelpBtn:SetPoint("RIGHT", filterCluster, "LEFT", -8, 0)
     searchBox:SetPoint("RIGHT", searchHelpBtn, "LEFT", -4, 0)
-    local noticeBar = OneWoW_GUI:CreateFrame(page, {
-        height = 28,
-        bgColor = "BG_SECONDARY",
-        borderColor = "BORDER_SUBTLE",
-        shadow = true,
-    })
-    noticeBar:SetPoint("TOPLEFT", filterBar, "BOTTOMLEFT", 0, -5)
-    noticeBar:SetPoint("TOPRIGHT", filterBar, "BOTTOMRIGHT", 0, -5)
+
+    local noticeBar = OneWoW_GUI:CreateFilterBar(parent, { height = 28, anchorBelow = filterBar, offset = -5 })
     parent.noticeBar = noticeBar
 
     local noticeText = OneWoW_GUI:CreateFS(noticeBar, 12)
@@ -1233,14 +1263,12 @@ function ns.UI.CreateItemsTab(parent)
     OneWoW_GUI:BindThemeColor(noticeText, "text", "TEXT_WARNING")
     parent.noticeText = noticeText
 
-    local rosterPanel = OneWoW_GUI:CreateRosterPanel(page, noticeBar)
+    local rosterPanel = OneWoW_GUI:CreateRosterPanel(parent, noticeBar)
 
-    -- Re-anchor the roster (table) below whichever bar is active: the notice in
-    -- the default view, the dupe controls in dupe mode.
     local function AnchorRoster(anchor)
         rosterPanel:ClearAllPoints()
         rosterPanel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
-        rosterPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 30)
+        rosterPanel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 30)
     end
 
     local function ColumnSet()
@@ -1265,6 +1293,7 @@ function ns.UI.CreateItemsTab(parent)
         SaveColumnKeys(id, keys)
         ApplyColumns(keys)
     end
+
     parent.columnsConfig = ColumnsFromKeys(itemColumnCatalog, SavedColumnKeys(ITEM_TABLE_ID))
     local dt = OneWoW_GUI:CreateDataTable(rosterPanel, {
         columns = parent.columnsConfig,
@@ -1287,7 +1316,6 @@ function ns.UI.CreateItemsTab(parent)
         end,
         onResetColumns = function() SaveColumns(nil) end,
         onReady = function()
-            view.ready = true
             parent:RefreshInventory()
         end,
         onSort = function(key, ascending)
@@ -1295,12 +1323,14 @@ function ns.UI.CreateItemsTab(parent)
             FilterChanged()
         end,
     })
-    local status = OneWoW_GUI:CreateStatusBar(page, rosterPanel, {
+
+    local status = OneWoW_GUI:CreateStatusBar(parent, rosterPanel, {
         text = "",
     })
 
     parent.overviewPanel = overview.panel
     parent.statBoxes = overview.statBoxes
+    parent.topHost = topHost
     parent.filterBar = filterBar
     parent.searchBox = searchBox
     parent.checkBound = checkBound
@@ -1308,13 +1338,20 @@ function ns.UI.CreateItemsTab(parent)
     parent.rosterPanel = rosterPanel
     parent.dataTable = dt
     parent.headerRow = dt.headerRow
+    parent.scrollFrame = dt.scrollFrame
     parent.scrollContent = dt.scrollContent
     parent.statusBar = status.bar
     parent.statusText = status.text
 
     parent.listAPI = OneWoW_GUI:CreateVirtualizer(rosterPanel, {
-        scrollFrame = dt.scrollFrame, content = dt.scrollContent,
-        rowHeight = ROW_HEIGHT, rowInset = 0, numVisibleRows = 0,
+        name = "AltTrackerItemsList",
+        scrollFrame = dt.scrollFrame,
+        content = dt.scrollContent,
+        rowHeight = ROW_HEIGHT,
+        minRowHeight = ROW_HEIGHT,
+        rowInset = 0,
+        numVisibleRows = 16,
+        selectOnClick = false,
         getCount = function() return #view.rows end,
         getEntry = function(i) return view.rows[i] end,
         createRow = function(content) return CreateItemRow(parent, content) end,
@@ -1322,6 +1359,11 @@ function ns.UI.CreateItemsTab(parent)
             BindItemRow(row, entry, view.expanded[entry] ~= nil)
         end,
     })
+    local origUpdateColumnLayout = dt.UpdateColumnLayout
+    dt.UpdateColumnLayout = function(...)
+        origUpdateColumnLayout(...)
+        parent.listAPI.Refresh()
+    end
 
     SetDupeMode = function(on)
         if on == view.dupes or not storageReady then return end
@@ -1331,22 +1373,27 @@ function ns.UI.CreateItemsTab(parent)
         wipe(view.results)
         ShowRows(parent)
         if on and not parent.dupeControls then
-            parent.dupeControls = BuildDupeControls(page, filterBar, function()
+            parent.dupeControls = BuildDupeControls(parent, filterBar, function()
                 view.groups = nil
                 FilterChanged()
             end)
         end
         noticeBar:SetShown(not on)
-        parent.dupeControls:SetShown(on)
+        if parent.dupeControls then
+            parent.dupeControls:SetShown(on)
+        end
         AnchorRoster(on and parent.dupeControls or noticeBar)
         local _, id = ColumnSet()
         ApplyColumns(SavedColumnKeys(id))
         dt:SetSortState(on and "" or view.sortKey, view.ascending)
         FilterChanged()
+        if parent.LayoutItemsChrome then
+            parent.LayoutItemsChrome()
+        end
     end
 
     function parent:RefreshInventory()
-        if self ~= itemsTabRef or not view.ready or not storageReady or not self:IsVisible() then return end
+        if self ~= itemsTabRef or not storageReady or not self:IsVisible() then return end
         if AuctionsChanged(view) then view.dirty = true end
         if view.dirty then
             CancelWork(view)
@@ -1363,8 +1410,6 @@ function ns.UI.CreateItemsTab(parent)
         ns.UI.RefreshItemsTab(self)
     end
 
-    -- A hub rebuild parks the previous frame instead of destroying it.
-    -- Don't pin a full inventory snapshot to each retired row pool.
     if itemsTabRef then
         local old = itemsTabRef.itemsView
         CancelWork(old)
@@ -1376,14 +1421,66 @@ function ns.UI.CreateItemsTab(parent)
     itemsTabRef = parent
     ns.UI.RegisterRosterTabFrame("items", parent)
     checkDupes:SetEnabled(storageReady)
+    OneWoW_GUI:ApplyFontToFrame(parent)
+    SizeFilterCluster()
+
+    local layingChrome = false
+    local function PinBelow(frame, anchor, offset)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, offset)
+        frame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, offset)
+    end
+    function parent.LayoutItemsChrome()
+        if layingChrome then
+            return
+        end
+        layingChrome = true
+        SyncOverviewHost()
+        SizeFilterCluster()
+        filterCluster:ClearAllPoints()
+        filterCluster:SetPoint("TOPRIGHT", filterBar, "TOPRIGHT", -8, -6)
+        filterCluster:SetPoint("BOTTOMRIGHT", filterBar, "BOTTOMRIGHT", -8, 6)
+        searchHelpBtn:ClearAllPoints()
+        searchHelpBtn:SetPoint("RIGHT", filterCluster, "LEFT", -8, 0)
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("TOPLEFT", filterBar, "TOPLEFT", 8, -6)
+        searchBox:SetPoint("BOTTOMLEFT", filterBar, "BOTTOMLEFT", 8, 6)
+        searchBox:SetPoint("RIGHT", searchHelpBtn, "LEFT", -4, 0)
+        PinBelow(filterBar, topHost, -8)
+        local below = noticeBar
+        if view.dupes and parent.dupeControls then
+            PinBelow(parent.dupeControls, filterBar, -5)
+            below = parent.dupeControls
+        else
+            PinBelow(noticeBar, filterBar, -5)
+        end
+        AnchorRoster(below)
+        if parent.dataTable then
+            parent.dataTable.UpdateColumnLayout()
+        end
+        layingChrome = false
+    end
+
+    filterBar:HookScript("OnSizeChanged", function()
+        parent.LayoutItemsChrome()
+    end)
+    topHost:HookScript("OnSizeChanged", function()
+        parent.LayoutItemsChrome()
+    end)
+
+    parent.Activate = function()
+        parent.LayoutItemsChrome()
+        parent:RefreshInventory()
+    end
     parent:HookScript("OnHide", function()
         CancelWork(view)
-        -- Price scans (including third-party sources) can finish off-tab.
         view.resetPrices = true
     end)
     parent:HookScript("OnShow", function()
+        parent.LayoutItemsChrome()
         parent:RefreshInventory()
     end)
+
     if not watching then
         watching = true
         OneWoW.SettingsFeatureRegistry:RegisterListener("AltTracker.Items", function(section, feature, key)
@@ -1404,4 +1501,6 @@ function ns.UI.CreateItemsTab(parent)
             itemsTabRef:RefreshInventory()
         end)
     end
+
+    parent.LayoutItemsChrome()
 end

@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ITEMS_FILTER_BOUND"] = "Скрыть связанные",
     ["ITEMS_FILTER_NO_VENDOR"] = "Скрыть без торговца",
     ["ITEMS_NO_ITEMS"] = "Предметы не найдены",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Включите OneWoW Bags, чтобы открыть это хранилище в обзоре.",
     ["ITEMS_LOCATION_AH"] = "Аук.",
     ["ITEMS_NOTICE"] = "Это только предметы, которыми вы где-то владеете. Твинки, почта, аукционы, инвентарь, банки и т. д.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "Цены аукциона используют Auctionator (настройка OneWoW). Сканируйте через Auctionator, чтобы обновить цены.",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["AB_FAIL_SPELL_ID"] = "Заклинание не найдено (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "У заклинания нет ID",
     ["AB_FAIL_ITEM_NO_ID"] = "У предмета нет ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "объединено повторяющихся ключей персонажа: %d в избранном / данных каталога.",
+    ["SEASON_RAID_VENOMOUS"] = "Ядовитая Бездна",
+    ["SEASON_RAID_TIDEBOUND"] = "Приливный Грот",
+
 })

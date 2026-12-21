@@ -17,7 +17,6 @@ local function RegisterWithOneWoW()
         tabs = {
             { name = "summary",     games = { "retail", "forever" }, displayName = function() return ns.L["SUMMARY"]     end, create = function(p) ns.UI.CreateSummaryTab(p) end },
             { name = "progress",    games = { "retail", "forever" }, displayName = function() return ns.L["PROGRESS"]    end, create = function(p) ns.UI.CreateProgressTab(p) end },
-            { name = "bank",        games = { "retail", "forever" }, displayName = function() return BANK        end, create = function(p) ns.UI.CreateBankTab(p) end },
             { name = "equipment",   games = { "retail", "forever" }, displayName = function() return ns.L["SUBTAB_EQUIPMENT"]   end, create = function(p) ns.UI.CreateEquipmentTab(p) end },
             { name = "professions", games = { "retail", "forever" }, displayName = function() return ns.L["SUBTAB_PROFESSIONS"] end, create = function(p) ns.UI.CreateProfessionsTab(p) end },
             { name = "auctions",    games = { "retail", "forever" }, displayName = function() return AUCTIONS    end, create = function(p) ns.UI.CreateAuctionsTab(p) end },

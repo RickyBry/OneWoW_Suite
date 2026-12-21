@@ -139,16 +139,6 @@ local function SetCheck(box, want)
     end
 end
 
-local function OpenBank(kind)
-    local buttons = OpenModule("bank").bankTypeButtons
-    for i = 1, #buttons do
-        if buttons[i].bankType == kind then
-            buttons[i]:Click()
-            return
-        end
-    end
-end
-
 local function OpenProgress(sub)
     local function selectSub()
         local frame = OpenModule("progress")
@@ -206,34 +196,6 @@ for i = 1, #progressSubs do
     end
 end
 
-Row("AT-t-bank-M01", "UI/t-bank.lua", "main", function() return Join(BANK, L()["BANK_PERSONAL"]) end, function() OpenBank("personal") end)
-Row("AT-t-bank-M02", "UI/t-bank.lua", "main", function() return Join(BANK, L()["BANK_WARBAND"]) end, function() OpenBank("warband") end)
-Row("AT-t-bank-M03", "UI/t-bank.lua", "main", function() return Join(BANK, GUILD) end, function() OpenBank("guild") end)
-Row("AT-t-bank-M04", "UI/t-bank.lua", "main", function() return Join(BANK, L()["BANK_BAGS"]) end, function() OpenBank("bags") end)
-Row("AT-t-bank-D01", "UI/t-bank.lua", "dialogs", function() return CoreL()["CMD_KEYWORD_HELP"] end, function()
-    OneWoW_GUI:ShowKeywordHelp()
-end)
-Dropdown("AT-t-bank-W01", "UI/t-bank.lua", function() return L()["CHARACTERS"] end, { width = 170 })
-Dropdown("AT-t-bank-W02", "UI/t-bank.lua", function() return GUILD end, { width = 170 })
-ns.UITest("AT-t-bank-W03", "controls", function() return L()["SEARCH"] end, {
-    file = "UI/t-bank.lua",
-    show = function(parent)
-        return OneWoW_GUI:CreateEditBox(parent, {
-            width = 180,
-            placeholderText = L()["SEARCH"],
-        })
-    end,
-})
-ns.UITest("AT-t-bank-W04", "buttons", function() return CoreL()["CMD_KEYWORD_HELP"] end, {
-    file = "UI/t-bank.lua",
-    show = function(parent)
-        return OneWoW_GUI:CreateKeywordHelpButton(parent, { size = 22 })
-    end,
-})
-Button("AT-t-bank-W05", "UI/t-bank.lua", function() return L()["BANK_PERSONAL"] end, { height = 28 })
-Button("AT-t-bank-W06", "UI/t-bank.lua", function() return L()["BANK_WARBAND"] end, { height = 28 })
-Button("AT-t-bank-W07", "UI/t-bank.lua", function() return GUILD end, { height = 28 })
-Button("AT-t-bank-W08", "UI/t-bank.lua", function() return L()["BANK_BAGS"] end, { height = 28 })
 Row("AT-t-equipment-M01", "UI/t-equipment.lua", "main", function() return L()["SUBTAB_EQUIPMENT"] end, function() OpenModule("equipment") end)
 Row("AT-t-professions-M01", "UI/t-professions.lua", "main", function() return L()["SUBTAB_PROFESSIONS"] end, function() OpenModule("professions") end)
 Row("AT-t-auctions-M01", "UI/t-auctions.lua", "main", function() return AUCTIONS end, function() OpenModule("auctions") end)

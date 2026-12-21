@@ -317,7 +317,12 @@ function ns.UI.CreateSettingsTab(parent)
             local sd = ns.SeasonData
             local parts = {}
             for _, raid in ipairs(sd.raids) do
-                tinsert(parts, raid.label)
+                local journalInstanceID = sd:ResolveRaid(raid)
+                local raidName
+                if journalInstanceID then
+                    raidName = EJ_GetInstanceInfo(journalInstanceID)
+                end
+                tinsert(parts, raidName or L[raid.labelKey])
             end
             return #parts > 0 and table.concat(parts, ", ") or NONE
         end, file = "OneWoW_AltTracker/Data/d-season.lua" },

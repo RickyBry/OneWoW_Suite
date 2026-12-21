@@ -2,6 +2,7 @@ local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
 local DB = OneWoW_GUI.DB
+local L = ns.L
 
 local CopyTable = CopyTable
 local next, pairs, type = next, pairs, type
@@ -109,7 +110,7 @@ function MigrationFix:ConsolidateCrossReferenceCharKeys()
 
     if total > 0 then
         C_Timer.After(5, function()
-            print("|cFFFFD100OneWoW AltTracker:|r consolidated " .. total .. " duplicate character key(s) across favorites / catalog data.")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["MIGRATION_CONSOLIDATED_KEYS"], total))
         end)
     end
 

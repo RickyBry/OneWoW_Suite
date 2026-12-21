@@ -149,9 +149,6 @@ OneWoW_AltTracker/UI/t-auctions.lua	CreateDropdown	2
 OneWoW_AltTracker/UI/t-auctions.lua	CreateEditBox	1
 OneWoW_AltTracker/UI/t-auctions.lua	CreateFitTextButton	1
 OneWoW_AltTracker/UI/t-auctions.lua	CreateFitTextButton	2
-OneWoW_AltTracker/UI/t-bank.lua	CreateDropdown	1
-OneWoW_AltTracker/UI/t-bank.lua	CreateDropdown	2
-OneWoW_AltTracker/UI/t-bank.lua	CreateEditBox	1
 OneWoW_AltTracker/UI/t-financials.lua	CreateCheckbox	1
 OneWoW_AltTracker/UI/t-financials.lua	CreateConfirmDialog	1
 OneWoW_AltTracker/UI/t-financials.lua	CreateConfirmDialog	2

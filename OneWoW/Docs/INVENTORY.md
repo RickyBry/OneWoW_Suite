@@ -101,7 +101,6 @@ resolves them via its own `L`. No core locale entries for those keys.
 - `OneWoW_Bags` — delayed / lock / cooldown / bank open-closed / tabs / container / guild open-closed / slots / lock / tabs / money (+ types)
 - Overlays2 bag/bank/guild surfaces — dirty + delayed + bank open/slots + guild slots (frame Update/OnShow hooks remain)
 - `OneWoW_AltTracker_Storage` DataManager — delayed + bank-open + guild open/tabs/slots (mail local)
-- AltTracker `t-bank` — guild slots/tabs (local ≥2s UI throttle)
 - QoL autoopen (`IsGuildBankOpen` suppress) / bagbar / toast-loot / questitembar / vendorpanel
 - ShoppingList alerts / bag overlays; Trackers engine / farmvalue
 - Accounting BankTracker (character + guild open/closed)

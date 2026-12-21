@@ -45,7 +45,7 @@ local function RaidDisplayName(raid)
             end
         end
     end
-    return raid.label
+    return L[raid.labelKey]
 end
 
 local function DifficultyDisplayName(diff)
@@ -1157,7 +1157,7 @@ local function CreateRaidsColumns()
     for _, raid in ipairs(GetSeasonRaids()) do
         table.insert(cols, {
             key        = "raid_" .. raid.key,
-            label      = raid.short or raid.label,
+            label      = raid.short or L[raid.labelKey],
             width      = 80,
             minWidth   = 80,
             flexWeight = 1,
@@ -1232,7 +1232,13 @@ local function CreateVaultTrackCell(parent, list)
         if thresh > 0 then
             boxKey = met and "TEXT_FEATURES_ENABLED" or "TEXT_WARNING"
         end
-        OneWoW_GUI:PaintRoundBox(box, 4, boxKey, 1, "BACKGROUND", -6)
+        local fill = OneWoW_GUI:CreateFrame(box, {
+            bgColor = boxKey,
+            borderColor = boxKey,
+            shadow = false,
+        })
+        fill:SetAllPoints()
+        fill:EnableMouse(false)
 
         local label = OneWoW_GUI:CreateFS(box, 10)
         label:SetPoint("CENTER")

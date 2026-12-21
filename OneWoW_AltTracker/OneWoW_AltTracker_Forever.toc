@@ -79,7 +79,6 @@ UI\MailDetail.lua
 UI\ProgressTracking.lua
 UI\t-summary.lua
 UI\t-progress.lua
-UI\t-bank.lua
 UI\t-equipment.lua
 UI\t-professions.lua
 UI\t-auctions.lua

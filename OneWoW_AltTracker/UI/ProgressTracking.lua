@@ -53,7 +53,7 @@ local function CollectRaidNames()
         if journalInstanceID then
             name = EJ_GetInstanceInfo(journalInstanceID)
         end
-        tinsert(names, name or raid.label)
+        tinsert(names, name or L[raid.labelKey])
     end
     return names
 end

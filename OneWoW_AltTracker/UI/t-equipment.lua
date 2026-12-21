@@ -595,7 +595,8 @@ local function CreateEquipmentCell(charRow, col, charKey, charData, scan, rowHei
     end
     if key == "durability" then
         local fs = OneWoW_GUI:CreateFS(charRow, 12)
-        fs:SetText(ns.Fields:Text("durability", charKey, charData))
+        local durabilityField = "durability"
+        fs:SetText(ns.Fields:Text(durabilityField, charKey, charData))
         OneWoW_GUI:BindThemeColor(fs, "text", DurabilityColorKey(scan.durabilityPct))
         Justify(fs, col.align)
         fs.columnKey = "durability"

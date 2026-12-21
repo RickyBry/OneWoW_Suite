@@ -478,6 +478,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ITEMS_FILTER_BOUND"] = "Gebundene ausblenden",
     ["ITEMS_FILTER_NO_VENDOR"] = "Ohne Händlerwert ausblenden",
     ["ITEMS_NO_ITEMS"] = "Keine Gegenstände gefunden",
+    ["ITEMS_EXPLORER_REQUIRED"] = "Aktiviere OneWoW Bags, um dieses Inventar im Explorer zu öffnen.",
     ["ITEMS_LOCATION_AH"] = "AH",
     ["ITEMS_NOTICE"] = "Dies sind nur Gegenstände, die ihr irgendwo besitzt. Twinks, Post, Auktionen, Inventare, Banken usw.",
     ["ITEMS_NOTICE_AUCTIONATOR"] = "AH-Preise nutzen Auctionator (OneWoW-Einstellung). Scannt mit Auctionator, um Preise zu aktualisieren.",
@@ -1148,4 +1149,9 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["AB_FAIL_SPELL_ID"] = "Zauber nicht gefunden (ID: %s)",
     ["AB_FAIL_SPELL_NO_ID"] = "Zauber hat keine ID",
     ["AB_FAIL_ITEM_NO_ID"] = "Gegenstand hat keine ID",
+    -- machine-drafted locale-ui keys
+    ["MIGRATION_CONSOLIDATED_KEYS"] = "%d doppelte Charakterschlussel in Favoriten / Katalogdaten zusammengefuhrt.",
+    ["SEASON_RAID_VENOMOUS"] = "Der giftige Abgrund",
+    ["SEASON_RAID_TIDEBOUND"] = "Die gezeitengebundene Grotte",
+
 })
