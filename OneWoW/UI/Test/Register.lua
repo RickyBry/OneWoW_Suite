@@ -4,7 +4,7 @@ local OneWoW_GUI = OneWoW_GUI
 
 -- Debug panel on login and reload. Retail and Forever.
 -- 1 = do not open the panel. 2 = open it.
-ns.DebugMode = 2
+ns.DebugMode = 1
 
 local bind = OneWoW_GUI:DefineUITest("core", 1, function()
     return ns.L["UITEST_CORE"]
