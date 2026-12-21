@@ -238,7 +238,7 @@ function OneWoW_GUI:CreateSortControls(parent, options)
         getActiveValue = function() return state.field end,
     })
 
-    local sortIcon = Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\sort.png"
+    local sortIcon = Constants.MEDIA_BASE .. "Icons\\_1wUsed\\sort.png"
     local dirBtn = CreateFrame("Button", nil, parent)
     dirBtn:SetSize(24, 25)
 
@@ -361,7 +361,7 @@ end
 ---@return Button
 function OneWoW_GUI:CreateSettingsButton(parent, options)
     local button = self:CreateIconButton(parent, {
-        iconTexture = Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\settings.png",
+        iconTexture = Constants.MEDIA_BASE .. "Icons\\_1wUsed\\settings.png",
         tooltipTitle = SETTINGS,
         tooltipAnchor = "ANCHOR_TOP",
         onClick = options and options.onClick,
@@ -487,7 +487,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         local closeIcon = closeBtn:CreateTexture(nil, "ARTWORK")
         closeIcon:SetPoint("CENTER")
         closeIcon:SetSize(16, 16)
-        closeIcon:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-close.png")
+        closeIcon:SetTexture(Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-close.png")
         OneWoW_GUI:BindThemeColor(closeIcon, "vertex", "TEXT_MUTED")
         closeBtn._icon = closeIcon
         closeBtn:SetScript("OnEnter", function()
@@ -856,7 +856,7 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
         tinsert(actions, { label = label, run = run, button = button })
         if not actionButton then
             actionButton = OneWoW_GUI:CreateIconButton(parent, {
-                iconTexture = Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\menu.png",
+                iconTexture = Constants.MEDIA_BASE .. "Icons\\_1wUsed\\menu.png",
                 size = 22,
                 tooltipTitle = CONTEXT_ACTION_LABEL_MORE_ACTIONS,
             })

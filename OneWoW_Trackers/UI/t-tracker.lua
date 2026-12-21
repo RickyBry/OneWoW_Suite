@@ -359,7 +359,7 @@ function ns.UI.CreateTrackerTab(parent)
     emptyLabel:SetText(L["TRACKER_SELECT"])
     emptyLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
-    local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\"
+    local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\"
     local LIST_ROW_PAD = OneWoW_GUI:GetSpacing("SM")
     local MARK_SIZE = 12
     local MARK_GAP = OneWoW_GUI:GetSpacing("XS")

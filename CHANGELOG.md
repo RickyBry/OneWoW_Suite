@@ -9,6 +9,7 @@
 - Home shows each addon's own version. Addons no longer need to match each other, and a different version is not listed under Needs attention.
 - Each addon card on Home lists that addon's commands. The description, the commands, and the version no longer sit on top of each other.
 - Close, Settings, Favorite, and the other window pictures show again after the icon folders were reorganized.
+- Overlay, Home collection, and item-alert icons that still used the old gold-round pictures now use the replacement set.
 
 ## Search
 - Search finds more settings, including Show disabled addons on Minimap Button Collector. Type the option name and change it from the result.
@@ -17,6 +18,7 @@
 - Click a search result to read its description. Click the toggle, slider, or value on that row to change it. Alt-click still opens that page.
 - Search finds Display options, tooltip and overlay features, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List, and more QoL settings, and many of those can be changed from the result.
 - The floating search bar starts shown at the top center of the screen. Drag it to move it, or right-click the crest to dim or hide it.
+- Settings results use the replacement gold-round gears picture.
 
 ## Hub menu
 - Favorites no longer take up a separate row. Choose **Favorites** in the first dropdown, then pick a page in the second. In tab mode, open **Favs** after Settings. Drag pages there to reorder them.
@@ -26,7 +28,6 @@
 - Right-click menus use the same themed popup as the rest of OneWoW.
 
 ## Settings
-- Display has Theme - Look. Night Court sets Void Black, a filled normal title bar, the black crest, and Liberation Serif together. Suite default puts the shipped Display choices back. Change any of those and the look shows Custom.
 - Settings that turn something on or off now use the same On / Off switch. Filters and list picks stay as checkboxes.
 - In Manage Features, use Apply to from any character to set defaults for all characters, a role, or one alt. Offline changes take effect at login. Reset overrides returns a character or role to its inherited choices.
 - In Roles & Alts, put roles in priority order and preview Character Lists. Choose class colors, realm, level, and guild rank. Guild members can appear in Mail without becoming targets for your settings.
@@ -64,8 +65,8 @@
 - Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
 - The title bar crest is a bit larger. A thin title bar keeps the smaller crest.
 - Close on those title bars uses an X. The black OneWoW icon uses the crest.
-- Theme - Icon lists two crests each for Horde, Alliance, Neutral, Silver, and Black, plus Bronze, Gold, Green, Purple, Fel, Fire, and Frost. Seasonal follows the holiday set and the in-game calendar, and uses your backup crest on a quiet day.
-- Seasonal lets you pick US, EU, or Asia holidays, turn the in-game calendar on or off, and choose a backup crest. Winter Veil can show through December, and Christmas takes December 25.
+- Theme - Icon is a dropdown: Neutral, Horde 1 and 2, Alliance 1 and 2, Silver 1 and 2, Black 1 and 2, and Seasonal.
+- Seasonal lets you pick US, EU, or Asia holidays, turn the in-game calendar on or off, and choose a backup crest from that same dropdown list. Winter Veil can show through December, and Christmas takes December 25.
 - The search filter button uses the filter picture.
 - A favorite you turn on uses the filled star, colored with the theme accent. One that is off uses the empty star and stays muted.
 - Title bars sit at the top of the window, on the main window and on dialogs.
@@ -97,6 +98,7 @@
 - The artwork list includes the organized icon folders, such as Letters, Numbers, and Crests. Crests shows every crest, including the US, EU, Asia, WoW holiday, and other crest pictures. Bags & Items, Map Markers, Quest Icons, and the other matching lists show both the original pictures and the new folder pictures.
 - All shows every picture, including the game icons. The category menu starts with All, Recently Used, Custom, and OneWoW, then the other lists in name order.
 - Saved designs that used the old icon folders keep their pictures.
+- Saved designs that still named the old Media-root gold-round pictures now load the replacement set.
 
 ## Popups
 - The question mark beside Search opens Keyword Help with the usual title bar and Close button.
@@ -282,6 +284,7 @@
 - Double-click or Shift-click the OneWay Pins title bar to minimize or restore the list. It stays docked to the same zone note when you minimize or restore either window.
 - **Show Zone Notes** on the list now uses the same switch as **Zone Pinned Window** in Settings. It shows or hides all zone windows without changing which notes you pinned.
 - List icons glow in the note or class color, or match item quality when available. The glow now fits smaller set members in Collectibles. The flag, compass, pin, alert, and star icons show again for NPCs and Zones.
+- Note flag and compass icons use the replacement gold-round pictures.
 - A pinned note's collapse and open-out buttons match Close: same size, and they follow the theme instead of staying bright.
 - Pinned notes, zone notes, the OneWay Pins list, and pinned trackers share the same minimize button, X, and double-click. Minimized, each window shows only the title bar.
 - Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.

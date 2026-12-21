@@ -37,7 +37,7 @@ function OneWoW_GUI:AttachClearButton(box, options)
 
     local clearTex = clearBtn:CreateTexture(nil, "ARTWORK")
     clearTex:SetAllPoints()
-    clearTex:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-clear.png")
+    clearTex:SetTexture(Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-clear.png")
     clearBtn.icon = clearTex
 
     local function PaintClearIcon(hovered)

@@ -184,7 +184,7 @@ local function CreateRuleIcon(parent, field, record, refreshList)
     local size = OneWoW_GUI.Constants.GUI.ENTRY_LIST_ROW_HEIGHT
     local button = OneWoW_GUI:CreateTextureIconButton(parent, {
         width = size, height = size,
-        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\edit.png",
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\edit.png",
         onClick = function(myself)
             local rule = myself.rule
             OneWoW_GUI:ShowIconPickerDialog({

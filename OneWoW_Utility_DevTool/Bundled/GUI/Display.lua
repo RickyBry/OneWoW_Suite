@@ -637,7 +637,7 @@ function OneWoW_GUI:CreateListRowBasic(parent, options)
     if options.showFavoriteGlyph and not row.favoriteBtn then
         row.favoriteGlyph = row:CreateTexture(nil, "OVERLAY")
         row.favoriteGlyph:SetSize(14, 14)
-        row.favoriteGlyph:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\fav-filled.png")
+        row.favoriteGlyph:SetTexture(Constants.MEDIA_BASE .. "Icons\\_1wUsed\\fav-filled.png")
         self:BindThemeColor(row.favoriteGlyph, "vertex", "ACCENT_PRIMARY")
         row.favoriteGlyph:SetPoint("RIGHT", row.right, "RIGHT", 0, 0)
     end

@@ -21,7 +21,7 @@ local tinsert = tinsert
 local CreateFrame = CreateFrame
 local IsMouseButtonDown = IsMouseButtonDown
 
-local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\"
 
 local function CreateSuiteIconButton(parent, file)
     local btn = OneWoW_GUI:CreateIconButton(parent, {

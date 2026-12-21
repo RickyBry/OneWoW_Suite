@@ -9,11 +9,6 @@ ns.Locale:RegisterShared("zhCN", {
     ["LANGUAGE_SELECTION"] = "语言选择",
     ["LANGUAGE_DESC"] = "选择插件界面使用的语言。更改会立即生效。",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "主题 - 外观",
-    ["LOOK_DESC"] = "外观会一起设置颜色、标题栏、纹章和字体。改动其中任何一项后，这里会显示自定义。",
-    ["LOOK_DEFAULT"] = "套件默认",
-    ["LOOK_NIGHTCOURT"] = "夜庭",
 
     -- Theme picker
     ["THEME_SECTION"] = "主题 - 颜色",

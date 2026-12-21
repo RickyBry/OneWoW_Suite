@@ -25,33 +25,43 @@ local function RemapMediaPath(path)
     if files[path] then
         return path
     end
-    local png2 = path:match("^icons\\pngs\\symbols\\png2\\(.+)$")
+    -- Media-root icon-*.png names now live in Icons/GoldRound.
+    local gold = path:match("^(icon%-[%w%-]+%.png)$")
+    if gold then
+        path = "icons\\goldround\\" .. gold
+        if files[path] then
+            return path
+        end
+    end
+    -- The icon library used to sit under Icons/pngs.
+    path = path:gsub("^icons\\pngs\\", "icons\\")
+    local png2 = path:match("^icons\\symbols\\png2\\(.+)$")
     if png2 then
-        local chrome = "icons\\pngs\\_1wused\\" .. png2
+        local chrome = "icons\\_1wused\\" .. png2
         if files[chrome] then
             return chrome
         end
-        path = "icons\\pngs\\_1wused\\others\\" .. png2
+        path = "icons\\_1wused\\others\\" .. png2
     else
-        path = path:gsub("^icons\\pngs\\symbols\\", "icons\\pngs\\_1wused\\")
-        path = path:gsub("^icons\\pngs\\others\\", "icons\\pngs\\_1wused\\others\\")
-        path = path:gsub("^icons\\pngs\\faction\\", "icons\\pngs\\_1wused\\faction\\")
-        path = path:gsub("^icons\\pngs\\gold\\", "icons\\pngs\\goldround\\")
-        local letter, style = path:match("^icons\\pngs\\letters\\alpha%-([a-z])%-(%a+)%.png$")
+        path = path:gsub("^icons\\symbols\\", "icons\\_1wused\\")
+        path = path:gsub("^icons\\others\\", "icons\\_1wused\\others\\")
+        path = path:gsub("^icons\\faction\\", "icons\\_1wused\\faction\\")
+        path = path:gsub("^icons\\gold\\", "icons\\goldround\\")
+        local letter, style = path:match("^icons\\letters\\alpha%-([a-z])%-(%a+)%.png$")
         if letter then
-            path = "icons\\pngs\\letters\\letter-" .. letter .. "-silver-" .. style .. ".png"
+            path = "icons\\letters\\letter-" .. letter .. "-silver-" .. style .. ".png"
         else
-            local digit = path:match("^icons\\pngs\\letters\\num_(%d)%.png$")
+            local digit = path:match("^icons\\letters\\num_(%d)%.png$")
             if digit then
-                path = "icons\\pngs\\numbers\\number-" .. digit .. "-white-digital.png"
+                path = "icons\\numbers\\number-" .. digit .. "-white-digital.png"
             else
-                local number, ornate = path:match("^icons\\pngs\\letters\\number%-(%d)(%-ornate)%.png$")
+                local number, ornate = path:match("^icons\\letters\\number%-(%d)(%-ornate)%.png$")
                 if number then
-                    path = "icons\\pngs\\numbers\\number-" .. number .. "-silver-ornate.png"
+                    path = "icons\\numbers\\number-" .. number .. "-silver-ornate.png"
                 else
-                    number = path:match("^icons\\pngs\\letters\\number%-(%d)%.png$")
+                    number = path:match("^icons\\letters\\number%-(%d)%.png$")
                     if number then
-                        path = "icons\\pngs\\numbers\\number-" .. number .. "-silver-bold.png"
+                        path = "icons\\numbers\\number-" .. number .. "-silver-bold.png"
                     end
                 end
             end
@@ -319,7 +329,7 @@ Designer.Presets = {
         "none", { icon = { effect = "bounce", intensity = 0.25, delay = 2 } }),
     Preset("PICKER_PRESET_TREASURE", "atlas:ArtifactsFX-StarBurst", "atlas:greatvault-dragonflight-32x32",
         "atlas:Artifacts-PerkRing-GoldMedal", { background = { effect = "sparkle", blend = "ADD" } }),
-    Preset("PICKER_PRESET_NOTE", "media:ui\\tga\\ui-round-soft.tga", "media:icon-alert.png",
+    Preset("PICKER_PRESET_NOTE", "media:ui\\tga\\ui-round-soft.tga", "media:icons\\goldround\\icon-alert.png",
         "atlas:Azerite-Trait-RingGlow", { background = { color = "note" } }),
     Preset("PICKER_PRESET_COLLECT", "atlas:bags-glow-purple", "atlas:transmog-icon-warning",
         "atlas:auctionhouse-itemicon-border-purple", { icon = { effect = "breathe" } }),

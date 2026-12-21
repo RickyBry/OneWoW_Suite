@@ -9,11 +9,6 @@ ns.Locale:RegisterShared("koKR", {
     ["LANGUAGE_SELECTION"] = "언어 선택",
     ["LANGUAGE_DESC"] = "애드온 인터페이스에 사용할 언어를 선택하세요. 변경 사항은 즉시 적용됩니다.",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "테마 - 외형",
-    ["LOOK_DESC"] = "외형은 색상, 제목 표시줄, 문장, 글꼴을 함께 바꿉니다. 그중 하나를 바꾸면 여기에 사용자 설정이 표시됩니다.",
-    ["LOOK_DEFAULT"] = "기본 설정",
-    ["LOOK_NIGHTCOURT"] = "밤의 궁정",
 
     -- Theme picker
     ["THEME_SECTION"] = "테마 - 색상",

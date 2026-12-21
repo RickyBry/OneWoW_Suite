@@ -5,7 +5,7 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 -- Chart: OneWoW/Docs/SEASONAL_CRESTS.md
 local OneWoW_GUI = OneWoW_GUI
 local C = OneWoW_GUI.Constants
-local ROOT = C.MEDIA_BASE .. "Icons\\pngs\\Crests\\"
+local ROOT = C.MEDIA_BASE .. "Icons\\Crests\\"
 
 OneWoW_GUI.SeasonalCrestsData = {
     files = {

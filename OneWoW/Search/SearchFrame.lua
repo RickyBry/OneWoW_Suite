@@ -59,7 +59,7 @@ local DISMISS_DELAY = 1.2
 local CTRL_W = 118
 local DEBOUNCE = 0.05
 local MIN_CHARS = 2
-local SETTINGS_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-gears.png"
+local SETTINGS_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\GoldRound\\icon-gears.png"
 local GROUP_ORDER = { "options", "item", "mount", "collectible", "spell", "npc", "location", "quest", "saved" }
 local GROUP_LABEL = {
     options = "SEARCH_FILTER_OPTIONS",
@@ -2174,7 +2174,7 @@ local function HideFilterTip()
     GameTooltip:Hide()
 end
 
-local FILTER_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-filter.png"
+local FILTER_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-filter.png"
 
 local function FilterIcon(btn)
     local tex = btn:CreateTexture(nil, "ARTWORK")

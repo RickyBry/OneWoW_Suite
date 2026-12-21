@@ -34,7 +34,7 @@ local SUITE_TITLE_BAR_ADDONS = {
 local titleBarRefreshRegistry = {}
 local titleBarRefreshRegistered = false
 local ICON_SIZE = 20
-local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
+local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\"
 
 local function CreateSuiteIconButton(parent, file, size)
     local btn = OneWoW_GUI:CreateIconButton(parent, {

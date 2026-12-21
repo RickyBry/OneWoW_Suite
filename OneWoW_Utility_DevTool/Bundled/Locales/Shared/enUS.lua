@@ -12,11 +12,6 @@ OneWoW.Locale:RegisterShared("enUS", {
     ["LANGUAGE_SELECTION"] = "Language Selection",
     ["LANGUAGE_DESC"] = "Choose your preferred language for the addon interface. Changes apply instantly.",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "Theme - Look",
-    ["LOOK_DESC"] = "A look sets the color, title bar, crest, and font together. Change any of those and this shows Custom.",
-    ["LOOK_DEFAULT"] = "Suite default",
-    ["LOOK_NIGHTCOURT"] = "Night Court",
 
     -- Theme picker
     ["THEME_SECTION"] = "Theme - Color",

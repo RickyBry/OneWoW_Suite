@@ -453,7 +453,7 @@ local function CreateScrollHint(view)
     end
     local arrow = hint:CreateTexture(nil, "OVERLAY")
     arrow:SetAllPoints()
-    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-arrow.png")
+    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-arrow.png")
     OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
     arrow:SetAlpha(0.85)
 

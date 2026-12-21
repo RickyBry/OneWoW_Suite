@@ -44,7 +44,7 @@ ns.UITest("CORE-Layout-TitleActions", "buttons", function() return CONTEXT_ACTIO
     file = "GUI/Layout.lua",
     show = function(parent)
         local button = OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\menu.png",
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\menu.png",
             size = 22,
         })
         OneWoW_GUI:BindThemeColor(button.icon, "vertex", "TEXT_PRIMARY")

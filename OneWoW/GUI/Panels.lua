@@ -1124,8 +1124,8 @@ function OneWoW_GUI:CreatePinControls(owner, options)
     return panel
 end
 
-local PIN_MIN_ICON = Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-min.png"
-local PIN_MAX_ICON = Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-max.png"
+local PIN_MIN_ICON = Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-min.png"
+local PIN_MAX_ICON = Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-max.png"
 local PIN_CLICK_SLOP = 8
 local PIN_DOUBLE_CLICK = 0.4
 

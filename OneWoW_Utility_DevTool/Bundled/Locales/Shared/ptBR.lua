@@ -12,11 +12,6 @@ OneWoW.Locale:RegisterShared("ptBR", {
     ["LANGUAGE_SELECTION"] = "Seleção de idioma",
     ["LANGUAGE_DESC"] = "Escolha o idioma da interface do addon. As alterações são aplicadas na hora.",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "Tema - Aparência",
-    ["LOOK_DESC"] = "Uma aparência define juntos a cor, a barra de título, o brasão e a fonte. Se você mudar qualquer um deles, isto mostra Personalizado.",
-    ["LOOK_DEFAULT"] = "Padrão da suite",
-    ["LOOK_NIGHTCOURT"] = "Corte noturna",
 
     -- Theme picker
     ["THEME_SECTION"] = "Tema - Cor",

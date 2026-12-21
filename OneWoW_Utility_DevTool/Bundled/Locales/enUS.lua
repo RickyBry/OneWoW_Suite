@@ -479,7 +479,6 @@ OneWoW.Locale:Register("OneWoW", "enUS", {
     ["WHATS_NEW_H_SEARCH_BODY"] = "Bind Search under OneWoW key bindings to open search from anywhere. Results show the name first, then what it is and where it lives, in groups. Item results show collection status and where a copy is stored, including alts, banks, and mail. A crafted item can name who can make it. Search also finds pets, toys, and transmog, including ones you do not have. Click a result to read its description. Click the toggle, slider, or value to change it. Alt-click still opens that page. Type a setting name, such as Show disabled addons, to find and change that option. Type mount to list mounts you own, or type a name to find items, NPCs, quests, and settings. The strip under the list shows the selected result.",
     ["WHATS_NEW_H_SEASONAL_TITLE"] = "Seasonal crest",
     ["WHATS_NEW_H_SEASONAL_BODY"] = "Theme - Icon can use Seasonal. Pick a US, EU, or Asia holiday set, turn the in-game calendar on or off, and choose a backup crest for quiet days. Winter Veil can show through December, and Christmas takes December 25.",
-    ["WHATS_NEW_H_LOOK_BODY"] = "Display has Theme - Look. Night Court sets Void Black, a filled normal title bar, the black crest, and Liberation Serif together. Suite default puts the shipped Display choices back. Change any of those and the look shows Custom.",
     ["CMD_TOGGLE_ONEWOW"] = "Toggle OneWoW",
     ["CMD_KEYWORD_HELP"] = "Open Search Keywords help",
     ["CMD_OPEN_ALTTRACKER"] = "Open AltTracker",

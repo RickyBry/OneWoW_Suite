@@ -25,8 +25,18 @@ local function LangNative(code)
     return code
 end
 
+local THEME_ICON_KEYS = {
+    "neutral",
+    "horde", "horde2",
+    "alliance", "alliance2",
+    "silver", "silver2",
+    "black", "black2",
+    "seasonal",
+}
+
 local function CrestLabel(key)
     if key == "seasonal" then return ns.L["ICON_THEME_SEASONAL"] end
+    if key == "neutral" then return FACTION_NEUTRAL end
     local labels = {
         horde = FACTION_HORDE, alliance = FACTION_ALLIANCE, neutral = FACTION_NEUTRAL,
         silver = ns.L["ICON_THEME_SILVER"], black = ns.L["ICON_THEME_BLACK"],
@@ -44,6 +54,21 @@ local function CrestLabel(key)
     return name .. (variant == 1 and " 2" or " 1")
 end
 
+local function ThemeIconItems(includeSeasonal)
+    local items = {}
+    for _, key in ipairs(THEME_ICON_KEYS) do
+        if includeSeasonal or key ~= "seasonal" then
+            tinsert(items, {
+                text = CrestLabel(key),
+                value = key,
+                icon = OneWoW_GUI:GetBrandIcon(key),
+                iconSize = 16,
+            })
+        end
+    end
+    return items
+end
+
 local THEMES = Constants.THEMES
 local THEME_SPECIAL_OPTIONS = Constants.THEME_SPECIAL_OPTIONS
 local THEME_MENU_GROUPS = Constants.THEME_MENU_GROUPS
@@ -52,45 +77,33 @@ local RANDOM_SWATCH = { 0.55, 0.45, 0.95 }
 
 --- Display and Debug share the brand setting, never a free-form design slot.
 ---@param parent Frame
----@param onOpen fun(picker: Frame)|nil
----@return Button
-function UI:CreateThemeIconButton(parent, onOpen)
+---@return Button, FontString
+function UI:CreateThemeIconDropdown(parent)
     local function CurrentKey()
         return OneWoW_GUI:GetSetting("minimap.theme") or DEFAULT_THEME_ICON
     end
-    local button = OneWoW_GUI:CreateFitTextButton(parent, {
+    local dropdown, text = OneWoW_GUI:CreateDropdown(parent, {
+        width = 190,
+        height = 30,
         text = CrestLabel(CurrentKey()),
-        paddingX = 48,
-        onClick = function()
-            local picker = OneWoW_GUI:ShowIconPickerDialog({
-                crestOnly = true,
-                currentCrest = CurrentKey(),
-                onAccept = function(key)
-                    if Constants.ICON_TEXTURES[key] then
-                        OneWoW_GUI:SetSetting("minimap.theme", key)
-                    end
-                end,
-            })
-            if onOpen then onOpen(picker) end
-        end,
     })
-    local icon = button:CreateTexture(nil, "OVERLAY")
-    icon:SetSize(18, 18)
-    icon:SetPoint("LEFT", button, "LEFT", 8, 0)
-    icon:SetTexture(OneWoW_GUI:GetBrandIcon(CurrentKey()))
-    button.text:ClearAllPoints()
-    button.text:SetPoint("LEFT", button, "LEFT", 32, 0)
-    button.text:SetPoint("RIGHT", button, "RIGHT", -8, 0)
-    button.text:SetJustifyH("LEFT")
-    button.text:SetWordWrap(false)
-    if onOpen then
-        -- Unlike the hub page, the Debug dialog survives a crest change.
-        OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", button, function(myself, key)
-            icon:SetTexture(OneWoW_GUI:GetBrandIcon(key))
-            myself.text:SetText(CrestLabel(key))
-        end)
-    end
-    return button
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuWidth = 200,
+        buildItems = function()
+            return ThemeIconItems(true)
+        end,
+        onSelect = function(value)
+            if Constants.ICON_TEXTURES[value] then
+                OneWoW_GUI:SetSetting("minimap.theme", value)
+            end
+        end,
+        getActiveValue = CurrentKey,
+    })
+    OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", dropdown, function()
+        text:SetText(CrestLabel(CurrentKey()))
+    end)
+    return dropdown, text
 end
 
 local function RegionLabel(key)
@@ -102,8 +115,8 @@ end
 
 --- Backup crest for Seasonal quiet days. Seasonal itself is not a backup.
 ---@param parent Frame
----@return Button
-function UI:CreateSeasonalBackupButton(parent)
+---@return Button, FontString
+function UI:CreateSeasonalBackupDropdown(parent)
     local function CurrentKey()
         local key = OneWoW_GUI:GetSetting("minimap.seasonalBackup") or DEFAULT_THEME_ICON
         if key == "seasonal" or not Constants.ICON_TEXTURES[key] then
@@ -111,37 +124,28 @@ function UI:CreateSeasonalBackupButton(parent)
         end
         return key
     end
-    local button = OneWoW_GUI:CreateFitTextButton(parent, {
+    local dropdown, text = OneWoW_GUI:CreateDropdown(parent, {
+        width = 190,
+        height = 30,
         text = CrestLabel(CurrentKey()),
-        paddingX = 48,
-        onClick = function()
-            OneWoW_GUI:ShowIconPickerDialog({
-                crestOnly = true,
-                excludeCrest = "seasonal",
-                currentCrest = CurrentKey(),
-                onAccept = function(key)
-                    if key ~= "seasonal" and Constants.ICON_TEXTURES[key] then
-                        OneWoW_GUI:SetSetting("minimap.seasonalBackup", key)
-                    end
-                end,
-            })
-        end,
     })
-    local icon = button:CreateTexture(nil, "OVERLAY")
-    icon:SetSize(18, 18)
-    icon:SetPoint("LEFT", button, "LEFT", 8, 0)
-    icon:SetTexture(Constants.ICON_TEXTURES[CurrentKey()])
-    button.text:ClearAllPoints()
-    button.text:SetPoint("LEFT", button, "LEFT", 32, 0)
-    button.text:SetPoint("RIGHT", button, "RIGHT", -8, 0)
-    button.text:SetJustifyH("LEFT")
-    button.text:SetWordWrap(false)
-    OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", button, function(myself)
-        local key = CurrentKey()
-        icon:SetTexture(Constants.ICON_TEXTURES[key])
-        myself.text:SetText(CrestLabel(key))
+    OneWoW_GUI:AttachFilterMenu(dropdown, {
+        searchable = false,
+        menuWidth = 200,
+        buildItems = function()
+            return ThemeIconItems(false)
+        end,
+        onSelect = function(value)
+            if value ~= "seasonal" and Constants.ICON_TEXTURES[value] then
+                OneWoW_GUI:SetSetting("minimap.seasonalBackup", value)
+            end
+        end,
+        getActiveValue = CurrentKey,
+    })
+    OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", dropdown, function()
+        text:SetText(CrestLabel(CurrentKey()))
     end)
-    return button
+    return dropdown, text
 end
 
 local function SectionText(parent, text, size, color)
@@ -358,34 +362,6 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     OneWoW_GUI:ApplyTheme()
     local currentThemeName = OneWoW_GUI:GetThemeDisplayName()
 
-    local lookLabel = SectionText(themeCard, L["LOOK_SECTION"], 12, "TEXT_PRIMARY")
-    local lookDesc = SectionText(themeCard, L["LOOK_DESC"], 12, "TEXT_SECONDARY")
-    local lookDropdown, lookDropText = OneWoW_GUI:CreateDropdown(themeCard, {
-        width = 210,
-        height = 30,
-        text = OneWoW_GUI:GetLookDisplayName(),
-    })
-    OneWoW_GUI:AttachFilterMenu(lookDropdown, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            for _, look in ipairs(Constants.LOOKS) do
-                tinsert(items, {
-                    text = OneWoW_GUI:GetLookName(look.key),
-                    value = look.key,
-                })
-            end
-            return items
-        end,
-        onSelect = function(value)
-            OneWoW_GUI:ApplyLook(value)
-        end,
-        getActiveValue = function()
-            return OneWoW_GUI:GetActiveLookKey()
-        end,
-    })
-
     local themeDropdown, themeDropText = OneWoW_GUI:CreateDropdown(themeCard, {
         width = 210,
         height = 30,
@@ -506,7 +482,7 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     local barStyleNotice = SectionText(themeCard, L["TITLE_BAR_STYLE_NOTICE"], 12, "TEXT_SECONDARY")
     local iconTitle = SectionText(themeCard, L["MINIMAP_ICON_SECTION"], 16, "ACCENT_PRIMARY")
     local iconDesc = SectionText(themeCard, L["MINIMAP_ICON_DESC"], 12, "TEXT_SECONDARY")
-    local iconButton = UI:CreateThemeIconButton(themeCard)
+    local iconDrop = UI:CreateThemeIconDropdown(themeCard)
 
     local seasonalRegionLabel = SectionText(themeCard, L["SEASONAL_REGION"], 12, "TEXT_PRIMARY")
     local seasonalRegionDrop, seasonalRegionText = OneWoW_GUI:CreateDropdown(themeCard, {
@@ -544,34 +520,28 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     })
     local seasonalBackupLabel = SectionText(themeCard, L["SEASONAL_BACKUP"], 12, "TEXT_PRIMARY")
     local seasonalBackupDesc = SectionText(themeCard, L["SEASONAL_BACKUP_DESC"], 12, "TEXT_SECONDARY")
-    local seasonalBackupButton = UI:CreateSeasonalBackupButton(themeCard)
+    local seasonalBackupDrop = UI:CreateSeasonalBackupDropdown(themeCard)
 
     local function SeasonalOn()
         return OneWoW_GUI:GetSetting("minimap.theme") == "seasonal"
     end
 
     function themeCard:GetMeasuredHeight()
-        iconButton:SetHeight(DropdownHeight())
-        seasonalBackupButton:SetHeight(DropdownHeight())
         local seasonal = SeasonalOn()
         seasonalRegionLabel:SetShown(seasonal)
         seasonalRegionDrop:SetShown(seasonal)
         seasonalBackupLabel:SetShown(seasonal)
         seasonalBackupDesc:SetShown(seasonal)
-        seasonalBackupButton:SetShown(seasonal)
+        seasonalBackupDrop:SetShown(seasonal)
         seasonalCalDesc:SetShown(seasonal)
         if seasonalCalRefs.button then seasonalCalRefs.button:SetShown(seasonal) end
         if seasonalCalRefs.label then seasonalCalRefs.label:SetShown(seasonal) end
         seasonalCalRefresh(true, OneWoW_GUI:GetSetting("minimap.seasonalCalendar") ~= false)
-        lookDropdown:SetHeight(DropdownHeight())
         local rows = {
-            { fs = lookLabel, gap = 6 },
-            { fs = lookDesc, gap = 10 },
-            { dropdown = lookDropdown, gap = 18 },
             { dropdown = themeDropdown, gap = 18 },
             { fs = iconTitle, gap = 6 },
             { fs = iconDesc, gap = 10 },
-            { widget = iconButton, gap = 18 },
+            { dropdown = iconDrop, gap = 18 },
         }
         if seasonal then
             tinsert(rows, { fs = seasonalRegionLabel, gap = 6 })
@@ -580,7 +550,7 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
             tinsert(rows, { fs = seasonalCalDesc, gap = 10 })
             tinsert(rows, { fs = seasonalBackupLabel, gap = 6 })
             tinsert(rows, { fs = seasonalBackupDesc, gap = 10 })
-            tinsert(rows, { widget = seasonalBackupButton, gap = 18 })
+            tinsert(rows, { dropdown = seasonalBackupDrop, gap = 18 })
         end
         tinsert(rows, { fs = settingsTitle })
         tinsert(rows, { toggle = { refs = trimRefs } })
@@ -777,19 +747,8 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     local function refreshThemePickerLabels()
         OneWoW_GUI:ApplyTheme()
         themeDropText:SetText(OneWoW_GUI:GetThemeDisplayName())
-        lookDropText:SetText(OneWoW_GUI:GetLookDisplayName())
-        trimRefresh(true, OneWoW_GUI:GetSetting("popupTrim") ~= false)
-        shadowRefresh(true, OneWoW_GUI:GetSetting("dropShadow") ~= false)
-        fillRefresh(true, OneWoW_GUI:GetSetting("titleBarFill") == true)
-        local titleBarMode = OneWoW_GUI:GetSetting("titleBarMode")
-        barModeText:SetText(TitleBarModeLabel(titleBarMode))
     end
     OneWoW_GUI:RegisterSettingsCallback("OnThemeChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnLookChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnTitleBarModeChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnTitleBarFillChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnPopupTrimChanged", parent, refreshThemePickerLabels)
-    OneWoW_GUI:RegisterSettingsCallback("OnDropShadowChanged", parent, refreshThemePickerLabels)
     parent:HookScript("OnSizeChanged", function(_, w)
         if layingOut then return end
         if w and parent._displayWidth and math.abs(w - parent._displayWidth) < 1 then

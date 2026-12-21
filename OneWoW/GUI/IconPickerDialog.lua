@@ -61,7 +61,7 @@ local function SetUpCatalog(dialog)
             end
         end
         for path in pairs(OneWoW_GUI.MediaFiles) do
-            if path:find("^icons\\pngs\\") and not path:find("^icons\\pngs\\features\\old\\") then
+            if path:find("^icons\\") and not path:find("^icons\\features\\old\\") then
                 tinsert(extras, "media:" .. path)
             end
         end
@@ -75,7 +75,7 @@ local function SetUpCatalog(dialog)
     end
     local folderKeys = {}
     for path in pairs(OneWoW_GUI.MediaFiles) do
-        if path:find("^icons\\pngs\\") and not path:find("^icons\\pngs\\features\\old\\") then
+        if path:find("^icons\\") and not path:find("^icons\\features\\old\\") then
             tinsert(folderKeys, path)
         end
     end
@@ -83,7 +83,7 @@ local function SetUpCatalog(dialog)
     for _, path in ipairs(folderKeys) do
         local key = Designer.ArtworkKey("media:" .. path)
         if key then
-            local top = path:match("^icons\\pngs\\([^\\]+)\\")
+            local top = path:match("^icons\\([^\\]+)\\")
             local folder = top and folderLookup[top]
             if folder then
                 tinsert(dialog.choices[folder], key)

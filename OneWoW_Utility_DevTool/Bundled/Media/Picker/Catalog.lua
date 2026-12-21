@@ -39,10 +39,14 @@ ns.PickerCatalog = {
         files = {},
         atlases = { "Professions-Icon-Quality-Tier3-Small", "uitools-icon-plus", "UF-SoulShard-FX-FrameGlow" },
         media = {
-            "icon-add.png", "icon-alert.png", "icon-alliance.png", "icon-compass.png",
-            "icon-fav.png", "icon-flag.png", "icon-gears.png", "icon-horde.png", "icon-minus.png",
-            "icon-mount.png", "icon-pet.png", "icon-pin.png", "icon-recipe.png", "icon-toy.png",
-            "icon-trash.png", "Icons\\pngs\\_1wUsed\\trash.png",
+            "Icons\\GoldRound\\icon-add.png", "Icons\\GoldRound\\icon-alert.png",
+            "Icons\\GoldRound\\icon-alliance.png", "Icons\\GoldRound\\icon-compass.png",
+            "Icons\\GoldRound\\icon-fav.png", "Icons\\GoldRound\\icon-flag.png",
+            "Icons\\GoldRound\\icon-gears.png", "Icons\\GoldRound\\icon-horde.png",
+            "Icons\\GoldRound\\icon-minus.png", "Icons\\GoldRound\\icon-mount.png",
+            "Icons\\GoldRound\\icon-pet.png", "Icons\\GoldRound\\icon-pin.png",
+            "Icons\\GoldRound\\icon-recipe.png", "Icons\\GoldRound\\icon-toy.png",
+            "Icons\\GoldRound\\icon-trash.png", "Icons\\_1wUsed\\trash.png",
             "OneWoW_QoL\\cursorenhancer\\c3.tga", "OneWoW_QoL\\cursorenhancer\\sparkle.tga",
         },
         textures = {

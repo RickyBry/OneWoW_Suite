@@ -27,7 +27,7 @@ function ns.UI.SyncWaypinMapClick()
     end
 end
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
-local SYMBOLS = MEDIA .. "Icons\\pngs\\_1wUsed\\"
+local SYMBOLS = MEDIA .. "Icons\\_1wUsed\\"
 ns.UI.Glyph = {
     categories = SYMBOLS .. "manage.png",
     sort = SYMBOLS .. "sort.png",
@@ -482,8 +482,8 @@ ns.UI.NOTE_ICONS = {
     { key = "map",      texture = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "vendor",   texture = "Interface\\Icons\\INV_Misc_Coin_01" },
     { key = "question", texture = "Interface\\Icons\\INV_Misc_QuestionMark" },
-    { key = "flag",     texture = MEDIA .. "icon-flag.png" },
-    { key = "compass",  texture = MEDIA .. "icon-compass.png" },
+    { key = "flag",     texture = MEDIA .. "Icons\\GoldRound\\icon-flag.png" },
+    { key = "compass",  texture = MEDIA .. "Icons\\GoldRound\\icon-compass.png" },
     { key = "pin",      texture = ns.UI.Glyph.pin },
     { key = "alert",    texture = ns.UI.Glyph.notify },
     { key = "star",     texture = ns.UI.Glyph.favorite },

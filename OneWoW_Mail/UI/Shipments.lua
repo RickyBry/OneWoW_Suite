@@ -8,7 +8,7 @@ local ShipmentsUI = ns.ShipmentsUI
 
 local mailPanel
 local visible = {}
-local icons = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
+local icons = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\"
 local crate = icons .. "_1wUsed\\shipment.png"
 local envelope = icons .. "_1wUsed\\others\\Letter-Closed.png"
 local trash = icons .. "_1wUsed\\trash.png"

@@ -22,7 +22,7 @@ ns.WayPinsCompanion = Companion
 local C = OneWoW_GUI.Constants
 local MIN_WIDTH, DOCK_GAP = 220, 4
 
-local SYMBOLS = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\"
+local SYMBOLS = C.MEDIA_BASE .. "Icons\\_1wUsed\\"
 local ADD_ICON = SYMBOLS .. "add.png"
 local function TintAddButton(btn)
     OneWoW_GUI:BindThemeColor(btn:GetNormalTexture(), "vertex", "ACCENT_PRIMARY")

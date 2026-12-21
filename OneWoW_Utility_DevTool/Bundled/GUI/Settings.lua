@@ -9,7 +9,6 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 -- OneWoW_GUI. Font application lives in GUI/Fonts.lua.
 -- ============================================================================
 
-local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 local Constants = OneWoW_GUI.Constants
 
@@ -262,76 +261,4 @@ end
 function OneWoW_GUI:NotifyIconThemeChanged()
     local db = self._settingsDB
     FireCallbacks("OnIconThemeChanged", db.minimap.theme)
-end
-
-local function FindLook(key)
-    local looks = Constants.LOOKS
-    for i = 1, #looks do
-        if looks[i].key == key then
-            return looks[i]
-        end
-    end
-end
-
-local function LookMatches(look)
-    local order = Constants.LOOK_SETTING_ORDER
-    local settings = look.settings
-    for i = 1, #order do
-        local field = order[i]
-        if OneWoW_GUI:GetSetting(field) ~= settings[field] then
-            return false
-        end
-    end
-    return true
-end
-
---- Look key whose settings all match, or nil when the current mix is Custom.
----@return string|nil
-function OneWoW_GUI:GetActiveLookKey()
-    local looks = Constants.LOOKS
-    for i = 1, #looks do
-        if LookMatches(looks[i]) then
-            return looks[i].key
-        end
-    end
-end
-
---- Localized look name. Unknown keys return the key.
----@param key string
----@return string
-function OneWoW_GUI:GetLookName(key)
-    local look = FindLook(key)
-    if look then
-        local name = ns.Locale:GetOptional("OneWoW", look.labelKey)
-        if name then return name end
-    end
-    return key
-end
-
---- Closed-dropdown label: the matching look, or Custom.
----@return string
-function OneWoW_GUI:GetLookDisplayName()
-    local key = self:GetActiveLookKey()
-    if key then
-        return self:GetLookName(key)
-    end
-    return CUSTOM
-end
-
---- Write one look's settings. Unchanged fields are left alone so a matching
---- title bar does not clear per-window overrides.
----@param key string
-function OneWoW_GUI:ApplyLook(key)
-    local look = FindLook(key)
-    if not look then return end
-    local order = Constants.LOOK_SETTING_ORDER
-    local settings = look.settings
-    for i = 1, #order do
-        local field = order[i]
-        local value = settings[field]
-        if self:GetSetting(field) ~= value then
-            self:SetSetting(field, value)
-        end
-    end
-    FireCallbacks("OnLookChanged", key)
 end

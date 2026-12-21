@@ -9,11 +9,6 @@ ns.Locale:RegisterShared("zhTW", {
     ["LANGUAGE_SELECTION"] = "語言選擇",
     ["LANGUAGE_DESC"] = "選擇插件介面使用的語言。變更會立即生效。",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "主題 - 外觀",
-    ["LOOK_DESC"] = "外觀會一起設定顏色、標題列、紋章和字型。改動其中任何一項後，這裡會顯示自訂。",
-    ["LOOK_DEFAULT"] = "套件預設",
-    ["LOOK_NIGHTCOURT"] = "夜庭",
 
     -- Theme picker
     ["THEME_SECTION"] = "主題 - 顏色",

@@ -9,11 +9,6 @@ ns.Locale:RegisterShared("frFR", {
     ["LANGUAGE_SELECTION"] = "Sélection de la langue",
     ["LANGUAGE_DESC"] = "Choisissez la langue de l'interface de l'addon. Les changements s'appliquent immédiatement.",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "Thème - Apparence",
-    ["LOOK_DESC"] = "Une apparence règle ensemble la couleur, la barre de titre, l'écu et la police. Changez l'un d'eux et ceci affiche Personnalisé.",
-    ["LOOK_DEFAULT"] = "Défaut de la suite",
-    ["LOOK_NIGHTCOURT"] = "Cour de nuit",
 
     -- Theme picker
     ["THEME_SECTION"] = "Thème - Couleur",

@@ -447,8 +447,8 @@ local function Build(frame)
         end),
         height = 26,
     }
-    local iconButton = ns.UI:CreateThemeIconButton(content, RaisePicker)
-    rows[#rows + 1] = { widget = iconButton, height = 28, fill = true }
+    local iconDrop = ns.UI:CreateThemeIconDropdown(content)
+    rows[#rows + 1] = { widget = iconDrop, height = 28, fill = true }
 
     Heading(L["THEME_SECTION"])
     local themeDropdown, themeText = OneWoW_GUI:CreateDropdown(content, {
@@ -473,35 +473,6 @@ local function Build(frame)
         end,
     })
     rows[#rows + 1] = { widget = themeDropdown, height = 28, fill = true }
-    Heading(L["LOOK_SECTION"])
-    local lookDropdown, lookText = OneWoW_GUI:CreateDropdown(content, {
-        width = 280,
-        height = 28,
-        text = OneWoW_GUI:GetLookDisplayName(),
-    })
-    OneWoW_GUI:AttachFilterMenu(lookDropdown, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            for _, look in ipairs(OneWoW_GUI.Constants.LOOKS) do
-                items[#items + 1] = {
-                    text = OneWoW_GUI:GetLookName(look.key),
-                    value = look.key,
-                }
-            end
-            return items
-        end,
-        onSelect = function(value)
-            OneWoW_GUI:ApplyLook(value)
-            lookText:SetText(OneWoW_GUI:GetLookDisplayName())
-            themeText:SetText(OneWoW_GUI:GetThemeDisplayName())
-        end,
-        getActiveValue = function()
-            return OneWoW_GUI:GetActiveLookKey()
-        end,
-    })
-    rows[#rows + 1] = { widget = lookDropdown, height = 28, fill = true }
     rows[#rows + 1] = {
         widget = AddCheck(content, L["POPUP_TRIM"], OneWoW_GUI:GetSetting("popupTrim") ~= false, function(myself)
             OneWoW_GUI:SetSetting("popupTrim", myself:GetChecked() and true or false)

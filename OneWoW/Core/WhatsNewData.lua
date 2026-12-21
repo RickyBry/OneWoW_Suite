@@ -20,7 +20,6 @@ ns.WhatsNewData = {
             { titleKey = "ICON_DESIGNER", bodyKey = "WHATS_NEW_H_ICONDESIGN_BODY" },
             { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_H_SEARCH_BODY" },
             { titleKey = "WHATS_NEW_H_SEASONAL_TITLE", bodyKey = "WHATS_NEW_H_SEASONAL_BODY" },
-            { titleKey = "LOOK_SECTION", bodyKey = "WHATS_NEW_H_LOOK_BODY" },
             { titleKey = "WHATS_NEW_H_QUESTDIALOG_TITLE", bodyKey = "WHATS_NEW_H_QUESTDIALOG_BODY" },
         },
         OneWoW_AltTracker = {

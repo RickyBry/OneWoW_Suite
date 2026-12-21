@@ -317,7 +317,7 @@ function Designer.BuildGallery(dialog, parent)
     end
     local help
     local helpButton = OneWoW_GUI:CreateIconButton(filters, {
-        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\help.png", tint = true, size = 28,
+        iconTexture = C.MEDIA_BASE .. "Icons\\_1wUsed\\help.png", tint = true, size = 28,
         tooltipTitle = L["PICKER_CUSTOM_HELP"], tooltipAnchor = "ANCHOR_TOP",
         onClick = function()
             help = help or CreateArtworkHelp(dialog, instructions)
@@ -380,7 +380,7 @@ function Designer.BuildGallery(dialog, parent)
     for i = 1, perPage do
         local button = OneWoW_GUI:CreateTextureIconButton(grid, {
             width = cell, height = cell, iconInset = 4,
-            iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-clear.png",
+            iconTexture = C.MEDIA_BASE .. "Icons\\_1wUsed\\window-clear.png",
             onClick = function(self) dialog:Select(self.key) end,
         })
         button:SetPoint("TOPLEFT", ((i - 1) % columns) * (cell + gap), -math.floor((i - 1) / columns) * (cell + gap))
@@ -432,7 +432,7 @@ function Designer.BuildGallery(dialog, parent)
                 if art and art.atlas then
                     button.icon:SetAtlas(art.atlas, false, nil, true)
                 else
-                    button.icon:SetTexture(art and art.texture or C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-clear.png")
+                    button.icon:SetTexture(art and art.texture or C.MEDIA_BASE .. "Icons\\_1wUsed\\window-clear.png")
                     button.icon:SetTexCoord(0, 1, 0, 1)
                 end
                 button:SetEnabled(enabled and (key == "none" or not not art))

@@ -49,7 +49,6 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 
 ### Settings stored
 - `theme` - color theme key (default: "green")
-- Looks are not stored. `OneWoW_GUI:ApplyLook(key)` writes theme, popup trim, drop shadow, title bar fill, title bar style, crest, and font together. `GetActiveLookKey` returns the look whose settings still match, or nil for Custom. Suite default (`default`) restores the shipped Display values. Night Court (`nightcourt`) is the first extra look.
 - `language` - locale key (default: GetLocale())
 - `font` - font key (default: "default")
 - `fontSizeOffset` - global font size adjustment, -3 to +5 (default: 0)
@@ -173,9 +172,9 @@ addon folder — never a per-load-unit `OneWoW_*/Media/` tree.
 
 | Location | Use |
 |----------|-----|
-| `OneWoW/Media/` (root) | Shared assets: `icon-*.png`, faction minis, `ui/`, `Picker/`, `Fonts/` |
-| `OneWoW/Media/Icons/pngs/` | Organized icon library. Suite chrome is `_1wUsed`. Feature faces are `Features`, resolved by `OneWoW:GetFeatureIcon`. |
-| `OneWoW/Media/Icons/pngs/Crests/` | Brand and seasonal crests in `Holiday-WoW`, `Holiday-US`, `Holiday-EU`, `Holiday-ASIA`, and `Crests-Other`. Date chart: `Docs/SEASONAL_CRESTS.md` |
+| `OneWoW/Media/` (root) | Shared assets: `ui/`, `Picker/`, `Fonts/` |
+| `OneWoW/Media/Icons/` | Organized icon library. Suite chrome is `_1wUsed`. Gold-round `icon-*.png` files are `GoldRound`. Feature faces are `Features`, resolved by `OneWoW:GetFeatureIcon`. |
+| `OneWoW/Media/Icons/Crests/` | Brand and seasonal crests in `Holiday-WoW`, `Holiday-US`, `Holiday-EU`, `Holiday-ASIA`, and `Crests-Other`. Date chart: `Docs/SEASONAL_CRESTS.md` |
 | `OneWoW/Media/<AddonName>/` | Assets owned by one unit (e.g. `OneWoW_QoL/cursorenhancer/`, `OneWoW_Utility_DevTool/devtools-error.ogg`) |
 
 **Lua:** use `OneWoW_GUI.Constants.MEDIA_BASE` — do not hardcode
@@ -184,8 +183,8 @@ addon folder — never a per-load-unit `OneWoW_*/Media/` tree.
 ```lua
 local OneWoW_GUI = OneWoW_GUI
 
--- Shared icon at hub root
-local icon = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-fav.png"
+-- Shared gold-round icon
+local icon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\GoldRound\\icon-fav.png"
 
 -- Addon-specific subfolder (trailing segment has no leading backslash; MEDIA_BASE ends with \)
 local cursorMedia = OneWoW_GUI.Constants.MEDIA_BASE .. "OneWoW_QoL\\cursorenhancer\\"
@@ -846,7 +845,7 @@ Fit-text tabs, left to right. Tabs that do not fit, plus any `extra` rows, open 
 ### Icon Button (chrome-less)
 ```lua
 local btn = OneWoW_GUI:CreateIconButton(parent, {
-    iconTexture = MEDIA .. "icon-gears.png", -- xor atlas
+    iconTexture = MEDIA .. "Icons\\GoldRound\\icon-gears.png", -- xor atlas
     -- atlas = "talents-button-undo",
     size = 20,              -- optional, default ICON_BUTTON_SIZE
     texCoord = {0.1, 0.9, 0.1, 0.9}, -- optional crop
@@ -1271,8 +1270,8 @@ local row = OneWoW_GUI:CreateEntityListRow(parent, {
     storageText = storage,       -- optional second line
     detail = detail,             -- optional
     actions = {                  -- [1] is the rightmost button
-        { iconTexture = MEDIA .. "icon-trash.png", onClick = fn, tooltipTitle = title, tooltipText = body },
-        { iconTexture = MEDIA .. "icon-fav.png", toggle = true, active = false, onToggle = function(on) end },
+        { iconTexture = MEDIA .. "Icons\\GoldRound\\icon-trash.png", onClick = fn, tooltipTitle = title, tooltipText = body },
+        { iconTexture = MEDIA .. "Icons\\GoldRound\\icon-fav.png", toggle = true, active = false, onToggle = function(on) end },
     },
     onSelect = function() end,
     shouldSuppressSelect = function() return false end,

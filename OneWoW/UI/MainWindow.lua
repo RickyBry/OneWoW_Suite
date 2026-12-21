@@ -1312,7 +1312,7 @@ function UI:InitMainWindow()
     end
 
     local closeBtn = titleBar._closeBtn
-    local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-arrow.png"
+    local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\window-arrow.png"
     local function MakeNavButton(rotation, onClick)
         local btn = OneWoW_GUI:CreateIconButton(titleBar, {
             iconTexture = navIcon,

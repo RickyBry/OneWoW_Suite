@@ -1,6 +1,6 @@
 # Seasonal crest chart
 
-Every crest file lives in one folder under `OneWoW/Media/Icons/pngs/Crests/`.
+Every crest file lives in one folder under `OneWoW/Media/Icons/Crests/`.
 Each crest has a `2` variant beside it. Seasonal uses the first variant.
 
 Resolver order when Theme - Icon is Seasonal:

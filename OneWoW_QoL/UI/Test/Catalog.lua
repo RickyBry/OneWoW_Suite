@@ -623,7 +623,7 @@ end, {
     file = CO_FILE,
     show = function(parent)
         return OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\settings.png",
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\settings.png",
             size = 22,
             tooltipTitle = CraftL()["OPEN_SETTINGS"],
             onClick = function() end,

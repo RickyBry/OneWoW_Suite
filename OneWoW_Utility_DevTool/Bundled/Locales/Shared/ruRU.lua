@@ -12,11 +12,6 @@ OneWoW.Locale:RegisterShared("ruRU", {
     ["LANGUAGE_SELECTION"] = "Выбор языка",
     ["LANGUAGE_DESC"] = "Выберите язык интерфейса аддона. Изменения применяются сразу.",
 
-    -- Look picker. A look writes color, title bar, crest, and font together.
-    ["LOOK_SECTION"] = "Тема - Вид",
-    ["LOOK_DESC"] = "Вид сразу задает цвет, заголовок, герб и шрифт. Если изменить что-то из этого, здесь будет указано Вручную.",
-    ["LOOK_DEFAULT"] = "Стандарт набора",
-    ["LOOK_NIGHTCOURT"] = "Ночной двор",
 
     -- Theme picker
     ["THEME_SECTION"] = "Тема - Цвет",

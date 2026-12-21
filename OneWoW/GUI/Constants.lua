@@ -33,24 +33,24 @@ OneWoW_GUI.Constants = {
     -- An unscaled foreground leaves room for a frame and background.
     ICON_DESIGN_FOREGROUND = 0.72,
     ICON_TEXTURES = {
-        horde      = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Horde.png",
-        horde2     = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Horde2.png",
-        alliance   = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Alliance.png",
-        alliance2  = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Alliance2.png",
-        neutral    = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Neutral.png",
-        neutral2   = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Neutral2.png",
-        silver     = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Silver.png",
-        silver2    = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Silver2.png",
-        black      = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Black.png",
-        black2     = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Black2.png",
-        bronze     = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Bronze.png",
-        gold       = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Gold.png",
-        green      = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Green.png",
-        purple     = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Purple.png",
-        fel        = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Fel.png",
-        fire       = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Fire.png",
-        frost      = MEDIA_BASE .. "Icons\\pngs\\Crests\\Crests-Other\\OneWoW-Crest-Frost.png",
-        seasonal   = MEDIA_BASE .. "Icons\\pngs\\Crests\\Holiday-WoW\\OneWoW-Crest-WinterVeil.png",
+        horde      = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Horde.png",
+        horde2     = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Horde2.png",
+        alliance   = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Alliance.png",
+        alliance2  = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Alliance2.png",
+        neutral    = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Neutral.png",
+        neutral2   = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Neutral2.png",
+        silver     = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Silver.png",
+        silver2    = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Silver2.png",
+        black      = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Black.png",
+        black2     = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Black2.png",
+        bronze     = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Bronze.png",
+        gold       = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Gold.png",
+        green      = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Green.png",
+        purple     = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Purple.png",
+        fel        = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Fel.png",
+        fire       = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Fire.png",
+        frost      = MEDIA_BASE .. "Icons\\Crests\\Crests-Other\\OneWoW-Crest-Frost.png",
+        seasonal   = MEDIA_BASE .. "Icons\\Crests\\Holiday-WoW\\OneWoW-Crest-WinterVeil.png",
     },
 
     BRAND_NAME = "OneWoW",
@@ -890,43 +890,6 @@ OneWoW_GUI.Constants = {
         { titleKey = "THEME_GROUP_LIGHT", keys = {
             "lightmode", "highcontrast",
         } },
-    },
-
-    -- A look writes these settings together. The active look is whichever
-    -- entry still matches; any later change shows Custom. Suite default is
-    -- the shipped Display values, so a look can be undone from the same menu.
-    -- Crest and font are applied last: both rebuild the open hub page.
-    LOOK_SETTING_ORDER = {
-        "theme", "popupTrim", "dropShadow", "titleBarFill", "titleBarMode",
-        "minimap.theme", "font",
-    },
-    LOOKS = {
-        {
-            key = "default",
-            labelKey = "LOOK_DEFAULT",
-            settings = {
-                theme = "green",
-                popupTrim = true,
-                dropShadow = true,
-                titleBarFill = false,
-                titleBarMode = "thin",
-                ["minimap.theme"] = "horde",
-                font = "default",
-            },
-        },
-        {
-            key = "nightcourt",
-            labelKey = "LOOK_NIGHTCOURT",
-            settings = {
-                theme = "voidblack",
-                popupTrim = true,
-                dropShadow = true,
-                titleBarFill = true,
-                titleBarMode = "normal",
-                ["minimap.theme"] = "black",
-                font = "liberationserif",
-            },
-        },
     },
 }
 

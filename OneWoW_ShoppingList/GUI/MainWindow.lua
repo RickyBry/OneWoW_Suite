@@ -3,7 +3,7 @@ local L = ns.L
 
 local OneWoW_GUI = OneWoW_GUI
 local SE = OneWoW.SearchExpand
-local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\"
+local SYMBOLS = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\_1wUsed\\"
 
 local function MatchesShoppingSearch(searchText, itemID, itemLink, displayName, quantity)
     if not searchText or searchText == "" then return true end

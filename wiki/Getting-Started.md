@@ -48,7 +48,6 @@ Even with no optional modules, **OneWoW** includes:
 * **Enhanced tooltips** — collection status, notes, tracking hints, recipe status, categories. Vendor price and Item Tracker (where it is / where to get it) are configurable under tooltip settings. Source lines show when that Catalog pack is already loaded.
 * **Title-bar search** — type a setting, item, or short question in the hub search box or the floating search bar. Results are grouped by name. Click a toggle or value to change it, or Alt-click to open that page.
 * **Shared themes** across OneWoW windows
-* **Theme - Look** on Settings >> Display. Night Court sets Void Black, a filled normal title bar, the black crest, and Liberation Serif together. Suite default puts the shipped Display choices back. Change any of those and the look shows Custom.
 * **Theme - Icon** on Settings >> Display picks the crest. Seasonal follows a US, EU, or Asia holiday set, can follow the in-game calendar, and uses a backup crest on a quiet day.
 * **Eleven locales** — in-game text follows your WoW client language
 * **Update notice** — if someone near you has a newer OneWoW, chat, a popup, and Home Needs attention tell you. Update via [CurseForge](Install) or [onewow.net](https://onewow.net/).
