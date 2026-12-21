@@ -609,7 +609,7 @@ function OneWoW_GUI:CreateKeywordHelpButton(parent, options)
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetSize(glyph, glyph)
     icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
-    icon:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\help.png")
+    icon:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\help.png")
     OneWoW_GUI:BindThemeColor(icon, "vertex", "ACCENT_PRIMARY")
     btn.icon = icon
 

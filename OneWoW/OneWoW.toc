@@ -43,6 +43,8 @@ GUI\MediaFiles.lua
 GUI\Database.lua
 GUI\Constants.lua
 GUI\OneWoW_GUI.lua
+GUI\SeasonalCrestsData.lua
+GUI\SeasonalCrests.lua
 GUI\Buttons.lua
 GUI\Display.lua
 GUI\Charts.lua

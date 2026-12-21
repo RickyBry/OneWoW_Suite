@@ -9,18 +9,18 @@ local OneWoW_GUI = OneWoW_GUI
 -- Collector enhanced row). Keyed by addon folder name, plus synthetic keys
 -- for collector extras that are not load units (`settings`, `portals`).
 -- Brand crest for Core stays on OneWoW_GUI:GetBrandIcon — not listed here.
--- Faces are Icons/pngs/features/<stem>.png.
+-- Faces are Icons/pngs/Features/<stem>.png.
 -- DevTools session errors tint the face red (EventRegistry
 -- OneWoW_DevTool.ErrorAlert) and send click through to the Errors tab.
 -- ============================================================================
 
-local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\features\\"
+local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\Features\\"
 local TEX_COORDS = { 0, 1, 0, 1 }
 local DEVTOOL_ADDON = "OneWoW_Utility_DevTool"
 local DEVTOOL_ERROR_ALERT = "OneWoW_DevTool.ErrorAlert"
 local ALERT_RED = { 1, 0.18, 0.12, 1 }
 
---- Stem under Media/Icons/pngs/features/
+--- Stem under Media/Icons/pngs/Features/
 local FEATURE_FILES = {
     OneWoW_AltTracker = "alttracker",
     OneWoW_Catalog = "catalog",

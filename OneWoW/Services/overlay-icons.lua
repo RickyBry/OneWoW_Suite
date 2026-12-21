@@ -11,7 +11,7 @@ function OverlayIcons:ArtworkKey(name, kind)
     if kind == "file" then
         return ns.IconDesigner.ArtworkKey("media:customoverlays\\" .. strtrim(name)) or "none"
     elseif kind ~= "atlas" and name:match("^icon%-") then
-        if name == "icon-trash" then return "media:icons\\pngs\\symbols\\trash.png" end
+        if name == "icon-trash" then return "media:icons\\pngs\\_1wused\\trash.png" end
         return ns.IconDesigner.ArtworkKey("media:" .. name .. ".png") or "none"
     end
     return "atlas:" .. name

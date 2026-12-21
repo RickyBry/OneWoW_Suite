@@ -95,6 +95,9 @@ function ns.Profiles.ApplySettings(snapshot, profileName)
         if snapshot.core.minimap then
             if snapshot.core.minimap.hide  ~= nil then g.minimap.hide  = snapshot.core.minimap.hide  end
             if snapshot.core.minimap.theme       then g.minimap.theme  = snapshot.core.minimap.theme end
+            if snapshot.core.minimap.seasonalRegion then g.minimap.seasonalRegion = snapshot.core.minimap.seasonalRegion end
+            if snapshot.core.minimap.seasonalCalendar ~= nil then g.minimap.seasonalCalendar = snapshot.core.minimap.seasonalCalendar end
+            if snapshot.core.minimap.seasonalBackup then g.minimap.seasonalBackup = snapshot.core.minimap.seasonalBackup end
         end
         if snapshot.core.settings then DeepMerge(g.settings,  snapshot.core.settings)  end
         if snapshot.core.portalHub then DeepMerge(g.portalHub, snapshot.core.portalHub) end

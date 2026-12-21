@@ -542,7 +542,7 @@ function NotesPins:CreateNotePin(noteID, note)
         end,
     })
     pin.resetTodosBtn = panel:AddControl(OneWoW_GUI:CreateIconButton(panel, {
-        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\reset.png",
+        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\reset.png",
         tooltipTitle = L["NOTE_RESET_TODOS"],
         tooltipText = L["NOTE_RESET_TODOS_DESC"],
         tooltipAnchor = "ANCHOR_TOP",

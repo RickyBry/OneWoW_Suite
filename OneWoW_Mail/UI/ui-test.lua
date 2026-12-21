@@ -158,7 +158,7 @@ Register("MAIL-delete-shipment", "buttons", function() return DELETE end, {
     file = SHIPMENTS,
     show = function(parent)
         return OneWoW_GUI:CreateIconButton(parent, {
-            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\trash.png",
+            iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\trash.png",
             tint = true, size = 18, tooltipTitle = DELETE,
         })
     end,

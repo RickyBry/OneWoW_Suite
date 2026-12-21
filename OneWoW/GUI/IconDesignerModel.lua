@@ -19,6 +19,50 @@ local defaults = {
 }
 local formats = { blp = true, png = true, tga = true }
 
+-- Old picker keys used folders that moved. Rewrite them onto the shipped files.
+local function RemapMediaPath(path)
+    local files = OneWoW_GUI.MediaFiles
+    if files[path] then
+        return path
+    end
+    local png2 = path:match("^icons\\pngs\\symbols\\png2\\(.+)$")
+    if png2 then
+        local chrome = "icons\\pngs\\_1wused\\" .. png2
+        if files[chrome] then
+            return chrome
+        end
+        path = "icons\\pngs\\_1wused\\others\\" .. png2
+    else
+        path = path:gsub("^icons\\pngs\\symbols\\", "icons\\pngs\\_1wused\\")
+        path = path:gsub("^icons\\pngs\\others\\", "icons\\pngs\\_1wused\\others\\")
+        path = path:gsub("^icons\\pngs\\faction\\", "icons\\pngs\\_1wused\\faction\\")
+        path = path:gsub("^icons\\pngs\\gold\\", "icons\\pngs\\goldround\\")
+        local letter, style = path:match("^icons\\pngs\\letters\\alpha%-([a-z])%-(%a+)%.png$")
+        if letter then
+            path = "icons\\pngs\\letters\\letter-" .. letter .. "-silver-" .. style .. ".png"
+        else
+            local digit = path:match("^icons\\pngs\\letters\\num_(%d)%.png$")
+            if digit then
+                path = "icons\\pngs\\numbers\\number-" .. digit .. "-white-digital.png"
+            else
+                local number, ornate = path:match("^icons\\pngs\\letters\\number%-(%d)(%-ornate)%.png$")
+                if number then
+                    path = "icons\\pngs\\numbers\\number-" .. number .. "-silver-ornate.png"
+                else
+                    number = path:match("^icons\\pngs\\letters\\number%-(%d)%.png$")
+                    if number then
+                        path = "icons\\pngs\\numbers\\number-" .. number .. "-silver-bold.png"
+                    end
+                end
+            end
+        end
+    end
+    if files[path] then
+        return path
+    end
+    return nil
+end
+
 function Designer.ArtworkKey(key)
     if type(key) ~= "string" or #key > 256 or key:find("[;|%c]") then return nil end
     if key == "none" then return key end
@@ -44,8 +88,11 @@ function Designer.ArtworkKey(key)
             return kind .. ":" .. path
         end
     elseif kind == "media" then
-        if formats[extension] and OneWoW_GUI.MediaFiles[path] then
-            return "media:" .. path
+        if formats[extension] then
+            path = RemapMediaPath(path)
+            if path then
+                return "media:" .. path
+            end
         end
     elseif kind == "texture" then
         -- Addon textures must go through the registered media or picker roots.

@@ -9,6 +9,7 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 -- OneWoW_GUI. Font application lives in GUI/Fonts.lua.
 -- ============================================================================
 
+local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 local Constants = OneWoW_GUI.Constants
 
@@ -109,6 +110,9 @@ function OneWoW_GUI:GetSetting(key)
     elseif key == "fontSizeOffset" then return db.fontSizeOffset
     elseif key == "minimap.hide" then return db.minimap.hide
     elseif key == "minimap.theme" then return db.minimap.theme
+    elseif key == "minimap.seasonalRegion" then return db.minimap.seasonalRegion
+    elseif key == "minimap.seasonalCalendar" then return db.minimap.seasonalCalendar ~= false
+    elseif key == "minimap.seasonalBackup" then return db.minimap.seasonalBackup
     elseif key == "moneyDisplay.useLetters" then
         return db.moneyDisplay.useLetters == true
     elseif key == "moneyDisplay.useGrouping" then
@@ -168,7 +172,32 @@ function OneWoW_GUI:SetSetting(key, value)
     elseif key == "minimap.theme" then
         if not db.minimap then db.minimap = {} end
         db.minimap.theme = value
+        if value == "seasonal" then
+            self:InvalidateSeasonalCrest()
+            C_Calendar.OpenCalendar()
+        end
         FireCallbacks("OnIconThemeChanged", value)
+    elseif key == "minimap.seasonalRegion" then
+        if not db.minimap then db.minimap = {} end
+        if value ~= "us" and value ~= "eu" and value ~= "asia" then
+            value = "auto"
+        end
+        db.minimap.seasonalRegion = value
+        self:InvalidateSeasonalCrest()
+        FireCallbacks("OnIconThemeChanged", db.minimap.theme)
+    elseif key == "minimap.seasonalCalendar" then
+        if not db.minimap then db.minimap = {} end
+        db.minimap.seasonalCalendar = value and true or false
+        self:InvalidateSeasonalCrest()
+        FireCallbacks("OnIconThemeChanged", db.minimap.theme)
+    elseif key == "minimap.seasonalBackup" then
+        if not db.minimap then db.minimap = {} end
+        if value == "seasonal" or not Constants.ICON_TEXTURES[value] then
+            value = Constants.DEFAULT_THEME_ICON
+        end
+        db.minimap.seasonalBackup = value
+        self:InvalidateSeasonalCrest()
+        FireCallbacks("OnIconThemeChanged", db.minimap.theme)
     elseif key == "moneyDisplay.useLetters" then
         db.moneyDisplay.useLetters = value and true or false
         FireCallbacks("OnMoneyDisplayChanged", value)
@@ -205,6 +234,9 @@ function OneWoW_GUI:MigrateSettings(sourceGlobal)
     if sourceGlobal.minimap then
         if sourceGlobal.minimap.hide ~= nil then db.minimap.hide = sourceGlobal.minimap.hide end
         if sourceGlobal.minimap.theme then db.minimap.theme = sourceGlobal.minimap.theme end
+        if sourceGlobal.minimap.seasonalRegion then db.minimap.seasonalRegion = sourceGlobal.minimap.seasonalRegion end
+        if sourceGlobal.minimap.seasonalCalendar ~= nil then db.minimap.seasonalCalendar = sourceGlobal.minimap.seasonalCalendar end
+        if sourceGlobal.minimap.seasonalBackup then db.minimap.seasonalBackup = sourceGlobal.minimap.seasonalBackup end
     end
     if sourceGlobal.moneyDisplay then
         if sourceGlobal.moneyDisplay.useLetters ~= nil then db.moneyDisplay.useLetters = sourceGlobal.moneyDisplay.useLetters end
@@ -224,4 +256,82 @@ function OneWoW_GUI:InitializeSettings(db)
     OneWoW_GUI._settingsDB = db.global
     OneWoW_GUI:ApplyTheme()
     OneWoW_GUI:PrewarmFonts()
+    OneWoW_GUI:StartSeasonalWatch()
+end
+
+function OneWoW_GUI:NotifyIconThemeChanged()
+    local db = self._settingsDB
+    FireCallbacks("OnIconThemeChanged", db.minimap.theme)
+end
+
+local function FindLook(key)
+    local looks = Constants.LOOKS
+    for i = 1, #looks do
+        if looks[i].key == key then
+            return looks[i]
+        end
+    end
+end
+
+local function LookMatches(look)
+    local order = Constants.LOOK_SETTING_ORDER
+    local settings = look.settings
+    for i = 1, #order do
+        local field = order[i]
+        if OneWoW_GUI:GetSetting(field) ~= settings[field] then
+            return false
+        end
+    end
+    return true
+end
+
+--- Look key whose settings all match, or nil when the current mix is Custom.
+---@return string|nil
+function OneWoW_GUI:GetActiveLookKey()
+    local looks = Constants.LOOKS
+    for i = 1, #looks do
+        if LookMatches(looks[i]) then
+            return looks[i].key
+        end
+    end
+end
+
+--- Localized look name. Unknown keys return the key.
+---@param key string
+---@return string
+function OneWoW_GUI:GetLookName(key)
+    local look = FindLook(key)
+    if look then
+        local name = ns.Locale:GetOptional("OneWoW", look.labelKey)
+        if name then return name end
+    end
+    return key
+end
+
+--- Closed-dropdown label: the matching look, or Custom.
+---@return string
+function OneWoW_GUI:GetLookDisplayName()
+    local key = self:GetActiveLookKey()
+    if key then
+        return self:GetLookName(key)
+    end
+    return CUSTOM
+end
+
+--- Write one look's settings. Unchanged fields are left alone so a matching
+--- title bar does not clear per-window overrides.
+---@param key string
+function OneWoW_GUI:ApplyLook(key)
+    local look = FindLook(key)
+    if not look then return end
+    local order = Constants.LOOK_SETTING_ORDER
+    local settings = look.settings
+    for i = 1, #order do
+        local field = order[i]
+        local value = settings[field]
+        if self:GetSetting(field) ~= value then
+            self:SetSetting(field, value)
+        end
+    end
+    FireCallbacks("OnLookChanged", key)
 end

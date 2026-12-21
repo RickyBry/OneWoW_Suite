@@ -703,7 +703,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.categoryManagerCallback then
-            local categoriesBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\manage.png")
+            local categoriesBtn = CreateSuiteIconButton(infoBarFrame, "_1wUsed\\manage.png")
             categoriesBtn:SetPoint("TOPRIGHT", infoBarFrame, "TOPRIGHT", -rightInset, btnY)
             categoriesBtn:SetScript("OnClick", function()
                 config.categoryManagerCallback(GetController())
@@ -718,7 +718,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.exploreCallback then
-            local exploreBtn = CreateSuiteIconButton(infoBarFrame, "features\\bags.png")
+            local exploreBtn = CreateSuiteIconButton(infoBarFrame, "Features\\bags.png")
             exploreBtn:SetScript("OnClick", function()
                 config.exploreCallback()
             end)
@@ -740,7 +740,7 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if config.cleanupCallback then
-            local cleanupBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\sort.png")
+            local cleanupBtn = CreateSuiteIconButton(infoBarFrame, "_1wUsed\\sort.png")
             if infoBarFrame.categoriesBtn then
                 cleanupBtn:SetPoint("RIGHT", infoBarFrame.categoriesBtn, "LEFT", -4, 0)
             elseif infoBarFrame.exploreBtn then
@@ -781,7 +781,7 @@ function ns.InfoBarFactory:Create(config)
 
         local saveSearchBtn
         if config.savedSearches then
-            saveSearchBtn = CreateSuiteIconButton(infoBarFrame, "symbols\\save.png")
+            saveSearchBtn = CreateSuiteIconButton(infoBarFrame, "_1wUsed\\save.png")
             saveSearchBtn:SetScript("OnClick", function(myself)
                 if not myself.canSaveSearch then return end
                 ShowSavedSearchNamePopup(searchBox)

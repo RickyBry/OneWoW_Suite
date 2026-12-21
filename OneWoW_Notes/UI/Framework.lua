@@ -27,7 +27,7 @@ function ns.UI.SyncWaypinMapClick()
     end
 end
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
-local SYMBOLS = MEDIA .. "Icons\\pngs\\symbols\\"
+local SYMBOLS = MEDIA .. "Icons\\pngs\\_1wUsed\\"
 ns.UI.Glyph = {
     categories = SYMBOLS .. "manage.png",
     sort = SYMBOLS .. "sort.png",
@@ -661,17 +661,9 @@ local CONTROL_GAP = 6
 local STATUS_GAP = 5
 
 function ns.UI.CreateNotesControlPanel(parent)
-    local scroll, page = OneWoW_GUI:CreateSettingsPage(parent)
-    local function FitPage()
-        page:SetHeight(math.max(1, scroll:GetHeight()))
-    end
-    scroll:HookScript("OnSizeChanged", FitPage)
-    scroll:HookScript("OnShow", FitPage)
-    FitPage()
-
-    local panel = ns.UI.CreateThemedBar(nil, page)
-    panel:SetPoint("TOPLEFT", page, "TOPLEFT")
-    panel:SetPoint("TOPRIGHT", page, "TOPRIGHT")
+    local panel = ns.UI.CreateThemedBar(nil, parent)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT")
+    panel:SetPoint("TOPRIGHT", parent, "TOPRIGHT")
     return panel
 end
 

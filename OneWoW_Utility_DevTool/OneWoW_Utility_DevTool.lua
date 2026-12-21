@@ -414,7 +414,13 @@ local function EnsureStandaloneSettings()
             dropShadow = true,
             font = "default",
             fontSizeOffset = 0,
-            minimap = { hide = false, theme = "neutral" },
+            minimap = {
+                hide = false,
+                theme = "neutral",
+                seasonalRegion = "auto",
+                seasonalCalendar = true,
+                seasonalBackup = "neutral",
+            },
             moneyDisplay = {
                 useLetters = false,
                 useGrouping = true,

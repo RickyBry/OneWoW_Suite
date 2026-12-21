@@ -91,6 +91,9 @@ function OneWoW_GUI:GetSpacing(key)
 end
 
 function OneWoW_GUI:GetBrandIcon(factionTheme, large)
+    if factionTheme == "seasonal" then
+        return self:ResolveSeasonalCrest()
+    end
     local textures = OneWoW_GUI.Constants.ICON_TEXTURES
     return textures[factionTheme] or (large and textures.horde) or DEFAULT_ICON_TEXTURE
 end
@@ -453,7 +456,7 @@ local function CreateScrollHint(view)
     end
     local arrow = hint:CreateTexture(nil, "OVERLAY")
     arrow:SetAllPoints()
-    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png")
+    arrow:SetTexture(Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-arrow.png")
     OneWoW_GUI:BindThemeColor(arrow, "vertex", "TEXT_ACCENT")
     arrow:SetAlpha(0.85)
 

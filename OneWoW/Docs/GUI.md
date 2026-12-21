@@ -49,6 +49,7 @@ All ecosystem addons read/write through GUI. No more duplicate theme/language/mi
 
 ### Settings stored
 - `theme` - color theme key (default: "green")
+- Looks are not stored. `OneWoW_GUI:ApplyLook(key)` writes theme, popup trim, drop shadow, title bar fill, title bar style, crest, and font together. `GetActiveLookKey` returns the look whose settings still match, or nil for Custom. Suite default (`default`) restores the shipped Display values. Night Court (`nightcourt`) is the first extra look.
 - `language` - locale key (default: GetLocale())
 - `font` - font key (default: "default")
 - `fontSizeOffset` - global font size adjustment, -3 to +5 (default: 0)
@@ -173,7 +174,8 @@ addon folder — never a per-load-unit `OneWoW_*/Media/` tree.
 | Location | Use |
 |----------|-----|
 | `OneWoW/Media/` (root) | Shared assets: `icon-*.png`, faction minis, `ui/`, `Picker/`, `Fonts/` |
-| `OneWoW/Media/Icons/pngs/features/` | Suite feature faces, resolved by `OneWoW:GetFeatureIcon` |
+| `OneWoW/Media/Icons/pngs/` | Organized icon library. Suite chrome is `_1wUsed`. Feature faces are `Features`, resolved by `OneWoW:GetFeatureIcon`. |
+| `OneWoW/Media/Icons/pngs/Crests/` | Brand and seasonal crests in `Holiday-WoW`, `Holiday-US`, `Holiday-EU`, `Holiday-ASIA`, and `Crests-Other`. Date chart: `Docs/SEASONAL_CRESTS.md` |
 | `OneWoW/Media/<AddonName>/` | Assets owned by one unit (e.g. `OneWoW_QoL/cursorenhancer/`, `OneWoW_Utility_DevTool/devtools-error.ogg`) |
 
 **Lua:** use `OneWoW_GUI.Constants.MEDIA_BASE` — do not hardcode

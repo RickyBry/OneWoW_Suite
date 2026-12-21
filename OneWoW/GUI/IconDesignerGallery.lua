@@ -128,10 +128,61 @@ end
 
 local function GalleryKeys(dialog, category, game)
     local store = Designer.Store()
-    if category == "recent" then return store.recent end
+    if category == "recent" then
+        local keys, seen = {}, {}
+        for _, key in ipairs(store.recent) do
+            local canon = Designer.ArtworkKey(key)
+            if canon and not seen[canon] then
+                seen[canon] = true
+                tinsert(keys, canon)
+            end
+        end
+        wipe(store.recent)
+        for _, key in ipairs(keys) do
+            tinsert(store.recent, key)
+        end
+        return store.recent
+    end
     if category == "game" then return game end
-    if category == "all" or dialog.choices[category] then
-        return dialog.choices[category] or dialog.choices[dialog.layer]
+    if category == "all" then
+        local keys, seen = { "none" }, { none = true }
+        local function Take(list)
+            if not list then return end
+            for _, key in ipairs(list) do
+                local canon = key == "none" and key or Designer.ArtworkKey(key)
+                if canon and canon ~= "none" and not seen[canon] then
+                    seen[canon] = true
+                    tinsert(keys, canon)
+                end
+            end
+        end
+        Take(dialog.choices[dialog.layer])
+        for _, group in ipairs(ns.PickerCatalog.groups) do
+            Take(dialog.choices[group.label])
+        end
+        for _, folder in ipairs(ns.PickerCatalog.folders) do
+            Take(dialog.choices[folder])
+        end
+        Take(game)
+        for key in pairs(store.customFiles) do
+            local canon = Designer.ArtworkKey(key)
+            if canon and not seen[canon] and dialog.resolve(dialog.layer, canon) then
+                seen[canon] = true
+                tinsert(keys, canon)
+            end
+        end
+        local rest = {}
+        for i = 2, #keys do
+            tinsert(rest, keys[i])
+        end
+        sort(rest)
+        for i, key in ipairs(rest) do
+            keys[i + 1] = key
+        end
+        return keys
+    end
+    if dialog.choices[category] then
+        return dialog.choices[category]
     end
     local keys, seen = {}, {}
     for _, id in ipairs({ "icon", "background", "frame" }) do
@@ -199,16 +250,38 @@ function Designer.BuildGallery(dialog, parent)
     local nav = panel:Row(28)
     local direct = panel:Row(28)
     local sources = {
-        { "all", ALL }, { "recent", L["PICKER_RECENT"] },
-        { "media", C.BRAND_NAME }, { "atlas", L["PICKER_ATLASES"] }, { "game", L["PICKER_GAME"] },
+        { "all", ALL },
+        { "recent", L["PICKER_RECENT"] },
         { "file", CUSTOM },
+        { "media", C.BRAND_NAME },
+        { kind = "divider" },
+    }
+    local rest = {
+        { "atlas", L["PICKER_ATLASES"] }, { "game", L["PICKER_GAME"] },
         { "frame", L["PICKER_FRAMES"] }, { "background", L["PICKER_BACKGROUNDS"] },
         { "effects", EFFECTS_SUBHEADER },
     }
+    local mergedFolders = {}
     for _, group in ipairs(ns.PickerCatalog.groups) do
-        tinsert(sources, { group.label, L[group.label] })
+        tinsert(rest, { group.label, L[group.label] })
+        if group.folders then
+            for _, folder in ipairs(group.folders) do
+                mergedFolders[folder] = true
+            end
+        end
     end
-    local menu = Designer.Choice(filters, 196, nil, sources, function(value)
+    for _, folder in ipairs(ns.PickerCatalog.folders) do
+        if folder ~= "_1wUsed" and not mergedFolders[folder] then
+            tinsert(rest, { folder, folder })
+        end
+    end
+    sort(rest, function(a, b)
+        return a[2]:lower() < b[2]:lower()
+    end)
+    for _, entry in ipairs(rest) do
+        tinsert(sources, entry)
+    end
+    local menu = Designer.Choice(filters, 240, nil, sources, function(value)
         category, page = value, 1
         panel:Filter()
         dialog:Layout()
@@ -244,7 +317,7 @@ function Designer.BuildGallery(dialog, parent)
     end
     local help
     local helpButton = OneWoW_GUI:CreateIconButton(filters, {
-        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\help.png", tint = true, size = 28,
+        iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\help.png", tint = true, size = 28,
         tooltipTitle = L["PICKER_CUSTOM_HELP"], tooltipAnchor = "ANCHOR_TOP",
         onClick = function()
             help = help or CreateArtworkHelp(dialog, instructions)
@@ -307,7 +380,7 @@ function Designer.BuildGallery(dialog, parent)
     for i = 1, perPage do
         local button = OneWoW_GUI:CreateTextureIconButton(grid, {
             width = cell, height = cell, iconInset = 4,
-            iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-clear.png",
+            iconTexture = C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-clear.png",
             onClick = function(self) dialog:Select(self.key) end,
         })
         button:SetPoint("TOPLEFT", ((i - 1) % columns) * (cell + gap), -math.floor((i - 1) / columns) * (cell + gap))
@@ -359,7 +432,7 @@ function Designer.BuildGallery(dialog, parent)
                 if art and art.atlas then
                     button.icon:SetAtlas(art.atlas, false, nil, true)
                 else
-                    button.icon:SetTexture(art and art.texture or C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-clear.png")
+                    button.icon:SetTexture(art and art.texture or C.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\window-clear.png")
                     button.icon:SetTexCoord(0, 1, 0, 1)
                 end
                 button:SetEnabled(enabled and (key == "none" or not not art))
@@ -430,7 +503,7 @@ function Designer.BuildGallery(dialog, parent)
         })
     end
     function panel:Filter()
-        if (category == "game" or dialog.fileIDOnly) and not game then
+        if (category == "game" or category == "all" or dialog.fileIDOnly) and not game then
             game = GameIcons(dialog, names)
             catalog = OneWoW_QoL_API and OneWoW_QoL_API.GetIconCatalog()
         end

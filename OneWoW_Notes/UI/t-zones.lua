@@ -689,7 +689,7 @@ function ns.UI.CreateZonesTab(parent)
             todoLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
 
             local resetTasksBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
-                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\reset.png",
+                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\reset.png",
                 size = 20,
                 tooltipTitle = L["NOTE_RESET_TODOS"],
                 tooltipText = L["NOTE_RESET_TODOS_DESC"],
@@ -717,7 +717,7 @@ function ns.UI.CreateZonesTab(parent)
             end
 
             local addTaskBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
-                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\add.png",
+                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\add.png",
                 size = 24,
                 onClick = function()
                     AddZoneTask(taskInputBox:GetText())

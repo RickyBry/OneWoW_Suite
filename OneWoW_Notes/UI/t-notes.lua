@@ -492,7 +492,7 @@ function ns.UI.CreateNotesTab(parent)
             OneWoW_GUI:BindThemeColor(todoLabel, "text", "TEXT_PRIMARY")
 
             local resetTasksBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
-                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\reset.png",
+                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\reset.png",
                 size = 20,
                 tooltipTitle = L["NOTE_RESET_TODOS"],
                 tooltipText = L["NOTE_RESET_TODOS_DESC"],
@@ -529,7 +529,7 @@ function ns.UI.CreateNotesTab(parent)
             taskInputBox:SetPoint("LEFT", resetTasksBtn, "RIGHT", 5, 0)
 
             local addTaskBtn = OneWoW_GUI:CreateIconButton(todoHeader, {
-                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\add.png",
+                iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\add.png",
                 size = 24,
                 onClick = function()
                     local text = taskInputBox:GetText()

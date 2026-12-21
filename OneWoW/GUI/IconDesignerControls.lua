@@ -51,8 +51,12 @@ function Designer.Choice(parent, width, caption, entries, onSelect)
     local menu, text = OneWoW_GUI:CreateDropdown(parent, { width = width })
     local labels, items = {}, {}
     for _, pair in ipairs(entries) do
-        labels[pair[1]] = pair[2]
-        tinsert(items, { value = pair[1], text = pair[2], tooltip = pair[3] })
+        if pair.kind == "divider" then
+            tinsert(items, { type = "divider" })
+        else
+            labels[pair[1]] = pair[2]
+            tinsert(items, { value = pair[1], text = pair[2], tooltip = pair[3] })
+        end
     end
     function menu:Sync(value)
         self.value = value
@@ -62,13 +66,19 @@ function Designer.Choice(parent, width, caption, entries, onSelect)
         searchable = false, menuWidth = math.max(220, width),
         getActiveValue = function() return menu.value end,
         buildItems = function()
-            if not menu.filter then return items end
             local allowed = {}
             for _, item in ipairs(items) do
-                if menu.filter(item.value) then
+                if item.type == "divider" then
+                    if #allowed > 0 and allowed[#allowed].type ~= "divider" then
+                        tinsert(allowed, item)
+                    end
+                elseif not menu.filter or menu.filter(item.value) then
                     if menu.swatch then item.swatchRGB = menu.swatch(item.value) end
                     tinsert(allowed, item)
                 end
+            end
+            if allowed[#allowed] and allowed[#allowed].type == "divider" then
+                tremove(allowed)
             end
             return allowed
         end,

@@ -30,7 +30,7 @@ local function getDU()
     return ns.Constants.DEVTOOL_UI
 end
 
-local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav.png"
+local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\fav.png"
 
 --- Solo atlas preview: fit atlas pixel aspect ratio inside a max square of (base * zoom).
 local function layoutAtlasSoloFrame(tab, atlasName, textureKey)

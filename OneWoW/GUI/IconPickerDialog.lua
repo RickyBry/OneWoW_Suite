@@ -49,8 +49,8 @@ local function SetUpCatalog(dialog)
             local key = type(name) == "string" and Designer.ArtworkKey("file:" .. name)
             if key and Designer.ResolveArtwork(layer, key) then Add(key) end
         end
+        local extras = {}
         if layer == "icon" then
-            local extras = {}
             for class in pairs(RAID_CLASS_COLORS) do
                 local atlas = "classicon-" .. class:lower()
                 if C_Texture.GetAtlasInfo(atlas) then tinsert(extras, "atlas:" .. atlas) end
@@ -59,13 +59,60 @@ local function SetUpCatalog(dialog)
             for path in pairs(OneWoW_GUI.MediaFiles) do
                 if path:find("^customoverlays\\") then tinsert(extras, "media:" .. path) end
             end
-            sort(extras)
-            for _, key in ipairs(extras) do Add(key) end
+        end
+        for path in pairs(OneWoW_GUI.MediaFiles) do
+            if path:find("^icons\\pngs\\") and not path:find("^icons\\pngs\\features\\old\\") then
+                tinsert(extras, "media:" .. path)
+            end
+        end
+        sort(extras)
+        for _, key in ipairs(extras) do Add(key) end
+    end
+    local folderLookup = {}
+    for _, name in ipairs(ns.PickerCatalog.folders) do
+        folderLookup[name:lower()] = name
+        dialog.choices[name] = {}
+    end
+    local folderKeys = {}
+    for path in pairs(OneWoW_GUI.MediaFiles) do
+        if path:find("^icons\\pngs\\") and not path:find("^icons\\pngs\\features\\old\\") then
+            tinsert(folderKeys, path)
+        end
+    end
+    sort(folderKeys)
+    for _, path in ipairs(folderKeys) do
+        local key = Designer.ArtworkKey("media:" .. path)
+        if key then
+            local top = path:match("^icons\\pngs\\([^\\]+)\\")
+            local folder = top and folderLookup[top]
+            if folder then
+                tinsert(dialog.choices[folder], key)
+            end
+        end
+    end
+    for _, group in ipairs(ns.PickerCatalog.groups) do
+        local list = dialog.choices[group.label]
+        if list and group.folders then
+            local seen = {}
+            for _, key in ipairs(list) do
+                seen[key] = true
+            end
+            for _, folder in ipairs(group.folders) do
+                for _, key in ipairs(dialog.choices[folder]) do
+                    if not seen[key] then
+                        seen[key] = true
+                        tinsert(list, key)
+                    end
+                end
+            end
         end
     end
     dialog.resolve = Designer.ResolveArtwork
     function dialog:Allowed(key)
-        if self.crestOnly then return Designer.CrestKey(key) ~= nil end
+        if self.crestOnly then
+            local crest = Designer.CrestKey(key)
+            return crest ~= nil and crest ~= self.excludeCrest
+        end
         if self.fileIDOnly then
             local id = Designer.FileID({ icon = key })
             return id and self.gameIDs and self.gameIDs[id] == true
@@ -302,6 +349,7 @@ local function Build(dialog)
         local store = Designer.Store()
         local current = self.standalone and store.last or options.current
         self.crestOnly = options.crestOnly == true
+        self.excludeCrest = options.excludeCrest
         self.fileIDOnly = not self.crestOnly and options.fileIDOnly == true
         self.static = self.fileIDOnly or self.crestOnly
         self.titleBar:SetTitle(self.static and L["PICKER_TITLE"] or L["ICON_DESIGNER"])
@@ -374,7 +422,7 @@ end
 --- Edit a draft or choose a single Blizzard file ID / OneWoW crest key.
 --- Cancel and accepting an unset draft leave the caller untouched. Restore passes nil.
 --- Set defaultNoIcon when the caller has no native fallback artwork.
----@param options {current?: table, context?: table, animate?: boolean, scene?: string, special?: {pins?: boolean, position?: boolean}, allowClear?: boolean, defaultNoIcon?: boolean, fileIDOnly?: boolean, currentFileID?: number, crestOnly?: boolean, currentCrest?: string, onAccept?: fun(selection: table|number|string|nil)}|nil
+---@param options {current?: table, context?: table, animate?: boolean, scene?: string, special?: {pins?: boolean, position?: boolean}, allowClear?: boolean, defaultNoIcon?: boolean, fileIDOnly?: boolean, currentFileID?: number, crestOnly?: boolean, currentCrest?: string, excludeCrest?: string, onAccept?: fun(selection: table|number|string|nil)}|nil
 ---@return Frame
 function OneWoW_GUI:ShowIconPickerDialog(options)
     local dialog

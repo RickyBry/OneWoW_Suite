@@ -30,6 +30,9 @@ local DEFAULTS = {
         hide = false,
         minimapPos = 220,
         theme = "horde",
+        seasonalRegion = "auto",
+        seasonalCalendar = true,
+        seasonalBackup = "horde",
     },
     iconSlots = {},
     iconDesigner = {

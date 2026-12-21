@@ -87,7 +87,7 @@ end
 function PinSupport.CreateEditButton(pin, onEdit)
     local bar = pin.titleBar
     local button = OneWoW_GUI:CreateIconButton(bar, {
-        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\edit.png",
+        iconTexture = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\edit.png",
         tint = true,
         tooltipTitle = EDIT,
         tooltipAnchor = "ANCHOR_BOTTOM",

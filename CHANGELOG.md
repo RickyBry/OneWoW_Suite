@@ -8,6 +8,7 @@
 - What's New lists each installed addon on the left and that addon's notes on the right. Updating one addon opens it again, on that addon. Each addon shows its own version.
 - Home shows each addon's own version. Addons no longer need to match each other, and a different version is not listed under Needs attention.
 - Each addon card on Home lists that addon's commands. The description, the commands, and the version no longer sit on top of each other.
+- Close, Settings, Favorite, and the other window pictures show again after the icon folders were reorganized.
 
 ## Search
 - Search finds more settings, including Show disabled addons on Minimap Button Collector. Type the option name and change it from the result.
@@ -25,6 +26,7 @@
 - Right-click menus use the same themed popup as the rest of OneWoW.
 
 ## Settings
+- Display has Theme - Look. Night Court sets Void Black, a filled normal title bar, the black crest, and Liberation Serif together. Suite default puts the shipped Display choices back. Change any of those and the look shows Custom.
 - Settings that turn something on or off now use the same On / Off switch. Filters and list picks stay as checkboxes.
 - In Manage Features, use Apply to from any character to set defaults for all characters, a role, or one alt. Offline changes take effect at login. Reset overrides returns a character or role to its inherited choices.
 - In Roles & Alts, put roles in priority order and preview Character Lists. Choose class colors, realm, level, and guild rank. Guild members can appear in Mail without becoming targets for your settings.
@@ -62,7 +64,8 @@
 - Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
 - The title bar crest is a bit larger. A thin title bar keeps the smaller crest.
 - Close on those title bars uses an X. The black OneWoW icon uses the crest.
-- Theme - Icon lists two crests each for Horde, Alliance, Neutral, Silver, and Black. Seasonal shows the Winter Veil crest for now.
+- Theme - Icon lists two crests each for Horde, Alliance, Neutral, Silver, and Black, plus Bronze, Gold, Green, Purple, Fel, Fire, and Frost. Seasonal follows the holiday set and the in-game calendar, and uses your backup crest on a quiet day.
+- Seasonal lets you pick US, EU, or Asia holidays, turn the in-game calendar on or off, and choose a backup crest. Winter Veil can show through December, and Christmas takes December 25.
 - The search filter button uses the filter picture.
 - A favorite you turn on uses the filled star, colored with the theme accent. One that is off uses the empty star and stays muted.
 - Title bars sit at the top of the window, on the main window and on dialogs.
@@ -91,6 +94,9 @@
 - Open **Special options** to change pin sizes or move an overlay on an item.
 - Edit overlay icons, gear upgrade indicators, and cursor markers in Icon Designer. Your existing artwork stays in place until you change it.
 - In Settings, choose a OneWoW crest. In supported Blizzard windows, including macros, use **Icon Designer** to search and filter game icons. Blizzard saves a single icon, not a layered design.
+- The artwork list includes the organized icon folders, such as Letters, Numbers, and Crests. Crests shows every crest, including the US, EU, Asia, WoW holiday, and other crest pictures. Bags & Items, Map Markers, Quest Icons, and the other matching lists show both the original pictures and the new folder pictures.
+- All shows every picture, including the game icons. The category menu starts with All, Recently Used, Custom, and OneWoW, then the other lists in name order.
+- Saved designs that used the old icon folders keep their pictures.
 
 ## Popups
 - The question mark beside Search opens Keyword Help with the usual title bar and Close button.
@@ -262,6 +268,7 @@
 ---
 
 # Notes
+- Notes, Players, NPCs, Zones, OneWay Pins, Items, and Collectibles no longer scroll the whole page. The list still scrolls when it has more entries than fit.
 - All seven Notes tabs line up the control panel, search box, list, and status bars. When the buttons need more room, open **Add** to find them.
 - Editor panels use your theme. Pin colors still appear on list entries and floating notes.
 - Search above the OneWay Pins list to filter pins and packs. If only pins inside a pack match, opening the pack shows those pins. **Show Disabled Packs** is on the control panel.

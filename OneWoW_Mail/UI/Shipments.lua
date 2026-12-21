@@ -9,9 +9,9 @@ local ShipmentsUI = ns.ShipmentsUI
 local mailPanel
 local visible = {}
 local icons = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
-local crate = icons .. "symbols\\shipment.png"
-local envelope = icons .. "others\\Letter-Closed.png"
-local trash = icons .. "symbols\\trash.png"
+local crate = icons .. "_1wUsed\\shipment.png"
+local envelope = icons .. "_1wUsed\\others\\Letter-Closed.png"
+local trash = icons .. "_1wUsed\\trash.png"
 
 local function Recipient(s)
     if s.targetKind == "role" then

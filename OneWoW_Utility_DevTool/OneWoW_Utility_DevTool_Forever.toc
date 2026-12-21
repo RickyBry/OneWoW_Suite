@@ -54,6 +54,8 @@ Bundled\GUI\MediaFiles.lua
 Bundled\GUI\Database.lua
 Bundled\GUI\Constants.lua
 Bundled\GUI\OneWoW_GUI.lua
+Bundled\GUI\SeasonalCrestsData.lua
+Bundled\GUI\SeasonalCrests.lua
 Bundled\GUI\Buttons.lua
 Bundled\GUI\Display.lua
 Bundled\GUI\Charts.lua

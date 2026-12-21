@@ -42,7 +42,7 @@ ns.PickerCatalog = {
             "icon-add.png", "icon-alert.png", "icon-alliance.png", "icon-compass.png",
             "icon-fav.png", "icon-flag.png", "icon-gears.png", "icon-horde.png", "icon-minus.png",
             "icon-mount.png", "icon-pet.png", "icon-pin.png", "icon-recipe.png", "icon-toy.png",
-            "icon-trash.png", "Icons\\pngs\\symbols\\trash.png",
+            "icon-trash.png", "Icons\\pngs\\_1wUsed\\trash.png",
             "OneWoW_QoL\\cursorenhancer\\c3.tga", "OneWoW_QoL\\cursorenhancer\\sparkle.tga",
         },
         textures = {
@@ -51,27 +51,34 @@ ns.PickerCatalog = {
             "Interface\\Icons\\INV_Misc_Coin_01", "Interface\\Icons\\INV_Misc_QuestionMark",
         },
     },
+    folders = {
+        "_1wUsed", "Arrows-Pointers", "Bags-Bank-Economy", "Classes-Roles-Races", "Colors",
+        "Consumables-Items", "Crests", "Dungeons-Raids-Delves", "Factions-PvP", "Features",
+        "GoldRound", "Letters", "Mail-Social-Party", "Map-Portals-Travel", "Math-Shapes",
+        "Mounts-Pets-Creatures", "Numbers", "Professions-Crafting", "Quests-Alerts-Status",
+        "Spells-Abilities", "UI-Controls", "UI-Menus-Panels", "Weapons-Armor-Gear",
+    },
     groups = {
-        { label = "OVR_ICON_CAT_SHAPES", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_SHAPES", layer = "icon", folders = { "Math-Shapes" }, atlases = {
             "WhiteCircle-RaidBlips", "Gamepad_Shp_Circle_64", "Gamepad_Shp_Square_64",
             "Gamepad_Shp_Triangle_64", "Gamepad_Shp_Cross_64", "Rare-Elite-Star",
             "UI-Achievement-Shield-2-Desaturated",
         } },
-        { label = "OVR_ICON_CAT_MAP", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_MAP", layer = "icon", folders = { "Map-Portals-Travel" }, atlases = {
             "VignetteKill", "VignetteEvent-SuperTracked", "map-icon-ignored-blueexclaimation",
             "map-icon-ignored-bluequestion", "Banker", "Auctioneer", "Mailbox", "Innkeeper",
             "FlightMaster", "Repair", "StableMaster", "Class", "Profession", "Food", "Reagents",
             "Ammunition", "Poisons", "BattleMaster", "Barbershop-32x32", "poi-transmogrifier",
             "WildBattlePet",
         } },
-        { label = "OVR_ICON_CAT_QUEST", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_QUEST", layer = "icon", folders = { "Quests-Alerts-Status" }, atlases = {
             "Quest-Campaign-Available", "Quest-DailyCampaign-Available", "QuestArtifactTurnin",
             "QuestLegendary", "questlog-questtypeicon-lock", "questlog-questtypeicon-questfailed",
         } },
-        { label = "OVR_ICON_CAT_WAYPOINTS", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_WAYPOINTS", layer = "icon", folders = { "Arrows-Pointers" }, atlases = {
             "poi-door-arrow-up", "poi-traveldirections-arrow", "talents-arrow-line-red",
         } },
-        { label = "OVR_ICON_CAT_BAGS", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_BAGS", layer = "icon", folders = { "Bags-Bank-Economy", "Consumables-Items", "GoldRound" }, atlases = {
             "bags-junkcoin", "bags-icon-consumables", "bags-icon-equipment", "bags-icon-reagents",
             "bags-icon-tradegoods", "bags-icon-profession-goods", "bags-icon-scrappable",
             "lootroll-icon-transmog", "transmog-icon-tick", "transmog-icon-warning",
@@ -82,7 +89,7 @@ ns.PickerCatalog = {
             "Bonus-Objective-Star", "collections-icon-favorites", "worldquest-icon-petbattle",
             "mechagon-projects", "ui-achievement-shield-2",
         } },
-        { label = "OVR_ICON_CAT_WARBAND", layer = "icon", atlases = {
+        { label = "OVR_ICON_CAT_WARBAND", layer = "icon", folders = { "Dungeons-Raids-Delves" }, atlases = {
             "greatvault-dragonflight-32x32", "warband-completed-icon", "warbands-icon",
             "Warfronts-BaseMapIcons-Horde-Workshop-Minimap",
             "Warfronts-BaseMapIcons-Alliance-Workshop-Minimap",

@@ -61,7 +61,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_ShoppingList",
             storageKey = "_owbShoppingCartBtn",
-            iconFile = "features\\shoppinglist.png",
+            iconFile = "Features\\shoppinglist.png",
             tooltipTitle = L["SHOPPING_LIST"],
             tooltipDesc = L["SHOPPING_LIST_DESC"],
             onReady = function()
@@ -71,7 +71,7 @@ local function GetSuiteTitleBarFeatureConfigs(L)
         {
             addonName = "OneWoW_DirectDeposit",
             storageKey = "_owbDirectDepositBtn",
-            iconFile = "features\\directdeposit.png",
+            iconFile = "Features\\directdeposit.png",
             tooltipTitle = L["DIRECT_DEPOSIT"],
             tooltipDesc = L["DIRECT_DEPOSIT_DESC"],
             onReady = function()

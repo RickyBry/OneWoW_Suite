@@ -16,7 +16,7 @@ local tostring = tostring
 local FB
 
 local GUI = OneWoW_GUI.Constants.GUI
-local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\fav.png"
+local BOOKMARK_ICON_PATH = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\_1wUsed\\fav.png"
 
 local function devUI()
     return ns.Constants.DEVTOOL_UI

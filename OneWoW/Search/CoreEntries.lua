@@ -146,6 +146,38 @@ local displayRows = {
         hintKey = "SEARCH_HINT_DROPDOWN",
     },
     {
+        id = "settings:look",
+        title = Shared("LOOK_SECTION"),
+        description = Shared("LOOK_DESC"),
+        tags = { "look", "theme", "appearance", "night court" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetActiveLookKey() or "custom"
+            end,
+            set = function(value)
+                if value ~= "custom" then
+                    OneWoW_GUI:ApplyLook(value)
+                end
+            end,
+            options = function()
+                local out = {}
+                local looks = OneWoW_GUI.Constants.LOOKS
+                for i = 1, #looks do
+                    tinsert(out, { value = looks[i].key, text = OneWoW_GUI:GetLookName(looks[i].key) })
+                end
+                return out
+            end,
+            label = function(value)
+                if value == "custom" or not value then
+                    return CUSTOM
+                end
+                return OneWoW_GUI:GetLookName(value)
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
+    },
+    {
         id = "settings:theme",
         title = Shared("THEME_SECTION"),
         description = Shared("THEME_DESC"),
@@ -167,7 +199,58 @@ local displayRows = {
         id = "settings:icon",
         title = Shared("MINIMAP_ICON_SECTION"),
         description = Shared("MINIMAP_ICON_DESC"),
-        tags = { "icon", "crest", "faction", "minimap", "theme" },
+        tags = { "icon", "crest", "faction", "minimap", "theme", "seasonal", "holiday" },
+    },
+    {
+        id = "settings:seasonal-region",
+        title = Shared("SEASONAL_REGION"),
+        tags = { "seasonal", "holiday", "region", "us", "eu", "asia" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("minimap.seasonalRegion") or "auto"
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("minimap.seasonalRegion", value)
+            end,
+            options = function()
+                return {
+                    { value = "auto", text = ns.L["SEASONAL_REGION_AUTO"] },
+                    { value = "us", text = ns.L["SEASONAL_REGION_US"] },
+                    { value = "eu", text = ns.L["SEASONAL_REGION_EU"] },
+                    { value = "asia", text = ns.L["SEASONAL_REGION_ASIA"] },
+                }
+            end,
+            label = function(value)
+                if value == "us" then return ns.L["SEASONAL_REGION_US"] end
+                if value == "eu" then return ns.L["SEASONAL_REGION_EU"] end
+                if value == "asia" then return ns.L["SEASONAL_REGION_ASIA"] end
+                return ns.L["SEASONAL_REGION_AUTO"]
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
+    },
+    {
+        id = "settings:seasonal-calendar",
+        title = Shared("SEASONAL_CALENDAR"),
+        description = Shared("SEASONAL_CALENDAR_DESC"),
+        tags = { "seasonal", "holiday", "calendar", "wow" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("minimap.seasonalCalendar") ~= false
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("minimap.seasonalCalendar", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:seasonal-backup",
+        title = Shared("SEASONAL_BACKUP"),
+        description = Shared("SEASONAL_BACKUP_DESC"),
+        tags = { "seasonal", "holiday", "backup", "crest" },
     },
     {
         id = "settings:font",
