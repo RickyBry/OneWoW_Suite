@@ -4,6 +4,7 @@ local OneWoW_GUI = OneWoW_GUI
 
 local tinsert = table.insert
 local strlower = string.lower
+local format = string.format
 
 local Constants = OneWoW_GUI.Constants
 
@@ -251,11 +252,12 @@ local function MakeKeywordChip(parent, entry)
         OneWoW_GUI:BindThemeColor(self, "bg", "BTN_HOVER")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("#" .. (self.canonical or ""), 1, 1, 1)
+        local hubL = HubL()
         if self.aliasList and #self.aliasList > 0 then
-            GameTooltip:AddLine("Aliases: #" .. table.concat(self.aliasList, " #"), 0.7, 0.7, 0.7, true)
+            GameTooltip:AddLine(format(hubL["KW_HELP_ALIASES"], "#" .. table.concat(self.aliasList, " #")), 0.7, 0.7, 0.7, true)
         end
         if currentEditBox then
-            GameTooltip:AddLine("Click to insert into search box.", 0.5, 0.9, 0.5, true)
+            GameTooltip:AddLine(hubL["KW_HELP_CLICK_INSERT"], 0.5, 0.9, 0.5, true)
         end
         GameTooltip:Show()
     end)

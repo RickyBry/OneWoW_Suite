@@ -313,7 +313,7 @@ function OneWoW_GUI:CreateFrame(parent, options)
     if options.shadow ~= nil then
         frame._roundShadow = options.shadow and true or false
     end
-    OneWoW_GUI:ApplyRoundChrome(frame, backdrop)
+    OneWoW_GUI:ApplyRoundChrome(frame, backdrop, options.role)
     OneWoW_GUI:BindThemeColor(frame, "bg", bgColor)
     if options.borderColor then
         OneWoW_GUI:BindThemeColor(frame, "border", options.borderColor)

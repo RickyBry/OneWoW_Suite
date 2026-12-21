@@ -153,6 +153,25 @@ function OneWoW_GUI:SetWindowTitleBarMode(window, mode)
 end
 
 
+--- Round chrome bar for window toolbars. Addon code uses this instead of a
+--- private BackdropTemplate. `shadow` defaults to true.
+---@param parent Frame
+---@param options? {name?:string, height?:number, bgColor?:string, borderColor?:string, shadow?:boolean}
+---@return Frame
+function OneWoW_GUI:CreateChromeBar(parent, options)
+    options = options or {}
+    local shadow = options.shadow
+    if shadow == nil then shadow = true end
+    return self:CreateFrame(parent, {
+        name = options.name,
+        height = options.height,
+        backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = options.bgColor or "BG_TERTIARY",
+        borderColor = options.borderColor or "BORDER_SUBTLE",
+        shadow = shadow,
+    })
+end
+
 function OneWoW_GUI:CreateFilterBar(parent, config)
     config = config or {}
     local height = config.height or 40
@@ -781,7 +800,23 @@ function OneWoW_GUI:CreateTitleBar(parent, options)
             gear:SetFrameLevel(self:GetFrameLevel() + 5)
         end
         if type(target) == "function" then
-            dockInsetTarget = target
+            dockInsetTarget = function(inset)
+                if gear then
+                    local size = self._mode == "thin" and 18 or Constants.GUI.ICON_BUTTON_SIZE
+                    gear:SetSize(size, size)
+                    gear:ClearAllPoints()
+                    if self._mode == "none" then
+                        gear:Hide()
+                    elseif closeBtn then
+                        gear:SetPoint("RIGHT", closeBtn, "LEFT", -2, 0)
+                        gear:Show()
+                    else
+                        gear:SetPoint("RIGHT", self, "RIGHT", -6, 0)
+                        gear:Show()
+                    end
+                end
+                target(inset)
+            end
         else
             local left, lParent, lPoint, lx, ly = target:GetPoint(1)
             local right, rParent, rPoint, rx, ry = target:GetPoint(2)

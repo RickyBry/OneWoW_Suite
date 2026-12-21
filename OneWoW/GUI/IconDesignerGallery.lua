@@ -60,29 +60,46 @@ local function GameIcons(dialog, names)
     return keys
 end
 
-local function GameMenu(root, spec, selected, changed)
-    local function Check(parent, label, id)
+local function FilterEntries(spec, selected, changed, menu)
+    local function Check(entries, label, id)
         if not id then return end
-        parent:CreateCheckbox(label, function() return selected[id] == true end, function()
+        local entry = {
+            kind = "check",
+            label = label,
+            checked = selected[id] == true,
+            keepOpen = true,
+        }
+        entry.action = function()
             selected[id] = not selected[id] or nil
+            entry.checked = selected[id] == true
             changed()
-        end)
-    end
-    local function Group(label, items, all, more, heading, firstHeading)
-        local submenu = root:CreateButton(label)
-        Check(submenu, label, all)
-        if firstHeading then submenu:CreateTitle(firstHeading) end
-        for _, item in ipairs(items) do Check(submenu, item.label, item.category) end
-        if more then
-            submenu:CreateTitle(heading)
-            for _, item in ipairs(more) do Check(submenu, item.label, item.category) end
         end
+        tinsert(entries, entry)
     end
-    root:CreateButton(RESET, function() wipe(selected); changed() end)
-    root:CreateDivider()
-    Check(root, SPELLS, spec.ability)
-    Check(root, ACHIEVEMENTS, spec.achievement)
-    Check(root, AUCTION_CATEGORY_HOUSING, spec.housing)
+    local entries = {
+        { label = RESET, action = function() wipe(selected); changed() end },
+        { kind = "divider" },
+    }
+    Check(entries, SPELLS, spec.ability)
+    Check(entries, ACHIEVEMENTS, spec.achievement)
+    Check(entries, AUCTION_CATEGORY_HOUSING, spec.housing)
+    local function Group(label, items, all, more, heading, firstHeading)
+        local sub = {}
+        Check(sub, label, all)
+        if firstHeading then tinsert(sub, { kind = "title", label = firstHeading }) end
+        for _, item in ipairs(items) do Check(sub, item.label, item.category) end
+        if more then
+            tinsert(sub, { kind = "title", label = heading })
+            for _, item in ipairs(more) do Check(sub, item.label, item.category) end
+        end
+        tinsert(entries, {
+            kind = "submenu",
+            label = label,
+            openSub = function(row)
+                menu:ShowFlyout(1, row, sub)
+            end,
+        })
+    end
     Group(CLASS, spec.classes)
     Group(spec.cultureLabel, spec.cultures)
     Group(AUCTION_CATEGORY_WEAPONS, spec.melee, spec.weaponAll, spec.ranged, AUCTION_SUBCATEGORY_RANGED, MELEE)
@@ -91,6 +108,7 @@ local function GameMenu(root, spec, selected, changed)
     Group(FACTION, spec.factions)
     Group(TRADE_SKILLS, spec.professions, spec.professionAll)
     Group(ITEMS, spec.items, spec.itemAll)
+    return entries
 end
 
 local function Title(key)
@@ -250,12 +268,16 @@ function Designer.BuildGallery(dialog, parent)
     local filter = OneWoW_GUI:CreateFitTextButton(filters, {
         text = FILTER,
         onClick = function(button)
-            MenuUtil.CreateContextMenu(button, function(_, root)
-                GameMenu(root, catalog.GetFilterSpec(), categoriesSelected, function()
-                    page, lastQuery = 1, nil
-                    panel:Filter()
-                end)
-            end)
+            local menu
+            local entries = FilterEntries(catalog.GetFilterSpec(), categoriesSelected, function()
+                page, lastQuery = 1, nil
+                panel:Filter()
+            end, {
+                ShowFlyout = function(_, level, row, sub)
+                    menu:ShowFlyout(level, row, sub)
+                end,
+            })
+            menu = OneWoW_GUI:ShowContextMenu(button, entries)
         end,
     })
     filter:SetPoint("LEFT", menu, "RIGHT", 10, 0)

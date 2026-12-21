@@ -863,8 +863,10 @@ function OneWoW_GUI:CreateScrollFrame(parent, options)
     if edge == nil then
         edge = OneWoW_GUI:GetSpacing("SM")
     end
-    scrollFrame:SetPoint("TOPLEFT", edge, -edge)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
+    if options.place ~= false then
+        scrollFrame:SetPoint("TOPLEFT", edge, -edge)
+        scrollFrame:SetPoint("BOTTOMRIGHT", -edge, edge)
+    end
 
     -- Bar sits on the right edge of the scroll. Content width does not change
     -- when the bar shows, so the page stays where a page with no bar sits.
@@ -1104,6 +1106,7 @@ function OneWoW_GUI:CreatePinControls(owner, options)
     panel:Watch(owner)
     panel:Watch(options.titleBar)
     panel:Watch(options.titleBar._closeBtn)
+    if options.titleBar._collapseBtn then panel:Watch(options.titleBar._collapseBtn) end
     if options.titleBar._iconHit then panel:Watch(options.titleBar._iconHit) end
     if options.titleBar._dock then panel:Watch(options.titleBar._dock) end
     if options.titleBar._actionButton then panel:Watch(options.titleBar._actionButton) end
@@ -1119,6 +1122,99 @@ function OneWoW_GUI:CreatePinControls(owner, options)
     panel:ApplyLocks()
     ApplyScroll(hidden)
     return panel
+end
+
+local PIN_MIN_ICON = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-min.png"
+local PIN_MAX_ICON = Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-max.png"
+local PIN_CLICK_SLOP = 8
+local PIN_DOUBLE_CLICK = 0.4
+
+--- Title-bar minimize / restore. Same size, hover, and inset as Close.
+---@param titleBar Frame
+---@param options {onClick:fun(), isCollapsed:fun():boolean, anchor?:Frame}
+---@return Button
+function OneWoW_GUI:CreatePinCollapseButton(titleBar, options)
+    local btn = CreateFrame("Button", nil, titleBar)
+    btn:SetSize(26, 26)
+    btn:SetPoint("RIGHT", options.anchor or titleBar._closeBtn, "LEFT", -self:GetSpacing("XS"), 0)
+    btn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
+    btn._titleBarIcon = true
+    local bg = self:PaintStandardBox(btn, "BTN_NORMAL", 1, "BACKGROUND", -5)
+    bg:SetShown(false)
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("CENTER")
+    icon:SetSize(16, 16)
+    btn._icon = icon
+    self:BindThemeColor(icon, "vertex", "TEXT_MUTED")
+    function btn:SetCollapsed(collapsed)
+        icon:SetTexture(collapsed and PIN_MAX_ICON or PIN_MIN_ICON)
+    end
+    btn:SetCollapsed(options.isCollapsed())
+    btn:SetScript("OnEnter", function(myself)
+        bg:SetShown(true)
+        OneWoW_GUI:BindThemeColor(icon, "vertex", "TEXT_PRIMARY")
+        GameTooltip:SetOwner(myself, "ANCHOR_BOTTOM")
+        local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
+        GameTooltip:SetText(options.isCollapsed() and CONTEXT_ACTION_LABEL_EXPAND or MINIMIZE, r, g, b)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function()
+        bg:SetShown(false)
+        OneWoW_GUI:BindThemeColor(icon, "vertex", "TEXT_MUTED")
+        GameTooltip:Hide()
+    end)
+    btn:SetScript("OnClick", options.onClick)
+    titleBar._collapseBtn = btn
+    titleBar:Relayout()
+    return btn
+end
+
+--- Collapsed pin height is the title bar plus the 1px window inset above and below.
+---@param pin Frame
+---@return number
+function OneWoW_GUI:GetCollapsedPinHeight(pin)
+    local height = pin.titleBar:GetHeight()
+    if not height or height < 1 then
+        height = Constants.GUI.TITLEBAR_HEIGHT
+    end
+    return height + 2
+end
+
+--- Double-click or Shift-click the title bar to collapse or expand.
+--- A press that moves past the click slop is a drag, not a click.
+---@param titleBar Frame
+---@param toggle fun()
+function OneWoW_GUI:BindPinTitleCollapse(titleBar, toggle)
+    local pressed, lastClick, downX, downY
+    local function Cancel()
+        pressed, lastClick = false, nil
+    end
+    titleBar:HookScript("OnHide", Cancel)
+    titleBar:HookScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            pressed = true
+            downX, downY = GetCursorPosition()
+        else
+            Cancel()
+        end
+    end)
+    titleBar:HookScript("OnMouseUp", function(_, button)
+        if button ~= "LeftButton" or not pressed then return end
+        pressed = false
+        local x, y = GetCursorPosition()
+        local dx, dy = x - downX, y - downY
+        if dx * dx + dy * dy > PIN_CLICK_SLOP * PIN_CLICK_SLOP then
+            lastClick = nil
+            return
+        end
+        local now = GetTime()
+        if IsShiftKeyDown() or (lastClick and now - lastClick < PIN_DOUBLE_CLICK) then
+            lastClick = nil
+            toggle()
+        else
+            lastClick = now
+        end
+    end)
 end
 
 -- One inset per surface. Tabs, scroll children and full-width cards fill the host.
@@ -1653,6 +1749,24 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         return 0
     end
 
+    local function FrameHeight(frame)
+        if not frame then
+            return 0
+        end
+        local h = frame:GetHeight() or 0
+        if h > 1 then
+            return h
+        end
+        local top, bottom = frame:GetTop(), frame:GetBottom()
+        if top and bottom then
+            h = top - bottom
+            if h > 1 then
+                return h
+            end
+        end
+        return 0
+    end
+
     local function UpdateAllRowCells()
         if not headerRow or not headerRow.columnButtons then return end
         if not state.rows then return end
@@ -2123,7 +2237,7 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         if laidOutOnce then
             return
         end
-        if not container:IsVisible() or (container:GetWidth() or 0) <= 1 then
+        if not container:IsVisible() or FrameWidth(container) <= 1 or FrameHeight(container) <= 1 then
             return
         end
         laidOutOnce = true
@@ -2135,12 +2249,12 @@ function OneWoW_GUI:CreateDataTable(parent, options)
     end
 
     local function UpdateColumnLayout(fromFollowUp)
-        -- Stay armed until the table is on screen with a real width. Init
-        -- often runs while hidden or at width 0, and OnSizeChanged does not
+        -- Stay armed until the table is on screen with a real size. Init
+        -- often runs while hidden or at size 0, and OnSizeChanged does not
         -- fire again for the size that arrives with the first Show.
-        -- Do not measure columns until that width exists. Measuring every
-        -- frame is what made the Items tab lag while it sat empty.
-        local wide = container:IsVisible() and (container:GetWidth() or 0) > 1
+        -- Width alone is not enough: a roster with height 0 can still be
+        -- wide, and the watch must not hide while the table cannot paint.
+        local wide = container:IsVisible() and FrameWidth(container) > 1 and FrameHeight(container) > 1
         if wide and RunColumnLayout() then
             layoutWatch:Hide()
             NoteLaidOut()
@@ -2167,7 +2281,7 @@ function OneWoW_GUI:CreateDataTable(parent, options)
         if not container:IsVisible() then
             return
         end
-        if (container:GetWidth() or 0) <= 1 then
+        if FrameWidth(container) <= 1 or FrameHeight(container) <= 1 then
             return
         end
         if RunColumnLayout() then

@@ -205,7 +205,7 @@ end)
 ---@param options {heightOnly?:boolean, onStart:fun(), onStop:fun()}
 function OneWoW_GUI:BindWindowResize(frame, grip, options)
     grip:SetScript("OnMouseDown", function(_, button)
-        if button ~= "LeftButton" or moving or resizing or not frame:IsResizable() then return end
+        if button ~= "LeftButton" or moving or resizing or dragArmed or not frame:IsResizable() then return end
         local left, top = WindowOrigin(frame)
         if not left or not top then return end
         local scale = frame:GetEffectiveScale()
@@ -229,14 +229,37 @@ function OneWoW_GUI:BindWindowResize(frame, grip, options)
     end)
 end
 
+--- Raise a floating window above the hub and the other suite windows.
+---@param frame Frame|nil
+function OneWoW_GUI:BringWindowToFront(frame)
+    if not frame then return end
+    frame:Raise()
+end
+
+local function BindWindowFront(frame, handles)
+    local function Front()
+        OneWoW_GUI:BringWindowToFront(frame)
+    end
+    frame:HookScript("OnMouseDown", Front)
+    frame:HookScript("OnShow", Front)
+    for _, handle in ipairs(handles) do
+        if handle ~= frame then
+            handle:HookScript("OnMouseDown", Front)
+        end
+    end
+end
+
 --- Bind a floating window and all its handles to one scale-aware drag.
 --- The shared driver only runs during movement, leaving window scripts intact.
+--- Clicking the window or a handle also brings it to the front.
 ---@param frame Frame
 ---@param options? {handles?:Frame[], canStart?:(fun(frame:Frame):boolean), onStart?:(fun(frame:Frame)), onStop?:(fun(frame:Frame))}
 function OneWoW_GUI:BindWindowDrag(frame, options)
     options = options or {}
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
+    local handles = options.handles or { frame }
+    BindWindowFront(frame, handles)
 
     local function Start()
         if moving or resizing or not frame:IsMovable() then return end
@@ -261,7 +284,7 @@ function OneWoW_GUI:BindWindowDrag(frame, options)
         DropWindow()
     end
 
-    for _, handle in ipairs(options.handles or { frame }) do
+    for _, handle in ipairs(handles) do
         handle:EnableMouse(true)
         handle:RegisterForDrag("LeftButton")
         handle:SetScript("OnDragStart", Start)

@@ -317,6 +317,8 @@ Do not call `StartMoving` or `StopMovingOrSizing` from those callbacks. The GUI 
 
 For pinned overlays, call `CreatePinControls(owner, options)` after binding drag and creating the title bar, scroll frames and resize grip. Pass `titleBar`, `scrollFrames`, `resizeGrip`, `getSettings`, `isCollapsed` and `onOpacity(value, panel)`. The settings keys default to `opacity`, `lockMove`, `lockResize` and `hideScrollBar`; use `keys` to map existing record names. `defaultOpacity` and `hideScrollBarByDefault` apply to unset fields. `CreateScrollEditBox` accepts `readOnly = true` for multiline bodies without caret handling.
 
+Pinned windows share the same title-bar chrome. Create `CreatePinCollapseButton(titleBar, { onClick, isCollapsed })` to the left of Close. Bind `BindPinTitleCollapse(titleBar, toggle)` so double-click or Shift-click collapses or expands. A press that moves is a drag. Collapsed height is `GetCollapsedPinHeight(pin)`: the title bar plus the 1px window inset, with no body sliver. `BindWindowDrag` waits for 2px of movement before it starts, so a click does not become a drag.
+
 Use the returned panel's `AddCheckbox(spec)` or `AddControl(widget)` for pin-specific options. `Watch(region)` includes interactive children and pooled rows in hover handling. Call `ApplyLocks()` on collapse or expand, `Hide()` on drag start and `Relayout()` after changing which controls are shown. The optional `onHover(hovered)` runs before measuring on entry and on exit.
 
 Use `SaveWindowPosition` and `RestoreWindowPosition` for movable main windows. Standard DB key: `mainFramePosition` (shape: `{ point, relativePoint, x, y, width?, height? }`). Save on `OnHide` so position persists on close and `/reload`.
@@ -616,6 +618,30 @@ local container = OneWoW_GUI:CreateLayoutFrame(parent, {
 })
 ```
 Plain invisible `Frame` for positioning child components. Use this instead of raw `CreateFrame` when addon code only needs a layout container.
+
+### Chrome bar
+```lua
+local bar = OneWoW_GUI:CreateChromeBar(parent, {
+    height = 28,
+})
+```
+Round toolbar bubble. Addon code uses this for window bars. Do not paint a private `BackdropTemplate`.
+
+### Chrome button
+```lua
+local row = OneWoW_GUI:CreateChromeButton(parent, {
+    height = 28,
+    bgColor = "BG_SECONDARY",
+    borderColor = "BORDER_SUBTLE",
+})
+```
+Clickable round panel for list rows and drop zones. Text buttons stay on `CreateFitTextButton`.
+
+### Collapsible section
+```lua
+local section = OneWoW_GUI:CreateCollapsibleSection(parent)
+```
+Inventory group bubble with a header, chevron, title, count, and `section.content` for the item grid.
 
 ### Reload UI
 ```lua
@@ -1799,7 +1825,7 @@ OneWoW_GUI:AttachFilterMenu(dropdown, {
     getActiveValue = function() return currentZone end,
     maxVisible = 20,     -- optional, default 20 (unlimited when searching)
     menuHeight = 314,    -- optional, default 314
-    menuWidth = 200,     -- optional; default trigger width + 20 (min 120)
+    menuWidth = 200,     -- optional; default is the longest item label (min 120)
 })
 ```
 
@@ -1843,6 +1869,29 @@ All dropdowns share one menu frame, one overlay, and pooled header / divider / c
 ```lua
 text:SetText("All Zones")
 dropdown._activeValue = nil
+```
+
+---
+
+## Context menus
+
+Suite-owned menus use `ShowContextMenu` / `OpenCursorMenu`. Rows match `CreateTreeMenu`.
+
+```lua
+OneWoW_GUI:ShowContextMenu(anchor, {
+    { kind = "title", label = L["MENU_TITLE"] },
+    { label = EDIT, action = function() end },
+    { kind = "divider" },
+    { label = DELETE, action = function() end },
+})
+```
+
+Injecting rows into a Blizzard menu tag goes through `ModifyMenu`. The handler receives the menu root; addon files do not call `Menu.ModifyMenu`.
+
+```lua
+OneWoW_GUI:ModifyMenu("MENU_UNIT_PLAYER", function(root, contextData)
+    root:CreateButton(L["UNIT_CTX_ADD_PLAYER_NOTE"], function() end)
+end)
 ```
 
 ---

@@ -285,7 +285,7 @@ local function HandleSelfWayPin()
     })
 end
 
-local function PlayerContextMenuHandler(_, rootDescription, contextData)
+local function PlayerContextMenuHandler(root, contextData)
     if not contextData or not contextData.unit then return end
     if not UnitIsPlayer(contextData.unit) then return end
 
@@ -293,11 +293,11 @@ local function PlayerContextMenuHandler(_, rootDescription, contextData)
     local hasNotesPlayer = OneWoW_Notes_API and OneWoW_Notes_API.GetPlayer
     if not isSelf and not hasNotesPlayer then return end
 
-    rootDescription:CreateDivider()
-    rootDescription:CreateTitle(L["UNIT_CTX_HEADER"])
+    root:CreateDivider()
+    root:CreateTitle(L["UNIT_CTX_HEADER"])
 
     if isSelf and OneWoW_Notes_API and OneWoW_Notes_API.IsWayPinsEnabled() then
-        rootDescription:CreateButton(L["UNIT_CTX_ADD_WAYPIN_HERE"], function()
+        root:CreateButton(L["UNIT_CTX_ADD_WAYPIN_HERE"], function()
             HandleSelfWayPin()
         end)
     end
@@ -311,7 +311,7 @@ local function PlayerContextMenuHandler(_, rootDescription, contextData)
                 if OneWoW_Notes_API.GetPlayer(fullName) then
                     buttonText = L["UNIT_CTX_EDIT_NPC_NOTE"]
                 end
-                rootDescription:CreateButton(buttonText, function()
+                root:CreateButton(buttonText, function()
                     HandlePlayerAdd(contextData.unit)
                 end)
             end
@@ -320,12 +320,12 @@ local function PlayerContextMenuHandler(_, rootDescription, contextData)
 
     local pmModule = GetPlayMountsModule()
     if pmModule and IsPlayMountsEnabled() then
-        rootDescription:CreateButton(L["UNIT_CTX_ADD_MOUNT_INFO"], function()
+        root:CreateButton(L["UNIT_CTX_ADD_MOUNT_INFO"], function()
             HandleAddMountInfo(contextData.unit)
         end)
 
         if IsMatchMountEnabled() then
-            rootDescription:CreateButton(L["UNIT_CTX_MATCH_MOUNT"], function()
+            root:CreateButton(L["UNIT_CTX_MATCH_MOUNT"], function()
                 HandleMatchMount(contextData.unit)
             end)
         end
@@ -432,7 +432,7 @@ local function HandleNPCWayPin(unit, npcIDNum)
     })
 end
 
-local function NPCContextMenuHandler(_, rootDescription, contextData)
+local function NPCContextMenuHandler(root, contextData)
     if not contextData or not contextData.unit then return end
     if UnitIsPlayer(contextData.unit) then return end
     if not UnitExists(contextData.unit) then return end
@@ -449,32 +449,32 @@ local function NPCContextMenuHandler(_, rootDescription, contextData)
     local hasNotesMenu = OneWoW_Notes_API and OneWoW_Notes_API.GetNPC
     local hasVendor = CatalogHasVendor()
 
-    rootDescription:CreateDivider()
-    rootDescription:CreateTitle(L["UNIT_CTX_HEADER"])
+    root:CreateDivider()
+    root:CreateTitle(L["UNIT_CTX_HEADER"])
 
     if hasNotesMenu then
         local hasExisting = OneWoW_Notes_API.GetNPC(npcIDNum) ~= nil
         local buttonText  = hasExisting and L["UNIT_CTX_EDIT_NPC_NOTE"] or L["UNIT_CTX_ADD_NPC_NOTE"]
 
-        rootDescription:CreateButton(buttonText, function()
+        root:CreateButton(buttonText, function()
             HandleNPCAdd(contextData.unit, npcIDNum)
         end)
 
         if hasExisting then
-            rootDescription:CreateButton(L["UNIT_CTX_UPDATE_LOCATION"], function()
+            root:CreateButton(L["UNIT_CTX_UPDATE_LOCATION"], function()
                 HandleNPCUpdateLocation(contextData.unit, npcIDNum)
             end)
         end
     end
 
     if OneWoW_Notes_API and OneWoW_Notes_API.IsWayPinsEnabled() then
-        rootDescription:CreateButton(L["UNIT_CTX_ADD_WAYPIN"], function()
+        root:CreateButton(L["UNIT_CTX_ADD_WAYPIN"], function()
             HandleNPCWayPin(contextData.unit, npcIDNum)
         end)
     end
 
     if hasVendor then
-        rootDescription:CreateButton(L["UNIT_CTX_OPEN_VENDOR_DETAILS"], function()
+        root:CreateButton(L["UNIT_CTX_OPEN_VENDOR_DETAILS"], function()
             HandleOpenVendorDetails(contextData.unit, npcIDNum)
         end)
     end
@@ -485,18 +485,16 @@ end
 -- =============================================
 
 function ns:InitializeContextMenus()
-    if not Menu or not Menu.ModifyMenu then return end
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_PLAYER",                   PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_SELF",                     PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_ENEMY_PLAYER",             PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_FRIEND",                   PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_COMMUNITIES_GUILD_MEMBER", PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_PARTY",                    PlayerContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_RAID",                     PlayerContextMenuHandler)
 
-    Menu.ModifyMenu("MENU_UNIT_PLAYER",                   PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_SELF",                     PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_ENEMY_PLAYER",             PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_FRIEND",                   PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_COMMUNITIES_GUILD_MEMBER", PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_PARTY",                    PlayerContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_RAID",                     PlayerContextMenuHandler)
-
-    Menu.ModifyMenu("MENU_UNIT_ENEMY",  NPCContextMenuHandler)
-    Menu.ModifyMenu("MENU_UNIT_TARGET", NPCContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_ENEMY",  NPCContextMenuHandler)
+    OneWoW_GUI:ModifyMenu("MENU_UNIT_TARGET", NPCContextMenuHandler)
 end
 
 ns:RegisterCoreLoginHandler("ContextMenus", function()

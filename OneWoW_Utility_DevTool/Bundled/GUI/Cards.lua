@@ -24,6 +24,51 @@ local Constants = OneWoW_GUI.Constants
 --   collapsed  boolean  start collapsed
 --   onToggle   fun(collapsed: boolean)
 ---@return Frame card with .content, :SetContentHeight(h), :IsCollapsed()
+--- Collapsible inventory section: header, chevron, title, count, and a content
+--- host for item grids. Bags, Bank, and Explorer pool these frames.
+---@param parent Frame
+---@param options? {headerHeight?:number}
+---@return Frame section
+function OneWoW_GUI:CreateCollapsibleSection(parent, options)
+    options = options or {}
+    local headerHeight = options.headerHeight or 24
+    local section = self:CreateFrame(parent, {
+        backdrop = Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
+
+    section.header = CreateFrame("Button", nil, section)
+    section.header:SetHeight(headerHeight)
+    section.header:SetPoint("TOPLEFT", 0, 0)
+    section.header:SetPoint("TOPRIGHT", 0, 0)
+
+    section.collapseBtn = CreateFrame("Button", nil, section.header)
+    section.collapseBtn:SetSize(20, 20)
+    section.collapseBtn:SetPoint("LEFT", section.header, "LEFT", 4, 0)
+    section.collapseBtn:SetFrameLevel(section.header:GetFrameLevel() + 1)
+    section.collapseBtn.icon = section.collapseBtn:CreateTexture(nil, "ARTWORK")
+    section.collapseBtn.icon:SetAllPoints()
+
+    section.title = self:CreateFS(section.header, 12)
+    section.title:SetPoint("LEFT", section.collapseBtn, "RIGHT", 4, 0)
+    section.title:SetJustifyH("LEFT")
+    self:BindThemeColor(section.title, "text", "ACCENT_PRIMARY")
+
+    section.count = self:CreateFS(section.header, 11)
+    section.count:SetPoint("RIGHT", -8, 0)
+    section.count:SetJustifyH("RIGHT")
+    self:BindThemeColor(section.count, "text", "TEXT_MUTED")
+
+    section.content = self:CreateLayoutFrame(section)
+    section.content:SetPoint("TOPLEFT", section.header, "BOTTOMLEFT", 0, -2)
+    section.content:SetPoint("TOPRIGHT", section.header, "BOTTOMRIGHT", 0, -2)
+
+    section.isCollapsed = false
+    return section
+end
+
 function OneWoW_GUI:CreateCard(parent, options)
     options = options or {}
     local headerHeight = 24

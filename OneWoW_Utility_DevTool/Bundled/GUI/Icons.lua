@@ -43,6 +43,15 @@ local ICON_STYLE_PRESETS = {
         highlightAlpha = 0,
         bgAlpha = 0,
     },
+    -- Bag and bank slots. Darker fill and a thicker edge than the 1px icon chrome.
+    slot = {
+        borderSize = 2,
+        padding = 0,
+        trimIcon = true,
+        showHighlight = true,
+        highlightAlpha = 0.18,
+        bgAlpha = 1,
+    },
 }
 
 local BORDER_EDGE_FILE = "Interface\\Buttons\\WHITE8X8"

@@ -878,9 +878,38 @@ function OneWoW_GUI:AttachFilterMenu(dropdown, options)
         myself._menu = menu
         menu:SetFrameStrata(menuStrata)
         menu:SetFrameLevel(menuLevel)
-        -- Prefer an explicit width; otherwise grow from the trigger so short labels
-        -- (e.g. "New") do not crush item text into wrapped stubs.
-        local width = menuWidth or ((myself:GetWidth() or 0) + 20)
+        -- Prefer an explicit width. Otherwise grow to the longest item label so
+        -- short triggers (and the Expansion dropdown) still show full names.
+        local width = menuWidth
+        if not width then
+            width = (myself:GetWidth() or 0) + 20
+            if not FM._measureFS then
+                FM._measureFS = menu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                OneWoW_GUI:SetFontBaseSize(FM._measureFS, 12)
+                OneWoW_GUI:SafeSetFont(FM._measureFS, OneWoW_GUI:GetFont(), 12)
+                FM._measureFS:Hide()
+            end
+            local measure = FM._measureFS
+            for _, item in ipairs(items) do
+                local label = item.text or item.value
+                if label and label ~= "" then
+                    measure:SetText(label)
+                    local extra = 28
+                    if item.type == "checkbox" then
+                        extra = 44
+                    elseif item.icon or item.iconAtlas or item.swatchTheme or item.swatchRGB then
+                        extra = 48
+                    end
+                    if item.rightText and item.rightText ~= "" then
+                        extra = extra + 36
+                    end
+                    local needed = (measure:GetUnboundedStringWidth() or measure:GetStringWidth() or 0) + extra
+                    if needed > width then
+                        width = needed
+                    end
+                end
+            end
+        end
         if width < 120 then width = 120 end
         menu:SetSize(width, menuHeight)
 
@@ -1479,6 +1508,7 @@ function OneWoW_GUI:CreateTreeMenu()
         end
         panel.anchor = anchor
         panel.preferRight = preferRight
+        panel.entries = entries
         panel.rowCount = #entries
         for i = 1, #entries do
             local entry = entries[i]
@@ -1488,6 +1518,7 @@ function OneWoW_GUI:CreateTreeMenu()
             local isCheck = entry.kind == "check"
             local hasSub = entry.kind == "submenu"
             local checked = isCheck and entry.checked
+            local disabled = entry.disabled == true
             local showAlert = entry.alert == true and not isDivider and not isTitle
             row.alertIcon:SetShown(showAlert)
             row.rule:SetShown(isDivider)
@@ -1502,9 +1533,13 @@ function OneWoW_GUI:CreateTreeMenu()
                 row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             end
             row.text:SetText(isDivider and "" or (entry.label or ""))
-            if isDivider or isTitle then
+            row.keepOpen = entry.keepOpen == true or isCheck
+            row.disabled = disabled
+            if isDivider or isTitle or disabled then
                 if isTitle then
                     OneWoW_GUI:BindThemeColor(row.text, "text", "ACCENT_PRIMARY")
+                elseif disabled then
+                    OneWoW_GUI:BindThemeColor(row.text, "text", "TEXT_MUTED")
                 end
                 row:EnableMouse(false)
                 row.hover:SetShown(false)
@@ -1517,14 +1552,21 @@ function OneWoW_GUI:CreateTreeMenu()
                 row.openSub = entry.openSub
             end
             row:SetScript("OnClick", function(myself)
+                if myself.disabled then return end
                 if myself.openSub then
                     myself.openSub(myself)
                     return
                 end
-                CloseAll()
                 if myself.action then
                     myself.action()
                 end
+                if myself.keepOpen then
+                    if panel.entries then
+                        FillPanel(panel, panel.entries, panel.anchor, panel.preferRight)
+                    end
+                    return
+                end
+                CloseAll()
             end)
             row:SetScript("OnEnter", function(myself)
                 myself.hover:SetShown(not isTitle)
@@ -1585,4 +1627,48 @@ function OneWoW_GUI:CreateTreeMenu()
             panel:SetFrameLevel(((rootMenu and rootMenu:GetFrameLevel()) or 100) + level * 20)
         end,
     }
+end
+
+local sharedContextMenu
+local cursorMenuAnchor
+
+--- Themed suite context menu. entries match CreateTreeMenu.
+---@param anchor Frame
+---@param entries table
+---@param preferRight boolean|nil
+---@return table
+function OneWoW_GUI:ShowContextMenu(anchor, entries, preferRight)
+    if not sharedContextMenu then
+        sharedContextMenu = self:CreateTreeMenu()
+    end
+    sharedContextMenu:Show(anchor, entries, preferRight)
+    return sharedContextMenu
+end
+
+--- Open the themed context menu at the cursor.
+---@param entries table
+---@param preferRight boolean|nil
+---@return table
+function OneWoW_GUI:OpenCursorMenu(entries, preferRight)
+    if not cursorMenuAnchor then
+        cursorMenuAnchor = CreateFrame("Button", nil, UIParent)
+        cursorMenuAnchor:SetSize(1, 1)
+        cursorMenuAnchor:SetAlpha(0)
+        cursorMenuAnchor:Hide()
+    end
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    cursorMenuAnchor:ClearAllPoints()
+    cursorMenuAnchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    cursorMenuAnchor:Show()
+    return self:ShowContextMenu(cursorMenuAnchor, entries, preferRight)
+end
+
+--- Add suite rows to a Blizzard menu tag. handler(root, contextData).
+---@param tag string
+---@param handler fun(root: table, contextData: table|nil)
+function OneWoW_GUI:ModifyMenu(tag, handler)
+    Menu.ModifyMenu(tag, function(_, root, contextData)
+        handler(root, contextData)
+    end)
 end

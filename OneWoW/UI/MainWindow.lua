@@ -803,7 +803,6 @@ end
 
 local function PaintNavIcon(btn, hover)
     local hot = btn._navEnabled and hover
-    btn._hover:SetShown(hot)
     OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
     btn._icon:SetAlpha(btn._navEnabled and 1 or 0.45)
 end
@@ -1149,6 +1148,16 @@ local function FindModuleTab(moduleName, subTabName)
     return nil
 end
 
+-- Hub Init can show a tab while MainWindow is still hidden. After the window
+-- is actually shown, lay the active table out once. CreateDataTable owns the
+-- wait if width is still 0; this is the kick OnSizeChanged may never send.
+local function KickActiveTableLayout()
+    local frame = activeContentFrame
+    if frame and frame.dataTable then
+        frame.dataTable.UpdateColumnLayout()
+    end
+end
+
 function UI:SelectSubTab(moduleName, subTabName)
     local leave = pendingLeaveSnapshot
     pendingLeaveSnapshot = nil
@@ -1174,6 +1183,7 @@ function UI:SelectSubTab(moduleName, subTabName)
             if frame.Activate then
                 frame:Activate()
             end
+            KickActiveTableLayout()
         end
         QueueHubNav(leave, { module = moduleName, subtab = subTabName })
         return
@@ -1208,6 +1218,7 @@ function UI:SelectSubTab(moduleName, subTabName)
         if activeContentFrame.Activate then
             activeContentFrame:Activate()
         end
+        KickActiveTableLayout()
     end
 
     QueueHubNav(leave, { module = moduleName, subtab = subTabName })
@@ -1236,12 +1247,13 @@ function UI:InitMainWindow()
     local frameW = math.max(C.MIN_WIDTH, math.min(storage.width or C.WINDOW_WIDTH, C.MAX_WIDTH))
     local frameH = math.max(C.MIN_HEIGHT, math.min(storage.height or C.WINDOW_HEIGHT, C.MAX_HEIGHT))
 
-    MainWindow = OneWoW_GUI:CreateLayoutFrame(UIParent, {
+    MainWindow = OneWoW_GUI:CreateFrame(UIParent, {
         name = "OneWoWMainWindow",
         width = frameW,
         height = frameH,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
     })
-    OneWoW_GUI:ApplyRoundChrome(MainWindow, nil, "window")
 
     MainWindow:EnableMouse(true)
     MainWindow:SetFrameStrata("MEDIUM")
@@ -1302,19 +1314,15 @@ function UI:InitMainWindow()
     local closeBtn = titleBar._closeBtn
     local navIcon = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-arrow.png"
     local function MakeNavButton(rotation, onClick)
-        local btn = OneWoW_GUI:CreateChromeButton(titleBar, {
-            chrome = false,
-            clicks = { "LeftButtonUp" },
+        local btn = OneWoW_GUI:CreateIconButton(titleBar, {
+            iconTexture = navIcon,
+            size = 26,
+            rotation = rotation,
             onClick = onClick,
         })
         btn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
         btn._titleBarIcon = true
-        btn._hover = OneWoW_GUI:PaintStandardBox(btn, "BTN_NORMAL", 1, "BACKGROUND", -5)
-        btn._hover:SetShown(false)
-        btn._icon = btn:CreateTexture(nil, "ARTWORK")
-        btn._icon:SetPoint("CENTER")
-        btn._icon:SetTexture(navIcon)
-        btn._icon:SetRotation(rotation)
+        btn._icon = btn.icon
         return btn
     end
 
@@ -1444,12 +1452,6 @@ function UI:InitMainWindow()
         if not isInitialized or refreshingSubNav then return end
         UI:RefreshSubNav()
     end)
-    local lastTab = ns.db.global.lastModuleTab
-    if not IsValidSection(lastTab) then
-        lastTab = "home"
-    end
-
-    UI:SelectModuleTab(lastTab)
 end
 
 function UI:Show(moduleName, targetSub)
@@ -1475,9 +1477,16 @@ function UI:Show(moduleName, targetSub)
         if moduleName then
             favoriteViewKey = nil
             UI:SelectModuleTab(moduleName, targetSub)
+        elseif wasHidden then
+            local lastTab = ns.db.global.lastModuleTab
+            if not IsValidSection(lastTab) then
+                lastTab = "home"
+            end
+            UI:SelectModuleTab(lastTab)
         else
             UI:RefreshSubNav()
         end
+        KickActiveTableLayout()
         UI:RefreshNavButtons()
     end
 end
