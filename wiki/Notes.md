@@ -24,6 +24,8 @@
 
 Click **Edit** in the title bar to open that journal note or zone note in the editor. On the floating pin list, **Edit** opens OneWay Pins. If the title bar is hidden, open the menu beside the crest and choose **Edit**.
 
+Use **minimize** on the title bar, or double-click / Shift-click the bar, to show only the title bar. Click the restore button, or double-click / Shift-click again, to open the window. The X matches the other pinned windows.
+
 Hover over a pinned journal note or zone note to adjust its opacity. Use **Lock Move** to keep the window in place and **Lock Resize** to keep its size. Each note has its own controls.
 
 The note text and to-do list both scroll with the mouse wheel. Their scrollbars are hidden by default. Turn off **Hide Scrollbar** to show them when needed.
@@ -58,7 +60,7 @@ Turn **OneWay Pins** off in **Manage Features** (Settings) under Notes to hide t
 
 On the **Zones** tab, pin the zone (**Pin Zone Window**) to show a floating window when you enter. **Zone Pinned Window** on that tab (and in Notes settings) turns every floating zone window on or off.
 
-Use **minimize** on the title bar (or double-click / Shift-click the bar) to show just the note's name. The note remembers this the next time you enter the zone. The X dismisses it for 30 minutes. Collapsing, dismissing, or hiding a zone note leaves the pin list usable. Regular pinned notes stay independent.
+Use **minimize** on the title bar (or double-click / Shift-click the bar) to show only the title bar. The note remembers this the next time you enter the zone. The X dismisses it for 30 minutes. Collapsing, dismissing, or hiding a zone note leaves the pin list usable. Regular pinned notes stay independent.
 
 ### Pin list in zone
 

@@ -16,6 +16,37 @@ local detailPanel    = nil
 local emptyMessage   = nil
 local leftStatusText = nil
 local scrollChild    = nil
+local deleteItemConfirm
+
+local function ConfirmDeleteItem(itemID, onDeleted)
+    if not itemID then return end
+    if not deleteItemConfirm then
+        deleteItemConfirm = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_NotesConfirmDeleteItem",
+            title = DELETE,
+            message = L["POPUP_DELETE_ITEM"],
+            buttons = {
+                {
+                    text = DELETE,
+                    danger = true,
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        local pending = dialog._itemID
+                        local callback = dialog._onDeleted
+                        if pending and ns.Items then
+                            ns.Items:RemoveItem(pending)
+                            if callback then callback(pending) end
+                        end
+                    end,
+                },
+                { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
+            },
+        })
+    end
+    deleteItemConfirm.frame._itemID = itemID
+    deleteItemConfirm.frame._onDeleted = onDeleted
+    deleteItemConfirm.frame:Show()
+end
 
 local MEDIA = OneWoW_GUI.Constants.MEDIA_BASE
 local Detail = ns.Constants.Detail
@@ -43,7 +74,7 @@ function ns.UI.CreateItemsTab(parent)
             if ns.Items then
                 local itemName = C_Item.GetItemNameByID(itemID)
                 if ns.Items:GetItem(itemID) then
-                    print("|cFFFFD100OneWoW - Items:|r " .. string.format(L["MSG_ITEM_EXISTS"], (itemName or itemID)))
+                    print(string.format(L["ITEMS_CHAT_PREFIX"], string.format(L["MSG_ITEM_EXISTS"], (itemName or itemID))))
                     ClearCursor()
                     return
                 end
@@ -52,7 +83,7 @@ function ns.UI.CreateItemsTab(parent)
                 ClearCursor()
             end
         else
-            print("|cFFFFD100OneWoW - Items:|r " .. (L["MSG_DRAG_ITEM"]))
+            print(string.format(L["ITEMS_CHAT_PREFIX"], L["MSG_DRAG_ITEM"]))
         end
         end,
     })
@@ -318,25 +349,16 @@ function ns.UI.CreateItemsTab(parent)
                 tooltipDesc = L["TOOLTIP_ITEM_DELETE_DESC"],
                 onClick = function()
                     if selectedItem then
-                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_ITEM"] = {
-                            text = string.format(L["POPUP_DELETE_ITEM"]),
-                            button1 = DELETE, button2 = CANCEL,
-                            OnAccept = function()
-                                if ns.Items then
-                                    ns.Items:RemoveItem(selectedItem)
-                                    selectedItem = nil
-                                    if detailPanel.editorContent then
-                                        for _, f in pairs(detailPanel.editorContent) do
-                                            if f and f.Hide then f:Hide() end
-                                        end
-                                    end
-                                    parent.RefreshItemsList()
-                                    emptyMessage:Show()
+                        ConfirmDeleteItem(selectedItem, function()
+                            selectedItem = nil
+                            if detailPanel.editorContent then
+                                for _, f in pairs(detailPanel.editorContent) do
+                                    if f and f.Hide then f:Hide() end
                                 end
-                            end,
-                            timeout = 0, whileDead = true, hideOnEscape = true
-                        }
-                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_ITEM")
+                            end
+                            parent.RefreshItemsList()
+                            emptyMessage:Show()
+                        end)
                     end
                 end,
             })
@@ -666,27 +688,18 @@ function ns.UI.CreateItemsTab(parent)
                 delete = {
                     tooltip = { title = L["TOOLTIP_ITEM_DELETE"], desc = L["TOOLTIP_ITEM_DELETE_DESC"] },
                     onClick = function()
-                        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_ITEM"] = {
-                            text = string.format(L["POPUP_DELETE_ITEM"]),
-                            button1 = DELETE, button2 = CANCEL,
-                            OnAccept = function()
-                                if ns.Items then
-                                    ns.Items:RemoveItem(item.id)
-                                    if selectedItem == item.id then
-                                        selectedItem = nil
-                                        emptyMessage:Show()
-                                        if detailPanel.editorContent then
-                                            for _, f in pairs(detailPanel.editorContent) do
-                                                if f and f.Hide then f:Hide() end
-                                            end
-                                        end
+                        ConfirmDeleteItem(item.id, function(deletedID)
+                            if selectedItem == deletedID then
+                                selectedItem = nil
+                                emptyMessage:Show()
+                                if detailPanel.editorContent then
+                                    for _, f in pairs(detailPanel.editorContent) do
+                                        if f and f.Hide then f:Hide() end
                                     end
-                                    parent.RefreshItemsList()
                                 end
-                            end,
-                            timeout = 0, whileDead = true, hideOnEscape = true,
-                        }
-                        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_ITEM")
+                            end
+                            parent.RefreshItemsList()
+                        end)
                     end,
                 },
             }
@@ -816,7 +829,7 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
                 text = L["BUTTON_ADD_NOTE"],
                 onClick = function(dlg)
                     if not dlg._validated then
-                        print("|cFFFFD100OneWoW - Items:|r " .. (L["ITEM_VALIDATE_FIRST"]))
+                        print(string.format(L["ITEMS_CHAT_PREFIX"], L["ITEM_VALIDATE_FIRST"]))
                         return
                     end
 
@@ -834,7 +847,7 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
                                 refreshParent.RefreshItemsList()
                             end
                         else
-                            print("|cFFFFD100OneWoW - Items:|r " .. (err or L["NOTES_ITEM_INVALID_ID"]))
+                            print(string.format(L["ITEMS_CHAT_PREFIX"], err or L["NOTES_ITEM_INVALID_ID"]))
                         end
                     end
                 end,

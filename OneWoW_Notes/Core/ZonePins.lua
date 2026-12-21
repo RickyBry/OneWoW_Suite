@@ -8,14 +8,6 @@ local C = OneWoW_GUI.Constants
 local ZonePins = {}
 ns.ZonePins = ZonePins
 
-local MIN_ICON = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-min.png"
-local MAX_ICON = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\window-max.png"
-
-local function PaintMinimizeButton(btn, hot)
-    btn._hover:SetShown(hot)
-    OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
-end
-
 ns.zonePins = {}
 local pausedForMap = false
 
@@ -37,6 +29,10 @@ function ZonePins:ShowZonePin(noteId, zoneData)
         pin.titleBar:SetTitle(ns.Zones:FormatTitleFromData(zoneData))
         pin.zoneActive = true
         pin:SetShown(not pausedForMap)
+        if pin:IsShown() then
+            OneWoW_GUI:BringWindowToFront(pin)
+            ns:BringWindowToFront(pin)
+        end
         return pin
     end
 
@@ -92,7 +88,8 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
     PinSupport.SetPinResizeBounds(pin, 200, 150)
     pin:EnableMouse(true)
     pin:SetScript("OnMouseDown", function(myself)
-        if myself.windowInfo and ns.BringWindowToFront then
+        OneWoW_GUI:BringWindowToFront(myself)
+        if myself.windowInfo then
             ns:BringWindowToFront(myself)
         end
     end)
@@ -142,33 +139,16 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
             pin._savedHeight = PinSupport.GetPinHeight(pin, 400)
             pin.collapsed = true
         end
-        pin.minimizeBtn._icon:SetTexture(pin.collapsed and MAX_ICON or MIN_ICON)
         pin:RefreshLayout()
         PinSupport.SaveGeometry(pin, ns.db.global.zonePinPositions, zoneName)
     end
 
-    local minimizeBtn = OneWoW_GUI:CreateChromeButton(titleBar, {
-        chrome = false,
-        clicks = { "LeftButtonUp" },
+    local minimizeBtn = OneWoW_GUI:CreatePinCollapseButton(titleBar, {
         onClick = ToggleCollapsed,
-        onEnter = function(myself)
-            PaintMinimizeButton(myself, true)
-            if not pin.collapsed then
-                PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
-            end
-        end,
-        onLeave = function(myself)
-            PaintMinimizeButton(myself, false)
-            PinSupport.HideTooltip()
+        isCollapsed = function()
+            return pin.collapsed
         end,
     })
-    minimizeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
-    minimizeBtn._titleBarIcon = true
-    minimizeBtn._hover = OneWoW_GUI:PaintStandardBox(minimizeBtn, "BTN_NORMAL", 1, "BACKGROUND", -5)
-    minimizeBtn._icon = minimizeBtn:CreateTexture(nil, "ARTWORK")
-    minimizeBtn._icon:SetPoint("CENTER")
-    PaintMinimizeButton(minimizeBtn, false)
-    minimizeBtn:SetPoint("RIGHT", pin.closeBtn, "LEFT", -OneWoW_GUI:GetSpacing("XS"), 0)
     minimizeBtn:HookScript("OnShow", RelayoutTitle)
     minimizeBtn:HookScript("OnHide", RelayoutTitle)
     pin.closeBtn:HookScript("OnShow", RelayoutTitle)
@@ -207,6 +187,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         if not zd then return end
 
         myself:UpdateTitleHeight()
+        myself.minimizeBtn:SetCollapsed(myself.collapsed)
 
         if myself.collapsed then
             local ch = PinSupport.CollapsedPinHeight(myself)
@@ -354,7 +335,7 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
         toggle = ToggleCollapsed,
     })
     PinSupport.RestoreGeometry(pin, ns.db.global.zonePinPositions[zoneName])
-    minimizeBtn._icon:SetTexture(pin.collapsed and MAX_ICON or MIN_ICON)
+    minimizeBtn:SetCollapsed(pin.collapsed)
     local hoverPanel = PinSupport.CreateControls(pin, function() return ns.Zones:GetZone(zoneName) end)
     hoverPanel:Watch(minimizeBtn)
 
@@ -389,6 +370,10 @@ function ZonePins:CreateZonePin(zoneName, zoneData)
 
     PinSupport.ApplyOverlayStrata(pin)
     pin:SetShown(not pausedForMap)
+    if pin:IsShown() then
+        OneWoW_GUI:BringWindowToFront(pin)
+        ns:BringWindowToFront(pin)
+    end
 
     return pin
 end

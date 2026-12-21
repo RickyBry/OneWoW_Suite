@@ -186,7 +186,7 @@ local function GetWaypointDialog()
                         if mapID == 0 then
                             local currentMapID = C_Map.GetBestMapForUnit("player")
                             if not currentMapID then
-                                print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_ZONE"])
+                                print(string.format(L["NOTES_CHAT_PREFIX"], L["CTX_CANNOT_DETERMINE_ZONE"]))
                                 return
                             end
                             mapID = currentMapID
@@ -196,7 +196,7 @@ local function GetWaypointDialog()
                         frame.targetEditBox:Insert(converted)
                         frame:Hide()
                     else
-                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_COORDS_OUT_OF_RANGE"])
+                        print(string.format(L["NOTES_CHAT_PREFIX"], L["CTX_COORDS_OUT_OF_RANGE"]))
                     end
                 end,
             },
@@ -251,7 +251,7 @@ function NotesContextMenu:ShowEditBoxContextMenu(editBox)
             actions = {
                 target = function()
                     if not UnitExists("target") then
-                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_NO_TARGET"])
+                        print(string.format(L["NOTES_CHAT_PREFIX"], L["CTX_NO_TARGET"]))
                         return
                     end
                     local targetName = UnitName("target")
@@ -281,17 +281,17 @@ function NotesContextMenu:ShowEditBoxContextMenu(editBox)
                 location = function()
                     local mapID, x, y = OneWoW.Location.GetPlayerLocation()
                     if not mapID then
-                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_DETERMINE_LOCATION"])
+                        print(string.format(L["NOTES_CHAT_PREFIX"], L["CTX_CANNOT_DETERMINE_LOCATION"]))
                         return
                     end
                     if not x then
-                        print("|cFFFFD100OneWoW - Notes:|r " .. L["CTX_CANNOT_GET_POSITION"])
+                        print(string.format(L["NOTES_CHAT_PREFIX"], L["CTX_CANNOT_GET_POSITION"]))
                         return
                     end
                     local waypoint = string.format("(map=%d %.2f %.2f Location)", mapID, x, y)
                     local converted = ns.NotesHyperlinks:ConvertManualLinks(waypoint)
                     editBox:Insert(converted)
-                    print("|cFFFFD100OneWoW - Notes:|r " .. string.format(L["CTX_LOCATION_INSERTED"], mapID, x, y))
+                    print(string.format(L["NOTES_CHAT_PREFIX"], string.format(L["CTX_LOCATION_INSERTED"], mapID, x, y)))
                 end,
             }
             return {

@@ -121,7 +121,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
                 onClick = function(dlg)
                     local noteTitle = dlg.titleInput and dlg.titleInput:GetText() or ""
                     if noteTitle == "" then
-                        print("|cFFFFD100OneWoW - Notes:|r " .. L["ERROR_ENTER_NOTE_TITLE"])
+                        print(string.format(L["NOTES_CHAT_PREFIX"], L["ERROR_ENTER_NOTE_TITLE"]))
                         return
                     end
 

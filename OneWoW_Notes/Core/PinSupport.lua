@@ -99,8 +99,7 @@ function PinSupport.CreateEditButton(pin, onEdit)
     pin.editBtn = button
 end
 
---- Only a press and release on the same title bar count. A drag cancels
---- the press regardless of whether OnMouseUp or OnDragStop arrives first.
+--- Drag the pin, and collapse or expand from the title bar.
 ---@param pin Frame
 ---@param options {toggle:fun(), onStop:fun(pin:Frame), onStart?:(fun(pin:Frame)), state?:table}
 function PinSupport.BindPinDrag(pin, options)
@@ -109,38 +108,15 @@ function PinSupport.BindPinDrag(pin, options)
     bar:RegisterAction(function()
         return state.collapsed and CONTEXT_ACTION_LABEL_EXPAND or MINIMIZE
     end, options.toggle, pin.minimizeBtn)
-    local pressed, lastClick
-    local function CancelClick()
-        pressed, lastClick = false, nil
-    end
     OneWoW_GUI:BindWindowDrag(pin, {
         handles = { pin, bar },
         onStart = function()
-            CancelClick()
             pin.hoverPanel:Hide()
             if options.onStart then options.onStart(pin) end
         end,
         onStop = options.onStop,
     })
-    bar:HookScript("OnHide", CancelClick)
-    bar:HookScript("OnMouseDown", function(_, button)
-        if button == "LeftButton" then
-            pressed = true
-        else
-            CancelClick()
-        end
-    end)
-    bar:HookScript("OnMouseUp", function(_, button)
-        if button ~= "LeftButton" or not pressed then return end
-        pressed = false
-        local now = GetTime()
-        if IsShiftKeyDown() or (lastClick and now - lastClick < 0.4) then
-            lastClick = nil
-            options.toggle()
-        else
-            lastClick = now
-        end
-    end)
+    OneWoW_GUI:BindPinTitleCollapse(bar, options.toggle)
 end
 
 function PinSupport.CachePinSize(pin)
@@ -244,12 +220,14 @@ function PinSupport.FlushDeferred()
     wipe(deferredPins)
 end
 
---- Collapsed pin height from the shared title bar, plus the existing bottom pad.
+--- Collapsed pin height is the title bar only.
 ---@param pin Frame
 ---@return number
 function PinSupport.CollapsedPinHeight(pin)
-    local fallback = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
-    return PinSupport.GetFrameHeight(pin.titleBar, fallback) + 14
+    if PinSupport.IsLayoutBlocked() then
+        return OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT + 2
+    end
+    return OneWoW_GUI:GetCollapsedPinHeight(pin)
 end
 
 --- Reclaim the icon's space when a pooled task row returns to plain text.
@@ -348,6 +326,7 @@ function PinSupport.CreateControls(pin, getNote, onHover)
         end,
     })
     panel:Watch(pin.editBtn)
+    panel:Watch(pin.minimizeBtn)
     local data = getNote()
     local colors = ns.Config:GetResolvedColorConfig(data.pinColor)
     PinSupport.ApplyOpacityBackdrop(panel, colors.listItem, data.opacity or 0.9, colors.border)
@@ -362,7 +341,6 @@ end
 ---@param borderColor number[]|nil
 function PinSupport.ApplyOpacityBackdrop(frame, color, alpha, borderColor)
     if not frame then return end
-    OneWoW_GUI:ApplyRoundChrome(frame, nil, "menu")
     frame:SetBackdropColor(color[1], color[2], color[3], alpha >= 1.0 and 1 or alpha)
     if borderColor then
         frame:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], 1)

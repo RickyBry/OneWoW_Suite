@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Giocatori:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - PNG:|r %s",
     ["NPC_UNNAMED"] = "PNG %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Note:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Oggetti:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Zone:|r %s",
+
 })

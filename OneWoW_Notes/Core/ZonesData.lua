@@ -268,7 +268,7 @@ function Zones:CheckZones(refreshPins)
                 local title = self:FormatTitleFromData(zoneData)
                 lastAlertTime   = now
                 lastAlertedZone = noteId
-                print("|cFFFFD100OneWoW - Zones:|r " .. (L["NPC_LABEL_ZONE"]) .. " " .. title)
+                print(string.format(L["ZONES_CHAT_PREFIX"], (L["NPC_LABEL_ZONE"]) .. " " .. title))
                 PlaySound(SOUNDKIT.RAID_WARNING)
                 local preview = (zoneData.content and zoneData.content ~= "") and zoneData.content:sub(1, 60) or nil
                 OneWoW.Toasts.FireZoneAlert(title, preview)

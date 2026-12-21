@@ -669,23 +669,38 @@ function ns.UI.CreateCollectiblesTab(parent)
         SyncItemInfoWatcher(true)
     end
 
+    local deleteConfirm
+
     local function DeleteSelected()
         if not selectedKey then return end
         local key = selectedKey
-        StaticPopupDialogs["ONEWOW_NOTES_CONFIRM_DELETE_COLLECTIBLE"] = {
-            text = L["POPUP_DELETE_COLLECTIBLE"],
-            button1 = DELETE, button2 = CANCEL,
-            OnAccept = function()
-                ns.Collectibles:RemoveCollectible(key)
-                if selectedKey == key then
-                    selectedKey = nil
-                    HideEditor()
-                end
-                parent.RefreshCollectiblesList()
-            end,
-            timeout = 0, whileDead = true, hideOnEscape = true,
-        }
-        StaticPopup_Show("ONEWOW_NOTES_CONFIRM_DELETE_COLLECTIBLE")
+        if not deleteConfirm then
+            deleteConfirm = OneWoW_GUI:CreateConfirmDialog({
+                name = "OneWoW_NotesConfirmDeleteCollectible",
+                title = DELETE,
+                message = L["POPUP_DELETE_COLLECTIBLE"],
+                buttons = {
+                    {
+                        text = DELETE,
+                        danger = true,
+                        onClick = function(dialog)
+                            dialog:Hide()
+                            local pending = dialog._collectibleKey
+                            if not pending then return end
+                            ns.Collectibles:RemoveCollectible(pending)
+                            if selectedKey == pending then
+                                selectedKey = nil
+                                HideEditor()
+                            end
+                            parent.RefreshCollectiblesList()
+                        end,
+                    },
+                    { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
+                },
+            })
+        end
+        deleteConfirm.frame._collectibleKey = key
+        deleteConfirm.frame:Show()
     end
 
     local function RefreshEditorCategories(dropdown)
@@ -1028,11 +1043,11 @@ function ns.UI.CreateCollectiblesTab(parent)
     end
 
     local function CreateCollectibleListRow(rowParent)
-        local row = CreateFrame("Button", nil, rowParent)
-        row:SetHeight(ns.UI.LIST_ROW_HEIGHT)
-        row:RegisterForClicks("LeftButtonUp")
-        OneWoW_GUI:ApplyRoundChrome(row, OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-        OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
+        local row = OneWoW_GUI:CreateChromeButton(rowParent, {
+            height = ns.UI.LIST_ROW_HEIGHT,
+            clicks = { "LeftButtonUp" },
+            borderColor = "BORDER_SUBTLE",
+        })
 
         row.colorBar = row:CreateTexture(nil, "ARTWORK")
         row.colorBar:Hide()

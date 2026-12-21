@@ -1,5 +1,6 @@
 local _, ns = ...
 local L = ns.L
+local OneWoW_GUI = OneWoW_GUI
 
 -- ============================================================================
 -- Collectibles merchant capture
@@ -22,7 +23,6 @@ local CollectiblesMerchant = {}
 ns.CollectiblesMerchant = CollectiblesMerchant
 
 local OWNER_ID = "OneWoW_Notes_Collectibles"
-local POPUP = "ONEWOW_NOTES_CAPTURE_COLLECTIBLES"
 
 local pairs, ipairs = pairs, ipairs
 
@@ -93,30 +93,44 @@ end
 
 -- Confirm dialog for prompt mode. Captures every candidate on accept. Guarded so
 -- repeated scans while the dialog is open don't re-stack it.
-function CollectiblesMerchant:PromptCapture(scan, candidates)
-    if StaticPopup_Visible and StaticPopup_Visible(POPUP) then return end
+local captureConfirm
 
-    StaticPopupDialogs[POPUP] = {
-        text = string.format(L["POPUP_CAPTURE_COLLECTIBLES"], #candidates),
-        button1 = YES,
-        button2 = NO,
-        OnAccept = function()
-            local added = 0
-            for _, cand in ipairs(candidates) do
-                local ok, isNew = CaptureCandidate(scan, cand)
-                if ok and isNew then added = added + 1 end
-            end
-            if added > 0 then
-                print("|cFFFFD100OneWoW - Notes:|r " ..
-                    string.format(L["COLLECTIBLE_CAPTURE_ADDED"], added))
-                RefreshTab()
-            end
-        end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
-    StaticPopup_Show(POPUP)
+function CollectiblesMerchant:PromptCapture(scan, candidates)
+    if captureConfirm and captureConfirm.frame:IsShown() then return end
+
+    if not captureConfirm then
+        captureConfirm = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_NotesCaptureCollectibles",
+            title = YES,
+            message = "",
+            buttons = {
+                {
+                    text = YES,
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        local pending = dialog._candidates
+                        local pendingScan = dialog._scan
+                        if not pending or not pendingScan then return end
+                        local added = 0
+                        for _, cand in ipairs(pending) do
+                            local ok, isNew = CaptureCandidate(pendingScan, cand)
+                            if ok and isNew then added = added + 1 end
+                        end
+                        if added > 0 then
+                            print(string.format(L["NOTES_CHAT_PREFIX"],
+                                string.format(L["COLLECTIBLE_CAPTURE_ADDED"], added)))
+                            RefreshTab()
+                        end
+                    end,
+                },
+                { text = NO, onClick = function(dialog) dialog:Hide() end },
+            },
+        })
+    end
+    captureConfirm.frame._scan = scan
+    captureConfirm.frame._candidates = candidates
+    captureConfirm.messageLabel:SetText(string.format(L["POPUP_CAPTURE_COLLECTIBLES"], #candidates))
+    captureConfirm.frame:Show()
 end
 
 local function OnMerchantScan(scan)

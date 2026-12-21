@@ -630,6 +630,11 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Players:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPCs:|r %s",
     ["NPC_UNNAMED"] = "NPC %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Notes:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Items:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Zones:|r %s",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

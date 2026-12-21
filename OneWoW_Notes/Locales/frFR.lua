@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Joueurs :|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - PNJ :|r %s",
     ["NPC_UNNAMED"] = "PNJ %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Notes :|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Objets :|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Zones :|r %s",
+
 })

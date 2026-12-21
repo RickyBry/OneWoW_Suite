@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Игроки:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - НИП:|r %s",
     ["NPC_UNNAMED"] = "НИП %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Заметки:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Предметы:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Зоны:|r %s",
+
 })

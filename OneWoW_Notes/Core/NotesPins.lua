@@ -133,9 +133,8 @@ function NotesPins:CreateNotePin(noteID, note)
 
     if addon.notePins[noteID] then
         addon.notePins[noteID]:Show()
-        if addon.BringWindowToFront then
-            addon:BringWindowToFront(addon.notePins[noteID])
-        end
+        OneWoW_GUI:BringWindowToFront(addon.notePins[noteID])
+        addon:BringWindowToFront(addon.notePins[noteID])
         return addon.notePins[noteID]
     end
 
@@ -163,7 +162,8 @@ function NotesPins:CreateNotePin(noteID, note)
     PinSupport.SetPinResizeBounds(pin, 200, 150)
     pin:EnableMouse(true)
     pin:SetScript("OnMouseDown", function(myself)
-        if myself.windowInfo and addon.BringWindowToFront then
+        OneWoW_GUI:BringWindowToFront(myself)
+        if myself.windowInfo then
             addon:BringWindowToFront(myself)
         end
     end)
@@ -197,6 +197,15 @@ function NotesPins:CreateNotePin(noteID, note)
     pin.titleBar = titleBar
     pin.titleText = titleBar._titleText
     pin.closeBtn = titleBar._closeBtn
+    local TogglePinCollapsed
+    pin.minimizeBtn = OneWoW_GUI:CreatePinCollapseButton(titleBar, {
+        onClick = function()
+            TogglePinCollapsed()
+        end,
+        isCollapsed = function()
+            return pin.collapsed
+        end,
+    })
     PinSupport.CreateEditButton(pin, function()
         OneWoW_Notes_API.OpenJournalNote(noteID)
     end)
@@ -325,6 +334,7 @@ function NotesPins:CreateNotePin(noteID, note)
         if not currentNote then return end
 
         myself:UpdateTitleHeight()
+        myself.minimizeBtn:SetCollapsed(myself.collapsed)
 
         if myself.collapsed then
             local ch = PinSupport.CollapsedPinHeight(myself)
@@ -475,7 +485,7 @@ function NotesPins:CreateNotePin(noteID, note)
     })
     pin.resizeBtn = resizeBtn
 
-    local function TogglePinCollapsed()
+    TogglePinCollapsed = function()
         if pin.collapsed then
             pin.collapsed = false
             pin:SetSize(pin._savedWidth, pin._savedHeight)
@@ -596,9 +606,8 @@ function NotesPins:CreateNotePin(noteID, note)
 
     pin:Show()
 
-    if addon.BringWindowToFront then
-        addon:BringWindowToFront(pin)
-    end
+    OneWoW_GUI:BringWindowToFront(pin)
+    addon:BringWindowToFront(pin)
 
     return pin
 end

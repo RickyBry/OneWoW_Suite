@@ -197,7 +197,7 @@ function ns.NotesConfig:GetFontOptions()
             opts[#opts + 1] = { text = fontInfo.label, value = fontInfo.key }
         end
     else
-        opts[#opts + 1] = { text = "WoW Default", value = "default" }
+        opts[#opts + 1] = { text = L["FONT_DEFAULT"], value = "default" }
     end
     return opts
 end

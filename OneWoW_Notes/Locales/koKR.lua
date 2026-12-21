@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 플레이어:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPC:|r %s",
     ["NPC_UNNAMED"] = "NPC %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 노트:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 아이템:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 지역:|r %s",
+
 })

@@ -24,18 +24,10 @@ local MIN_WIDTH, DOCK_GAP = 220, 4
 
 local SYMBOLS = C.MEDIA_BASE .. "Icons\\pngs\\symbols\\"
 local ADD_ICON = SYMBOLS .. "add.png"
-local MIN_ICON = SYMBOLS .. "window-min.png"
-local MAX_ICON = SYMBOLS .. "window-max.png"
-
 local function TintAddButton(btn)
     OneWoW_GUI:BindThemeColor(btn:GetNormalTexture(), "vertex", "ACCENT_PRIMARY")
     OneWoW_GUI:BindThemeColor(btn:GetPushedTexture(), "vertex", "ACCENT_PRIMARY")
     OneWoW_GUI:BindThemeColor(btn:GetHighlightTexture(), "vertex", "ACCENT_PRIMARY")
-end
-
-local function PaintMinimizeButton(btn, hot)
-    btn._hover:SetShown(hot)
-    OneWoW_GUI:BindThemeColor(btn._icon, "vertex", hot and "TEXT_PRIMARY" or "TEXT_MUTED")
 end
 
 local frame, dockedTo
@@ -73,7 +65,6 @@ local function PaintWindow()
         OneWoW_GUI:BindThemeColor(frame.titleBar._titleText, "text", "ACCENT_PRIMARY")
     end
     TintAddButton(frame.addBtn)
-    PaintMinimizeButton(frame.minimizeBtn, frame.minimizeBtn:IsVisible() and frame.minimizeBtn:IsMouseOver())
 end
 
 --- Repaint without disturbing a live drag, dock, or scroll position.
@@ -128,7 +119,7 @@ local function ApplyCollapseState(settings)
     PinSupport.SetPinResizeBounds(frame, MIN_WIDTH, minH)
     frame:SetHeight(settings.collapsed and minH or math.min(screenHeight, settings.position.height))
     frame.scroll:SetShown(not settings.collapsed)
-    frame.minimizeBtn._icon:SetTexture(settings.collapsed and MAX_ICON or MIN_ICON)
+    frame.minimizeBtn:SetCollapsed(settings.collapsed)
     frame.hoverPanel:ApplyLocks()
 end
 
@@ -160,28 +151,12 @@ local function EnsureFrame()
         ApplyCollapseState(settings)
         if not settings.collapsed then Companion:RefreshRows() end
     end
-    local minimizeBtn = OneWoW_GUI:CreateChromeButton(titleBar, {
-        chrome = false,
-        clicks = { "LeftButtonUp" },
-        onEnter = function(myself)
-            PaintMinimizeButton(myself, true)
-            if not settings.collapsed then
-                PinSupport.ShowTooltip(myself, "ANCHOR_BOTTOM", MINIMIZE)
-            end
-        end,
-        onLeave = function(myself)
-            PaintMinimizeButton(myself, false)
-            PinSupport.HideTooltip()
-        end,
+    local minimizeBtn = OneWoW_GUI:CreatePinCollapseButton(titleBar, {
         onClick = ToggleCollapsed,
+        isCollapsed = function()
+            return settings.collapsed
+        end,
     })
-    minimizeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 5)
-    minimizeBtn._titleBarIcon = true
-    minimizeBtn._hover = OneWoW_GUI:PaintStandardBox(minimizeBtn, "BTN_NORMAL", 1, "BACKGROUND", -5)
-    minimizeBtn._icon = minimizeBtn:CreateTexture(nil, "ARTWORK")
-    minimizeBtn._icon:SetPoint("CENTER")
-    PaintMinimizeButton(minimizeBtn, false)
-    minimizeBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -2, 0)
     frame.minimizeBtn = minimizeBtn
 
     local function ShowAddMenu(anchor)
@@ -454,5 +429,6 @@ function Companion:Sync()
     PinSupport.ApplyOverlayStrata(frame)
     PaintWindow()
     frame:Show()
+    OneWoW_GUI:BringWindowToFront(frame)
     self:RefreshRows(pins)
 end

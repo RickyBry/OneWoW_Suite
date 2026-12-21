@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 玩家:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NPC:|r %s",
     ["NPC_UNNAMED"] = "NPC %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 筆記:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 物品:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - 區域:|r %s",
+
 })

@@ -414,6 +414,7 @@ OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	5
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	6
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	7
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	8
+OneWoW_Notes/Core/CollectiblesMerchant.lua	CreateConfirmDialog	1
 OneWoW_Notes/Core/NotesContextMenu.lua	CreateEditBox	1
 OneWoW_Notes/Core/NotesContextMenu.lua	CreateFitTextButton	1
 OneWoW_Notes/Core/NotesHyperlinks.lua	CreateFitTextButton	1
@@ -427,7 +428,9 @@ OneWoW_Notes/UI/Framework.lua	CreateDropdown	2
 OneWoW_Notes/UI/Framework.lua	CreateDropdown	3
 OneWoW_Notes/UI/Framework.lua	CreateEditBox	1
 OneWoW_Notes/UI/Framework.lua	CreateFitTextButton	1
+OneWoW_Notes/UI/t-collectibles.lua	CreateConfirmDialog	1
 OneWoW_Notes/UI/t-items.lua	CreateCheckbox	1
+OneWoW_Notes/UI/t-items.lua	CreateConfirmDialog	1
 OneWoW_Notes/UI/t-items.lua	CreateEditBox	1
 OneWoW_Notes/UI/t-items.lua	CreateFitTextButton	1
 OneWoW_Notes/UI/t-items.lua	CreateFitTextButton	2

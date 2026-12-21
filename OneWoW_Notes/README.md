@@ -23,6 +23,7 @@ Your personal note journal:
 ### Pinned notes and zone notes
 - Hover over a pinned note or zone note for its opacity slider, **Lock Move**, **Lock Resize**, and **Hide Scrollbar**. Each window has its own settings.
 - The note text and to-do list hide their scrollbars by default. Use the mouse wheel over either one to scroll, or turn off **Hide Scrollbar** to show both bars when needed.
+- Use **minimize** on the title bar, or double-click / Shift-click the bar, to show only the title bar. The X matches the other pinned windows.
 
 ### Players Tab
 Notes about other players:
@@ -46,7 +47,7 @@ Annotate your zones and locations:
 - Create a zone note for the area you are in
 - Add zone-specific notes (farming spots, quest chains)
 - Pin a zone note to the screen as a floating window
-- Minimize the pinned window to the title bar; that setting is remembered when you return to the zone
+- Minimize the pinned window to the title bar with the minimize button, or by double-click / Shift-click; that setting is remembered when you return to the zone
 - Zone Pinned Window on this tab (and Notes settings) shows or hides every floating zone window
 - Minimize, dismiss, or hide a zone note without losing access to the OneWay Pins list. Regular pinned notes stay independent.
 

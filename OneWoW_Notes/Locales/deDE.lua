@@ -631,4 +631,9 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Spieler:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - NSCs:|r %s",
     ["NPC_UNNAMED"] = "NSC %s",
+    -- machine-drafted locale-ui keys
+    ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Notizen:|r %s",
+    ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Gegenstande:|r %s",
+    ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Zonen:|r %s",
+
 })

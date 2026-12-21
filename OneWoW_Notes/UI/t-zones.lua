@@ -150,7 +150,7 @@ function ns.UI.CreateZonesTab(parent)
         if not ns.Zones then return end
         local zone, subzone, mapInfo = ns.Zones:GetCurrentZoneParts()
         if not zone or zone == "" then
-            print("|cFFFFD100OneWoW - Zones:|r " .. (L["ZONE_DETECT_FAIL"]))
+            print(string.format(L["ZONES_CHAT_PREFIX"], L["ZONE_DETECT_FAIL"]))
             return
         end
         local title = ns.Zones:FormatTitle(zone, subzone)
@@ -158,7 +158,7 @@ function ns.UI.CreateZonesTab(parent)
         if existingId then
             selectedZone = existingId
             if parent.SelectZone then parent.SelectZone(existingId) end
-            print("|cFFFFD100OneWoW - Zones:|r " .. string.format(L["MSG_ZONE_EXISTS"], title))
+            print(string.format(L["ZONES_CHAT_PREFIX"], string.format(L["MSG_ZONE_EXISTS"], title)))
             return
         end
         local zoneData = {
@@ -189,14 +189,14 @@ function ns.UI.CreateZonesTab(parent)
         if not ns.Zones then return end
         local parentZoneName = ns.Zones:GetParentZoneName()
         if not parentZoneName or parentZoneName == "" then
-            print("|cFFFFD100OneWoW - Zones:|r " .. (L["MSG_NO_PARENT_ZONE"]))
+            print(string.format(L["ZONES_CHAT_PREFIX"], L["MSG_NO_PARENT_ZONE"]))
             return
         end
         local existingId = ns.Zones:FindIdByParts(parentZoneName, "")
         if existingId then
             selectedZone = existingId
             if parent.SelectZone then parent.SelectZone(existingId) end
-            print("|cFFFFD100OneWoW - Zones:|r " .. string.format(L["MSG_ZONE_EXISTS"], parentZoneName))
+            print(string.format(L["ZONES_CHAT_PREFIX"], string.format(L["MSG_ZONE_EXISTS"], parentZoneName)))
             return
         end
         local mapInfo = ns.Zones:GetCurrentMapInfo()
@@ -1205,7 +1205,7 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
                     local zone = dlg._zoneInput and dlg._zoneInput:GetText() or ""
                     local subzone = dlg._subzoneInput and dlg._subzoneInput:GetText() or ""
                     if zone == "" then
-                        print("|cFFFFD100OneWoW - Zones:|r " .. (L["ZONE_ERROR_NAME_REQUIRED"]))
+                        print(string.format(L["ZONES_CHAT_PREFIX"], L["ZONE_ERROR_NAME_REQUIRED"]))
                         return
                     end
                     if subzone == zone then subzone = "" end
@@ -1213,7 +1213,7 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
                     local existingId = ns.Zones and ns.Zones:FindIdByParts(zone, subzone)
                     if existingId then
                         local title = ns.Zones:FormatTitle(zone, subzone)
-                        print("|cFFFFD100OneWoW - Zones:|r " .. string.format(L["MSG_ZONE_EXISTS"], title))
+                        print(string.format(L["ZONES_CHAT_PREFIX"], string.format(L["MSG_ZONE_EXISTS"], title)))
                         return
                     end
 
