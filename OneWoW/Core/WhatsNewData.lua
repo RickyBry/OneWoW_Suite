@@ -23,6 +23,10 @@ ns.WhatsNewData = {
         },
         OneWoW_AltTracker = {
             { titleKey = "WHATS_NEW_H_AHPRICES_TITLE", bodyKey = "WHATS_NEW_H_AHPRICES_BODY" },
+            { titleKey = "WHATS_NEW_H_ATITEMS_TITLE", bodyKey = "WHATS_NEW_H_ATITEMS_BODY" },
+        },
+        OneWoW_Bags = {
+            { titleKey = "WHATS_NEW_H_BAGSEXPLORER_TITLE", bodyKey = "WHATS_NEW_H_BAGSEXPLORER_BODY" },
         },
         OneWoW_Notes = {
             { titleKey = "WHATS_NEW_H_MAPPINS_TITLE", bodyKey = "WHATS_NEW_H_MAPPINS_BODY" },

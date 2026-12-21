@@ -2,7 +2,15 @@
 
 - **Status**: Draft
 
+#### Search
+- Hub search finds Catalog NPCs, items, quests, recipes, pets, toys, mounts, and appearances, including ones you do not have. Item results show collection status and where a copy is stored on this character, an alt, a bank, mail, or the warband bank. A crafted item or recipe can name who can make it, such as Valmark - Tailor.
+- Hub search and the floating search bar show the result name first, then what it is and where it lives. Results are grouped, with a detail strip under the list.
+- Click a toggle, slider, or value on a result to change it. Alt-click still opens that page.
+- Search finds Display options, tooltip and overlay features, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List, and more QoL settings, and many of those can be changed from the result.
+- The floating search bar starts shown at the top center of the screen. Drag it to move it, or right-click the crest to dim or hide it.
+
 #### Home
+- Addon windows, list rows, and bars use the shared rounded OneWoW panels. Square boxes from private chrome are gone.
 - Hub pages share one margin from the window edge. Summary, Settings, and the split pages start in the same place.
 - Home's large crest is the one chosen in Theme - Icon. Changing that choice updates Home.
 - Home addon cards use the feature pictures. The search clear button uses the window clear picture.
@@ -15,6 +23,7 @@
 - The OneWoW minimap button's right-click menu stays on screen, even near a corner. Table header menus and submenus do too.
 - Hub navigation on Display switches the top of the window between dropdowns and tabs. Tabs share the width of each row. The choice is remembered.
 - The section menu lists only loaded addons. Favorites from an unloaded addon stay saved and reappear when it loads.
+- Right-click menus use the same themed popup as the rest of OneWoW.
 
 #### Settings
 - In Manage Features, use Apply to from any character to set defaults for all characters, a role, or one alt. Offline changes take effect at login. Reset overrides returns a character or role to its inherited choices.
@@ -133,7 +142,11 @@
 ---
 
 ### AltTracker
-- Items shows the full list without a click or resize, even past the first 100 items. Search and sort reuse the list while auction prices load.
+- On Financials, Income, Expenses, Profit, and Wallet use the same rounded panels and drop shadows as the cards under them. Drop shadows on Display still turns those shadows off.
+- Click a Financials listing anywhere on the line to expand or collapse its details.
+- The Bank tab is gone. Open a saved bags, bank, warband, or guild inventory from Bags Explorer, or click a location on Items.
+- Items opens with the search bar, filters, and the full item list. You do not need to resize the window first. The tab no longer has a second scrollbar around the item list. Search and sort reuse the list while auction prices load.
+- Auctions opens with the search bar, filters, and the auction list. You do not need to resize the window first.
 - When you mail a tracked alt, see the sender and contents marked In transit as soon as the send succeeds, even before you log in to that alt.
 - Expanding a character on Professions lists skills, gear, and recipes in a short block. Each line is only as tall as its text, and the labels stay in your language. When the recipe list is not loaded, that profession shows how many recipes are saved, and the recipe total at the top does the same instead of ending in /0.
 - Expanded rows on Progress and Lockouts color those lines instead of printing the color name after the words.
@@ -160,6 +173,36 @@
 ---
 
 ### Bags
+- Warband Bank storage now reads every warband tab. Open the warband bank once so Explorer can show the items on each tab.
+- Explorer Bag and Tab views keep each slot inside its bag or tab section, and show every stored warband tab plus the reagent bag.
+- Bags Explorer and Bank Explorer use the same list. Warband Bank and Guild Bank stay at the top, then the current character, then Alts. Open a character to choose Bags, Bank, or that character's guild bank.
+- Turning Quality Border off in Explorer removes the borders immediately.
+- Explorer empty slots use the same dark fill as bank slots.
+- The Explorer button says Switch to Explorer, or Switch to Bags / Switch to Bank while Explorer is open.
+- Category Vertical Spacing also changes the gap in Compact Category view.
+- Item Overlays, Quality Border, and Show Empty Slots have an Explorer switch. Unusable, junk dim, junk overlay, and the other All options refresh Explorer too.
+- Settings that apply to every window show All above the switch.
+- Search History can keep up to 50 searches. The default stays 10.
+- Bags, Bank, and Explorer use the same rounded OneWoW panels as the rest of the suite. Category groups, search, and the bag and bank bars no longer draw square boxes.
+- Chrome settings have an Explorer switch next to Bags and Bank for the search bar, header bar, and expansion filter. Show Explorer List hides the character list on the left.
+- Bag, bank, and Explorer chrome switches all refresh the open window the same way.
+- Bag and bank slots use a darker fill and a thicker edge. Explorer no longer lights every slot with the new-item glow.
+- Explorer slots no longer use Blizzard's blue bag-slot frame. Empty slots are the same dark OneWoW slot as the rest of Bags.
+- Explorer shows the same overlays, quality borders, junk dim, and unusable wash as live bags and banks.
+- Bags settings give the Bags and Bank toggles their own row space, so labels and switches no longer overlap.
+- Moving items in the bank updates the bank window the same way bags update.
+- Clicking a bank tab, then switching to Category or List, no longer leaves the other tab sections on screen.
+- Explorer items stay inside the Bags or Bank window.
+- Display settings are split into Item Display and Category Placement. Labels line up on the left.
+- Guild Bank shows the view menu, search, category button, tab icons, gold, and deposit controls again.
+- Bags settings group shared options together. Overlays and Quality Border each have a Bags switch and a Bank switch. Turning overlays off leaves quality borders in place.
+- Bank, Warband Bank, and Guild Bank open in Tab view, so items stay in their slots and you can leave gaps. List view still sorts. Compact Category Gap applies to bags and banks.
+- Auto Close closes bags and the bank when you leave a vendor, bank, or guild bank.
+- Dropdown lists open wide enough for the full item names, including Expansion.
+- Bags and Bank share one inventory display. Personal bank, warband bank, and guild bank open in the same Bank window.
+- Explorer opens a saved character's bags, or a saved personal, warband, or guild bank, as a read-only view of those windows. Pick a character or guild on the side list. `/1wbags explore` opens it too.
+- Bags settings start with Usage. Full replacement keeps OneWoW bags and banks. Explorer only leaves live bags to Blizzard or another addon, and bag keys, the minimap button, and `/1wbags` open Explorer.
+- Display, chrome, categories, and overlays are grouped together. Bank tab view is labeled Tab. Guild bank has Category view.
 - With the title bar hidden, open Settings, Shopping List, and Direct Deposit from the menu beside the crest in Bags, Bank, and Guild Bank.
 - Bag, bank, guild bank, and the guild bank log follow the title bar. Thin, normal, and none give that space back to the items. Drag the title bar to move the window.
 - Categories, settings, cleanup, the shopping list, direct deposit, save search, and deposit matching items use the new icons.
@@ -210,6 +253,10 @@
 - Each tracker has separate lines for its title, category details, and progress. Deleting a tracker asks for confirmation.
 - In **New**, templates show full-color icons and grow to fit their descriptions.
 - Hover over a pinned tracker to adjust its opacity, lock movement or resizing, or hide its scrollbar. Each tracker shows the bar when needed by default. The mouse wheel still works with the bar hidden.
+- A pinned tracker has the same minimize button and X as the other pinned windows. Double-click or Shift-click the title bar to minimize or restore it. Minimized, it shows only the title bar.
+- A pinned tracker comes to the front when you open it. Click a pinned window to bring it in front of the hub.
+- **Edit** on a tracker now includes Faction, profession, and calendar event. Those hide unmatched sections on the pinned tracker. A section set to Alliance or Horde shows that on its header.
+- If nothing on a pinned tracker applies to this character, the pin says so instead of staying blank.
 
 ---
 
@@ -228,11 +275,12 @@
 - **Show Zone Notes** on the list now uses the same switch as **Zone Pinned Window** in Settings. It shows or hides all zone windows without changing which notes you pinned.
 - List icons glow in the note or class color, or match item quality when available. The glow now fits smaller set members in Collectibles. The flag, compass, pin, alert, and star icons show again for NPCs and Zones.
 - A pinned note's collapse and open-out buttons match Close: same size, and they follow the theme instead of staying bright.
+- Pinned notes, zone notes, the OneWay Pins list, and pinned trackers share the same minimize button, X, and double-click. Minimized, each window shows only the title bar.
 - Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.
 
 ---
 
-- **Last Updated**: Dec 20, 2026
+- **Last Updated**: Dec 21, 2026
 
 ## R6.2609.1519
 
