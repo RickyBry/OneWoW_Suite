@@ -253,6 +253,24 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Toggle Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Add Item to Default List",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (merged)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Could not read crafting order details.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "No crafting order selected.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "No missing basic reagents for this order.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "Added %d reagent(s) to %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Could not create list.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Add missing reagents",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Adds missing basic reagents from this crafting order to your active/default shopping list.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Add missing reagents to list",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Choose a shopping list to receive missing basic reagents from this crafting order.",
+    ["OWSL_CMD_HELP_HEADER"] = "commands:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Toggle main window",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Show main window",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Hide main window",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Add item to active list",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Show Farming tab",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

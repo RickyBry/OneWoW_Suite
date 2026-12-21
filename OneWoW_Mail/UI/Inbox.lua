@@ -327,9 +327,11 @@ local function EnsureDetail(row)
     detail.slots = {}
 
     for i = 1, MAX_RECV do
-        local slot = CreateFrame("Button", nil, detail.attachRow, "BackdropTemplate")
-        slot:SetSize(ATTACH_SIZE, ATTACH_SIZE)
-        slot:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+        local slot = OneWoW_GUI:CreateChromeButton(detail.attachRow, {
+            width = ATTACH_SIZE,
+            height = ATTACH_SIZE,
+            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        })
         slot:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
         slot:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         slot:SetPoint("LEFT", detail.attachRow, "LEFT", (i - 1) * (ATTACH_SIZE + ATTACH_GAP), 0)
@@ -493,9 +495,10 @@ local function AcquireRow(parent)
         end
     end
 
-    local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    row:SetHeight(ROW_H)
-    row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+    local row = OneWoW_GUI:CreateChromeButton(parent, {
+        height = ROW_H,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+    })
     row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
     row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
     row.isExpanded = false

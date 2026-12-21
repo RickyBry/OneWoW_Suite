@@ -254,4 +254,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Alternar lista de compras",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Adicionar item à lista padrão",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (mesclado)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Nao foi possivel ler os detalhes do pedido de fabricacao.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "Nenhum pedido de fabricacao selecionado.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "Nenhum reagente basico faltando para este pedido.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "Adicionados %d reagente(s) a %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Nao foi possivel criar a lista.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Adicionar reagentes faltantes",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Adiciona reagentes basicos faltantes deste pedido a sua lista ativa/padrao.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Adicionar reagentes faltantes a uma lista",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Escolha uma lista de compras para receber os reagentes basicos faltantes deste pedido.",
+    ["OWSL_CMD_HELP_HEADER"] = "comandos:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Alternar janela principal",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Mostrar janela principal",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Ocultar janela principal",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Adicionar item a lista ativa",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Mostrar aba de coleta",
+
 })

@@ -237,6 +237,16 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["LOG_SEND_OK"] = "Envoyé : %s",
     ["LOG_SEND_SUMMARY"] = "Envoi terminé - %d courrier(s) | %s | %d objet(s).",
     ["LOG_LOOT_MORE"] = " +%d de plus",
+    -- machine-drafted locale-ui keys
+    ["MAIL_TRACE_DUMP_HEADER"] = ": dump (%d evenements, enregistrement %s)",
+    ["MAIL_TRACE_RECORDING_ON"] = "ON",
+    ["MAIL_TRACE_RECORDING_OFF"] = "OFF",
+    ["MAIL_TRACE_NO_EVENTS"] = "  (aucun evenement - ouvrez le courrier / envoyez un envoi, puis dump)",
+    ["MAIL_TRACE_ENABLED"] = ": |cff00ff00active|r (anneau vide). Reproduisez, puis /1wmailtrace dump",
+    ["MAIL_TRACE_DISABLED"] = ": desactive. /1wmailtrace dump fonctionne encore.",
+    ["MAIL_TRACE_CLEARED"] = ": anneau vide.",
+    ["MAIL_TRACE_USAGE"] = ": usage : /1wmailtrace on | off | clear | dump  (enregistrement %s, defaut ON)",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

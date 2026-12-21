@@ -254,4 +254,22 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "切换购物清单",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "添加物品到默认清单",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (已合并)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "无法读取制造订单详情.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "未选择制造订单.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "此订单没有缺少的基础材料.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "已将 %d 种材料添加到 %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "无法创建列表.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "添加缺少的材料",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "将此制造订单缺少的基础材料添加到当前/默认购物清单.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "将缺少的材料添加到列表",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "选择一个购物清单以接收此制造订单缺少的基础材料.",
+    ["OWSL_CMD_HELP_HEADER"] = "命令:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - 切换主窗口",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - 显示主窗口",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - 隐藏主窗口",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - 将物品添加到当前列表",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - 显示采集标签",
+
 })

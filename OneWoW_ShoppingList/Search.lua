@@ -89,3 +89,60 @@ OneWoW.SearchRegistry:RegisterProvider({
         return hits
     end,
 })
+
+local function GetDB()
+    return ns.db
+end
+
+local function SLSettings()
+    return GetDB().global.settings
+end
+
+OneWoW.Search:Register({
+    id = "shopping:tooltips",
+    title = "OWSL_SETTINGS_ENABLE_TOOLTIP",
+    scope = "OneWoW_ShoppingList",
+    tags = { "shopping tooltips" },
+    addonKey = "OneWoW_ShoppingList",
+    path = {
+        function() return OneWoW.L["MODULE_SHOPPINGLIST"] end,
+        function() return SETTINGS end,
+        function() return ns.L["OWSL_SETTINGS_ENABLE_TOOLTIP"] end,
+    },
+    nav = { open = function() OneWoW_ShoppingList_API.Show() end },
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return SLSettings().enableTooltips and true or false
+        end,
+        set = function(on)
+            SLSettings().enableTooltips = on and true or false
+        end,
+    },
+})
+
+OneWoW.Search:Register({
+    id = "shopping:bag-buttons",
+    title = "OWSL_SETTINGS_SHOW_BAG_BUTTONS",
+    scope = "OneWoW_ShoppingList",
+    tags = { "bag overlay", "shopping bag" },
+    addonKey = "OneWoW_ShoppingList",
+    path = {
+        function() return OneWoW.L["MODULE_SHOPPINGLIST"] end,
+        function() return SETTINGS end,
+        function() return ns.L["OWSL_SETTINGS_SHOW_BAG_BUTTONS"] end,
+    },
+    nav = { open = function() OneWoW_ShoppingList_API.Show() end },
+    hintKey = "SEARCH_HINT_CHECK",
+    control = {
+        kind = "check",
+        get = function()
+            return SLSettings().showBagButtons ~= false
+        end,
+        set = function(on)
+            SLSettings().showBagButtons = on and true or false
+            ns.BagButton:UpdateVisibility()
+        end,
+    },
+})

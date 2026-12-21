@@ -253,4 +253,22 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Basculer la liste de courses",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Ajouter un objet à la liste de courses par défaut",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (fusionne)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Impossible de lire les details de la commande d'artisanat.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "Aucune commande d'artisanat selectionnee.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "Aucun reactif de base manquant pour cette commande.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "%d reactif(s) ajoute(s) a %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Impossible de creer la liste.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Ajouter les reactifs manquants",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Ajoute les reactifs de base manquants de cette commande a votre liste active/par defaut.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Ajouter les reactifs manquants a une liste",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Choisissez une liste de courses pour recevoir les reactifs de base manquants de cette commande.",
+    ["OWSL_CMD_HELP_HEADER"] = "commandes :",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Afficher/masquer la fenetre principale",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Afficher la fenetre principale",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Masquer la fenetre principale",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Ajouter un objet a la liste active",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Afficher l'onglet Recolte",
+
 })

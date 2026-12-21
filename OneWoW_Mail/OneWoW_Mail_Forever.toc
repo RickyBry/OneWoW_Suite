@@ -67,5 +67,6 @@ UI\Activity.lua
 UI\ui-test.lua
 
 # Main
+Search.lua
 OneWoW_Mail.lua
 SelfTest.lua

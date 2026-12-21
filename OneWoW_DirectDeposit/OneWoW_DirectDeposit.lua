@@ -63,21 +63,21 @@ function ns:AddHoveredItemToList(bankType)
     if existing then
         if existing.bankType == bankType then
             ns.DirectDeposit:RemoveItemFromList(itemID)
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800Removed|r " .. itemLink .. " |cFFFFFFFFfrom|r " .. bankName(bankType))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_REMOVED_FROM"], itemLink, bankName(bankType)))
         else
             local oldName = bankName(existing.bankType)
             local newName = bankName(bankType)
             ns.DirectDeposit:UpdateItemBankType(itemID, bankType)
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFF00FF00Moved|r " .. itemLink .. " |cFFFFFFFFfrom|r " .. oldName .. " |cFFFFFFFFto|r " .. newName)
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_MOVED_FROM_TO"], itemLink, oldName, newName))
         end
         if ns.GUI then ns.GUI:RefreshCurrentTab() end
     else
         local success, msg = ns.DirectDeposit:AddItemToList(itemID, bankType)
         if success then
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFF00FF00Added|r " .. itemLink .. " |cFFFFFFFFto|r " .. bankName(bankType))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_ADDED_TO"], itemLink, bankName(bankType)))
             if ns.GUI then ns.GUI:RefreshCurrentTab() end
         else
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800" .. (msg or "Failed") .. "|r")
+            print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800" .. (msg or FAILED) .. "|r")
         end
     end
 end
@@ -145,11 +145,11 @@ local function RegisterSlashCommands()
         end
         if lowerMsg == "pause" or lowerMsg == "stop" then
             if not ns.DirectDeposit:StopDeposit() then
-                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800No deposit in progress.|r")
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_NO_DEPOSIT_IN_PROGRESS"])
             end
             return
         end
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800Usage: /1wdd | /1wdd deposit | /1wdd pause|stop|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_USAGE"])
     end
 end
 

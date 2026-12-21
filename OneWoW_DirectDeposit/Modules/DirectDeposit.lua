@@ -195,17 +195,17 @@ end
 ---@return string message
 function DirectDeposit:AddWarboundExclude(itemID)
     if not itemID then
-        return false, "Invalid item ID"
+        return false, L["INVALID_ITEM_ID"]
     end
 
     local excludeList = GetDB().global.directDeposit.warboundExcludeList
     if excludeList[tostring(itemID)] then
-        return false, "Item already excluded"
+        return false, L["MSG_ITEM_ALREADY_EXCLUDED"]
     end
 
     local itemName = C_Item.GetItemNameByID(itemID)
     if not itemName then
-        return false, "Invalid item ID"
+        return false, L["INVALID_ITEM_ID"]
     end
 
     excludeList[tostring(itemID)] = {
@@ -214,7 +214,7 @@ function DirectDeposit:AddWarboundExclude(itemID)
         addedTime = time(),
     }
 
-    return true, "Item excluded"
+    return true, L["MSG_ITEM_EXCLUDED"]
 end
 
 --- Removes an item from the warband-exclude list.
@@ -361,7 +361,7 @@ function DirectDeposit:NormalizeGold()
             C_Bank.DepositMoney(bankType, excess)
 
             local checkmark = DepositMark(settings.goldIconDesign)
-            print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFFE67E22Deposited|r " .. OneWoW.Format.FormatGold(excess) .. " to |cFF50C878Warband Bank|r")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. string.format(L["CHAT_GOLD_DEPOSITED"], OneWoW.Format.FormatGold(excess), ACCOUNT_BANK_PANEL_TITLE))
         end
     end
 
@@ -375,7 +375,7 @@ function DirectDeposit:NormalizeGold()
                 C_Bank.WithdrawMoney(bankType, toWithdraw)
 
                 local checkmark = DepositMark(settings.goldIconDesign)
-                print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFF4A90E2Withdrew|r " .. OneWoW.Format.FormatGold(toWithdraw) .. " from |cFF50C878Warband Bank|r")
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. string.format(L["CHAT_GOLD_WITHDREW"], OneWoW.Format.FormatGold(toWithdraw), ACCOUNT_BANK_PANEL_TITLE))
             end
         end
     end
@@ -387,7 +387,7 @@ function DirectDeposit:DepositItemsToBank(manualTrigger)
     end
 
     if self.isDepositing or GuildBankTransfer.IsBusy() then
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800Deposit already in progress. Use /dddeposit pause to stop.|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_DEPOSIT_IN_PROGRESS"])
         return
     end
 
@@ -395,7 +395,7 @@ function DirectDeposit:DepositItemsToBank(manualTrigger)
 
     if not next(itemList) then
         if manualTrigger then
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000No items in deposit list.|r")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_NO_ITEMS"])
         end
         return
     end
@@ -403,7 +403,7 @@ function DirectDeposit:DepositItemsToBank(manualTrigger)
     local activeType = self.currentOpenBankType
     if not activeType then
         if manualTrigger then
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000No bank is currently open.|r")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_NO_BANK"])
         end
         return
     end
@@ -460,7 +460,7 @@ function DirectDeposit:DepositItemsToBank(manualTrigger)
     self.depositTimers = {}
 
     if manualTrigger then
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFF00FF00Starting manual deposit of " .. #slotsToDeposit .. " stack(s)...|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_START_MANUAL_DEPOSIT"], #slotsToDeposit))
     end
 
     local delayStep = 0.3
@@ -498,7 +498,7 @@ function DirectDeposit:StartGuildDeposit(slotsToDeposit, manualTrigger)
     self.depositTimers = {}
 
     if manualTrigger then
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFF00FF00Starting manual guild deposit...|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_START_GUILD_DEPOSIT"])
     end
 
     local wantedItemIDs = {}
@@ -543,10 +543,10 @@ function DirectDeposit:StartGuildDeposit(slotsToDeposit, manualTrigger)
         if not started then
             self.isDepositing = false
             if manualTrigger then
-                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000Could not start guild deposit (queue busy or guild bank closed).|r")
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_GUILD_DEPOSIT_FAILED"])
             end
         elseif manualTrigger then
-            print(L["ADDON_CHAT_PREFIX"] .. " |cFF00FF00Queued " .. #ops .. " guild move(s)...|r")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_GUILD_QUEUED"], #ops))
         end
     end)
 end
@@ -705,14 +705,14 @@ function DirectDeposit:DepositItemByID(itemID, targetBankType, itemName)
 
         if not self.isDepositing then
             local checkmark = ItemMark(itemID, DepositMark(GetDB().global.directDeposit.itemIconDesign))
-            print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFFE67E22Deposited|r |cFFFFFFFF" .. depositedCount .. "x " .. resolvedItemName .. "|r to " .. bankTypeText)
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. string.format(L["CHAT_ITEM_DEPOSITED"], depositedCount, resolvedItemName, bankTypeText))
         end
     elseif hadError then
         table.insert(self.failedItems, {itemID = itemID, itemName = resolvedItemName, reason = errorReason})
 
         if not self.isDepositing then
             local errorIcon = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:16|t"
-            print(L["ADDON_CHAT_PREFIX"] .. " " .. errorIcon .. " |cFFFF0000Cannot deposit|r |cFFFFFFFF" .. resolvedItemName .. "|r - " .. errorReason)
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. errorIcon .. " " .. string.format(L["CHAT_CANNOT_DEPOSIT"], resolvedItemName, errorReason))
         end
     end
 end
@@ -771,18 +771,18 @@ end
 
 function DirectDeposit:AddItemToList(itemID, bankType)
     if not itemID or not bankType then
-        return false, "Invalid item ID or bank type"
+        return false, L["MSG_INVALID_ITEM_OR_BANK"]
     end
 
     local itemList = GetDB().global.directDeposit.itemList
 
     if itemList[tostring(itemID)] then
-        return false, "Item already in list"
+        return false, L["MSG_ITEM_ALREADY_IN_LIST"]
     end
 
     local itemName = C_Item.GetItemNameByID(itemID)
     if not itemName then
-        return false, "Invalid item ID"
+        return false, L["INVALID_ITEM_ID"]
     end
 
     local bindingInfo = self:GetItemBindingInfo(itemID)
@@ -797,12 +797,12 @@ function DirectDeposit:AddItemToList(itemID, bankType)
 
     GetDB().global.directDeposit.itemList = itemList
 
-    return true, "Item added successfully"
+    return true, L["MSG_ITEM_ADDED"]
 end
 
 function DirectDeposit:RemoveItemFromList(itemID)
     if not itemID then
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000Delete failed - no itemID|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_DELETE_FAILED_NO_ID"])
         return false
     end
 
@@ -817,7 +817,7 @@ function DirectDeposit:RemoveItemFromList(itemID)
         itemList[itemID] = nil
         return true
     else
-        print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000Item not found in list: " .. itemIDStr .. "|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["CHAT_ITEM_NOT_IN_LIST"], itemIDStr))
     end
 
     return false
@@ -873,8 +873,8 @@ function DirectDeposit:FinishDeposit()
     local errorIcon = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:16|t"
 
     if successCount > 0 then
-        print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFF00FF00Deposit Complete!|r")
-        print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " |cFFFFFFFFSuccessfully deposited " .. successCount .. " item type(s)|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. L["CHAT_DEPOSIT_COMPLETE"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. checkmark .. " " .. string.format(L["CHAT_DEPOSIT_SUCCESS_COUNT"], successCount))
         for _, item in ipairs(self.depositedItems) do
             local bankTypeText = item.bankType == "warband" and "|cFF50C878Warband|r"
                               or item.bankType == "personal" and "|cFF4A90E2Personal|r"
@@ -884,7 +884,7 @@ function DirectDeposit:FinishDeposit()
     end
 
     if failedCount > 0 then
-        print(L["ADDON_CHAT_PREFIX"] .. " " .. errorIcon .. " |cFFFF0000Failed to deposit " .. failedCount .. " item type(s)|r")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. errorIcon .. " " .. string.format(L["CHAT_DEPOSIT_FAILED_COUNT"], failedCount))
         for _, item in ipairs(self.failedItems) do
             print("  " .. errorIcon .. " |cFFFF0000" .. item.itemName .. "|r - " .. item.reason)
         end
@@ -916,7 +916,7 @@ function DirectDeposit:PauseDeposit()
     self.depositedItems = {}
     self.failedItems = {}
 
-    print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF8800Deposit paused.|r")
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_DEPOSIT_PAUSED"])
 
     if self.progressCallback then
         self.progressCallback(nil, nil, nil)
@@ -941,7 +941,7 @@ function DirectDeposit:StopDeposit()
     self.depositTimers = {}
     self.isDepositing = false
 
-    print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000Deposit stopped.|r")
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["CHAT_DEPOSIT_STOPPED"])
 
     if self.progressCallback then
         self.progressCallback(nil, nil, nil)

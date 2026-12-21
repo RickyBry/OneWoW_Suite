@@ -237,6 +237,16 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["LOG_SEND_OK"] = "Отправлено: %s",
     ["LOG_SEND_SUMMARY"] = "Отправка завершена - писем: %d | %s | предметов: %d.",
     ["LOG_LOOT_MORE"] = " ещё +%d",
+    -- machine-drafted locale-ui keys
+    ["MAIL_TRACE_DUMP_HEADER"] = ": dump (%d событий, запись %s)",
+    ["MAIL_TRACE_RECORDING_ON"] = "ON",
+    ["MAIL_TRACE_RECORDING_OFF"] = "OFF",
+    ["MAIL_TRACE_NO_EVENTS"] = "  (нет событий - откройте почту / отправьте посылку, затем dump)",
+    ["MAIL_TRACE_ENABLED"] = ": |cff00ff00включено|r (кольцо очищено). Воспроизведите, затем /1wmailtrace dump",
+    ["MAIL_TRACE_DISABLED"] = ": выключено. /1wmailtrace dump все еще работает.",
+    ["MAIL_TRACE_CLEARED"] = ": кольцо очищено.",
+    ["MAIL_TRACE_USAGE"] = ": использование: /1wmailtrace on | off | clear | dump  (запись %s, по умолчанию ON)",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

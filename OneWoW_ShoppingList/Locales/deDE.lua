@@ -253,4 +253,22 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Einkaufsliste umschalten",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Gegenstand zur Standard-Einkaufsliste hinzufügen",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (zusammengefuhrt)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Handwerksauftragsdetails konnten nicht gelesen werden.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "Kein Handwerksauftrag ausgewahlt.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "Keine fehlenden Grundreagenzien fur diesen Auftrag.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "%d Reagenz(ien) zu %s hinzugefugt.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Liste konnte nicht erstellt werden.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Fehlende Reagenzien hinzufugen",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Fugt fehlende Grundreagenzien dieses Auftrags der aktiven/Standard-Einkaufsliste hinzu.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Fehlende Reagenzien einer Liste hinzufugen",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Wahle eine Einkaufsliste fur fehlende Grundreagenzien dieses Auftrags.",
+    ["OWSL_CMD_HELP_HEADER"] = "Befehle:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Hauptfenster umschalten",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Hauptfenster zeigen",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Hauptfenster verbergen",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Gegenstand zur aktiven Liste hinzufugen",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Farm-Tab zeigen",
+
 })

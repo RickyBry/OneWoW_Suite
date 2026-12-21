@@ -254,4 +254,22 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Attiva/disattiva lista della spesa",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Aggiungi oggetto alla lista predefinita",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (unito)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Impossibile leggere i dettagli dell'ordine di creazione.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "Nessun ordine di creazione selezionato.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "Nessun reagente base mancante per questo ordine.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "Aggiunti %d reagente/i a %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Impossibile creare la lista.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Aggiungi reagenti mancanti",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Aggiunge i reagenti base mancanti di questo ordine alla lista attiva/predefinita.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Aggiungi reagenti mancanti a una lista",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Scegli una lista della spesa per i reagenti base mancanti di questo ordine.",
+    ["OWSL_CMD_HELP_HEADER"] = "comandi:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Mostra/nascondi finestra principale",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Mostra finestra principale",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Nascondi finestra principale",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Aggiungi oggetto alla lista attiva",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Mostra scheda Farming",
+
 })

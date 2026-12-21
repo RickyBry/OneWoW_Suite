@@ -223,9 +223,10 @@ local function AcquirePendingRow()
         end
     end
 
-    local row = CreateFrame("Button", nil, pendingChild, "BackdropTemplate")
-    row:SetHeight(PENDING_ROW_H)
-    row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+    local row = OneWoW_GUI:CreateChromeButton(pendingChild, {
+        height = PENDING_ROW_H,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+    })
     row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     row.isExpanded = false
@@ -279,10 +280,12 @@ local function AcquirePendingRow()
     row.summary:SetWordWrap(false)
     row.summary:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_ACCENT"))
 
-    row.detail = CreateFrame("Frame", nil, pendingChild, "BackdropTemplate")
-    row.detail:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    row.detail:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    row.detail:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    row.detail = OneWoW_GUI:CreateFrame(pendingChild, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     row.detail:Hide()
 
     row.detailText = OneWoW_GUI:CreateFS(row.detail, 11)
@@ -374,9 +377,10 @@ local function AcquireLogRow()
         end
     end
 
-    local row = CreateFrame("Button", nil, logChild, "BackdropTemplate")
-    row:SetHeight(LOG_ROW_H)
-    row:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
+    local row = OneWoW_GUI:CreateChromeButton(logChild, {
+        height = LOG_ROW_H,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+    })
     row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
     row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     row.isExpanded = false
@@ -401,11 +405,13 @@ local function AcquireLogRow()
 
     -- Sibling of the row (parented to scroll child), same as Inbox expand — keeps the
     -- summary vertically centered on the short header when the detail opens.
-    row.detail = CreateFrame("Frame", nil, logChild, "BackdropTemplate")
-    row.detail:SetHeight(LOG_DETAIL_H)
-    row.detail:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    row.detail:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    row.detail:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    row.detail = OneWoW_GUI:CreateFrame(logChild, {
+        height = LOG_DETAIL_H,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_SECONDARY",
+        borderColor = "BORDER_SUBTLE",
+        shadow = true,
+    })
     row.detail:Hide()
 
     row.detailText = OneWoW_GUI:CreateFS(row.detail, 11)

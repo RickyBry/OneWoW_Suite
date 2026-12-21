@@ -253,4 +253,22 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "쇼핑 목록 전환",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "기본 쇼핑 목록에 항목 추가",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (병합됨)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "제작 주문 세부 정보를 읽지 못했습니다.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "선택된 제작 주문이 없습니다.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "이 주문에 부족한 기본 재료가 없습니다.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "재료 %d개를 %s에 추가했습니다.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "목록을 만들지 못했습니다.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "부족한 재료 추가",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "이 제작 주문에서 부족한 기본 재료를 활성/기본 장보기 목록에 추가합니다.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "부족한 재료를 목록에 추가",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "이 제작 주문의 부족한 기본 재료를 받을 장보기 목록을 선택합니다.",
+    ["OWSL_CMD_HELP_HEADER"] = "명령어:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - 기본 창 전환",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - 기본 창 표시",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - 기본 창 숨기기",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - 활성 목록에 아이템 추가",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - 채집 탭 표시",
+
 })

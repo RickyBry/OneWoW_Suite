@@ -5,6 +5,7 @@ local _, ns = ...
 -- Usage: reproduce → /owmailtrace dump (or on → clear → reproduce → dump)
 
 local format = string.format
+local L = ns.L
 local tinsert, wipe = tinsert, wipe
 local pairs, ipairs, sort, type, tostring = pairs, ipairs, sort, type, tostring
 local GetTime = GetTime
@@ -114,9 +115,9 @@ function MT:Dump()
         end
     end
 
-    print(PREFIX .. format(": dump (%d events, recording %s)", count, self.enabled and "ON" or "OFF"))
+    print(PREFIX .. format(L["MAIL_TRACE_DUMP_HEADER"], count, self.enabled and L["MAIL_TRACE_RECORDING_ON"] or L["MAIL_TRACE_RECORDING_OFF"]))
     if count == 0 then
-        print("  (no events — open mail / send a shipment, then dump)")
+        print(L["MAIL_TRACE_NO_EVENTS"])
         return
     end
 
@@ -143,17 +144,16 @@ SlashCmdList["OWMAILTRACE"] = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "on" then
         MT:SetEnabled(true)
-        print(PREFIX .. ": |cff00ff00enabled|r (ring cleared). Reproduce, then /1wmailtrace dump")
+        print(PREFIX .. L["MAIL_TRACE_ENABLED"])
     elseif msg == "off" then
         MT.enabled = false
-        print(PREFIX .. ": disabled. /1wmailtrace dump still works.")
+        print(PREFIX .. L["MAIL_TRACE_DISABLED"])
     elseif msg == "clear" or msg == "reset" then
         MT:Clear()
-        print(PREFIX .. ": ring cleared.")
+        print(PREFIX .. L["MAIL_TRACE_CLEARED"])
     elseif msg == "dump" then
         MT:Dump()
     else
-        print(PREFIX .. ": usage: /1wmailtrace on | off | clear | dump  (recording "
-            .. (MT.enabled and "ON" or "OFF") .. ", default ON)")
+        print(PREFIX .. format(L["MAIL_TRACE_USAGE"], MT.enabled and L["MAIL_TRACE_RECORDING_ON"] or L["MAIL_TRACE_RECORDING_OFF"]))
     end
 end

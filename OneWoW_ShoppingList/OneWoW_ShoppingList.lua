@@ -144,12 +144,12 @@ local function HandleSlashCommand(msg)
     msg = strlower(strtrim(msg or ""))
 
     if msg == "help" then
-        print(L["ADDON_CHAT_PREFIX"] .. " commands:")
-        print("  |cFFFFFFFF/1wsl|r - Toggle main window")
-        print("  |cFFFFFFFF/1wsl show|r - Show main window")
-        print("  |cFFFFFFFF/1wsl hide|r - Hide main window")
-        print("  |cFFFFFFFF/1wsl add <itemID>|r - Add item to active list")
-        print("  |cFFFFFFFF/1wsl farm|r - Show Farming tab")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_CMD_HELP_HEADER"])
+        print(L["OWSL_CMD_HELP_TOGGLE"])
+        print(L["OWSL_CMD_HELP_SHOW"])
+        print(L["OWSL_CMD_HELP_HIDE"])
+        print(L["OWSL_CMD_HELP_ADD"])
+        print(L["OWSL_CMD_HELP_FARM"])
         return
     end
 
@@ -177,7 +177,7 @@ local function HandleSlashCommand(msg)
                 local ok = ns.ShoppingList:AddItemToList(activeList, itemID, 1)
                 if ok then
                     local name = C_Item.GetItemNameByID(itemID) or tostring(itemID)
-                    print(string.format(L["ADDON_CHAT_PREFIX"] .. " Added %s to %s.", name, activeList))
+                    print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["OWSL_MSG_ADDED_TO_LIST"], name, activeList))
                 end
             end
         end

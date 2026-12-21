@@ -78,7 +78,7 @@ function ns:InitializeDatabase()
         Enumerate = function()
             local expr = ns.db.global.directDeposit.warboundExcludeExpr
             if type(expr) ~= "string" or expr == "" then return {} end
-            return { { expression = expr, label = "Warband exclude rule" } }
+            return { { expression = expr, label = ns.L["WARBAND_EXCLUDE_RULE_LABEL"] } }
         end,
     })
 end

@@ -96,31 +96,35 @@ local function HideSettingsPopover()
 end
 
 local function ShowMailIconMenu(button)
-    MenuUtil.CreateContextMenu(button, function(_, root)
-        local function AddSlot(label, key, onAccept)
-            root:CreateButton(label, function()
+    local entries = {
+        { kind = "title", label = L["TT_ADDRESS_BROWSE"] },
+    }
+    local function AddSlot(label, key, onAccept)
+        tinsert(entries, {
+            label = label,
+            action = function()
                 HideSettingsPopover()
                 OneWoW_GUI:ShowIconSlotPicker(key, {
                     allowClear = true,
                     onAccept = onAccept,
                 })
-            end)
+            end,
+        })
+    end
+    for _, source in ipairs({ "alt", "favorite", "recent", "contact", "friend", "guild" }) do
+        AddSlot(L["SRC_" .. strupper(source)], "mail:source:" .. source)
+    end
+    tinsert(entries, { kind = "title", label = L["TAB_ACTIVITY"] })
+    local function RefreshActivity()
+        if currentTab == "activity" then
+            ns.ActivityUI:Refresh()
+        else
+            Shell:UpdateActivityBadge()
         end
-        root:CreateTitle(L["TT_ADDRESS_BROWSE"])
-        for _, source in ipairs({ "alt", "favorite", "recent", "contact", "friend", "guild" }) do
-            AddSlot(L["SRC_" .. strupper(source)], "mail:source:" .. source)
-        end
-        root:CreateTitle(L["TAB_ACTIVITY"])
-        local function RefreshActivity()
-            if currentTab == "activity" then
-                ns.ActivityUI:Refresh()
-            else
-                Shell:UpdateActivityBadge()
-            end
-        end
-        AddSlot(L["ACTIVITY_PENDING_HEADER"], "mail:pending", RefreshActivity)
-        AddSlot(L["ACTIVITY_LOG_HEADER"], "mail:log", RefreshActivity)
-    end)
+    end
+    AddSlot(L["ACTIVITY_PENDING_HEADER"], "mail:pending", RefreshActivity)
+    AddSlot(L["ACTIVITY_LOG_HEADER"], "mail:log", RefreshActivity)
+    OneWoW_GUI:ShowContextMenu(button, entries)
 end
 
 local function SelectTab(tab)

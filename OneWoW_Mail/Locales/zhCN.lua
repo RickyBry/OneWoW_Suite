@@ -237,6 +237,16 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["LOG_SEND_OK"] = "已发送 %s",
     ["LOG_SEND_SUMMARY"] = "发送完成 - %d封邮件 | %s | %d件物品。",
     ["LOG_LOOT_MORE"] = " 另有%d件",
+    -- machine-drafted locale-ui keys
+    ["MAIL_TRACE_DUMP_HEADER"] = ": dump (%d 个事件, 记录 %s)",
+    ["MAIL_TRACE_RECORDING_ON"] = "ON",
+    ["MAIL_TRACE_RECORDING_OFF"] = "OFF",
+    ["MAIL_TRACE_NO_EVENTS"] = "  (无事件 - 打开邮箱 / 发送货物, 然后 dump)",
+    ["MAIL_TRACE_ENABLED"] = ": |cff00ff00已启用|r (环形缓冲已清空). 复现后 /1wmailtrace dump",
+    ["MAIL_TRACE_DISABLED"] = ": 已禁用. /1wmailtrace dump 仍可用.",
+    ["MAIL_TRACE_CLEARED"] = ": 环形缓冲已清空.",
+    ["MAIL_TRACE_USAGE"] = ": 用法: /1wmailtrace on | off | clear | dump  (记录 %s, 默认 ON)",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

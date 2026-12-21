@@ -253,4 +253,22 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Alternar lista de compras",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Añadir objeto a la lista predeterminada",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (fusionado)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "No se pudieron leer los detalles del pedido de fabricacion.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "No hay pedido de fabricacion seleccionado.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "No faltan componentes basicos para este pedido.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "Se anadieron %d componente(s) a %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "No se pudo crear la lista.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Anadir componentes faltantes",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Anade los componentes basicos que faltan de este pedido a tu lista activa/predeterminada.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Anadir componentes faltantes a una lista",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Elige una lista de la compra para recibir los componentes basicos que faltan de este pedido.",
+    ["OWSL_CMD_HELP_HEADER"] = "comandos:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Alternar ventana principal",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Mostrar ventana principal",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Ocultar ventana principal",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Anadir objeto a la lista activa",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Mostrar pestana de farmeo",
+
 })

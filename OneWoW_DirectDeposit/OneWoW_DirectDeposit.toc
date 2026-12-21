@@ -49,5 +49,6 @@ GUI\MainWindow.lua
 GUI\ui-test.lua
 
 # Main
+Search.lua
 OneWoW_DirectDeposit.lua
 SelfTest.lua

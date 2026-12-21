@@ -253,4 +253,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Переключить список покупок",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Добавить товар в список покупок по умолчанию",
+    -- machine-drafted locale-ui keys
+    ["OWSL_MSG_MERGED_SUFFIX"] = " (объединено)",
+    ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Не удалось прочитать сведения о заказе.",
+    ["OWSL_MSG_NO_CRAFT_ORDER"] = "Заказ на изготовление не выбран.",
+    ["OWSL_MSG_NO_MISSING_REAGENTS"] = "Для этого заказа нет недостающих базовых реагентов.",
+    ["OWSL_MSG_ADDED_REAGENTS"] = "Добавлено реагентов: %d в %s.",
+    ["OWSL_MSG_COULD_NOT_CREATE_LIST"] = "Не удалось создать список.",
+    ["OWSL_TT_ADD_MISSING_REAGENTS"] = "Добавить недостающие реагенты",
+    ["OWSL_TT_ADD_MISSING_REAGENTS_DESC"] = "Добавляет недостающие базовые реагенты этого заказа в активный/стандартный список покупок.",
+    ["OWSL_TT_ADD_MISSING_TO_LIST"] = "Добавить недостающие реагенты в список",
+    ["OWSL_TT_ADD_MISSING_TO_LIST_DESC"] = "Выберите список покупок для недостающих базовых реагентов этого заказа.",
+    ["OWSL_CMD_HELP_HEADER"] = "команды:",
+    ["OWSL_CMD_HELP_TOGGLE"] = "  |cFFFFFFFF/1wsl|r - Показать/скрыть главное окно",
+    ["OWSL_CMD_HELP_SHOW"] = "  |cFFFFFFFF/1wsl show|r - Показать главное окно",
+    ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Скрыть главное окно",
+    ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Добавить предмет в активный список",
+    ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Показать вкладку фарма",
+
 })

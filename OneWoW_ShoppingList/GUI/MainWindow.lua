@@ -1370,8 +1370,12 @@ function MainWindow:StartCraftOrder(listName, itemID, quantity, recipe)
     end
 
     local s = #ingredients ~= 1 and "s" or ""
+    local mergedSuffix = ""
+    if merged then
+        mergedSuffix = L["OWSL_MSG_MERGED_SUFFIX"]
+    end
     print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"],
-        craftOrderName, #ingredients, s, merged and " (merged)" or ""))
+        craftOrderName, #ingredients, s, mergedSuffix))
 
     MainWindow:RefreshSidebar()
     MainWindow:RefreshItemList()

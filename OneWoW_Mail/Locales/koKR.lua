@@ -237,6 +237,16 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["LOG_SEND_OK"] = "발송: %s",
     ["LOG_SEND_SUMMARY"] = "발송 완료 - 우편 %d통 | %s | 아이템 %d개.",
     ["LOG_LOOT_MORE"] = " 외 %d개",
+    -- machine-drafted locale-ui keys
+    ["MAIL_TRACE_DUMP_HEADER"] = ": dump (이벤트 %d개, 기록 %s)",
+    ["MAIL_TRACE_RECORDING_ON"] = "ON",
+    ["MAIL_TRACE_RECORDING_OFF"] = "OFF",
+    ["MAIL_TRACE_NO_EVENTS"] = "  (이벤트 없음 - 우편 열기 / 발송 후 dump)",
+    ["MAIL_TRACE_ENABLED"] = ": |cff00ff00사용|r (링 비움). 재현 후 /1wmailtrace dump",
+    ["MAIL_TRACE_DISABLED"] = ": 사용 안 함. /1wmailtrace dump는 계속 동작합니다.",
+    ["MAIL_TRACE_CLEARED"] = ": 링 비움.",
+    ["MAIL_TRACE_USAGE"] = ": 사용법: /1wmailtrace on | off | clear | dump  (기록 %s, 기본 ON)",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

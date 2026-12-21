@@ -444,14 +444,14 @@ local function AddMissingToList(listName)
     if orderID then
         local orderInfo = GetCrafterOrderByID(orderID)
         if not orderInfo then
-            print(L["ADDON_CHAT_PREFIX"] .. " Could not read crafting order details.")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_ORDER_DETAILS_UNREADABLE"])
             return
         end
         reagents = BuildMissingBasicReagents(orderInfo)
     else
         local recipeID = TryReadRecipeIDFromOrdersSchematic()
         if not recipeID then
-            print(L["ADDON_CHAT_PREFIX"] .. " No crafting order selected.")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_NO_CRAFT_ORDER"])
             return
         end
         reagents = BuildMissingBasicReagentsFromOrdersUI()
@@ -461,7 +461,7 @@ local function AddMissingToList(listName)
     end
 
     if #reagents == 0 then
-        print(L["ADDON_CHAT_PREFIX"] .. " No missing basic reagents for this order.")
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_NO_MISSING_REAGENTS"])
         return
     end
 
@@ -473,8 +473,7 @@ local function AddMissingToList(listName)
         end
     end
 
-    print(string.format(L["ADDON_CHAT_PREFIX"] .. " Added %d reagent%s to %s.",
-        added, added ~= 1 and "s" or "", tostring(listName)))
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["OWSL_MSG_ADDED_REAGENTS"], added, tostring(listName)))
 
     if ns.MainWindow and ns.MainWindow.RefreshSidebar then
         ns.MainWindow:RefreshSidebar()
@@ -504,7 +503,7 @@ local function MakeNewListAndAddMissing()
     else
         local recipeID, recipeInfo = TryReadRecipeIDFromOrdersSchematic()
         if not recipeID then
-            print(L["ADDON_CHAT_PREFIX"] .. " No crafting order selected.")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_NO_CRAFT_ORDER"])
             return
         end
         local recipeName = recipeInfo and recipeInfo.name
@@ -521,7 +520,7 @@ local function MakeNewListAndAddMissing()
     if ns.ShoppingList and ns.ShoppingList.CreateList then
         local ok = ns.ShoppingList:CreateList(listName)
         if not ok then
-            print(L["ADDON_CHAT_PREFIX"] .. " Could not create list.")
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_COULD_NOT_CREATE_LIST"])
             return
         end
         ns.ShoppingList:SetActiveList(listName)
@@ -533,8 +532,11 @@ end
 local function CreateButtons(details)
     if openBtn then return end
 
-    openBtn = CreateFrame("Button", nil, details, "BackdropTemplate")
-    openBtn:SetSize(30, 30)
+    openBtn = OneWoW_GUI:CreateChromeButton(details, {
+        width = 30,
+        height = 30,
+        chrome = false,
+    })
     openBtn:SetPoint("BOTTOMRIGHT", details, "BOTTOMRIGHT", -10, 28)
     openBtn:SetNormalAtlas("Perks-ShoppingCart")
     openBtn:SetPushedAtlas("Perks-ShoppingCart")
@@ -570,8 +572,8 @@ local function CreateButtons(details)
     end)
     AttachOrderTooltip(addToActiveBtn, function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-        GameTooltip:SetText("Add missing reagents", 1, 1, 1)
-        GameTooltip:AddLine("Adds missing basic reagents from this crafting order to your active/default shopping list.", 0.8, 0.8, 0.8, true)
+        GameTooltip:SetText(L["OWSL_TT_ADD_MISSING_REAGENTS"], 1, 1, 1)
+        GameTooltip:AddLine(L["OWSL_TT_ADD_MISSING_REAGENTS_DESC"], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
 
@@ -586,8 +588,8 @@ local function CreateButtons(details)
     end)
     AttachOrderTooltip(addToListBtn, function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_LEFT")
-        GameTooltip:SetText("Add missing reagents to list", 1, 1, 1)
-        GameTooltip:AddLine("Choose a shopping list to receive missing basic reagents from this crafting order.", 0.8, 0.8, 0.8, true)
+        GameTooltip:SetText(L["OWSL_TT_ADD_MISSING_TO_LIST"], 1, 1, 1)
+        GameTooltip:AddLine(L["OWSL_TT_ADD_MISSING_TO_LIST_DESC"], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
 

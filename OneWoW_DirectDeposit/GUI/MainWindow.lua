@@ -601,7 +601,7 @@ function GUI:CreateItemsPanel(parent)
         onAdd = function(itemID)
             local success, msg = ns.DirectDeposit:AddWarboundExclude(itemID)
             if not success then
-                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000" .. (msg or "Failed to add item") .. "|r")
+                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000" .. (msg or L["MSG_FAILED_ADD_ITEM"]) .. "|r")
                 return false
             end
             if excludeList then
@@ -723,7 +723,7 @@ function GUI:CreateItemsPanel(parent)
         onAdd = function(itemID)
             local success, msg = ns.DirectDeposit:AddItemToList(itemID, "personal")
             if not success then
-                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000" .. (msg or "Failed to add item") .. "|r")
+                print(L["ADDON_CHAT_PREFIX"] .. " |cFFFF0000" .. (msg or L["MSG_FAILED_ADD_ITEM"]) .. "|r")
                 return false
             end
             if itemList then
