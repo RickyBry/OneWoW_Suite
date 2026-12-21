@@ -3,7 +3,7 @@ local _, ns = ...
 local OneWoW_GUI = OneWoW_GUI
 
 local ipairs, pairs = ipairs, pairs
-local tinsert, wipe = tinsert, wipe
+local tinsert = tinsert
 local abs, floor = math.abs, math.floor
 
 local L = ns.L
@@ -36,10 +36,9 @@ local function CompactGapFromIndex(idx)
     return COMPACT_GAP_STEPS[idx] or 1
 end
 
-local SETTINGS_SECTION_KEYS = { "TAB_GENERAL", "TAB_BAGS", "TAB_PERSONAL_BANK", "TAB_WARBAND_BANK", "TAB_GUILD_BANK" }
+local SETTINGS_SECTION_KEYS = { "TAB_USAGE", "TAB_DISPLAY", "TAB_CHROME", "ITEMS", "TAB_CATEGORIES", "TAB_INTEGRATIONS" }
 local activeSettingsSection = 1
 local settingsSectionDropdownText = nil
-local BroadcastSharedEnable
 
 local tabContents = {}
 
@@ -49,7 +48,8 @@ local function SwitchTab(n)
     end
     activeSettingsSection = n
     if settingsSectionDropdownText then
-        settingsSectionDropdownText:SetText(L[SETTINGS_SECTION_KEYS[n]])
+        local sectionKey = SETTINGS_SECTION_KEYS[n]
+        settingsSectionDropdownText:SetText(sectionKey == "ITEMS" and ITEMS or L[sectionKey])
     end
 end
 
@@ -109,6 +109,7 @@ end
 local function PlaceLabeledDropdown(content, y, labelText, dropdownWidth)
     local lbl = OneWoW_GUI:CreateFS(content, 12)
     lbl:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
+    lbl:SetJustifyH("LEFT")
     lbl:SetText(labelText)
     lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     y = y - 18
@@ -125,6 +126,7 @@ local function BuildCompactGapSlider(parent, y, contentWidth, currentGap, onChan
     local padX = 12
     local lbl = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     lbl:SetPoint("TOPLEFT", parent, "TOPLEFT", padX, y)
+    lbl:SetJustifyH("LEFT")
     lbl:SetText(L["SETTING_COMPACT_GAP"])
     lbl:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
     y = y - lbl:GetStringHeight() - 4
@@ -147,7 +149,242 @@ local function BuildCompactGapSlider(parent, y, contentWidth, currentGap, onChan
     return y - 40, wrap, lbl
 end
 
-local function BuildGeneralTab(sc, db)
+local function BuildPairedToggle(content, y, w, spec)
+    -- Captions sit above the Bags/Bank/Explorer toggles. Reserve that band first so
+    -- the captions stay inside this row and do not cover the previous control.
+    local captionH = 14
+    y = y - captionH
+
+    local explorerBtn
+    if spec.onExplorer then
+        explorerBtn = OneWoW_GUI:CreateOnOffToggleButtons(content, {
+            onLabel = L["TOGGLE_ON"],
+            offLabel = L["TOGGLE_OFF"],
+            isEnabled = true,
+            value = spec.explorerValue,
+            onValueChange = spec.onExplorer,
+        })
+        explorerBtn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, y)
+    end
+
+    local bankBtn = OneWoW_GUI:CreateOnOffToggleButtons(content, {
+        onLabel = L["TOGGLE_ON"],
+        offLabel = L["TOGGLE_OFF"],
+        isEnabled = true,
+        value = spec.bankValue,
+        onValueChange = spec.onBank,
+    })
+    if explorerBtn then
+        bankBtn:SetPoint("RIGHT", explorerBtn, "LEFT", -8, 0)
+    else
+        bankBtn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, y)
+    end
+
+    local bagsBtn = OneWoW_GUI:CreateOnOffToggleButtons(content, {
+        onLabel = L["TOGGLE_ON"],
+        offLabel = L["TOGGLE_OFF"],
+        isEnabled = true,
+        value = spec.bagsValue,
+        onValueChange = spec.onBags,
+    })
+    bagsBtn:SetPoint("RIGHT", bankBtn, "LEFT", -8, 0)
+
+    local function Cap(btn, text)
+        local cap = OneWoW_GUI:CreateFS(content, 10)
+        cap:SetPoint("BOTTOM", btn, "TOP", 0, 2)
+        cap:SetWidth(btn:GetWidth() or 50)
+        cap:SetJustifyH("CENTER")
+        cap:SetText(text)
+        cap:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+    end
+    Cap(bankBtn, BANK)
+    Cap(bagsBtn, L["TAB_BAGS"])
+    if explorerBtn then
+        Cap(explorerBtn, L["EXPLORER"])
+    end
+
+    local textRight = (bagsBtn:GetWidth() or 50) + (bankBtn:GetWidth() or 50) + 36
+    if explorerBtn then
+        textRight = textRight + (explorerBtn:GetWidth() or 50) + 8
+    end
+    local textColW = math.max(120, (w or 200) - 24 - textRight)
+
+    local labelFs = OneWoW_GUI:CreateFS(content, 12)
+    labelFs:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
+    labelFs:SetWidth(textColW)
+    labelFs:SetJustifyH("LEFT")
+    labelFs:SetWordWrap(true)
+    labelFs:SetText(spec.label)
+    labelFs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+
+    local descFs = OneWoW_GUI:CreateFS(content, 10)
+    descFs:SetPoint("TOPLEFT", labelFs, "BOTTOMLEFT", 0, -3)
+    descFs:SetWidth(textColW)
+    descFs:SetJustifyH("LEFT")
+    descFs:SetWordWrap(true)
+    descFs:SetText(spec.description or "")
+    descFs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+
+    local textH = (labelFs:GetStringHeight() or 14) + 3 + (descFs:GetStringHeight() or 12)
+    local btnH = bagsBtn:GetHeight() or 22
+    return y - math.max(textH, btnH) - 12
+end
+
+local function BuildScopedToggle(content, y, w, spec)
+    local captionH = 14
+    y = y - captionH
+
+    local btn = OneWoW_GUI:CreateOnOffToggleButtons(content, {
+        onLabel = L["TOGGLE_ON"],
+        offLabel = L["TOGGLE_OFF"],
+        isEnabled = true,
+        value = spec.value,
+        onValueChange = spec.onValueChange,
+    })
+    btn:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, y)
+
+    local cap = OneWoW_GUI:CreateFS(content, 10)
+    cap:SetPoint("BOTTOM", btn, "TOP", 0, 2)
+    cap:SetWidth(btn:GetWidth() or 50)
+    cap:SetJustifyH("CENTER")
+    cap:SetText(spec.scope)
+    cap:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+
+    local textRight = (btn:GetWidth() or 50) + 28
+    local textColW = math.max(120, (w or 200) - 24 - textRight)
+
+    local labelFs = OneWoW_GUI:CreateFS(content, 12)
+    labelFs:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
+    labelFs:SetWidth(textColW)
+    labelFs:SetJustifyH("LEFT")
+    labelFs:SetWordWrap(true)
+    labelFs:SetText(spec.label)
+    labelFs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
+
+    local descFs = OneWoW_GUI:CreateFS(content, 10)
+    descFs:SetPoint("TOPLEFT", labelFs, "BOTTOMLEFT", 0, -3)
+    descFs:SetWidth(textColW)
+    descFs:SetJustifyH("LEFT")
+    descFs:SetWordWrap(true)
+    descFs:SetText(spec.description or "")
+    descFs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+
+    local textH = (labelFs:GetStringHeight() or 14) + 3 + (descFs:GetStringHeight() or 12)
+    local btnH = btn:GetHeight() or 22
+    return y - math.max(textH, btnH) - 12
+end
+
+local function BuildUsageTab(sc, db)
+    local stack = BeginSettingsCardStack(sc)
+
+    stack:AddCard("bags:general:replacement", L["SECTION_REPLACEMENT_WINDOWS"], function(content, w)
+        local y = 0
+
+        local presetY, presetDD, presetDDText = PlaceLabeledDropdown(content, y, L["SETTING_USAGE_PRESET"], math.max(160, (w or 200) - 24))
+        local function UsagePresetLabel(preset)
+            if preset == "explorer" then return L["USAGE_EXPLORER_ONLY"] end
+            if preset == "custom" then return CUSTOM end
+            return L["USAGE_FULL"]
+        end
+        presetDDText:SetText(UsagePresetLabel(db.global.usagePreset))
+        OneWoW_GUI:AttachFilterMenu(presetDD, {
+            searchable = false,
+            buildItems = function()
+                return {
+                    { value = "full", text = L["USAGE_FULL"] },
+                    { value = "explorer", text = L["USAGE_EXPLORER_ONLY"] },
+                    { value = "custom", text = CUSTOM },
+                }
+            end,
+            onSelect = function(value, text)
+                presetDDText:SetText(text)
+                ApplySetting("usagePreset", value)
+            end,
+            getActiveValue = function()
+                return GetDB().global.usagePreset
+            end,
+        })
+        y = presetY - 8
+
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["SETTING_ENABLE_BAGS"],
+            description = L["DESC_ENABLE_BAGS"],
+            isEnabled = true,
+            value = db.global.enableBagsUI,
+            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
+            onValueChange = function(newVal)
+                ApplySetting("enableBagsUI", newVal)
+            end,
+        })
+
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["SETTING_ENABLE_BANK"],
+            description = L["DESC_ENABLE_BANK"],
+            isEnabled = true,
+            value = db.global.enableBankUI,
+            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
+            onValueChange = function(newVal)
+                ApplySetting("enableBankUI", newVal)
+            end,
+        })
+
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["SETTING_ENABLE_GUILD_BANK"],
+            description = L["DESC_ENABLE_GUILD_BANK"],
+            isEnabled = true,
+            value = db.global.enableGuildBankUI,
+            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
+            onValueChange = function(newVal)
+                ApplySetting("enableGuildBankUI", newVal)
+            end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_AUTO_OPEN"],
+            description = L["DESC_AUTO_OPEN"],
+            value = db.global.autoOpen,
+            onValueChange = function(newVal) ApplySetting("autoOpen", newVal) end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_AUTO_CLOSE"],
+            description = L["DESC_AUTO_CLOSE"],
+            value = db.global.autoClose,
+            onValueChange = function(newVal) ApplySetting("autoClose", newVal) end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_AUTO_OPEN_WITH_BANK"],
+            description = L["DESC_AUTO_OPEN_WITH_BANK"],
+            value = db.global.autoOpenWithBank,
+            onValueChange = function(newVal) ApplySetting("autoOpenWithBank", newVal) end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_LOCK"],
+            description = L["DESC_LOCK"],
+            bagsValue = db.global.locked,
+            bankValue = db.global.bankLocked,
+            onBags = function(newVal) ApplySetting("locked", newVal) end,
+            onBank = function(newVal) ApplySetting("bankLocked", newVal) end,
+        })
+
+        return math.max(1, abs(y))
+    end)
+
+    stack:Finish()
+end
+
+local function BuildDisplayTab(sc, db)
     local stack = BeginSettingsCardStack(sc)
 
     local ICON_SIZE_OPTIONS = {
@@ -178,53 +415,7 @@ local function BuildGeneralTab(sc, db)
         return OFF
     end
 
-    stack:AddCard("bags:general:replacement", L["SECTION_REPLACEMENT_WINDOWS"], function(content, w)
-        local y = 0
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ENABLE_BAGS"],
-            description = L["DESC_ENABLE_BAGS"],
-            isEnabled = true,
-            value = db.global.enableBagsUI,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("enableBagsUI", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ENABLE_BANK"],
-            description = L["DESC_ENABLE_BANK"],
-            isEnabled = true,
-            value = db.global.enableBankUI,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("enableBankUI", newVal)
-                BroadcastSharedEnable(newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ENABLE_GUILD_BANK"],
-            description = L["DESC_ENABLE_GUILD_BANK"],
-            isEnabled = true,
-            value = db.global.enableGuildBankUI,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("enableGuildBankUI", newVal)
-            end,
-        })
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:AddCard("bags:general:display", DISPLAY, function(content, w)
+    stack:AddCard("bags:display:items", L["SECTION_ITEM_DISPLAY"], function(content, w)
         local y = 0
         local controlWidth = math.max(160, (w or 200) - 24)
 
@@ -260,59 +451,152 @@ local function BuildGeneralTab(sc, db)
         Settings.itemSortDDText = sortDDText
         y = sortY - 8
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_SHORT_EXPAC_NAMES"],
             description = L["DESC_SHORT_EXPAC_NAMES"],
-            isEnabled = true,
             value = db.global.useShortExpansionNames,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("useShortExpansionNames", newVal)
+            end,
+        })
+
+        y = BuildSliderRow(content, L["SETTING_SCALE"], y, {
+            padX = 12,
+            contentWidth = w,
+            minVal = WH.SCALE_MIN, maxVal = WH.SCALE_MAX, step = WH.SCALE_STEP,
+            currentVal = db.global.bagScale,
+            onChange = function(val)
+                ApplySetting("bagScale", val)
+                ApplySetting("bankScale", val)
+                ApplySetting("warbandBankScale", val)
+                ApplySetting("guildBankScale", val)
+            end,
+            fmt = "%d%%",
+        })
+
+        y = BuildSliderRow(content, L["SETTING_BAG_COLUMNS"], y, {
+            padX = 12,
+            contentWidth = w,
+            minVal = 10, maxVal = 30, step = 1, currentVal = db.global.bagColumns,
+            onChange = function(val)
+                ApplySetting("bagColumns", val)
+                ApplySetting("bankColumns", val)
+                ApplySetting("warbandBankColumns", val)
+            end,
+            fmt = "%d",
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_EMPTY_SLOTS"],
+            description = L["DESC_SHOW_EMPTY_SLOTS"],
+            bagsValue = db.global.showEmptySlots,
+            bankValue = db.global.bankShowEmptySlots,
+            onBags = function(newVal) ApplySetting("showEmptySlots", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankEmptySlots", newVal)
+                ApplySetting("showWarbandBankEmptySlots", newVal)
+                ApplySetting("showGuildBankEmptySlots", newVal)
+            end,
+            explorerValue = db.global.showExplorerEmptySlots ~= false,
+            onExplorer = function(newVal) ApplySetting("showExplorerEmptySlots", newVal) end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_SCROLLBAR"],
+            description = L["DESC_SHOW_SCROLLBAR"],
+            bagsValue = not db.global.hideScrollBar,
+            bankValue = not db.global.bankHideScrollBar,
+            onBags = function(newVal) ApplySetting("showScrollBar", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankScrollBar", newVal)
+                ApplySetting("showWarbandBankScrollBar", newVal)
             end,
         })
 
         return math.max(1, abs(y))
     end)
 
+    stack:AddCard("bags:display:categories", L["SECTION_CAT_PLACEMENT"], function(content, w)
+        local y = 0
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_COMPACT_CATEGORIES"],
+            description = L["DESC_COMPACT_CATEGORIES"],
+            bagsValue = db.global.compactCategories,
+            bankValue = db.global.bankCompactCategories,
+            onBags = function(newVal) ApplySetting("compactCategories", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("bankCompactCategories", newVal)
+                ApplySetting("warbandBankCompactCategories", newVal)
+            end,
+        })
+
+        y = BuildCompactGapSlider(content, y, w, db.global.compactGap, function(realVal)
+            ApplySetting("compactGap", realVal)
+        end)
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_CAT_HEADERS"],
+            description = L["DESC_SHOW_CAT_HEADERS"],
+            bagsValue = db.global.showCategoryHeaders,
+            bankValue = db.global.showBankCategoryHeaders,
+            onBags = function(newVal) ApplySetting("showCategoryHeaders", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankCategoryHeaders", newVal)
+                ApplySetting("showWarbandBankCategoryHeaders", newVal)
+            end,
+        })
+
+        y = BuildSliderRow(content, L["SETTING_CATEGORY_SPACING"], y, {
+            padX = 12,
+            contentWidth = w,
+            minVal = 0.1, maxVal = 2.0, step = 0.1, currentVal = db.global.categorySpacing,
+            onChange = function(val)
+                ApplySetting("categorySpacing", val)
+                ApplySetting("bankCategorySpacing", val)
+                ApplySetting("warbandBankCategorySpacing", val)
+            end,
+            fmt = "%.1f",
+        })
+
+        return math.max(1, abs(y))
+    end)
+
+    stack:Finish()
+end
+
+local function BuildCategoriesTab(sc, db)
+    local stack = BeginSettingsCardStack(sc)
+
     stack:AddCard("bags:general:integration", L["SECTION_INTEGRATION"], function(content, w)
         local y = 0
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_ENABLE_JUNK_CAT"],
             description = L["DESC_ENABLE_JUNK_CAT"],
-            isEnabled = true,
             value = db.global.enableJunkCategory,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("enableJunkCategory", newVal)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_ENABLE_UPGRADE_CAT"],
             description = L["DESC_ENABLE_UPGRADE_CAT"],
-            isEnabled = true,
             value = db.global.enableUpgradeCategory,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("enableUpgradeCategory", newVal)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_SHOW_KEYWORDS_TOOLTIP"],
             description = L["DESC_SHOW_KEYWORDS_TOOLTIP"],
-            isEnabled = true,
             value = db.global.showKeywordsInTooltips,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("showKeywordsInTooltips", newVal)
             end,
@@ -321,59 +605,33 @@ local function BuildGeneralTab(sc, db)
         return math.max(1, abs(y))
     end)
 
-    if ns.Masque and ns.Masque.available then
-        stack:AddCard("bags:general:masque", L["SECTION_MASQUE"], function(content, w)
-            local y = OneWoW_GUI:CreateToggleRow(content, {
-                yOffset = 0,
-                contentWidth = w,
-                label = L["SETTING_USE_MASQUE"],
-                description = L["DESC_USE_MASQUE"],
-                isEnabled = true,
-                value = db.global.useMasque ~= false,
-                onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-                onValueChange = function(newVal)
-                    ApplySetting("useMasque", newVal)
-                end,
-            })
-            return math.max(1, abs(y))
-        end)
-    end
-
     stack:AddCard("bags:general:placement", L["SECTION_CAT_PLACEMENT"], function(content, w)
         local y = 0
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_MOVE_UPGRADES_TOP"],
             description = L["DESC_MOVE_UPGRADES_TOP"],
-            isEnabled = true,
             value = db.global.moveRecentToTop,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("moveRecentToTop", newVal)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_MOVE_OTHER_BOTTOM"],
             description = L["DESC_MOVE_OTHER_BOTTOM"],
-            isEnabled = true,
             value = db.global.moveOtherToBottom,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("moveOtherToBottom", newVal)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_PINNED_CATEGORY_SHOWS_WHEN_DISABLED"],
             description = L["DESC_PINNED_CATEGORY_SHOWS_WHEN_DISABLED"],
-            isEnabled = true,
             value = db.global.pinnedCategoryShowsWhenDisabled,
             onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
@@ -399,7 +657,7 @@ local function BuildGeneralTab(sc, db)
             padX = 12,
             contentWidth = w,
             description = L["DESC_SEARCH_HISTORY_LIMIT"],
-            minVal = 0, maxVal = 10, step = 1, currentVal = db.global.searchHistoryLimit,
+            minVal = 0, maxVal = 50, step = 1, currentVal = db.global.searchHistoryLimit,
             onChange = function(val)
                 ApplySetting("searchHistoryLimit", val)
             end,
@@ -439,10 +697,180 @@ local function BuildGeneralTab(sc, db)
     stack:Finish()
 end
 
-local function BuildBagsTab(sc, db)
+local function BuildIntegrationsTab(sc, db)
     local stack = BeginSettingsCardStack(sc)
 
-    stack:AddCard("bags:bags:display", DISPLAY, function(content, w)
+    if ns.Masque and ns.Masque.available then
+        stack:AddCard("bags:general:masque", L["SECTION_MASQUE"], function(content, w)
+            local y = BuildScopedToggle(content, 0, w, {
+                scope = ALL,
+                label = L["SETTING_USE_MASQUE"],
+                description = L["DESC_USE_MASQUE"],
+                value = db.global.useMasque ~= false,
+                onValueChange = function(newVal)
+                    ApplySetting("useMasque", newVal)
+                end,
+            })
+            return math.max(1, abs(y))
+        end)
+    end
+
+    stack:Finish()
+end
+
+local function BuildChromeTab(sc, db)
+    local stack = BeginSettingsCardStack(sc)
+
+    stack:AddCard("bags:chrome:bars", L["TAB_CHROME"], function(content, w)
+        local y = 0
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_SEARCH_BAR"],
+            description = L["DESC_SHOW_SEARCH_BAR"],
+            bagsValue = db.global.showSearchBar,
+            bankValue = db.global.showBankSearchBar,
+            onBags = function(newVal) ApplySetting("showSearchBar", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankSearchBar", newVal)
+                ApplySetting("showWarbandBankSearchBar", newVal)
+            end,
+            explorerValue = db.global.showExplorerSearchBar,
+            onExplorer = function(newVal) ApplySetting("showExplorerSearchBar", newVal) end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_HEADER_BAR"],
+            description = L["DESC_SHOW_HEADER_BAR"],
+            bagsValue = db.global.showHeaderBar,
+            bankValue = db.global.showBankHeaderBar,
+            onBags = function(newVal) ApplySetting("showHeaderBar", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankHeaderBar", newVal)
+                ApplySetting("showWarbandBankHeaderBar", newVal)
+            end,
+            explorerValue = db.global.showExplorerHeaderBar,
+            onExplorer = function(newVal) ApplySetting("showExplorerHeaderBar", newVal) end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_SHOW_BAGS_BAR"],
+            description = L["DESC_SHOW_BAGS_BAR"],
+            bagsValue = db.global.showBagsBar,
+            bankValue = db.global.showBankBagsBar,
+            onBags = function(newVal) ApplySetting("showBagsBar", newVal) end,
+            onBank = function(newVal)
+                ApplySetting("showBankBagsBar", newVal)
+                ApplySetting("showWarbandBankBagsBar", newVal)
+            end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["SETTING_ENABLE_EXPAC_FILTER"],
+            description = L["DESC_ENABLE_EXPAC_FILTER"],
+            bagsValue = db.global.enableExpansionFilter,
+            bankValue = db.global.enableBankExpansionFilter,
+            onBags = function(newVal) ApplySetting("enableExpansionFilter", newVal) end,
+            onBank = function(newVal) ApplySetting("enableBankExpansionFilter", newVal) end,
+            explorerValue = db.global.enableExplorerExpansionFilter,
+            onExplorer = function(newVal) ApplySetting("enableExplorerExpansionFilter", newVal) end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = L["EXPLORER"],
+            label = L["SETTING_SHOW_EXPLORER_SIDEBAR"],
+            description = L["DESC_SHOW_EXPLORER_SIDEBAR"],
+            value = db.global.showExplorerSidebar ~= false,
+            onValueChange = function(newVal)
+                ApplySetting("showExplorerSidebar", newVal)
+            end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = L["TAB_BAGS"],
+            label = L["SETTING_SHOW_MONEY_BAR"],
+            description = L["DESC_SHOW_MONEY_BAR"],
+            value = db.global.showMoneyBar,
+            onValueChange = function(newVal)
+                ApplySetting("showMoneyBar", newVal)
+            end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = L["TAB_BAGS"],
+            label = L["SETTING_ALT_TO_SHOW"],
+            description = L["DESC_ALT_TO_SHOW"],
+            value = db.global.altToShow,
+            onValueChange = function(newVal) ApplySetting("altToShow", newVal) end,
+        })
+
+        return math.max(1, abs(y))
+    end)
+
+    stack:Finish()
+end
+
+local function BuildItemsTab(sc, db)
+    local stack = BeginSettingsCardStack(sc)
+
+    stack:AddCard("bags:items:paint", ITEMS, function(content, w)
+        local y = 0
+
+        y = BuildPairedToggle(content, y, w, {
+            label = L["OVERLAY_SECTION"],
+            description = L["DESC_OVERLAY"],
+            bagsValue = db.global.enableBagsOverlays ~= false,
+            bankValue = db.global.enableBankOverlays ~= false,
+            onBags = function(newVal) ApplySetting("overlaysEnabled", newVal) end,
+            onBank = function(newVal) ApplySetting("enableBankOverlays", newVal) end,
+            explorerValue = db.global.enableExplorerOverlays ~= false,
+            onExplorer = function(newVal) ApplySetting("enableExplorerOverlays", newVal) end,
+        })
+
+        y = BuildPairedToggle(content, y, w, {
+            label = OneWoW.Locale:GetTable("shared")["OVR_QUALITYBORDER_TITLE"],
+            description = L["DESC_QUALITY_BORDER"],
+            bagsValue = db.global.enableBagsQualityBorder ~= false,
+            bankValue = db.global.enableBankQualityBorder ~= false,
+            onBags = function(newVal) ApplySetting("enableBagsQualityBorder", newVal) end,
+            onBank = function(newVal) ApplySetting("enableBankQualityBorder", newVal) end,
+            explorerValue = db.global.enableExplorerQualityBorder ~= false,
+            onExplorer = function(newVal) ApplySetting("enableExplorerQualityBorder", newVal) end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_UNUSABLE_OVERLAY"],
+            description = L["DESC_UNUSABLE_OVERLAY"],
+            value = db.global.showUnusableOverlay,
+            onValueChange = function(newVal)
+                ApplySetting("showUnusableOverlay", newVal)
+            end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_DIM_JUNK"],
+            description = L["DESC_DIM_JUNK"],
+            value = db.global.dimJunkItems,
+            onValueChange = function(newVal)
+                ApplySetting("dimJunkItems", newVal)
+            end,
+        })
+
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
+            label = L["SETTING_STRIP_JUNK_OVERLAYS"],
+            description = L["DESC_STRIP_JUNK_OVERLAYS"],
+            value = db.global.stripJunkOverlays,
+            onValueChange = function(newVal)
+                ApplySetting("stripJunkOverlays", newVal)
+            end,
+        })
+
+        return math.max(1, abs(y))
+    end)
+
+    stack:AddCard("bags:items:bags", L["TAB_BAGS"], function(content, w)
         local y = 0
 
         y = OneWoW_GUI:CreateToggleRow(content, {
@@ -455,48 +883,6 @@ local function BuildBagsTab(sc, db)
             onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("showNewItems", newVal)
-            end,
-        })
-
-        do
-            local overlayEnabled = OneWoW.SettingsFeatureRegistry:IsEnabled("overlays", "general")
-            y = OneWoW_GUI:CreateToggleRow(content, {
-                yOffset = y,
-                contentWidth = w,
-                label = L["OVERLAY_SECTION"],
-                description = L["DESC_OVERLAY"],
-                isEnabled = true,
-                value = overlayEnabled,
-                onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-                onValueChange = function(newVal)
-                    ApplySetting("overlaysEnabled", newVal)
-                end,
-            })
-        end
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_SCROLLBAR"],
-            description = L["DESC_SHOW_SCROLLBAR"],
-            isEnabled = true,
-            value = not db.global.hideScrollBar,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showScrollBar", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_BAGS_BAR"],
-            description = L["DESC_SHOW_BAGS_BAR"],
-            isEnabled = true,
-            value = db.global.showBagsBar,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showBagsBar", newVal)
             end,
         })
 
@@ -516,19 +902,6 @@ local function BuildBagsTab(sc, db)
         y = OneWoW_GUI:CreateToggleRow(content, {
             yOffset = y,
             contentWidth = w,
-            label = L["SETTING_SHOW_MONEY_BAR"],
-            description = L["DESC_SHOW_MONEY_BAR"],
-            isEnabled = true,
-            value = db.global.showMoneyBar,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showMoneyBar", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
             label = L["SETTING_TRACKER_CAP_HIGHLIGHT"],
             description = L["DESC_TRACKER_CAP_HIGHLIGHT"],
             isEnabled = true,
@@ -538,110 +911,6 @@ local function BuildBagsTab(sc, db)
                 ApplySetting("showCurrencyTrackerCapHighlight", newVal)
             end,
         })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_HEADER_BAR"],
-            description = L["DESC_SHOW_HEADER_BAR"],
-            isEnabled = true,
-            value = db.global.showHeaderBar,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showHeaderBar", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_SEARCH_BAR"],
-            description = L["DESC_SHOW_SEARCH_BAR"],
-            isEnabled = true,
-            value = db.global.showSearchBar,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showSearchBar", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ENABLE_EXPAC_FILTER"],
-            description = L["DESC_ENABLE_EXPAC_FILTER"],
-            isEnabled = true,
-            value = db.global.enableExpansionFilter,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("enableExpansionFilter", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_CAT_HEADERS"],
-            description = L["DESC_SHOW_CAT_HEADERS"],
-            isEnabled = true,
-            value = db.global.showCategoryHeaders,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showCategoryHeaders", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_EMPTY_SLOTS"],
-            description = L["DESC_SHOW_EMPTY_SLOTS"],
-            isEnabled = true,
-            value = db.global.showEmptySlots,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showEmptySlots", newVal)
-            end,
-        })
-
-        y = y - 6
-
-        y = BuildSliderRow(content, L["SETTING_SCALE"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = WH.SCALE_MIN, maxVal = WH.SCALE_MAX, step = WH.SCALE_STEP,
-            currentVal = db.global.bagScale,
-            onChange = function(val)
-                ApplySetting("bagScale", val)
-            end,
-            fmt = "%d%%",
-        })
-
-        y = BuildSliderRow(content, L["SETTING_BAG_COLUMNS"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = 10, maxVal = 30, step = 1, currentVal = db.global.bagColumns,
-            onChange = function(val)
-                ApplySetting("bagColumns", val)
-            end,
-            fmt = "%d",
-        })
-
-        y = BuildSliderRow(content, L["SETTING_CATEGORY_SPACING"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = 0.1, maxVal = 2.0, step = 0.1, currentVal = db.global.categorySpacing,
-            onChange = function(val)
-                ApplySetting("categorySpacing", val)
-            end,
-            fmt = "%.1f",
-        })
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:AddCard("bags:bags:categories", CATEGORIES, function(content, w)
-        local y = 0
 
         y = OneWoW_GUI:CreateToggleRow(content, {
             yOffset = y,
@@ -656,538 +925,16 @@ local function BuildBagsTab(sc, db)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
+        y = BuildScopedToggle(content, y, w, {
+            scope = ALL,
             label = L["SETTING_STACK_ITEMS"],
             description = L["DESC_STACK_ITEMS"],
-            isEnabled = true,
             value = db.global.stackItems,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
             onValueChange = function(newVal)
                 ApplySetting("stackItems", newVal)
             end,
         })
 
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_COMPACT_CATEGORIES"],
-            description = L["DESC_COMPACT_CATEGORIES"],
-            isEnabled = true,
-            value = db.global.compactCategories,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("compactCategories", newVal)
-            end,
-        })
-
-        y = BuildCompactGapSlider(content, y, w, db.global.compactGap, function(realVal)
-            ApplySetting("compactGap", realVal)
-        end)
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:AddCard("bags:bags:itemdisplay", L["SECTION_ITEM_DISPLAY"], function(content, w)
-        local y = 0
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_UNUSABLE_OVERLAY"],
-            description = L["DESC_UNUSABLE_OVERLAY"],
-            isEnabled = true,
-            value = db.global.showUnusableOverlay,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showUnusableOverlay", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_DIM_JUNK"],
-            description = L["DESC_DIM_JUNK"],
-            isEnabled = true,
-            value = db.global.dimJunkItems,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("dimJunkItems", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_STRIP_JUNK_OVERLAYS"],
-            description = L["DESC_STRIP_JUNK_OVERLAYS"],
-            isEnabled = true,
-            value = db.global.stripJunkOverlays,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("stripJunkOverlays", newVal)
-            end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ALT_TO_SHOW"],
-            description = L["DESC_ALT_TO_SHOW"],
-            isEnabled = true,
-            value = db.global.altToShow,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal) ApplySetting("altToShow", newVal) end,
-        })
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:AddCard("bags:bags:behavior", L["SECTION_BEHAVIOR"], function(content, w)
-        local y = 0
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_AUTO_OPEN"],
-            description = L["DESC_AUTO_OPEN"],
-            isEnabled = true,
-            value = db.global.autoOpen,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal) ApplySetting("autoOpen", newVal) end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_AUTO_CLOSE"],
-            description = L["DESC_AUTO_CLOSE"],
-            isEnabled = true,
-            value = db.global.autoClose,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal) ApplySetting("autoClose", newVal) end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_AUTO_OPEN_WITH_BANK"],
-            description = L["DESC_AUTO_OPEN_WITH_BANK"],
-            isEnabled = true,
-            value = db.global.autoOpenWithBank,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal) ApplySetting("autoOpenWithBank", newVal) end,
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_LOCK"],
-            description = L["DESC_LOCK"],
-            isEnabled = true,
-            value = db.global.locked,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal) ApplySetting("locked", newVal) end,
-        })
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:Finish()
-end
-
-local MODE_KEYS = {
-    personal = {
-        sectionTitle = "SECTION_PERSONAL_BANK",
-        db = {
-            overlays          = "enableBankOverlays",
-            hideScrollBar     = "bankHideScrollBar",
-            showBagsBar       = "showBankBagsBar",
-            showHeaderBar     = "showBankHeaderBar",
-            showSearchBar     = "showBankSearchBar",
-            expacFilter       = "enableBankExpansionFilter",
-            showCatHeaders    = "showBankCategoryHeaders",
-            columns           = "bankColumns",
-            categorySpacing   = "bankCategorySpacing",
-            compactCategories = "bankCompactCategories",
-            compactGap        = "bankCompactGap",
-            showEmptySlots    = "bankShowEmptySlots",
-            scale             = "bankScale",
-        },
-        applier = {
-            overlays          = "enableBankOverlays",
-            showScrollBar     = "showBankScrollBar",
-            showBagsBar       = "showBankBagsBar",
-            showHeaderBar     = "showBankHeaderBar",
-            showSearchBar     = "showBankSearchBar",
-            expacFilter       = "enableBankExpansionFilter",
-            showCatHeaders    = "showBankCategoryHeaders",
-            columns           = "bankColumns",
-            categorySpacing   = "bankCategorySpacing",
-            compactCategories = "bankCompactCategories",
-            compactGap        = "bankCompactGap",
-            showEmptySlots    = "showBankEmptySlots",
-            scale             = "bankScale",
-        },
-    },
-    warband = {
-        sectionTitle = ACCOUNT_BANK_PANEL_TITLE,
-        db = {
-            overlays          = "enableWarbandBankOverlays",
-            hideScrollBar     = "warbandBankHideScrollBar",
-            showBagsBar       = "showWarbandBankBagsBar",
-            showHeaderBar     = "showWarbandBankHeaderBar",
-            showSearchBar     = "showWarbandBankSearchBar",
-            expacFilter       = "enableWarbandBankExpansionFilter",
-            showCatHeaders    = "showWarbandBankCategoryHeaders",
-            columns           = "warbandBankColumns",
-            categorySpacing   = "warbandBankCategorySpacing",
-            compactCategories = "warbandBankCompactCategories",
-            compactGap        = "warbandBankCompactGap",
-            showEmptySlots    = "warbandBankShowEmptySlots",
-            scale             = "warbandBankScale",
-        },
-        applier = {
-            overlays          = "enableWarbandBankOverlays",
-            showScrollBar     = "showWarbandBankScrollBar",
-            showBagsBar       = "showWarbandBankBagsBar",
-            showHeaderBar     = "showWarbandBankHeaderBar",
-            showSearchBar     = "showWarbandBankSearchBar",
-            expacFilter       = "enableWarbandBankExpansionFilter",
-            showCatHeaders    = "showWarbandBankCategoryHeaders",
-            columns           = "warbandBankColumns",
-            categorySpacing   = "warbandBankCategorySpacing",
-            compactCategories = "warbandBankCompactCategories",
-            compactGap        = "warbandBankCompactGap",
-            showEmptySlots    = "showWarbandBankEmptySlots",
-            scale             = "warbandBankScale",
-        },
-    },
-}
-
-local sharedLockRefreshers = {}
-local sharedApplyEnabledFns = {}
-
-BroadcastSharedEnable = function(newVal)
-    for i = 1, #sharedApplyEnabledFns do
-        sharedApplyEnabledFns[i](newVal)
-    end
-end
-
-local function BroadcastSharedLock(newVal)
-    local enabled = GetDB().global.enableBankUI and true or false
-    for i = 1, #sharedLockRefreshers do
-        sharedLockRefreshers[i](enabled, newVal)
-    end
-end
-
-local function ResetSharedBankRefreshers()
-    sharedLockRefreshers = {}
-    sharedApplyEnabledFns = {}
-end
-
-local function BankSectionTitle(keys)
-    if keys.sectionTitle == ACCOUNT_BANK_PANEL_TITLE then
-        return ACCOUNT_BANK_PANEL_TITLE
-    end
-    return L[keys.sectionTitle]
-end
-
-local function BuildBankTabFor(mode, sc, db)
-    local keys = MODE_KEYS[mode]
-    local dbKeys = keys.db
-    local applierKeys = keys.applier
-    local cardPrefix = "bags:bank:" .. mode
-
-    local dependents = {}
-    local sharedLockIdx
-
-    local function addToggle(refresh, getValue)
-        tinsert(dependents, function(enabled)
-            refresh(enabled, getValue())
-        end)
-    end
-
-    local function addSlider(sliderContainer, extraLabel)
-        tinsert(dependents, function(enabled)
-            local inner = sliderContainer:GetChildren()
-            if inner then
-                if enabled then inner:Enable() else inner:Disable() end
-            end
-            local r, g, b = OneWoW_GUI:GetThemeColor(enabled and "TEXT_PRIMARY" or "TEXT_MUTED")
-            if extraLabel then
-                extraLabel:SetTextColor(r, g, b)
-            end
-            for _, region in pairs({ sliderContainer:GetRegions() }) do
-                if region:IsObjectType("FontString") then
-                    region:SetTextColor(r, g, b)
-                end
-            end
-        end)
-    end
-
-    local function applyEnabled(enabled)
-        for i = 1, #dependents do
-            dependents[i](enabled)
-        end
-    end
-    tinsert(sharedApplyEnabledFns, applyEnabled)
-
-    local stack = BeginSettingsCardStack(sc)
-    local prevOnRelayout = stack.OnRelayout
-    stack.OnRelayout = function()
-        if prevOnRelayout then prevOnRelayout() end
-        applyEnabled(GetDB().global.enableBankUI and true or false)
-    end
-
-    stack:AddCard(cardPrefix .. ":top", BankSectionTitle(keys), function(content, w)
-        wipe(dependents)
-        local y = 0
-
-        local lockRefresh
-        y, lockRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_LOCK"],
-            description = L["DESC_BANK_LOCK"],
-            isEnabled = true,
-            value = db.global.bankLocked,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("bankLocked", newVal)
-                BroadcastSharedLock(newVal)
-            end,
-        })
-        if sharedLockIdx then
-            sharedLockRefreshers[sharedLockIdx] = lockRefresh
-        else
-            tinsert(sharedLockRefreshers, lockRefresh)
-            sharedLockIdx = #sharedLockRefreshers
-        end
-        addToggle(lockRefresh, function() return db.global.bankLocked end)
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:AddCard(cardPrefix .. ":display", DISPLAY, function(content, w)
-        local y = 0
-
-        local overlaysRefresh
-        y, overlaysRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_BANK_OVERLAYS"],
-            description = L["DESC_BANK_OVERLAYS"],
-            isEnabled = true,
-            value = db.global[dbKeys.overlays],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.overlays, newVal)
-            end,
-        })
-        addToggle(overlaysRefresh, function() return db.global[dbKeys.overlays] end)
-
-        local scrollbarRefresh
-        y, scrollbarRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_SCROLLBAR"],
-            description = L["DESC_SHOW_BANK_SCROLLBAR"],
-            isEnabled = true,
-            value = not db.global[dbKeys.hideScrollBar],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showScrollBar, newVal)
-            end,
-        })
-        addToggle(scrollbarRefresh, function() return not db.global[dbKeys.hideScrollBar] end)
-
-        local bagsBarRefresh
-        y, bagsBarRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_BANK_BAGS_BAR"],
-            description = L["DESC_SHOW_BANK_BAGS_BAR"],
-            isEnabled = true,
-            value = db.global[dbKeys.showBagsBar],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showBagsBar, newVal)
-            end,
-        })
-        addToggle(bagsBarRefresh, function() return db.global[dbKeys.showBagsBar] end)
-
-        local headerBarRefresh
-        y, headerBarRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_HEADER_BAR"],
-            description = L["DESC_SHOW_BANK_HEADER_BAR"],
-            isEnabled = true,
-            value = db.global[dbKeys.showHeaderBar],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showHeaderBar, newVal)
-            end,
-        })
-        addToggle(headerBarRefresh, function() return db.global[dbKeys.showHeaderBar] end)
-
-        local searchBarRefresh
-        y, searchBarRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_SEARCH_BAR"],
-            description = L["DESC_SHOW_BANK_SEARCH_BAR"],
-            isEnabled = true,
-            value = db.global[dbKeys.showSearchBar],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showSearchBar, newVal)
-            end,
-        })
-        addToggle(searchBarRefresh, function() return db.global[dbKeys.showSearchBar] end)
-
-        local expacFilterRefresh
-        y, expacFilterRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_ENABLE_EXPAC_FILTER"],
-            description = L["DESC_ENABLE_BANK_EXPAC_FILTER"],
-            isEnabled = true,
-            value = db.global[dbKeys.expacFilter],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.expacFilter, newVal)
-            end,
-        })
-        addToggle(expacFilterRefresh, function() return db.global[dbKeys.expacFilter] end)
-
-        local catHeadersRefresh
-        y, catHeadersRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_CAT_HEADERS"],
-            description = L["DESC_SHOW_BANK_CAT_HEADERS"],
-            isEnabled = true,
-            value = db.global[dbKeys.showCatHeaders],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showCatHeaders, newVal)
-            end,
-        })
-        addToggle(catHeadersRefresh, function() return db.global[dbKeys.showCatHeaders] end)
-
-        local emptySlotsRefresh
-        y, emptySlotsRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_EMPTY_SLOTS"],
-            description = L["DESC_SHOW_EMPTY_SLOTS"],
-            isEnabled = true,
-            value = db.global[dbKeys.showEmptySlots],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.showEmptySlots, newVal)
-            end,
-        })
-        addToggle(emptySlotsRefresh, function() return db.global[dbKeys.showEmptySlots] end)
-
-        y = y - 6
-
-        local scaleSliderContainer, scaleSliderLbl
-        y, scaleSliderContainer, scaleSliderLbl = BuildSliderRow(content, L["SETTING_SCALE"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = WH.SCALE_MIN, maxVal = WH.SCALE_MAX, step = WH.SCALE_STEP,
-            currentVal = db.global[dbKeys.scale],
-            onChange = function(val)
-                ApplySetting(applierKeys.scale, val)
-            end,
-            fmt = "%d%%",
-        })
-        addSlider(scaleSliderContainer, scaleSliderLbl)
-
-        local colSliderContainer, colSliderLbl
-        y, colSliderContainer, colSliderLbl = BuildSliderRow(content, L["SETTING_BANK_COLUMNS"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = 15, maxVal = 30, step = 1, currentVal = db.global[dbKeys.columns],
-            onChange = function(val)
-                ApplySetting(applierKeys.columns, val)
-            end,
-            fmt = "%d",
-        })
-        addSlider(colSliderContainer, colSliderLbl)
-
-        local spaceSliderContainer, spaceSliderLbl
-        y, spaceSliderContainer, spaceSliderLbl = BuildSliderRow(content, L["SETTING_CATEGORY_SPACING"], y, {
-            padX = 12,
-            contentWidth = w,
-            minVal = 0.1, maxVal = 2.0, step = 0.1, currentVal = db.global[dbKeys.categorySpacing],
-            onChange = function(val)
-                ApplySetting(applierKeys.categorySpacing, val)
-            end,
-            fmt = "%.1f",
-        })
-        addSlider(spaceSliderContainer, spaceSliderLbl)
-
-        local compactRefresh
-        y, compactRefresh = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_COMPACT_CATEGORIES"],
-            description = L["DESC_COMPACT_CATEGORIES"],
-            isEnabled = true,
-            value = db.global[dbKeys.compactCategories],
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting(applierKeys.compactCategories, newVal)
-            end,
-        })
-        addToggle(compactRefresh, function() return db.global[dbKeys.compactCategories] end)
-
-        local gapSlider, gapLbl
-        y, gapSlider, gapLbl = BuildCompactGapSlider(content, y, w, db.global[dbKeys.compactGap], function(realVal)
-            ApplySetting(applierKeys.compactGap, realVal)
-        end)
-        addSlider(gapSlider, gapLbl)
-
-        return math.max(1, abs(y))
-    end)
-
-    stack:Finish()
-    applyEnabled(db.global.enableBankUI)
-end
-
-local function BuildGuildBankTab(sc, db)
-    local stack = BeginSettingsCardStack(sc)
-
-    stack:AddCard("bags:guild:display", DISPLAY, function(content, w)
-        local y = BuildSliderRow(content, L["SETTING_SCALE"], 0, {
-            padX = 12,
-            contentWidth = w,
-            minVal = WH.SCALE_MIN, maxVal = WH.SCALE_MAX, step = WH.SCALE_STEP,
-            currentVal = db.global.guildBankScale,
-            onChange = function(val)
-                ApplySetting("guildBankScale", val)
-            end,
-            fmt = "%d%%",
-        })
-
-        y = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = y,
-            contentWidth = w,
-            label = L["SETTING_SHOW_EMPTY_SLOTS"],
-            description = L["DESC_SHOW_EMPTY_SLOTS"],
-            isEnabled = true,
-            value = db.global.guildBankShowEmptySlots,
-            onLabel = L["TOGGLE_ON"], offLabel = L["TOGGLE_OFF"],
-            onValueChange = function(newVal)
-                ApplySetting("showGuildBankEmptySlots", newVal)
-            end,
-        })
         return math.max(1, abs(y))
     end)
 
@@ -1202,7 +949,7 @@ function Settings:Create()
     local dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoW_BagsSettingsWindow",
         title = L["SETTINGS_TITLE"],
-        width = 560,
+        width = 640,
         height = 820,
         strata = "DIALOG",
         movable = true,
@@ -1222,7 +969,7 @@ function Settings:Create()
     local sectionDropdown, sectionDropdownText = OneWoW_GUI:CreateDropdown(tabRow, {
         width = 200,
         height = sectionDropH,
-        text = L["TAB_GENERAL"],
+        text = L["TAB_USAGE"],
     })
     sectionDropdown:SetPoint("TOPLEFT", tabRow, "TOPLEFT", 6, sectionDropY)
     settingsSectionDropdownText = sectionDropdownText
@@ -1232,7 +979,7 @@ function Settings:Create()
             local items = {}
             for i = 1, #SETTINGS_SECTION_KEYS do
                 local key = SETTINGS_SECTION_KEYS[i]
-                tinsert(items, { text = L[key], value = i })
+                tinsert(items, { text = key == "ITEMS" and ITEMS or L[key], value = i })
             end
             return items
         end,
@@ -1244,8 +991,6 @@ function Settings:Create()
         end,
     })
 
-    ResetSharedBankRefreshers()
-
     for i = 1, #SETTINGS_SECTION_KEYS do
         local scroll, content = OneWoW_GUI:CreateSettingsPage(pageHost)
         scroll.scrollContent = content
@@ -1253,11 +998,12 @@ function Settings:Create()
         scroll:Hide()
     end
 
-    BuildGeneralTab(tabContents[1].scrollContent, db)
-    BuildBagsTab(tabContents[2].scrollContent, db)
-    BuildBankTabFor("personal", tabContents[3].scrollContent, db)
-    BuildBankTabFor("warband", tabContents[4].scrollContent, db)
-    BuildGuildBankTab(tabContents[5].scrollContent, db)
+    BuildUsageTab(tabContents[1].scrollContent, db)
+    BuildDisplayTab(tabContents[2].scrollContent, db)
+    BuildChromeTab(tabContents[3].scrollContent, db)
+    BuildItemsTab(tabContents[4].scrollContent, db)
+    BuildCategoriesTab(tabContents[5].scrollContent, db)
+    BuildIntegrationsTab(tabContents[6].scrollContent, db)
 
     SwitchTab(1)
 
@@ -1321,5 +1067,4 @@ function Settings:Reset()
     Settings.iconSizeDDText = nil
     Settings.itemSortDDText = nil
     activeSettingsSection = 1
-    ResetSharedBankRefreshers()
 end

@@ -100,9 +100,48 @@ SettingsController.appliers = {
         db.global.showNewItems = value
         self.addon:RequestVisualRefresh("bags")
     end,
-    overlaysEnabled = function(_, _, value)
-        -- Registry notification drives the overlay repaint.
-        OneWoW.SettingsFeatureRegistry:SetEnabled("overlays", "general", value)
+    overlaysEnabled = function(self, db, value)
+        db.global.enableBagsOverlays = value
+        self.addon:RequestVisualRefresh("bags")
+        if self.addon.FireCallbacksOnAllButtons then
+            self.addon:FireCallbacksOnAllButtons()
+        end
+    end,
+    enableExplorerOverlays = function(self, db, value)
+        db.global.enableExplorerOverlays = value
+        self.addon:RequestVisualRefresh("all")
+    end,
+    enableExplorerQualityBorder = function(self, db, value)
+        db.global.enableExplorerQualityBorder = value
+        if value then
+            OneWoW.SettingsFeatureRegistry:SetEnabled("overlays", "qualityborder", true)
+        end
+        self.addon:RequestVisualRefresh("all")
+        if self.addon.FireCallbacksOnAllButtons then
+            self.addon:FireCallbacksOnAllButtons()
+        end
+        if self.addon.FireCallbacksOnBankButtons then
+            self.addon:FireCallbacksOnBankButtons()
+        end
+    end,
+    enableBagsQualityBorder = function(self, db, value)
+        db.global.enableBagsQualityBorder = value
+        if value then
+            OneWoW.SettingsFeatureRegistry:SetEnabled("overlays", "qualityborder", true)
+        end
+        self.addon:RequestVisualRefresh("bags")
+        if self.addon.FireCallbacksOnAllButtons then
+            self.addon:FireCallbacksOnAllButtons()
+        end
+    end,
+    enableBankQualityBorder = function(self, db, value)
+        db.global.enableBankQualityBorder = value
+        db.global.enableWarbandBankQualityBorder = value
+        db.global.enableGuildBankQualityBorder = value
+        if value then
+            OneWoW.SettingsFeatureRegistry:SetEnabled("overlays", "qualityborder", true)
+        end
+        self.addon:RequestVisualRefresh("bank_related")
     end,
     showScrollBar = function(self, db, value)
         db.global.hideScrollBar = not value
@@ -111,6 +150,26 @@ SettingsController.appliers = {
     showBagsBar = function(self, db, value)
         db.global.showBagsBar = value
         self.addon:RequestLayoutRefresh("bags")
+    end,
+    showExplorerSidebar = function(self, db, value)
+        db.global.showExplorerSidebar = value
+        self.addon:RequestLayoutRefresh("all")
+    end,
+    showExplorerHeaderBar = function(self, db, value)
+        db.global.showExplorerHeaderBar = value
+        self.addon:RequestLayoutRefresh("all")
+    end,
+    showExplorerSearchBar = function(self, db, value)
+        db.global.showExplorerSearchBar = value
+        self.addon:RequestLayoutRefresh("all")
+    end,
+    enableExplorerExpansionFilter = function(self, db, value)
+        db.global.enableExplorerExpansionFilter = value
+        if not value then
+            self.addon.activeExpansionFilter = nil
+            self.addon.activeBankExpansionFilter = nil
+        end
+        self.addon:RequestLayoutRefresh("all")
     end,
     hideBlizzardBagsBar = function(self, db, value)
         db.global.hideBlizzardBagsBar = value
@@ -136,10 +195,14 @@ SettingsController.appliers = {
     end,
     showEmptySlots = function(self, db, value)
         db.global.showEmptySlots = value
-        self.addon:RequestLayoutRefresh("bags")
+        self.addon:RequestLayoutRefresh("all")
+    end,
+    showExplorerEmptySlots = function(self, db, value)
+        db.global.showExplorerEmptySlots = value
+        self.addon:RequestLayoutRefresh("all")
     end,
     searchHistoryLimit = function(_, db, value)
-        local limit = min(max(floor(value or 0), 0), 10)
+        local limit = min(max(floor(value or 0), 0), 50)
         db.global.searchHistoryLimit = limit
 
         local history = db.global.searchHistory
@@ -156,9 +219,6 @@ SettingsController.appliers = {
         db.global.enableExpansionFilter = value
         if not value then
             self.addon.activeExpansionFilter = nil
-        end
-        if self.addon.InfoBar then
-            self.addon.InfoBar:UpdateVisibility()
         end
         self.addon:RequestLayoutRefresh("bags")
     end,
@@ -184,8 +244,10 @@ SettingsController.appliers = {
     end,
     compactGap = function(self, db, value)
         db.global.compactGap = value
+        db.global.bankCompactGap = value
+        db.global.warbandBankCompactGap = value
         self:Debounce("compactGap", 0.15, function()
-            self.addon:RequestLayoutRefresh("bags")
+            self.addon:RequestLayoutRefresh("all")
         end)
     end,
     enableInventorySlots = function(self, db, value)
@@ -203,15 +265,15 @@ SettingsController.appliers = {
     end,
     showUnusableOverlay = function(self, db, value)
         db.global.showUnusableOverlay = value
-        self.addon:RequestVisualRefresh("bags")
+        self.addon:RequestVisualRefresh("all")
     end,
     dimJunkItems = function(self, db, value)
         db.global.dimJunkItems = value
-        self.addon:RequestVisualRefresh("bags")
+        self.addon:RequestVisualRefresh("all")
     end,
     stripJunkOverlays = function(self, db, value)
         db.global.stripJunkOverlays = value
-        self.addon:RequestVisualRefresh("bags")
+        self.addon:RequestVisualRefresh("all")
     end,
     altToShow = function(_, db, value)
         db.global.altToShow = value
@@ -227,6 +289,20 @@ SettingsController.appliers = {
     end,
     locked = function(_, db, value)
         db.global.locked = value
+    end,
+    usagePreset = function(self, db, value)
+        db.global.usagePreset = value
+        if value == "full" then
+            db.global.enableBagsUI = true
+            db.global.enableBankUI = true
+            db.global.enableGuildBankUI = true
+        elseif value == "explorer" then
+            db.global.enableBagsUI = false
+            db.global.enableBankUI = false
+            db.global.enableGuildBankUI = false
+        end
+        self.addon:SetupBagBindingOverrides()
+        self.addon:UpdateBlizzardBagsBarVisibility()
     end,
     enableBagsUI = function(self, db, value)
         db.global.enableBagsUI = value
@@ -257,20 +333,14 @@ SettingsController.appliers = {
     end,
     enableBankOverlays = function(self, db, value)
         db.global.enableBankOverlays = value
-        if value then
-            if self.addon.FireCallbacksOnBankButtons then
-                self.addon:FireCallbacksOnBankButtons()
-            end
-            if self.addon.FireCallbacksOnGuildBankButtons then
-                self.addon:FireCallbacksOnGuildBankButtons()
-            end
-        else
-            if self.addon.ClearBankOverlays then
-                self.addon:ClearBankOverlays()
-            end
-            if self.addon.ClearGuildBankOverlays then
-                self.addon:ClearGuildBankOverlays()
-            end
+        db.global.enableWarbandBankOverlays = value
+        db.global.enableGuildBankOverlays = value
+        self.addon:RequestVisualRefresh("bank_related")
+    end,
+    enableGuildBankOverlays = function(self, db, value)
+        db.global.enableGuildBankOverlays = value
+        if self.addon.FireCallbacksOnGuildBankButtons then
+            self.addon:FireCallbacksOnGuildBankButtons()
         end
     end,
     showBankScrollBar = function(self, db, value)
@@ -279,23 +349,24 @@ SettingsController.appliers = {
     end,
     showBankBagsBar = function(self, db, value)
         db.global.showBankBagsBar = value
+        db.global.showWarbandBankBagsBar = value
         self.addon:RequestLayoutRefresh("bank")
     end,
     showBankHeaderBar = function(self, db, value)
         db.global.showBankHeaderBar = value
+        db.global.showWarbandBankHeaderBar = value
         self.addon:RequestLayoutRefresh("bank")
     end,
     showBankSearchBar = function(self, db, value)
         db.global.showBankSearchBar = value
+        db.global.showWarbandBankSearchBar = value
         self.addon:RequestLayoutRefresh("bank")
     end,
     enableBankExpansionFilter = function(self, db, value)
         db.global.enableBankExpansionFilter = value
+        db.global.enableWarbandBankExpansionFilter = value
         if not value then
             self.addon.activeBankExpansionFilter = nil
-        end
-        if self.addon.BankInfoBar then
-            self.addon.BankInfoBar:UpdateViewButtons()
         end
         self.addon:RequestLayoutRefresh("bank")
     end,
@@ -377,9 +448,6 @@ SettingsController.appliers = {
         db.global.enableWarbandBankExpansionFilter = value
         if not value then
             self.addon.activeBankExpansionFilter = nil
-        end
-        if self.addon.BankInfoBar then
-            self.addon.BankInfoBar:UpdateViewButtons()
         end
         if self.addon.BankController:IsWarbandMode() then
             self.addon:RequestLayoutRefresh("bank")

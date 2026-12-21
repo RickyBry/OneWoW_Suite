@@ -169,15 +169,6 @@ function DataManager:CollectBags()
         self:NotifyStorageChanged("bags", charKey)
     end
 
-    if OneWoW_AltTracker and OneWoW_AltTracker.UI and OneWoW_AltTracker.UI.BankTab then
-        local bankTab = OneWoW_AltTracker.UI.BankTab
-        if bankTab and bankTab:IsVisible() and OneWoW_AltTracker.UI.RefreshBankDisplay then
-            C_Timer.After(0.1, function()
-                OneWoW_AltTracker.UI.RefreshBankDisplay(bankTab)
-            end)
-        end
-    end
-
     return true
 end
 
@@ -191,15 +182,6 @@ function DataManager:CollectPersonalBank()
     if OneWoW_AltTracker_Storage_DB.settings.trackPersonalBank then
         ns.PersonalBank:CollectData(charKey, charData)
         self:NotifyStorageChanged("personal", charKey)
-    end
-
-    if OneWoW_AltTracker and OneWoW_AltTracker.UI and OneWoW_AltTracker.UI.BankTab then
-        local bankTab = OneWoW_AltTracker.UI.BankTab
-        if bankTab and bankTab:IsVisible() and OneWoW_AltTracker.UI.RefreshBankDisplay then
-            C_Timer.After(0.1, function()
-                OneWoW_AltTracker.UI.RefreshBankDisplay(bankTab)
-            end)
-        end
     end
 
     return true
@@ -217,15 +199,6 @@ function DataManager:CollectWarbandBank()
         self:NotifyStorageChanged("warband", charKey)
     end
 
-    if OneWoW_AltTracker and OneWoW_AltTracker.UI and OneWoW_AltTracker.UI.BankTab then
-        local bankTab = OneWoW_AltTracker.UI.BankTab
-        if bankTab and bankTab:IsVisible() and OneWoW_AltTracker.UI.RefreshBankDisplay then
-            C_Timer.After(0.1, function()
-                OneWoW_AltTracker.UI.RefreshBankDisplay(bankTab)
-            end)
-        end
-    end
-
     return true
 end
 
@@ -239,15 +212,6 @@ function DataManager:CollectGuildBank()
     if OneWoW_AltTracker_Storage_DB.settings.trackGuildBank then
         ns.GuildBank:CollectData(charKey, charData)
         self:NotifyStorageChanged("guild", charKey)
-    end
-
-    if OneWoW_AltTracker and OneWoW_AltTracker.UI and OneWoW_AltTracker.UI.BankTab then
-        local bankTab = OneWoW_AltTracker.UI.BankTab
-        if bankTab and bankTab:IsVisible() and OneWoW_AltTracker.UI.RefreshBankDisplay then
-            C_Timer.After(0.1, function()
-                OneWoW_AltTracker.UI.RefreshBankDisplay(bankTab)
-            end)
-        end
     end
 
     return true

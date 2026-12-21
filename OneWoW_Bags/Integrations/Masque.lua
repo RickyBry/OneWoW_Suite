@@ -61,6 +61,18 @@ end
 ---@param button table
 ---@return string kind  one of "bags" | "bank" | "warband" | "guild"
 function M:KindFor(button)
+    if button.owb_saved then
+        if button.owb_isGuildBank or button.owb_savedContainer == "guild_bank" then
+            return "guild"
+        end
+        if button.owb_savedContainer == "warband_bank" then
+            return "warband"
+        end
+        if button.owb_isBank then
+            return "bank"
+        end
+        return "bags"
+    end
     if button.owb_isGuildBank then
         return "guild"
     end

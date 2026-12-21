@@ -20,8 +20,6 @@ local strtrim = strtrim
 local tinsert = tinsert
 local CreateFrame = CreateFrame
 local IsMouseButtonDown = IsMouseButtonDown
-local StaticPopupDialogs = StaticPopupDialogs
-local StaticPopup_Show = StaticPopup_Show
 
 local SUITE_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "Icons\\pngs\\"
 
@@ -68,80 +66,99 @@ local function SaveSearch(name, query)
     end
 end
 
+local saveSearchDialog
+local overwriteSearchDialog
+
 local function ShowSavedSearchOverwrite(name, query)
-    StaticPopup_Show("ONEWOW_BAGS_OVERWRITE_SAVED_SEARCH", name, nil, {
-        name = name,
-        query = query,
-    })
+    if not overwriteSearchDialog then
+        overwriteSearchDialog = OneWoW_GUI:CreateConfirmDialog({
+            name = "OneWoW_BagsOverwriteSavedSearch",
+            title = L["SAVED_SEARCH_OVERWRITE"],
+            message = "",
+            buttons = {
+                {
+                    text = L["SAVED_SEARCH_OVERWRITE"],
+                    onClick = function(dialog)
+                        dialog:Hide()
+                        local data = dialog._overwrite
+                        if data and data.name and data.query then
+                            SaveSearch(data.name, data.query)
+                        end
+                    end,
+                },
+                { text = CANCEL, onClick = function(dialog) dialog:Hide() end },
+            },
+        })
+    end
+    overwriteSearchDialog.frame._overwrite = { name = name, query = query }
+    overwriteSearchDialog.messageLabel:SetText(string.format(L["SAVED_SEARCH_OVERWRITE_CONFIRM"], name))
+    overwriteSearchDialog.frame:Show()
 end
 
-local function RegisterSavedSearchPopups()
-    if StaticPopupDialogs["ONEWOW_BAGS_SAVE_SEARCH"] then return end
+local function AcceptSavedSearchName()
+    if not saveSearchDialog then return end
+    local SE = OneWoW.SearchExpand
+    local query = saveSearchDialog.frame._query
+    if not query then return end
 
-    StaticPopupDialogs["ONEWOW_BAGS_SAVE_SEARCH"] = {
-        text = L["SAVED_SEARCH_NAME_PROMPT"],
-        hasEditBox = true,
-        button1 = SAVE,
-        button2 = CANCEL,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        OnAccept = function(dialog)
-            local SE = OneWoW.SearchExpand
-            local query = dialog.data and dialog.data.query
-            if not query then return end
+    local name = saveSearchDialog.editBox:GetSearchText()
+    local normalized, err = SE:NormalizeSavedName(name)
+    if not normalized then
+        if err then print(L[err] or err) end
+        saveSearchDialog.editBox:SetText(name or "")
+        saveSearchDialog.editBox:SetFocus()
+        return
+    end
 
-            local name = dialog.EditBox:GetText()
-            local normalized, err = SE:NormalizeSavedName(name)
-            if not normalized then
-                if err then print(L[err] or err) end
-                C_Timer.After(0, function()
-                    local reopened = StaticPopup_Show("ONEWOW_BAGS_SAVE_SEARCH", nil, nil, dialog.data)
-                    if reopened and reopened.EditBox then
-                        reopened.EditBox:SetText(name or "")
-                        reopened.EditBox:SetFocus()
-                    end
-                end)
-                return
-            end
+    -- Resolve rather than a name lookup of its own: this has to match on
+    -- former names too, or saving under a name some entry retired looks
+    -- new here and collides in the catalog.
+    local existing = OneWoW.SearchCatalog:Resolve("saved", normalized)
+    if existing then
+        saveSearchDialog.frame:Hide()
+        ShowSavedSearchOverwrite(existing.name, query)
+        return
+    end
 
-            -- Resolve rather than a name lookup of its own: this has to match on
-            -- former names too, or saving under a name some entry retired looks
-            -- new here and collides in the catalog.
-            local existing = OneWoW.SearchCatalog:Resolve("saved", normalized)
-            if existing then
-                ShowSavedSearchOverwrite(existing.name, query)
-                return
-            end
-
-            SaveSearch(normalized, query)
-        end,
-        EditBoxOnEnterPressed = function(editBox)
-            local parent = editBox:GetParent()
-            StaticPopupDialogs["ONEWOW_BAGS_SAVE_SEARCH"].OnAccept(parent)
-            parent:Hide()
-        end,
-        EditBoxOnEscapePressed = function(editBox)
-            editBox:GetParent():Hide()
-        end,
-    }
-
-    StaticPopupDialogs["ONEWOW_BAGS_OVERWRITE_SAVED_SEARCH"] = {
-        text = L["SAVED_SEARCH_OVERWRITE_CONFIRM"],
-        button1 = L["SAVED_SEARCH_OVERWRITE"],
-        button2 = CANCEL,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        OnAccept = function(_, data)
-            if data and data.name and data.query then
-                SaveSearch(data.name, data.query)
-            end
-        end,
-    }
+    saveSearchDialog.frame:Hide()
+    SaveSearch(normalized, query)
 end
 
-RegisterSavedSearchPopups()
+local function EnsureSaveSearchDialog()
+    if saveSearchDialog then return saveSearchDialog end
+    local result = OneWoW_GUI:GetOrCreateDialog({
+        name = "OneWoW_BagsSaveSearch",
+        title = SAVE,
+        width = 380,
+        height = 156,
+        movable = false,
+        escClose = true,
+        buttons = {
+            { text = SAVE, onClick = function() AcceptSavedSearchName() end },
+            { text = CANCEL, onClick = function(frame) frame:Hide() end },
+        },
+    }, function(built)
+        built.hint = OneWoW_GUI:CreateFS(built.contentFrame, 12)
+        built.hint:SetPoint("TOPLEFT", built.contentFrame, "TOPLEFT", 15, -12)
+        built.hint:SetPoint("TOPRIGHT", built.contentFrame, "TOPRIGHT", -15, -12)
+        built.hint:SetJustifyH("LEFT")
+        built.hint:SetWordWrap(true)
+        built.hint:SetText(L["SAVED_SEARCH_NAME_PROMPT"])
+        OneWoW_GUI:BindThemeColor(built.hint, "text", "TEXT_SECONDARY")
+        built.editBox = OneWoW_GUI:CreateEditBox(built.contentFrame, { height = 24 })
+        built.editBox:SetPoint("TOPLEFT", built.contentFrame, "TOPLEFT", 15, -48)
+        built.editBox:SetPoint("TOPRIGHT", built.contentFrame, "TOPRIGHT", -15, -48)
+        built.editBox:SetScript("OnEnterPressed", function()
+            AcceptSavedSearchName()
+        end)
+        built.editBox:SetScript("OnEscapePressed", function(myself)
+            myself:ClearFocus()
+            built.frame:Hide()
+        end)
+    end)
+    saveSearchDialog = result
+    return result
+end
 
 function ns.InfoBarFactory:Create(config)
     local bar = {}
@@ -181,7 +198,7 @@ function ns.InfoBarFactory:Create(config)
         local db = ns:GetDB()
         if not db then return 0 end
 
-        return min(max(floor(db.global.searchHistoryLimit), 0), 10)
+        return min(max(floor(db.global.searchHistoryLimit), 0), 50)
     end
 
     local function NormalizeSearchText(searchBox, text)
@@ -265,6 +282,18 @@ function ns.InfoBarFactory:Create(config)
             and bankController.CanTransferSearch
             and bankController:CanTransferSearch(GetRealSearchText(searchBox), config.searchTransfer.direction)
 
+        local explorerActive = false
+        if config.guiTargetKey == "BankGUI" or config.guiTargetKey == "GuildBankGUI" then
+            explorerActive = ns.Explorer:IsBankActive()
+        else
+            explorerActive = ns.Explorer:IsBagsActive()
+        end
+        if explorerActive then
+            infoBarFrame.searchTransferBtn:Hide()
+            return
+        end
+        infoBarFrame.searchTransferBtn:Show()
+
         local btn = infoBarFrame.searchTransferBtn
         btn.canTransfer = canTransfer
         btn:SetAlpha(canTransfer and 1 or 0.35)
@@ -322,11 +351,11 @@ function ns.InfoBarFactory:Create(config)
         local query = GetRealSearchText(searchBox)
         if not query then return end
 
-        local popup = StaticPopup_Show("ONEWOW_BAGS_SAVE_SEARCH", nil, nil, { query = query })
-        if popup and popup.EditBox then
-            popup.EditBox:SetText("")
-            popup.EditBox:SetFocus()
-        end
+        local dialog = EnsureSaveSearchDialog()
+        dialog.frame._query = query
+        dialog.editBox:SetText("")
+        dialog.frame:Show()
+        dialog.editBox:SetFocus()
     end
 
     local function IsMouseOverSearchHistory(searchBox)
@@ -368,11 +397,13 @@ function ns.InfoBarFactory:Create(config)
         end
 
         if not searchHistoryMenu then
-            searchHistoryMenu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+            searchHistoryMenu = OneWoW_GUI:CreateFrame(UIParent, {
+                backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+                bgColor = "BG_SECONDARY",
+                borderColor = "BORDER_ACCENT",
+                shadow = true,
+            })
             searchHistoryMenu:SetFrameStrata("DIALOG")
-            searchHistoryMenu:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-            searchHistoryMenu:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-            searchHistoryMenu:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_ACCENT"))
             searchHistoryMenu.rows = {}
         end
 
@@ -493,15 +524,19 @@ function ns.InfoBarFactory:Create(config)
     end
 
     function bar:Create(parent)
-        if infoBarFrame then return infoBarFrame end
+        if infoBarFrame then
+            infoBarFrame:SetParent(parent)
+            infoBarFrame:ClearAllPoints()
+            infoBarFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+            infoBarFrame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
+            return infoBarFrame
+        end
 
-        infoBarFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        infoBarFrame:SetHeight(Constants.GUI.INFOBAR_HEIGHT)
+        infoBarFrame = OneWoW_GUI:CreateChromeBar(parent, {
+            height = Constants.GUI.INFOBAR_HEIGHT,
+        })
         infoBarFrame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
         infoBarFrame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
-        infoBarFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-        infoBarFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-        infoBarFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
         infoBarFrame:HookScript("OnHide", HideSearchHistoryMenu)
 
         local btnY   = -floor((ROW1_H - 22) / 2)
@@ -689,7 +724,15 @@ function ns.InfoBarFactory:Create(config)
             end)
             exploreBtn:HookScript("OnEnter", function(myself)
                 GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-                GameTooltip:SetText(L["EXPLORER"], 1, 1, 1)
+                local tip = L["SWITCH_TO_EXPLORER"]
+                if config.guiTargetKey == "BankGUI" or config.guiTargetKey == "GuildBankGUI" then
+                    if ns.Explorer:IsBankActive() then
+                        tip = L["SWITCH_TO_BANK"]
+                    end
+                elseif ns.Explorer:IsBagsActive() then
+                    tip = L["SWITCH_TO_BAGS"]
+                end
+                GameTooltip:SetText(tip, 1, 1, 1)
                 GameTooltip:Show()
             end)
             exploreBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -831,9 +874,15 @@ function ns.InfoBarFactory:Create(config)
         local titleBar = window and window.titleBar
         if titleBar then
             local host = infoBarFrame
-            titleBar:SetDockInsetTarget(function(inset)
+            titleBar._owbInfoBarDocks = titleBar._owbInfoBarDocks or {}
+            tinsert(titleBar._owbInfoBarDocks, function(inset)
                 host._dockInset = inset
                 if host == infoBarFrame then bar:Reflow() end
+            end)
+            titleBar:SetDockInsetTarget(function(inset)
+                for _, applyDock in ipairs(titleBar._owbInfoBarDocks) do
+                    applyDock(inset)
+                end
             end)
         end
         bar:UpdateVisibility()
@@ -857,8 +906,15 @@ function ns.InfoBarFactory:Create(config)
             end
         end
 
+        local explorerActive = false
+        if config.guiTargetKey == "BankGUI" or config.guiTargetKey == "GuildBankGUI" then
+            explorerActive = ns.Explorer:IsBankActive()
+        else
+            explorerActive = ns.Explorer:IsBagsActive()
+        end
+
         if infoBarFrame.cleanupBtn then
-            infoBarFrame.cleanupBtn:SetShown(showHeader)
+            infoBarFrame.cleanupBtn:SetShown(showHeader and not explorerActive)
         end
 
         if infoBarFrame.categoriesBtn then

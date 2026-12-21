@@ -32,7 +32,13 @@ local function GetController()
 end
 
 function GuildBankBar:Create(parent)
-    if bagsBarFrame then return bagsBarFrame end
+    if bagsBarFrame then
+        bagsBarFrame:SetParent(parent)
+        bagsBarFrame:ClearAllPoints()
+        bagsBarFrame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+        bagsBarFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+        return bagsBarFrame
+    end
 
     bagsBarFrame = BH:CreateBarFrame(parent, "OneWoW_GuildBankBagsBar", BAR_HEIGHT)
 

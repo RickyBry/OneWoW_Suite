@@ -157,9 +157,9 @@ local function PlaceLabel(label, text, x, y, width, mod, groupKey)
         design = (mod.groupIcons and mod.groupIcons[groupKey]) or mod.groupIconDesign
         hit:SetScript("OnMouseUp", function(_, button)
             if button ~= "RightButton" then return end
-            MenuUtil.CreateContextMenu(hit, function(_, root)
-                root:CreateTitle(text)
-                root:CreateButton(L["ICON_DESIGNER"], function()
+            OneWoW_GUI:ShowContextMenu(hit, {
+                { kind = "title", label = text },
+                { label = L["ICON_DESIGNER"], action = function()
                     OneWoW_GUI:ShowIconPickerDialog({
                         current = design,
                         allowClear = true,
@@ -172,8 +172,8 @@ local function PlaceLabel(label, text, x, y, width, mod, groupKey)
                             ns.CategoryController:RefreshUI({ invalidate = false, refreshUI = false })
                         end,
                     })
-                end)
-            end)
+                end },
+            })
         end)
         hit:SetScript("OnEnter", function()
             GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
@@ -299,6 +299,9 @@ function H.RenderItemGrid(parentFrame, items, startY, leftPadding, cellSize, ico
         ns.WindowHelpers:SetPointPixelAligned(button, parentFrame, x, y)
         button:OWB_SetIconSize(iconSize)
         button:Show()
+        if button.owb_saved then
+            ns.SavedItemButton:RefreshChrome(button)
+        end
         itemCol = itemCol + 1
         if itemCol >= cols then
             itemCol = 0
@@ -383,13 +386,16 @@ function H.PackCompactBlocks(blockList, contentFrame, opts)
     -- labelHeight (the category-title -> subgroup gap) for a touch of breathing
     -- room without being too loose. The subgroup recursion passes 0 to keep
     -- grouped categories looking the same.
-    local rowTopPad = opts.rowTopPad or floor(labelHeight * 0.75 + 0.5)
     local leftPadding = opts.leftPadding
     local cellSize = opts.cellSize
     local iconSize = opts.iconSize
     local catMods = opts.catMods
     local AcquireLabel = opts.AcquireLabel
     local verticalSpacing = opts.verticalSpacing
+    local rowTopPad = opts.rowTopPad
+    if rowTopPad == nil then
+        rowTopPad = H.VerticalGap(cellSize, verticalSpacing or 1)
+    end
     local containerType = opts.containerType
     -- Category headers render one step larger than subgroup headers so the
     -- hierarchy reads clearly in compact mode (mirrors the stacked layout, where
@@ -583,6 +589,9 @@ function H.PackCompactBlocks(blockList, contentFrame, opts)
                     ns.WindowHelpers:SetPointPixelAligned(button, contentFrame, x, y)
                     button:OWB_SetIconSize(iconSize)
                     button:Show()
+                    if button.owb_saved then
+                        ns.SavedItemButton:RefreshChrome(button)
+                    end
                     itemCol = itemCol + 1
                     if itemCol >= cat.blockWidth then
                         itemCol = 0

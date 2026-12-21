@@ -159,31 +159,26 @@ end
 function BagsBar:Create(parent)
     if bagsBarFrame then return bagsBarFrame end
 
-    bagsBarFrame = CreateFrame("Frame", "OneWoW_BagsBar", parent, "BackdropTemplate")
-    bagsBarFrame:SetHeight(Constants.GUI.BAGSBAR_HEIGHT)
+    bagsBarFrame = OneWoW_GUI:CreateChromeBar(parent, {
+        name = "OneWoW_BagsBar",
+        height = Constants.GUI.BAGSBAR_HEIGHT,
+    })
     bagsBarFrame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
     bagsBarFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-    bagsBarFrame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    bagsBarFrame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-    bagsBarFrame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
 
     -- Row 1: bag icons | free slots right
-    local row1Frame = CreateFrame("Frame", nil, bagsBarFrame)
+    local row1Frame = OneWoW_GUI:CreateLayoutFrame(bagsBarFrame)
     row1Frame:SetPoint("TOPLEFT", bagsBarFrame, "TOPLEFT", 0, 0)
     row1Frame:SetPoint("TOPRIGHT", bagsBarFrame, "TOPRIGHT", 0, 0)
     row1Frame:SetHeight(ROW1_HEIGHT)
     bagsBarFrame.row1Frame = row1Frame
 
-    local row2Frame = CreateFrame("Frame", nil, bagsBarFrame, "BackdropTemplate")
+    local row2Frame = OneWoW_GUI:CreateLayoutFrame(bagsBarFrame, { height = ROW2_HEIGHT })
     row2Frame:SetPoint("BOTTOMLEFT", bagsBarFrame, "BOTTOMLEFT", 0, 0)
     row2Frame:SetPoint("BOTTOMRIGHT", bagsBarFrame, "BOTTOMRIGHT", 0, 0)
-    row2Frame:SetHeight(ROW2_HEIGHT)
-    row2Frame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    row2Frame:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-    row2Frame:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
     bagsBarFrame.row2Frame = row2Frame
 
-    local toolbarBand = CreateFrame("Frame", nil, row2Frame)
+    local toolbarBand = OneWoW_GUI:CreateLayoutFrame(row2Frame)
     toolbarBand:SetPoint("TOPLEFT", row2Frame, "TOPLEFT", 0, 0)
     toolbarBand:SetPoint("TOPRIGHT", row2Frame, "TOPRIGHT", 0, 0)
     toolbarBand:SetHeight(ROW2_HEIGHT)
@@ -192,7 +187,7 @@ function BagsBar:Create(parent)
     local dbCreate = GetDB()
     local bagsBarLeftInset, bagsBarRightInset = WH:GetItemGridChromeInsets(dbCreate.global.hideScrollBar)
 
-    local controlCluster = CreateFrame("Frame", nil, toolbarBand)
+    local controlCluster = OneWoW_GUI:CreateLayoutFrame(toolbarBand)
     controlCluster:SetPoint("LEFT", toolbarBand, "LEFT", bagsBarLeftInset, 0)
     controlCluster:SetHeight(ROW2_HEIGHT)
     controlCluster:SetWidth(20)
@@ -290,7 +285,7 @@ function BagsBar:Create(parent)
     goldBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     bagsBarFrame.goldBtn = goldBtn
 
-    local trackerLayoutHost = CreateFrame("Frame", nil, row2Frame)
+    local trackerLayoutHost = OneWoW_GUI:CreateLayoutFrame(row2Frame)
     trackerLayoutHost:SetPoint("TOPLEFT", toolbarBand, "BOTTOMLEFT", 0, 0)
     trackerLayoutHost:SetPoint("TOPRIGHT", toolbarBand, "BOTTOMRIGHT", 0, 0)
     trackerLayoutHost:SetHeight(0)
@@ -566,6 +561,7 @@ function BagsBar:CreateTrackerFrame(parentFrame, index, entry)
         height = cellH,
         bgColor = "BG_TERTIARY",
         borderColor = "BORDER_SUBTLE",
+        shadow = true,
     })
 
     local countValue, iconTexture = GetTrackerDisplayState(entry)
@@ -595,14 +591,14 @@ function BagsBar:CreateTrackerFrame(parentFrame, index, entry)
     tf:EnableMouse(true)
     tf:SetScript("OnMouseDown", function(myself, button)
         if button == "RightButton" then
-            MenuUtil.CreateContextMenu(myself, function(_, rootDescription)
-                rootDescription:CreateButton(L["TRACKER_MENU_REMOVE"], function()
+            OneWoW_GUI:ShowContextMenu(myself, {
+                { label = L["TRACKER_MENU_REMOVE"], action = function()
                     local controller = GetController()
                     if controller and controller.RemoveTrackedEntry then
                         controller:RemoveTrackedEntry(capturedIdx)
                     end
-                end)
-            end)
+                end },
+            })
         end
     end)
     reorder:Attach(tf, capturedIdx)
@@ -743,41 +739,36 @@ local function GetCompatibleBagEntries(targetBagIndex)
     return entries
 end
 
-local function AddDisabledMenuButton(parentDescription, label)
-    local buttonDescription = parentDescription:CreateButton(label, function() end)
-    if buttonDescription and buttonDescription.SetEnabled then
-        buttonDescription:SetEnabled(false)
-    end
-end
-
-local function AddEmptyBagMenu(rootDescription, bagIndex)
+local function AddEmptyBagMenu(entries, flyouts, bagIndex)
     if not BagTypes:IsBagEquipped(bagIndex) then
         return
     end
 
     if not BagEquip:CanEmpty(bagIndex) then
-        AddDisabledMenuButton(rootDescription, L["BAG_MENU_EMPTY"])
+        tinsert(entries, { label = L["BAG_MENU_EMPTY"], disabled = true })
         return
     end
 
-    local emptySub = rootDescription:CreateButton(L["BAG_MENU_EMPTY"], function() end)
+    local emptyEntries = {}
     if BagEquip:CanEmptyTo(bagIndex, nil) then
-        emptySub:CreateButton(L["BAG_MENU_EMPTY_AUTO"], function()
+        tinsert(emptyEntries, { label = L["BAG_MENU_EMPTY_AUTO"], action = function()
             BagEquip:EmptyBag(bagIndex, nil)
-        end)
+        end })
     else
-        AddDisabledMenuButton(emptySub, L["BAG_MENU_EMPTY_AUTO"])
+        tinsert(emptyEntries, { label = L["BAG_MENU_EMPTY_AUTO"], disabled = true })
     end
 
     for _, dest in ipairs(BagEquip:GetEmptyDestinations(bagIndex)) do
         if BagEquip:CanEmptyTo(bagIndex, dest.bagIndex) then
-            emptySub:CreateButton(dest.label, function()
+            tinsert(emptyEntries, { label = dest.label, action = function()
                 BagEquip:EmptyBag(bagIndex, dest.bagIndex)
-            end)
+            end })
         else
-            AddDisabledMenuButton(emptySub, dest.label)
+            tinsert(emptyEntries, { label = dest.label, disabled = true })
         end
     end
+    flyouts.empty = emptyEntries
+    tinsert(entries, { kind = "submenu", label = L["BAG_MENU_EMPTY"] })
 end
 
 local function ShowBagSlotContextMenu(owner, bagIndex)
@@ -786,56 +777,68 @@ local function ShowBagSlotContextMenu(owner, bagIndex)
         return
     end
 
-    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
-        rootDescription:CreateTitle(GetBagLabel(bagIndex))
+    local entries = {
+        { kind = "title", label = GetBagLabel(bagIndex) },
+    }
+    local flyouts = {}
 
-        local selected = controller:GetSelectedBag()
-        local canFilter = not BagTypes:IsSwappableBag(bagIndex) or BagTypes:IsBagEquipped(bagIndex)
+    local selected = controller:GetSelectedBag()
+    local canFilter = not BagTypes:IsSwappableBag(bagIndex) or BagTypes:IsBagEquipped(bagIndex)
 
-        if canFilter then
-            if selected == bagIndex then
-                rootDescription:CreateButton(L["BAG_MENU_SHOW_ALL"], function()
-                    controller:ClearBagFilter()
-                end)
-            else
-                rootDescription:CreateButton(L["BAG_MENU_SHOW_ONLY"], function()
-                    controller:ShowOnlyBag(bagIndex)
-                end)
-            end
+    if canFilter then
+        if selected == bagIndex then
+            tinsert(entries, { label = L["BAG_MENU_SHOW_ALL"], action = function()
+                controller:ClearBagFilter()
+            end })
+        else
+            tinsert(entries, { label = L["BAG_MENU_SHOW_ONLY"], action = function()
+                controller:ShowOnlyBag(bagIndex)
+            end })
         end
+    end
 
-        AddEmptyBagMenu(rootDescription, bagIndex)
+    AddEmptyBagMenu(entries, flyouts, bagIndex)
 
-        if not BagTypes:IsSwappableBag(bagIndex) then
-            return
-        end
-
+    if BagTypes:IsSwappableBag(bagIndex) then
         if BagTypes:IsBagEquipped(bagIndex) then
             if BagEquip:CanPickup(bagIndex) then
-                rootDescription:CreateButton(L["BAG_MENU_PICKUP"], function()
+                tinsert(entries, { label = L["BAG_MENU_PICKUP"], action = function()
                     BagEquip:PickupEquipped(bagIndex)
-                end)
+                end })
             else
-                AddDisabledMenuButton(rootDescription, L["BAG_MENU_PICKUP"])
+                tinsert(entries, { label = L["BAG_MENU_PICKUP"], disabled = true })
             end
         end
 
         if not BagEquip:CanSwap(bagIndex) then
-            AddDisabledMenuButton(rootDescription, L["BAG_MENU_SWAP"])
+            tinsert(entries, { label = L["BAG_MENU_SWAP"], disabled = true })
         else
-            local swapSub = rootDescription:CreateButton(L["BAG_MENU_SWAP"], function() end)
+            local swapEntries = {}
             local compatible = GetCompatibleBagEntries(bagIndex)
             if #compatible == 0 then
-                AddDisabledMenuButton(swapSub, L["BAG_SWAP_NONE"])
+                tinsert(swapEntries, { label = L["BAG_SWAP_NONE"], disabled = true })
             else
                 for _, entry in ipairs(compatible) do
-                    swapSub:CreateButton(entry.name, function()
+                    tinsert(swapEntries, { label = entry.name, action = function()
                         BagEquip:EquipFromContainer(entry.sourceBagID, entry.slot, bagIndex)
-                    end)
+                    end })
                 end
             end
+            flyouts.swap = swapEntries
+            tinsert(entries, { kind = "submenu", label = L["BAG_MENU_SWAP"] })
         end
-    end)
+    end
+
+    local menu
+    for _, entry in ipairs(entries) do
+        if entry.kind == "submenu" then
+            local key = entry.label == L["BAG_MENU_EMPTY"] and "empty" or "swap"
+            entry.openSub = function(row)
+                menu:ShowFlyout(1, row, flyouts[key])
+            end
+        end
+    end
+    menu = OneWoW_GUI:ShowContextMenu(owner, entries)
 end
 
 function BagsBar:CreateBagButton(parent, bagIndex, xOffset)
@@ -881,7 +884,15 @@ function BagsBar:CreateBagButton(parent, bagIndex, xOffset)
         end
         if BagTypes:IsBagEquipped(myself.bagIndex) then
             if selected == myself.bagIndex then
-                GameTooltip:AddLine(L["BAG_FILTER_ACTIVE"]:format(OneWoW.Locale:GetOptional(ADDON_NAME, "BAG_" .. myself.bagIndex) or ("Bag " .. myself.bagIndex)), 0.5, 1, 0.5, true)
+                local bagName = OneWoW.Locale:GetOptional(ADDON_NAME, "BAG_" .. myself.bagIndex)
+                if not bagName then
+                    if BagTypes:IsReagentBag(myself.bagIndex) then
+                        bagName = L["BAG_REAGENT"]
+                    else
+                        bagName = string.format(L["BAG_N"], myself.bagIndex)
+                    end
+                end
+                GameTooltip:AddLine(L["BAG_FILTER_ACTIVE"]:format(bagName), 0.5, 1, 0.5, true)
                 GameTooltip:AddLine(L["BAG_SHOW_ALL"], 0.7, 0.7, 0.7, true)
             else
                 GameTooltip:AddLine(L["BAG_SHOW_ONLY"], 0.7, 0.7, 0.7, true)

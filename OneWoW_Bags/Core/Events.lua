@@ -300,6 +300,26 @@ function Events:OnBagContainerUpdate()
     self:RefreshBagBarIcons()
 end
 
+--- Personal and warband bank moves can arrive as slot events without a
+--- matching BAG_UPDATE dirty set. Refresh the open bank the same way bags
+--- refresh after BAG_UPDATE_DELAYED.
+---@param event string
+function Events:OnBankSlotsChanged(event)
+    if not ns.bankOpen or not ns.BankSet or not ns.BankSet.isBuilt then
+        return
+    end
+    local BankTypes = OneWoW.Inventory.BankTypes
+    local dirty = {}
+    local tabs = (event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED")
+        and BankTypes:GetWarbandTabIDs()
+        or BankTypes:GetBankTabIDs()
+    for _, bagID in ipairs(tabs) do
+        dirty[bagID] = true
+    end
+    ns:InvalidateCategorization("props")
+    ns:ProcessBagUpdate(dirty)
+end
+
 function Events:OnItemLockChanged(bagID, slotID)
     ns:OnItemLockChanged(bagID, slotID)
 end

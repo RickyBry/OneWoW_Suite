@@ -2,6 +2,7 @@ local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
 local DB = OneWoW_GUI.DB
+local L = ns.L
 
 local Constants = ns.Constants
 local PE = OneWoW.PredicateEngine
@@ -119,7 +120,7 @@ function WH:RunGuardedLayoutRefresh(owner, targetKey, body)
         if LD and LD.enabled then
             LD:Record("guard_err", { target = targetKey, err = tostring(err) })
         end
-        print("|cffff4444OneWoW_Bags:|r layout refresh failed (" .. tostring(targetKey) .. "):", err)
+        print(string.format(L["LAYOUT_REFRESH_FAILED"], tostring(targetKey)), err)
     elseif LD and LD.enabled then
         LD:Record("guard_ok", { target = targetKey })
     end
@@ -253,6 +254,7 @@ function WH:CreateWindowShell(config)
         width = config.width or Constants.GUI.WINDOW_WIDTH,
         height = windowHeight,
         backdrop = config.backdrop or OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
     })
 
     if not mainWindow then return nil end
@@ -302,25 +304,11 @@ function WH:CreateWindowTitleBar(mainWindow, config)
 
     local settingsBtn = nil
     if config.settingsText and config.onSettings then
-        settingsBtn = CreateSuiteIconButton(titleBar, "symbols\\settings.png")
-        if settingsBtn then
-            if titleBar and titleBar._closeBtn then
-                settingsBtn:SetPoint("RIGHT", titleBar._closeBtn, "LEFT", -2, 0)
-            elseif titleBar then
-                settingsBtn:SetPoint("RIGHT", titleBar, "RIGHT", -2, 0)
-            end
-            settingsBtn:SetScript("OnClick", config.onSettings)
-            titleBar:RegisterAction(config.settingsText, config.onSettings, settingsBtn)
-            local settingsTooltipTitle = config.settingsText
-            settingsBtn:HookScript("OnEnter", function(myself)
-                GameTooltip:SetOwner(myself, "ANCHOR_TOP")
-                GameTooltip:SetText(settingsTooltipTitle, 1, 1, 1)
-                GameTooltip:Show()
-            end)
-            settingsBtn:HookScript("OnLeave", function()
-                GameTooltip:Hide()
-            end)
-        end
+        settingsBtn = OneWoW_GUI:CreateSettingsButton(mainWindow, {
+            onClick = config.onSettings,
+        })
+        titleBar:RegisterAction(config.settingsText, config.onSettings, settingsBtn)
+        titleBar.settingsBtn = settingsBtn
     end
 
     return titleBar, settingsBtn
@@ -394,20 +382,35 @@ function WH:_CreateFeatureButton(titleBar, anchorBtn, config)
 end
 
 function WH:CreateContentArea(mainWindow)
+    local contentArea = OneWoW_GUI:CreateLayoutFrame(mainWindow)
+    mainWindow.contentArea = contentArea
+    self:AnchorContentArea(mainWindow, contentArea, 0)
+    return contentArea
+end
+
+--- Place the inventory body under the title bar. `sidebarWidth` is the Explorer
+--- list when that list is shown, otherwise 0.
+---@param mainWindow Frame
+---@param contentArea Frame
+---@param sidebarWidth number|nil
+function WH:AnchorContentArea(mainWindow, contentArea, sidebarWidth)
     local spacing = OneWoW_GUI:GetSpacing("XS")
-    local contentArea = CreateFrame("Frame", nil, mainWindow)
     local titleBar = mainWindow.titleBar
+    local left = spacing - 1 + (sidebarWidth or 0)
+    contentArea:ClearAllPoints()
     -- Follow the bar. Thin, normal, and none change its height; a fixed
     -- TITLEBAR_HEIGHT gap would keep the old empty strip.
-    contentArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", spacing - 1, -spacing)
+    contentArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", left, -spacing)
     contentArea:SetPoint("BOTTOMRIGHT", mainWindow, "BOTTOMRIGHT", -spacing, spacing)
-    mainWindow.contentArea = contentArea
-    return contentArea
 end
 
 function WH:CreateScrollScaffold(config)
     local scrollbarOffset = config.hideScrollBar and 0 or -12
-    local scrollFrame = CreateFrame("ScrollFrame", config.scrollName, config.contentArea, "UIPanelScrollFrameTemplate")
+    local scrollFrame, contentFrame = OneWoW_GUI:CreateScrollFrame(config.contentArea, {
+        name = config.scrollName,
+        place = false,
+        edge = 0,
+    })
     if config.topAnchor and config.topAnchor:IsShown() then
         scrollFrame:SetPoint("TOPLEFT", config.topAnchor, "BOTTOMLEFT", 0, -2)
     else
@@ -419,17 +422,9 @@ function WH:CreateScrollScaffold(config)
         scrollFrame:SetPoint("BOTTOMRIGHT", config.contentArea, "BOTTOMRIGHT", scrollbarOffset, 0)
     end
 
-    OneWoW_GUI:StyleScrollBar(scrollFrame, { container = config.contentArea, offset = 0 })
     if config.hideScrollBar then
         OneWoW_GUI:SetScrollBarAlwaysHidden(scrollFrame, true)
     end
-
-    local contentFrame = CreateFrame("Frame", config.scrollName .. "Content", scrollFrame)
-    contentFrame:SetHeight(1)
-    scrollFrame:SetScrollChild(contentFrame)
-    scrollFrame:HookScript("OnSizeChanged", function(_, width)
-        contentFrame:SetWidth(width)
-    end)
 
     local rawSetVerticalScroll = scrollFrame.SetVerticalScroll
     scrollFrame.SetVerticalScroll = function(myself, value)
@@ -714,27 +709,64 @@ end
 ---@param bottomBarRef table|nil
 function WH:ApplyBaseTheme(mainWindow, titleBar, infoBarRef, bottomBarRef)
     if not mainWindow then return end
-
-    mainWindow:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-    mainWindow:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-
-    if titleBar then
-        titleBar:SetBackdropColor(OneWoW_GUI:GetThemeColor("TITLEBAR_BG"))
+    -- Chrome frames bind theme colors at create. Theme changes repaint them.
+    if titleBar and titleBar.Relayout then
+        titleBar:Relayout()
     end
+    if infoBarRef and infoBarRef.Reflow then
+        infoBarRef:Reflow()
+    end
+    if bottomBarRef and bottomBarRef.Reflow then
+        bottomBarRef:Reflow()
+    end
+end
 
-    if infoBarRef then
-        local f = infoBarRef:GetFrame()
-        if f then
-            f:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            f:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+--- Shared Bags / Bank / Explorer body layout. One path owns the sidebar,
+--- content inset, bar visibility, and scroll anchors.
+---@param config table
+function WH:LayoutInventoryChrome(config)
+    local explorer = ns.Explorer
+    local explorerActive = config.explorerActive == true
+    local showSidebar = explorerActive and ns:GetDB().global.showExplorerSidebar ~= false
+    local sidebarWidth = 0
+    if config.kind == "bags" then
+        explorer:AttachBagsSidebar(config.mainWindow)
+        if explorer.bagsSidebar then
+            explorer.bagsSidebar:SetShown(showSidebar)
+        end
+    else
+        explorer:AttachBankSidebar(config.mainWindow)
+        if explorer.bankSidebar then
+            explorer.bankSidebar:SetShown(showSidebar)
         end
     end
-
-    if bottomBarRef then
-        local f = bottomBarRef:GetFrame()
-        if f then
-            f:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-            f:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
+    if showSidebar then
+        sidebarWidth = explorer:GetSidebarWidth() + OneWoW_GUI:GetSpacing("XS")
+        local sidebar = config.kind == "bags" and explorer.bagsSidebar or explorer.bankSidebar
+        if sidebar then
+            local spacing = OneWoW_GUI:GetSpacing("XS")
+            sidebar:ClearAllPoints()
+            sidebar:SetPoint("TOPLEFT", config.titleBar, "BOTTOMLEFT", spacing, -spacing)
+            sidebar:SetPoint("BOTTOMLEFT", config.mainWindow, "BOTTOMLEFT", spacing, spacing)
         end
+    end
+    self:AnchorContentArea(config.mainWindow, config.contentArea, sidebarWidth)
+
+    if explorerActive then
+        if config.titleBar then
+            if config.kind == "bags" then
+                config.titleBar:SetTitle(explorer:GetBagsHeaderText())
+            else
+                config.titleBar:SetTitle(explorer:GetBankHeaderText())
+            end
+        end
+        if config.bottomBar and config.bottomBar.GetFrame then
+            config.bottomBar:GetFrame():Hide()
+        end
+        if config.guildBottomBar and config.guildBottomBar.GetFrame then
+            config.guildBottomBar:GetFrame():Hide()
+        end
+    elseif config.titleBar then
+        config.titleBar:SetTitle(config.liveTitle)
     end
 end

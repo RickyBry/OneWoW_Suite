@@ -46,6 +46,7 @@ Modules\Bags.lua
 Modules\PersonalBank.lua
 Modules\WarbandBank.lua
 Modules\GuildBank.lua
+Modules\Snapshot.lua
 Modules\Mail.lua
 
 # Item Index (inverted item lookup for tooltips)

@@ -602,11 +602,14 @@ function Categories:GetItemCategory(bagID, slotID, itemInfo)
     local itemID = itemInfo.itemID
     local hyperlink = itemInfo.hyperlink
     local disabled = db.global.disabledCategories
-    local containerType = BagTypes:GetContainerType(bagID)
+    local containerType = itemInfo.containerType or BagTypes:GetContainerType(bagID)
     local catMods = db.global.categoryModifications
 
     -- Slot-keyed final-result cache (covers slot-overlay outcomes too).
     local cacheKey = PE:GetItemCacheKey(itemID, bagID, slotID, hyperlink)
+    if itemInfo.saved and cacheKey then
+        cacheKey = "saved:" .. cacheKey
+    end
     if cacheKey then
         local cached = categoryCache[cacheKey]
         if cached then
@@ -617,7 +620,7 @@ function Categories:GetItemCategory(bagID, slotID, itemInfo)
     end
 
     -- Slot-overlay #1: "1W Upgrades" (depends on ItemLocation / equipped state).
-    if itemID and hyperlink and db.global.enableUpgradeCategory and not disabled["1W Upgrades"]
+    if itemID and hyperlink and not itemInfo.saved and db.global.enableUpgradeCategory and not disabled["1W Upgrades"]
        and CategoryAppliesTo("1W Upgrades", containerType, catMods) then
         local UD = OneWoW.UpgradeDetection
         local itemLocation = ItemLocation:CreateFromBagAndSlot(bagID, slotID)
@@ -639,7 +642,7 @@ function Categories:GetItemCategory(bagID, slotID, itemInfo)
     end
 
     -- Slot-overlay #2: "Recent Items" (depends on slot-recent tracking).
-    if itemID and not disabled["Recent Items"]
+    if itemID and not itemInfo.saved and not disabled["Recent Items"]
        and CategoryAppliesTo("Recent Items", containerType, catMods)
        and self:SlotMatchesRecent(itemID, bagID, slotID) then
         if cacheKey then categoryCache[cacheKey] = "Recent Items" end

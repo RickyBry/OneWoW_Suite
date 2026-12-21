@@ -139,38 +139,7 @@ function ns.CategoryManagerBase:Create()
     end
 
     function cm:CreateSection(parent)
-        local section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        section:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-        section:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-        section:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-
-        section.header = CreateFrame("Button", nil, section)
-        section.header:SetHeight(24)
-        section.header:SetPoint("TOPLEFT", 0, 0)
-        section.header:SetPoint("TOPRIGHT", 0, 0)
-
-        section.collapseBtn = CreateFrame("Button", nil, section.header)
-        section.collapseBtn:SetSize(20, 20)
-        section.collapseBtn:SetPoint("LEFT", section.header, "LEFT", 4, 0)
-        section.collapseBtn:SetFrameLevel(section.header:GetFrameLevel() + 1)
-        section.collapseBtn.icon = section.collapseBtn:CreateTexture(nil, "ARTWORK")
-        section.collapseBtn.icon:SetAllPoints()
-
-        section.title = section.header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        section.title:SetPoint("LEFT", section.collapseBtn, "RIGHT", 4, 0)
-        section.title:SetJustifyH("LEFT")
-
-        section.count = section.header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        section.count:SetPoint("RIGHT", -8, 0)
-        section.count:SetJustifyH("RIGHT")
-
-        section.content = CreateFrame("Frame", nil, section)
-        section.content:SetPoint("TOPLEFT", section.header, "BOTTOMLEFT", 0, -2)
-        section.content:SetPoint("TOPRIGHT", section.header, "BOTTOMRIGHT", 0, -2)
-
-        section.isCollapsed = false
-
-        return section
+        return OneWoW_GUI:CreateCollapsibleSection(parent)
     end
 
     function cm:AcquireDivider(parent)

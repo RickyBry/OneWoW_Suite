@@ -23,7 +23,6 @@ function View:Layout(contentFrame, width, filteredButtons, viewContext)
 
     local filterToken = filteredButtons and filteredButtons._owb_filterToken
 
-    local sortButtons = viewContext.sortButtons
     local acquireSection = viewContext.acquireSection
     local getCollapsed = viewContext.getCollapsed
     local setCollapsed = viewContext.setCollapsed
@@ -58,7 +57,6 @@ function View:Layout(contentFrame, width, filteredButtons, viewContext)
             end
 
             if #buttons > 0 then
-                sortButtons(buttons)
                 local section = acquireSection(contentFrame)
                 section:ClearAllPoints()
                 section:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, -yOffset)

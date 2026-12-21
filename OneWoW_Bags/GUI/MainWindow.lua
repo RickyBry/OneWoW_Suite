@@ -14,8 +14,10 @@ local Categories = ns.Categories
 local ListView = ns.ListView
 local BagView = ns.BagView
 local CategoryView = ns.CategoryView
+local Explorer = ns.Explorer
+local InventoryDisplay = ns.InventoryDisplay
 
-local print, pcall = print, pcall
+local print, pcall, ipairs = print, pcall, ipairs
 
 ns.GUI = ns.GUI or {}
 local GUI = ns.GUI
@@ -75,6 +77,16 @@ function GUI:InitMainWindow()
     contentArea = WH:CreateContentArea(MainWindow)
 
     local infoBar = InfoBar:Create(contentArea)
+    if titleBar and infoBar then
+        titleBar:SetDockInsetTarget(function(inset)
+            local docks = titleBar._owbInfoBarDocks
+            if docks then
+                for _, applyDock in ipairs(docks) do
+                    applyDock(inset)
+                end
+            end
+        end, settingsBtn)
+    end
 
     local bagsBar = BagsBar:Create(contentArea)
     BagsBar:SetShown(true)
@@ -91,6 +103,9 @@ function GUI:InitMainWindow()
 
     WH:SetupResizeButton(MainWindow, GUI, "mainFramePosition")
     WH:AttachLayoutOnShow(MainWindow, "bags", function()
+        if Explorer:IsBagsActive() then
+            return ns.SavedInventory:IsBuilt()
+        end
         return BagSet.isBuilt
     end)
     OneWoW_GUI:RegisterFontRoot(MainWindow, function()
@@ -108,27 +123,22 @@ local function ReleaseAllViews()
             button:ClearAllPoints()
         end
     end
+    if ns.SavedInventory:IsBuilt() then
+        for _, button in ipairs(ns.SavedInventory:GetAllButtons()) do
+            button:Hide()
+            button:ClearAllPoints()
+        end
+    end
 
     CategoryView:ReleaseCompactLabels()
+    InventoryDisplay:ReleaseCompactLabels()
     CategoryManager:ReleaseAllSections()
 end
 
 function GUI:CleanupAllViews()
-    -- Releasing pooled section frames / labels and hiding item buttons is not a
-    -- protected action, so only defer it during combat lockdown. An instanced-map
-    -- restriction (Delve) must NOT block cleanup, or stale category headers linger
-    -- over the relayout and overlap.
-    if OneWoW.Restriction.IsInCombat() then
-        -- Defer until lockdown clears, then re-check the window is still hidden:
-        -- a re-show in the meantime means the views are live and must be kept.
-        OneWoW.Restriction.RunWhenUnrestricted("lockdown", "OneWoW_Bags.cleanup.bags", function()
-            if MainWindow and not MainWindow:IsShown() then
-                ReleaseAllViews()
-            end
-        end)
-        return
-    end
-
+    -- Section frames are not protected. Layout must release them on every
+    -- refresh, including in combat, or bag headers stay on screen when the
+    -- view switches to category or list.
     ReleaseAllViews()
 end
 
@@ -143,6 +153,9 @@ function GUI:UpdateWindowWidth()
             hideScrollKey = "hideScrollBar",
             outerPadding = OneWoW_GUI:GetSpacing("XS"),
         })
+        if Explorer:IsBagsActive() and GetDB().global.showExplorerSidebar ~= false then
+            MainWindow:SetWidth(MainWindow:GetWidth() + Explorer:GetSidebarWidth() + 8)
+        end
     end
 end
 
@@ -171,6 +184,9 @@ function GUI:RefreshLayout()
         layoutDebugTarget = "bags",
         mainWindow = MainWindow,
         isBuilt = function()
+            if Explorer:IsBagsActive() then
+                return ns.SavedInventory:IsBuilt()
+            end
             return BagSet.isBuilt
         end,
         updateWindowWidth = function()
@@ -179,24 +195,32 @@ function GUI:RefreshLayout()
         beforeLayout = function()
             InfoBar:UpdateVisibility()
             BagsBar:UpdateRowVisibility()
+            Explorer:ApplyBagsChrome(MainWindow, contentArea, titleBar, BagsBar)
             controller:BindScrollFrame({
                 scrollFrame = contentScrollFrame,
                 hideScrollBar = db.global.hideScrollBar,
                 topAnchor = InfoBar:GetFrame(),
-                bottomAnchor = BagsBar:GetFrame(),
+                bottomAnchor = (not Explorer:IsBagsActive()) and BagsBar:GetFrame() or nil,
                 contentArea = contentArea,
             })
         end,
         contentFrame = contentFrame,
-        containerFrames = BagSet.bagContainerFrames,
+        containerFrames = Explorer:IsBagsActive() and ns.SavedInventory.containerFrames or BagSet.bagContainerFrames,
         cleanup = function()
             GUI:CleanupAllViews()
         end,
         getButtons = function()
+            if Explorer:IsBagsActive() then
+                return ns.SavedInventory:GetAllButtons()
+            end
             return BagSet:GetAllButtons()
         end,
         filterButtons = function(allButtons)
             local selectedBag = ns.BagsController:GetSelectedBag()
+            if Explorer:IsBagsActive() then
+                local target = Explorer:GetBagsTarget()
+                selectedBag = target and target.tab or nil
+            end
             local scoped = WH:FilterByTab(allButtons, selectedBag, WH:GetScratchTable("mainBag"))
             local filteredButtons = WH:FilterBySearch(scoped, InfoBar:GetSearchText(), WH:GetScratchTable("mainSearch"))
             return WH:FilterByExpansion(filteredButtons, ns.activeExpansionFilter, WH:GetScratchTable("mainExpansion"))
@@ -206,8 +230,18 @@ function GUI:RefreshLayout()
             local viewMode = db.global.viewMode
             local viewContext = controller:CreateViewContext({
                 sectionManager = CategoryManager,
-                containerType = "backpack",
-                showEmptySlots = ns.BagsController:GetShowEmptySlots(),
+                containerType = (function()
+                    if not Explorer:IsBagsActive() then
+                        return "backpack"
+                    end
+                    local target = Explorer:GetBagsTarget()
+                    local container = target and target.container or "bags"
+                    if container == "warband" then return "warband_bank" end
+                    if container == "guild" then return "guild_bank" end
+                    if container == "personal" then return "character_bank" end
+                    return "backpack"
+                end)(),
+                showEmptySlots = (Explorer:IsBagsActive() and GetDB().global.showExplorerEmptySlots ~= false) or ((not Explorer:IsBagsActive()) and ns.BagsController:GetShowEmptySlots()),
                 sortMode = db.global.itemSort,
                 getCollapsed = function(kind, key)
                     if kind == "category" then
@@ -238,6 +272,13 @@ function GUI:RefreshLayout()
                 end,
             })
 
+            if Explorer:IsBagsActive() then
+                viewContext.savedInventory = ns.SavedInventory
+                local bagsTarget = Explorer:GetBagsTarget()
+                viewContext.selectedGroup = bagsTarget and bagsTarget.tab or nil
+                local savedMode = viewMode == "bag" and "bag" or viewMode
+                return InventoryDisplay:LayoutSaved(contentFrame, contentWidth, filteredButtons, savedMode, viewContext)
+            end
             if viewMode == "list" then
                 return ListView:Layout(contentFrame, filteredButtons, contentWidth, viewContext)
             end
@@ -247,6 +288,9 @@ function GUI:RefreshLayout()
             return BagView:Layout(contentFrame, contentWidth, filteredButtons, viewContext)
         end,
         afterLayout = function()
+            if Explorer:IsBagsActive() then
+                return
+            end
             BagsBar:UpdateIcons()
             BagsBar:UpdateFreeSlots(BagSet:GetFreeSlotCount(), BagSet:GetSlotCount())
             BagsBar:UpdateTrackers()
@@ -274,12 +318,20 @@ function GUI:Show()
     if not isInitialized then
         local ok, initErr = pcall(function() GUI:InitMainWindow() end)
         if not ok then
-            print("|cffff4444OneWoW_Bags:|r MainWindow init failed:", initErr)
+            print(L["MAINWINDOW_INIT_FAILED"], initErr)
             return
         end
     end
 
     if not MainWindow then return end
+
+    if Explorer:IsBagsActive() then
+        MainWindow:Show()
+        ns.SavedInventory:Build(Explorer:BuildBagsSnapshot())
+        ns:ClearPendingLayoutRefresh("GUI")
+        ns:RequestLayoutRefreshNow("bags")
+        return
+    end
 
     -- Warm path lays out synchronously below, so suppress the OnShow hook's
     -- redundant coalesced refresh that would otherwise fire during Show().
@@ -314,6 +366,9 @@ end
 
 function GUI:HideWindow()
     Categories:EndRecentExpiryTicker()
+    if Explorer:IsBagsActive() then
+        Explorer:LeaveBags()
+    end
     if MainWindow then
         MainWindow:Hide()
     end
@@ -328,6 +383,9 @@ function GUI:Toggle()
     if MainWindow and MainWindow:IsShown() then
         self:Hide()
     else
+        if Explorer:IsBagsActive() then
+            Explorer:LeaveBags()
+        end
         self:Show()
     end
 end

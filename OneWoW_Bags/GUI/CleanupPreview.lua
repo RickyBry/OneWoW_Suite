@@ -138,14 +138,14 @@ renderContent = function(state)
                 row:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 8, y)
                 addChild(scrollContent, row)
 
-                local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-                cb:SetSize(24, 24)
+                local cb = OneWoW_GUI:CreateCheckbox(row, {
+                    checked = item.selected == true,
+                    onClick = function(myself)
+                        item.selected = myself:GetChecked()
+                        renderContent(state)
+                    end,
+                })
                 cb:SetPoint("LEFT", row, "LEFT", 0, 0)
-                cb:SetChecked(item.selected == true)
-                cb:SetScript("OnClick", function(myself)
-                    item.selected = myself:GetChecked()
-                    renderContent(state)
-                end)
 
                 local labelText = item.label or "?"
                 if item.detail and item.detail ~= "" then

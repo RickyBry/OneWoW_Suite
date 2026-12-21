@@ -17,8 +17,18 @@ ns.InfoBar = ns.InfoBarFactory:Create({
         emptyTooltipKey = "SEARCH_TRANSFER_TO_BANK_EMPTY",
         disabledTooltipKey = "SEARCH_TRANSFER_TO_BANK_DISABLED",
     },
-    showHeaderFn = function(db) return BagsChromeOverride(db, "showHeaderBar") end,
-    showSearchFn = function(db) return BagsChromeOverride(db, "showSearchBar") end,
+    showHeaderFn = function(db)
+        if ns.Explorer:IsBagsActive() then
+            return db.global.showExplorerHeaderBar ~= false
+        end
+        return BagsChromeOverride(db, "showHeaderBar")
+    end,
+    showSearchFn = function(db)
+        if ns.Explorer:IsBagsActive() then
+            return db.global.showExplorerSearchBar ~= false
+        end
+        return BagsChromeOverride(db, "showSearchBar")
+    end,
     viewModes = {
         { mode = "list",     labelKey = "VIEW_LIST" },
         { mode = "category", labelKey = "VIEW_CATEGORY" },
@@ -26,7 +36,12 @@ ns.InfoBar = ns.InfoBarFactory:Create({
     },
     expacFilter = {
         filterKey  = "activeExpansionFilter",
-        settingKey = "enableExpansionFilter",
+        settingFn = function(db)
+            if ns.Explorer:IsBagsActive() then
+                return db.global.enableExplorerExpansionFilter == true
+            end
+            return db.global.enableExpansionFilter == true
+        end,
     },
     cleanupCallback = function(controller)
         if controller and controller.SortBags then
@@ -39,7 +54,11 @@ ns.InfoBar = ns.InfoBarFactory:Create({
     exploreCallback = function()
         if ns.Explorer:IsBagsActive() then
             ns.Explorer:LeaveBags()
-            ns.GUI:Show()
+            if ns:IsBagsUIEnabled() then
+                ns.GUI:Show()
+            else
+                ns.GUI:HideWindow()
+            end
         else
             ns.Explorer:ToggleBagsExplorer()
         end

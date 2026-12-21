@@ -7,7 +7,8 @@ local BankSet = ns.BankSet
 local WH = ns.WindowHelpers
 local BH = ns.BarHelpers
 
-local pairs, ipairs = pairs, ipairs
+local pairs, ipairs, tinsert = pairs, ipairs, tinsert
+local strtrim = strtrim
 
 local C_Bank = C_Bank
 
@@ -22,7 +23,6 @@ local BankBar = ns.BankBar
 ---@field personalBtn table
 ---@field goldText FontString
 ---@field freeSlots FontString
----@field _tabSettingsMenu table
 local bagsBarFrame = nil ---@type BankBarFrame?
 local tabButtons = {}
 
@@ -39,7 +39,13 @@ local function GetController()
 end
 
 function BankBar:Create(parent)
-    if bagsBarFrame then return bagsBarFrame end
+    if bagsBarFrame then
+        bagsBarFrame:SetParent(parent)
+        bagsBarFrame:ClearAllPoints()
+        bagsBarFrame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+        bagsBarFrame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+        return bagsBarFrame
+    end
 
     bagsBarFrame = BH:CreateBarFrame(parent, "OneWoW_BankBagsBar", BAR_HEIGHT)
 
@@ -315,30 +321,7 @@ function BankBar:CreateTabButton(parent, bagID, tabIndex, isPurchased)
             local showWarband = db.global.bankShowWarband
             local bType = showWarband and Enum.BankType.Account or Enum.BankType.Character
             local tabData = BankBar:GetTabData(myself.bagID, myself.tabIndex)
-            -- Keep Blizzard bank-type state in sync for the tab-settings menu
-            -- without leaving BankPanel interactive under our UI.
-            ns:PrepareBlizzardBankPanel(bType)
-            local menu = BankBar:GetTabSettingsMenu()
-            if menu then
-                local capturedBagID = myself.bagID
-                local capturedTabData = tabData
-                local dataFunc = function()
-                    return {
-                        GetTabData = function()
-                            return {
-                                ID = capturedBagID,
-                                icon = capturedTabData and capturedTabData.icon or 0,
-                                name = capturedTabData and capturedTabData.name or "",
-                                depositFlags = capturedTabData and capturedTabData.depositFlags or 0,
-                                bankType = bType,
-                            }
-                        end
-                    }
-                end
-                menu.GetBankPanel = dataFunc
-                menu.GetBankFrame = dataFunc
-                menu:OnOpenTabSettingsRequested(myself.bagID)
-            end
+            BankBar:OpenTabSettings(tabData, bType, myself.bagID)
             return
         end
 
@@ -351,18 +334,200 @@ function BankBar:CreateTabButton(parent, bagID, tabIndex, isPurchased)
     return btn
 end
 
-function BankBar:GetTabSettingsMenu()
-    if not bagsBarFrame then return nil end
-    if not bagsBarFrame._tabSettingsMenu then
-        local bankWindow = ns.BankGUI:GetMainWindow()
-        local parent = bankWindow or UIParent
-        bagsBarFrame._tabSettingsMenu = CreateFrame("Frame", "OneWoW_BankTabSettingsMenu", parent, "BankPanelTabSettingsMenuTemplate")
-        bagsBarFrame._tabSettingsMenu:SetClampedToScreen(true)
-        bagsBarFrame._tabSettingsMenu:SetClampRectInsets(0, 0, 0, 0)
-        bagsBarFrame._tabSettingsMenu:SetPoint("TOPLEFT", parent, "TOPRIGHT", 2, 0)
-        bagsBarFrame._tabSettingsMenu:Hide()
+local tabSettingsDialog
+
+local DEPOSIT_FLAGS = {
+    { key = "equipment", flag = Enum.BagSlotFlags.ClassEquipment, label = BANK_TAB_ASSIGN_EQUIPMENT_CHECKBOX },
+    { key = "consumables", flag = Enum.BagSlotFlags.ClassConsumables, label = BANK_TAB_ASSIGN_CONSUMABLES_CHECKBOX },
+    { key = "profession", flag = Enum.BagSlotFlags.ClassProfessionGoods, label = BANK_TAB_ASSIGN_PROFESSION_GOODS_CHECKBOX },
+    { key = "reagents", flag = Enum.BagSlotFlags.ClassReagents, label = BANK_TAB_ASSIGN_REAGENTS_CHECKBOX },
+    { key = "junk", flag = Enum.BagSlotFlags.ClassJunk, label = BANK_TAB_ASSIGN_JUNK_CHECKBOX },
+}
+
+local EXPANSION_FILTERS = {
+    { value = 0, text = BANK_TAB_EXPANSION_FILTER_ALL },
+    { value = Enum.BagSlotFlags.ExpansionCurrent, text = BANK_TAB_EXPANSION_FILTER_CURRENT },
+    { value = Enum.BagSlotFlags.ExpansionLegacy, text = BANK_TAB_EXPANSION_FILTER_LEGACY },
+}
+
+local function ExpansionFilterValue(flags)
+    if FlagsUtil.IsSet(flags, Enum.BagSlotFlags.ExpansionCurrent) then
+        return Enum.BagSlotFlags.ExpansionCurrent
     end
-    return bagsBarFrame._tabSettingsMenu
+    if FlagsUtil.IsSet(flags, Enum.BagSlotFlags.ExpansionLegacy) then
+        return Enum.BagSlotFlags.ExpansionLegacy
+    end
+    return 0
+end
+
+local function ExpansionFilterText(value)
+    for _, entry in ipairs(EXPANSION_FILTERS) do
+        if entry.value == value then
+            return entry.text
+        end
+    end
+    return BANK_TAB_EXPANSION_FILTER_ALL
+end
+
+local function EnsureTabSettingsDialog()
+    if tabSettingsDialog then return tabSettingsDialog end
+    local result = OneWoW_GUI:GetOrCreateDialog({
+        name = "OneWoW_BankTabSettings",
+        title = SETTINGS,
+        width = 420,
+        height = 340,
+        movable = true,
+        escClose = true,
+        buttons = {
+            {
+                text = OKAY,
+                onClick = function(frame)
+                    local tabID = frame._tabID
+                    local bankType = frame._bankType
+                    if not tabID or not bankType then
+                        frame:Hide()
+                        return
+                    end
+                    local tabName = strtrim(tabSettingsDialog.nameBox:GetSearchText() or "")
+                    local tabIcon = frame._tabIcon or QUESTION_MARK_ICON
+                    local depositFlags = 0
+                    for _, spec in ipairs(DEPOSIT_FLAGS) do
+                        local cb = tabSettingsDialog.flagChecks[spec.key]
+                        depositFlags = FlagsUtil.Combine(depositFlags, spec.flag, cb:GetChecked() and true or false)
+                    end
+                    depositFlags = FlagsUtil.Combine(
+                        depositFlags,
+                        Enum.BagSlotFlags.DisableAutoSort,
+                        tabSettingsDialog.cleanupCheck:GetChecked() and true or false
+                    )
+                    local expansion = frame._expansion or 0
+                    if expansion ~= 0 then
+                        depositFlags = FlagsUtil.Combine(depositFlags, expansion, true)
+                    end
+                    C_Bank.UpdateBankTabSettings(bankType, tabID, tabName, tabIcon, depositFlags)
+                    frame:Hide()
+                end,
+            },
+            { text = CANCEL, onClick = function(frame) frame:Hide() end },
+        },
+    }, function(built)
+        local content = built.contentFrame
+        built.nameHint = OneWoW_GUI:CreateFS(content, 12)
+        built.nameHint:SetPoint("TOPLEFT", content, "TOPLEFT", 15, -12)
+        built.nameHint:SetPoint("TOPRIGHT", content, "TOPRIGHT", -15, -12)
+        built.nameHint:SetJustifyH("LEFT")
+        OneWoW_GUI:BindThemeColor(built.nameHint, "text", "TEXT_SECONDARY")
+
+        built.nameBox = OneWoW_GUI:CreateEditBox(content, { height = 24 })
+        built.nameBox:SetPoint("TOPLEFT", built.nameHint, "BOTTOMLEFT", 0, -6)
+        built.nameBox:SetPoint("RIGHT", content, "RIGHT", -60, 0)
+
+        built.iconBtn = OneWoW_GUI:CreateSkinnedIcon(content, {
+            size = 36,
+            iconTexture = QUESTION_MARK_ICON,
+            onClick = function()
+                OneWoW_GUI:ShowIconPickerDialog({
+                    fileIDOnly = true,
+                    currentFileID = built.frame._tabIcon,
+                    onAccept = function(fileID)
+                        if not fileID then return end
+                        built.frame._tabIcon = fileID
+                        built.iconBtn._skinnedIcon:SetTexture(fileID)
+                    end,
+                })
+            end,
+        })
+        built.iconBtn:SetPoint("LEFT", built.nameBox, "RIGHT", 8, 0)
+
+        built.expansionLabel = OneWoW_GUI:CreateFS(content, 12)
+        built.expansionLabel:SetPoint("TOPLEFT", built.nameBox, "BOTTOMLEFT", 0, -14)
+        built.expansionLabel:SetText(BANK_TAB_ASSIGN_EXPANSION_HEADER)
+        OneWoW_GUI:BindThemeColor(built.expansionLabel, "text", "TEXT_SECONDARY")
+
+        local expansionDrop, expansionText = OneWoW_GUI:CreateDropdown(content, {
+            width = 160,
+            text = BANK_TAB_EXPANSION_FILTER_ALL,
+        })
+        expansionDrop:SetPoint("TOPLEFT", built.expansionLabel, "BOTTOMLEFT", 0, -4)
+        built.expansionDrop = expansionDrop
+        built.expansionText = expansionText
+        OneWoW_GUI:AttachFilterMenu(expansionDrop, {
+            searchable = false,
+            buildItems = function()
+                local items = {}
+                for _, entry in ipairs(EXPANSION_FILTERS) do
+                    tinsert(items, { value = entry.value, text = entry.text })
+                end
+                return items
+            end,
+            onSelect = function(value, displayText)
+                built.frame._expansion = value
+                expansionText:SetText(displayText)
+            end,
+            getActiveValue = function()
+                return built.frame._expansion or 0
+            end,
+        })
+
+        built.assignLabel = OneWoW_GUI:CreateFS(content, 12)
+        built.assignLabel:SetPoint("TOPLEFT", expansionDrop, "BOTTOMLEFT", 0, -12)
+        built.assignLabel:SetText(BANK_TAB_DEPOSIT_SETTINGS_HEADER)
+        OneWoW_GUI:BindThemeColor(built.assignLabel, "text", "TEXT_SECONDARY")
+
+        built.flagChecks = {}
+        local prev
+        for i, spec in ipairs(DEPOSIT_FLAGS) do
+            local cb = OneWoW_GUI:CreateCheckbox(content, { label = spec.label })
+            if i == 1 then
+                cb:SetPoint("TOPLEFT", built.assignLabel, "BOTTOMLEFT", 0, -6)
+            elseif i == 4 then
+                cb:SetPoint("TOPLEFT", built.flagChecks.equipment, "TOPRIGHT", 24, 0)
+            else
+                cb:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -4)
+            end
+            built.flagChecks[spec.key] = cb
+            prev = cb
+        end
+
+        built.cleanupLabel = OneWoW_GUI:CreateFS(content, 12)
+        built.cleanupLabel:SetPoint("TOPLEFT", built.flagChecks.profession, "BOTTOMLEFT", 0, -12)
+        built.cleanupLabel:SetText(BANK_TAB_CLEANUP_SETTINGS_HEADER)
+        OneWoW_GUI:BindThemeColor(built.cleanupLabel, "text", "TEXT_SECONDARY")
+
+        built.cleanupCheck = OneWoW_GUI:CreateCheckbox(content, {
+            label = BANK_TAB_IGNORE_IN_CLEANUP_CHECKBOX,
+        })
+        built.cleanupCheck:SetPoint("TOPLEFT", built.cleanupLabel, "BOTTOMLEFT", 0, -6)
+    end)
+    tabSettingsDialog = result
+    return result
+end
+
+function BankBar:OpenTabSettings(tabData, bankType, tabID)
+    if not tabID then return end
+    local dialog = EnsureTabSettingsDialog()
+    if dialog.frame:IsShown() and dialog.frame._tabID == tabID then
+        dialog.frame:Hide()
+        return
+    end
+    dialog.frame._tabID = tabID
+    dialog.frame._bankType = bankType
+    dialog.frame._tabIcon = (tabData and tabData.icon) or QUESTION_MARK_ICON
+    dialog.frame._expansion = ExpansionFilterValue(tabData and tabData.depositFlags or 0)
+    dialog.nameHint:SetText(
+        bankType == Enum.BankType.Account and ACCOUNT_BANK_TAB_NAME_PROMPT or CHARACTER_BANK_TAB_NAME_PROMPT
+    )
+    dialog.nameBox:SetText((tabData and tabData.name) or "")
+    dialog.iconBtn._skinnedIcon:SetTexture(dialog.frame._tabIcon)
+    dialog.expansionText:SetText(ExpansionFilterText(dialog.frame._expansion))
+    local flags = tabData and tabData.depositFlags or 0
+    for _, spec in ipairs(DEPOSIT_FLAGS) do
+        dialog.flagChecks[spec.key]:SetChecked(FlagsUtil.IsSet(flags, spec.flag))
+    end
+    dialog.cleanupCheck:SetChecked(FlagsUtil.IsSet(flags, Enum.BagSlotFlags.DisableAutoSort))
+    dialog.frame:Show()
+    dialog.nameBox:SetFocus()
+    dialog.nameBox:HighlightText()
 end
 
 function BankBar:GetTabData(_, tabIndex)

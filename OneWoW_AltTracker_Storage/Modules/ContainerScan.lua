@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local ipairs = ipairs
+
 -- Shared write-side scanner. The Bags / PersonalBank / WarbandBank / GuildBank
 -- modules all read the same kind of slot -- read a slot, fetch its link, decorate
 -- via C_Item.GetItemInfo, assemble a record -- so slot iteration and the one
@@ -117,6 +119,38 @@ function ContainerScan:BagSlots(bagID)
         end
     end
     return slots, used, numSlots
+end
+
+-- Display name and icon for a player bag. Backpack has no inventory texture,
+-- so it uses the default backpack icon.
+---@param bagID number
+---@return string|nil name
+---@return number|string|nil icon
+function ContainerScan:BagMeta(bagID)
+    local name = C_Container.GetBagName(bagID)
+    local icon
+    if bagID == Enum.BagIndex.Backpack then
+        icon = 133633
+    else
+        local invID = C_Container.ContainerIDToInventoryID(bagID)
+        icon = GetInventoryItemTexture("player", invID)
+    end
+    return name, icon
+end
+
+-- Purchased bank tab name and icon, keyed by 1-based tab index.
+---@param bankType number Enum.BankType
+---@return table tabMeta tabIndex -> { name, icon }
+function ContainerScan:BankTabMeta(bankType)
+    local meta = {}
+    local tabDataList = C_Bank.FetchPurchasedBankTabData(bankType)
+    for tabIndex, tabData in ipairs(tabDataList) do
+        meta[tabIndex] = {
+            name = tabData.name,
+            icon = tabData.icon,
+        }
+    end
+    return meta
 end
 
 -- Scan one guild bank tab. Returns the slot map (keyed by slotID); empty slots

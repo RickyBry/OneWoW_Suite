@@ -26,7 +26,7 @@ function OneWoW_Bags_API.FireCallbacksOnBankButtons()
     ns:FireCallbacksOnBankButtons()
 end
 
---- Repaint overlays on all visible guild bank item buttons (gated by enableBankOverlays).
+--- Repaint overlays on all visible guild bank item buttons (gated by enableGuildBankOverlays).
 function OneWoW_Bags_API.FireCallbacksOnGuildBankButtons()
     ns:FireCallbacksOnGuildBankButtons()
 end
@@ -62,6 +62,12 @@ end
 ---@param id string
 function OneWoW_Bags_API.UnregisterCategoryRulesChanged(id)
     ns.CategoryRefs:UnregisterRulesChanged(id)
+end
+
+--- Open a saved inventory in Explorer mode.
+---@param opts table { charKey?, container, guildName?, tab?, highlightItemID? }
+function OneWoW_Bags_API.OpenInventory(opts)
+    ns.Explorer:OpenInventory(opts)
 end
 
 --- Toggle the main Bags window.

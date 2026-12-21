@@ -48,6 +48,7 @@ Core/API.lua
 Core\BagEquip.lua
 Core\BlizzardBankHost.lua
 Core\Events.lua
+Core\Explorer.lua
 
 # Data
 Data\CategoryRefs.lua
@@ -63,6 +64,8 @@ Modules\ItemButton.lua
 Modules\BagSet.lua
 Modules\BankSet.lua
 Modules\GuildBankSet.lua
+Modules\SavedItemButton.lua
+Modules\SavedInventory.lua
 Modules\CategoryManagerBase.lua
 Modules\CategoryManager.lua
 Modules\BankCategoryManager.lua
@@ -105,6 +108,7 @@ Views\BagView.lua
 Views\BankCategoryView.lua
 Views\BankTabView.lua
 Views\GuildBankTabView.lua
+Views\InventoryDisplay.lua
 
 # GUI
 GUI\InfoBarFactory.lua
@@ -113,14 +117,18 @@ GUI\BagsBar.lua
 GUI\BankInfoBar.lua
 GUI\BarHelpers.lua
 GUI\BankBar.lua
-GUI\BankWindow.lua
 GUI\GuildBankInfoBar.lua
 GUI\GuildBankBar.lua
 GUI\GuildBankLog.lua
+GUI\BankWindow.lua
 GUI\GuildBankWindow.lua
 GUI\ImportPreview.lua
 GUI\CleanupPreview.lua
 GUI\CategoryManager.lua
+GUI\CategoryManagerDrag.lua
+GUI\CategoryManagerList.lua
+GUI\CategoryManagerEditor.lua
+GUI\CategoryManagerImport.lua
 GUI\Settings.lua
 Search.lua
 GUI\MainWindow.lua

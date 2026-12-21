@@ -2,7 +2,7 @@
 
 **Requires:** [OneWoW](Home) core. Enable **Bags** under [Manage Features](Getting-Started).
 
-**Open:** `/1wbags` (see [Slash commands](Slash-Commands))
+**Open:** `/1wbags` (see [Slash commands](Slash-Commands)). `/1wbags explore` opens Explorer.
 
 ---
 
@@ -19,6 +19,7 @@
 * **List** — flat scan
 * **Category** — grouped by type (and your custom categories)
 * **Bag** — grouped by which bag the item is in
+* **Tab** — grouped by bank or guild bank tab
 
 ### Categories
 
@@ -40,18 +41,25 @@ Full reference: [Search syntax](Bags-Search-Syntax).
 
 ### Convenience
 
-* Auto-open / auto-close at vendors (when enabled)
+* Auto-open at vendors, and auto-close bags and bank when you leave a vendor, bank, or guild bank (when enabled)
 * Lock window position
 * Highlight recently acquired items
 * Optional Shopping List integration for what you still need
-* **Replacement Windows** on Bags settings → General: Bags, Bank (personal and warband together), and Guild Bank. `/1wbags` still opens OneWoW Bags so you can turn a replacement back on.
+* **Usage** on Bags settings: **Full replacement** uses OneWoW bags and banks. **Explorer only** leaves live bags to Blizzard or another addon. Bag keys, the minimap button, and `/1wbags` then open Explorer. **Custom** keeps the Bags, Bank, and Guild Bank replacement switches.
+* **Explorer** on the Bags or Bank window shows a saved inventory. The side list has warband bank, tracked characters, and guild banks. The view is read-only.
 
 ### Layout tweaks
 
-* Icon size, columns, and a scale slider per window (bags, personal bank, warband bank, guild bank)
-* **Short Expansion Names** (General > Display): short labels like BC, Wrath or Mid in expansion filters and expansion category headers
+* Icon size, columns, and a scale slider shared across bags and banks
+* **Tab** view on bank, warband bank, and guild bank keeps items in their slots so you can move them and leave gaps. **List** still sorts.
+* **Compact categories** can pack groups side by side. **Compact Category Gap** sets the space between those groups on bags and banks.
+* **Short Expansion Names** (Display): short labels like BC, Wrath or Mid in expansion filters and expansion category headers
 * Sort and grouping options (global and per-category where available)
-* Rarity color intensity and recent-item highlight duration
+* Recent-item highlight duration
+
+### Settings
+
+Bags settings are grouped as Usage, Display, Chrome, Items, Categories, and Integrations. Shared options such as overlays, quality borders, empty slots, search, and the header bar have a **Bags** switch and a **Bank** switch on the same row. Search, header, and expansion filter also have an **Explorer** switch. **Show Explorer List** hides the character list. **Item Overlays** and **Quality Border** are separate.
 
 ---
 

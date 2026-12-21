@@ -15,8 +15,8 @@ local defaults = {
             theme = "horde",
         },
         viewMode = "list",
-        columns = 10,
         iconSize = 3,
+        usagePreset = "full",
         autoOpen = true,
         autoClose = false,
         autoOpenWithBank = true,
@@ -39,6 +39,7 @@ local defaults = {
         disabledCategories = {},
         showEmptySlots = true,
         bankShowEmptySlots = true,
+        showExplorerEmptySlots = true,
         warbandBankShowEmptySlots = true,
         guildBankShowEmptySlots = true,
         mainFramePosition = {},
@@ -54,10 +55,18 @@ local defaults = {
         enableBagsUI = true,
         enableBankUI = true,
         enableGuildBankUI = true,
+        enableBagsOverlays = true,
         enableBankOverlays = true,
+        enableExplorerOverlays = true,
+        enableExplorerQualityBorder = true,
+        enableGuildBankOverlays = true,
+        enableBagsQualityBorder = true,
+        enableBankQualityBorder = true,
+        enableWarbandBankQualityBorder = true,
+        enableGuildBankQualityBorder = true,
         bankShowWarband = false,
-        bankViewMode = "list",
-        guildBankViewMode = "list",
+        bankViewMode = "tab",
+        guildBankViewMode = "tab",
         bankFramePosition = {},
         guildBankFramePosition = {},
         guildBankScale = 100,
@@ -80,7 +89,7 @@ local defaults = {
         showBankCategoryHeaders = true,
         bankCategorySpacing = 1.0,
         bankLocked = false,
-        warbandBankViewMode = "list",
+        warbandBankViewMode = "tab",
         warbandBankColumns = 15,
         warbandBankScale = 100,
         enableWarbandBankOverlays = true,
@@ -99,6 +108,10 @@ local defaults = {
         enableUpgradeCategory = true,
         showHeaderBar = true,
         showBankHeaderBar = true,
+        showExplorerSidebar = true,
+        showExplorerHeaderBar = true,
+        showExplorerSearchBar = true,
+        enableExplorerExpansionFilter = false,
         compactGap = 1,
         bankCompactGap = 1,
         bankCompactCategories = false,
@@ -140,6 +153,25 @@ function ns:InitializeDatabase()
     ns.db = db
     ns:MigrateRarityToQualityBorder()
     ns:MigrateGuildBankUIEnable()
+    ns:MigrateWindowOverlayFlags()
+    ns:MigrateBankSlotViews()
+end
+
+--- One-time: bank windows used to open in List, which re-sorts slots. Tab view
+--- keeps the live bank layout so items can be moved and split.
+function ns:MigrateBankSlotViews()
+    local g = ns.db.global
+    if g._migratedBankSlotViews then return end
+    if g.bankViewMode == "list" then
+        g.bankViewMode = "tab"
+    end
+    if g.warbandBankViewMode == "list" then
+        g.warbandBankViewMode = "tab"
+    end
+    if g.guildBankViewMode == "list" then
+        g.guildBankViewMode = "tab"
+    end
+    g._migratedBankSlotViews = true
 end
 
 --- One-time: Bags rarityColor / bank / warband toggles → Overlay Quality Border.
@@ -166,6 +198,21 @@ function ns:MigrateGuildBankUIEnable()
         g.enableGuildBankUI = false
     end
     g._migratedGuildBankUIEnable = true
+end
+
+--- One-time: Bags overlay master used to be the hub Overlays switch, which also
+--- hid Quality Border. Window flags now own bags/bank paint independently.
+function ns:MigrateWindowOverlayFlags()
+    local g = ns.db.global
+    if g._migratedWindowOverlayFlags then return end
+    local generalOn = OneWoW.SettingsFeatureRegistry:IsEnabled("overlays", "general")
+    local borderOn = OneWoW.SettingsFeatureRegistry:IsEnabled("overlays", "qualityborder")
+    g.enableBagsOverlays = generalOn ~= false
+    g.enableBagsQualityBorder = borderOn ~= false
+    g.enableBankQualityBorder = borderOn ~= false
+    g.enableWarbandBankQualityBorder = borderOn ~= false
+    g.enableGuildBankQualityBorder = borderOn ~= false
+    g._migratedWindowOverlayFlags = true
 end
 
 --- Return the addon database handle after initialization.

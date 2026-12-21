@@ -4,7 +4,7 @@ local BagSet = ns.BagSet
 local BankSet = ns.BankSet
 local GuildBankSet = ns.GuildBankSet
 
-local pairs, pcall = pairs, pcall
+local pairs, pcall, ipairs = pairs, pcall, ipairs
 local C_Timer = C_Timer
 local GetTime = GetTime
 
@@ -22,12 +22,38 @@ function ns:UnregisterItemButtonCallback(name)
 	callbacks[name] = nil
 end
 
+local function ResolveWindowPaintFlags(button)
+	local g = ns:GetDB().global
+	local BankTypes = OneWoW.Inventory.BankTypes
+	if button.owb_saved then
+		return g.enableExplorerOverlays ~= false, g.enableExplorerQualityBorder ~= false
+	end
+	if button.owb_isGuildBank then
+		return g.enableGuildBankOverlays ~= false, g.enableGuildBankQualityBorder ~= false
+	end
+	local bagID = button.owb_bagID
+	if bagID and BankTypes:IsWarbandTab(bagID) then
+		return g.enableWarbandBankOverlays ~= false, g.enableWarbandBankQualityBorder ~= false
+	end
+	if bagID and BankTypes:IsPersonalBankTab(bagID) then
+		return g.enableBankOverlays ~= false, g.enableBankQualityBorder ~= false
+	end
+	return g.enableBagsOverlays ~= false, g.enableBagsQualityBorder ~= false
+end
+
 function ns:FireItemButtonCallback(button, bagID, slotID)
 	local altShow = self:IsAltShowActive()
 	local db = self:GetDB()
 	if not altShow and db.global.stripJunkOverlays and button._owb_isJunk then
 		local engine = OneWoW.OverlayEngine
 		engine:CleanButton(button)
+		return
+	end
+	local overlaysOn, borderOn = ResolveWindowPaintFlags(button)
+	button._owbPaintOverlays = overlaysOn
+	button._owbPaintQualityBorder = borderOn
+	if not overlaysOn and not borderOn then
+		OneWoW.OverlayEngine:CleanButton(button)
 		return
 	end
 	for name, callback in pairs(callbacks) do
@@ -39,7 +65,25 @@ function ns:FireItemButtonCallback(button, bagID, slotID)
 	ns:SyncButtonOverlayDim(button)
 end
 
+function ns:FireCallbacksOnSavedButtons(saved)
+	if not saved or not saved:IsBuilt() then return end
+	local engine = OneWoW.OverlayEngine
+	for _, button in ipairs(saved:GetAllButtons()) do
+		if button and button:IsVisible() and button.owb_bagID and button.owb_slotID then
+			if button.owb_hasItem then
+				self:FireItemButtonCallback(button, button.owb_bagID, button.owb_slotID)
+			else
+				engine:CleanButton(button)
+			end
+		end
+	end
+end
+
 function ns:FireCallbacksOnAllButtons()
+	if self.Explorer and self.Explorer:IsBagsActive() then
+		self:FireCallbacksOnSavedButtons(self.SavedInventory)
+		return
+	end
 	if not BagSet.slots then return end
 
 	for _, bagSlots in pairs(BagSet.slots) do
@@ -52,7 +96,10 @@ function ns:FireCallbacksOnAllButtons()
 end
 
 function ns:FireCallbacksOnBankButtons()
-	if not self.BankController:Get("overlays") then return end
+	if self.Explorer and self.Explorer:IsBankActive() then
+		self:FireCallbacksOnSavedButtons(self.SavedInventoryBank)
+		return
+	end
 
 	if BankSet.slots then
 		for _, bagSlots in pairs(BankSet.slots) do
@@ -67,12 +114,18 @@ function ns:FireCallbacksOnBankButtons()
 end
 
 function ns:FireCallbacksOnGuildBankButtons()
+	if self.Explorer and self.Explorer:IsBankActive() then
+		self:FireCallbacksOnSavedButtons(self.SavedInventoryBank)
+		return
+	end
 	local OFD = self.OverlayFlashDebug
-	if not self:GetDB().global.enableBankOverlays then
+	local g = self:GetDB().global
+	if g.enableGuildBankOverlays == false and g.enableGuildBankQualityBorder == false then
 		self._guildOverlayDirty = false
 		if OFD and OFD.enabled then
 			OFD:Record("guild_fire_skip", { reason = "overlays_disabled" })
 		end
+		self:ClearGuildBankOverlays()
 		return
 	end
 
@@ -179,13 +232,7 @@ function ns:ScheduleGuildOverlayRefresh()
 		if OFD and OFD.enabled then
 			OFD:Record("overlay_timer_fire", { dirty = ns._guildOverlayDirty and true or false })
 		end
-		local db = ns:GetDB()
-		if db.global.enableBankOverlays then
-			ns:FireCallbacksOnGuildBankButtons()
-		else
-			ns:ClearGuildBankOverlays()
-			ns._guildOverlayDirty = false
-		end
+		ns:FireCallbacksOnGuildBankButtons()
 	end)
 end
 
@@ -211,11 +258,9 @@ local function HookGUIRefresh()
 	local originalBankRefresh = ns.BankGUI.RefreshLayout
 	function ns.BankGUI:RefreshLayout()
 		originalBankRefresh(self)
-		if ns.BankController:Get("overlays") then
-			C_Timer.After(0.05, function()
-				ns:FireCallbacksOnBankButtons()
-			end)
-		end
+		C_Timer.After(0.05, function()
+			ns:FireCallbacksOnBankButtons()
+		end)
 	end
 
 	local originalGBRefresh = ns.GuildBankGUI.RefreshLayout
@@ -250,9 +295,7 @@ end
 
 -- Bank-open overlay repaint routes through OneWoW.Inventory (single BANKFRAME_* owner).
 OneWoW.Inventory.RegisterBankOpenCallback("Bags_Integration", function()
-	if ns.BankController:Get("overlays") then
-		C_Timer.After(0.1, function()
-			ns:FireCallbacksOnBankButtons()
-		end)
-	end
+	C_Timer.After(0.1, function()
+		ns:FireCallbacksOnBankButtons()
+	end)
 end)

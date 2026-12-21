@@ -21,7 +21,7 @@
 
 ## Overview
 
-OneWoW_Bags is a unified bag/bank/guild bank replacement addon for World of Warcraft. It replaces consolidated Blizzard bag presentation with a single window per context (inventory, bank, guild bank). The addon is part of the OneWoW Suite and depends on `OneWoW` (hub loader, minimap, overlay/junk/upgrade integrations, and the `OneWoW_GUI` toolkit in `OneWoW/GUI/`).
+OneWoW_Bags is a unified bag and bank replacement addon for World of Warcraft. Bags and Bank share one inventory display. Personal bank, warband bank, and guild bank use the Bank window. Explorer is a read-only mode of those windows for saved inventories from AltTracker Storage. The addon is part of the OneWoW Suite and depends on `OneWoW` (hub loader, minimap, overlay/junk/upgrade integrations, and the `OneWoW_GUI` toolkit in `OneWoW/GUI/`).
 
 **SavedVariable:** `OneWoW_Bags_DB`, initialized via `OneWoW_GUI.DB:Init` in **single** mode (defaults and persisted data under `db.global`).
 
@@ -52,6 +52,7 @@ Core\SectionDefaults.lua           ← stable section IDs, builtin lists, OneWoW
 Core\Database.lua                  ← DB:Init, defaults, init bridges
 Core\BagEquip.lua                  ← equipped-bag pickup/swap/empty/move-contents (used by BagsBar; BagTypes via OneWoW.Inventory)
 Core\Events.lua                    ← event router (RuntimeEvents; bag/bank/guild via Inventory)
+Core\Explorer.lua                  ← read-only Explorer mode, sidebar, OpenInventory
 
 Data\CategoryRefs.lua              ← CATEGORY(Name) lookup + rename rewrite; rules-changed bus (expand lives in core SearchExpand)
 Data\Sorting.lua                   ← item sort comparators (SortButtons)
@@ -63,6 +64,8 @@ Modules\ItemButton.lua             ← ItemButtonMixin + ApplyItemButtonMixin
 Modules\BagSet.lua                 ← player inventory slot management
 Modules\BankSet.lua                ← personal + warband bank slots
 Modules\GuildBankSet.lua           ← guild bank tab/slot management + cache
+Modules\SavedItemButton.lua        ← read-only Explorer item buttons
+Modules\SavedInventory.lua         ← Explorer button sets for bags and bank
 Modules\CategoryManagerBase.lua    ← section/divider/header frame pool factory
 Modules\CategoryManager.lua        ← bags: category assignment + bucketing
 Modules\BankCategoryManager.lua    ← bank: CategoryManagerBase instance (section pools)
@@ -99,6 +102,7 @@ Views\BagView.lua                  ← per-bag sections layout strategy
 Views\BankCategoryView.lua         ← bank category view (thin wrapper over shared pipeline)
 Views\BankTabView.lua              ← bank per-tab layout
 Views\GuildBankTabView.lua         ← guild bank per-tab layout
+Views\InventoryDisplay.lua         ← shared list/group/category layout for Explorer
 
 GUI\InfoBarFactory.lua             ← shared info bar builder (search history, saved search button, view dropdowns)
 GUI\InfoBar.lua                    ← bags top bar configuration (view mode dropdown, search, expansion filter)
@@ -106,13 +110,17 @@ GUI\BagsBar.lua                    ← bags bottom bar (bag icons, gold, tracker
 GUI\BankInfoBar.lua
 GUI\BarHelpers.lua                 ← shared bank/guild bank bar chrome (frame, gold, tab recycling)
 GUI\BankBar.lua
-GUI\BankWindow.lua
 GUI\GuildBankInfoBar.lua
 GUI\GuildBankBar.lua
 GUI\GuildBankLog.lua               ← transaction log panel (GUILDBANKLOG_UPDATE)
-GUI\GuildBankWindow.lua
+GUI\BankWindow.lua
+GUI\GuildBankWindow.lua            ← facade onto the Bank window for guild source
 GUI\ImportPreview.lua              ← import plan preview and conflict resolution
-GUI\CategoryManager.lua            ← category management UI panel
+GUI\CategoryManager.lua            ← category manager shell
+GUI\CategoryManagerDrag.lua        ← section and category drag-reorder
+GUI\CategoryManagerList.lua        ← category manager left list
+GUI\CategoryManagerEditor.lua      ← category manager editor
+GUI\CategoryManagerImport.lua      ← import, export, undo, cleanup
 GUI\Settings.lua
 GUI\MainWindow.lua                 ← inventory main window
 
@@ -130,7 +138,7 @@ OneWoW_Bags uses a **layered hybrid MVC** pattern. It is not strict MVC—some o
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                      GUI Layer                               │
-│  MainWindow, BankWindow, GuildBankWindow, Settings,          │
+│  MainWindow, BankWindow, Settings, Explorer chrome,          │
 │  CategoryManager (UI), InfoBar, BagsBar, BarHelpers,         │
 │  BankBar, GuildBankBar, WindowHelpers                        │
 │  ─ Creates frames, wires user interactions to controllers    │
@@ -490,7 +498,7 @@ Each view exposes `Layout(...)` and returns total content height.
 
 **GuildBankTabView** — Sections per guild tab; `guildBankSelectedTab`.
 
-**Guild bank window view modes:** `guildBankViewMode` is `"tab"` or list (`ListView`) only—no bank-style category view for guild bank.
+**Guild bank view modes:** `guildBankViewMode` is `"list"`, `"category"`, or `"tab"`.
 
 ### WindowLayoutController
 
@@ -555,7 +563,7 @@ Three windows share the same structural pattern (shell from `WindowHelpers:Creat
 
 **Guild bank:** `GuildBankLog` is a separate movable panel listening for `GUILDBANKLOG_UPDATE`, toggled from the guild bank bar; it is not a child of the main guild bank scroll content.
 
-**Info bars:** All three windows use `InfoBarFactory:Create` via thin config modules (`InfoBar.lua`, `BankInfoBar.lua`, `GuildBankInfoBar.lua`): controller, view mode dropdown, expansion filter (bags/bank), shared search history dropdown, and `savedSearches` save button where enabled.
+**Info bars:** Bags and Bank use `InfoBarFactory:Create` via thin config modules (`InfoBar.lua`, `BankInfoBar.lua`, `GuildBankInfoBar.lua`): controller, view mode dropdown, expansion filter (bags/bank), shared search history dropdown, Explorer, and `savedSearches` save button where enabled. Guild bank is a source on the Bank window.
 
 ### Sorting (`Data\Sorting.lua` → `OneWoW_Bags:SortButtons`)
 
@@ -646,13 +654,13 @@ Shared: `bankShowWarband` (active mode), `bankFramePosition`, `collapsedBankCate
 
 `autoOpen`, `autoClose`, `autoOpenWithBank`, `locked`, `bankLocked`, `enableBagsUI`, `enableBankUI`, `enableGuildBankUI`, `enableBankOverlays`, `enableWarbandBankOverlays`, `altToShow`, `enableExpansionFilter`, `enableBankExpansionFilter`, `enableWarbandBankExpansionFilter`, `enableInventorySlots`, `stackItems`
 
-`enableBagsUI`, `enableBankUI`, and `enableGuildBankUI` are the three replacement gates, shown together on the General settings tab. Personal and warband share one window and one `enableBankUI` key; they are not independently enabled. `bankLocked` is still mirrored on both bank tabs via cross-tab UI sync.
+`enableBagsUI`, `enableBankUI`, and `enableGuildBankUI` are the three replacement gates, shown together on the Usage settings tab. Personal and warband share one window and one `enableBankUI` key; they are not independently enabled. Shared display and chrome options use paired Bags / Bank switches. `bankLocked` is the Bank lock on that paired row.
 
 ### Visual
 
 `showNewItems`, `showUnusableOverlay`, `dimJunkItems`, `stripJunkOverlays`
 
-Item rarity borders are owned by Overlays 2.0 **Quality Border** (not Bags settings). Bags keeps neutral `SkinIconFrame` chrome; bags / personal bank / warband / guild bank visibility follows the Bags overlay master toggles (`overlays` general, `enableBankOverlays`, `enableWarbandBankOverlays` — guild bank shares `enableBankOverlays` with personal bank).
+Item overlay icons and quality borders are separate Bags settings. `enableBagsOverlays` / `enableBankOverlays` (warband and guild share the bank overlay switch) paint overlay icons. `enableBagsQualityBorder` / `enableBankQualityBorder` (warband and guild share the bank border switch) paint quality borders. Turning overlays off does not hide quality borders.
 ### Categories
 
 `customCategoriesV2`, `disabledCategories`, `categoryModifications` (including per-category `sortMode` and `subSortMode`), `categorySort`, `categoryOrder`, `categorySections`, `sectionOrder`, `displayOrder`, `enableJunkCategory`, `enableUpgradeCategory`, `moveRecentToTop`, `moveOtherToBottom`, `pinnedCategoryShowsWhenDisabled`, `pinnedCategories`
@@ -833,4 +841,4 @@ A wedged scheduler shows as `refreshScheduled=true` with `pending` set but no `f
 
 ## View Context Pattern
 
-`WindowLayoutController:CreateViewContext` builds the table passed into views. Callers (e.g. `MainWindow`, `BankWindow`, `GuildBankWindow`) supply `sectionManager`, `sortMode`, `containerType`, collapse getters/setters, and `requestRelayout` (typically `RefreshLayout` on that window). Category views can pass per-category `sortMode` and `subSortMode` through `viewContext.sortButtons`. Views must not assume a single global collapse table—behavior is always wired through `viewContext`.
+`WindowLayoutController:CreateViewContext` builds the table passed into views. Callers (e.g. `MainWindow`, `BankWindow`) supply `sectionManager`, `sortMode`, `containerType`, collapse getters/setters, and `requestRelayout` (typically `RefreshLayout` on that window). Category views can pass per-category `sortMode` and `subSortMode` through `viewContext.sortButtons`. Views must not assume a single global collapse table—behavior is always wired through `viewContext`.

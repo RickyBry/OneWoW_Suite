@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local OneWoW_GUI = OneWoW_GUI
+local L = ns.L
 
 local Constants = ns.Constants
 local WH = ns.WindowHelpers
@@ -11,11 +12,21 @@ local BankCategoryView = ns.BankCategoryView
 local BankBar = ns.BankBar
 local BankTabView = ns.BankTabView
 local ListView = ns.ListView
+local Explorer = ns.Explorer
+local InventoryDisplay = ns.InventoryDisplay
+local GuildBankSet = ns.GuildBankSet
+local GuildBankBar = ns.GuildBankBar
+local GuildBankInfoBar = ns.GuildBankInfoBar
+local GuildBankTabView = ns.GuildBankTabView
+local GuildBankCategoryManager = ns.GuildBankCategoryManager
+local CategoryView = ns.CategoryView
+local GuildBankLog = ns.GuildBankLog
 
 local ipairs, pcall = ipairs, pcall
 
 local C_Bank = C_Bank
 local C_Timer = C_Timer
+local C_PlayerInteractionManager = C_PlayerInteractionManager
 local max = math.max
 
 ns.BankGUI = ns.BankGUI or {}
@@ -48,6 +59,57 @@ local function GetActiveBankType()
         return Enum.BankType.Account
     end
     return Enum.BankType.Character
+end
+
+local function IsExplorerBank()
+    return Explorer:IsBankActive()
+end
+
+local function IsGuildLive()
+    return (ns.guildBankOpen == true or ns.bankWindowSource == "guild") and not IsExplorerBank()
+end
+
+local function RaiseChrome(frame)
+    if not frame or not contentArea or not MainWindow then return end
+    frame:SetFrameStrata(MainWindow:GetFrameStrata())
+    frame:SetFrameLevel(contentArea:GetFrameLevel() + 20)
+end
+
+local function ApplyBankSourceChrome()
+    if not contentArea then return end
+    if contentScrollFrame then
+        contentScrollFrame:SetFrameLevel(contentArea:GetFrameLevel() + 1)
+    end
+    if IsExplorerBank() then
+        BankInfoBar:UpdateVisibility()
+        GuildBankInfoBar:GetFrame():Hide()
+        BankBar:SetShown(false)
+        GuildBankBar:SetShown(false)
+        RaiseChrome(BankInfoBar:GetFrame())
+        return
+    end
+    if IsGuildLive() then
+        BankInfoBar:GetFrame():Hide()
+        BankBar:SetShown(false)
+        GuildBankInfoBar:GetFrame():Show()
+        GuildBankInfoBar:UpdateVisibility()
+        GuildBankInfoBar:Reflow()
+        GuildBankBar:SetShown(ns:GetDB().global.showBankBagsBar ~= false)
+        GuildBankBar:Reflow()
+        GuildBankBar:UpdateTabHighlights()
+        GuildBankBar:UpdateGold()
+        RaiseChrome(GuildBankInfoBar:GetFrame())
+        RaiseChrome(GuildBankBar:GetFrame())
+        return
+    end
+    GuildBankInfoBar:GetFrame():Hide()
+    GuildBankBar:SetShown(false)
+    BankInfoBar:GetFrame():Show()
+    BankInfoBar:UpdateVisibility()
+    BankBar:SetShown(ns.BankController:Get("showBagsBar") ~= false)
+    BankBar:Reflow()
+    RaiseChrome(BankInfoBar:GetFrame())
+    RaiseChrome(BankBar:GetFrame())
 end
 
 local function GetPurchasedTabCount(bankType)
@@ -136,8 +198,24 @@ function BankGUI:InitMainWindow()
             end
             BankGUI:CleanupAllViews()
             BankInfoBar:ClearSearch()
+            GuildBankInfoBar:ClearSearch()
+            GuildBankLog:Hide()
             ns.activeBankExpansionFilter = nil
             OneWoW_GUI:SaveWindowPosition(MainWindow, db.global.bankFramePosition)
+            if Explorer:IsBankActive() then
+                Explorer:LeaveBank()
+            end
+            if ns.guildBankOpen then
+                ns.guildBankOpen = false
+                GuildBankSet:ReleaseAll()
+                GuildBankSet:ClearCache()
+                if ns.RestoreGuildBankFrame then
+                    ns:RestoreGuildBankFrame()
+                end
+                C_Timer.After(0, function()
+                    C_PlayerInteractionManager.ClearInteraction(Enum.PlayerInteractionType.GuildBanker)
+                end)
+            end
             if ns.bankOpen then
                 ns.bankOpen = false
                 ns:ReleaseBlizzardBankPanel()
@@ -174,7 +252,21 @@ function BankGUI:InitMainWindow()
     contentArea = WH:CreateContentArea(MainWindow)
 
     local infoBar = BankInfoBar:Create(contentArea)
+    GuildBankInfoBar:Create(contentArea)
+    GuildBankInfoBar:GetFrame():Hide()
+    if titleBar and infoBar then
+        titleBar:SetDockInsetTarget(function(inset)
+            local docks = titleBar._owbInfoBarDocks
+            if docks then
+                for _, applyDock in ipairs(docks) do
+                    applyDock(inset)
+                end
+            end
+        end, bankSettingsBtn)
+    end
     local bankBar = BankBar:Create(contentArea)
+    GuildBankBar:Create(contentArea)
+    GuildBankBar:SetShown(false)
     BankInfoBar:UpdateVisibility()
     BankBar:SetShown(ns.BankController:Get("showBagsBar") ~= false)
 
@@ -189,6 +281,12 @@ function BankGUI:InitMainWindow()
 
     WH:SetupResizeButton(MainWindow, BankGUI, "bankFramePosition")
     WH:AttachLayoutOnShow(MainWindow, "bank", function()
+        if Explorer:IsBankActive() then
+            return ns.SavedInventoryBank:IsBuilt()
+        end
+        if ns.guildBankOpen then
+            return GuildBankSet.isBuilt
+        end
         return BankSet.isBuilt
     end)
     OneWoW_GUI:RegisterFontRoot(MainWindow, function()
@@ -211,6 +309,7 @@ function BankGUI:EnsurePurchasePrompt()
         backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_PRIMARY",
         borderColor = "BORDER_SUBTLE",
+        shadow = true,
     })
     promptFrame:SetPoint("TOPLEFT", contentFrame, "TOPLEFT", 0, 0)
     promptFrame:SetPoint("TOPRIGHT", contentFrame, "TOPRIGHT", 0, 0)
@@ -218,9 +317,10 @@ function BankGUI:EnsurePurchasePrompt()
     promptFrame:Hide()
 
     local inner = OneWoW_GUI:CreateFrame(promptFrame, {
-        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
         bgColor = "BG_SECONDARY",
         borderColor = "BORDER_DEFAULT",
+        shadow = true,
     })
     inner:SetPoint("TOPLEFT", promptFrame, "TOPLEFT", 18, -18)
     inner:SetPoint("TOPRIGHT", promptFrame, "TOPRIGHT", -18, -18)
@@ -247,19 +347,19 @@ function BankGUI:EnsurePurchasePrompt()
     OneWoW_GUI:BindThemeColor(promptText, "text", "TEXT_PRIMARY")
     promptFrame.PromptText = promptText
 
-    local tabCostFrame = CreateFrame("Frame", nil, inner)
+    local tabCostFrame = OneWoW_GUI:CreateLayoutFrame(inner)
     tabCostFrame:SetHeight(30)
     tabCostFrame:SetPoint("TOPLEFT", promptText, "BOTTOMLEFT", 0, -pad)
     tabCostFrame:SetPoint("TOPRIGHT", promptText, "BOTTOMRIGHT", 0, -pad)
     promptFrame.TabCostFrame = tabCostFrame
 
-    local moneyDisplay = CreateFrame("Frame", nil, tabCostFrame, "SmallMoneyFrameTemplate")
+    local moneyDisplay = OneWoW_GUI:CreateFS(tabCostFrame, 13)
     moneyDisplay:SetPoint("CENTER", tabCostFrame, "CENTER", -30, 0)
-    SmallMoneyFrame_OnLoad(moneyDisplay)
-    MoneyFrame_SetType(moneyDisplay, "STATIC")
+    moneyDisplay:SetJustifyH("CENTER")
+    OneWoW_GUI:BindThemeColor(moneyDisplay, "text", "TEXT_PRIMARY")
     tabCostFrame.MoneyDisplay = moneyDisplay
 
-    local purchaseButtonAnchor = CreateFrame("Frame", nil, tabCostFrame)
+    local purchaseButtonAnchor = OneWoW_GUI:CreateLayoutFrame(tabCostFrame)
     purchaseButtonAnchor:SetSize(105, 21)
     purchaseButtonAnchor:SetPoint("LEFT", moneyDisplay, "RIGHT", 12, 0)
     tabCostFrame.PurchaseButtonAnchor = purchaseButtonAnchor
@@ -389,8 +489,12 @@ function BankGUI:RefreshPurchasePrompt(layoutHeight)
     promptFrame.Title:SetText(tabData.purchasePromptTitle or "")
     promptFrame.PromptText:SetText(tabData.purchasePromptBody or "")
     self:ReflowPurchasePrompt(promptFrame)
-    MoneyFrame_Update(promptFrame.TabCostFrame.MoneyDisplay, tabData.tabCost or 0)
-    SetMoneyFrameColorByFrame(promptFrame.TabCostFrame.MoneyDisplay, tabData.canAfford and "white" or "red")
+    promptFrame.TabCostFrame.MoneyDisplay:SetText(OneWoW.Format.FormatGold(tabData.tabCost or 0))
+    OneWoW_GUI:BindThemeColor(
+        promptFrame.TabCostFrame.MoneyDisplay,
+        "text",
+        tabData.canAfford and "TEXT_PRIMARY" or "TEXT_WARNING"
+    )
     if purchaseButton then
         purchaseButton:SetEnabled(tabData.canAfford and true or false)
         purchaseButton:SetAttribute("overrideBankType", bankType)
@@ -423,35 +527,34 @@ function BankGUI:SyncBuiltTabState()
     lastPurchasedTabCount = purchasedTabCount
 end
 
+local function HideButtonList(buttons)
+    for _, button in ipairs(buttons) do
+        button:Hide()
+        button:ClearAllPoints()
+    end
+end
+
 local function ReleaseAllViews()
     if BankSet.isBuilt then
-        local allButtons = BankSet:GetAllButtons()
-        for _, button in ipairs(allButtons) do
-            button:Hide()
-            button:ClearAllPoints()
-        end
+        HideButtonList(BankSet:GetAllButtons())
+    end
+    if GuildBankSet.isBuilt then
+        HideButtonList(GuildBankSet:GetAllButtons())
+    end
+    if ns.SavedInventoryBank:IsBuilt() then
+        HideButtonList(ns.SavedInventoryBank:GetAllButtons())
     end
 
     BankCategoryView:ReleaseCompactLabels()
+    InventoryDisplay:ReleaseCompactLabels()
     BankCategoryManager:ReleaseAllSections()
+    GuildBankCategoryManager:ReleaseAllSections()
 end
 
 function BankGUI:CleanupAllViews()
-    -- Releasing pooled section frames / labels and hiding item buttons is not a
-    -- protected action, so only defer it during combat lockdown. An instanced-map
-    -- restriction (Delve) must NOT block cleanup, or stale category headers linger
-    -- over the relayout and overlap.
-    if OneWoW.Restriction.IsInCombat() then
-        -- Defer until lockdown clears, then re-check the window is still hidden:
-        -- a re-show in the meantime means the views are live and must be kept.
-        OneWoW.Restriction.RunWhenUnrestricted("lockdown", "OneWoW_Bags.cleanup.bank", function()
-            if MainWindow and not MainWindow:IsShown() then
-                ReleaseAllViews()
-            end
-        end)
-        return
-    end
-
+    -- Section frames are not protected. Layout must release them on every
+    -- refresh, including in combat, or tab headers stay on screen when the
+    -- view switches to category or list.
     ReleaseAllViews()
 end
 
@@ -467,6 +570,9 @@ function BankGUI:UpdateWindowWidth()
             hideScrollKey = activeKeys.hideScrollBar,
             outerPadding = OneWoW_GUI:GetSpacing("XS"),
         })
+        if Explorer:IsBankActive() and GetDB().global.showExplorerSidebar ~= false then
+            MainWindow:SetWidth(MainWindow:GetWidth() + Explorer:GetSidebarWidth() + 8)
+        end
     end
 end
 
@@ -491,12 +597,20 @@ function BankGUI:RefreshLayout()
     Profile:Start("BankGUI:RefreshLayout")
 
     WH:RunGuardedLayoutRefresh(BankGUI, "bank", function()
-    self:SyncBuiltTabState()
+    if not IsExplorerBank() and not IsGuildLive() then
+        self:SyncBuiltTabState()
+    end
 
     controller:Refresh({
         layoutDebugTarget = "bank",
         mainWindow = MainWindow,
         isBuilt = function()
+            if IsExplorerBank() then
+                return ns.SavedInventoryBank:IsBuilt()
+            end
+            if IsGuildLive() then
+                return GuildBankSet.isBuilt
+            end
             return BankSet.isBuilt
         end,
         updateWindowWidth = function()
@@ -504,20 +618,37 @@ function BankGUI:RefreshLayout()
         end,
         beforeLayout = function()
             Profile:Start("BankGUI:RefreshLayout.beforeLayout")
-            BankInfoBar:UpdateVisibility()
-            BankBar:SetShown(ns.BankController:Get("showBagsBar") ~= false)
-            BankBar:Reflow()
-            controller:BindScrollFrame({
-                scrollFrame = contentScrollFrame,
-                hideScrollBar = ns.BankController:Get("hideScrollBar"),
-                topAnchor = BankInfoBar:GetFrame(),
-                bottomAnchor = BankBar:GetFrame(),
-                contentArea = contentArea,
-            })
+            Explorer:ApplyBankChrome(MainWindow, contentArea, titleBar, BankBar)
+            ApplyBankSourceChrome()
+            if IsExplorerBank() then
+                controller:BindScrollFrame({
+                    scrollFrame = contentScrollFrame,
+                    hideScrollBar = ns.BankController:Get("hideScrollBar"),
+                    topAnchor = BankInfoBar:GetFrame(),
+                    bottomAnchor = nil,
+                    contentArea = contentArea,
+                })
+            elseif IsGuildLive() then
+                controller:BindScrollFrame({
+                    scrollFrame = contentScrollFrame,
+                    hideScrollBar = db.global.bankHideScrollBar,
+                    topAnchor = GuildBankInfoBar:GetFrame(),
+                    bottomAnchor = GuildBankBar:GetFrame(),
+                    contentArea = contentArea,
+                })
+            else
+                controller:BindScrollFrame({
+                    scrollFrame = contentScrollFrame,
+                    hideScrollBar = ns.BankController:Get("hideScrollBar"),
+                    topAnchor = BankInfoBar:GetFrame(),
+                    bottomAnchor = BankBar:GetFrame(),
+                    contentArea = contentArea,
+                })
+            end
             Profile:Stop("BankGUI:RefreshLayout.beforeLayout")
         end,
         contentFrame = contentFrame,
-        containerFrames = BankSet.bagContainerFrames,
+        containerFrames = IsExplorerBank() and ns.SavedInventoryBank.containerFrames or (IsGuildLive() and GuildBankSet.bagContainerFrames or BankSet.bagContainerFrames),
         cleanup = function()
             Profile:Start("BankGUI:RefreshLayout.cleanup")
             BankGUI:CleanupAllViews()
@@ -525,12 +656,33 @@ function BankGUI:RefreshLayout()
         end,
         getButtons = function()
             Profile:Start("BankGUI:RefreshLayout.getButtons")
-            local buttons = BankSet:GetAllButtons()
+            local buttons
+            if IsExplorerBank() then
+                buttons = ns.SavedInventoryBank:GetAllButtons()
+            elseif IsGuildLive() then
+                buttons = GuildBankSet:GetAllButtons()
+            else
+                buttons = BankSet:GetAllButtons()
+            end
             Profile:Stop("BankGUI:RefreshLayout.getButtons")
             return buttons
         end,
         filterButtons = function(allButtons)
             Profile:Start("BankGUI:RefreshLayout.filterButtons")
+            if IsExplorerBank() then
+                local target = Explorer:GetBankTarget()
+                local selected = target and target.tab or nil
+                local visibleButtons = WH:FilterByTab(allButtons, selected, WH:GetScratchTable("bankTab"))
+                local filteredButtons = WH:FilterBySearch(visibleButtons, BankInfoBar:GetSearchText(), WH:GetScratchTable("bankSearch"))
+                Profile:Stop("BankGUI:RefreshLayout.filterButtons")
+                return filteredButtons
+            end
+            if IsGuildLive() then
+                local visibleButtons = WH:FilterByTab(allButtons, db.global.guildBankSelectedTab, WH:GetScratchTable("guildBankTab"))
+                local result = WH:FilterBySearch(visibleButtons, GuildBankInfoBar:GetSearchText(), WH:GetScratchTable("guildBankSearch"))
+                Profile:Stop("BankGUI:RefreshLayout.filterButtons")
+                return result
+            end
             if ShouldShowPurchasePrompt() then
                 Profile:Stop("BankGUI:RefreshLayout.filterButtons")
                 return {}
@@ -543,6 +695,92 @@ function BankGUI:RefreshLayout()
         end,
         layoutButtons = function(filteredButtons)
             Profile:Start("BankGUI:RefreshLayout.layoutButtons")
+            if IsExplorerBank() then
+                local columnsKey = ns.BankController:ActiveKeys().columns
+                local cols, _, _, contentWidth = WH:GetLayoutMetrics(columnsKey)
+                local viewMode = ns.BankController:Get("viewMode")
+                local target = Explorer:GetBankTarget()
+                local containerType = "character_bank"
+                if target and target.container == "bags" then
+                    containerType = "backpack"
+                elseif target and target.container == "warband" then
+                    containerType = "warband_bank"
+                elseif target and target.container == "guild" then
+                    containerType = "guild_bank"
+                end
+                local viewContext = controller:CreateViewContext({
+                    sectionManager = BankCategoryManager,
+                    containerType = containerType,
+                    showEmptySlots = ns:GetDB().global.showExplorerEmptySlots ~= false,
+                    sortMode = db.global.itemSort,
+                    getCollapsed = function(kind, key)
+                        if kind == "category" then
+                            return db.global.collapsedBankCategorySections[key] or db.global.collapsedBankSections[key]
+                        end
+                        if kind == "tab" or kind == "bag" then
+                            local tabsKey = ns.BankController:ActiveKeys().collapsedTabs
+                            local tabs = db.global[tabsKey]
+                            return (tabs and tabs[key]) or db.global.collapsedBankSections[key]
+                        end
+                    end,
+                    setCollapsed = function(kind, key, collapsed)
+                        if kind == "category" then
+                            db.global.collapsedBankCategorySections[key] = collapsed or nil
+                        elseif kind == "tab" or kind == "bag" then
+                            local tabsKey = ns.BankController:ActiveKeys().collapsedTabs
+                            db.global[tabsKey] = db.global[tabsKey] or {}
+                            db.global[tabsKey][key] = collapsed or nil
+                        end
+                    end,
+                    requestRelayout = function()
+                        ns:RequestLayoutRefresh("bank", "relayout")
+                    end,
+                })
+                viewContext.savedInventory = ns.SavedInventoryBank
+                viewContext.selectedGroup = target and target.tab or nil
+                viewContext.columns = cols
+                local savedMode = viewMode == "tab" and "tab" or viewMode
+                local layoutHeight = InventoryDisplay:LayoutSaved(contentFrame, contentWidth, filteredButtons, savedMode, viewContext)
+                Profile:Stop("BankGUI:RefreshLayout.layoutButtons")
+                return layoutHeight
+            end
+            if IsGuildLive() then
+                local _, _, _, contentWidth = WH:GetLayoutMetrics("bankColumns")
+                local tabViewContext = controller:CreateViewContext({
+                    sectionManager = GuildBankCategoryManager,
+                    containerType = "guild_bank",
+                    showEmptySlots = ns.GuildBankController:GetShowEmptySlots(),
+                    sortMode = db.global.itemSort,
+                    getCollapsed = function(kind, key)
+                        if kind == "tab" then
+                            return db.global.collapsedGuildBankTabSections[key] or db.global.collapsedGuildBankSections[key]
+                        end
+                        if kind == "category" then
+                            return db.global.collapsedBankCategorySections[key]
+                        end
+                    end,
+                    setCollapsed = function(kind, key, collapsed)
+                        if kind == "tab" then
+                            db.global.collapsedGuildBankTabSections[key] = collapsed or nil
+                        elseif kind == "category" then
+                            db.global.collapsedBankCategorySections[key] = collapsed or nil
+                        end
+                    end,
+                    requestRelayout = function()
+                        ns:RequestLayoutRefresh("bank", "relayout")
+                    end,
+                })
+                local layoutHeight
+                if db.global.guildBankViewMode == "tab" then
+                    layoutHeight = GuildBankTabView:Layout(contentFrame, contentWidth, filteredButtons, tabViewContext)
+                elseif db.global.guildBankViewMode == "category" then
+                    layoutHeight = CategoryView:Layout(contentFrame, contentWidth, filteredButtons, "guild_bank", tabViewContext)
+                else
+                    layoutHeight = ListView:Layout(contentFrame, filteredButtons, contentWidth, tabViewContext)
+                end
+                Profile:Stop("BankGUI:RefreshLayout.layoutButtons")
+                return layoutHeight
+            end
             if ShouldShowPurchasePrompt() then
                 Profile:Stop("BankGUI:RefreshLayout.layoutButtons")
                 local _, tabData = ShouldShowPurchasePrompt()
@@ -622,7 +860,15 @@ function BankGUI:RefreshLayout()
             Profile:Stop("BankGUI:RefreshLayout.layoutButtons")
             return result
         end,
-        afterLayout = function(_, layoutHeight)
+        afterLayout = function(buttons, layoutHeight)
+            if IsExplorerBank() then
+                return
+            end
+            if IsGuildLive() then
+                BankGUI._overlayFilterToken = buttons and buttons._owb_filterToken
+                GuildBankBar:UpdateFreeSlots(GuildBankSet:GetFreeSlotCount(), GuildBankSet:GetSlotCount())
+                return
+            end
             BankBar:UpdateFreeSlots(BankSet:GetFreeSlotCount(), BankSet:GetSlotCount())
             BankGUI:RefreshPurchasePrompt(layoutHeight)
         end,
@@ -641,6 +887,9 @@ function BankGUI:OnSearchChanged(text)
     text = text or ""
     if text == (self._lastSearchText or "") then return end
     self._lastSearchText = text
+    if IsGuildLive() then
+        ns:MarkGuildOverlaysDirty("search")
+    end
     ns:RequestLayoutRefresh("bank", "search")
 end
 
@@ -668,7 +917,7 @@ function BankGUI:Show()
     if not isInitialized then
         local ok, initErr = pcall(function() BankGUI:InitMainWindow() end)
         if not ok then
-            print("|cffff4444OneWoW_Bags:|r BankWindow init failed:", initErr)
+            print(L["BANKWINDOW_INIT_FAILED"], initErr)
             return
         end
     end
@@ -676,6 +925,34 @@ function BankGUI:Show()
     if not MainWindow then return end
 
     WH:ApplySavedScaleToWindow(self, ns.BankController:Get("scale"))
+
+    if IsExplorerBank() then
+        MainWindow:Show()
+        ns.SavedInventoryBank:Build(Explorer:BuildBankSnapshot())
+        ns:ClearPendingLayoutRefresh("BankGUI")
+        ns:RequestLayoutRefreshNow("bank")
+        return
+    end
+
+    if IsGuildLive() then
+        local warm = GuildBankSet.isBuilt
+        if warm then
+            ns:SetOnShowLayoutSuppressed("bank", true)
+        end
+        MainWindow:Show()
+        ApplyBankSourceChrome()
+        if not warm then
+            GuildBankSet:Build()
+        else
+            ns:ClearPendingLayoutRefresh("BankGUI")
+            ns:RequestLayoutRefreshNow("bank")
+            ns:SetOnShowLayoutSuppressed("bank", false)
+        end
+        ApplyBankSourceChrome()
+        GuildBankBar:BuildTabButtons()
+        GuildBankInfoBar:UpdateViewButtons()
+        return
+    end
 
     -- Warm path lays out synchronously below, so suppress the OnShow hook's
     -- redundant coalesced refresh that would otherwise fire during Show().
@@ -739,6 +1016,9 @@ function BankGUI:FullReset()
     BankSet:ReleaseAll()
     BankInfoBar:Reset()
     BankBar:Reset()
+    GuildBankInfoBar:Reset()
+    GuildBankBar:Reset()
+    GuildBankLog:Hide()
 
     if MainWindow then
         MainWindow:Hide()
@@ -760,8 +1040,10 @@ function BankGUI:ApplyTheme()
     if not MainWindow then return end
 
     WH:ApplyBaseTheme(MainWindow, titleBar, BankInfoBar, BankBar)
+    WH:ApplyBaseTheme(MainWindow, titleBar, GuildBankInfoBar, GuildBankBar)
     ApplyPurchasePromptTheme(purchasePromptFrame)
     BankInfoBar:UpdateViewButtons()
+    GuildBankInfoBar:UpdateViewButtons()
     ns:RequestLayoutRefresh("bank", "theme")
 end
 

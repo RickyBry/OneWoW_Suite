@@ -25,31 +25,27 @@ local PANEL_HEIGHT = 420
 function GuildBankLog:Init()
     if isInitialized then return end
 
-    logFrame = OneWoW_GUI:CreateFrame(UIParent, {
+    local dialog = OneWoW_GUI:CreateDialog({
         name = "OneWoW_GuildBankLogFrame",
+        title = GUILD_BANK_LOG,
         width = PANEL_WIDTH,
         height = PANEL_HEIGHT,
-        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        strata = "DIALOG",
+        movable = true,
+        escClose = true,
+        shortBrand = true,
     })
-    if not logFrame then return end
-
-    logFrame:SetClampRectInsets(0, 0, 0, 0)
-    logFrame:SetFrameStrata("DIALOG")
-    logFrame:SetToplevel(true)
+    logFrame = dialog.frame
     logFrame:Hide()
 
-    local titleBar = OneWoW_GUI:CreateTitleBar(logFrame, {
-        title = GUILD_BANK_LOG,
-        onClose = function() logFrame:Hide() end,
-    })
+    local titleBar = dialog.titleBar
     logFrame.titleBar = titleBar
-    OneWoW_GUI:BindWindowDrag(logFrame, { handles = { logFrame, titleBar } })
+    local host = dialog.contentFrame
 
-    local spacing = OneWoW_GUI:GetSpacing("XS")
-    local filterArea = CreateFrame("Frame", nil, logFrame)
+    local filterArea = CreateFrame("Frame", nil, host)
     filterArea:SetHeight(26)
-    filterArea:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT", spacing - 1, -spacing)
-    filterArea:SetPoint("TOPRIGHT", titleBar, "BOTTOMRIGHT", -(spacing - 1), -spacing)
+    filterArea:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    filterArea:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
     titleBar:SetDockInsetTarget(filterArea)
 
     local itemsBtn = OneWoW_GUI:CreateFitTextButton(filterArea, { text = ITEMS, height = 22, minWidth = 50 })
@@ -68,17 +64,14 @@ function GuildBankLog:Init()
     logFrame.goldBtn = goldBtn
 
     local scrollName = "OneWoW_GuildBankLogScroll"
-    scrollFrame = CreateFrame("ScrollFrame", scrollName, logFrame, "UIPanelScrollFrameTemplate")
+    scrollFrame, textContent = OneWoW_GUI:CreateScrollFrame(host, {
+        name = scrollName,
+        place = false,
+        edge = 0,
+    })
     scrollFrame:SetPoint("TOPLEFT", filterArea, "BOTTOMLEFT", 0, -OneWoW_GUI:GetSpacing("XS"))
-    scrollFrame:SetPoint("BOTTOMRIGHT", logFrame, "BOTTOMRIGHT", -OneWoW_GUI:GetSpacing("XS") - 16, OneWoW_GUI:GetSpacing("XS"))
-
-    OneWoW_GUI:StyleScrollBar(scrollFrame, { container = logFrame, offset = 0 })
-
-    textContent = CreateFrame("Frame", scrollName .. "Content", scrollFrame)
-    textContent:SetHeight(1)
-    scrollFrame:SetScrollChild(textContent)
+    scrollFrame:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -16, 0)
     scrollFrame:HookScript("OnSizeChanged", function(_, w)
-        textContent:SetWidth(w)
         if logText then
             logText:SetWidth(w - 8)
         end
@@ -101,7 +94,6 @@ function GuildBankLog:Init()
         end
     end)
 
-    _G["OneWoW_GuildBankLogFrame"] = logFrame
     OneWoW_GUI:RegisterFontRoot(logFrame)
     isInitialized = true
     GuildBankLog:UpdateFilterButtons()

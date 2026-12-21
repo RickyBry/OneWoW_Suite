@@ -111,7 +111,7 @@ function Pool:CreateButton()
     if button.IconQuestTexture then button.IconQuestTexture:Hide() end
 
     button._skinnedIcon = button.icon
-    OneWoW_GUI:SkinIconFrame(button, { preset = "clean" })
+    OneWoW_GUI:SkinIconFrame(button, { preset = "slot" })
     button.icon:SetDrawLayer("ARTWORK")
 
     button._owb_baseChildCount = select("#", button:GetChildren())

@@ -4,6 +4,13 @@ local _, ns = ...
 -- (RequiredDeps on this addon) call these directly; ns stays private.
 OneWoW_AltTracker_Storage_API = {}
 
+--- Normalized saved inventory for Bags Explorer.
+---@param opts table { container: "bags"|"personal"|"warband"|"guild", charKey?: string, guildName?: string }
+---@return table|nil snapshot
+function OneWoW_AltTracker_Storage_API.GetInventorySnapshot(opts)
+    return ns.Snapshot:Build(opts)
+end
+
 --- Stored bag contents for a character, keyed by bag ID.
 ---@param charKey string
 ---@return table|nil bags nil if no key or the character has no stored bags

@@ -222,6 +222,7 @@ Registered only while the CopyText module is **enabled**; cleared on disable.
 | Command | Kind | Description |
 |---|---|---|
 | `/1wbags` | User | Toggle bags UI |
+| `/1wbags explore` | User | Open Bags Explorer |
 | `/1wbprof` | Debug | Bags performance profiler |
 | `/1wblayout` | Debug | Layout refresh debug ring |
 | `/1wboverlay` | Debug | Overlay-flash debug ring (guild bank, etc.) |

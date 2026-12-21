@@ -33,7 +33,7 @@ function View:Layout(contentFrame, buttons, width, viewContext)
     local reagentButtons = {}
 
     for _, button in ipairs(buttons) do
-        if not button.owb_isGuildBank and BagTypes:IsReagentBag(button.owb_bagID) then
+        if not button.owb_isGuildBank and not button.owb_savedBank and BagTypes:IsReagentBag(button.owb_bagID) then
             tinsert(reagentButtons, button)
         else
             tinsert(normalButtons, button)
@@ -57,6 +57,9 @@ function View:Layout(contentFrame, buttons, width, viewContext)
         ns.WindowHelpers:SetPointPixelAligned(button, contentFrame, x, y)
         button:OWB_SetIconSize(iconSize)
         button:Show()
+        if button.owb_saved then
+            ns.SavedItemButton:RefreshChrome(button)
+        end
 
         col = col + 1
         if col >= cols then

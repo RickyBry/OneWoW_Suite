@@ -10,13 +10,12 @@ local BH = ns.BarHelpers
 
 ---@return Frame
 function BH:CreateBarFrame(parent, frameName, barHeight)
-    local frame = CreateFrame("Frame", frameName, parent, "BackdropTemplate")
-    frame:SetHeight(barHeight)
+    local frame = OneWoW_GUI:CreateChromeBar(parent, {
+        name = frameName,
+        height = barHeight,
+    })
     frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
     frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-    frame:SetBackdrop(OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS)
-    OneWoW_GUI:BindThemeColor(frame, "bg", "BG_TERTIARY")
-    OneWoW_GUI:BindThemeColor(frame, "border", "BORDER_SUBTLE")
     return frame
 end
 

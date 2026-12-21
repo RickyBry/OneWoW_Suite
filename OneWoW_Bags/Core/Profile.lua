@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local L = ns.L
+
 -- Lightweight profiler for measuring OneWoW_Bags hot paths (especially first
 -- bank/warband bank open). Disabled by default so it has zero cost in normal
 -- play. Toggle with /owbprof and dump aggregated timings to chat.
@@ -84,12 +86,12 @@ function P:Dump()
         tinsert(rows, { name = name, count = s.count, total = s.total, max = s.max })
     end
     if #rows == 0 then
-        print("|cff80c0ffOneWoW_Bags Profile:|r no samples collected.")
+        print(L["PROFILE_NO_SAMPLES"])
         return
     end
     sort(rows, function(a, b) return a.total > b.total end)
-    print("|cff80c0ffOneWoW_Bags Profile|r " .. (P.enabled and "(on)" or "(off)"))
-    print(format("  %-40s %7s %11s %10s %11s", "section", "n", "total(ms)", "avg(ms)", "max(ms)"))
+    print(L["PROFILE_DUMP_HEADER"] .. " " .. (P.enabled and L["PROFILE_STATE_ON"] or L["PROFILE_STATE_OFF"]))
+    print(format("  %-40s %7s %11s %10s %11s", L["PROFILE_COL_SECTION"], "n", L["PROFILE_COL_TOTAL"], L["PROFILE_COL_AVG"], L["PROFILE_COL_MAX"]))
     for _, r in ipairs(rows) do
         local avg = r.count > 0 and (r.total / r.count) or 0
         print(format("  %-40s %7d %11.2f %10.3f %11.2f", r.name, r.count, r.total, avg, r.max))
@@ -102,16 +104,16 @@ SlashCmdList["OWBPROF"] = function(msg)
     if msg == "on" then
         P:Reset()
         P.enabled = true
-        print("|cff80c0ffOneWoW_Bags Profile:|r enabled (counters reset). Open the bank, then run /1wbprof dump.")
+        print(L["PROFILE_ENABLED"])
     elseif msg == "off" then
         P.enabled = false
-        print("|cff80c0ffOneWoW_Bags Profile:|r disabled. /1wbprof dump still works.")
+        print(L["PROFILE_DISABLED"])
     elseif msg == "reset" then
         P:Reset()
-        print("|cff80c0ffOneWoW_Bags Profile:|r counters reset.")
+        print(L["PROFILE_RESET"])
     elseif msg == "dump" then
         P:Dump()
     else
-        print("|cff80c0ffOneWoW_Bags Profile:|r usage: /1wbprof on | off | reset | dump")
+        print(L["PROFILE_USAGE"])
     end
 end

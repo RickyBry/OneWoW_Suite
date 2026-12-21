@@ -27,6 +27,13 @@ end
 Screen(function() return L()["ADDON_TITLE_SHORT"] end, function() ns.GUI:Show() end)
 Screen(function() return BANK end, function() ns.BankGUI:Show() end)
 Screen(function() return GUILD_BANK end, function() ns.GuildBankGUI:Show() end)
+Screen(function() return L()["EXPLORER"] end, function() ns.Explorer:ToggleBagsExplorer() end)
+Screen(function() return L()["EXPLORER"] .. " " .. BANK end, function()
+    ns.Explorer:OpenInventory({
+        container = "personal",
+        charKey = OneWoW_GUI:GetCharacterKey(),
+    })
+end)
 Screen(function() return SETTINGS end, function()
     if not ns.Settings:IsShown() then
         ns.Settings:Toggle()

@@ -48,7 +48,8 @@
 - Lock window position to prevent accidental movement
 - Show bags bar for quick switching
 - Integrate with Shopping List to track what you need
-- Enable Bags, Bank (personal and warband together), and Guild Bank replacement from Bags settings → General
+- Choose Full replacement, Explorer only, or Custom from Bags settings → Usage
+- Open Explorer to browse saved bags, personal bank, warband bank, and guild banks
 
 ### Settings & Organization
 - Sort by priority or alphabetically
@@ -84,6 +85,7 @@ Addon authors: start with [`API/INTEGRATION_GUIDE.md`](API/INTEGRATION_GUIDE.md)
 ## Slash Commands
 
 - `/1wbags` — Open Bags
+- `/1wbags explore` — Open Explorer for saved bags and banks
 
 ## Localization
 

@@ -100,6 +100,28 @@ local function BuildIndex()
                     end
                 end
             end
+
+            if charData.mail and charData.mail.mails then
+                for _, mailData in pairs(charData.mail.mails) do
+                    if mailData.items then
+                        for _, slotData in pairs(mailData.items) do
+                            if slotData.itemID and slotData.itemID ~= 0 then
+                                AddToIndex(slotData.itemID, {
+                                    locationType = "mail",
+                                    charKey      = charKey,
+                                    name         = name,
+                                    realm        = realm,
+                                    class        = class,
+                                    className    = className,
+                                    count        = slotData.count or 1,
+                                    itemLink     = slotData.itemLink,
+                                    quality      = slotData.quality,
+                                })
+                            end
+                        end
+                    end
+                end
+            end
         end
     end
 
@@ -202,6 +224,16 @@ local function ScheduleRebuild()
         rebuildPending = false
         BuildIndex()
     end)
+end
+
+--- Every stored itemID. Used by hub search to match names across alts.
+---@param fn fun(itemID: number)
+function ItemIndex:EachItemID(fn)
+    for itemID in pairs(index) do
+        if fn(itemID) then
+            return
+        end
+    end
 end
 
 function ItemIndex:GetTooltipData(itemID)

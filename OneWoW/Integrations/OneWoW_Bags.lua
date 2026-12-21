@@ -16,6 +16,21 @@ local function ProcessButton(button, bagID, slotID)
         return
     end
 
+    -- Explorer buttons keep saved bag/slot numbers. Those ids are not the
+    -- logged-in character's live containers, so paint from the saved link.
+    if button.owb_saved then
+        local info = button.owb_itemInfo
+        local link = info and info.hyperlink
+        if link then
+            ns.OverlayEngine:ProcessButton(button, link, nil)
+        elseif info and info.itemID then
+            ns.OverlayEngine:ProcessButtonForItemID(button, info.itemID, nil)
+        else
+            ns.OverlayEngine:CleanButton(button)
+        end
+        return
+    end
+
     if button.owb_isGuildBank then
         local link = GetGuildBankItemLink(bagID, slotID)
         if link then

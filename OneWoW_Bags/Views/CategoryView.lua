@@ -28,13 +28,20 @@ function View:Layout(contentFrame, width, filteredButtons, containerType, viewCo
     local showHeaders = db.global.showCategoryHeaders ~= false
     local verticalSpacing = db.global.categorySpacing
     local compactGapSlots = db.global.compactGap
+    local cols = db.global.bagColumns
+    if containerType == "character_bank" or containerType == "warband_bank" or containerType == "guild_bank" then
+        compact = ns.BankController:Get("compactCategories")
+        showHeaders = ns.BankController:Get("showCategoryHeaders") ~= false
+        verticalSpacing = ns.BankController:Get("categorySpacing") or 1.0
+        compactGapSlots = ns.BankController:Get("compactGap") or 1
+        cols = ns.BankController:Get("columns")
+    end
 
     local filterToken = filteredButtons and filteredButtons._owb_filterToken
 
     local itemsByCategory = CategoryManager:AssignAndGroupCategories()
     local layout = H.GetSectionedLayout(itemsByCategory, containerType)
 
-    local cols = db.global.bagColumns
     cols = max(cols, 1)
     local cellSize = iconSize + spacing
     local totalGridWidth = cols * cellSize - spacing

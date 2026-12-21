@@ -494,7 +494,7 @@ renderContent = function(state)
     -- ---------- Bottom summary ----------
     y = y - 8
     local summary = makeText(scrollContent,
-        format("%s  new:%d rename:%d merge:%d skip:%d  items:%d",
+        format(L["IMPORT_PREVIEW_FOOTER_FMT"],
             L["IMPORT_PREVIEW_SUMMARY_LABEL"],
             counts.catsNew, counts.renamed, counts.merged, counts.skipped, counts.itemsTotal),
         11, { 1, 0.82, 0 })
@@ -506,7 +506,7 @@ renderContent = function(state)
 
     -- Live-update footer if present
     if state.footerFS then
-        state.footerFS:SetText(format("%s  new:%d  rename:%d  merge:%d  skip:%d  items:%d",
+        state.footerFS:SetText(format(L["IMPORT_PREVIEW_FOOTER_FMT"],
             L["IMPORT_PREVIEW_SUMMARY_LABEL"],
             counts.catsNew, counts.renamed, counts.merged, counts.skipped, counts.itemsTotal))
     end

@@ -57,6 +57,7 @@ mean it keeps its own write path and record shape (see the Mail module below).
   - Lock status (if currently being moved)
   - Bind status (isBound)
 - Number of slots per bag
+- Bag display name and icon
 - Last update timestamp
 
 **Event Triggers:**
@@ -78,6 +79,7 @@ mean it keeps its own write path and record shape (see the Mail module below).
   - Lock status
   - Bind status
 - Number of slots per bag
+- Tab name and icon
 - Last update timestamp
 
 **Event Triggers:**

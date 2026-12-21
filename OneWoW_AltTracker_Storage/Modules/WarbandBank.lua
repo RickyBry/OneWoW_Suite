@@ -3,7 +3,7 @@ local _, ns = ...
 ns.WarbandBank = {}
 local Module = ns.WarbandBank
 
--- Account-wide warband bank, tabbed (up to 5): tab N lives in container bag 11+N.
+-- Account-wide warband bank, tabbed (up to 5). Tab N is AccountBankTab_1 + N - 1.
 -- Account-scope, so it writes DB.warbandBank (not charData). Slot scanning and the
 -- canonical record shape live in ns.ContainerScan; this keeps the tab structure,
 -- money, and rolled-up slot totals.
@@ -19,25 +19,26 @@ function Module:CollectData(charKey, _)
 
     warbandBank.money = C_Bank.FetchDepositedMoney(Enum.BankType.Account)
 
-    local numTabs = 0
-    pcall(function()
-        numTabs = C_Bank.FetchNumPurchasedBankTabs(Enum.BankType.Account) or 0
-    end)
+    local numTabs = C_Bank.FetchNumPurchasedBankTabs(Enum.BankType.Account) or 0
+    local tabMeta = ns.ContainerScan:BankTabMeta(Enum.BankType.Account)
 
     local totalSlots = 0
     local totalFree = 0
     local totalUsed = 0
 
     for tabIndex = 1, 5 do
+        local meta = tabMeta[tabIndex]
         local tabData = {
             items = {},
             totalSlots = 98,
             usedSlots = 0,
-            freeSlots = 98
+            freeSlots = 98,
+            name = meta and meta.name,
+            icon = meta and meta.icon,
         }
 
         if tabIndex <= numTabs then
-            local warbandBagID = 11 + tabIndex
+            local warbandBagID = Enum.BagIndex.AccountBankTab_1 + tabIndex - 1
             local slots, usedCount, numSlots = ns.ContainerScan:BagSlots(warbandBagID)
 
             if numSlots and numSlots > 0 then

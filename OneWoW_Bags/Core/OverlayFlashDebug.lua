@@ -12,6 +12,7 @@ local _, ns = ...
 local format = string.format
 local tinsert, wipe = tinsert, wipe
 local GetTime = GetTime
+local L = ns.L
 
 local PREFIX = "|cff80c0ffOneWoW_Bags OverlayFlash|r"
 local RING_SIZE = 96
@@ -179,10 +180,10 @@ function OFD:Clear()
 end
 
 function OFD:Dump()
-	print(PREFIX .. " dump @ " .. format("%.2f", GetTime())
-		.. (self.enabled and " (recording on)" or " (recording off)"))
+	print(PREFIX .. format(L["OVERLAY_DEBUG_DUMP_HEADER"], format("%.2f", GetTime()),
+		self.enabled and L["LAYOUT_DEBUG_RECORDING_ON"] or L["LAYOUT_DEBUG_RECORDING_OFF"]))
 	if self.head == 0 then
-		print("    (no events — run /1wboverlay on, open guild bank, flash, then dump)")
+		print(L["OVERLAY_DEBUG_NO_EVENTS"])
 		return
 	end
 	-- Ring is circular; walk oldest→newest.
@@ -211,7 +212,7 @@ function OFD:Dump()
 			print(table.concat(parts, " "))
 		end
 	end
-	print(PREFIX .. " " .. count .. " events")
+	print(PREFIX .. format(L["OVERLAY_DEBUG_EVENT_COUNT"], count))
 end
 
 SLASH_OWBOVERLAY1 = "/1wboverlay"
@@ -222,26 +223,26 @@ SlashCmdList["OWBOVERLAY"] = function(msg)
 		OFD.live = true
 		OFD:Clear()
 		OFD:MarkEpoch("enable")
-		print(PREFIX .. ": |cff00ff00enabled|r (live + ring). Open guild bank, note flash time vs +offsets, then /1wboverlay dump")
+		print(PREFIX .. L["OVERLAY_DEBUG_ENABLED_LIVE"])
 	elseif msg == "quiet" then
 		OFD.enabled = true
 		OFD.live = false
 		OFD:Clear()
 		OFD:MarkEpoch("enable")
-		print(PREFIX .. ": |cff00ff00enabled|r (ring only, no live spam). /1wboverlay dump after repro")
+		print(PREFIX .. L["OVERLAY_DEBUG_ENABLED_QUIET"])
 	elseif msg == "off" then
 		OFD.enabled = false
 		OFD:RemoveSink()
-		print(PREFIX .. ": disabled. /1wboverlay dump still works.")
+		print(PREFIX .. L["OVERLAY_DEBUG_DISABLED"])
 	elseif msg == "mark" then
 		OFD:MarkEpoch("manual")
-		print(PREFIX .. ": epoch reset to now")
+		print(PREFIX .. L["OVERLAY_DEBUG_EPOCH_RESET"])
 	elseif msg == "clear" or msg == "reset" then
 		OFD:Clear()
-		print(PREFIX .. ": ring cleared.")
+		print(PREFIX .. L["OVERLAY_DEBUG_CLEARED"])
 	elseif msg == "dump" then
 		OFD:Dump()
 	else
-		print(PREFIX .. ": usage: /1wboverlay on | quiet | off | mark | clear | dump")
+		print(PREFIX .. L["OVERLAY_DEBUG_USAGE"])
 	end
 end

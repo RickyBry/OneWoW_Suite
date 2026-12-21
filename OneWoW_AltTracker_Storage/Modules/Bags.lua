@@ -13,9 +13,12 @@ function Module:CollectData(charKey, charData)
     for bagID = 0, 5 do
         local slots, _, numSlots = ns.ContainerScan:BagSlots(bagID)
         if numSlots and numSlots > 0 then
+            local name, icon = ns.ContainerScan:BagMeta(bagID)
             bags[bagID] = {
                 slots = slots,
                 numSlots = numSlots,
+                name = name,
+                icon = icon,
             }
         end
     end

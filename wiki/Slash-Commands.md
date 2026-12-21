@@ -16,7 +16,7 @@ Re-open the feature picker anytime from **Settings → Manage Features** (link o
 
 | Feature | Command | What it does |
 |---------|---------|----------------|
-| [Bags](Bags) | `/1wbags` | Toggle the Bags UI |
+| [Bags](Bags) | `/1wbags` | Toggle the Bags UI. `/1wbags explore` opens Explorer. |
 | [Notes](Notes) | `/1wn` | Open Notes in the hub |
 | [AltTracker](AltTracker) | `/1wat` | Open AltTracker in the hub |
 | [Catalog](Catalog) | `/1wcat` | Open Catalog in the hub |

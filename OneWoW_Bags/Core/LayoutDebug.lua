@@ -4,6 +4,7 @@ local format = string.format
 local tinsert, wipe = tinsert, wipe
 local ipairs = ipairs
 local GetTime = GetTime
+local L = ns.L
 
 local PREFIX = "|cff80c0ffOneWoW_Bags Layout|r"
 local RING_SIZE = 64
@@ -155,17 +156,18 @@ end
 
 function LD:Dump()
     local addon = OneWoW_Bags
-    print(PREFIX .. " dump @ " .. format("%.2f", GetTime()) .. (self.enabled and " (recording on)" or " (recording off)"))
+    print(PREFIX .. format(L["LAYOUT_DEBUG_DUMP_HEADER"], format("%.2f", GetTime()),
+        self.enabled and L["LAYOUT_DEBUG_RECORDING_ON"] or L["LAYOUT_DEBUG_RECORDING_OFF"]))
 
     local sched = addon.GetLayoutDebugSchedulerSnapshot and addon:GetLayoutDebugSchedulerSnapshot()
     if sched then
-        print("  scheduler: refreshScheduled=" .. tostring(sched.refreshScheduled))
+        print(format(L["LAYOUT_DEBUG_SCHEDULER"], tostring(sched.refreshScheduled)))
         for _, guiKey in ipairs({ "GUI", "BankGUI", "GuildBankGUI" }) do
             local entry = sched.pending[guiKey]
             if entry then
-                print(format("    pending %s=true reason=%s", guiKey, tostring(entry.reason or "?")))
+                print(format(L["LAYOUT_DEBUG_PENDING_TRUE"], guiKey, tostring(entry.reason or "?")))
             else
-                print(format("    pending %s=false", guiKey))
+                print(format(L["LAYOUT_DEBUG_PENDING_FALSE"], guiKey))
             end
         end
     end
@@ -179,7 +181,7 @@ function LD:Dump()
         local total, hasItem, shown, slots, free = self:CountSetStats(setObj)
         local guiShown = gui and gui.IsShown and gui:IsShown()
         print(format(
-            "  %s: frameShown=%s inProgress=%s built=%s building=%s buttons=%d hasItem=%d shown=%d slots=%s lastFlush=%s",
+            L["LAYOUT_DEBUG_GUI_STATS"],
             guiKey,
             tostring(guiShown),
             tostring(inProg),
@@ -193,7 +195,7 @@ function LD:Dump()
         ))
     end
 
-    print("  bankOpen=" .. tostring(addon.bankOpen) .. " guildBankOpen=" .. tostring(addon.guildBankOpen))
+    print(format(L["LAYOUT_DEBUG_BANK_FLAGS"], tostring(addon.bankOpen), tostring(addon.guildBankOpen)))
 
     local count = 0
     for i = 1, RING_SIZE do
@@ -205,7 +207,7 @@ function LD:Dump()
     end
 
     local show = count < 32 and count or 32
-    print("  last events (newest first, max " .. show .. "):")
+    print(format(L["LAYOUT_DEBUG_LAST_EVENTS"], show))
     for i = 0, show - 1 do
         local idx = ((self.head - i - 1) % RING_SIZE) + 1
         local d = self.ring[idx]
@@ -215,7 +217,7 @@ function LD:Dump()
     end
 
     if count == 0 then
-        print("    (no events — run /1wblayout on before reproducing)")
+        print(L["LAYOUT_DEBUG_NO_EVENTS"])
     end
 end
 
@@ -231,16 +233,16 @@ SlashCmdList["OWBLAYOUT"] = function(msg)
     if msg == "on" then
         LD:Clear()
         LD.enabled = true
-        print(PREFIX .. ": |cff00ff00enabled|r (ring cleared). Reproduce bug, then /1wblayout dump")
+        print(PREFIX .. L["LAYOUT_DEBUG_ENABLED"])
     elseif msg == "off" then
         LD.enabled = false
-        print(PREFIX .. ": disabled. /1wblayout dump still works.")
+        print(PREFIX .. L["LAYOUT_DEBUG_DISABLED"])
     elseif msg == "clear" or msg == "reset" then
         LD:Clear()
-        print(PREFIX .. ": ring cleared.")
+        print(PREFIX .. L["LAYOUT_DEBUG_CLEARED"])
     elseif msg == "dump" then
         LD:Dump()
     else
-        print(PREFIX .. ": usage: /1wblayout on | off | clear | dump")
+        print(PREFIX .. L["LAYOUT_DEBUG_USAGE"])
     end
 end

@@ -12,6 +12,7 @@ local Events = ns.Events
 
 local ipairs, pairs, tinsert = ipairs, pairs, tinsert
 local hooksecurefunc = hooksecurefunc
+local strtrim = strtrim
 
 local C_Timer = C_Timer
 local C_Bank = C_Bank
@@ -117,7 +118,7 @@ function ns:GetButtonProps(button)
     local itemID = info and info.itemID
     if not itemID then return {} end
 
-    if button.owb_isGuildBank then
+    if button.owb_isGuildBank or button.owb_saved then
         return PE:BuildProps(itemID, nil, nil, info.hyperlink or info)
     end
 
@@ -134,15 +135,28 @@ function ns:ShouldStripJunkOverlays(isJunk)
     return isJunk and db.global.stripJunkOverlays and not self:IsAltShowActive()
 end
 
+function ns:IsExplorerOnly()
+    return self:GetDB().global.usagePreset == "explorer"
+end
+
 function ns:IsBagsUIEnabled()
+    if self:IsExplorerOnly() then
+        return false
+    end
     return self:GetDB().global.enableBagsUI
 end
 
 function ns:IsBankUIEnabled()
+    if self:IsExplorerOnly() then
+        return false
+    end
     return self:GetDB().global.enableBankUI
 end
 
 function ns:IsGuildBankUIEnabled()
+    if self:IsExplorerOnly() then
+        return false
+    end
     return self:GetDB().global.enableGuildBankUI
 end
 
@@ -230,10 +244,10 @@ end
 ---@return boolean
 function ns:ShouldQueueLayoutRefresh(guiKey)
     if guiKey == "GuildBankGUI" then
-        return self.guildBankOpen == true
+        return self.guildBankOpen == true or (self.Explorer and self.Explorer:IsBankActive())
     end
     if guiKey == "BankGUI" then
-        return self.bankOpen == true
+        return self.bankOpen == true or self.guildBankOpen == true or (self.Explorer and self.Explorer:IsBankActive())
     end
     return true
 end
@@ -521,6 +535,13 @@ function ns:RequestVisualRefresh(target)
             setObj:UpdateAllSlots()
         end
     end)
+
+    if self.SavedInventory and self.SavedInventory:IsBuilt() then
+        self.SavedInventory:RefreshAllVisuals()
+    end
+    if self.SavedInventoryBank and self.SavedInventoryBank:IsBuilt() then
+        self.SavedInventoryBank:RefreshAllVisuals()
+    end
 
     if target == "bags" then
         self:RequestLayoutRefresh("bags")
@@ -855,6 +876,10 @@ function OneWoW_Bags:OnPlayerLogin()
     didLogin = true
 
     OneWoW:RegisterMinimap("OneWoW_Bags", L["CTX_OPEN_BAGS"], nil, function()
+        if ns:IsExplorerOnly() or not ns:IsBagsUIEnabled() then
+            ns.Explorer:ToggleBagsExplorer()
+            return
+        end
         if ns.GUI then ns.GUI:Toggle() end
     end)
 
@@ -910,6 +935,7 @@ function ns:HookPetCageTooltip()
 end
 
 function ns:OnBankOpened()
+    self.bankWindowSource = self.db.global.bankShowWarband and "warband" or "personal"
     self.bankOpen = self:IsBankUIEnabled()
     if not self:IsBankUIEnabled() then
         self.isWarbandOnlyBankAccess = false
@@ -953,6 +979,15 @@ function ns:OnBankOpened()
     self:ScheduleTooltipCatchupRefresh()
 end
 
+function ns:CloseInventoryWindows()
+    if self.GUI and self.GUI:IsShown() then
+        self.GUI:Hide()
+    end
+    if self.BankGUI and self.BankGUI:IsShown() then
+        self.BankGUI:Hide()
+    end
+end
+
 function ns:OnBankClosed()
     if not self:IsBankUIEnabled() then
         self.bankOpen = false
@@ -968,6 +1003,10 @@ function ns:OnBankClosed()
 
     self.BankGUI:Hide()
     self.BankSet:ReleaseAll()
+
+    if self.db.global.autoClose then
+        self:CloseInventoryWindows()
+    end
 
     if self.InfoBar and self.InfoBar.UpdateVisibility then
         self.InfoBar:UpdateVisibility()
@@ -1133,6 +1172,7 @@ function ns:QueueGuildBankRefresh()
 end
 
 function ns:OnGuildBankOpened()
+    self.bankWindowSource = "guild"
     self.guildBankOpen = self:IsGuildBankUIEnabled()
     if not self:IsGuildBankUIEnabled() then
         self:RestoreGuildBankFrame()
@@ -1195,6 +1235,9 @@ function ns:OnGuildBankClosed()
     self.GuildBankSet:ReleaseAll()
     self.GuildBankSet:ClearCache()
     self:RestoreGuildBankFrame()
+    if self.db.global.autoClose then
+        self:CloseInventoryWindows()
+    end
 end
 
 function ns:OnGuildBankSlotsChanged()
@@ -1333,7 +1376,12 @@ end
 function ns:RegisterSlashCommands()
     SLASH_ONEWOW_BAGS1 = "/1wbags"
 
-    SlashCmdList["ONEWOW_BAGS"] = function()
+    SlashCmdList["ONEWOW_BAGS"] = function(msg)
+        local cmd = strtrim(msg or "")
+        if cmd == "explore" or self:IsExplorerOnly() or not self:IsBagsUIEnabled() then
+            self.Explorer:ToggleBagsExplorer()
+            return
+        end
         self.GUI:Toggle()
     end
 end
@@ -1406,7 +1454,10 @@ function ns:HookBlizzardBags()
     end
 
     local function OpenOurBags(source)
-        if not ns:IsBagsUIEnabled() then return end
+        if ns:IsExplorerOnly() or not ns:IsBagsUIEnabled() then
+            ns.Explorer:ToggleBagsExplorer()
+            return
+        end
         if source == "auto" and IsMerchantVisible() then
             return
         end
@@ -1414,7 +1465,10 @@ function ns:HookBlizzardBags()
     end
 
     local function ToggleOurBags()
-        if not ns:IsBagsUIEnabled() then return end
+        if ns:IsExplorerOnly() or not ns:IsBagsUIEnabled() then
+            ns.Explorer:ToggleBagsExplorer()
+            return
+        end
         ns.GUI:Toggle()
     end
 
@@ -1512,8 +1566,8 @@ end
 function ns:OnMerchantClosed()
     self.vendorInteractionActive = false
     self.vendorCloseGuardActive = true
-    if self.db.global.autoClose and self.GUI and self.GUI:IsShown() then
-        self.GUI:Hide()
+    if self.db.global.autoClose then
+        self:CloseInventoryWindows()
     end
     self.vendorAutoOpenedBags = false
     C_Timer.After(0, function()
@@ -1542,7 +1596,7 @@ function ns:GetMoneyDialog()
 
     dialogFrame:SetFrameLevel(500)
 
-    local moneyBox = CreateFrame("Frame", "OneWoW_BagsMoneyInput", contentFrame, "MoneyInputFrameTemplate")
+    local moneyBox = OneWoW_GUI:CreateMoneyInput(contentFrame, {})
     moneyBox:SetPoint("TOP", contentFrame, "TOP", 0, -10)
 
     local btnRow = CreateFrame("Frame", nil, contentFrame)
@@ -1594,7 +1648,7 @@ end
 function ns:ShowMoneyDialog(config)
     local dialog = self:GetMoneyDialog()
     dialog.frame:Hide()
-    MoneyInputFrame_ResetMoney(dialog.moneyBox)
+    dialog.moneyBox:SetCopper(0)
 
     local titleText = dialog.titleBar and dialog.titleBar._titleText
     if titleText then
@@ -1617,7 +1671,7 @@ function ns:ShowMoneyDialog(config)
     dialog.layoutButtons()
 
     local function doAction(callback)
-        local copper = MoneyInputFrame_GetCopper(dialog.moneyBox)
+        local copper = dialog.moneyBox:GetCopper()
         if copper > 0 and callback then
             callback(copper)
         end
@@ -1718,6 +1772,9 @@ function ns:RegisterRuntimeEvents()
     end)
     Inventory.RegisterBankTabsCallback("OneWoW_Bags", function(...)
         Events:OnBankTabsChanged(...)
+    end)
+    Inventory.RegisterBankSlotsCallback("OneWoW_Bags", function(event)
+        Events:OnBankSlotsChanged(event)
     end)
     Inventory.RegisterContainerCallback("OneWoW_Bags", function()
         Events:OnBagContainerUpdate()
