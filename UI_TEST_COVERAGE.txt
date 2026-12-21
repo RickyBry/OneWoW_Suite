@@ -21,8 +21,10 @@ OneWoW/Core/WhatsNew.lua	CreateDialog	1
 OneWoW/Core/WhatsNew.lua	CreateFitTextButton	1
 OneWoW/Integrations/ExternalTooltipSync.lua	CreateConfirmDialog	1
 OneWoW/Integrations/ExternalTooltipSync.lua	CreateConfirmDialog	2
+OneWoW/Search/SearchFrame.lua	CreateCheckbox	1
 OneWoW/Search/SearchFrame.lua	CreateEditBox	1
 OneWoW/Search/SearchFrame.lua	CreateEditBox	2
+OneWoW/Search/SearchFrame.lua	CreateFitTextButton	1
 OneWoW/Services/ItemPrices.lua	CreateDropdown	1
 OneWoW/Services/StatusCards.lua	CreateFitTextButton	1
 OneWoW/Services/upgrade-detection.lua	CreateConfirmDialog	1

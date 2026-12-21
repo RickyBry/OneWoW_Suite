@@ -37,17 +37,39 @@ local activeRows = {}
 local shownRows = {}
 local selectedIndex = 1
 local pendingSearch = nil
+local GroupOf
+local PaintDetail
+local WatchMenu
 local PALETTE_W = 360
 local PALETTE_H = 32
 local IDLE_DIM = 0.45
-local VISIBLE_ROWS = 6
-local TEXT_PAD = 6
+local VISIBLE_ROWS = 9
+local TEXT_PAD = 8
 local TEXT_GAP = 2
-local ICON_SIZE = 28
-local ROW_H = 36
-local PAD = 4
+local ICON_SIZE = 32
+local ROW_H = 46
+local HEADER_H = 22
+local DETAIL_H = 86
+local PAD = 6
+local LIST_W = 560
+local SCREEN_PAD = 8
+local DISMISS_DELAY = 1.2
+local CTRL_W = 118
 local DEBOUNCE = 0.05
 local MIN_CHARS = 2
+local SETTINGS_ICON = OneWoW_GUI.Constants.MEDIA_BASE .. "icon-gears.png"
+local GROUP_ORDER = { "options", "item", "mount", "collectible", "spell", "npc", "location", "quest", "saved" }
+local GROUP_LABEL = {
+    options = "SEARCH_FILTER_OPTIONS",
+    item = "SEARCH_FILTER_ITEM",
+    mount = "SEARCH_FILTER_MOUNT",
+    collectible = "SEARCH_FILTER_COLLECTIBLE",
+    spell = "SEARCH_FILTER_SPELL",
+    npc = "SEARCH_FILTER_NPC",
+    location = "SEARCH_FILTER_LOCATION",
+    quest = "SEARCH_FILTER_QUEST",
+    saved = "SEARCH_FILTER_SAVED",
+}
 
 --- Add or replace a leftover search row. Features that already RegisterModule /
 --- Define do not need this.
@@ -83,6 +105,8 @@ local function NavigateTo(entry)
     end
 end
 
+local HideRowChrome
+
 local function ReleaseRows()
     for i = 1, #activeRows do
         local row = activeRows[i]
@@ -91,6 +115,7 @@ local function ReleaseRows()
         row:SetScript("OnMouseDown", nil)
         row:SetScript("OnEnter", nil)
         row:SetScript("OnLeave", nil)
+        HideRowChrome(row)
         if row.highlight then
             row.highlight:SetShown(false)
         end
@@ -118,42 +143,101 @@ local function OnWheel(_, delta)
     resultsScroll:SetVerticalScroll(y)
 end
 
+HideRowChrome = function(row)
+    if row.check then
+        row.check:Hide()
+    end
+    if row.stepBack then
+        row.stepBack:Hide()
+        row.stepFwd:Hide()
+        row.stepValue:Hide()
+    end
+    if row.dropBtn then
+        row.dropBtn:Hide()
+    end
+    if row.headerText then
+        row.headerText:Hide()
+    end
+end
+
 local function AcquireRow(parent)
     local row = tremove(rowPool)
     if row then
         row:SetParent(parent)
+        HideRowChrome(row)
         tinsert(activeRows, row)
         return row
     end
 
     row = OneWoW_GUI:CreateLayoutFrame(parent)
-    row.highlight = OneWoW_GUI:PaintRoundSurface(row, OneWoW_GUI:GetCornerRadius(row), "BG_ACTIVE", 1)
+    row.highlight = OneWoW_GUI:CreateFrame(row, {
+        bgColor = "BG_ACTIVE",
+        borderColor = "BG_ACTIVE",
+        shadow = false,
+    })
+    row.highlight:SetAllPoints()
+    row.highlight:EnableMouse(false)
     row.highlight:SetShown(false)
-    row:HookScript("OnSizeChanged", function(region)
-        row.highlight:Layout(OneWoW_GUI:GetCornerRadius(region))
-    end)
 
-    row.pathText = OneWoW_GUI:CreateFS(row, 10)
+    -- Child frames draw above the row's own regions. Keep labels and the icon
+    -- on a layer above the highlight so a selected row still shows its text.
+    row.body = OneWoW_GUI:CreateLayoutFrame(row)
+    row.body:SetAllPoints()
+    row.body:EnableMouse(false)
+    row.body:SetFrameLevel((row.highlight:GetFrameLevel() or 1) + 4)
+
+    row.pathText = OneWoW_GUI:CreateFS(row.body, 12)
     row.pathText:SetJustifyH("LEFT")
     row.pathText:SetJustifyV("TOP")
     row.pathText:SetWordWrap(false)
 
-    row.badge = OneWoW_GUI:CreateFS(row, 10)
+    row.badge = OneWoW_GUI:CreateFS(row.body, 10)
     row.badge:SetJustifyH("RIGHT")
-    row.badge:SetJustifyV("TOP")
+    row.badge:SetJustifyV("MIDDLE")
 
-    row.descText = OneWoW_GUI:CreateFS(row, 10)
+    row.descText = OneWoW_GUI:CreateFS(row.body, 10)
     row.descText:SetJustifyH("LEFT")
     row.descText:SetJustifyV("TOP")
     row.descText:SetWordWrap(false)
+
+    row.headerText = OneWoW_GUI:CreateFS(row.body, 10)
+    row.headerText:SetJustifyH("LEFT")
+    row.headerText:SetJustifyV("MIDDLE")
+    row.headerText:Hide()
+
     row:EnableMouseWheel(true)
     row:SetScript("OnMouseWheel", OnWheel)
 
-    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon = row.body:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(ICON_SIZE, ICON_SIZE)
     row.icon:Hide()
 
-    row.sep = OneWoW_GUI:CreateDivider(row)
+    row.check = OneWoW_GUI:CreateCheckbox(row.body, { label = "" })
+    row.check:SetSize(20, 20)
+    row.check.label:Hide()
+    row.check:Hide()
+    row.check:SetScript("OnClick", function(myself)
+        local entry = myself._entry
+        if entry and entry.control and entry.control.kind == "check" then
+            entry.control.set(myself:GetChecked() and true or false)
+        end
+        if resultsFrame then
+            resultsFrame._hold = GetTime() + 0.3
+        end
+    end)
+
+    row.stepBack = OneWoW_GUI:CreateButton(row.body, { text = "-", height = 20, width = 22 })
+    row.stepFwd = OneWoW_GUI:CreateButton(row.body, { text = "+", height = 20, width = 22 })
+    row.stepValue = OneWoW_GUI:CreateFS(row.body, 10)
+    row.stepValue:SetJustifyH("CENTER")
+    row.stepBack:Hide()
+    row.stepFwd:Hide()
+    row.stepValue:Hide()
+
+    row.dropBtn = OneWoW_GUI:CreateFitTextButton(row.body, { text = "", height = 20 })
+    row.dropBtn:Hide()
+
+    row.sep = OneWoW_GUI:CreateDivider(row.body)
     row.sep:ClearAllPoints()
     row.sep:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 4, 0)
     row.sep:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 0)
@@ -283,6 +367,12 @@ local function KindLabel(entry, itemID)
     if id:sub(1, 7) == "recipe:" then
         return ns.L["SEARCH_LINE_RECIPE"]
     end
+    if id:sub(1, 5) == "tmog:" then
+        return ns.L["SEARCH_LINE_TRANSMOG"]
+    end
+    if id:sub(1, 6) == "store:" then
+        return ns.L["SEARCH_LINE_STORAGE"]
+    end
     if type(itemID) == "number" and itemID > 0 then
         local _, itemType, itemSubType = C_Item.GetItemInfoInstant(itemID)
         if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
@@ -353,6 +443,162 @@ local function PlaceOf(loc)
         return nil
     end
     return (loc.charKey or who) .. ":" .. (kind or ""), who
+end
+
+local function CharLabel(charKey)
+    local api = OneWoW_AltTracker_Character_API
+    if api then
+        local meta = api.GetCharacterData(charKey)
+        if meta and meta.name and meta.name ~= "" then
+            return meta.name
+        end
+    end
+    local name = charKey and charKey:match("^(.+)-(.+)$")
+    return name or charKey
+end
+
+local function FindRecipeSet(charData, profName)
+    if not charData or not charData.recipes or not profName then
+        return nil
+    end
+    if charData.recipes[profName] then
+        return charData.recipes[profName]
+    end
+    local suffix = " " .. profName
+    for key, recipes in pairs(charData.recipes) do
+        if key:sub(-#suffix) == suffix then
+            return recipes
+        end
+    end
+    return nil
+end
+
+local function CharKnowsRecipe(charKey, charData, recipeID, profName, recipeItemID)
+    local currentKey = OneWoW_GUI:BuildCharKey()
+    if charKey == currentKey then
+        if recipeID and C_SpellBook.IsSpellKnown(recipeID) then
+            return true
+        end
+        if recipeItemID and OneWoW.RecipeKnownUtil:IsRecipeKnown(recipeItemID, { light = true }) then
+            return true
+        end
+    end
+    local recipeSet = FindRecipeSet(charData, profName)
+    if recipeSet and recipeID and recipeSet[recipeID] then
+        return true
+    end
+    if recipeSet and recipeItemID and OneWoW.RecipeKnownUtil:IsAltRecipeKnown(recipeSet, recipeItemID, { light = true }) then
+        return true
+    end
+    return false
+end
+
+local function ProfessionLabel(recipe, fallback)
+    if recipe and recipe.pid then
+        local name = C_TradeSkillUI.GetTradeSkillDisplayName(recipe.pid)
+        if name and name ~= "" then
+            return name
+        end
+    end
+    return fallback
+end
+
+local function AddCrafter(list, seen, charKey, profName)
+    if not charKey or seen[charKey] then
+        return
+    end
+    seen[charKey] = true
+    local name = CharLabel(charKey)
+    if profName and profName ~= "" then
+        tinsert(list, format(ns.L["SEARCH_LINE_CRAFTER"], name, profName))
+    else
+        tinsert(list, name)
+    end
+end
+
+--- Who on the roster can make this recipe or crafted item.
+local function CrafterFact(itemID, entry)
+    if type(itemID) ~= "number" or itemID <= 0 then
+        return nil
+    end
+    local profsAPI = OneWoW_AltTracker_Professions_API
+    if not profsAPI then
+        return nil
+    end
+
+    local recipeIDs = {}
+    local recipeItems = {}
+    local profName
+    local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemID)
+    local util = OneWoW.RecipeKnownUtil
+    if classID == Enum.ItemClass.Recipe then
+        profName = util:GetRecipeProfessionName(itemID)
+        local spellID = util:GetRecipeSpellID(itemID, { light = true })
+        if spellID then
+            tinsert(recipeIDs, spellID)
+            recipeItems[spellID] = itemID
+        end
+    end
+    local ts = OneWoW_CatDB_TradeSkillDB_API
+    if ts then
+        local recipes = ts.GetRecipesByItem(itemID)
+        for i = 1, #recipes do
+            local recipe = recipes[i]
+            if recipe and recipe.id then
+                tinsert(recipeIDs, recipe.id)
+                if recipe.prof and recipe.prof ~= "" then
+                    profName = profName or ProfessionLabel(recipe, recipe.prof)
+                end
+            end
+        end
+        local id = entry and entry.id or ""
+        if id:sub(1, 7) == "recipe:" then
+            local recipeID = tonumber(id:match("^recipe:(%d+)"))
+            if recipeID then
+                tinsert(recipeIDs, recipeID)
+                local recipe = ts.GetRecipe(recipeID)
+                if recipe and recipe.prof then
+                    profName = ProfessionLabel(recipe, recipe.prof)
+                end
+            end
+        end
+    end
+    if #recipeIDs == 0 and not profName then
+        return nil
+    end
+
+    local crafters = {}
+    local seen = {}
+    local chars = profsAPI.GetAllCharacters()
+    for charKey, charData in pairs(chars) do
+        local knows = false
+        for i = 1, #recipeIDs do
+            local recipeID = recipeIDs[i]
+            local recipeProf = profName
+            if ts then
+                local recipe = ts.GetRecipe(recipeID)
+                if recipe and recipe.prof then
+                    recipeProf = ProfessionLabel(recipe, recipe.prof)
+                end
+            end
+            if CharKnowsRecipe(charKey, charData, recipeID, recipeProf, recipeItems[recipeID]) then
+                knows = true
+                profName = recipeProf or profName
+                break
+            end
+        end
+        if knows then
+            AddCrafter(crafters, seen, charKey, profName)
+        end
+    end
+    if #crafters == 0 then
+        return nil
+    end
+    local who = crafters[1]
+    if #crafters > 1 then
+        who = who .. " +" .. tostring(#crafters - 1)
+    end
+    return format(ns.L["SEARCH_LINE_MADE_BY"], who)
 end
 
 --- Short right-hand fact. Nil when Storage is not loaded or the item is not owned.
@@ -470,7 +716,7 @@ local function CollectionBadge(entry)
         end
         return ns.L["SEARCH_NOT_KNOWN"], "TEXT_FEATURES_DISABLED"
     end
-    if id:sub(1, 6) == "mount:" then
+    if id:sub(1, 6) == "mount:" or id:sub(1, 5) == "tmog:" then
         if entry.owned then
             return COLLECTED, "TEXT_FEATURES_ENABLED"
         end
@@ -522,38 +768,163 @@ local function HitItem(data)
     return itemID, quality
 end
 
+local function FormatSliderValue(control, value)
+    if control.fmt then
+        return format(control.fmt, value)
+    end
+    if type(value) == "number" and value ~= math.floor(value) then
+        return format("%.2f", value)
+    end
+    return tostring(value)
+end
+
+local function DropdownLabel(control)
+    local value = control.get()
+    if control.label then
+        return control.label(value) or tostring(value or "")
+    end
+    local options = control.options and control.options() or {}
+    for i = 1, #options do
+        if options[i].value == value then
+            return options[i].text
+        end
+    end
+    return tostring(value or "")
+end
+
+local function ClampSlider(control, value)
+    local step = control.step or 1
+    local minV = control.min or 0
+    local maxV = control.max or 1
+    if step > 0 then
+        value = minV + math.floor((value - minV) / step + 0.5) * step
+    end
+    if value < minV then
+        value = minV
+    elseif value > maxV then
+        value = maxV
+    end
+    return value
+end
+
+local function PaintSlider(row, control)
+    local value = ClampSlider(control, control.get())
+    row.stepValue:SetText(FormatSliderValue(control, value))
+end
+
+local function BindSlider(row, entry)
+    local control = entry.control
+    row.stepBack:Show()
+    row.stepFwd:Show()
+    row.stepValue:Show()
+    row.stepBack:ClearAllPoints()
+    row.stepFwd:ClearAllPoints()
+    row.stepValue:ClearAllPoints()
+    row.stepFwd:SetPoint("RIGHT", row, "RIGHT", -TEXT_PAD, 0)
+    row.stepValue:SetPoint("RIGHT", row.stepFwd, "LEFT", -4, 0)
+    row.stepValue:SetWidth(48)
+    row.stepBack:SetPoint("RIGHT", row.stepValue, "LEFT", -4, 0)
+    PaintSlider(row, control)
+    row.stepBack:SetScript("OnClick", function()
+        control.set(ClampSlider(control, control.get() - (control.step or 1)))
+        PaintSlider(row, control)
+        if resultsFrame then
+            resultsFrame._hold = GetTime() + 0.3
+        end
+    end)
+    row.stepFwd:SetScript("OnClick", function()
+        control.set(ClampSlider(control, control.get() + (control.step or 1)))
+        PaintSlider(row, control)
+        if resultsFrame then
+            resultsFrame._hold = GetTime() + 0.3
+        end
+    end)
+end
+
+local function BindDropdown(row, entry)
+    local control = entry.control
+    row.dropBtn:Show()
+    row.dropBtn:ClearAllPoints()
+    row.dropBtn:SetPoint("RIGHT", row, "RIGHT", -TEXT_PAD, 0)
+    row.dropBtn:SetFitText(DropdownLabel(control))
+    row.dropBtn:SetScript("OnClick", function(myself)
+        local items = {}
+        local options = control.options and control.options() or {}
+        for i = 1, #options do
+            local opt = options[i]
+            tinsert(items, {
+                kind = "check",
+                label = opt.text,
+                checked = control.get() == opt.value,
+                action = function()
+                    control.set(opt.value)
+                    myself:SetFitText(opt.text)
+                end,
+            })
+        end
+        local menu = OneWoW_GUI:ShowContextMenu(myself, items)
+        if WatchMenu then
+            WatchMenu(menu)
+        end
+        if resultsFrame then
+            resultsFrame._hold = GetTime() + 0.3
+        end
+    end)
+end
+
+--- Paint a result row: title, meta, icon, and the live control or fact on the right.
 ---@param row Frame
----@param path string
+---@param title string
 ---@param desc string|nil
 ---@param installed boolean
----@param state string|nil
----@param icon number|nil file id
+---@param icon any
+---@param itemID number|nil
 ---@param statusText string|nil
 ---@param statusKey string|nil
-local function FitRow(row, path, desc, installed, state, icon, itemID, statusText, statusKey)
-    local fact
-    if itemID and installed and (not state or state == "") and not statusText then
-        fact = ItemPlaceFact(itemID)
+---@param entry table
+local function FitRow(row, title, desc, installed, icon, itemID, statusText, statusKey, entry)
+    HideRowChrome(row)
+    row.headerText:Hide()
+    row.pathText:Show()
+
+    local control = entry and entry.control
+    local rightW = 0
+    if installed and control and control.kind == "check" then
+        row.check._entry = entry
+        row.check:SetChecked(control.get() and true or false)
+        row.check:ClearAllPoints()
+        row.check:SetPoint("RIGHT", row, "RIGHT", -TEXT_PAD, 0)
+        row.check:Show()
+        rightW = 28
+    elseif installed and control and control.kind == "slider" then
+        BindSlider(row, entry)
+        rightW = CTRL_W
+    elseif installed and control and control.kind == "dropdown" then
+        BindDropdown(row, entry)
+        rightW = math.max(90, (row.dropBtn:GetWidth() or 90) + 8)
+    else
+        if statusText then
+            row.badge:SetText(statusText)
+            row.badge:Show()
+            OneWoW_GUI:BindThemeColor(row.badge, "text", statusKey or "TEXT_SECONDARY")
+        elseif installed then
+            row.badge:SetText("")
+            row.badge:Hide()
+        else
+            row.badge:SetText(ADDON_MISSING)
+            row.badge:Show()
+            PaintMuted(row.badge)
+        end
+        if row.badge:IsShown() then
+            rightW = (row.badge:GetStringWidth() or 0) + TEXT_PAD
+        end
     end
-    if state and state ~= "" then
-        row.badge:SetText(state)
-        row.badge:Show()
-        OneWoW_GUI:BindThemeColor(row.badge, "text", "TEXT_ACCENT")
-    elseif statusText then
-        row.badge:SetText(statusText)
-        row.badge:Show()
-        OneWoW_GUI:BindThemeColor(row.badge, "text", statusKey or "TEXT_SECONDARY")
-    elseif fact then
-        row.badge:SetText(fact)
-        row.badge:Show()
-        OneWoW_GUI:BindThemeColor(row.badge, "text", "TEXT_SECONDARY")
-    elseif installed then
+
+    if not (control and (control.kind == "check" or control.kind == "slider" or control.kind == "dropdown")) then
+        -- badge already handled
+    else
         row.badge:SetText("")
         row.badge:Hide()
-    else
-        row.badge:SetText(ADDON_MISSING)
-        row.badge:Show()
-        PaintMuted(row.badge)
     end
 
     local textLeft = TEXT_PAD
@@ -563,27 +934,24 @@ local function FitRow(row, path, desc, installed, state, icon, itemID, statusTex
         row.icon:SetSize(ICON_SIZE, ICON_SIZE)
         row.icon:SetPoint("LEFT", row, "LEFT", TEXT_PAD, 0)
         row.icon:Show()
-        textLeft = TEXT_PAD + ICON_SIZE + TEXT_GAP
+        textLeft = TEXT_PAD + ICON_SIZE + 8
     else
         row.icon:SetTexture(nil)
         row.icon:Hide()
     end
 
-    local innerW = resultsContent:GetWidth() - textLeft - TEXT_PAD
-    if row.badge:IsShown() then
-        innerW = innerW - (row.badge:GetStringWidth() or 0) - TEXT_PAD
-    end
+    local innerW = resultsContent:GetWidth() - textLeft - TEXT_PAD - rightW
     if innerW < 12 then
         innerW = 12
     end
 
     row.pathText:ClearAllPoints()
-    row.pathText:SetPoint("TOPLEFT", row, "TOPLEFT", textLeft, -TEXT_PAD)
+    row.pathText:SetPoint("TOPLEFT", row, "TOPLEFT", textLeft, -7)
     row.pathText:SetWidth(innerW)
-    local cut = Ellipsize(row.pathText, path or "", innerW)
+    local cut = Ellipsize(row.pathText, title or "", innerW)
 
     row.badge:ClearAllPoints()
-    row.badge:SetPoint("TOPRIGHT", row, "TOPRIGHT", -TEXT_PAD, -TEXT_PAD)
+    row.badge:SetPoint("RIGHT", row, "RIGHT", -TEXT_PAD, 0)
 
     if desc and desc ~= "" then
         row.descText:Show()
@@ -602,12 +970,31 @@ local function FitRow(row, path, desc, installed, state, icon, itemID, statusTex
     return cut
 end
 
+local function FitHeader(row, text)
+    HideRowChrome(row)
+    row.pathText:Hide()
+    row.descText:Hide()
+    row.badge:Hide()
+    row.icon:Hide()
+    row.headerText:Show()
+    row.headerText:ClearAllPoints()
+    row.headerText:SetPoint("LEFT", row, "LEFT", TEXT_PAD, 0)
+    row.headerText:SetPoint("RIGHT", row, "RIGHT", -TEXT_PAD, 0)
+    row.headerText:SetText(text)
+    OneWoW_GUI:BindThemeColor(row.headerText, "text", "TEXT_MUTED")
+    row:SetHeight(HEADER_H)
+    row:EnableMouse(false)
+    row.sep:Hide()
+end
+
 local function PaintRow(row, selected, hovered)
     if selected then
-        row.highlight:SetFillKey("BG_ACTIVE")
+        OneWoW_GUI:BindThemeColor(row.highlight, "bg", "BG_ACTIVE")
+        OneWoW_GUI:BindThemeColor(row.highlight, "border", "BG_ACTIVE")
         row.highlight:SetShown(true)
     elseif hovered then
-        row.highlight:SetFillKey("BG_HOVER")
+        OneWoW_GUI:BindThemeColor(row.highlight, "bg", "BG_HOVER")
+        OneWoW_GUI:BindThemeColor(row.highlight, "border", "BG_HOVER")
         row.highlight:SetShown(true)
     else
         row.highlight:SetShown(false)
@@ -618,16 +1005,24 @@ local function RevealSelected()
     if not resultsScroll or selectedIndex < 1 then
         return
     end
-    local top = PAD + (selectedIndex - 1) * ROW_H
+    local hit = shownRows[selectedIndex]
+    if not hit or not hit.row then
+        return
+    end
+    local top = -(hit.row:GetTop() and (resultsContent:GetTop() - hit.row:GetTop()) or 0)
+    if hit.offset then
+        top = hit.offset
+    end
     local y = resultsScroll:GetVerticalScroll()
     local view = resultsScroll:GetHeight()
     if view < 1 then
         return
     end
+    local height = hit.row:GetHeight() or ROW_H
     if top < y then
         resultsScroll:SetVerticalScroll(top)
-    elseif top + ROW_H > y + view then
-        resultsScroll:SetVerticalScroll(math.max(0, top + ROW_H - view))
+    elseif top + height > y + view then
+        resultsScroll:SetVerticalScroll(math.max(0, top + height - view))
     end
 end
 
@@ -636,6 +1031,9 @@ local function PaintSelection()
         PaintRow(shownRows[i].row, i == selectedIndex, false)
     end
     RevealSelected()
+    if PaintDetail then
+        PaintDetail(shownRows[selectedIndex])
+    end
 end
 
 local function ResultAnchor()
@@ -670,14 +1068,27 @@ local function PlaceResults(width)
     end
     local gap = onPalette and 1 or 4
     local dropH = resultsFrame:GetHeight() or 0
+    local screenW = UIParent:GetWidth() or width
+    local maxW = math.max(40, screenW - SCREEN_PAD * 2)
+    if width > maxW then
+        width = maxW
+    end
+    local anchorRight = anchor:GetRight() or width
+    local left = anchorRight - width
+    if left < SCREEN_PAD then
+        left = SCREEN_PAD
+    end
+    if left + width > screenW - SCREEN_PAD then
+        left = screenW - SCREEN_PAD - width
+    end
     local bottom = anchor:GetBottom()
+    local top = anchor:GetTop()
     resultsFrame:ClearAllPoints()
+    resultsFrame:SetWidth(width)
     if bottom and bottom < dropH + 12 then
-        resultsFrame:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, gap)
-        resultsFrame:SetPoint("BOTTOMLEFT", anchor, "TOPRIGHT", -width, gap)
+        resultsFrame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, (top or 0) + gap)
     else
-        resultsFrame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -gap)
-        resultsFrame:SetPoint("TOPLEFT", anchor, "BOTTOMRIGHT", -width, -gap)
+        resultsFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, (bottom or 0) - gap)
     end
     if onPalette then
         OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_DEFAULT")
@@ -699,16 +1110,20 @@ local function PrepareCard(rowCount)
         end
         -- The hub box is narrow so the toolbar still fits. The list needs room
         -- for the option name, its description, and the On/Off badge.
-        if width < 480 then
-            width = 480
-        end
-        local right = anchor:GetRight()
-        if right and right < width + 12 then
-            width = math.max(anchor:GetWidth(), right - 12)
+        if width < LIST_W then
+            width = LIST_W
         end
     end
+    if onPalette and (not width or width < LIST_W) then
+        width = LIST_W
+    end
     if not width or width < 40 then
-        width = PALETTE_W
+        width = LIST_W
+    end
+    local screenW = UIParent:GetWidth() or width
+    local maxW = math.max(40, screenW - SCREEN_PAD * 2)
+    if width > maxW then
+        width = maxW
     end
     resultsFrame._listWidth = width
     local gutter = 0
@@ -717,29 +1132,28 @@ local function PrepareCard(rowCount)
     end
     resultsContent:SetWidth(math.max(40, width - 2 - gutter))
 
-    local count = rowCount
-    if count < 1 then
-        count = 1
-    end
-    local view = count
-    if view > VISIBLE_ROWS then
-        view = VISIBLE_ROWS
-    end
-    resultsContent:SetHeight(count * ROW_H + PAD * 2)
-    resultsFrame:SetHeight(view * ROW_H + PAD * 2 + 4)
+    local contentH = resultsFrame._contentH or (rowCount * ROW_H + PAD * 2)
+    local viewH = resultsFrame._viewH or (math.min(rowCount, VISIBLE_ROWS) * ROW_H + PAD * 2)
+    resultsContent:SetHeight(contentH)
+    resultsFrame:SetHeight(viewH + DETAIL_H + 6)
     PlaceResults(width)
 end
 
 local function ShowEmpty()
     ReleaseRows()
+    resultsFrame._contentH = ROW_H + PAD * 2
+    resultsFrame._viewH = ROW_H + PAD * 2
     PrepareCard(1)
     local row = AcquireRow(resultsContent)
     AnchorRow(row, resultsContent, -PAD)
     row:Show()
-    FitRow(row, ns.L["SEARCH_NO_RESULTS"], "", true)
+    FitRow(row, ns.L["SEARCH_NO_RESULTS"], "", true, nil, nil, nil, nil, {})
     PaintMuted(row.pathText)
     row.sep:Hide()
     resultsScroll:SetVerticalScroll(0)
+    if PaintDetail then
+        PaintDetail(nil)
+    end
     resultsFrame:Show()
     resultsFrame:Raise()
     ApplyPaletteIdle()
@@ -751,6 +1165,12 @@ local function HintText(entry)
     end
     if entry.control and entry.control.kind == "check" then
         return ns.L["SEARCH_HINT_CHECK"]
+    end
+    if entry.control and entry.control.kind == "slider" then
+        return ns.L["SEARCH_HINT_SLIDER"]
+    end
+    if entry.control and entry.control.kind == "dropdown" then
+        return ns.L["SEARCH_HINT_DROPDOWN"]
     end
     if entry.nav then
         return ns.L["SEARCH_HINT_OPEN"]
@@ -779,14 +1199,15 @@ local function ActivateEntry(entry, row)
         return
     end
     if control.kind == "check" then
-        control.set(not control.get())
-        if row then
-            local state = CheckState(entry)
-            if state then
-                row.badge:SetText(state)
-                row.badge:Show()
-            end
+        local on = not control.get()
+        control.set(on)
+        if row and row.check then
+            row.check:SetChecked(on and true or false)
         end
+        return
+    end
+    if control.kind == "slider" or control.kind == "dropdown" then
+        NavigateTo(entry)
         return
     end
     if control.kind == "press" then
@@ -895,6 +1316,70 @@ local function OnSearchEnter()
     end
 end
 
+local function CrumbMeta(data)
+    local title = data.title or ""
+    local path = data.path or ""
+    if path == "" or path == title then
+        return ""
+    end
+    local last = path:match(" > ([^>]+)$")
+    if last and title ~= "" and last == title then
+        path = path:gsub(" > [^>]+$", "")
+    end
+    return path
+end
+
+local function RowMeta(data, entry, itemID)
+    local kind = KindLabel(entry, itemID)
+    local crumbs = CrumbMeta(data)
+    local sub = RowSubtitle(entry, data.desc, itemID)
+    local parts = {}
+    if kind and kind ~= "" then
+        tinsert(parts, kind)
+    end
+    if crumbs ~= "" then
+        tinsert(parts, crumbs)
+    elseif sub and sub ~= "" and sub ~= kind then
+        tinsert(parts, sub)
+    end
+    if itemID then
+        local place = ItemPlaceFact(itemID)
+        if place then
+            tinsert(parts, place)
+        end
+        local crafter = CrafterFact(itemID, entry)
+        if crafter then
+            tinsert(parts, crafter)
+        end
+    elseif entry and (entry.id or ""):sub(1, 7) == "recipe:" then
+        local recipeID = tonumber((entry.id):match("^recipe:(%d+)"))
+        local ts = OneWoW_CatDB_TradeSkillDB_API
+        local recipe = ts and recipeID and ts.GetRecipe(recipeID)
+        local crafted = recipe and recipe.item
+        if type(crafted) == "number" and crafted > 0 then
+            local crafter = CrafterFact(crafted, entry)
+            if crafter then
+                tinsert(parts, crafter)
+            end
+        end
+    end
+    if #parts == 0 then
+        return sub or ""
+    end
+    return table.concat(parts, " | ")
+end
+
+local function RowIcon(data, entry)
+    if data.icon then
+        return data.icon
+    end
+    local group = GroupOf and GroupOf(entry) or "options"
+    if group == "options" then
+        return SETTINGS_ICON
+    end
+    return nil
+end
+
 local function ShowResults(hits)
     if not resultsFrame then
         return
@@ -907,81 +1392,139 @@ local function ShowResults(hits)
         return
     end
 
-    PrepareCard(#hits)
+    local buckets = {}
+    for i = 1, #GROUP_ORDER do
+        buckets[GROUP_ORDER[i]] = {}
+    end
+    for i = 1, #hits do
+        local group = GroupOf(hits[i].entry)
+        tinsert(buckets[group] or buckets.options, hits[i])
+    end
+
+    local displayCount = 0
+    local contentH = PAD * 2
+    for i = 1, #GROUP_ORDER do
+        local list = buckets[GROUP_ORDER[i]]
+        if #list > 0 then
+            displayCount = displayCount + 1 + #list
+            contentH = contentH + HEADER_H + #list * ROW_H
+        end
+    end
+    local viewRows = displayCount
+    if viewRows > VISIBLE_ROWS + 3 then
+        viewRows = VISIBLE_ROWS + 3
+    end
+    resultsFrame._contentH = contentH
+    resultsFrame._viewH = math.min(contentH, PAD * 2 + VISIBLE_ROWS * ROW_H + 3 * HEADER_H)
+    PrepareCard(displayCount)
 
     local y = -PAD
-    for i, data in ipairs(hits) do
-        local entry = data.entry
-        local installed = data.installed
-        local row = AcquireRow(resultsContent)
-        AnchorRow(row, resultsContent, y)
-        row:Show()
+    local hitIndex = 0
+    for g = 1, #GROUP_ORDER do
+        local group = GROUP_ORDER[g]
+        local list = buckets[group]
+        if #list > 0 then
+            local header = AcquireRow(resultsContent)
+            AnchorRow(header, resultsContent, y)
+            header:Show()
+            FitHeader(header, ns.L[GROUP_LABEL[group]])
+            y = y - HEADER_H
 
-        local hint = HintText(entry)
-        local full = data.desc
-        local itemID, quality = HitItem(data)
-        local desc = RowSubtitle(entry, full, itemID)
-        if (not desc or desc == "") and hint then
-            desc = hint
-        end
-        local statusText, statusKey = CollectionBadge(entry)
-        local cut = FitRow(row, data.path, desc, installed, CheckState(entry), data.icon, itemID, statusText, statusKey)
-        local tip = nil
-        local more = full and full ~= "" and PlainLine(full) ~= PlainLine(desc)
-        if cut or more then
-            tip = data.path or ""
-            if full and full ~= "" and full ~= data.path then
-                tip = tip .. "\n" .. full
-            end
-            if hint and hint ~= desc and hint ~= tip then
-                tip = tip .. "\n" .. hint
-            end
-        elseif hint and hint ~= desc then
-            tip = hint
-        end
-        if installed then
-            if not PaintItemName(row.pathText, itemID, quality) then
-                OneWoW_GUI:BindThemeColor(row.pathText, "text", "ACCENT_PRIMARY")
-            end
-            OneWoW_GUI:BindThemeColor(row.descText, "text", "TEXT_SECONDARY")
-        else
-            PaintMuted(row.pathText)
-            PaintMuted(row.descText)
-        end
+            for i = 1, #list do
+                local data = list[i]
+                local entry = data.entry
+                local installed = data.installed
+                local row = AcquireRow(resultsContent)
+                AnchorRow(row, resultsContent, y)
+                row:Show()
 
-        if i < #hits then
-            OneWoW_GUI:BindThemeColor(row.sep, "texture", "BORDER_SUBTLE")
-            row.sep:Show()
-        else
-            row.sep:Hide()
-        end
-
-        local index = i
-        if installed then
-            row:EnableMouse(true)
-            row:SetScript("OnEnter", function(myself)
-                PaintRow(myself, index == selectedIndex, true)
-                ShowRowTip(myself, entry, tip)
-            end)
-            row:SetScript("OnLeave", function(myself)
-                PaintRow(myself, index == selectedIndex, false)
-                GameTooltip:Hide()
-            end)
-            row:SetScript("OnMouseDown", function(_, button)
-                if button ~= "LeftButton" then
-                    return
+                hitIndex = hitIndex + 1
+                local hint = HintText(entry)
+                local full = data.desc
+                local itemID, quality = HitItem(data)
+                local title = data.title
+                if not title or title == "" then
+                    title = data.path
                 end
-                if resultsFrame then
-                    resultsFrame._hold = GetTime() + 0.3
+                local desc = RowMeta(data, entry, itemID)
+                if (not desc or desc == "") and hint then
+                    desc = hint
                 end
-                selectedIndex = index
-                PaintSelection()
-                ActivateEntry(entry, row)
-            end)
-        end
+                local statusText, statusKey = CollectionBadge(entry)
+                local cut = FitRow(row, title, desc, installed, RowIcon(data, entry), itemID, statusText, statusKey, entry)
+                local tip = nil
+                local more = full and full ~= "" and PlainLine(full) ~= PlainLine(desc)
+                if cut or more then
+                    tip = title or ""
+                    if full and full ~= "" and full ~= title then
+                        tip = tip .. "\n" .. full
+                    end
+                    if hint and hint ~= desc and hint ~= tip then
+                        tip = tip .. "\n" .. hint
+                    end
+                elseif hint and hint ~= desc then
+                    tip = hint
+                end
+                if installed then
+                    if not PaintItemName(row.pathText, itemID, quality) then
+                        OneWoW_GUI:BindThemeColor(row.pathText, "text", "ACCENT_PRIMARY")
+                    end
+                    OneWoW_GUI:BindThemeColor(row.descText, "text", "TEXT_SECONDARY")
+                else
+                    PaintMuted(row.pathText)
+                    PaintMuted(row.descText)
+                end
 
-        tinsert(shownRows, { entry = entry, row = row })
-        y = y - ROW_H
+                if i < #list then
+                    OneWoW_GUI:BindThemeColor(row.sep, "texture", "BORDER_SUBTLE")
+                    row.sep:Show()
+                else
+                    row.sep:Hide()
+                end
+
+                local index = hitIndex
+                if installed then
+                    row:EnableMouse(true)
+                    row:SetScript("OnEnter", function(myself)
+                        PaintRow(myself, index == selectedIndex, true)
+                        ShowRowTip(myself, entry, tip)
+                    end)
+                    row:SetScript("OnLeave", function(myself)
+                        PaintRow(myself, index == selectedIndex, false)
+                        GameTooltip:Hide()
+                    end)
+                    row:SetScript("OnMouseDown", function(myself, button)
+                        if button ~= "LeftButton" then
+                            return
+                        end
+                        if myself.check and myself.check:IsShown() and myself.check:IsMouseOver() then
+                            selectedIndex = index
+                            PaintSelection()
+                            return
+                        end
+                        if myself.stepBack and myself.stepBack:IsShown() and (myself.stepBack:IsMouseOver() or myself.stepFwd:IsMouseOver()) then
+                            selectedIndex = index
+                            PaintSelection()
+                            return
+                        end
+                        if myself.dropBtn and myself.dropBtn:IsShown() and myself.dropBtn:IsMouseOver() then
+                            selectedIndex = index
+                            PaintSelection()
+                            return
+                        end
+                        if resultsFrame then
+                            resultsFrame._hold = GetTime() + 0.3
+                        end
+                        selectedIndex = index
+                        PaintSelection()
+                        ActivateEntry(entry, row)
+                    end)
+                end
+
+                tinsert(shownRows, { entry = entry, row = row, data = data, offset = -y })
+                y = y - ROW_H
+            end
+        end
     end
 
     selectedIndex = 1
@@ -1008,10 +1551,11 @@ local function EnsureResults()
         name = "OneWoWSearchResults",
         bgColor = "BG_PRIMARY",
         borderColor = "BORDER_FOCUS",
+        role = "menu",
+        shadow = true,
     })
     drop:SetFrameStrata("FULLSCREEN_DIALOG")
     drop:SetFrameLevel(400)
-    OneWoW_GUI:ApplyRoundChrome(drop, nil, "menu")
     drop:EnableMouseWheel(true)
     drop:SetScript("OnMouseWheel", OnWheel)
     drop:SetScript("OnMouseDown", function(myself)
@@ -1022,10 +1566,28 @@ local function EnsureResults()
     local scroll, content = OneWoW_GUI:CreateScrollFrame(drop, { width = 40 })
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", drop, "TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", drop, "BOTTOMRIGHT", -1, 1)
+    scroll:SetPoint("BOTTOMRIGHT", drop, "BOTTOMRIGHT", -1, DETAIL_H + 2)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", OnWheel)
     scroll:SetFrameLevel(drop:GetFrameLevel() + 4)
+
+    local detail = OneWoW_GUI:CreateLayoutFrame(drop)
+    detail:SetPoint("BOTTOMLEFT", drop, "BOTTOMLEFT", 8, 6)
+    detail:SetPoint("BOTTOMRIGHT", drop, "BOTTOMRIGHT", -8, 6)
+    detail:SetHeight(DETAIL_H - 8)
+    local detailTitle = OneWoW_GUI:CreateFS(detail, 11)
+    detailTitle:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
+    detailTitle:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
+    detailTitle:SetJustifyH("LEFT")
+    detailTitle:SetWordWrap(false)
+    local detailBody = OneWoW_GUI:CreateFS(detail, 10)
+    detailBody:SetPoint("TOPLEFT", detailTitle, "BOTTOMLEFT", 0, -2)
+    detailBody:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", 0, 0)
+    detailBody:SetJustifyH("LEFT")
+    detailBody:SetJustifyV("TOP")
+    detailBody:SetWordWrap(true)
+    drop.detailTitle = detailTitle
+    drop.detailBody = detailBody
 
     resultsScroll = scroll
     OneWoW_GUI:RegisterFontRoot(drop)
@@ -1033,6 +1595,57 @@ local function EnsureResults()
     resultsFrame = drop
     OneWoW_GUI:BindThemeColor(resultsFrame, "bg", "BG_PRIMARY")
     OneWoW_GUI:BindThemeColor(resultsFrame, "border", "BORDER_FOCUS")
+end
+
+PaintDetail = function(hit)
+    if not resultsFrame or not resultsFrame.detailTitle then
+        return
+    end
+    if not hit then
+        resultsFrame.detailTitle:SetText("")
+        resultsFrame.detailBody:SetText("")
+        return
+    end
+    local data = hit.data or {}
+    local entry = hit.entry
+    local title = data.title or data.path or ""
+    resultsFrame.detailTitle:SetText(title)
+    OneWoW_GUI:BindThemeColor(resultsFrame.detailTitle, "text", "TEXT_PRIMARY")
+    local lines = {}
+    local crumbs = data.path
+    if crumbs and crumbs ~= "" and crumbs ~= title then
+        tinsert(lines, crumbs)
+    end
+    if data.desc and data.desc ~= "" then
+        tinsert(lines, data.desc)
+    end
+    local itemID = HitItem(data)
+    if itemID then
+        local place = ItemPlaceFact(itemID)
+        if place then
+            tinsert(lines, place)
+        end
+        local crafter = CrafterFact(itemID, entry)
+        if crafter then
+            tinsert(lines, crafter)
+        end
+        local ilvl = C_Item.GetDetailedItemLevelInfo(itemID)
+        if type(ilvl) ~= "number" then
+            local link = select(2, C_Item.GetItemInfo(itemID))
+            if link then
+                ilvl = C_Item.GetDetailedItemLevelInfo(link)
+            end
+        end
+        if type(ilvl) == "number" and ilvl > 0 then
+            tinsert(lines, format(ns.L["SEARCH_LINE_ILVL"], ilvl))
+        end
+    end
+    local hint = HintText(entry)
+    if hint and hint ~= "" then
+        tinsert(lines, hint)
+    end
+    resultsFrame.detailBody:SetText(table.concat(lines, "\n"))
+    OneWoW_GUI:BindThemeColor(resultsFrame.detailBody, "text", "TEXT_SECONDARY")
 end
 
 local lastQuery
@@ -1065,18 +1678,18 @@ local function GroupOn(id)
     return value and true or false
 end
 
-local function GroupOf(entry)
+GroupOf = function(entry)
     local head = (entry.id or ""):match("^([^:]+)")
     if head == "mount" then
         return "mount"
     end
-    if head == "toy" or head == "pet" or head == "ach" or head == "title" then
+    if head == "toy" or head == "pet" or head == "ach" or head == "title" or head == "tmog" then
         return "collectible"
     end
     if head == "spell" then
         return "spell"
     end
-    if head == "item" or head == "bag" or head == "recipe" or head == "farm" or head == "listitem" or head == "noteitem" then
+    if head == "item" or head == "bag" or head == "store" or head == "recipe" or head == "farm" or head == "listitem" or head == "noteitem" then
         return "item"
     end
     if head == "npc" or head == "notenpc" then
@@ -1116,7 +1729,13 @@ local function OwnedOf(entry)
             return IsTitleKnown(n) and true or false
         end
     elseif head == "pet" then
-        return tonumber(rest) == nil
+        local speciesID = tonumber(rest)
+        if speciesID then
+            return (C_PetJournal.GetNumCollectedInfo(speciesID) or 0) > 0
+        end
+        return true
+    elseif head == "tmog" then
+        return entry.owned and true or false
     elseif head == "quest" then
         local n = tonumber(rest)
         if n then
@@ -1157,7 +1776,7 @@ end
 local function DoSearch(query)
     lastQuery = query
     EnsureResults()
-    ShowResults(ApplyFilters(ns.SearchRegistry:Query(query, 40)))
+    ShowResults(ApplyFilters(ns.SearchRegistry:Query(query, 80)))
 end
 
 --- Catalog name indexes finish on a later frame. Paint again if the box
@@ -1243,7 +1862,7 @@ local function StartDismissWatcher()
                 myself.timeOutside = 0
             end
             myself.timeOutside = myself.timeOutside + elapsed
-            if myself.timeOutside > 0.4 then
+            if myself.timeOutside > DISMISS_DELAY then
                 myself.timeOutside = nil
                 if AbandonIfIdle then
                     AbandonIfIdle(box)
@@ -1302,7 +1921,7 @@ local function SearchMenuOpen()
     return false
 end
 
-local function WatchMenu(menu)
+WatchMenu = function(menu)
     if not menu or not menu.HookScript or not menu.IsShown then
         return
     end
@@ -1418,7 +2037,7 @@ function AbandonIfIdle(box)
 end
 
 local function ScheduleAbandon(box)
-    C_Timer.After(0, function()
+    C_Timer.After(DISMISS_DELAY, function()
         if not box or box:HasFocus() then
             return
         end
@@ -1439,22 +2058,24 @@ local function BindingPressLine()
 end
 
 local function OpenIdleMenu(owner)
-    local menu = MenuUtil.CreateContextMenu(owner, function(_, root)
-        local function addMode(mode, key)
-            root:CreateRadio(ns.L[key], function()
-                return ns.db.global.searchBar.idle == mode
-            end, function()
+    local entries = {}
+    local function addMode(mode, key)
+        tinsert(entries, {
+            kind = "check",
+            label = ns.L[key],
+            checked = ns.db.global.searchBar.idle == mode,
+            action = function()
                 ns.db.global.searchBar.idle = mode
                 C_Timer.After(0, ApplyPaletteIdle)
-            end)
-        end
-        addMode("show", "SEARCH_IDLE_SHOW")
-        addMode("dim", "SEARCH_IDLE_DIM")
-        addMode("hide", "SEARCH_IDLE_HIDE")
-        root:CreateDivider()
-        root:CreateTitle(BindingPressLine())
-    end)
-    WatchMenu(menu)
+            end,
+        })
+    end
+    addMode("show", "SEARCH_IDLE_SHOW")
+    addMode("dim", "SEARCH_IDLE_DIM")
+    addMode("hide", "SEARCH_IDLE_HIDE")
+    tinsert(entries, { kind = "divider" })
+    tinsert(entries, { kind = "title", label = BindingPressLine() })
+    OneWoW_GUI:ShowContextMenu(owner, entries)
 end
 
 local function SetOwnedMode(mode)
@@ -1710,7 +2331,7 @@ local function EnsurePalette()
         end)
     end)
     if not OneWoW_GUI:RestoreWindowPosition(palette, ns.db.global.searchBar) then
-        palette:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+        palette:SetPoint("TOP", UIParent, "TOP", 0, -20)
     end
     palette:SetSize(PALETTE_W, PALETTE_H)
     palette:Hide()

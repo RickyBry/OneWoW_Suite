@@ -395,6 +395,16 @@ function reg:RegisterFeature(tabName, featureData)
                 OneWoW_QoL_API.SelectTooltipFeature(featureData.id)
             end or nil,
         },
+        control = {
+            kind = "check",
+            get = function()
+                return ns.SettingsFeatureRegistry:IsEnabled(tabName, featureData.id)
+            end,
+            set = function(on)
+                ns.SettingsFeatureRegistry:SetEnabled(tabName, featureData.id, on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
     })
 end
 
@@ -559,23 +569,67 @@ function reg:RegisterCVarRow(row)
                 OneWoW_QoL_API.SelectCVar(row.cvar)
             end,
         },
-        hintKey = row.widget == "checkbox" and "SEARCH_HINT_CHECK" or "SEARCH_HINT_OPEN",
+        hintKey = row.widget == "checkbox" and "SEARCH_HINT_CHECK"
+            or row.widget == "slider" and "SEARCH_HINT_SLIDER"
+            or row.widget == "dropdown" and "SEARCH_HINT_DROPDOWN"
+            or "SEARCH_HINT_OPEN",
     })
+    local cvar = row.cvar
+    local entry = byId["cvar:" .. cvar]
+    local function WriteCVar(value)
+        if reg.cvarWriter then
+            reg.cvarWriter(cvar, value)
+        else
+            C_CVar.SetCVar(cvar, value)
+        end
+    end
     if row.widget == "checkbox" then
-        local cvar = row.cvar
-        local entry = byId["cvar:" .. cvar]
         entry.control = {
             kind = "check",
             get = function()
                 return C_CVar.GetCVarBool(cvar) == true
             end,
             set = function(on)
-                local value = on and "1" or "0"
-                if reg.cvarWriter then
-                    reg.cvarWriter(cvar, value)
-                else
-                    C_CVar.SetCVar(cvar, value)
+                WriteCVar(on and "1" or "0")
+            end,
+        }
+    elseif row.widget == "slider" then
+        entry.control = {
+            kind = "slider",
+            min = row.min,
+            max = row.max,
+            step = row.step,
+            get = function()
+                return tonumber(C_CVar.GetCVar(cvar)) or row.min or 0
+            end,
+            set = function(value)
+                WriteCVar(tostring(value))
+            end,
+        }
+    elseif row.widget == "dropdown" then
+        entry.control = {
+            kind = "dropdown",
+            get = function()
+                return C_CVar.GetCVar(cvar)
+            end,
+            set = function(value)
+                WriteCVar(tostring(value))
+            end,
+            options = function()
+                local out = {}
+                local values = row.options or {}
+                for i = 1, #values do
+                    local text
+                    if row.optGlobals and row.optGlobals[i] then
+                        text = _G[row.optGlobals[i]] or row.optGlobals[i]
+                    elseif row.optLabels and row.optLabels[i] then
+                        text = ResolveText(row.optLabels[i], "OneWoW_QoL")
+                    else
+                        text = tostring(values[i])
+                    end
+                    tinsert(out, { value = values[i], text = text })
                 end
+                return out
             end,
         }
     end
@@ -759,8 +813,27 @@ function reg:Query(query, limit)
         if a.score ~= b.score then
             return a.score > b.score
         end
-        return a.path < b.path
+        local aName = a.title or a.path or ""
+        local bName = b.title or b.path or ""
+        return aName < bName
     end)
+
+    local seenItem = {}
+    local unique = {}
+    for i = 1, #hits do
+        local hit = hits[i]
+        local entry = hit.entry
+        local itemID = entry and entry.tipKind == "item" and entry.tipID
+        if type(itemID) == "number" and itemID > 0 then
+            if not seenItem[itemID] then
+                seenItem[itemID] = true
+                tinsert(unique, hit)
+            end
+        else
+            tinsert(unique, hit)
+        end
+    end
+    hits = unique
 
     if #hits <= limit then
         return hits

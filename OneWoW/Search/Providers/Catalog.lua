@@ -14,8 +14,8 @@ local tinsert = tinsert
 local tconcat = table.concat
 local C_Timer = C_Timer
 
-local WORD_MIN = 3
-local PER_KIND = 8
+local WORD_MIN = 2
+local PER_KIND = 12
 
 local itemWords, npcWords, questWords = {}, {}, {}
 local placeWords, encWords, recipeWords = {}, {}, {}
@@ -267,26 +267,38 @@ local function FirstZone(locations)
 end
 
 local function ItemDesc(itemID)
-    local npcs = OneWoW_CatDB_NPCDB_API
-    if not npcs then
-        return nil
-    end
-    local vendors = npcs.GetVendorsByItem(itemID)
-    local vendor = vendors[1]
-    if not vendor then
-        return nil
-    end
     local lines = {}
-    if vendor.name and vendor.name ~= "" then
-        tinsert(lines, format(ns.L["SEARCH_LINE_VENDOR"], vendor.name))
+    local _, itemType, itemSubType = C_Item.GetItemInfoInstant(itemID)
+    if itemSubType and itemSubType ~= "" then
+        tinsert(lines, itemSubType)
+    elseif itemType and itemType ~= "" then
+        tinsert(lines, itemType)
     end
-    local zone = FirstZone(vendor.locations)
-    if zone then
-        tinsert(lines, format(ns.L["SEARCH_LINE_ZONE"], zone))
+    local ilvl = C_Item.GetDetailedItemLevelInfo(itemID)
+    if type(ilvl) == "number" and ilvl > 1 then
+        tinsert(lines, format(ns.L["SEARCH_LINE_ILVL"], ilvl))
     end
-    local stock = vendor.items and vendor.items[itemID]
-    if stock and stock.cost and stock.cost > 0 then
-        tinsert(lines, format(ns.L["SEARCH_LINE_COST"], OneWoW.Format.FormatGold(stock.cost)))
+    local count = C_Item.GetItemCount(itemID, true)
+    if type(count) == "number" and count > 0 then
+        tinsert(lines, format(ns.L["SEARCH_LINE_COUNT"], count))
+    end
+    local npcs = OneWoW_CatDB_NPCDB_API
+    if npcs then
+        local vendors = npcs.GetVendorsByItem(itemID)
+        local vendor = vendors and vendors[1]
+        if vendor then
+            if vendor.name and vendor.name ~= "" then
+                tinsert(lines, format(ns.L["SEARCH_LINE_VENDOR"], vendor.name))
+            end
+            local zone = FirstZone(vendor.locations)
+            if zone then
+                tinsert(lines, format(ns.L["SEARCH_LINE_ZONE"], zone))
+            end
+            local stock = vendor.items and vendor.items[itemID]
+            if stock and stock.cost and stock.cost > 0 then
+                tinsert(lines, format(ns.L["SEARCH_LINE_COST"], OneWoW.Format.FormatGold(stock.cost)))
+            end
+        end
     end
     if #lines == 0 then
         return nil

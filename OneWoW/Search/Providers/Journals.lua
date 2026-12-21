@@ -3,6 +3,8 @@
 -- ============================================================================
 -- Achievements, toys, pets, spells, and titles from the client journals.
 -- The lists are built once, a slice at a time, the first time a name is typed.
+-- Toy and pet indexing turns every journal filter on, then restores the
+-- player's filters, so an uncollected toy or pet still matches a typed name.
 -- ============================================================================
 
 local _, ns = ...
@@ -12,8 +14,8 @@ local pairs = pairs
 local tinsert = tinsert
 local C_Timer = C_Timer
 
-local WORD_MIN = 3
-local PER_KIND = 8
+local WORD_MIN = 2
+local PER_KIND = 12
 
 local records = {}
 local words = {}
@@ -90,6 +92,69 @@ local function IdsFor(tokens)
     return out
 end
 
+local function WithToyBoxAll(fn)
+    local collected = C_ToyBox.GetCollectedShown()
+    local uncollected = C_ToyBox.GetUncollectedShown()
+    local unusable = C_ToyBox.GetUnusableShown()
+    local sources = {}
+    for i = 1, C_PetJournal.GetNumPetSources() do
+        sources[i] = C_ToyBox.IsSourceTypeFilterChecked(i)
+    end
+    local expansions = {}
+    local maxExp = GetExpansionLevel()
+    for i = 0, maxExp do
+        expansions[i] = C_ToyBox.IsExpansionTypeFilterChecked(i)
+    end
+
+    C_ToyBox.SetCollectedShown(true)
+    C_ToyBox.SetUncollectedShown(true)
+    C_ToyBox.SetUnusableShown(true)
+    C_ToyBox.SetAllSourceTypeFilters(true)
+    C_ToyBox.SetAllExpansionTypeFilters(true)
+    C_ToyBox.SetFilterString("")
+    C_ToyBox.ForceToyRefilter()
+
+    fn()
+
+    C_ToyBox.SetCollectedShown(collected)
+    C_ToyBox.SetUncollectedShown(uncollected)
+    C_ToyBox.SetUnusableShown(unusable)
+    for i = 1, #sources do
+        C_ToyBox.SetSourceTypeFilter(i, sources[i])
+    end
+    for i = 0, maxExp do
+        C_ToyBox.SetExpansionTypeFilter(i, expansions[i])
+    end
+    C_ToyBox.ForceToyRefilter()
+end
+
+local function WithPetJournalAll(fn)
+    local collected = C_PetJournal.IsFilterChecked(LE_PET_JOURNAL_FILTER_COLLECTED)
+    local notCollected = C_PetJournal.IsFilterChecked(LE_PET_JOURNAL_FILTER_NOT_COLLECTED)
+    local types = {}
+    for i = 1, C_PetJournal.GetNumPetTypes() do
+        types[i] = C_PetJournal.IsPetTypeChecked(i)
+    end
+    local sources = {}
+    for i = 1, C_PetJournal.GetNumPetSources() do
+        sources[i] = C_PetJournal.IsPetSourceChecked(i)
+    end
+    C_PetJournal.SetFilterChecked(LE_PET_JOURNAL_FILTER_COLLECTED, true)
+    C_PetJournal.SetFilterChecked(LE_PET_JOURNAL_FILTER_NOT_COLLECTED, true)
+    C_PetJournal.SetAllPetTypesChecked(true)
+    C_PetJournal.SetAllPetSourcesChecked(true)
+    C_PetJournal.ClearSearchFilter()
+    fn()
+    C_PetJournal.SetFilterChecked(LE_PET_JOURNAL_FILTER_COLLECTED, collected)
+    C_PetJournal.SetFilterChecked(LE_PET_JOURNAL_FILTER_NOT_COLLECTED, notCollected)
+    for i = 1, #types do
+        C_PetJournal.SetPetTypeFilter(i, types[i])
+    end
+    for i = 1, #sources do
+        C_PetJournal.SetPetSourceChecked(i, sources[i])
+    end
+end
+
 local function IndexLoaded(shouldYield)
     local cats = GetCategoryList()
     if cats then
@@ -110,45 +175,72 @@ local function IndexLoaded(shouldYield)
         end
     end
 
-    local toyCount = C_ToyBox.GetNumToys()
-    for i = 1, toyCount do
-        local itemID = C_ToyBox.GetToyFromIndex(i)
-        if itemID and itemID > 0 then
-            local _, name, icon = C_ToyBox.GetToyInfo(itemID)
-            local toyID = itemID
-            AddRecord("toy", toyID, name, icon, function()
-                if C_Item.IsUsableItem(toyID) and not OneWoW.Restriction.IsProtectedActionBlocked() then
-                    UseToy(toyID)
-                    return
-                end
-                CollectionsJournal_LoadUI()
-                SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_TOYS)
-            end, "item", toyID)
-        end
-        ns.ChunkedJob.YieldIfNeeded(shouldYield)
-    end
-
-    local petCount = C_PetJournal.GetNumPets()
-    for i = 1, petCount do
-        local petID, speciesID, _, _, _, _, _, name, icon = C_PetJournal.GetPetInfoByIndex(i)
-        if name and name ~= "" and (petID or speciesID) then
-            local guid = petID
-            local key = guid or speciesID
-            AddRecord("pet", key, name, icon, function()
-                if guid and C_PetJournal.PetIsSummonable(guid) and not OneWoW.Restriction.IsProtectedActionBlocked() then
-                    if C_PetJournal.GetSummonedPetGUID() == guid then
-                        C_PetJournal.DismissSummonedPet()
-                    else
-                        C_PetJournal.SummonPetByGUID(guid)
+    WithToyBoxAll(function()
+        local toyCount = C_ToyBox.GetNumToys()
+        for i = 1, toyCount do
+            local itemID = C_ToyBox.GetToyFromIndex(i)
+            if itemID and itemID > 0 then
+                local _, name, icon = C_ToyBox.GetToyInfo(itemID)
+                local toyID = itemID
+                AddRecord("toy", toyID, name, icon, function()
+                    if PlayerHasToy(toyID) and C_Item.IsUsableItem(toyID) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                        UseToy(toyID)
+                        return
                     end
-                    return
-                end
-                CollectionsJournal_LoadUI()
-                SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_PETS)
-            end, speciesID and "battlepet" or nil, speciesID)
+                    CollectionsJournal_LoadUI()
+                    SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_TOYS)
+                end, "item", toyID)
+            end
+            ns.ChunkedJob.YieldIfNeeded(shouldYield)
         end
-        ns.ChunkedJob.YieldIfNeeded(shouldYield)
-    end
+    end)
+
+    WithPetJournalAll(function()
+        local petCount = C_PetJournal.GetNumPets()
+        local seenSpecies = {}
+        for i = 1, petCount do
+            local petID, speciesID, _, _, _, _, _, name, icon = C_PetJournal.GetPetInfoByIndex(i)
+            if speciesID and name and name ~= "" and not seenSpecies[speciesID] then
+                seenSpecies[speciesID] = true
+                local guid = petID
+                local species = speciesID
+                AddRecord("pet", species, name, icon, function()
+                    if guid and C_PetJournal.PetIsSummonable(guid) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                        if C_PetJournal.GetSummonedPetGUID() == guid then
+                            C_PetJournal.DismissSummonedPet()
+                        else
+                            C_PetJournal.SummonPetByGUID(guid)
+                        end
+                        return
+                    end
+                    CollectionsJournal_LoadUI()
+                    SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_PETS)
+                end, "battlepet", species)
+                records[#records].guid = guid
+            elseif petID and speciesID and seenSpecies[speciesID] then
+                for r = 1, #records do
+                    local rec = records[r]
+                    if rec.kind == "pet" and rec.id == speciesID and not rec.guid then
+                        rec.guid = petID
+                        rec.press = function()
+                            if C_PetJournal.PetIsSummonable(petID) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                                if C_PetJournal.GetSummonedPetGUID() == petID then
+                                    C_PetJournal.DismissSummonedPet()
+                                else
+                                    C_PetJournal.SummonPetByGUID(petID)
+                                end
+                                return
+                            end
+                            CollectionsJournal_LoadUI()
+                            SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_PETS)
+                        end
+                        break
+                    end
+                end
+            end
+            ns.ChunkedJob.YieldIfNeeded(shouldYield)
+        end
+    end)
 
     local bank = Enum.SpellBookSpellBank.Player
     local lines = C_SpellBook.GetNumSpellBookSkillLines()
@@ -253,13 +345,13 @@ ns.SearchRegistry:RegisterProvider({
                 local press = rec.press
                 local hintKey = HINT[rec.kind]
                 if rec.kind == "toy" then
-                    if C_Item.IsUsableItem(rec.id) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                    if PlayerHasToy(rec.id) and C_Item.IsUsableItem(rec.id) and not OneWoW.Restriction.IsProtectedActionBlocked() then
                         hintKey = "SEARCH_HINT_USE"
                     else
                         hintKey = "SEARCH_HINT_TOYBOX"
                     end
                 elseif rec.kind == "pet" then
-                    if type(rec.id) == "string" and C_PetJournal.PetIsSummonable(rec.id) and not OneWoW.Restriction.IsProtectedActionBlocked() then
+                    if rec.guid and C_PetJournal.PetIsSummonable(rec.guid) and not OneWoW.Restriction.IsProtectedActionBlocked() then
                         hintKey = "SEARCH_HINT_MOUNT"
                     else
                         hintKey = "SEARCH_HINT_PETS"
@@ -283,7 +375,7 @@ ns.SearchRegistry:RegisterProvider({
                         tipKind = rec.tipKind,
                         tipID = rec.tipID,
                     },
-                    score = 100,
+                    score = rec.kind == "toy" and 111 or 100,
                     installed = true,
                     path = rec.name,
                     title = rec.name,

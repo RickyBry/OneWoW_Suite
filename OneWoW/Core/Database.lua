@@ -76,9 +76,14 @@ local DEFAULTS = {
         entries = {}, -- [id] = { id, kind, name, formerNames, body, created }
     },
     -- Floating search bar position, plus idle: "hide" | "dim" | "show".
-    -- Position keys are written on drag. idle "hide" keeps the bar off until the keybind.
+    -- Default is shown at the top center. Position keys are written on drag.
+    -- idle "hide" keeps the bar off until the keybind.
     searchBar = {
-        idle = "hide",
+        idle = "show",
+        point = "TOP",
+        relativePoint = "TOP",
+        x = 0,
+        y = -20,
     },
     portalHub = {
         escEnabled = true,

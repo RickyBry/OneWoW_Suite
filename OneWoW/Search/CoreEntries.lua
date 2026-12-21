@@ -8,7 +8,9 @@
 
 local _, ns = ...
 
+local OneWoW_GUI = OneWoW_GUI
 local reg = ns.SearchRegistry
+local tinsert = tinsert
 
 local function Label(key)
     return function()
@@ -17,6 +19,49 @@ local function Label(key)
 end
 
 local Shared = Label
+
+local displayNav = { module = "settings", subtab = "settings" }
+
+local function DisplayPath(title)
+    return { function() return SETTINGS end, function() return DISPLAY end, title }
+end
+
+local function ThemeLabel(key)
+    if key == "random" then
+        return ns.L["THEME_RANDOM"]
+    end
+    return ns.L["THEME_" .. string.upper(key)] or key
+end
+
+local function ThemeOptions()
+    local out = { { value = "random", text = ns.L["THEME_RANDOM"] } }
+    local groups = OneWoW_GUI.Constants.THEME_MENU_GROUPS
+    for g = 1, #groups do
+        local keys = groups[g].keys
+        for i = 1, #keys do
+            tinsert(out, { value = keys[i], text = ThemeLabel(keys[i]) })
+        end
+    end
+    return out
+end
+
+local function FontOptions()
+    local out = {}
+    local list = OneWoW_GUI:GetFontList()
+    for i = 1, #list do
+        tinsert(out, { value = list[i].key, text = list[i].label })
+    end
+    return out
+end
+
+local function LanguageOptions()
+    local out = {}
+    for i = 1, #ns.Locale.SUPPORTED do
+        local row = ns.Locale.SUPPORTED[i]
+        tinsert(out, { value = row.code, text = row.native })
+    end
+    return out
+end
 
 -- ---- Home + core Settings tabs ----
 
@@ -80,12 +125,43 @@ local displayRows = {
         title = Shared("LANGUAGE_SELECTION"),
         description = Shared("LANGUAGE_DESC"),
         tags = { "language", "locale", "translation" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("language") or "enUS"
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("language", value)
+            end,
+            options = LanguageOptions,
+            label = function(value)
+                for i = 1, #ns.Locale.SUPPORTED do
+                    if ns.Locale.SUPPORTED[i].code == value then
+                        return ns.Locale.SUPPORTED[i].native
+                    end
+                end
+                return value
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
     },
     {
         id = "settings:theme",
         title = Shared("THEME_SECTION"),
         description = Shared("THEME_DESC"),
         tags = { "theme", "color", "appearance" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("theme")
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("theme", value)
+            end,
+            options = ThemeOptions,
+            label = ThemeLabel,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
     },
     {
         id = "settings:icon",
@@ -98,18 +174,218 @@ local displayRows = {
         title = Shared("FONT_SECTION"),
         description = Shared("FONT_DESC"),
         tags = { "font", "typeface", "size" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("font") or "default"
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("font", value)
+            end,
+            options = FontOptions,
+            label = function(value)
+                local info = OneWoW_GUI:GetFontInfoByKey(value or "default")
+                return info and info.label or value
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
+    },
+    {
+        id = "settings:fontsize",
+        title = Shared("FONT_SIZE_SECTION"),
+        description = Shared("FONT_SIZE_DESC"),
+        tags = { "font size", "text size", "scale" },
+        control = {
+            kind = "slider",
+            min = -10,
+            max = 32,
+            step = 1,
+            get = function()
+                return OneWoW_GUI:GetSetting("fontSizeOffset") or 0
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("fontSizeOffset", value)
+            end,
+        },
+        hintKey = "SEARCH_HINT_SLIDER",
     },
     {
         id = "settings:minimap",
-        title = Shared("MINIMAP_SECTION"),
+        title = Shared("MINIMAP_SHOW_BTN"),
         description = Shared("MINIMAP_SECTION_DESC"),
         tags = { "minimap", "minimap button", "ldb" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("minimap.hide") ~= true
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("minimap.hide", not on)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
     },
     {
-        id = "settings:money",
-        title = Shared("VALUE_DISPLAY_SECTION"),
+        id = "settings:dropshadow",
+        title = Label("DROP_SHADOW"),
+        tags = { "shadow", "drop shadow", "drop shadows" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("dropShadow") ~= false
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("dropShadow", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:popuptrim",
+        title = Label("POPUP_TRIM"),
+        tags = { "trim", "popup", "accent" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("popupTrim") ~= false
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("popupTrim", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:titlebarfill",
+        title = Label("TITLE_BAR_FILL"),
+        tags = { "title bar", "fill" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("titleBarFill") == true
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("titleBarFill", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:titlebarmode",
+        title = Shared("TITLE_BAR_STYLE"),
+        description = Shared("TITLE_BAR_STYLE_NOTICE"),
+        tags = { "title bar", "thin", "normal" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("titleBarMode") or "thin"
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("titleBarMode", value)
+            end,
+            options = function()
+                return {
+                    { value = "thin", text = ns.L["TITLE_BAR_THIN"] },
+                    { value = "normal", text = ns.L["TITLE_BAR_NORMAL"] },
+                }
+            end,
+            label = function(value)
+                if value == "normal" then
+                    return ns.L["TITLE_BAR_NORMAL"]
+                end
+                return ns.L["TITLE_BAR_THIN"]
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
+    },
+    {
+        id = "settings:hubnav",
+        title = Label("HUB_NAV"),
+        description = Label("HUB_NAV_DESC"),
+        tags = { "hub navigation", "tabs", "dropdowns" },
+        control = {
+            kind = "dropdown",
+            get = function()
+                return OneWoW_GUI:GetSetting("hubNav") or "dropdown"
+            end,
+            set = function(value)
+                OneWoW_GUI:SetSetting("hubNav", value)
+            end,
+            options = function()
+                return {
+                    { value = "dropdown", text = ns.L["HUB_NAV_DROPDOWNS"] },
+                    { value = "tabs", text = ns.L["HUB_NAV_TABS"] },
+                }
+            end,
+            label = function(value)
+                if value == "tabs" then
+                    return ns.L["HUB_NAV_TABS"]
+                end
+                return ns.L["HUB_NAV_DROPDOWNS"]
+            end,
+        },
+        hintKey = "SEARCH_HINT_DROPDOWN",
+    },
+    {
+        id = "settings:money-letters",
+        title = Shared("VALUE_DISPLAY_LETTERS"),
         description = Shared("VALUE_DISPLAY_DESC"),
-        tags = { "gold", "money", "copper", "silver", "comma", "separator", "thousands" },
+        tags = { "gold", "money", "letters", "coins" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("moneyDisplay.useLetters") == true
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("moneyDisplay.useLetters", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:money-grouping",
+        title = Shared("VALUE_DISPLAY_GROUPING"),
+        tags = { "gold", "comma", "separator", "thousands" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("moneyDisplay.useGrouping") ~= false
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("moneyDisplay.useGrouping", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:money-regional",
+        title = Shared("VALUE_DISPLAY_REGIONAL"),
+        tags = { "gold", "regional", "locale" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("moneyDisplay.useRegionalNumbers") ~= false
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("moneyDisplay.useRegionalNumbers", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    },
+    {
+        id = "settings:money-white",
+        title = Shared("VALUE_DISPLAY_WHITE"),
+        tags = { "gold", "white", "classic" },
+        control = {
+            kind = "check",
+            get = function()
+                return OneWoW_GUI:GetSetting("moneyDisplay.useWhiteValues") == true
+            end,
+            set = function(on)
+                OneWoW_GUI:SetSetting("moneyDisplay.useWhiteValues", on and true or false)
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
     },
 }
 
@@ -120,8 +396,10 @@ for i = 1, #displayRows do
         title = row.title,
         description = row.description,
         tags = row.tags,
-        path = { function() return SETTINGS end, function() return DISPLAY end, row.title },
-        nav = { module = "settings", subtab = "settings" },
+        path = DisplayPath(row.title),
+        nav = displayNav,
+        control = row.control,
+        hintKey = row.hintKey,
     })
 end
 

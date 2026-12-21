@@ -747,15 +747,19 @@ trees.
 
 Haystacks store locale keys and are rebuilt on `Locale:OnApply`. English
 synonym `tags` are extra (for example `popup` / `pins` on zone-window rows).
-Clicking a hit calls `SelectModuleTab` and any `nav.open`.
+The result list shows the hit title, a kind and path line, and a live control
+when the row can toggle, step, or pick a value. Hits are grouped (options,
+items, mounts, and so on). Clicking a hit runs that control, or
+`SelectModuleTab` and any `nav.open`. Alt-click opens the page.
 
 Optional QoL module `tags` on `Define` are merged into that module's search
 row. See `OneWoW_QoL/DEVELOPERS.md`.
 
 **Automatic vs leftover.** Hub tabs, Settings panels, SettingsFeatureRegistry
-rows, QoL `Define` (module + toggles), overlay presets, and CVar rows register
-themselves. A custom settings window that is not in those hooks needs
-`OneWoW.Search:Register` in that addon's `Search.lua`.
+rows (with On/Off), QoL `Define` (module + toggles), overlay presets, Display
+rows, and CVar rows (checkbox, slider, dropdown) register themselves. A custom
+settings window that is not in those hooks needs `OneWoW.Search:Register` in
+that addon's `Search.lua`, with a `control` when the row can change a value.
 
 **Player phrasing** is two tables in `Search/SearchRegistry.lua` (edit there
 only): `STOPWORDS` are dropped; `INTENT` verbs boost a hit but are never
@@ -1395,7 +1399,7 @@ Channels include `RegisterDirtyCallback`, `RegisterDelayedCallback`,
 fan-out. See [INVENTORY.md](INVENTORY.md).
 
 Suite-wide bag/bank/guild consolidation is complete: Bags, Storage, Overlays2,
-QoL, ShoppingList, Trackers, DirectDeposit, Accounting, and AltTracker `t-bank`
+QoL, ShoppingList, Trackers, DirectDeposit, and Accounting
 consume these channels (or types/helpers). The single-owner rule is enforced by
 `core-event-funnel` (§3.10), seeded with Inventory-owned bag/bank/`GUILDBANK*`
 event names → `Inventory.lua` (PIM is not seeded). Mail remains local;
