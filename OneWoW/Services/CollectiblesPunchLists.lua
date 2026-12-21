@@ -498,30 +498,31 @@ end
 --- Chat dump: class filter + collection status for every group candidate.
 ---@param cacheItemID number|nil
 function Collectibles.DumpPunchListDebug(cacheItemID)
+    local L = ns.L
     cacheItemID = tonumber(cacheItemID)
     if not cacheItemID then
-        PunchDebugPrint("hover a cache/chest tooltip, or pass itemID (e.g. /1wpunch 257026)")
+        PunchDebugPrint(L["PUNCH_DEBUG_NEED_TARGET"])
         return
     end
 
     local entry = CACHE_ENTRIES[cacheItemID]
     local cacheName = ResolveCacheName(cacheItemID)
     local _, classToken, classID = UnitClass("player")
-    PunchDebugPrint("=== Punch-list debug ===")
+    PunchDebugPrint(L["PUNCH_DEBUG_HEADER"])
     PunchDebugPrint(format(
-        "cacheItemID=%d name=%q class=%s classID=%s",
+        L["PUNCH_DEBUG_CACHE"],
         cacheItemID, cacheName, tostring(classToken), tostring(classID)
     ))
 
     if not entry then
-        PunchDebugPrint("no CACHE_ENTRIES for this itemID")
+        PunchDebugPrint(L["PUNCH_DEBUG_NO_ENTRY"])
         return
     end
 
-    PunchDebugPrint(format("group=%s mode=%s", entry.group, entry.mode))
+    PunchDebugPrint(format(L["PUNCH_DEBUG_GROUP"], entry.group, entry.mode))
     local group = CONTENT_GROUPS[entry.group]
     if not group then
-        PunchDebugPrint("missing CONTENT_GROUPS." .. entry.group)
+        PunchDebugPrint(format(L["PUNCH_DEBUG_MISSING_GROUP"], entry.group))
         return
     end
 
@@ -530,28 +531,28 @@ function Collectibles.DumpPunchListDebug(cacheItemID)
     local raw = group.contents
     local passFilter, failFilter = 0, 0
     local noStatus, collectedN, missingN = 0, 0, 0
-    PunchDebugPrint(format("rawContents=%d - per-item:", #raw))
+    PunchDebugPrint(format(L["PUNCH_DEBUG_RAW"], #raw))
 
     for i = 1, #raw do
         local itemID = raw[i]
         local name = C_Item.GetItemNameByID(itemID) or C_Item.GetItemInfo(itemID) or "?"
         local flag = GearProficiency.GetItemFlag(itemID)
-        local flagName = GearProficiency.GetFlagName(flag) or "nil"
+        local flagName = GearProficiency.GetFlagName(flag) or tostring(nil)
         local allowed = GearProficiency.ClassAllowsItem(itemID)
         local status = Collectibles.GetItemCollectionStatus(itemID, nil, { light = true })
         local statusBits
         if status and status.applicable then
-            statusBits = format("status collected=%s", tostring(status.collected))
+            statusBits = format(L["PUNCH_DEBUG_STATUS_COLLECTED"], tostring(status.collected))
             if status.collected then
                 collectedN = collectedN + 1
             else
                 missingN = missingN + 1
             end
         elseif status then
-            statusBits = "status=notApplicable"
+            statusBits = L["PUNCH_DEBUG_STATUS_NA"]
             noStatus = noStatus + 1
         else
-            statusBits = "status=nil"
+            statusBits = L["PUNCH_DEBUG_STATUS_NIL"]
             noStatus = noStatus + 1
         end
 
@@ -562,18 +563,18 @@ function Collectibles.DumpPunchListDebug(cacheItemID)
         end
 
         PunchDebugPrint(format(
-            "  [%d] %d %q flag=%s allowed=%s %s",
+            L["PUNCH_DEBUG_ROW"],
             i, itemID, name, flagName, tostring(allowed), statusBits
         ))
     end
 
     local filtered = GetFilteredContents(entry.group)
     PunchDebugPrint(format(
-        "filter: allowed=%d denied=%d filtered=%s",
-        passFilter, failFilter, filtered and tostring(#filtered) or "nil"
+        L["PUNCH_DEBUG_FILTER"],
+        passFilter, failFilter, filtered and tostring(#filtered) or tostring(nil)
     ))
     PunchDebugPrint(format(
-        "collection among raw: collected=%d missing=%d noStatus=%d",
+        L["PUNCH_DEBUG_COLLECTION"],
         collectedN, missingN, noStatus
     ))
 
@@ -586,21 +587,21 @@ function Collectibles.DumpPunchListDebug(cacheItemID)
             summary = SummarizePunchList(filtered, tipData, cacheItemID)
         end
         if not summary then
-            PunchDebugPrint("GetPunchListSummary result=nil")
+            PunchDebugPrint(L["PUNCH_DEBUG_NO_SUMMARY"])
         else
             PunchDebugPrint(format(
-                "summary cacheName=%q missingCount=%d",
+                L["PUNCH_DEBUG_SUMMARY"],
                 summary.cacheName, #summary.missing
             ))
             for i = 1, #summary.missing do
                 local row = summary.missing[i]
                 PunchDebugPrint(format(
-                    "  missing[%d] %d %q quality=%s",
+                    L["PUNCH_DEBUG_MISSING_ROW"],
                     i, row.itemID, row.name, tostring(row.quality)
                 ))
             end
             if #summary.missing == 0 then
-                PunchDebugPrint("(empty missing >> tooltip shows All collected)")
+                PunchDebugPrint(L["PUNCH_DEBUG_EMPTY"])
             end
         end
     end

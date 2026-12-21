@@ -251,26 +251,42 @@ end
 -- it from addon code taints the button, and the protected use of its item
 -- (C_Container.UseContainerItem) is then blocked until /reload. Blizzard
 -- refreshes its own dim layer; only the open bank re-syncs (see surfaces).
-local function PaintButton(button, itemID, itemLink, itemLocation, context, classID)
-    local matches = EvaluateMatches(itemID, itemLink, itemLocation, context, button._owbOverlayBagID, button._owbOverlaySlotID)
-    local quality = select(3, C_Item.GetItemInfo(itemLink))
-    for i, def in ipairs(matches) do
-        -- Definitions are discarded on settings changes. Share one immutable
-        -- paint config across all slots matching the same rule.
-        def.paint = def.paint or BuildPaint(def)
-        Renderer:ApplyOverlay(button, def.paint, i, nil, quality)
+local function ButtonWantsOverlays(button)
+    if button._owbPaintOverlays ~= nil then
+        return button._owbPaintOverlays
     end
+    return IsGlobalEnabled()
+end
 
-    local ilvlCfg = GetItemLevelCfg()
-    if ilvlCfg.enabled and BuiltinAppliesToContext(ilvlCfg, context) then
-        local text = ComputeItemLevelText(ilvlCfg, itemLink, classID, itemLocation)
-        if text then
-            Renderer:ApplyItemLevel(button, ilvlCfg, text, quality)
+local function ButtonWantsQualityBorder(button)
+    if button._owbPaintQualityBorder ~= nil then
+        return button._owbPaintQualityBorder
+    end
+    return true
+end
+
+local function PaintButton(button, itemID, itemLink, itemLocation, context, classID)
+    local quality = select(3, C_Item.GetItemInfo(itemLink))
+    if ButtonWantsOverlays(button) then
+        local matches = EvaluateMatches(itemID, itemLink, itemLocation, context, button._owbOverlayBagID, button._owbOverlaySlotID)
+        for i, def in ipairs(matches) do
+            -- Definitions are discarded on settings changes. Share one immutable
+            -- paint config across all slots matching the same rule.
+            def.paint = def.paint or BuildPaint(def)
+            Renderer:ApplyOverlay(button, def.paint, i, nil, quality)
+        end
+
+        local ilvlCfg = GetItemLevelCfg()
+        if ilvlCfg.enabled and BuiltinAppliesToContext(ilvlCfg, context) then
+            local text = ComputeItemLevelText(ilvlCfg, itemLink, classID, itemLocation)
+            if text then
+                Renderer:ApplyItemLevel(button, ilvlCfg, text, quality)
+            end
         end
     end
 
     local qbCfg = GetQualityBorderCfg()
-    if qbCfg.enabled and BuiltinAppliesToContext(qbCfg, context) then
+    if qbCfg.enabled and ButtonWantsQualityBorder(button) and BuiltinAppliesToContext(qbCfg, context) then
         -- Only paint when quality is known. Avoid ApplyQualityBorder(nil) which
         -- hides an existing border during async item-info / re-layout passes.
         if quality then
@@ -295,7 +311,9 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
         return
     end
 
-    if not IsGlobalEnabled() then
+    local wantsOverlays = ButtonWantsOverlays(button)
+    local wantsBorder = GetQualityBorderCfg().enabled and ButtonWantsQualityBorder(button)
+    if not wantsOverlays and not wantsBorder then
         Renderer:CleanButton(button)
         return
     end
@@ -346,8 +364,13 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
         and button._owbOverlayPaintGen == paintGeneration
         and C_Item.IsItemDataCachedByID(itemID) then
         local qbCfg = GetQualityBorderCfg()
-        local needsQb = qbCfg.enabled and BuiltinAppliesToContext(qbCfg, context)
+        local needsQb = qbCfg.enabled and ButtonWantsQualityBorder(button) and BuiltinAppliesToContext(qbCfg, context)
         local qbFrame = button.onewow_qualityBorderFrame
+        -- Turning the border off must hide a border that is already painted.
+        -- skip_same used to treat "not required" as success and leave it on.
+        if not needsQb then
+            Renderer:HideQualityBorder(button)
+        end
         local qbOk = not needsQb
             or (button._owbQbQuality and qbFrame and qbFrame:IsShown())
         if qbOk then
@@ -386,7 +409,7 @@ local function BuildOverlaysForButton(button, itemLink, itemLocation, context)
         item:ContinueOnItemLoad(function()
             if button._owbOverlayRequest ~= item then return end
             button._owbOverlayRequest = nil
-            if not IsGlobalEnabled() then return end
+            if not ButtonWantsOverlays(button) and not (GetQualityBorderCfg().enabled and ButtonWantsQualityBorder(button)) then return end
             -- Re-check the button still shows this item (async load can
             -- outlive a slot change).
             if button.onewow_itemLink ~= itemLink then return end
@@ -411,7 +434,11 @@ end
 --- For surfaces that only know an itemID (mail, Auction House). An uncached
 --- item loads first, then paints unless the button was repainted or cleaned.
 function Engine:ProcessButtonForItemID(button, itemID, location, context)
-    if not button or not itemID or not IsGlobalEnabled() then
+    if not button or not itemID then
+        Renderer:CleanButton(button)
+        return
+    end
+    if not ButtonWantsOverlays(button) and not (GetQualityBorderCfg().enabled and ButtonWantsQualityBorder(button)) then
         Renderer:CleanButton(button)
         return
     end
@@ -426,7 +453,7 @@ function Engine:ProcessButtonForItemID(button, itemID, location, context)
     item:ContinueOnItemLoad(function()
         if button._owbOverlayRequest ~= item then return end
         button._owbOverlayRequest = nil
-        if not IsGlobalEnabled() then return end
+        if not ButtonWantsOverlays(button) and not (GetQualityBorderCfg().enabled and ButtonWantsQualityBorder(button)) then return end
         local _, loaded = C_Item.GetItemInfo(itemID)
         BuildOverlaysForButton(button, loaded, location, context)
     end)

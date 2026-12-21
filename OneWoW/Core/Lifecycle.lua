@@ -98,9 +98,10 @@ end
 --- record. Reads as a startup timeline.
 function Trace:Dump()
     local stored = (self.count < RING_SIZE) and self.count or RING_SIZE
-    print(TRACE_PREFIX .. format(" dump - recording %s, %d event(s)", self.enabled and "ON" or "OFF", stored))
+    local L = ns.L
+    print(TRACE_PREFIX .. format(L["TRACE_DUMP_HEADER"], self.enabled and L["GUI_TOGGLE_ON"] or L["GUI_TOGGLE_OFF"], stored))
     if stored == 0 then
-        print("  (no events - /1wtrace on, then /reload to capture startup)")
+        print(L["TRACE_DUMP_EMPTY"])
         return
     end
     local firstT
@@ -432,24 +433,24 @@ function Lifecycle:CreateHandlerRegistry(owner)
     return owner
 end
 
--- Dev-only lifecycle trace command. Hardcoded English, mirroring the Bags
--- /owblayout precedent; this is a developer chat tool, not user-facing UI.
+-- Dev-only lifecycle trace command. Chat output is localized.
 SLASH_ONEWOW_TRACE1 = "/1wtrace"
 SlashCmdList["ONEWOW_TRACE"] = function(msg)
     msg = (type(msg) == "string") and msg:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
+    local L = ns.L
     if msg == "on" then
         Trace:Clear()
         Trace:SetEnabled(true)
-        print(TRACE_PREFIX .. ": |cFF00FF00enabled|r. /reload to capture startup, then /1wtrace dump")
+        print(TRACE_PREFIX .. L["TRACE_ENABLED"])
     elseif msg == "off" then
         Trace:SetEnabled(false)
-        print(TRACE_PREFIX .. ": disabled. /1wtrace dump still works.")
+        print(TRACE_PREFIX .. L["TRACE_DISABLED"])
     elseif msg == "clear" or msg == "reset" then
         Trace:Clear()
-        print(TRACE_PREFIX .. ": ring cleared.")
+        print(TRACE_PREFIX .. L["TRACE_CLEARED"])
     elseif msg == "dump" then
         Trace:Dump()
     else
-        print(TRACE_PREFIX .. ": usage: /1wtrace on | off | clear | dump  (recording " .. (Trace.enabled and "ON" or "OFF") .. ")")
+        print(TRACE_PREFIX .. format(L["TRACE_USAGE"], Trace.enabled and L["GUI_TOGGLE_ON"] or L["GUI_TOGGLE_OFF"]))
     end
 end

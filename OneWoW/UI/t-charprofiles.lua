@@ -668,7 +668,8 @@ function UI:ShowCharProfileRestoreDialog(profileName, profile, onRestored)
     frame._profile = profile
     frame._onRestored = onRestored
     result.titleBar:SetTitle(string.format(L["PROFILES_CHAR_RESTORE_TITLE"], profileName))
-    frame._savedDate:SetText(string.format(L["PROFILES_SAVED_AT"], date("%Y-%m-%d %H:%M", profile.timestamp or 0)))
+    local savedAtFormat = "%Y-%m-%d %H:%M"
+    frame._savedDate:SetText(string.format(L["PROFILES_SAVED_AT"], date(savedAtFormat, profile.timestamp or 0)))
     frame._selectLabel:SetText(L["PROFILES_CHAR_SELECT"])
     if profile.savedBy then
         frame._savedBy:SetText(string.format(L["PROFILES_CHAR_SAVED_BY"], profile.savedBy))

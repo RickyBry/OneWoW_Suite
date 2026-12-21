@@ -152,7 +152,7 @@ function ns:RunCoreLoginSequence()
         for _, c in ipairs(comps) do
             tinsert(parts, "|cFFFFFFFF" .. c.name .. "|r")
         end
-        print("|cFF00FF00OneWoW|r |cFF888888v." .. ver .. "|r: " .. table.concat(parts, " + ") .. " |cFF00FF00loaded|r - /1w")
+        print(format(L["CHAT_LOADED_BANNER"], ver, table.concat(parts, " + ")))
     end
 
     -- First-run feature picker: show once per account. Delayed a few
@@ -181,7 +181,7 @@ end
 
 _G["1WoW_OnAddonCompartmentEnter"] = function(_, button)
     GameTooltip:SetOwner(button, "ANCHOR_LEFT")
-    GameTooltip:SetText("|cFFFFD1001WoW|r", 1, 1, 1)
+    GameTooltip:SetText(L["COMPARTMENT_TITLE"], 1, 1, 1)
     local modCount = ns:GetLoadedModuleCount()
     if modCount > 0 then
         GameTooltip:AddLine(format(ns.L["MINIMAP_MODULES_LOADED"], modCount), 0.7, 0.7, 0.7)

@@ -3959,13 +3959,18 @@ local function TruncateForChat(text, maxLen)
     return text:sub(1, maxLen) .. "..."
 end
 
+local PROP_CURRENT_SEASON_RESOLVED = "_currentSeasonResolved"
+local PROP_TOOLTIP_DATA_MISSING = "_tooltipDataMissing"
+local PROP_NAMED_SEASONS_RESOLVED = "_namedSeasonsResolved"
+
 local function DumpTooltipDataSection(title, tooltipData, currentLabel)
+    local L = ns.L
     print(DEBUG_PREFIX .. ": " .. title)
     if not tooltipData or not tooltipData.lines then
-        print(DEBUG_PREFIX .. ":   (no tooltip data)")
+        print(DEBUG_PREFIX .. L["PE_DEBUG_NO_DATA"])
         return
     end
-    print(DEBUG_PREFIX .. format(":   %d lines", #tooltipData.lines))
+    print(DEBUG_PREFIX .. format(L["PE_DEBUG_LINE_COUNT"], #tooltipData.lines))
     for index, row in ipairs(tooltipData.lines) do
         local typeName = TOOLTIP_LINE_TYPE_NAMES[row.type] or tostring(row.type)
         local left = row.leftText or ""
@@ -3974,20 +3979,20 @@ local function DumpTooltipDataSection(title, tooltipData, currentLabel)
         local gray = IsGrayTooltipLine(row)
         local mentions = currentLabel and TooltipLineMentionsSeason(row, currentLabel) or false
         print(DEBUG_PREFIX .. format(
-            ":   [%d] type=%s gray=%s season=%s",
+            L["PE_DEBUG_LINE"],
             index, typeName, tostring(gray), tostring(mentions)
         ))
         if left ~= "" then
-            print(DEBUG_PREFIX .. format(":        left=%q", left))
+            print(DEBUG_PREFIX .. format(L["PE_DEBUG_LEFT"], left))
         end
         if right ~= "" then
-            print(DEBUG_PREFIX .. format(":       right=%q", right))
+            print(DEBUG_PREFIX .. format(L["PE_DEBUG_RIGHT"], right))
         end
         if stripped ~= "" and stripped ~= left and stripped ~= right then
-            print(DEBUG_PREFIX .. format(":     stripped=%q", stripped))
+            print(DEBUG_PREFIX .. format(L["PE_DEBUG_STRIPPED"], stripped))
         end
         if row.leftColor then
-            print(DEBUG_PREFIX .. format(":        leftColor=%s", FormatTooltipColor(row.leftColor)))
+            print(DEBUG_PREFIX .. format(L["PE_DEBUG_LEFTCOLOR"], FormatTooltipColor(row.leftColor)))
         end
     end
 end
@@ -3998,21 +4003,20 @@ end
 ---@param slotID number|nil
 ---@param hyperlink string|nil
 function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
+    local L = ns.L
     local currentLabel = GetCurrentSeasonLabel()
-    print(DEBUG_PREFIX .. ": === Tooltip debug ===")
+    print(DEBUG_PREFIX .. L["PE_DEBUG_HEADER"])
     print(DEBUG_PREFIX .. format(
-        ": itemID=%s bag=%s slot=%s",
+        L["PE_DEBUG_ITEM"],
         tostring(itemID), tostring(bagID), tostring(slotID)
     ))
     if hyperlink then
-        print(DEBUG_PREFIX .. format(": hyperlink=%s", TruncateForChat(hyperlink, 120)))
+        print(DEBUG_PREFIX .. format(L["PE_DEBUG_HYPERLINK"], TruncateForChat(hyperlink, 120)))
     end
-    local seasonLabel = currentLabel
-    if not seasonLabel then seasonLabel = "nil" end
-    print(DEBUG_PREFIX .. format(": currentSeasonLabel=%q", seasonLabel))
+    print(DEBUG_PREFIX .. format(L["PE_DEBUG_SEASON_LABEL"], tostring(currentLabel)))
     local mplusDisplay, mplusMilestone, mplusReward = C_MythicPlus.GetCurrentSeasonValues()
     print(DEBUG_PREFIX .. format(
-        ": M+ display=%s milestone=%s reward=%s uiDisplay=%s global=%s expansionOrdinal=%s",
+        L["PE_DEBUG_MPLUS"],
         tostring(mplusDisplay),
         tostring(mplusMilestone),
         tostring(mplusReward),
@@ -4021,7 +4025,7 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
         tostring(GetCurrentExpansionSeasonNumber())
     ))
     print(DEBUG_PREFIX .. format(
-        ": SeasonInfo displayUID=%s displayExp=%s LE_CURRENT=%s itemExpansion=%s",
+        L["PE_DEBUG_SEASONINFO"],
         tostring(C_SeasonInfo.GetCurrentDisplaySeasonID()),
         tostring(C_SeasonInfo.GetCurrentDisplaySeasonExpansion()),
         tostring(LE_EXPANSION_LEVEL_CURRENT),
@@ -4030,42 +4034,42 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
 
     if bagID and slotID then
         DumpTooltipDataSection(
-            "C_TooltipInfo.GetBagItem (fresh)",
+            L["PE_DEBUG_BAG_FRESH"],
             C_TooltipInfo.GetBagItem(bagID, slotID),
             currentLabel
         )
-        DumpTooltipDataSection("GetTooltipData (cached)", GetTooltipData(bagID, slotID), currentLabel)
+        DumpTooltipDataSection(L["PE_DEBUG_BAG_CACHED"], GetTooltipData(bagID, slotID), currentLabel)
         local tt = GetTooltipText(bagID, slotID)
-        print(DEBUG_PREFIX .. format(": GetTooltipText len=%d text=%q", #tt, TruncateForChat(tt, 240)))
+        print(DEBUG_PREFIX .. format(L["PE_DEBUG_TT_TEXT"], #tt, TruncateForChat(tt, 240)))
     end
 
     if hyperlink then
         DumpTooltipDataSection(
-            "C_TooltipInfo.GetHyperlink (fresh)",
+            L["PE_DEBUG_LINK_FRESH"],
             C_TooltipInfo.GetHyperlink(hyperlink),
             currentLabel
         )
         DumpTooltipDataSection(
-            "GetTooltipDataByHyperlink (cached)",
+            L["PE_DEBUG_LINK_CACHED"],
             GetTooltipDataByHyperlink(hyperlink),
             currentLabel
         )
         local tt = GetTooltipTextByHyperlink(hyperlink)
-        print(DEBUG_PREFIX .. format(": GetTooltipTextByHyperlink len=%d text=%q", #tt, TruncateForChat(tt, 240)))
+        print(DEBUG_PREFIX .. format(L["PE_DEBUG_TT_HYPERLINK"], #tt, TruncateForChat(tt, 240)))
     end
 
     if itemID then
         local props = self:BuildProps(itemID, bagID, slotID, hyperlink)
         print(DEBUG_PREFIX .. format(
-            ": props.expansionID=%s isEquipment=%s",
+            L["PE_DEBUG_PROPS_EXP"],
             tostring(props.expansionID), tostring(props.isEquipment)
         ))
         print(DEBUG_PREFIX .. format(
-            ": IsUsableItem=%s props.isUsable=%s",
+            L["PE_DEBUG_USABLE"],
             tostring(C_Item.IsUsableItem(hyperlink or itemID)),
             tostring(props.isUsable)
         ))
-        -- Same tooltip routing as ResolveCharacterUsable: bag slot → link → itemID.
+        -- Same tooltip routing as ResolveCharacterUsable: bag slot >> link >> itemID.
         local td
         if bagID and slotID then
             td = Scanner:GetBagItemData(bagID, slotID)
@@ -4078,7 +4082,7 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
         local combineReagents = GetCombineReagents(itemID)
         local teachable = facts and facts.learnSpellID ~= nil
         print(DEBUG_PREFIX .. format(
-            ": needsFallback=%s directUse=%s combine=%s combineReady=%s teachable=%s learnable=%s isRecipe=%s unmetReqs=%s canClassEquip=%s",
+            L["PE_DEBUG_USABILITY"],
             tostring(Scanner:NeedsUsabilityFallback(bagID, itemID)),
             tostring(facts and facts.directUse),
             tostring(combineReagents ~= nil),
@@ -4099,9 +4103,9 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
                     owned = currencyInfo and currencyInfo.quantity or 0
                 end
                 print(DEBUG_PREFIX .. format(
-                    ":   reagent %d: %s=%s owned=%d required=%d",
+                    L["PE_DEBUG_REAGENT"],
                     i,
-                    reagent.itemID and "item" or "currency",
+                    reagent.itemID and L["ITEM"] or CURRENCY,
                     tostring(reagent.itemID or reagent.currencyID),
                     owned,
                     reagent.quantityRequired
@@ -4109,29 +4113,29 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
             end
         end
         print(DEBUG_PREFIX .. format(
-            ": props.isCurrentSeason=%s resolved=%s tooltipMissing=%s",
+            L["PE_DEBUG_SEASON_PROPS"],
             tostring(props.isCurrentSeason),
-            tostring(rawget(props, "_currentSeasonResolved")),
-            tostring(rawget(props, "_tooltipDataMissing"))
+            tostring(rawget(props, PROP_CURRENT_SEASON_RESOLVED)),
+            tostring(rawget(props, PROP_TOOLTIP_DATA_MISSING))
         ))
         print(DEBUG_PREFIX .. format(
-            ": props.isMidnightS1=%s isMidnightS2=%s namedResolved=%s",
+            L["PE_DEBUG_MIDNIGHT_PROPS"],
             tostring(props.isMidnightS1),
             tostring(props.isMidnightS2),
-            tostring(rawget(props, "_namedSeasonsResolved"))
+            tostring(rawget(props, PROP_NAMED_SEASONS_RESOLVED))
         ))
         local s1Label = GetNamedSeasonLabel(MIDNIGHT_EXPANSION_ID, 1)
         local s2Label = GetNamedSeasonLabel(MIDNIGHT_EXPANSION_ID, 2)
         print(DEBUG_PREFIX .. format(
-            ": midnightS1Label=%q mention=%s midnightS2Label=%q mention=%s",
-            s1Label or "nil",
+            L["PE_DEBUG_MIDNIGHT_LABELS"],
+            tostring(s1Label),
             tostring(s1Label and CheckSeasonTooltipMention(props, s1Label, true)),
-            s2Label or "nil",
+            tostring(s2Label),
             tostring(s2Label and CheckSeasonTooltipMention(props, s2Label, true))
         ))
         if currentLabel then
             print(DEBUG_PREFIX .. format(
-                ": CheckSeasonTooltipMention=%s",
+                L["PE_DEBUG_SEASON_MENTION"],
                 tostring(CheckSeasonTooltipMention(props, currentLabel))
             ))
         end
@@ -4150,7 +4154,7 @@ function PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)
         end
         local _, _, playerClassID = UnitClass("player")
         print(DEBUG_PREFIX .. format(
-            ": eligibleClasses={%s} isGearToken=%s playerClass=%s #myclass=%s",
+            L["PE_DEBUG_CLASSES"],
             table.concat(parts, ","),
             tostring(props.isGearToken),
             tostring(playerClassID),
@@ -4228,7 +4232,7 @@ SLASH_PE_TOOLTIP_DUMP1 = "/1wpetooltip"
 SlashCmdList["PE_TOOLTIP_DUMP"] = function(msg)
     local itemID, bagID, slotID, hyperlink = ResolveTooltipDumpTarget(msg)
     if not itemID then
-        print(DEBUG_PREFIX .. ": hover a bag slot / tooltip item, pick up an item, or pass itemID / item link")
+        print(DEBUG_PREFIX .. ns.L["PE_DEBUG_NEED_TARGET"])
         return
     end
     PE:DumpTooltipDebug(itemID, bagID, slotID, hyperlink)

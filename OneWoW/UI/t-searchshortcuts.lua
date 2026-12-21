@@ -1210,7 +1210,7 @@ function UI:CreateSearchShortcutsTab(parent)
         loadedName = name
         loadedBody = body
 
-        nameBox:SetText(kind == "token" and name or name)
+        nameBox:SetText(name)
         exprBox:SetText(body)
         exprBox:SetCursorPosition(0)
 

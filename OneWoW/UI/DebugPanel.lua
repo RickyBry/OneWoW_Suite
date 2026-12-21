@@ -687,7 +687,7 @@ local function TryAutoShow()
             DebugPanel:Show()
         end)
         if not ok then
-            print("|cffff3333OneWoW debug panel:|r " .. tostring(err))
+            print(string.format(ns.L["DEBUG_PANEL_ERROR"], tostring(err)))
         end
     end)
 end

@@ -1352,36 +1352,39 @@ end
 
 -- ---- Maintenance command ----
 --
--- Dev/maintenance chat tool, hardcoded English, following the /1wtrace and
--- /owblayout precedent — deliberately not localized and not a settings surface.
--- The reporting this exposes gets a real UI in the catalog tab; until then this
--- is the only way to see the reference index, and the only way to prune, which
--- is not run automatically because it deletes redirects rather than warning
--- about them.
+-- Dev/maintenance chat tool. Chat output is localized. The catalog tab also
+-- reports the same reference index; prune is not run automatically because it
+-- deletes redirects rather than warning about them.
 
 local CMD_PREFIX = "|cFF33FF99OneWoW Search Catalog|r"
 
-local STATUS_NOTE = {
-    missing = "no such entry (typo, or deleted)",
-    former  = "resolves via a former name",
-    empty   = "entry exists but has no rule",
-}
+local function StatusNote(status)
+    local L = ns.L
+    if status == "missing" then
+        return L["CATALOG_LINT_STATUS_MISSING"]
+    elseif status == "former" then
+        return L["CATALOG_LINT_STATUS_FORMER"]
+    elseif status == "empty" then
+        return L["CATALOG_LINT_STATUS_EMPTY"]
+    end
+    return status
+end
 
 local function PrintLint()
+    local L = ns.L
     local findings, incomplete = SearchCatalog:Lint()
     if #findings == 0 then
-        print(CMD_PREFIX .. ": no broken or stale references found.")
+        print(CMD_PREFIX .. ": " .. L["CATALOG_LINT_CLEAN"])
     else
-        print(CMD_PREFIX .. ": " .. #findings .. " reference(s) worth a look:")
+        print(CMD_PREFIX .. ": " .. format(L["CATALOG_LINT_HEADER"], #findings))
         for _, f in ipairs(findings) do
-            print(format("  [%s] %s(%s) — %s  |cFF888888(%s: %s)|r",
-                f.status, f.kind, f.name, STATUS_NOTE[f.status] or f.status,
+            print(format(L["SC_LINT_ROW"],
+                f.status, f.kind, f.name, StatusNote(f.status),
                 f.sourceLabel or "?", f.label or "?"))
         end
     end
     if #incomplete > 0 then
-        print(CMD_PREFIX .. ": |cFFFFAA00" .. #incomplete
-            .. " addon(s) not loaded, so this is incomplete:|r " .. tconcat(incomplete, ", "))
+        print(CMD_PREFIX .. ": " .. format(L["CATALOG_LINT_INCOMPLETE"], #incomplete, tconcat(incomplete, ", ")))
     end
 end
 
@@ -1400,19 +1403,19 @@ local function PrintSources()
     end
     sort(rows, function(a, b) return a.id < b.id end)
 
-    print(format("%s: %d source(s), %d expression(s) visible:", CMD_PREFIX, #rows, total))
+    local L = ns.L
+    print(CMD_PREFIX .. ": " .. format(L["SC_SOURCES_HEADER"], #rows, total))
     for _, row in ipairs(rows) do
         if row.count < 0 then
-            print(format("  |cFFFF5555%s|r — %s |cFFFF5555(Enumerate errored)|r", row.id, row.label))
+            print(format(L["SC_SOURCES_ERROR"], row.id, row.label))
         else
-            print(format("  %s — %s |cFF888888(%d)|r", row.id, row.label, row.count))
+            print(format(L["SC_SOURCES_ROW"], row.id, row.label, row.count))
         end
     end
 
     local incomplete = SearchCatalog:GetUnscannableAddons()
     if #incomplete > 0 then
-        print(CMD_PREFIX .. ": |cFFFFAA00not loaded, so their sources are absent:|r "
-            .. tconcat(incomplete, ", "))
+        print(CMD_PREFIX .. ": " .. format(L["SC_SOURCES_ABSENT"], tconcat(incomplete, ", ")))
     end
 end
 
@@ -1422,25 +1425,23 @@ local function PrintPrune(apply, force)
         force = force,
     })
 
+    local L = ns.L
     if not count then
-        print(CMD_PREFIX .. ": |cFFFF5555prune skipped|r — these own expressions but are not loaded: "
-            .. tconcat(blocked or {}, ", "))
-        print(CMD_PREFIX .. ": load them, or use |cFFFFFFFF/1wsc prune apply force|r to prune anyway.")
+        print(CMD_PREFIX .. ": " .. format(L["CATALOG_PRUNE_BLOCKED"], tconcat(blocked or {}, ", ")))
         return
     end
 
     if count == 0 then
-        print(CMD_PREFIX .. ": nothing to prune; every former name is still referenced.")
+        print(CMD_PREFIX .. ": " .. L["CATALOG_PRUNE_NONE"])
         return
     end
 
-    print(format("%s: %d former name(s) %s:", CMD_PREFIX, count,
-        apply and "pruned" or "would be pruned"))
+    print(CMD_PREFIX .. ": " .. format(apply and L["SC_PRUNE_DONE"] or L["SC_PRUNE_DRY"], count))
     for _, d in ipairs(dropped) do
-        print(format("  %s(%s) |cFF888888— former name of '%s'|r", d.kind, d.name, d.owner or "?"))
+        print("  " .. format(L["CATALOG_PRUNE_ITEM"], d.kind .. "(" .. d.name .. ")", d.owner or "?"))
     end
     if not apply then
-        print(CMD_PREFIX .. ": run |cFFFFFFFF/1wsc prune apply|r to remove them.")
+        print(CMD_PREFIX .. ": " .. L["SC_PRUNE_APPLY_HINT"])
     end
 end
 
@@ -1465,11 +1466,12 @@ SlashCmdList["ONEWOW_SEARCHCATALOG"] = function(msg)
     elseif msg == "prune apply force" then
         PrintPrune(true, true)
     else
-        print(CMD_PREFIX .. ": usage:")
-        print("  |cFFFFFFFF/1wsc lint|r — list broken, stale, and rule-less references")
-        print("  |cFFFFFFFF/1wsc sources|r — list registered stores and how many expressions each sees")
-        print("  |cFFFFFFFF/1wsc prune|r — show which former names are no longer referenced")
-        print("  |cFFFFFFFF/1wsc prune apply|r — actually remove them")
-        print("  |cFFFFFFFF/1wsc prune apply force|r — ignore the not-loaded-addon safety gate")
+        local L = ns.L
+        print(CMD_PREFIX .. ": " .. L["SC_USAGE"])
+        print(L["SC_USAGE_LINT"])
+        print(L["SC_USAGE_SOURCES"])
+        print(L["SC_USAGE_PRUNE"])
+        print(L["SC_USAGE_PRUNE_APPLY"])
+        print(L["SC_USAGE_PRUNE_FORCE"])
     end
 end
