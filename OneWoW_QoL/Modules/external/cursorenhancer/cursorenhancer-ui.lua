@@ -59,16 +59,6 @@ local DISPLAY_KEYS = {
     "middleSwipe", "outerSwipe", "pips", "gcd", "cast",
 }
 
-local function AttachTooltip(frame, text)
-    frame:EnableMouse(true)
-    frame:SetScript("OnEnter", function(myself)
-        GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-        GameTooltip:SetText(text, nil, nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
-
 --- Dim + disable interactive widgets when a parent setting makes them unused
 local function SetEnabled(widget, enabled)
     if not widget then return end
@@ -278,14 +268,17 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             return lbl, sl
         end
 
-        function stack:Checkbox(labelText, checked, onClick, tooltip, x)
-            local cb = OneWoW_GUI:CreateCheckbox(host, {
-                label = labelText, checked = checked, onClick = onClick,
+        function stack:Toggle(labelText, checked, onValueChange, description, enabled)
+            local refresh, refs
+            y, refresh, refs = OneWoW_GUI:CreateToggleRow(host, {
+                yOffset = y,
+                label = labelText,
+                description = description,
+                value = checked == true,
+                isEnabled = enabled ~= false,
+                onValueChange = onValueChange,
             })
-            cb:SetPoint("TOPLEFT", host, "TOPLEFT", x or x0, y)
-            if tooltip then AttachTooltip(cb, tooltip) end
-            y = y - 32
-            return cb
+            return refresh, refs
         end
 
         function stack:Dropdown(labelText, curText, buildItems, getActive, onSelect)
@@ -359,13 +352,13 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         if thingKey == "outerRing" then
             ov.color = ov.color or { 1, 1, 1 }
             local colorLbl, colorSwatch = stack:Color(COLOR, ov.color, apply)
-            local classCb = stack:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.classColor == true,
-                function(myself)
-                    ov.classColor = myself:GetChecked()
-                    SetLabeledEnabled(colorLbl, colorSwatch, not myself:GetChecked())
+            stack:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.classColor == true,
+                function(newVal)
+                    ov.classColor = newVal
+                    SetLabeledEnabled(colorLbl, colorSwatch, not newVal)
                     apply()
-                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-            SetLabeledEnabled(colorLbl, colorSwatch, not classCb:GetChecked())
+                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+            SetLabeledEnabled(colorLbl, colorSwatch, ov.classColor ~= true)
 
         elseif thingKey == "middleRing" then
             ov.color = ov.color or { 1, 1, 1 }
@@ -391,15 +384,15 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             stack:Slider(L["CURSORENHANCER_PIP_OFFSET_Y"], -80, 80, 1, ov.offsetY or 0, "%d",
                 function(val) ov.offsetY = val; apply() end)
             local colorLbl, colorSwatch = stack:Color(COLOR, ov.color, apply)
-            local classCb = stack:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.classColor == true,
-                function(myself)
-                    ov.classColor = myself:GetChecked()
-                    SetLabeledEnabled(colorLbl, colorSwatch, not myself:GetChecked())
+            stack:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.classColor == true,
+                function(newVal)
+                    ov.classColor = newVal
+                    SetLabeledEnabled(colorLbl, colorSwatch, not newVal)
                     apply()
-                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-            SetLabeledEnabled(colorLbl, colorSwatch, not classCb:GetChecked())
-            stack:Checkbox(L["CURSORENHANCER_PIP_FILL_LTR"], ov.fillLtr ~= false, function(myself)
-                ov.fillLtr = myself:GetChecked()
+                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+            SetLabeledEnabled(colorLbl, colorSwatch, ov.classColor ~= true)
+            stack:Toggle(L["CURSORENHANCER_PIP_FILL_LTR"], ov.fillLtr ~= false, function(newVal)
+                ov.fillLtr = newVal
                 apply()
             end, L["CURSORENHANCER_PIP_FILL_LTR_TIP"])
 
@@ -414,26 +407,26 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
                 function(val) ov.radius = val; apply() end)
             stack:Slider(OPACITY, 0, 100, 5, floor((ov.alpha or 0.8) * 100 + 0.5), "%d%%",
                 function(val) ov.alpha = val / 100; apply() end)
-            stack:Checkbox(L["CURSORENHANCER_ATTACH"], ov.attached ~= false, function(myself)
-                ov.attached = myself:GetChecked(); apply()
+            stack:Toggle(L["CURSORENHANCER_ATTACH"], ov.attached ~= false, function(newVal)
+                ov.attached = newVal; apply()
             end)
             if hasSpark then
-                stack:Checkbox(L["CURSORENHANCER_SHOW_SPARK"], ov.sparkEnabled ~= false, function(myself)
-                    ov.sparkEnabled = myself:GetChecked(); apply()
+                stack:Toggle(L["CURSORENHANCER_SHOW_SPARK"], ov.sparkEnabled ~= false, function(newVal)
+                    ov.sparkEnabled = newVal; apply()
                 end)
             end
             local colorLbl, colorSwatch = stack:Color(COLOR, ov.color, apply)
-            local classCb = stack:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.useClassColor == true,
-                function(myself)
-                    ov.useClassColor = myself:GetChecked()
-                    SetLabeledEnabled(colorLbl, colorSwatch, not myself:GetChecked())
+            stack:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], ov.useClassColor == true,
+                function(newVal)
+                    ov.useClassColor = newVal
+                    SetLabeledEnabled(colorLbl, colorSwatch, not newVal)
                     apply()
-                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-            SetLabeledEnabled(colorLbl, colorSwatch, not classCb:GetChecked())
+                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+            SetLabeledEnabled(colorLbl, colorSwatch, ov.useClassColor ~= true)
 
         elseif thingKey == "middleSwipe" or thingKey == "outerSwipe" then
-            stack:Checkbox(L["CURSORENHANCER_SWIPE_FILL"], ov.fill == true, function(myself)
-                ov.fill = myself:GetChecked(); apply()
+            stack:Toggle(L["CURSORENHANCER_SWIPE_FILL"], ov.fill == true, function(newVal)
+                ov.fill = newVal; apply()
             end)
         end
     end
@@ -502,9 +495,9 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             floor((s.alpha or 1) * 100 + 0.5), "%d%%",
             function(val) s.alpha = val / 100; CursorEnhancerModule.CE:ApplyAll() end)
 
-        root:Checkbox(L["CURSORENHANCER_ONLY_MOUSELOOK"], s.onlyWhileMouseLook == true,
-            function(myself)
-                s.onlyWhileMouseLook = myself:GetChecked()
+        root:Toggle(L["CURSORENHANCER_ONLY_MOUSELOOK"], s.onlyWhileMouseLook == true,
+            function(newVal)
+                s.onlyWhileMouseLook = newVal
                 CursorEnhancerModule.CE:ApplyAll()
             end, L["CURSORENHANCER_ONLY_MOUSELOOK_TIP"])
 
@@ -516,13 +509,13 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             g:Designer(s, "outerDesign")
             local colorLbl, colorSwatch = g:Color(COLOR, s.outerRingColor,
                 function() CursorEnhancerModule.CE:ApplyAll() end)
-            local classCb = g:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], s.outerRingClassColor == true,
-                function(myself)
-                    s.outerRingClassColor = myself:GetChecked()
-                    SetLabeledEnabled(colorLbl, colorSwatch, not myself:GetChecked())
+            g:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], s.outerRingClassColor == true,
+                function(newVal)
+                    s.outerRingClassColor = newVal
+                    SetLabeledEnabled(colorLbl, colorSwatch, not newVal)
                     CursorEnhancerModule.CE:ApplyAll()
-                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-            SetLabeledEnabled(colorLbl, colorSwatch, not classCb:GetChecked())
+                end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+            SetLabeledEnabled(colorLbl, colorSwatch, s.outerRingClassColor ~= true)
             y = finish()
         end
 
@@ -564,27 +557,25 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
     -- ─── Swipes ──────────────────────────────────────────────────────────────
     cardStack:AddCard("cursorenhancer:swipes", L["CURSORENHANCER_SECTION_SWIPES"], function(content, _)
         local root = NewStack(content, 0, 0)
-        local middleFillCb
-        local middleSwipeCb = root:Checkbox(L["CURSORENHANCER_GCD_MIDDLE"], s.middleSwipe.enabled == true, function(myself)
-            s.middleSwipe.enabled = myself:GetChecked()
-            SetEnabled(middleFillCb, myself:GetChecked())
+        local middleFillRefresh
+        root:Toggle(L["CURSORENHANCER_GCD_MIDDLE"], s.middleSwipe.enabled == true, function(newVal)
+            s.middleSwipe.enabled = newVal
+            middleFillRefresh(newVal, s.middleSwipe.fill == true)
             CursorEnhancerModule.CE:ApplyAll()
         end)
-        middleFillCb = root:Checkbox(L["CURSORENHANCER_SWIPE_FILL"], s.middleSwipe.fill == true, function(myself)
-            s.middleSwipe.fill = myself:GetChecked(); CursorEnhancerModule.CE:ApplyAll()
-        end, nil, 24)
-        SetEnabled(middleFillCb, middleSwipeCb:GetChecked())
+        middleFillRefresh = root:Toggle(L["CURSORENHANCER_SWIPE_FILL"], s.middleSwipe.fill == true, function(newVal)
+            s.middleSwipe.fill = newVal; CursorEnhancerModule.CE:ApplyAll()
+        end, nil, s.middleSwipe.enabled == true)
 
-        local outerFillCb
-        local outerSwipeCb = root:Checkbox(L["CURSORENHANCER_CAST_OUTER"], s.outerSwipe.enabled == true, function(myself)
-            s.outerSwipe.enabled = myself:GetChecked()
-            SetEnabled(outerFillCb, myself:GetChecked())
+        local outerFillRefresh
+        root:Toggle(L["CURSORENHANCER_CAST_OUTER"], s.outerSwipe.enabled == true, function(newVal)
+            s.outerSwipe.enabled = newVal
+            outerFillRefresh(newVal, s.outerSwipe.fill == true)
             CursorEnhancerModule.CE:ApplyAll()
         end)
-        outerFillCb = root:Checkbox(L["CURSORENHANCER_SWIPE_FILL"], s.outerSwipe.fill == true, function(myself)
-            s.outerSwipe.fill = myself:GetChecked(); CursorEnhancerModule.CE:ApplyAll()
-        end, nil, 24)
-        SetEnabled(outerFillCb, outerSwipeCb:GetChecked())
+        outerFillRefresh = root:Toggle(L["CURSORENHANCER_SWIPE_FILL"], s.outerSwipe.fill == true, function(newVal)
+            s.outerSwipe.fill = newVal; CursorEnhancerModule.CE:ApplyAll()
+        end, nil, s.outerSwipe.enabled == true)
 
         return math.max(1, -root:GetY())
     end)
@@ -592,8 +583,8 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
     -- ─── Pips ────────────────────────────────────────────────────────────────
     cardStack:AddCard("cursorenhancer:pips", L["CURSORENHANCER_SECTION_PIPS"], function(content, _)
         local root = NewStack(content, 0, 0)
-        root:Checkbox(L["CURSORENHANCER_PIPS_ENABLE"], s.pipsEnabled == true, function(myself)
-            s.pipsEnabled = myself:GetChecked(); CursorEnhancerModule.CE:ApplyAll()
+        root:Toggle(L["CURSORENHANCER_PIPS_ENABLE"], s.pipsEnabled == true, function(newVal)
+            s.pipsEnabled = newVal; CursorEnhancerModule.CE:ApplyAll()
         end, L["CURSORENHANCER_PIPS_ENABLE_TIP"])
 
         s.pipColor = s.pipColor or { 1, 1, 1 }
@@ -606,16 +597,16 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
 
         local pipColorLbl, pipColorSwatch = root:Color(COLOR, s.pipColor,
             function() CursorEnhancerModule.CE:ApplyAll() end)
-        local pipClassCb = root:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], s.pipClassColor == true,
-            function(myself)
-                s.pipClassColor = myself:GetChecked()
-                SetLabeledEnabled(pipColorLbl, pipColorSwatch, not myself:GetChecked())
+        root:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], s.pipClassColor == true,
+            function(newVal)
+                s.pipClassColor = newVal
+                SetLabeledEnabled(pipColorLbl, pipColorSwatch, not newVal)
                 CursorEnhancerModule.CE:ApplyAll()
-            end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-        SetLabeledEnabled(pipColorLbl, pipColorSwatch, not pipClassCb:GetChecked())
+            end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+        SetLabeledEnabled(pipColorLbl, pipColorSwatch, s.pipClassColor ~= true)
 
-        root:Checkbox(L["CURSORENHANCER_PIP_FILL_LTR"], s.pipFillLtr ~= false, function(myself)
-            s.pipFillLtr = myself:GetChecked()
+        root:Toggle(L["CURSORENHANCER_PIP_FILL_LTR"], s.pipFillLtr ~= false, function(newVal)
+            s.pipFillLtr = newVal
             CursorEnhancerModule.CE:ApplyAll()
         end, L["CURSORENHANCER_PIP_FILL_LTR_TIP"])
 
@@ -631,8 +622,8 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             for _, w in ipairs(deps) do
                 if w.kind == "color" then
                     SetLabeledEnabled(w.label, w.control, on and not cfg.useClassColor)
-                elseif w.kind == "classColor" then
-                    SetEnabled(w.control, on)
+                elseif w.kind == "toggle" then
+                    w.refresh(on, w.getValue())
                 elseif w.label then
                     SetLabeledEnabled(w.label, w.control, on)
                 else
@@ -641,8 +632,8 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             end
         end
 
-        root:Checkbox(enableLabel, cfg.enabled == true, function(myself)
-            cfg.enabled = myself:GetChecked()
+        root:Toggle(enableLabel, cfg.enabled == true, function(newVal)
+            cfg.enabled = newVal
             RefreshDeps()
             apply()
         end)
@@ -660,26 +651,26 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
             function(val) cfg.alpha = val / 100; apply() end)
         deps[#deps + 1] = { label = opLbl, control = opSl }
 
-        local attachCb = root:Checkbox(L["CURSORENHANCER_ATTACH"], cfg.attached ~= false, function(myself)
-            cfg.attached = myself:GetChecked(); apply()
+        local attachRefresh = root:Toggle(L["CURSORENHANCER_ATTACH"], cfg.attached ~= false, function(newVal)
+            cfg.attached = newVal; apply()
         end)
-        deps[#deps + 1] = { control = attachCb }
+        deps[#deps + 1] = { kind = "toggle", refresh = attachRefresh, getValue = function() return cfg.attached ~= false end }
 
         if hasSpark then
-            local sparkCb = root:Checkbox(L["CURSORENHANCER_SHOW_SPARK"], cfg.sparkEnabled ~= false, function(myself)
-                cfg.sparkEnabled = myself:GetChecked(); apply()
+            local sparkRefresh = root:Toggle(L["CURSORENHANCER_SHOW_SPARK"], cfg.sparkEnabled ~= false, function(newVal)
+                cfg.sparkEnabled = newVal; apply()
             end)
-            deps[#deps + 1] = { control = sparkCb }
+            deps[#deps + 1] = { kind = "toggle", refresh = sparkRefresh, getValue = function() return cfg.sparkEnabled ~= false end }
         end
 
         local colorLbl, colorSwatch = root:Color(COLOR, cfg.color, apply)
-        local classCb = root:Checkbox(L["CURSORENHANCER_USE_CLASS_COLOR"], cfg.useClassColor == true,
-            function(myself)
-                cfg.useClassColor = myself:GetChecked()
+        local classRefresh = root:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], cfg.useClassColor == true,
+            function(newVal)
+                cfg.useClassColor = newVal
                 RefreshDeps()
                 apply()
-            end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"], 22)
-        deps[#deps + 1] = { kind = "classColor", control = classCb }
+            end, L["CURSORENHANCER_USE_CLASS_COLOR_TIP"])
+        deps[#deps + 1] = { kind = "toggle", refresh = classRefresh, getValue = function() return cfg.useClassColor == true end }
         deps[#deps + 1] = { kind = "color", label = colorLbl, control = colorSwatch }
         RefreshDeps()
 
@@ -969,9 +960,9 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
                         g:Slider(L["CURSORENHANCER_BASE_ALPHA"], 0, 100, 5,
                             floor((ov.alpha or 1) * 100 + 0.5), "%d%%",
                             function(val) ov.alpha = val / 100; apply() end)
-                        g:Checkbox(L["CURSORENHANCER_ONLY_MOUSELOOK"], sit.onlyWhileMouseLook == true,
-                            function(myself)
-                                sit.onlyWhileMouseLook = myself:GetChecked()
+                        g:Toggle(L["CURSORENHANCER_ONLY_MOUSELOOK"], sit.onlyWhileMouseLook == true,
+                            function(newVal)
+                                sit.onlyWhileMouseLook = newVal
                                 apply()
                             end, L["CURSORENHANCER_ONLY_MOUSELOOK_TIP"])
                     end

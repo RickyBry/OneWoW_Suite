@@ -111,17 +111,19 @@ local function BuildContent(container, onRelayout, contentYOffset)
             QuestItemBarModule:ScheduleUpdate()
             QuestItemBarModule._refreshCustomDetail()
         end)
+        y = y - 36
 
-        local hideCheck = OneWoW_GUI:CreateCheckbox(content, {
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = contentWidth,
             label = L["QUESTITEMBAR_HIDE_IF_EMPTY"],
-            checked = s.hideWhenEmpty,
-            onClick = function(myself)
-                GetSettings().hideWhenEmpty = myself:GetChecked()
+            value = s.hideWhenEmpty == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                GetSettings().hideWhenEmpty = newVal
                 QuestItemBarModule:ScheduleUpdate()
             end,
         })
-        hideCheck:SetPoint("LEFT", sortBtn, "RIGHT", 16, 0)
-        y = y - 36
 
         local designer = OneWoW_GUI:CreateFitTextButton(content, {
             text = L["ICON_DESIGNER"],
@@ -135,17 +137,17 @@ local function BuildContent(container, onRelayout, contentYOffset)
         designer:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         y = y - designer:GetHeight() - 8
 
-        -- Hide anchor toggle
-        local hideAnchorCheck = OneWoW_GUI:CreateCheckbox(content, {
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = contentWidth,
             label = L["HIDE_ANCHOR_SHOW_ON_HOVER"],
-            checked = s.hideAnchor,
-            onClick = function(myself)
-                GetSettings().hideAnchor = myself:GetChecked()
+            value = s.hideAnchor == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                GetSettings().hideAnchor = newVal
                 QuestItemBarModule:ScheduleUpdate()
             end,
         })
-        hideAnchorCheck:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-        y = y - 28
 
         -- Grow direction dropdown
         local GROW_DIRS = { "RIGHT", "LEFT", "DOWN", "UP" }

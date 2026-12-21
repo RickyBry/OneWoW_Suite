@@ -12,6 +12,7 @@ SCRIPTS = (
     "check_locale_encoding.py",
     "check_locale_ui.py",
     "check_gui_bypass.py",
+    "check_search_settings.py",
 )
 
 

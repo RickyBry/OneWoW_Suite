@@ -733,52 +733,46 @@ function MainWindow:BuildSettingsPanel(pageHost)
     local yOff = 0
 
     local curS = GetSettings()
+    local contentWidth = scrollContent:GetWidth()
+    if contentWidth < 50 then
+        contentWidth = settingsPanel:GetWidth()
+    end
+    if contentWidth < 50 then
+        contentWidth = mainFrame:GetWidth() - gap * 2
+    end
 
-    local tooltipCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_ENABLE_TOOLTIP"] })
-    tooltipCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    tooltipCb:SetChecked(curS.enableTooltips)
-    tooltipCb:SetScript("OnClick", function(myself)
-        GetSettings().enableTooltips = myself:GetChecked()
+    local function AddToggle(label, value, onValueChange)
+        yOff = OneWoW_GUI:CreateToggleRow(scrollContent, {
+            yOffset = yOff,
+            contentWidth = contentWidth,
+            label = label,
+            isEnabled = true,
+            value = value,
+            onValueChange = onValueChange,
+        })
+    end
+
+    AddToggle(L["OWSL_SETTINGS_ENABLE_TOOLTIP"], curS.enableTooltips == true, function(newVal)
+        GetSettings().enableTooltips = newVal == true
     end)
-    yOff = yOff - 26
-
-    local bagBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_BAG_BUTTONS"] })
-    bagBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    bagBtnCb:SetChecked(curS.showBagButtons ~= false)
-    bagBtnCb:SetScript("OnClick", function(myself)
-        GetSettings().showBagButtons = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_SHOW_BAG_BUTTONS"], curS.showBagButtons ~= false, function(newVal)
+        GetSettings().showBagButtons = newVal == true
         ns.BagButton:UpdateVisibility()
     end)
-    yOff = yOff - 26
-
-    local profBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_PROF_BUTTONS"] })
-    profBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    profBtnCb:SetChecked(curS.showProfessionButtons ~= false)
-    profBtnCb:SetScript("OnClick", function(myself)
-        GetSettings().showProfessionButtons = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_SHOW_PROF_BUTTONS"], curS.showProfessionButtons ~= false, function(newVal)
+        GetSettings().showProfessionButtons = newVal == true
         ns.ProfessionUI:UpdateVisibility()
     end)
-    yOff = yOff - 26
-
-    local ordersBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_ORDERS_BUTTONS"] })
-    ordersBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    ordersBtnCb:SetChecked(curS.showOrdersButtons ~= false)
-    ordersBtnCb:SetScript("OnClick", function(myself)
-        GetSettings().showOrdersButtons = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_SHOW_ORDERS_BUTTONS"], curS.showOrdersButtons ~= false, function(newVal)
+        GetSettings().showOrdersButtons = newVal == true
         if ns.OrdersUI and ns.OrdersUI.UpdateVisibility then
             ns.OrdersUI:UpdateVisibility()
         end
     end)
-    yOff = yOff - 26
-
-    local ahBtnCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_SHOW_AH_BUTTON"] })
-    ahBtnCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    ahBtnCb:SetChecked(curS.showAHButton ~= false)
-    ahBtnCb:SetScript("OnClick", function(myself)
-        GetSettings().showAHButton = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_SHOW_AH_BUTTON"], curS.showAHButton ~= false, function(newVal)
+        GetSettings().showAHButton = newVal == true
         ns.BagButton:UpdateAHVisibility()
     end)
-    yOff = yOff - 30
 
     local function AddSectionHeader(text, y)
         local h = OneWoW_GUI:CreateFS(scrollContent, 11)
@@ -788,24 +782,17 @@ function MainWindow:BuildSettingsPanel(pageHost)
         return h
     end
 
+    yOff = yOff - 8
     AddSectionHeader(L["OWSL_SETTINGS_CONFIRMATIONS"], yOff)
     yOff = yOff - 22
 
-    local confirmItemCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_CONFIRM_ITEM_DELETE"] })
-    confirmItemCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    confirmItemCb:SetChecked(curS.confirmItemDelete ~= false)
-    confirmItemCb:SetScript("OnClick", function(myself)
-        GetSettings().confirmItemDelete = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_CONFIRM_ITEM_DELETE"], curS.confirmItemDelete ~= false, function(newVal)
+        GetSettings().confirmItemDelete = newVal == true
     end)
-    yOff = yOff - 26
-
-    local confirmListCb = OneWoW_GUI:CreateCheckbox(scrollContent, { label = L["OWSL_SETTINGS_CONFIRM_LIST_DELETE"] })
-    confirmListCb:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, yOff)
-    confirmListCb:SetChecked(curS.confirmListDelete ~= false)
-    confirmListCb:SetScript("OnClick", function(myself)
-        GetSettings().confirmListDelete = myself:GetChecked()
+    AddToggle(L["OWSL_SETTINGS_CONFIRM_LIST_DELETE"], curS.confirmListDelete ~= false, function(newVal)
+        GetSettings().confirmListDelete = newVal == true
     end)
-    yOff = yOff - 30
+    yOff = yOff - 8
 
     local function SetStatusText(status, detected)
         if detected then

@@ -146,3 +146,94 @@ OneWoW.Search:Register({
         end,
     },
 })
+
+local slNav = { open = function() OneWoW_ShoppingList_API.Show() end }
+
+local function SLPath(leafKey)
+    return {
+        function() return OneWoW.L["MODULE_SHOPPINGLIST"] end,
+        function() return SETTINGS end,
+        function() return ns.L[leafKey] end,
+    }
+end
+
+OneWoW.Search:RegisterSettings({
+    {
+        id = "shopping:prof-buttons",
+        title = "OWSL_SETTINGS_SHOW_PROF_BUTTONS",
+        scope = "OneWoW_ShoppingList",
+        tags = { "profession buttons", "shopping list" },
+        addonKey = "OneWoW_ShoppingList",
+        path = SLPath("OWSL_SETTINGS_SHOW_PROF_BUTTONS"),
+        nav = slNav,
+        get = function()
+            return SLSettings().showProfessionButtons ~= false
+        end,
+        set = function(on)
+            SLSettings().showProfessionButtons = on and true or false
+            ns.ProfessionUI:UpdateVisibility()
+        end,
+    },
+    {
+        id = "shopping:orders-buttons",
+        title = "OWSL_SETTINGS_SHOW_ORDERS_BUTTONS",
+        scope = "OneWoW_ShoppingList",
+        tags = { "crafting orders", "shopping list" },
+        addonKey = "OneWoW_ShoppingList",
+        path = SLPath("OWSL_SETTINGS_SHOW_ORDERS_BUTTONS"),
+        nav = slNav,
+        get = function()
+            return SLSettings().showOrdersButtons ~= false
+        end,
+        set = function(on)
+            SLSettings().showOrdersButtons = on and true or false
+            ns.OrdersUI:UpdateVisibility()
+        end,
+    },
+    {
+        id = "shopping:ah-button",
+        title = "OWSL_SETTINGS_SHOW_AH_BUTTON",
+        scope = "OneWoW_ShoppingList",
+        tags = { "auction house", "shopping list" },
+        addonKey = "OneWoW_ShoppingList",
+        path = SLPath("OWSL_SETTINGS_SHOW_AH_BUTTON"),
+        nav = slNav,
+        get = function()
+            return SLSettings().showAHButton ~= false
+        end,
+        set = function(on)
+            SLSettings().showAHButton = on and true or false
+            ns.BagButton:UpdateAHVisibility()
+        end,
+    },
+    {
+        id = "shopping:confirm-item-delete",
+        title = "OWSL_SETTINGS_CONFIRM_ITEM_DELETE",
+        scope = "OneWoW_ShoppingList",
+        tags = { "confirm delete", "shopping list" },
+        addonKey = "OneWoW_ShoppingList",
+        path = SLPath("OWSL_SETTINGS_CONFIRM_ITEM_DELETE"),
+        nav = slNav,
+        get = function()
+            return SLSettings().confirmItemDelete ~= false
+        end,
+        set = function(on)
+            SLSettings().confirmItemDelete = on and true or false
+        end,
+    },
+    {
+        id = "shopping:confirm-list-delete",
+        title = "OWSL_SETTINGS_CONFIRM_LIST_DELETE",
+        scope = "OneWoW_ShoppingList",
+        tags = { "confirm delete list", "shopping list" },
+        addonKey = "OneWoW_ShoppingList",
+        path = SLPath("OWSL_SETTINGS_CONFIRM_LIST_DELETE"),
+        nav = slNav,
+        get = function()
+            return SLSettings().confirmListDelete ~= false
+        end,
+        set = function(on)
+            SLSettings().confirmListDelete = on and true or false
+        end,
+    },
+})

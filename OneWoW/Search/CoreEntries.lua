@@ -405,6 +405,40 @@ end
 
 reg:RegisterOverlayPresets()
 
+-- ---- Roles & Alts character-list display ----
+
+local rolesNav = { module = "settings", subtab = "rolesandalts" }
+
+local charListRows = {
+    { id = "settings:char-list-guild", title = "CHAR_LIST_GUILD", key = "guild", tags = { "guild", "character list" } },
+    { id = "settings:char-list-color", title = "CHAR_LIST_COLOR", key = "color", tags = { "class color", "character list" } },
+    { id = "settings:char-list-realm", title = "CHAR_LIST_REALM", key = "realm", tags = { "realm", "character list" } },
+    { id = "settings:char-list-level", title = "CHAR_LIST_LEVEL", key = "level", tags = { "level", "character list" } },
+    { id = "settings:char-list-rank", title = "CHAR_LIST_RANK", key = "rank", tags = { "guild rank", "character list" } },
+}
+
+for i = 1, #charListRows do
+    local row = charListRows[i]
+    local key = row.key
+    reg:Register({
+        id = row.id,
+        title = Label(row.title),
+        tags = row.tags,
+        path = { function() return SETTINGS end, Label("ROLES_ALTS_SUBTAB"), Label(row.title) },
+        nav = rolesNav,
+        control = {
+            kind = "check",
+            get = function()
+                return ns.db.global.characterLists[key] and true or false
+            end,
+            set = function(on)
+                ns.db.global.characterLists[key] = on and true or false
+            end,
+        },
+        hintKey = "SEARCH_HINT_CHECK",
+    })
+end
+
 -- ---- Standalone windows (searchable even before the LoD unit loads) ----
 
 local standalones = {

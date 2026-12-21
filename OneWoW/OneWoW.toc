@@ -213,6 +213,7 @@ UI\Framework.lua
 Search\SearchRegistry.lua
 Search\CoreEntries.lua
 Search\SearchFrame.lua
+Search\SearchSettings.lua
 Search\Providers\Mounts.lua
 Search\Providers\Catalog.lua
 Search\Providers\Journals.lua

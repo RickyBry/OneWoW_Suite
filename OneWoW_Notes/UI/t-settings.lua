@@ -77,6 +77,36 @@ local function PlaceText(card, fs, y, width, gapAfter)
     return y - WrapHeight(fs, width) - (gapAfter or 0)
 end
 
+local function PlaceToggle(card, y, width, spec)
+    card._settingToggles = card._settingToggles or {}
+    local row = card._settingToggles[spec.label]
+    if not row then
+        local nextY, refresh, refs = OneWoW_GUI:CreateToggleRow(card, {
+            yOffset = y,
+            contentWidth = width + (PAD * 2),
+            label = spec.label,
+            description = spec.description,
+            value = spec.value,
+            onValueChange = spec.onValueChange,
+        })
+        row = { refresh = refresh, refs = refs, nextY = nextY, y = y }
+        card._settingToggles[spec.label] = row
+        return nextY
+    end
+    row.refresh(true, spec.value)
+    local refs = row.refs
+    if refs.label then
+        refs.label:ClearAllPoints()
+        refs.label:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y)
+    end
+    if refs.button then
+        refs.button:ClearAllPoints()
+        refs.button:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, y)
+    end
+    local delta = y - (row.y or y)
+    return (row.nextY or y) + delta
+end
+
 local function PlaceCheck(card, check, y, width)
     local gap = check._labelGap or 4
     local boxW = check:GetWidth() or 32
@@ -175,38 +205,31 @@ function ns.UI.CreateSettingsTab(parent)
 
     local detCard = MakeCard(content)
     local detTitle = AddTitle(detCard, L["SETTINGS_DETECTION"])
-    local zoneCheck = OneWoW_GUI:CreateCheckbox(detCard, {
-        label = L["SETTINGS_ZONE_ALERTS"],
-        checked = ns.Zones:IsScanning(),
-        onClick = function(myself)
-            if myself:GetChecked() then
-                ns.Zones:EnableScanning()
-            else
-                ns.Zones:DisableScanning()
-            end
-        end,
-    })
-    local zoneDesc = OptionalBody(detCard, "SETTINGS_ZONE_ALERTS_DESC")
-    local pinWinCheck = OneWoW_GUI:CreateCheckbox(detCard, {
-        label = L["SETTINGS_ZONE_PINNED_WINDOW"],
-    })
-    ns.Zones:BindWindowCheck(pinWinCheck)
-    local pinWinDesc = OptionalBody(detCard, "SETTINGS_ZONE_PINNED_WINDOW_DESC")
     function detCard:Measure()
         local width = TextWidth(self)
         local y = -PAD
         y = PlaceText(self, detTitle, y, width, 8)
-        y = PlaceCheck(self, zoneCheck, y, width)
-        if zoneDesc then
-            y = y - 6
-            y = PlaceText(self, zoneDesc, y, width, 0)
-        end
+        y = PlaceToggle(self, y, width, {
+            label = L["SETTINGS_ZONE_ALERTS"],
+            description = L["SETTINGS_ZONE_ALERTS_DESC"],
+            value = ns.Zones:IsScanning(),
+            onValueChange = function(on)
+                if on then
+                    ns.Zones:EnableScanning()
+                else
+                    ns.Zones:DisableScanning()
+                end
+            end,
+        })
         y = y - GAP
-        y = PlaceCheck(self, pinWinCheck, y, width)
-        if pinWinDesc then
-            y = y - 6
-            y = PlaceText(self, pinWinDesc, y, width, 0)
-        end
+        y = PlaceToggle(self, y, width, {
+            label = L["SETTINGS_ZONE_PINNED_WINDOW"],
+            description = L["SETTINGS_ZONE_PINNED_WINDOW_DESC"],
+            value = ns.Zones:IsPinnedWindowEnabled(),
+            onValueChange = function(on)
+                ns.Zones:SetPinnedWindowEnabled(on and true or false)
+            end,
+        })
         y = y - PAD
         return math.abs(y)
     end
@@ -226,13 +249,6 @@ function ns.UI.CreateSettingsTab(parent)
     captureDD.onSelect = function(value)
         ns.CollectiblesMerchant:SetCaptureMode(value)
     end
-    local deleteCheck = OneWoW_GUI:CreateCheckbox(colCard, {
-        label = L["SETTINGS_AUTODELETE"],
-        checked = ns.Collectibles:IsAutoDeleteEnabled(),
-        onClick = function(myself)
-            ns.Collectibles:SetAutoDeleteEnabled(myself:GetChecked() and true or false)
-        end,
-    })
     local deleteDesc = OptionalBody(colCard, "SETTINGS_AUTODELETE_DESC")
     local ttlLabel = AddLabel(colCard, L["SETTINGS_AUTODELETE_TTL"])
     local ttlDD = ns.UI.CreateThemedDropdown(colCard, nil, 160, BTN_H)
@@ -293,11 +309,14 @@ function ns.UI.CreateSettingsTab(parent)
         end
         y = PlaceDropdown(self, captureDD, y, width)
         y = y - GAP
-        y = PlaceCheck(self, deleteCheck, y, width)
-        if deleteDesc then
-            y = y - 6
-            y = PlaceText(self, deleteDesc, y, width, 0)
-        end
+        y = PlaceToggle(self, y, width, {
+            label = L["SETTINGS_AUTODELETE"],
+            description = L["SETTINGS_AUTODELETE_DESC"],
+            value = ns.Collectibles:IsAutoDeleteEnabled(),
+            onValueChange = function(on)
+                ns.Collectibles:SetAutoDeleteEnabled(on and true or false)
+            end,
+        })
         y = y - GAP
         y = PlaceText(self, ttlLabel, y, width, 6)
         y = PlaceDropdown(self, ttlDD, y, width)

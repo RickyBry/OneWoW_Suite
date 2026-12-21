@@ -732,15 +732,21 @@ local function LayoutControls(panel, opts)
     end
     if opts.toggle then
         opts.toggle:SetPoint("RIGHT", right, "LEFT", -CONTROL_GAP, 0)
-        opts.toggle.label:SetPoint("LEFT", filters[#filters], "RIGHT", CONTROL_GAP, 0)
+        if opts.toggle:GetObjectType() == "CheckButton" then
+            opts.toggle.label:SetPoint("LEFT", filters[#filters], "RIGHT", CONTROL_GAP, 0)
+        end
     end
 
     local function Place()
         local available = panel:GetWidth() - 2 * INSET - help:GetWidth()
         if opts.settings then available = available - opts.settings:GetWidth() - CONTROL_GAP end
         if opts.toggle then
-            local labelWidth = opts.toggle.label:GetUnboundedStringWidth()
-            available = available - opts.toggle:GetWidth() - OneWoW_GUI:GetSpacing("XS") - labelWidth - CONTROL_GAP
+            if opts.toggle:GetObjectType() == "CheckButton" then
+                local labelWidth = opts.toggle.label:GetUnboundedStringWidth()
+                available = available - opts.toggle:GetWidth() - OneWoW_GUI:GetSpacing("XS") - labelWidth - CONTROL_GAP
+            else
+                available = available - opts.toggle:GetWidth() - CONTROL_GAP
+            end
         end
         for _, filter in ipairs(filters) do
             available = available - filter:GetWidth() - CONTROL_GAP

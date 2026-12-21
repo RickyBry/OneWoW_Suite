@@ -447,9 +447,6 @@ Button("CORE-t-rolesandalts-W05", "UI/t-rolesandalts.lua", function() return L()
 Button("CORE-t-rolesandalts-W07", "UI/t-rolesandalts.lua", function() return L()["CHARS_REMOVE_BTN"] end, { text = L()["CHARS_REMOVE_BTN"], height = 30, danger = true })
 Button("CORE-t-rolesandalts-W08", "UI/t-rolesandalts.lua", function() return L()["ROLE_MOVE_UP"] end, { text = L()["ROLE_MOVE_UP"], height = 22 })
 Button("CORE-t-rolesandalts-W09", "UI/t-rolesandalts.lua", function() return L()["ROLE_MOVE_DOWN"] end, { text = L()["ROLE_MOVE_DOWN"], height = 22 })
-for _, key in ipairs({ "CHAR_LIST_GUILD", "CHAR_LIST_COLOR", "CHAR_LIST_REALM", "CHAR_LIST_LEVEL", "CHAR_LIST_RANK" }) do
-    Check("CORE-t-rolesandalts-" .. key, "UI/t-rolesandalts.lua", function() return L()[key] end, { label = L()[key] })
-end
 Dropdown("CORE-t-searchshortcuts-W01", "UI/t-searchshortcuts.lua", function() return L()["SEARCH_SHORTCUTS_FILTER_ALL_TYPES"] end, { text = L()["SEARCH_SHORTCUTS_FILTER_ALL_TYPES"], width = 140 })
 Button("CORE-t-searchshortcuts-W02", "UI/t-searchshortcuts.lua", function() return NEW end, { text = NEW, height = 28, minWidth = 56 })
 Button("CORE-t-searchshortcuts-W03", "UI/t-searchshortcuts.lua", function() return L()["SEARCH_SHORTCUTS_LINT_LINK"] end, { text = L()["SEARCH_SHORTCUTS_LINT_LINK"], height = 28 })

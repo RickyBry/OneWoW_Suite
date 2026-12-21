@@ -77,3 +77,74 @@ Search:Register({
         end,
     },
 })
+
+local function DD()
+    return ns.db.global.directDeposit
+end
+
+Search:RegisterSettings({
+    {
+        id = "dd:warbound",
+        title = "WARBOUND_ENABLE",
+        description = "WARBOUND_ENABLE_DESC",
+        scope = "OneWoW_DirectDeposit",
+        tags = { "warbound", "auto deposit" },
+        addonKey = "OneWoW_DirectDeposit",
+        path = PathFor("WARBOUND_ENABLE"),
+        nav = nav,
+        get = function()
+            return DD().warboundAutoDeposit == true
+        end,
+        set = function(on)
+            DD().warboundAutoDeposit = on and true or false
+        end,
+    },
+    {
+        id = "dd:reagent",
+        title = "REAGENT_ENABLE",
+        description = "REAGENT_ENABLE_DESC",
+        scope = "OneWoW_DirectDeposit",
+        tags = { "reagents", "auto deposit" },
+        addonKey = "OneWoW_DirectDeposit",
+        path = PathFor("REAGENT_ENABLE"),
+        nav = nav,
+        get = function()
+            return DD().reagentAutoDeposit == true
+        end,
+        set = function(on)
+            DD().reagentAutoDeposit = on and true or false
+        end,
+    },
+    {
+        id = "dd:item-deposit",
+        title = "ITEM_DEPOSIT_ENABLE",
+        description = "ITEM_DEPOSIT_ENABLE_DESC",
+        scope = "OneWoW_DirectDeposit",
+        tags = { "item deposit", "auto deposit" },
+        addonKey = "OneWoW_DirectDeposit",
+        path = PathFor("ITEM_DEPOSIT_ENABLE"),
+        nav = nav,
+        get = function()
+            return DD().itemDepositEnabled == true
+        end,
+        set = function(on)
+            DD().itemDepositEnabled = on and true or false
+        end,
+    },
+    {
+        id = "dd:tooltip",
+        title = "TOOLTIP_ENABLE",
+        description = "TOOLTIP_ENABLE_DESC",
+        scope = "OneWoW_DirectDeposit",
+        tags = { "deposit tooltip" },
+        addonKey = "OneWoW_DirectDeposit",
+        path = PathFor("TOOLTIP_ENABLE"),
+        nav = nav,
+        get = function()
+            return DD().tooltipEnabled == true
+        end,
+        set = function(on)
+            DD().tooltipEnabled = on and true or false
+        end,
+    },
+})

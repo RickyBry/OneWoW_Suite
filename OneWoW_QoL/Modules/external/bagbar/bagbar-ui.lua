@@ -84,7 +84,7 @@ local function BuildContent(container, onRelayout)
         end
     end
 
-    stack:AddCard("bagbar:settings", L["BAR_SETTINGS"], function(content, _)
+    stack:AddCard("bagbar:settings", L["BAR_SETTINGS"], function(content, contentWidth)
         local y = 0
 
         local previewing = BagBarModule:IsPreviewActive()
@@ -154,17 +154,20 @@ local function BuildContent(container, onRelayout)
             end,
         })
 
-        local hideAnchorCheck = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["HIDE_ANCHOR_SHOW_ON_HOVER"],
-            checked = s.hideAnchor,
-            onClick = function(self)
-                GetSettings().hideAnchor = self:GetChecked()
+        y = y - 32
+
+        local hideAnchorRefresh
+        y, hideAnchorRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = contentWidth,
+            label = L["HIDE_ANCHOR_SHOW_ON_HOVER"],
+            value = s.hideAnchor == true,
+            isEnabled = uiEnabled,
+            onValueChange = function(newVal)
+                GetSettings().hideAnchor = newVal
                 BagBarModule:ScheduleUpdate()
             end,
         })
-        hideAnchorCheck:SetPoint("LEFT", growDirDropdown, "RIGHT", 20, 0)
-        hideAnchorCheck:SetPoint("TOP", growDirDropdown, "TOP", 0, 0)
-        y = y - 32
 
         local SLIDER_PAIR_GAP = 24
         local SLIDER_WIDTH = 170
@@ -260,7 +263,7 @@ local function BuildContent(container, onRelayout)
         if not uiEnabled then
             previewBtn:Disable()
             lockBtn:Disable()
-            hideAnchorCheck:Disable()
+            hideAnchorRefresh(false, GetSettings().hideAnchor == true)
             growDirDropdown:Disable()
             maxSlider.slider:Disable()
             sizeSlider.slider:Disable()

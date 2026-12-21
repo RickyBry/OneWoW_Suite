@@ -233,46 +233,43 @@ local function BuildContent(container, onRelayout)
     stack:AddCard("mmbtns:behavior", L["MMBTNS_BEHAVIOR_HEADER"], function(content, contentWidth)
         local cy = 0
 
-        local collectCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_COLLECT"],
-            checked = s.collectConsent == true,
-            onClick = function(self)
-                MinimapButtonsModule:SetCollectConsent(self:GetChecked())
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_COLLECT"],
+            description = L["MMBTNS_COLLECT_DESC"],
+            value = s.collectConsent == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                MinimapButtonsModule:SetCollectConsent(newVal)
             end,
         })
-        collectCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        cy = cy - ROW_HEIGHT
 
-        local _, collectCy = AddDescription(content, cy, L["MMBTNS_COLLECT_DESC"], contentWidth)
-        cy = collectCy
-
-        local disabledCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_SHOW_DISABLED"],
-            checked = s.showDisabled,
-            onClick = function(self)
-                s.showDisabled = self:GetChecked() and true or false
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_SHOW_DISABLED"],
+            description = L["MMBTNS_SHOW_DISABLED_DESC"],
+            value = s.showDisabled == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.showDisabled = newVal and true or false
                 MinimapButtonsModule:LayoutContainer()
             end,
         })
-        disabledCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        cy = cy - ROW_HEIGHT
 
-        local _, disabledCy = AddDescription(content, cy, L["MMBTNS_SHOW_DISABLED_DESC"], contentWidth)
-        cy = disabledCy
-
-        local panelCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_SHOW_PANEL"],
-            checked = s.showPanel ~= false,
-            onClick = function(self)
-                s.showPanel = self:GetChecked() and true or false
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_SHOW_PANEL"],
+            description = L["MMBTNS_SHOW_PANEL_DESC"],
+            value = s.showPanel ~= false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.showPanel = newVal and true or false
                 MinimapButtonsModule:LayoutContainer()
             end,
         })
-        panelCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        cy = cy - ROW_HEIGHT
-
-        local _, panelCy = AddDescription(content, cy, L["MMBTNS_SHOW_PANEL_DESC"], contentWidth)
-        cy = panelCy
 
         local closeMode = s.closeMode or "autoclose"
         local closeLabels = {
@@ -357,25 +354,21 @@ local function BuildContent(container, onRelayout)
         hubDesigner:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
         cy = cy - hubDesigner:GetHeight() - 6
 
-        local enhCB = OneWoW_GUI:CreateCheckbox(content, {
-            label  = L["MMBTNS_ENHANCED_MENU"],
-            checked = s.enhancedMenu,
-            onClick = function(self)
-                s.enhancedMenu = self:GetChecked()
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_ENHANCED_MENU"],
+            description = L["MMBTNS_ENHANCED_MENU_DESC"],
+            value = s.enhancedMenu == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.enhancedMenu = newVal
                 MinimapButtonsModule:Refresh()
                 MinimapButtonsModule._refreshCustomDetail()
             end,
         })
-        enhCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        cy = cy - ROW_HEIGHT
 
-        local enhDesc, descCy = AddDescription(content, cy, L["MMBTNS_ENHANCED_MENU_DESC"], contentWidth)
-        cy = descCy
-
-        local extrasShown = false
         if s.enhancedMenu then
-            extrasShown = true
-
             local _, extrasCy = AddDescription(content, cy, L["MMBTNS_ENHANCED_EXTRAS_DESC"], contentWidth)
             cy = extrasCy
 
@@ -403,51 +396,42 @@ local function BuildContent(container, onRelayout)
             end
         end
 
-        local lockCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_LOCK_POSITION"],
-            checked = s.locked,
-            onClick = function(self)
-                s.locked = self:GetChecked()
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_LOCK_POSITION"],
+            value = s.locked == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.locked = newVal
             end,
         })
-        lockCB:ClearAllPoints()
-        if extrasShown then
-            lockCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-            cy = cy - ROW_HEIGHT
-        else
-            -- Relative to desc so wrap-height mistakes cannot overlap the next row.
-            lockCB:SetPoint("LEFT", content, "LEFT", 12, 0)
-            lockCB:SetPoint("TOP", enhDesc, "BOTTOM", 0, -8)
-            cy = descCy - ROW_HEIGHT
-        end
 
         -- Also Show on Minimap: collected buttons keep their normal entry in the
         -- collector AND get a click-through copy back on the minimap edge.
-        local alsoShowCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_ALSO_SHOW_ON_MINIMAP"],
-            checked = s.alsoShowOnMinimap,
-            onClick = function(self)
-                s.alsoShowOnMinimap = self:GetChecked()
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_ALSO_SHOW_ON_MINIMAP"],
+            description = L["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"],
+            value = s.alsoShowOnMinimap == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.alsoShowOnMinimap = newVal
                 MinimapButtonsModule:Refresh()
             end,
         })
-        alsoShowCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        cy = cy - ROW_HEIGHT
 
-        local alsoDesc, alsoDescCy = AddDescription(content, cy, L["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"], contentWidth)
-        cy = alsoDescCy
-
-        local tipCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMBTNS_SHOW_TOOLTIPS"],
-            checked = s.showTooltips,
-            onClick = function(self)
-                s.showTooltips = self:GetChecked()
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_SHOW_TOOLTIPS"],
+            value = s.showTooltips == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.showTooltips = newVal
             end,
         })
-        tipCB:ClearAllPoints()
-        tipCB:SetPoint("LEFT", content, "LEFT", 12, 0)
-        tipCB:SetPoint("TOP", alsoDesc, "BOTTOM", 0, -8)
-        cy = alsoDescCy - ROW_HEIGHT
 
         local growDir = s.growDirection or "down"
         local growDirLabels = {

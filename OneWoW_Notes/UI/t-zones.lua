@@ -338,18 +338,46 @@ function ns.UI.CreateZonesTab(parent)
         end,
     })
 
-    local zoneWindowCb = OneWoW_GUI:CreateCheckbox(controlPanel, {
+    local zoneWindowHost = OneWoW_GUI:CreateLayoutFrame(controlPanel, { height = 22 })
+    local _, zoneWindowRefresh, zoneWindowRefs = OneWoW_GUI:CreateToggleRow(zoneWindowHost, {
+        yOffset = 0,
+        align = "left",
         label = L["SETTINGS_ZONE_PINNED_WINDOW"],
-        labelSide = "left",
-        tooltipTitle = L["SETTINGS_ZONE_PINNED_WINDOW"],
-        tooltipText = L["SETTINGS_ZONE_PINNED_WINDOW_DESC"],
+        value = ns.Zones:IsPinnedWindowEnabled(),
+        onValueChange = function(on)
+            ns.Zones:SetPinnedWindowEnabled(on and true or false)
+        end,
     })
-    ns.Zones:BindWindowCheck(zoneWindowCb)
+    local function SizeZoneWindowToggle()
+        local labelFs = zoneWindowRefs.label
+        local btn = zoneWindowRefs.button
+        local labelW = labelFs:GetUnboundedStringWidth()
+        local btnW = btn:GetWidth()
+        local h = math.max(labelFs:GetStringHeight(), btn:GetHeight())
+        zoneWindowHost:SetSize(labelW + 8 + btnW, h)
+        labelFs:ClearAllPoints()
+        labelFs:SetPoint("LEFT", zoneWindowHost, "LEFT", 0, 0)
+        btn:ClearAllPoints()
+        btn:SetPoint("LEFT", labelFs, "RIGHT", 8, 0)
+    end
+    SizeZoneWindowToggle()
+    zoneWindowHost:EnableMouse(true)
+    zoneWindowHost:SetScript("OnEnter", function(myself)
+        GameTooltip:SetOwner(myself, "ANCHOR_TOP")
+        GameTooltip:SetText(L["SETTINGS_ZONE_PINNED_WINDOW"], 1, 1, 1)
+        GameTooltip:AddLine(L["SETTINGS_ZONE_PINNED_WINDOW_DESC"], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    zoneWindowHost:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    OneWoW_GUI:AddFontReflow(controlPanel, SizeZoneWindowToggle)
+    ns.Zones:BindWindowToggle(zoneWindowRefresh)
 
     local shell = ns.UI.CreateNotesListShell(controlPanel, {
         actions = { addZoneBtn, detectBtn, addParentBtn },
         filters = { categoryDropdown, manageCategoriesBtn, storageDropdown, zoneSortHandle.dropdown },
-        toggle = zoneWindowCb,
+        toggle = zoneWindowHost,
         helpTitle = L["UI_ZONES_HELP_TITLE"],
         helpText = L["UI_ZONES_HELP_HINT"],
         listTitle = L["TAB_ZONES"],

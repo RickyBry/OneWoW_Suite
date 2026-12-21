@@ -717,19 +717,31 @@ function VendorPanel:CreateOptionsTabContent()
 
     d.divider3 = OneWoW_GUI:CreateDivider(content, {})
 
-    -- Mirror of the QoL Features toggles for this module.
-    local showPanelCheck = OneWoW_GUI:CreateCheckbox(content, { label = L["VENDORPANEL_SHOW_PANEL"], checked = GetShowPanel() })
-    showPanelCheck:SetScript("OnClick", function(myself)
-        ns.ModuleRegistry:SetToggleValue("vendorpanel", "show_panel", myself:GetChecked())
-    end)
-    d.showPanelCheck = showPanelCheck
+    -- Mirror of the QoL Features toggles for this module. Hosts are created
+    -- once; RelayoutOptionsTab only repositions them.
+    local function CreateSettingToggleHost(label, value, onValueChange)
+        local host = CreateFrame("Frame", nil, content)
+        local newY, refresh, refs = OneWoW_GUI:CreateToggleRow(host, {
+            yOffset = 0,
+            label = label,
+            value = value,
+            isEnabled = true,
+            onValueChange = onValueChange,
+        })
+        host:SetHeight(math.max(1, math.abs(newY)))
+        host._refresh = refresh
+        host._refs = refs
+        return host
+    end
 
-    local showBlizzCheck = OneWoW_GUI:CreateCheckbox(content, { label = L["VENDOR_SHOW_BLIZZ_JUNK"], checked = GetShowBlizzJunk() })
-    showBlizzCheck:SetScript("OnClick", function(myself)
-        ns.ModuleRegistry:SetToggleValue("vendorpanel", "show_blizz_junk", myself:GetChecked())
+    d.showPanelToggle = CreateSettingToggleHost(L["VENDORPANEL_SHOW_PANEL"], GetShowPanel(), function(newVal)
+        ns.ModuleRegistry:SetToggleValue("vendorpanel", "show_panel", newVal)
+    end)
+
+    d.showBlizzToggle = CreateSettingToggleHost(L["VENDOR_SHOW_BLIZZ_JUNK"], GetShowBlizzJunk(), function(newVal)
+        ns.ModuleRegistry:SetToggleValue("vendorpanel", "show_blizz_junk", newVal)
         VendorPanel:UpdatePreviewPanel()
     end)
-    d.showBlizzCheck = showBlizzCheck
 
     d.divider4 = OneWoW_GUI:CreateDivider(content, {})
 
@@ -756,9 +768,8 @@ function VendorPanel:CreateOptionsTabContent()
         VendorPanel:RefreshGearButton()
     end)
 
-    d.excludeIlvl1 = OneWoW_GUI:CreateCheckbox(content, { label = L["VENDOR_SKIP_ILVL1"] })
-    d.excludeIlvl1:SetScript("OnClick", function(myself)
-        GetSettings().gearSkipIlvl1 = myself:GetChecked()
+    d.excludeIlvl1Toggle = CreateSettingToggleHost(L["VENDOR_SKIP_ILVL1"], GetSettings().gearSkipIlvl1 ~= false, function(newVal)
+        GetSettings().gearSkipIlvl1 = newVal
     end)
 
     d.divider5 = OneWoW_GUI:CreateDivider(content, {})
@@ -779,20 +790,19 @@ function VendorPanel:CreateOptionsTabContent()
 
     local gearIlvl = GetSettings().gearButtonIlvl
     d.gearIlvlEditBox:SetText(gearIlvl and gearIlvl > 0 and tostring(gearIlvl) or "")
-    d.excludeIlvl1:SetChecked(GetSettings().gearSkipIlvl1 ~= false)
 
     -- Re-sync every control from saved state when the dialog is (re)opened.
     d.Refresh = function()
         dimCheck:SetChecked(state.dimKnownItems)
         hideCheck:SetChecked(GetSettings().hideKnownEntirely or false)
         allTypesCheck:SetChecked(state.showAllArmor)
-        showPanelCheck:SetChecked(GetShowPanel())
-        showBlizzCheck:SetChecked(GetShowBlizzJunk())
+        d.showPanelToggle._refresh(true, GetShowPanel())
+        d.showBlizzToggle._refresh(true, GetShowBlizzJunk())
         refreshFilterRadios()
         if vendorDropdown.RefreshFilters then vendorDropdown:RefreshFilters() end
         gearIlvl = GetSettings().gearButtonIlvl
         d.gearIlvlEditBox:SetText(gearIlvl and gearIlvl > 0 and tostring(gearIlvl) or "")
-        d.excludeIlvl1:SetChecked(GetSettings().gearSkipIlvl1 ~= false)
+        d.excludeIlvl1Toggle._refresh(true, GetSettings().gearSkipIlvl1 ~= false)
         VendorPanel:UpdateNeverSellButtonCount()
         VendorPanel:RefreshGearButton()
         VendorPanel:RelayoutOptionsTab()
@@ -838,6 +848,17 @@ function VendorPanel:RelayoutOptionsTab()
         cb:SetPoint("TOPLEFT", content, "TOPLEFT", md, y)
         y = y - math.max(cb:GetMeasuredHeight(), cb:GetHeight()) - 2
     end
+    local function placeToggle(host)
+        host:ClearAllPoints()
+        host:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
+        host:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
+        local refs = host._refs
+        local labelH = refs.label:GetStringHeight() or 12
+        local btnH = refs.button:GetHeight() or 18
+        local h = math.max(labelH, btnH) + 10
+        host:SetHeight(h)
+        y = y - h - 2
+    end
 
     placeDivider(d.divider1)
     placeCheck(d.dimCheck)
@@ -854,8 +875,8 @@ function VendorPanel:RelayoutOptionsTab()
     y = y - gap
 
     placeDivider(d.divider3)
-    placeCheck(d.showPanelCheck)
-    placeCheck(d.showBlizzCheck)
+    placeToggle(d.showPanelToggle)
+    placeToggle(d.showBlizzToggle)
     y = y - gap
 
     placeDivider(d.divider4)
@@ -872,7 +893,7 @@ function VendorPanel:RelayoutOptionsTab()
     d.gearIlvlHint:SetPoint("TOPRIGHT", content, "TOPRIGHT", -md, y)
     y = y - measureFS(d.gearIlvlHint, 12) - 4
 
-    placeCheck(d.excludeIlvl1)
+    placeToggle(d.excludeIlvl1Toggle)
     y = y - gap
 
     placeDivider(d.divider5)

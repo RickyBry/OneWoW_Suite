@@ -190,33 +190,44 @@ function UI:CreateRolesAndAltsTab(parent)
         end
         RefreshPreview()
 
-        local toggles = {}
-        local function Toggle(key, label)
-            toggles[#toggles + 1] = OneWoW_GUI:CreateCheckbox(card, {
-                label = label,
-                checked = settings[key],
-                wrap = true,
-                onClick = function(box)
-                    settings[key] = box:GetChecked() and true or false
-                    -- Reformat the same account roster, including duplicate-name realm disambiguation.
-                    characters = OneWoW_GUI:GetCharacterRows({ characters = characters })
-                    for _, info in ipairs(characters) do
-                        byKey[info.key] = info
-                        charEntries[info.key].nameFS:SetText(info.text)
-                    end
-                    for _, entry in pairs(roleEntries) do
-                        entry.refreshMembers()
-                    end
-                    RefreshPreview()
-                    Relayout()
-                end,
-            })
+        local listToggles
+        local listSpecs = {
+            { key = "guild", label = L["CHAR_LIST_GUILD"] },
+            { key = "color", label = L["CHAR_LIST_COLOR"] },
+            { key = "realm", label = L["CHAR_LIST_REALM"] },
+            { key = "level", label = L["CHAR_LIST_LEVEL"] },
+            { key = "rank", label = L["CHAR_LIST_RANK"] },
+        }
+        local function ApplyListToggle(key, on)
+            settings[key] = on and true or false
+            -- Reformat the same account roster, including duplicate-name realm disambiguation.
+            characters = OneWoW_GUI:GetCharacterRows({ characters = characters })
+            for _, info in ipairs(characters) do
+                byKey[info.key] = info
+                charEntries[info.key].nameFS:SetText(info.text)
+            end
+            for _, entry in pairs(roleEntries) do
+                entry.refreshMembers()
+            end
+            RefreshPreview()
+            Relayout()
         end
-        Toggle("guild", L["CHAR_LIST_GUILD"])
-        Toggle("color", L["CHAR_LIST_COLOR"])
-        Toggle("realm", L["CHAR_LIST_REALM"])
-        Toggle("level", L["CHAR_LIST_LEVEL"])
-        Toggle("rank", L["CHAR_LIST_RANK"])
+        local function PlaceListToggle(row, y)
+            local refs = row.refs
+            refs.label:ClearAllPoints()
+            refs.label:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y)
+            if row.contentWidth then
+                refs.label:SetWidth(row.contentWidth)
+            else
+                refs.label:SetPoint("RIGHT", refs.button, "LEFT", -8, 0)
+            end
+            refs.button:ClearAllPoints()
+            refs.button:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, y)
+            local delta = y - row.y
+            row.y = y
+            row.nextY = row.nextY + delta
+            return row.nextY
+        end
 
         function card:Measure()
             local width = TextWidth(self)
@@ -224,19 +235,37 @@ function UI:CreateRolesAndAltsTab(parent)
             local y = -14 - LineHeight(title) - 8
             desc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
             y = y - WrapHeight(desc, width) - 10
-            local cols = width >= 480 and 2 or 1
-            local colW = math.floor((width + 12) / cols)
-            local rowH = 0
-            for i, box in ipairs(toggles) do
-                local col = (i - 1) % cols
-                box:SetLabelWidth(colW - 12 - box:GetWidth() - OneWoW_GUI:GetSpacing("XS"))
-                local h = box:GetMeasuredHeight()
-                box:ClearAllPoints()
-                box:SetPoint("LEFT", self, "TOPLEFT", 15 + col * colW, y - h / 2)
-                rowH = math.max(rowH, h)
-                if col == cols - 1 or i == #toggles then
-                    y = y - rowH - 6
-                    rowH = 0
+            local cardW = self:GetWidth() or 0
+            local contentW = cardW >= 80 and cardW or nil
+            if not listToggles then
+                listToggles = {}
+                for i = 1, #listSpecs do
+                    local spec = listSpecs[i]
+                    local nextY, refresh, refs = OneWoW_GUI:CreateToggleRow(card, {
+                        yOffset = y,
+                        contentWidth = contentW,
+                        label = spec.label,
+                        value = settings[spec.key] and true or false,
+                        onValueChange = function(on)
+                            ApplyListToggle(spec.key, on)
+                        end,
+                    })
+                    local labelW = refs.label:GetWidth()
+                    listToggles[i] = {
+                        key = spec.key,
+                        refresh = refresh,
+                        refs = refs,
+                        y = y,
+                        nextY = nextY,
+                        contentWidth = (contentW and labelW > 0) and labelW or nil,
+                    }
+                    y = nextY
+                end
+            else
+                for i = 1, #listToggles do
+                    local row = listToggles[i]
+                    row.refresh(true, settings[row.key] and true or false)
+                    y = PlaceListToggle(row, y)
                 end
             end
             sample:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y - 4)

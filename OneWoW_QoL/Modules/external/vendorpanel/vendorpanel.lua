@@ -1327,9 +1327,6 @@ function VendorPanel:AddGearBelowIlvl(targetIlvl)
     local count = 0
     local settings = GetSettings()
     local excludeIlvl1 = settings.gearSkipIlvl1 ~= false
-    if state.optionsTab and state.optionsTab.excludeIlvl1 then
-        excludeIlvl1 = state.optionsTab.excludeIlvl1:GetChecked()
-    end
     for bag = 0, NUM_BAG_SLOTS + 1 do
         local numSlots = C_Container.GetContainerNumSlots(bag)
         if numSlots then
@@ -1953,15 +1950,15 @@ function VendorPanelModule:OnToggle(toggleId, value)
         if not value and state.junkPreviewPanel and state.junkPreviewPanel:IsShown() then
             state.junkPreviewPanel:Hide()
         end
-        if state.optionsTab and state.optionsTab.showPanelCheck then
-            state.optionsTab.showPanelCheck:SetChecked(value)
+        if state.optionsTab and state.optionsTab.showPanelToggle then
+            state.optionsTab.showPanelToggle._refresh(true, value)
         end
     elseif toggleId == "show_blizz_junk" then
         if state.junkPreviewPanel and state.junkPreviewPanel:IsShown() then
             VendorPanel:UpdatePreviewPanel()
         end
-        if state.optionsTab and state.optionsTab.showBlizzCheck then
-            state.optionsTab.showBlizzCheck:SetChecked(value)
+        if state.optionsTab and state.optionsTab.showBlizzToggle then
+            state.optionsTab.showBlizzToggle._refresh(true, value)
         end
     end
 end

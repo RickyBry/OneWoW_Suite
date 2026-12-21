@@ -105,42 +105,50 @@ function ns.UI.CreateSettingsTab(parent)
     tinsert(cards, rolesCard)
 
     local pinCard = MakeCard(content)
-    local pinCheck = OneWoW_GUI:CreateCheckbox(pinCard, {
-        label = L["AT_PIN_CURRENT"],
-        checked = ns.db.global.altTrackerSettings.pinCurrentCharacter ~= false,
-        onClick = function(myself)
-            ns.db.global.altTrackerSettings.pinCurrentCharacter = myself:GetChecked() and true or false
-            ns.UI.RefreshAllFavoriteRosters()
-        end,
-    })
-    local pinDesc = AddBody(pinCard, L["AT_PIN_CURRENT_DESC"])
+    local pinToggle
+    local function PinCurrentOn()
+        return ns.db.global.altTrackerSettings.pinCurrentCharacter ~= false
+    end
     function pinCard:Measure()
-        local width = TextWidth(self)
-        local gap = pinCheck._labelGap or 4
-        local boxW = pinCheck:GetWidth() or 32
-        local labelW = width - boxW - gap
-        if labelW < 40 then labelW = 40 end
-        pinCheck.label:SetWidth(labelW)
-        pinCheck.label:SetWordWrap(true)
-        local labelText = pinCheck.label:GetText()
-        if labelText then pinCheck.label:SetText(labelText) end
-        local textH = pinCheck.label:GetStringHeight() or 0
-        local boxH = pinCheck:GetHeight() or 19
-        pinCheck.label:ClearAllPoints()
-        if textH > boxH then
-            pinCheck.label:SetPoint("TOPLEFT", pinCheck, "TOPRIGHT", gap, 1)
-        else
-            pinCheck.label:SetPoint("LEFT", pinCheck, "RIGHT", gap, 0)
-        end
-        local checkH = textH
-        if boxH > checkH then checkH = boxH end
         local y = -14
-        pinCheck:ClearAllPoints()
-        pinCheck:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-        y = y - checkH - 6
-        pinDesc:ClearAllPoints()
-        pinDesc:SetPoint("TOPLEFT", self, "TOPLEFT", 15, y)
-        y = y - WrapHeight(pinDesc, width) - 14
+        if not pinToggle then
+            local cardW = self:GetWidth() or 0
+            local contentW = cardW >= 80 and cardW or nil
+            local nextY, refresh, refs = OneWoW_GUI:CreateToggleRow(self, {
+                yOffset = y,
+                contentWidth = contentW,
+                label = L["AT_PIN_CURRENT"],
+                description = L["AT_PIN_CURRENT_DESC"],
+                value = PinCurrentOn(),
+                onValueChange = function(on)
+                    ns.db.global.altTrackerSettings.pinCurrentCharacter = on and true or false
+                    ns.UI.RefreshAllFavoriteRosters()
+                end,
+            })
+            pinToggle = {
+                refresh = refresh,
+                refs = refs,
+                y = y,
+                nextY = nextY,
+                stretch = not contentW,
+            }
+            y = nextY
+        else
+            pinToggle.refresh(true, PinCurrentOn())
+            local refs = pinToggle.refs
+            refs.label:ClearAllPoints()
+            refs.label:SetPoint("TOPLEFT", self, "TOPLEFT", 12, y)
+            if pinToggle.stretch then
+                refs.label:SetPoint("RIGHT", refs.button, "LEFT", -8, 0)
+            end
+            refs.button:ClearAllPoints()
+            refs.button:SetPoint("TOPRIGHT", self, "TOPRIGHT", -12, y)
+            local delta = y - pinToggle.y
+            pinToggle.y = y
+            pinToggle.nextY = pinToggle.nextY + delta
+            y = pinToggle.nextY
+        end
+        y = y - 4
         return math.abs(y)
     end
     tinsert(cards, pinCard)

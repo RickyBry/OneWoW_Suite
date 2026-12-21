@@ -92,7 +92,7 @@ local function AddDetectionCards(stack)
     local reg = OneWoW.SettingsFeatureRegistry
     local cfg = reg:GetFeatureSettings("toastalerts", "detectiontypes")
 
-    stack:AddCard("toast:detection:types", L["TOAST_LOOT_TYPES_HEADER"], function(content, _)
+    stack:AddCard("toast:detection:types", L["TOAST_LOOT_TYPES_HEADER"], function(content, contentWidth)
         local y = 0
         local types = {
             { key = "mounts",    label = L["TOAST_LOOT_MOUNTS"] },
@@ -106,49 +106,50 @@ local function AddDetectionCards(stack)
 
         for _, entry in ipairs(types) do
             local capturedKey = entry.key
-            local cb = OneWoW_GUI:CreateCheckbox(content, { label = entry.label })
-            cb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-            cb:SetChecked(cfg[capturedKey] ~= false)
+            local recipesOnlyRefresh = nil
+            y = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = y,
+                contentWidth = contentWidth,
+                label = entry.label,
+                value = cfg[capturedKey] ~= false,
+                isEnabled = true,
+                onValueChange = function(newVal)
+                    reg:SetSetting("toastalerts", "detectiontypes", capturedKey, newVal)
+                    if recipesOnlyRefresh then
+                        recipesOnlyRefresh(newVal, cfg.recipesOnlyMyProfessions == true)
+                    end
+                end,
+            })
 
-            local recipesOnlyCb = nil
             if capturedKey == "recipes" then
-                y = y - 32
-                recipesOnlyCb = OneWoW_GUI:CreateCheckbox(content, {
+                y, recipesOnlyRefresh = OneWoW_GUI:CreateToggleRow(content, {
+                    yOffset = y,
+                    contentWidth = contentWidth,
                     label = L["TOAST_LOOT_RECIPES_ONLY_MY_PROFESSIONS"],
+                    value = cfg.recipesOnlyMyProfessions == true,
+                    isEnabled = cfg.recipes ~= false,
+                    onValueChange = function(newVal)
+                        reg:SetSetting("toastalerts", "detectiontypes", "recipesOnlyMyProfessions", newVal)
+                    end,
                 })
-                recipesOnlyCb:SetPoint("TOPLEFT", content, "TOPLEFT", 20, y)
-                recipesOnlyCb:SetChecked(cfg.recipesOnlyMyProfessions == true)
-                recipesOnlyCb:SetEnabled(cfg.recipes ~= false)
-                recipesOnlyCb:SetScript("OnClick", function(self)
-                    reg:SetSetting("toastalerts", "detectiontypes", "recipesOnlyMyProfessions", self:GetChecked())
-                end)
             end
-
-            cb:SetScript("OnClick", function(self)
-                reg:SetSetting("toastalerts", "detectiontypes", capturedKey, self:GetChecked())
-                if recipesOnlyCb then
-                    recipesOnlyCb:SetEnabled(self:GetChecked())
-                end
-            end)
-
-            y = y - 32
         end
 
         return math.max(1, math.abs(y))
     end)
 
-    stack:AddCard("toast:detection:suppress", L["TOAST_LOOT_SUPPRESS_BLIZZARD_HEADER"], function(content, _)
-        local y = 0
-        local suppressCb = OneWoW_GUI:CreateCheckbox(content, {
+    stack:AddCard("toast:detection:suppress", L["TOAST_LOOT_SUPPRESS_BLIZZARD_HEADER"], function(content, contentWidth)
+        local y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = 0,
+            contentWidth = contentWidth,
             label = L["TOAST_LOOT_SUPPRESS_BLIZZARD"],
+            value = cfg.suppressBlizzardAlerts == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetSetting("toastalerts", "detectiontypes", "suppressBlizzardAlerts", newVal)
+                OneWoW.Toasts.ApplyBlizzardSuppression()
+            end,
         })
-        suppressCb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-        suppressCb:SetChecked(cfg.suppressBlizzardAlerts == true)
-        suppressCb:SetScript("OnClick", function(self)
-            reg:SetSetting("toastalerts", "detectiontypes", "suppressBlizzardAlerts", self:GetChecked())
-            OneWoW.Toasts.ApplyBlizzardSuppression()
-        end)
-        y = y - 32
         return math.max(1, math.abs(y))
     end)
 
@@ -162,7 +163,7 @@ local function AddItemAlertsCards(stack)
     local reg = OneWoW.SettingsFeatureRegistry
     local cfg = reg:GetFeatureSettings("toastalerts", "notealerts")
 
-    stack:AddCard("toast:notes:types", L["TOAST_NOTES_TYPES_HEADER"], function(content, _)
+    stack:AddCard("toast:notes:types", L["TOAST_NOTES_TYPES_HEADER"], function(content, contentWidth)
         local y = 0
         local types = {
             { key = "npcs",    label = L["TOAST_NOTES_NPCS"] },
@@ -173,13 +174,16 @@ local function AddItemAlertsCards(stack)
 
         for _, entry in ipairs(types) do
             local capturedKey = entry.key
-            local cb = OneWoW_GUI:CreateCheckbox(content, { label = entry.label })
-            cb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-            cb:SetChecked(cfg[capturedKey] ~= false)
-            cb:SetScript("OnClick", function(self)
-                reg:SetSetting("toastalerts", "notealerts", capturedKey, self:GetChecked())
-            end)
-            y = y - 32
+            y = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = y,
+                contentWidth = contentWidth,
+                label = entry.label,
+                value = cfg[capturedKey] ~= false,
+                isEnabled = true,
+                onValueChange = function(newVal)
+                    reg:SetSetting("toastalerts", "notealerts", capturedKey, newVal)
+                end,
+            })
         end
 
         return math.max(1, math.abs(y))

@@ -142,3 +142,399 @@ Search:Register({
         end,
     },
 })
+
+local function PathForItems(titleKey)
+    return {
+        function() return ns.L["ADDON_TITLE"] end,
+        function() return SETTINGS end,
+        function() return ITEMS end,
+        function() return ns.L[titleKey] end,
+    }
+end
+
+Search:RegisterSettings({
+    {
+        id = "bags:usage-preset",
+        title = "SETTING_USAGE_PRESET",
+        description = "DESC_USAGE_PRESET",
+        scope = "OneWoW_Bags",
+        tags = { "usage", "explorer only", "full replacement" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_USAGE", "SETTING_USAGE_PRESET"),
+        nav = settingsNav,
+        kind = "dropdown",
+        get = function()
+            return DB().usagePreset
+        end,
+        set = function(value)
+            Apply("usagePreset", value)
+        end,
+        options = function()
+            return {
+                { value = "full", text = ns.L["USAGE_FULL"] },
+                { value = "explorer", text = ns.L["USAGE_EXPLORER_ONLY"] },
+                { value = "custom", text = CUSTOM },
+            }
+        end,
+        valueLabel = function(value)
+            if value == "explorer" then
+                return ns.L["USAGE_EXPLORER_ONLY"]
+            end
+            if value == "custom" then
+                return CUSTOM
+            end
+            return ns.L["USAGE_FULL"]
+        end,
+    },
+    {
+        id = "bags:icon-size",
+        title = "SETTING_ICON_SIZE",
+        scope = "OneWoW_Bags",
+        tags = { "icon size", "bags" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_ICON_SIZE"),
+        nav = settingsNav,
+        kind = "dropdown",
+        get = function()
+            return DB().iconSize
+        end,
+        set = function(value)
+            Apply("iconSize", value)
+        end,
+        options = function()
+            return {
+                { value = 1, text = SMALL },
+                { value = 2, text = ns.L["ICON_SIZE_M"] },
+                { value = 3, text = LARGE },
+                { value = 4, text = ns.L["ICON_SIZE_XL"] },
+            }
+        end,
+        valueLabel = function(value)
+            if value == 1 then
+                return SMALL
+            end
+            if value == 2 then
+                return ns.L["ICON_SIZE_M"]
+            end
+            if value == 4 then
+                return ns.L["ICON_SIZE_XL"]
+            end
+            return LARGE
+        end,
+    },
+    {
+        id = "bags:item-sort",
+        title = "SETTING_ITEM_SORT",
+        scope = "OneWoW_Bags",
+        tags = { "item sort", "bags" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_ITEM_SORT"),
+        nav = settingsNav,
+        kind = "dropdown",
+        get = function()
+            return DB().itemSort
+        end,
+        set = function(value)
+            Apply("itemSort", value)
+        end,
+        options = function()
+            return {
+                { value = "none", text = OFF },
+                { value = "default", text = ns.L["SORT_DEFAULT"] },
+                { value = "name", text = NAME },
+                { value = "rarity", text = RARITY },
+                { value = "ilvl", text = ns.L["SORT_ITEM_LEVEL"] },
+                { value = "type", text = TYPE },
+            }
+        end,
+        valueLabel = function(value)
+            if value == "default" then
+                return ns.L["SORT_DEFAULT"]
+            end
+            if value == "name" then
+                return NAME
+            end
+            if value == "rarity" then
+                return RARITY
+            end
+            if value == "ilvl" then
+                return ns.L["SORT_ITEM_LEVEL"]
+            end
+            if value == "type" then
+                return TYPE
+            end
+            return OFF
+        end,
+    },
+    {
+        id = "bags:short-expac",
+        title = "SETTING_SHORT_EXPAC_NAMES",
+        description = "DESC_SHORT_EXPAC_NAMES",
+        scope = "OneWoW_Bags",
+        tags = { "expansion names", "short names" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_SHORT_EXPAC_NAMES"),
+        nav = settingsNav,
+        get = function()
+            return DB().useShortExpansionNames == true
+        end,
+        set = function(on)
+            Apply("useShortExpansionNames", on and true or false)
+        end,
+    },
+    {
+        id = "bags:show-scrollbar",
+        title = "SETTING_SHOW_SCROLLBAR",
+        description = "DESC_SHOW_SCROLLBAR",
+        scope = "OneWoW_Bags",
+        tags = { "scrollbar", "scroll bar" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_SHOW_SCROLLBAR"),
+        nav = settingsNav,
+        get = function()
+            return not DB().hideScrollBar
+        end,
+        set = function(on)
+            Apply("showScrollBar", on and true or false)
+        end,
+    },
+    {
+        id = "bags:compact-categories",
+        title = "SETTING_COMPACT_CATEGORIES",
+        description = "DESC_COMPACT_CATEGORIES",
+        scope = "OneWoW_Bags",
+        tags = { "compact categories" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_COMPACT_CATEGORIES"),
+        nav = settingsNav,
+        get = function()
+            return DB().compactCategories == true
+        end,
+        set = function(on)
+            Apply("compactCategories", on and true or false)
+        end,
+    },
+    {
+        id = "bags:show-cat-headers",
+        title = "SETTING_SHOW_CAT_HEADERS",
+        description = "DESC_SHOW_CAT_HEADERS",
+        scope = "OneWoW_Bags",
+        tags = { "category headers" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_SHOW_CAT_HEADERS"),
+        nav = settingsNav,
+        get = function()
+            return DB().showCategoryHeaders ~= false
+        end,
+        set = function(on)
+            Apply("showCategoryHeaders", on and true or false)
+        end,
+    },
+    {
+        id = "bags:category-spacing",
+        title = "SETTING_CATEGORY_SPACING",
+        description = "DESC_CATEGORY_SPACING",
+        scope = "OneWoW_Bags",
+        tags = { "category spacing" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_DISPLAY", "SETTING_CATEGORY_SPACING"),
+        nav = settingsNav,
+        kind = "slider",
+        min = 0.1,
+        max = 2.0,
+        step = 0.1,
+        fmt = "%.1f",
+        get = function()
+            return DB().categorySpacing
+        end,
+        set = function(value)
+            Apply("categorySpacing", value)
+            Apply("bankCategorySpacing", value)
+            Apply("warbandBankCategorySpacing", value)
+        end,
+    },
+    {
+        id = "bags:keywords-tooltip",
+        title = "SETTING_SHOW_KEYWORDS_TOOLTIP",
+        description = "DESC_SHOW_KEYWORDS_TOOLTIP",
+        scope = "OneWoW_Bags",
+        tags = { "keywords", "tooltip" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_SHOW_KEYWORDS_TOOLTIP"),
+        nav = settingsNav,
+        get = function()
+            return DB().showKeywordsInTooltips ~= false
+        end,
+        set = function(on)
+            Apply("showKeywordsInTooltips", on and true or false)
+        end,
+    },
+    {
+        id = "bags:recent-top",
+        title = "SETTING_MOVE_UPGRADES_TOP",
+        description = "DESC_MOVE_UPGRADES_TOP",
+        scope = "OneWoW_Bags",
+        tags = { "recent items", "pin top" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_MOVE_UPGRADES_TOP"),
+        nav = settingsNav,
+        get = function()
+            return DB().moveRecentToTop == true
+        end,
+        set = function(on)
+            Apply("moveRecentToTop", on and true or false)
+        end,
+    },
+    {
+        id = "bags:other-bottom",
+        title = "SETTING_MOVE_OTHER_BOTTOM",
+        description = "DESC_MOVE_OTHER_BOTTOM",
+        scope = "OneWoW_Bags",
+        tags = { "other category", "bottom" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_MOVE_OTHER_BOTTOM"),
+        nav = settingsNav,
+        get = function()
+            return DB().moveOtherToBottom == true
+        end,
+        set = function(on)
+            Apply("moveOtherToBottom", on and true or false)
+        end,
+    },
+    {
+        id = "bags:pinned-disabled",
+        title = "SETTING_PINNED_CATEGORY_SHOWS_WHEN_DISABLED",
+        description = "DESC_PINNED_CATEGORY_SHOWS_WHEN_DISABLED",
+        scope = "OneWoW_Bags",
+        tags = { "pinned items", "disabled categories" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_PINNED_CATEGORY_SHOWS_WHEN_DISABLED"),
+        nav = settingsNav,
+        get = function()
+            return DB().pinnedCategoryShowsWhenDisabled ~= false
+        end,
+        set = function(on)
+            Apply("pinnedCategoryShowsWhenDisabled", on and true or false)
+        end,
+    },
+    {
+        id = "bags:recent-duration",
+        title = "SETTING_RECENT_DURATION",
+        description = "DESC_RECENT_DURATION",
+        scope = "OneWoW_Bags",
+        tags = { "recent items", "duration" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_RECENT_DURATION"),
+        nav = settingsNav,
+        kind = "slider",
+        min = 15,
+        max = 600,
+        step = 15,
+        get = function()
+            return DB().recentItemDuration
+        end,
+        set = function(value)
+            Apply("recentItemDuration", value)
+        end,
+    },
+    {
+        id = "bags:search-history",
+        title = "SETTING_SEARCH_HISTORY_LIMIT",
+        description = "DESC_SEARCH_HISTORY_LIMIT",
+        scope = "OneWoW_Bags",
+        tags = { "search history" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CATEGORIES", "SETTING_SEARCH_HISTORY_LIMIT"),
+        nav = settingsNav,
+        kind = "slider",
+        min = 0,
+        max = 50,
+        step = 1,
+        get = function()
+            return DB().searchHistoryLimit
+        end,
+        set = function(value)
+            Apply("searchHistoryLimit", value)
+        end,
+    },
+    {
+        id = "bags:expac-filter",
+        title = "SETTING_ENABLE_EXPAC_FILTER",
+        description = "DESC_ENABLE_EXPAC_FILTER",
+        scope = "OneWoW_Bags",
+        tags = { "expansion filter" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CHROME", "SETTING_ENABLE_EXPAC_FILTER"),
+        nav = settingsNav,
+        get = function()
+            return DB().enableExpansionFilter == true
+        end,
+        set = function(on)
+            Apply("enableExpansionFilter", on and true or false)
+        end,
+    },
+    {
+        id = "bags:explorer-sidebar",
+        title = "SETTING_SHOW_EXPLORER_SIDEBAR",
+        description = "DESC_SHOW_EXPLORER_SIDEBAR",
+        scope = "OneWoW_Bags",
+        tags = { "explorer", "sidebar" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CHROME", "SETTING_SHOW_EXPLORER_SIDEBAR"),
+        nav = settingsNav,
+        get = function()
+            return DB().showExplorerSidebar ~= false
+        end,
+        set = function(on)
+            Apply("showExplorerSidebar", on and true or false)
+        end,
+    },
+    {
+        id = "bags:alt-to-show",
+        title = "SETTING_ALT_TO_SHOW",
+        description = "DESC_ALT_TO_SHOW",
+        scope = "OneWoW_Bags",
+        tags = { "alt", "hidden chrome" },
+        addonKey = "OneWoW_Bags",
+        path = PathFor("TAB_CHROME", "SETTING_ALT_TO_SHOW"),
+        nav = settingsNav,
+        get = function()
+            return DB().altToShow == true
+        end,
+        set = function(on)
+            Apply("altToShow", on and true or false)
+        end,
+    },
+    {
+        id = "bags:tracker-cap",
+        title = "SETTING_TRACKER_CAP_HIGHLIGHT",
+        description = "DESC_TRACKER_CAP_HIGHLIGHT",
+        scope = "OneWoW_Bags",
+        tags = { "currency tracker", "cap highlight" },
+        addonKey = "OneWoW_Bags",
+        path = PathForItems("SETTING_TRACKER_CAP_HIGHLIGHT"),
+        nav = settingsNav,
+        get = function()
+            return DB().showCurrencyTrackerCapHighlight ~= false
+        end,
+        set = function(on)
+            Apply("showCurrencyTrackerCapHighlight", on and true or false)
+        end,
+    },
+    {
+        id = "bags:inventory-slots",
+        title = "SETTING_INVENTORY_SLOTS",
+        description = "DESC_INVENTORY_SLOTS",
+        scope = "OneWoW_Bags",
+        tags = { "equipment slot", "inventory slots" },
+        addonKey = "OneWoW_Bags",
+        path = PathForItems("SETTING_INVENTORY_SLOTS"),
+        nav = settingsNav,
+        get = function()
+            return DB().enableInventorySlots == true
+        end,
+        set = function(on)
+            Apply("enableInventorySlots", on and true or false)
+        end,
+    },
+})

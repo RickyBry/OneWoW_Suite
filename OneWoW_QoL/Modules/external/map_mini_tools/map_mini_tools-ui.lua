@@ -131,6 +131,12 @@ local function BuildContent(container, onRelayout)
         return w
     end
 
+    local toggleTracks = {}
+    local function trackToggle(refresh, getValue)
+        toggleTracks[#toggleTracks + 1] = { refresh = refresh, getValue = getValue }
+        return refresh
+    end
+
     local stack = OneWoW_GUI:CreateCardStack(container, {
         getCollapsed = function(key) return collapsedCards[key] end,
         setCollapsed = function(key, collapsed) collapsedCards[key] = collapsed end,
@@ -139,19 +145,25 @@ local function BuildContent(container, onRelayout)
         stack.OnRelayout = onRelayout
     end
 
-    -- Inline toggle checkbox. Calls SetToggleValue which triggers
+    -- Inline setting toggle. Calls SetToggleValue which triggers
     -- M:OnToggle → behavior + detail refresh.
-    local function InlineCB(parent, cy, id, labelKey)
-        local cb = OneWoW_GUI:CreateCheckbox(parent, {
-            label   = L[labelKey],
-            checked = ns.ModuleRegistry:GetToggleValue("map_mini_tools", id),
-            onClick = function(self)
-                ns.ModuleRegistry:SetToggleValue("map_mini_tools", id, self:GetChecked())
+    local function InlineToggle(parent, cy, id, labelKey, contentWidth)
+        local capturedId = id
+        local refresh
+        cy, refresh = OneWoW_GUI:CreateToggleRow(parent, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L[labelKey],
+            value = ns.ModuleRegistry:GetToggleValue("map_mini_tools", capturedId) == true,
+            isEnabled = isEnabled,
+            onValueChange = function(newVal)
+                ns.ModuleRegistry:SetToggleValue("map_mini_tools", capturedId, newVal)
             end,
         })
-        cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, cy)
-        track(cb)
-        return cb, cy - ROW_HEIGHT
+        trackToggle(refresh, function()
+            return ns.ModuleRegistry:GetToggleValue("map_mini_tools", capturedId) == true
+        end)
+        return refresh, cy
     end
 
     -- ═══════════════════════════════════════════════════════════════════════
@@ -208,7 +220,7 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showBorder")
         and ns.ModuleRegistry:GetToggleValue("map_mini_tools", "squareShape") then
-        stack:AddCard("border", L["MMSKIN_SECTION_BORDER"], function(content, _)
+        stack:AddCard("border", L["MMSKIN_SECTION_BORDER"], function(content, contentWidth)
             local cy = 0
 
             local bsLabel
@@ -230,18 +242,20 @@ local function BuildContent(container, onRelayout)
             track(bsSlider)
             cy = cy - SLIDER_HEIGHT
 
-            local themeCB = OneWoW_GUI:CreateCheckbox(content, {
-                label   = L["MMSKIN_USE_THEME_COLOR"],
-                checked = s.useThemeColor,
-                onClick = function(self)
-                    s.useThemeColor = self:GetChecked()
+            local themeRefresh
+            cy, themeRefresh = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = cy,
+                contentWidth = contentWidth,
+                label = L["MMSKIN_USE_THEME_COLOR"],
+                value = s.useThemeColor == true,
+                isEnabled = isEnabled,
+                onValueChange = function(newVal)
+                    s.useThemeColor = newVal
                     if M.RefreshBorder then M.RefreshBorder() end
                     if M._refreshCustomDetail then M._refreshCustomDetail() end
                 end,
             })
-            themeCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-            track(themeCB)
-            cy = cy - ROW_HEIGHT
+            trackToggle(themeRefresh, function() return s.useThemeColor == true end)
 
             if not s.useThemeColor and not ns.ModuleRegistry:GetToggleValue("map_mini_tools", "classBorder") then
                 if not s.borderColor then s.borderColor = { 0, 0, 0, 1 } end
@@ -281,25 +295,29 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     -- 3. Information Overlays — Zone Text & Clock, each with inline toggle
     -- ═══════════════════════════════════════════════════════════════════════
-    stack:AddCard("info", L["MMSKIN_GROUP_INFO"], function(content, _)
+    stack:AddCard("info", L["MMSKIN_GROUP_INFO"], function(content, contentWidth)
         local cy = 0
 
-        local zoneClockInsideCB
-        zoneClockInsideCB, cy = InlineCB(content, cy, "zoneClockInside", "MMSKIN_ZONE_CLOCK_INSIDE")
-        local zoneClockDragCB
-        zoneClockDragCB, cy = InlineCB(content, cy, "zoneClockDraggable", "MMSKIN_ZONE_CLOCK_DRAG")
+        local zoneClockInsideRefresh
+        zoneClockInsideRefresh, cy = InlineToggle(content, cy, "zoneClockInside", "MMSKIN_ZONE_CLOCK_INSIDE", contentWidth)
+        local zoneClockDragRefresh
+        zoneClockDragRefresh, cy = InlineToggle(content, cy, "zoneClockDraggable", "MMSKIN_ZONE_CLOCK_DRAG", contentWidth)
 
-        -- Indented sub-toggle: only meaningful when draggable is on.
-        local anchorMmCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMSKIN_ZONE_CLOCK_ANCHOR_MM"],
-            checked = ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockAnchorMinimap"),
-            onClick = function(self)
-                ns.ModuleRegistry:SetToggleValue("map_mini_tools", "zoneClockAnchorMinimap", self:GetChecked())
+        -- Sub-toggle: only meaningful when draggable is on.
+        local anchorMmRefresh
+        cy, anchorMmRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMSKIN_ZONE_CLOCK_ANCHOR_MM"],
+            value = ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockAnchorMinimap") == true,
+            isEnabled = isEnabled,
+            onValueChange = function(newVal)
+                ns.ModuleRegistry:SetToggleValue("map_mini_tools", "zoneClockAnchorMinimap", newVal)
             end,
         })
-        anchorMmCB:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
-        track(anchorMmCB)
-        cy = cy - ROW_HEIGHT
+        trackToggle(anchorMmRefresh, function()
+            return ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockAnchorMinimap") == true
+        end)
 
         -- These three controls only affect the zone/clock frames. If neither text
         -- is shown, they have nothing to act on, so disable them until the user
@@ -307,14 +325,14 @@ local function BuildContent(container, onRelayout)
         local zoneOrClockOn = ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showZoneText")
             or ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showClock")
         if not zoneOrClockOn then
-            DisableWidget(zoneClockInsideCB)
-            DisableWidget(zoneClockDragCB)
-            DisableWidget(anchorMmCB)
+            zoneClockInsideRefresh(false, ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockInside") == true)
+            zoneClockDragRefresh(false, ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockDraggable") == true)
+            anchorMmRefresh(false, ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockAnchorMinimap") == true)
         end
 
         -- Anchor-to-minimap only takes effect while draggable is on.
         if not ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockDraggable") then
-            DisableWidget(anchorMmCB)
+            anchorMmRefresh(false, ns.ModuleRegistry:GetToggleValue("map_mini_tools", "zoneClockAnchorMinimap") == true)
         end
 
         -- Coalesce rapid bursts (Blizzard's color picker fires its swatchFunc /
@@ -344,45 +362,48 @@ local function BuildContent(container, onRelayout)
                 end
             end
 
-            local bgCB = OneWoW_GUI:CreateCheckbox(content, {
-                label   = L[labelKey],
-                checked = s[enableKey],
-                onClick = function(self)
-                    s[enableKey] = self:GetChecked()
+            local bgRefresh
+            cy, bgRefresh = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = cy,
+                contentWidth = contentWidth,
+                label = L[labelKey],
+                value = s[enableKey] == true,
+                isEnabled = isEnabled,
+                onValueChange = function(newVal)
+                    s[enableKey] = newVal
                     applyAndRefresh()
+                end,
+                createContent = function(container)
+                    local swatch = OneWoW_GUI:CreateColorSwatch(container, {
+                        size       = 22,
+                        hasOpacity = true,
+                        getColor   = function()
+                            local c = s[colorKey]
+                            return c[1] or 0, c[2] or 0, c[3] or 0
+                        end,
+                        onColorChanged = function(r, g, b)
+                            local c = s[colorKey]
+                            c[1], c[2], c[3] = r, g, b
+                            applyAndRefresh()
+                        end,
+                        getOpacity = function()
+                            return s[colorKey][4] or 1
+                        end,
+                        onOpacityChanged = function(a)
+                            s[colorKey][4] = a
+                            applyAndRefresh()
+                        end,
+                    })
+                    swatch:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
+                    track(swatch)
+                    return swatch, 22
                 end,
             })
-            bgCB:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
-            track(bgCB)
-
-            local swatch = OneWoW_GUI:CreateColorSwatch(content, {
-                size       = 22,
-                hasOpacity = true,
-                getColor   = function()
-                    local c = s[colorKey]
-                    return c[1] or 0, c[2] or 0, c[3] or 0
-                end,
-                onColorChanged = function(r, g, b)
-                    local c = s[colorKey]
-                    c[1], c[2], c[3] = r, g, b
-                    applyAndRefresh()
-                end,
-                getOpacity = function()
-                    return s[colorKey][4] or 1
-                end,
-                onOpacityChanged = function(a)
-                    s[colorKey][4] = a
-                    applyAndRefresh()
-                end,
-            })
-            swatch:SetPoint("LEFT", bgCB, "RIGHT", 200, 0)
-            track(swatch)
-
-            cy = cy - ROW_HEIGHT
+            trackToggle(bgRefresh, function() return s[enableKey] == true end)
         end
 
         -- Zone Text toggle + sub-settings
-        _, cy = InlineCB(content, cy, "showZoneText", "MMSKIN_ZONE_TEXT")
+        _, cy = InlineToggle(content, cy, "showZoneText", "MMSKIN_ZONE_TEXT", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showZoneText") then
             _, cy = AddLabelIndented(content, cy, L["MMSKIN_ZONE_FONT_LABEL"])
 
@@ -457,7 +478,7 @@ local function BuildContent(container, onRelayout)
         end
 
         -- Clock toggle + sub-settings
-        _, cy = InlineCB(content, cy, "showClock", "MMSKIN_CLOCK")
+        _, cy = InlineToggle(content, cy, "showClock", "MMSKIN_CLOCK", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showClock") then
             _, cy = AddLabelIndented(content, cy, L["MMSKIN_CLOCK_FONT_LABEL"])
 
@@ -501,16 +522,20 @@ local function BuildContent(container, onRelayout)
             track(cfSizeSlider)
             cy = cy - SLIDER_HEIGHT
 
-            local classClockCB = OneWoW_GUI:CreateCheckbox(content, {
-                label   = L["MMSKIN_CLASS_CLOCK_COLOR"],
-                checked = ns.ModuleRegistry:GetToggleValue("map_mini_tools", "classClockColor"),
-                onClick = function(self)
-                    ns.ModuleRegistry:SetToggleValue("map_mini_tools", "classClockColor", self:GetChecked())
+            local classClockRefresh
+            cy, classClockRefresh = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = cy,
+                contentWidth = contentWidth,
+                label = L["MMSKIN_CLASS_CLOCK_COLOR"],
+                value = ns.ModuleRegistry:GetToggleValue("map_mini_tools", "classClockColor") == true,
+                isEnabled = isEnabled,
+                onValueChange = function(newVal)
+                    ns.ModuleRegistry:SetToggleValue("map_mini_tools", "classClockColor", newVal)
                 end,
             })
-            classClockCB:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
-            track(classClockCB)
-            cy = cy - ROW_HEIGHT
+            trackToggle(classClockRefresh, function()
+                return ns.ModuleRegistry:GetToggleValue("map_mini_tools", "classClockColor") == true
+            end)
 
             local _, caCy = AddLabelIndented(content, cy, L["MMSKIN_CLOCK_ALIGN_LABEL"])
             cy = caCy
@@ -548,11 +573,11 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     -- 4. Zoom & Scroll — Auto Zoom (inline toggle + delay), plus map controls
     -- ═══════════════════════════════════════════════════════════════════════
-    stack:AddCard("zoom", L["MMSKIN_GROUP_ZOOM"], function(content, _)
+    stack:AddCard("zoom", L["MMSKIN_GROUP_ZOOM"], function(content, contentWidth)
         local cy = 0
 
         -- Auto Zoom Out toggle + delay sub-setting
-        _, cy = InlineCB(content, cy, "autoZoomOut", "MMSKIN_AUTO_ZOOM")
+        _, cy = InlineToggle(content, cy, "autoZoomOut", "MMSKIN_AUTO_ZOOM", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "autoZoomOut") then
             local azLabel
             azLabel, cy = AddLabelIndented(content, cy,
@@ -572,50 +597,55 @@ local function BuildContent(container, onRelayout)
             cy = cy - 4
         end
 
-        -- Additional map control checkboxes
-        local zbCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMSKIN_SHOW_ZOOM_BTNS"],
-            checked = s.showZoomBtns,
-            onClick = function(self)
-                s.showZoomBtns = self:GetChecked()
+        local zbRefresh
+        cy, zbRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMSKIN_SHOW_ZOOM_BTNS"],
+            value = s.showZoomBtns == true,
+            isEnabled = isEnabled,
+            onValueChange = function(newVal)
+                s.showZoomBtns = newVal
                 if ns.ModuleRegistry:IsEnabled("map_mini_tools") and M.RefreshElements then
                     M.RefreshElements()
                 end
             end,
         })
-        zbCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        track(zbCB)
-        cy = cy - ROW_HEIGHT
+        trackToggle(zbRefresh, function() return s.showZoomBtns == true end)
 
-        local compCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMSKIN_SHOW_COMPARTMENT"],
-            checked = s.showCompartment,
-            onClick = function(self)
-                s.showCompartment = self:GetChecked()
+        local compRefresh
+        cy, compRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMSKIN_SHOW_COMPARTMENT"],
+            value = s.showCompartment == true,
+            isEnabled = isEnabled,
+            onValueChange = function(newVal)
+                s.showCompartment = newVal
                 if ns.ModuleRegistry:IsEnabled("map_mini_tools") and M.RefreshElements then
                     M.RefreshElements()
                 end
             end,
         })
-        compCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        track(compCB)
-        cy = cy - ROW_HEIGHT
+        trackToggle(compRefresh, function() return s.showCompartment == true end)
 
-        local unclampCB = OneWoW_GUI:CreateCheckbox(content, {
-            label   = L["MMSKIN_UNCLAMP"],
-            checked = s.unclampMinimap,
-            onClick = function(self)
-                s.unclampMinimap = self:GetChecked()
+        local unclampRefresh
+        cy, unclampRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMSKIN_UNCLAMP"],
+            value = s.unclampMinimap == true,
+            isEnabled = isEnabled,
+            onValueChange = function(newVal)
+                s.unclampMinimap = newVal
                 if ns.ModuleRegistry:IsEnabled("map_mini_tools") and M.RefreshUnclamp then
                     M.RefreshUnclamp()
                 end
             end,
         })
-        unclampCB:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
-        track(unclampCB)
-        cy = cy - ROW_HEIGHT
+        trackToggle(unclampRefresh, function() return s.unclampMinimap == true end)
 
-        _, cy = InlineCB(content, cy, "hideWorldMapButton", "MMSKIN_HIDE_WM_BTN")
+        _, cy = InlineToggle(content, cy, "hideWorldMapButton", "MMSKIN_HIDE_WM_BTN", contentWidth)
         if M.ownsWorldMapButton then
             local designer = OneWoW_GUI:CreateFitTextButton(content, {
                 text = L["MMSKIN_WORLD_MAP_BUTTON"] .. ": " .. L["ICON_DESIGNER"],
@@ -637,10 +667,10 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     -- 5. Combat Fade — inline toggle + opacity sub-setting
     -- ═══════════════════════════════════════════════════════════════════════
-    stack:AddCard("combat", L["MMSKIN_SECTION_COMBAT"], function(content, _)
+    stack:AddCard("combat", L["MMSKIN_SECTION_COMBAT"], function(content, contentWidth)
         local cy = 0
 
-        _, cy = InlineCB(content, cy, "combatFade", "MMSKIN_COMBAT_FADE")
+        _, cy = InlineToggle(content, cy, "combatFade", "MMSKIN_COMBAT_FADE", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "combatFade") then
             local fadeCfLabel
             fadeCfLabel, cy = AddLabelIndented(content, cy,
@@ -666,10 +696,10 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     -- 6. Click Actions — inline toggle + per-button binding rows
     -- ═══════════════════════════════════════════════════════════════════════
-    stack:AddCard("clicks", L["MMSKIN_SECTION_CLICKS"], function(content, _)
+    stack:AddCard("clicks", L["MMSKIN_SECTION_CLICKS"], function(content, contentWidth)
         local cy = 0
 
-        _, cy = InlineCB(content, cy, "clickActions", "MMSKIN_CLICK_ACTIONS")
+        _, cy = InlineToggle(content, cy, "clickActions", "MMSKIN_CLICK_ACTIONS", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "clickActions") then
             local bindings = {
                 { key = "clickRight",  label = L["MMSKIN_CLICK_RIGHT"]  },
@@ -733,10 +763,10 @@ local function BuildContent(container, onRelayout)
     -- ═══════════════════════════════════════════════════════════════════════
     -- 7. Compatibility — Plumber / expansion minimap duplicate
     -- ═══════════════════════════════════════════════════════════════════════
-    stack:AddCard("compat", L["MMSKIN_GROUP_COMPAT"], function(content, _)
+    stack:AddCard("compat", L["MMSKIN_GROUP_COMPAT"], function(content, contentWidth)
         local cy = 0
 
-        _, cy = InlineCB(content, cy, "hideBlizzardExpansionWhenPlumber", "MMSKIN_PLUMBER_HIDE_BLIZZARD")
+        _, cy = InlineToggle(content, cy, "hideBlizzardExpansionWhenPlumber", "MMSKIN_PLUMBER_HIDE_BLIZZARD", contentWidth)
 
         local plumberStatus = (M.IsPlumberLoaded and M.IsPlumberLoaded())
             and L["MMSKIN_PLUMBER_STATUS_ON"]
@@ -778,6 +808,9 @@ local function BuildContent(container, onRelayout)
 
     if not isEnabled then
         for _, w in ipairs(controls) do DisableWidget(w) end
+        for _, t in ipairs(toggleTracks) do
+            t.refresh(false, t.getValue())
+        end
     end
 
     -- Features may host this on belowHost (yOffset=0); always report stack height.

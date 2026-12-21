@@ -1238,7 +1238,6 @@ ns.UITest("AT-t-progress-W13", "buttons", function() return L()["TT_COL_STAR"] e
         return ns.UI.CreateFavoriteStarButton(parent, FirstCharKey() or "preview")
     end,
 })
-Check("AT-t-settings-W01", "UI/t-settings.lua", function() return L()["AT_PIN_CURRENT"] end, { label = L()["AT_PIN_CURRENT"] })
 Button("AT-t-settings-W02", "UI/t-settings.lua", function() return OPTIONS end, { text = OPTIONS, height = 28 })
 Button("AT-t-settings-W03", "UI/t-settings.lua", function() return L()["SEASON_CHECKLIST_BTN"] end, { text = L()["SEASON_CHECKLIST_BTN"], height = 28 })
 ns.UITest("AT-t-settings-W04", "buttons", function()

@@ -19,29 +19,6 @@ local collapsedCards = {}
 
 local ROW_H = 28
 local ROW_GAP = 4
-local DESC_GAP = 4
-local OPTION_GAP = 8
-
-local function ApplyMutedWrap(fs, text, width)
-    fs:SetJustifyH("LEFT")
-    fs:SetWordWrap(true)
-    if width >= 1 then
-        fs:SetWidth(width)
-    end
-    OneWoW_GUI:SetFontBaseSize(fs, 10)
-    OneWoW_GUI:SafeSetFont(fs, OneWoW_GUI:GetFont(), 10)
-    fs:SetText(text)
-    fs:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-end
-
-local function PlaceCheckThenDesc(content, cb, desc, y)
-    cb:ClearAllPoints()
-    cb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    y = y - cb:GetMeasuredHeight() - DESC_GAP
-    desc:ClearAllPoints()
-    desc:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    return y - (desc:GetStringHeight() or 14) - OPTION_GAP
-end
 
 local function CopyOrder(src)
     local out = {}
@@ -82,9 +59,8 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
 
     local function SyncSizeControls()
         local sizesOn = IsDetailEnabled() and not M:IsTight()
-        if widgets.tightCb then
-            widgets.tightCb:SetChecked(M:IsTight())
-            SetControlEnabled(widgets.tightCb, IsDetailEnabled())
+        if widgets.tightRefresh then
+            widgets.tightRefresh(IsDetailEnabled(), M:IsTight())
         end
         for i = 1, #widgets.sliders do
             SetControlEnabled(widgets.sliders[i].slider, sizesOn)
@@ -250,34 +226,29 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
 
         RebuildRows()
 
-        local goldOnlyCb = OneWoW_GUI:CreateCheckbox(content, {
+        local goldHost = CreateFrame("Frame", nil, content)
+        goldHost:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, -8)
+        goldHost:SetPoint("TOPRIGHT", host, "BOTTOMRIGHT", 0, -8)
+        local goldY, goldRefresh = OneWoW_GUI:CreateToggleRow(goldHost, {
+            yOffset = 0,
+            contentWidth = w,
             label = L["CRAFTORDERS_GOLD_ONLY"],
-            checked = M:GetLayout().goldOnly == true,
-            onClick = function(myself)
-                M:SetGoldOnly(myself:GetChecked())
+            description = L["CRAFTORDERS_GOLD_ONLY_DESC"],
+            value = M:GetLayout().goldOnly == true,
+            isEnabled = IsDetailEnabled(),
+            onValueChange = function(newVal)
+                M:SetGoldOnly(newVal)
             end,
         })
-        goldOnlyCb:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, -8)
-        SetControlEnabled(goldOnlyCb, IsDetailEnabled())
-        widgets.goldOnlyCb = goldOnlyCb
-
-        local goldOnlyDesc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        goldOnlyDesc:SetPoint("TOPLEFT", goldOnlyCb, "BOTTOMLEFT", 0, -2)
-        goldOnlyDesc:SetJustifyH("LEFT")
-        goldOnlyDesc:SetWordWrap(true)
-        if w >= 1 then
-            goldOnlyDesc:SetWidth(w)
-        else
-            goldOnlyDesc:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, 0)
-        end
-        goldOnlyDesc:SetText(L["CRAFTORDERS_GOLD_ONLY_DESC"])
-        goldOnlyDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        goldHost:SetHeight(math.max(1, math.abs(goldY)))
+        widgets.goldOnlyRefresh = goldRefresh
+        widgets.goldHost = goldHost
 
         local resetBtn = OneWoW_GUI:CreateFitTextButton(content, {
             text = RESET,
             height = 22,
         })
-        resetBtn:SetPoint("TOPLEFT", goldOnlyDesc, "BOTTOMLEFT", 0, -8)
+        resetBtn:SetPoint("TOPLEFT", goldHost, "BOTTOMLEFT", 0, -8)
         resetBtn:SetScript("OnClick", function()
             M:ResetLayout()
             if refreshLayoutWidgets then
@@ -298,14 +269,14 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
                 local sl = widgets.widthSliders[i]
                 sl.slider:SetValue(layout.widths[sl._widthId])
             end
-            if widgets.hideHaveCb then
-                widgets.hideHaveCb:SetChecked(layout.hideHaveMats == true)
+            if widgets.hideHaveRefresh then
+                widgets.hideHaveRefresh(IsDetailEnabled(), layout.hideHaveMats == true)
             end
-            if widgets.goldOnlyCb then
-                widgets.goldOnlyCb:SetChecked(layout.goldOnly == true)
+            if widgets.goldOnlyRefresh then
+                widgets.goldOnlyRefresh(IsDetailEnabled(), layout.goldOnly == true)
             end
-            if widgets.hideScrollCb then
-                widgets.hideScrollCb:SetChecked(layout.hideScrollBar == true)
+            if widgets.hideScrollRefresh then
+                widgets.hideScrollRefresh(IsDetailEnabled(), layout.hideScrollBar == true)
             end
             if widgets.profitDd then
                 local src = M:GetPriceSource()
@@ -320,8 +291,7 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
             RefreshShownSliders()
         end
 
-        local goldOnlyH = goldOnlyCb:GetHeight() + 2 + (goldOnlyDesc:GetStringHeight() or 14)
-        return hintH + 8 + host:GetHeight() + 8 + goldOnlyH + 8 + 22
+        return hintH + 8 + host:GetHeight() + 8 + goldHost:GetHeight() + 8 + 22
     end)
 
     widgets.sizeCard = stack:AddCard("craftingorders:sizes", L["CRAFTORDERS_LAYOUT_SIZES"], function(content, contentWidth)
@@ -329,37 +299,37 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
         local layout = M:GetLayout()
         local y = 0
 
-        local tightCb = OneWoW_GUI:CreateCheckbox(content, {
+        local descW = tonumber(contentWidth) or 0
+        local tightRefresh
+        y, tightRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = descW,
             label = L["CRAFTORDERS_TIGHT"],
-            checked = layout.tight == true,
-            onClick = function(myself)
-                M:SetTight(myself:GetChecked())
+            description = L["CRAFTORDERS_TIGHT_DESC"],
+            value = layout.tight == true,
+            isEnabled = IsDetailEnabled(),
+            onValueChange = function(newVal)
+                M:SetTight(newVal)
                 SyncSizeControls()
             end,
         })
-        SetControlEnabled(tightCb, IsDetailEnabled())
-        widgets.tightCb = tightCb
+        widgets.tightRefresh = tightRefresh
+        widgets.sizeToggleEndY = y
 
-        local descW = tonumber(contentWidth) or 0
-        local tightDesc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        ApplyMutedWrap(tightDesc, L["CRAFTORDERS_TIGHT_DESC"], descW)
-        widgets.tightDesc = tightDesc
-        y = PlaceCheckThenDesc(content, tightCb, tightDesc, y)
-
-        local hideScrollCb = OneWoW_GUI:CreateCheckbox(content, {
+        local hideScrollRefresh
+        y, hideScrollRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = descW,
             label = L["CRAFTORDERS_HIDE_SCROLLBAR"],
-            checked = layout.hideScrollBar == true,
-            onClick = function(myself)
-                M:SetHideScrollBar(myself:GetChecked())
+            description = L["CRAFTORDERS_HIDE_SCROLLBAR_DESC"],
+            value = layout.hideScrollBar == true,
+            isEnabled = IsDetailEnabled(),
+            onValueChange = function(newVal)
+                M:SetHideScrollBar(newVal)
             end,
         })
-        SetControlEnabled(hideScrollCb, IsDetailEnabled())
-        widgets.hideScrollCb = hideScrollCb
-
-        local hideScrollDesc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        ApplyMutedWrap(hideScrollDesc, L["CRAFTORDERS_HIDE_SCROLLBAR_DESC"], descW)
-        widgets.hideScrollDesc = hideScrollDesc
-        y = PlaceCheckThenDesc(content, hideScrollCb, hideScrollDesc, y)
+        widgets.hideScrollRefresh = hideScrollRefresh
+        widgets.sizeToggleEndY = y
 
         local keys = {
             { key = "product", label = L["CRAFTORDERS_SIZE_ITEM"] },
@@ -400,13 +370,7 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
 
         widgets.relayoutSizeSliders = function()
             local shown = M:GetLayout()
-            local nextY = 0
-            if widgets.tightCb and widgets.tightDesc then
-                nextY = PlaceCheckThenDesc(content, widgets.tightCb, widgets.tightDesc, nextY)
-            end
-            if widgets.hideScrollCb and widgets.hideScrollDesc then
-                nextY = PlaceCheckThenDesc(content, widgets.hideScrollCb, widgets.hideScrollDesc, nextY)
-            end
+            local nextY = widgets.sizeToggleEndY or 0
             for i = 1, #widgets.sizeRows do
                 local row = widgets.sizeRows[i]
                 local show = not row.colId or shown.hidden[row.colId] ~= true
@@ -516,30 +480,19 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
 
     stack:AddCard("craftingorders:mats", L["CRAFTORDERS_LAYOUT_MATS"], function(content, contentWidth)
         local layout = M:GetLayout()
-        local cb = OneWoW_GUI:CreateCheckbox(content, {
+        local hideHaveY, hideHaveRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = 0,
+            contentWidth = contentWidth,
             label = L["CRAFTORDERS_HIDE_HAVE"],
-            checked = layout.hideHaveMats == true,
-            onClick = function(myself)
-                M:SetHideHaveMats(myself:GetChecked())
+            description = L["CRAFTORDERS_HIDE_HAVE_DESC"],
+            value = layout.hideHaveMats == true,
+            isEnabled = IsDetailEnabled(),
+            onValueChange = function(newVal)
+                M:SetHideHaveMats(newVal)
             end,
         })
-        cb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-        SetControlEnabled(cb, IsDetailEnabled())
-        widgets.hideHaveCb = cb
-
-        local desc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        desc:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -32)
-        desc:SetJustifyH("LEFT")
-        desc:SetWordWrap(true)
-        local w = tonumber(contentWidth) or 0
-        if w >= 1 then
-            desc:SetWidth(w)
-        else
-            desc:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -32)
-        end
-        desc:SetText(L["CRAFTORDERS_HIDE_HAVE_DESC"])
-        desc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-        return 32 + (desc:GetStringHeight() or 14)
+        widgets.hideHaveRefresh = hideHaveRefresh
+        return math.max(1, math.abs(hideHaveY))
     end)
 
     stack:AddCard("craftingorders:profit", L["CRAFTORDERS_LAYOUT_PROFIT"], function(content, contentWidth)
@@ -648,10 +601,16 @@ local function BuildContent(cardsHost, isEnabled, applyHostHeight)
             end
         end
         SetControlEnabled(widgets.resetBtn, detailEnabled)
-        SetControlEnabled(widgets.goldOnlyCb, detailEnabled)
+        if widgets.goldOnlyRefresh then
+            widgets.goldOnlyRefresh(detailEnabled, M:GetLayout().goldOnly == true)
+        end
         SyncSizeControls()
-        SetControlEnabled(widgets.hideHaveCb, detailEnabled)
-        SetControlEnabled(widgets.hideScrollCb, detailEnabled)
+        if widgets.hideHaveRefresh then
+            widgets.hideHaveRefresh(detailEnabled, M:GetLayout().hideHaveMats == true)
+        end
+        if widgets.hideScrollRefresh then
+            widgets.hideScrollRefresh(detailEnabled, M:GetLayout().hideScrollBar == true)
+        end
         for i = 1, #widgets.widthSliders do
             SetControlEnabled(widgets.widthSliders[i].slider, detailEnabled)
         end

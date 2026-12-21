@@ -9,7 +9,8 @@ local ActivityUI = ns.ActivityUI
 local panel
 local pendingScroll, pendingChild
 local logScroll, logChild
-local processBtn, discardBtn, clearBtn, mirrorChatCb
+local processBtn, discardBtn, clearBtn
+local mirrorChatRow
 local pendingRows = {} -- pooled expandable pending groups
 local logRows = {} -- pooled expandable log rows
 local expandedPendingRow
@@ -620,7 +621,8 @@ function ActivityUI:Reset()
     panel = nil
     pendingScroll, pendingChild = nil, nil
     logScroll, logChild = nil, nil
-    processBtn, discardBtn, clearBtn, mirrorChatCb = nil, nil, nil, nil
+    processBtn, discardBtn, clearBtn = nil, nil, nil
+    mirrorChatRow = nil
     expandedPendingRow = nil
     expandedLogRow = nil
     expandedPendingKey = nil
@@ -669,15 +671,22 @@ function ActivityUI:Create(parent)
         ns.RunLog:Clear()
     end)
 
-    mirrorChatCb = OneWoW_GUI:CreateCheckbox(parent, {
+    local mirrorWidth = parent:GetWidth() - gutter
+    if mirrorWidth < 50 then
+        mirrorWidth = ns.Constants.GUI.WINDOW_WIDTH
+    end
+    local mirrorNextY, _, mirrorRefs = OneWoW_GUI:CreateToggleRow(parent, {
+        yOffset = 0,
+        contentWidth = mirrorWidth,
         label = L["LOG_MIRROR_CHAT"],
-        wrap = true,
-        checked = ns.db.global.mail.mirrorLogToChat,
-        onClick = function(myself)
-            ns.db.global.mail.mirrorLogToChat = myself:GetChecked() and true or false
+        description = L["TT_LOG_MIRROR_CHAT"],
+        isEnabled = true,
+        value = ns.db.global.mail.mirrorLogToChat == true,
+        onValueChange = function(newVal)
+            ns.db.global.mail.mirrorLogToChat = newVal == true
         end,
     })
-    AttachTooltip(mirrorChatCb, L["LOG_MIRROR_CHAT"], L["TT_LOG_MIRROR_CHAT"])
+    mirrorChatRow = { refs = mirrorRefs, nextY = mirrorNextY, y = 0 }
 
     logScroll, logChild = CreateSectionScroll(parent)
     logScroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
@@ -709,10 +718,18 @@ function ActivityUI:Create(parent)
         pendingScroll:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -pendingTop)
         pendingScroll:SetHeight(PENDING_H)
 
-        local labelRoom = width - clearBtn:GetWidth() - gap - mirrorChatCb:GetWidth() - mirrorChatCb._labelGap
-        mirrorChatCb:SetLabelWidth(math.min(labelRoom, math.ceil(mirrorChatCb.label:GetUnboundedStringWidth())))
-        local logTop = LayoutHeader(logHeader, mirrorChatCb, mirrorChatCb:GetMeasuredWidth(),
-            mirrorChatCb:GetMeasuredHeight(), clearBtn, width, pendingTop + PENDING_H + SECTION_GAP)
+        local logTop = pendingTop + PENDING_H + SECTION_GAP
+        local logHeaderH = math.max(logHeader:GetStringHeight(), clearBtn:GetHeight())
+        logHeader:ClearAllPoints()
+        logHeader:SetPoint("LEFT", parent, "TOPLEFT", 0, -logTop - logHeaderH / 2)
+        clearBtn:ClearAllPoints()
+        clearBtn:SetPoint("RIGHT", parent, "TOPRIGHT", -gutter, -logTop - logHeaderH / 2)
+        logTop = logTop + logHeaderH + 6
+        mirrorChatRow.refs.label:ClearAllPoints()
+        mirrorChatRow.refs.label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -logTop)
+        mirrorChatRow.refs.button:ClearAllPoints()
+        mirrorChatRow.refs.button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -gutter, -logTop)
+        logTop = logTop - mirrorChatRow.nextY
         logScroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -logTop)
     end
     parent:HookScript("OnSizeChanged", LayoutSections)

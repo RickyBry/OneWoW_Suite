@@ -193,6 +193,7 @@ function Zones:IsPinnedWindowEnabled()
 end
 
 local windowChecks = setmetatable({}, { __mode = "k" })
+local windowToggles = setmetatable({}, { __mode = "k" })
 
 --- Keep the hub controls in sync when the floating list changes the same switch.
 ---@param checkbox CheckButton
@@ -204,9 +205,17 @@ function Zones:BindWindowCheck(checkbox)
     end)
 end
 
+--- Keep a Zones-tab On/Off row in sync with the same saved switch.
+---@param refresh fun(enabled: boolean, value: boolean)
+function Zones:BindWindowToggle(refresh)
+    windowToggles[refresh] = true
+    refresh(true, self:IsPinnedWindowEnabled())
+end
+
 function Zones:SetPinnedWindowEnabled(enabled)
     ns.db.global.zonePinnedWindowEnabled = enabled and true or false
     for check in pairs(windowChecks) do check:SetChecked(ns.db.global.zonePinnedWindowEnabled) end
+    for refresh in pairs(windowToggles) do refresh(true, ns.db.global.zonePinnedWindowEnabled) end
     self:CheckZones(true)
 end
 

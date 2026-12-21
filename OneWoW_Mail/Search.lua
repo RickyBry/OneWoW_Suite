@@ -78,3 +78,75 @@ Search:Register({
         end,
     },
 })
+
+Search:RegisterSettings({
+    {
+        id = "mail:log-mirror-chat",
+        title = "LOG_MIRROR_CHAT",
+        description = "TT_LOG_MIRROR_CHAT",
+        scope = "OneWoW_Mail",
+        tags = { "mail log", "chat" },
+        addonKey = "OneWoW_Mail",
+        path = PathFor("LOG_MIRROR_CHAT"),
+        nav = nav,
+        get = function()
+            return ns.db.global.mail.mirrorLogToChat == true
+        end,
+        set = function(on)
+            ns.db.global.mail.mirrorLogToChat = on and true or false
+        end,
+    },
+    {
+        id = "mail:sort-by-expiry",
+        title = "SORT_BY_EXPIRY",
+        description = "TT_SORT_BY_EXPIRY",
+        scope = "OneWoW_Mail",
+        tags = { "mail", "expiry sort" },
+        addonKey = "OneWoW_Mail",
+        path = PathFor("SORT_BY_EXPIRY"),
+        nav = nav,
+        get = function()
+            return ns.db.global.mail.sortByExpiry == true
+        end,
+        set = function(on)
+            ns.db.global.mail.sortByExpiry = on and true or false
+        end,
+    },
+    {
+        id = "mail:safe-mode",
+        title = "SAFE_MODE",
+        description = "TT_SAFE_MODE",
+        scope = "OneWoW_Mail",
+        tags = { "mail", "safe mode", "confirm send" },
+        addonKey = "OneWoW_Mail",
+        path = PathFor("SAFE_MODE"),
+        nav = nav,
+        get = function()
+            return ns.db.global.mail.safeMode == true
+        end,
+        set = function(on)
+            ns.db.global.mail.safeMode = on and true or false
+        end,
+    },
+    {
+        id = "mail:ack-timeout",
+        title = "SETTINGS_SEND_ACK_TIMEOUT",
+        description = "TT_SETTINGS_SEND_ACK_TIMEOUT",
+        scope = "OneWoW_Mail",
+        tags = { "mail", "send confirmation", "timeout" },
+        addonKey = "OneWoW_Mail",
+        path = PathFor("SETTINGS_SEND_ACK_TIMEOUT"),
+        nav = nav,
+        kind = "slider",
+        min = ns.Constants.SEND_ACK_TIMEOUT_MIN,
+        max = ns.Constants.SEND_ACK_TIMEOUT_MAX,
+        step = 1,
+        fmt = "%ds",
+        get = function()
+            return ns.SendResult:GetAckTimeout()
+        end,
+        set = function(value)
+            ns.db.global.mail.sendAckTimeout = value
+        end,
+    },
+})

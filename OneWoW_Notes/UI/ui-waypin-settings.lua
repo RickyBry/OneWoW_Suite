@@ -130,26 +130,35 @@ end
 
 local function AddToggleCard(parent, cards, labelKey, descKey, isOn, apply)
     local card = MakeCard(parent)
-    local check = OneWoW_GUI:CreateCheckbox(card, {
-        label = L[labelKey],
-        checked = isOn(),
-        onClick = function(myself)
-            apply(myself:GetChecked() and true or false)
-        end,
-    })
-    local desc = AddBody(card, L[descKey])
+    local refresh, refs, builtY, builtNext
     function card:Measure()
         local width = TextWidth(self)
         local y = -PAD
-        y = PlaceCheck(self, check, y, width)
-        y = y - 6
-        y = PlaceText(self, desc, y, width, 0)
+        if not refs then
+            builtY = y
+            builtNext, refresh, refs = OneWoW_GUI:CreateToggleRow(self, {
+                yOffset = y,
+                contentWidth = width + (PAD * 2),
+                label = L[labelKey],
+                description = L[descKey],
+                value = isOn(),
+                onValueChange = function(on)
+                    apply(on and true or false)
+                end,
+            })
+            y = builtNext
+        else
+            refresh(true, isOn() and true or false)
+            y = builtNext + (y - builtY)
+        end
         y = y - PAD
         return math.abs(y)
     end
     tinsert(cards, card)
     tinsert(syncFns, function()
-        check:SetChecked(isOn() and true or false)
+        if refresh then
+            refresh(true, isOn() and true or false)
+        end
     end)
 end
 

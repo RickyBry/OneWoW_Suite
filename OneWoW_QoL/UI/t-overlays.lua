@@ -433,12 +433,18 @@ local function AddNote(content, y, text, width)
     return y - note:GetStringHeight() - 10
 end
 
-local function AddCheckbox(content, y, label, checked, onClick, x)
-    local cb = OneWoW_GUI:CreateCheckbox(content, { label = label })
-    cb:SetPoint("TOPLEFT", content, "TOPLEFT", x or 0, y)
-    cb:SetChecked(checked)
-    cb:SetScript("OnClick", function(myself) onClick(myself:GetChecked()) end)
-    return cb, y - 28
+local function AddToggleRow(content, y, label, checked, onValueChange, contentWidth, description)
+    local refresh
+    y, refresh = OneWoW_GUI:CreateToggleRow(content, {
+        yOffset = y,
+        contentWidth = contentWidth,
+        label = label,
+        description = description,
+        value = checked == true,
+        isEnabled = true,
+        onValueChange = onValueChange,
+    })
+    return refresh, y
 end
 
 -- ----------------------------------------------------------------------------
@@ -620,13 +626,13 @@ local function AddOverlayCards(stack, key, entry, set)
     stack:AddCard(key .. "-placement", L["OVR_CARD_PLACEMENT"], function(content)
         return BuildPlacementCard(content, entry, set)
     end)
-    stack:AddCard(key .. "-surfaces", L["OVR_CARD_SURFACES"], function(content)
-        local _, y1 = AddCheckbox(content, 0, L["OVR_VENDOR_LABEL"], entry.applyToVendorItems == true, function(checked)
+    stack:AddCard(key .. "-surfaces", L["OVR_CARD_SURFACES"], function(content, contentWidth)
+        local _, y1 = AddToggleRow(content, 0, L["OVR_VENDOR_LABEL"], entry.applyToVendorItems == true, function(checked)
             set("applyToVendorItems", checked)
-        end)
-        local _, y2 = AddCheckbox(content, y1, L["OVR_AH_LABEL"], entry.applyToAuctionHouse == true, function(checked)
+        end, contentWidth)
+        local _, y2 = AddToggleRow(content, y1, L["OVR_AH_LABEL"], entry.applyToAuctionHouse == true, function(checked)
             set("applyToAuctionHouse", checked)
-        end)
+        end, contentWidth)
         return math.abs(y2)
     end)
 end
@@ -904,27 +910,27 @@ local function ShowItemLevelDetail(split, dsc, selectedRow)
         return posGrid:GetHeight()
     end)
 
-    stack:AddCard("ilvl-surfaces", L["OVR_CARD_SURFACES"], function(content)
+    stack:AddCard("ilvl-surfaces", L["OVR_CARD_SURFACES"], function(content, contentWidth)
         local y = 0
         local _
-        _, y = AddCheckbox(content, y, L["OVR_VENDOR_LABEL"],
+        _, y = AddToggleRow(content, y, L["OVR_VENDOR_LABEL"],
             reg:GetOverlaySetting(featureId, "applyToVendorItems") ~= false, function(checked)
                 reg:SetOverlaySetting(featureId, "applyToVendorItems", checked)
-            end)
-        _, y = AddCheckbox(content, y, L["OVR_AH_LABEL"],
+            end, contentWidth)
+        _, y = AddToggleRow(content, y, L["OVR_AH_LABEL"],
             reg:GetOverlaySetting(featureId, "applyToAuctionHouse") == true, function(checked)
                 reg:SetOverlaySetting(featureId, "applyToAuctionHouse", checked)
-            end)
-        _, y = AddCheckbox(content, y, L["OVR_ILVL_PET_LEVEL"],
+            end, contentWidth)
+        _, y = AddToggleRow(content, y, L["OVR_ILVL_PET_LEVEL"],
             reg:GetOverlaySetting(featureId, "showPetLevel") ~= false, function(checked)
                 reg:SetOverlaySetting(featureId, "showPetLevel", checked)
                 RefreshPreview()
-            end)
-        _, y = AddCheckbox(content, y, L["OVR_ILVL_CONTAINER_SLOTS"],
+            end, contentWidth)
+        _, y = AddToggleRow(content, y, L["OVR_ILVL_CONTAINER_SLOTS"],
             reg:GetOverlaySetting(featureId, "showContainerSlots") ~= false, function(checked)
                 reg:SetOverlaySetting(featureId, "showContainerSlots", checked)
                 RefreshPreview()
-            end)
+            end, contentWidth)
         return math.abs(y)
     end)
 
@@ -987,14 +993,14 @@ local function ShowQualityBorderDetail(split, dsc, selectedRow)
 
     stack:AddCard("qb-surfaces", L["OVR_CARD_SURFACES"], function(content, w)
         local y = AddNote(content, 0, L["OVR_QUALITYBORDER_BAGS_NOTE"], w)
-        local _, y1 = AddCheckbox(content, y, L["OVR_VENDOR_LABEL"],
+        local _, y1 = AddToggleRow(content, y, L["OVR_VENDOR_LABEL"],
             reg:GetOverlaySetting(featureId, "applyToVendorItems") == true, function(checked)
                 reg:SetOverlaySetting(featureId, "applyToVendorItems", checked)
-            end)
-        local _, y2 = AddCheckbox(content, y1, L["OVR_AH_LABEL"],
+            end, w)
+        local _, y2 = AddToggleRow(content, y1, L["OVR_AH_LABEL"],
             reg:GetOverlaySetting(featureId, "applyToAuctionHouse") == true, function(checked)
                 reg:SetOverlaySetting(featureId, "applyToAuctionHouse", checked)
-            end)
+            end, w)
         return math.abs(y2)
     end)
 
@@ -1028,7 +1034,7 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         end,
     })
 
-    stack:AddCard("upgrade-detection", L["OVR_UPGRADE_MODE_LABEL"], function(content)
+    stack:AddCard("upgrade-detection", L["OVR_UPGRADE_MODE_LABEL"], function(content, contentWidth)
         local y = 0
         local hasPawn = rawget(_G, "PawnShouldItemLinkHaveUpgradeArrow") ~= nil
 
@@ -1100,48 +1106,37 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         end
 
         if hasPawn then
-            local enforceCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL"] })
-            enforceCb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-            enforceCb:SetChecked(reg:GetOverlaySetting(featureId, "pawnEnforceReqLevel") ~= false)
-            enforceCb:SetScript("OnClick", function(myself)
-                reg:SetOverlaySetting(featureId, "pawnEnforceReqLevel", myself:GetChecked())
-            end)
-            enforceCb:SetScript("OnEnter", function(myself)
-                GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL"], 1, 1, 1)
-                GameTooltip:AddLine(L["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL_TOOLTIP"], nil, nil, nil, true)
-                GameTooltip:Show()
-            end)
-            enforceCb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            local enforceRefresh
+            y, enforceRefresh = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = y,
+                contentWidth = contentWidth,
+                label = L["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL"],
+                description = L["OVR_UPGRADE_PAWN_ENFORCE_REQ_LEVEL_TOOLTIP"],
+                value = reg:GetOverlaySetting(featureId, "pawnEnforceReqLevel") ~= false,
+                isEnabled = true,
+                onValueChange = function(newVal)
+                    reg:SetOverlaySetting(featureId, "pawnEnforceReqLevel", newVal)
+                end,
+            })
 
             refreshEnforcePawnState = function(mode)
                 local usesPawn = (mode == "PAWN") or (mode == "PAWN>ILVL")
-                if usesPawn then
-                    enforceCb:Enable()
-                    enforceCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-                else
-                    enforceCb:Disable()
-                    enforceCb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
-                end
+                enforceRefresh(usesPawn, reg:GetOverlaySetting(featureId, "pawnEnforceReqLevel") ~= false)
             end
             refreshEnforcePawnState(currentMode)
-            y = y - 28
         end
 
-        local selfSpecCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_SELF_SPEC_MATCH"] })
-        selfSpecCb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-        selfSpecCb:SetChecked(reg:GetOverlaySetting(featureId, "selfSpecMatch") or false)
-        selfSpecCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "selfSpecMatch", myself:GetChecked())
-        end)
-        selfSpecCb:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["OVR_UPGRADE_SELF_SPEC_MATCH"], 1, 1, 1)
-            GameTooltip:AddLine(L["OVR_UPGRADE_SELF_SPEC_MATCH_TOOLTIP"], nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-        selfSpecCb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        y = y - 28
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = contentWidth,
+            label = L["OVR_UPGRADE_SELF_SPEC_MATCH"],
+            description = L["OVR_UPGRADE_SELF_SPEC_MATCH_TOOLTIP"],
+            value = reg:GetOverlaySetting(featureId, "selfSpecMatch") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "selfSpecMatch", newVal)
+            end,
+        })
 
         return math.abs(y)
     end)
@@ -1161,16 +1156,27 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
             return val
         end
 
-        local tooltipCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_TOOLTIP_LABEL"] })
-        tooltipCb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-        tooltipCb:SetChecked(reg:GetOverlaySetting(featureId, "showInTooltip") or false)
+        local refreshTooltipSubs
+        local setAltChildrenEnabled
+
+        y = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_TOOLTIP_LABEL"],
+            value = reg:GetOverlaySetting(featureId, "showInTooltip") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "showInTooltip", newVal)
+                refreshTooltipSubs(newVal)
+            end,
+        })
 
         local currentDetail = reg:GetOverlaySetting(featureId, "tooltipDetail") or "FULL"
         local detailDD, detailDDText = OneWoW_GUI:CreateDropdown(content, {
             width = 110,
             text = GetDetailLabel(currentDetail),
         })
-        detailDD:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
+        detailDD:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
         OneWoW_GUI:AttachFilterMenu(detailDD, {
             searchable = false,
             buildItems = function() return DETAIL_LEVELS end,
@@ -1184,63 +1190,69 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         })
         y = y - 30
 
-        local onlyUpgradeCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_TOOLTIP_ONLY_UPGRADE"] })
-        onlyUpgradeCb:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-        onlyUpgradeCb:SetChecked(reg:GetOverlaySetting(featureId, "tooltipOnlyUpgrade") or false)
-        onlyUpgradeCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "tooltipOnlyUpgrade", myself:GetChecked())
-        end)
-        y = y - 28
+        local onlyUpgradeRefresh
+        y, onlyUpgradeRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_TOOLTIP_ONLY_UPGRADE"],
+            value = reg:GetOverlaySetting(featureId, "tooltipOnlyUpgrade") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "tooltipOnlyUpgrade", newVal)
+            end,
+        })
 
-        local showSkipCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_TOOLTIP_SHOW_SKIP"] })
-        showSkipCb:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-        showSkipCb:SetChecked(reg:GetOverlaySetting(featureId, "tooltipShowSkipReason") or false)
-        showSkipCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "tooltipShowSkipReason", myself:GetChecked())
-        end)
-        y = y - 28
+        local showSkipRefresh
+        y, showSkipRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_TOOLTIP_SHOW_SKIP"],
+            value = reg:GetOverlaySetting(featureId, "tooltipShowSkipReason") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "tooltipShowSkipReason", newVal)
+            end,
+        })
 
-        local showAltsCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_TOOLTIP_SHOW_ALTS"] })
-        showAltsCb:SetPoint("TOPLEFT", content, "TOPLEFT", 18, y)
-        showAltsCb:SetChecked(reg:GetOverlaySetting(featureId, "tooltipShowAlts") ~= false)
-        showAltsCb:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["OVR_UPGRADE_TOOLTIP_SHOW_ALTS"], 1, 1, 1)
-            GameTooltip:AddLine(L["OVR_UPGRADE_TOOLTIP_SHOW_ALTS_TOOLTIP"], nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-        showAltsCb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        y = y - 28
+        local showAltsRefresh
+        y, showAltsRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_TOOLTIP_SHOW_ALTS"],
+            description = L["OVR_UPGRADE_TOOLTIP_SHOW_ALTS_TOOLTIP"],
+            value = reg:GetOverlaySetting(featureId, "tooltipShowAlts") ~= false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "tooltipShowAlts", newVal)
+                setAltChildrenEnabled(newVal)
+            end,
+        })
 
-        local altSpecCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_ALT_SPEC_MATCH"] })
-        altSpecCb:SetPoint("TOPLEFT", content, "TOPLEFT", 36, y)
-        altSpecCb:SetChecked(reg:GetOverlaySetting(featureId, "altSpecMatch") or false)
-        altSpecCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "altSpecMatch", myself:GetChecked())
-        end)
-        altSpecCb:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["OVR_UPGRADE_ALT_SPEC_MATCH"], 1, 1, 1)
-            GameTooltip:AddLine(L["OVR_UPGRADE_ALT_SPEC_MATCH_TOOLTIP"], nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-        altSpecCb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        y = y - 28
+        local altSpecRefresh
+        y, altSpecRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_ALT_SPEC_MATCH"],
+            description = L["OVR_UPGRADE_ALT_SPEC_MATCH_TOOLTIP"],
+            value = reg:GetOverlaySetting(featureId, "altSpecMatch") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "altSpecMatch", newVal)
+            end,
+        })
 
-        local ignoreSBCb = OneWoW_GUI:CreateCheckbox(content, { label = L["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND"] })
-        ignoreSBCb:SetPoint("TOPLEFT", content, "TOPLEFT", 36, y)
-        ignoreSBCb:SetChecked(reg:GetOverlaySetting(featureId, "tooltipIgnoreSoulbound") or false)
-        ignoreSBCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "tooltipIgnoreSoulbound", myself:GetChecked())
-        end)
-        ignoreSBCb:SetScript("OnEnter", function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND"], 1, 1, 1)
-            GameTooltip:AddLine(L["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND_TOOLTIP"], nil, nil, nil, true)
-            GameTooltip:Show()
-        end)
-        ignoreSBCb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        y = y - 28
+        local ignoreSBRefresh
+        y, ignoreSBRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = y,
+            contentWidth = w,
+            label = L["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND"],
+            description = L["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND_TOOLTIP"],
+            value = reg:GetOverlaySetting(featureId, "tooltipIgnoreSoulbound") or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                reg:SetOverlaySetting(featureId, "tooltipIgnoreSoulbound", newVal)
+            end,
+        })
 
         local ALT_LIMIT_VALUES = { 1, 2, 3, 4, 6, 8, 10, 15, 20, 25, 0 }
         local function altLimitValueToPos(val)
@@ -1346,21 +1358,17 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
         })
         y = scopeY - 6
 
-        local function setAltChildrenEnabled(enabled)
+        setAltChildrenEnabled = function(enabled)
             local key = enabled and "TEXT_PRIMARY" or "TEXT_MUTED"
+            altSpecRefresh(enabled, reg:GetOverlaySetting(featureId, "altSpecMatch") or false)
+            ignoreSBRefresh(enabled, reg:GetOverlaySetting(featureId, "tooltipIgnoreSoulbound") or false)
             if enabled then
-                altSpecCb:Enable()
-                ignoreSBCb:Enable()
                 if altLimitSliderWrap.slider then altLimitSliderWrap.slider:Enable() end
                 altSortDD:Enable()
             else
-                altSpecCb:Disable()
-                ignoreSBCb:Disable()
                 if altLimitSliderWrap.slider then altLimitSliderWrap.slider:Disable() end
                 altSortDD:Disable()
             end
-            ApplyThemeText(altSpecCb.label, key)
-            ApplyThemeText(ignoreSBCb.label, key)
             ApplyThemeText(altLimitLbl, key)
             ApplyThemeText(altLimitSliderWrap.valLabel, key)
             ApplyThemeText(altSortLbl, key)
@@ -1368,37 +1376,21 @@ local function ShowUpgradeDetail(split, feature, selectedRow)
             scopeControls.SetEnabled(enabled)
         end
 
-        local function refreshTooltipSubs(enabled)
+        refreshTooltipSubs = function(enabled)
             local key = enabled and "TEXT_PRIMARY" or "TEXT_MUTED"
+            onlyUpgradeRefresh(enabled, reg:GetOverlaySetting(featureId, "tooltipOnlyUpgrade") or false)
+            showSkipRefresh(enabled, reg:GetOverlaySetting(featureId, "tooltipShowSkipReason") or false)
+            showAltsRefresh(enabled, reg:GetOverlaySetting(featureId, "tooltipShowAlts") ~= false)
             if enabled then
                 detailDD:Enable()
-                onlyUpgradeCb:Enable()
-                showSkipCb:Enable()
-                showAltsCb:Enable()
-                setAltChildrenEnabled(showAltsCb:GetChecked())
+                setAltChildrenEnabled(reg:GetOverlaySetting(featureId, "tooltipShowAlts") ~= false)
             else
                 detailDD:Disable()
-                onlyUpgradeCb:Disable()
-                showSkipCb:Disable()
-                showAltsCb:Disable()
                 setAltChildrenEnabled(false)
             end
             ApplyThemeText(detailDD._text, key)
-            ApplyThemeText(onlyUpgradeCb.label, key)
-            ApplyThemeText(showSkipCb.label, key)
-            ApplyThemeText(showAltsCb.label, key)
         end
         refreshTooltipSubs(reg:GetOverlaySetting(featureId, "showInTooltip") or false)
-
-        showAltsCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "tooltipShowAlts", myself:GetChecked())
-            setAltChildrenEnabled(myself:GetChecked())
-        end)
-
-        tooltipCb:SetScript("OnClick", function(myself)
-            reg:SetOverlaySetting(featureId, "showInTooltip", myself:GetChecked())
-            refreshTooltipSubs(myself:GetChecked())
-        end)
 
         return math.abs(y)
     end)
@@ -1484,34 +1476,34 @@ ShowUserOverlayDetail = function(split, id, selectedRow)
 
             if preset.extras then
                 if preset.extras.includeWUE ~= nil then
-                    local _, cbY = AddCheckbox(content, y, L["OVR_WARBOUND_INCLUDE_WUE_LABEL"],
+                    local _, cbY = AddToggleRow(content, y, L["OVR_WARBOUND_INCLUDE_WUE_LABEL"],
                         entry.includeWUE ~= false, function(checked)
                             SetEntryField(id, entry, "includeWUE", checked)
                             ShowUserOverlayDetail(split, id, selectedRow)
-                        end)
+                        end, w)
                     y = cbY
                 end
                 if preset.extras.includeGreyItems ~= nil then
-                    local _, cbY = AddCheckbox(content, y, L["OVR_JUNK_GREY_LABEL"],
+                    local _, cbY = AddToggleRow(content, y, L["OVR_JUNK_GREY_LABEL"],
                         entry.includeGreyItems == true, function(checked)
                             SetEntryField(id, entry, "includeGreyItems", checked)
                             ShowUserOverlayDetail(split, id, selectedRow)
-                        end)
+                        end, w)
                     y = cbY
                 end
                 if preset.extras.onlyNeeded ~= nil then
-                    local _, cbY = AddCheckbox(content, y, L["OVR_SHOPPINGLIST_NEEDED_LABEL"],
+                    local _, cbY = AddToggleRow(content, y, L["OVR_SHOPPINGLIST_NEEDED_LABEL"],
                         entry.onlyNeeded == true, function(checked)
                             SetEntryField(id, entry, "onlyNeeded", checked)
                             ShowUserOverlayDetail(split, id, selectedRow)
-                        end)
+                        end, w)
                     y = cbY
                 end
                 if preset.extras.showInTooltip ~= nil then
-                    local _, cbY = AddCheckbox(content, y, L["OVR_TOOLTIP_LABEL"],
+                    local _, cbY = AddToggleRow(content, y, L["OVR_TOOLTIP_LABEL"],
                         entry.showInTooltip ~= false, function(checked)
                             SetEntryField(id, entry, "showInTooltip", checked)
-                        end)
+                        end, w)
                     y = cbY
                 end
             end

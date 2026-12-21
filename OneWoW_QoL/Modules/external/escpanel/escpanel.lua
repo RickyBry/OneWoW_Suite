@@ -79,36 +79,24 @@ function ESCPanelModule:CreateCustomDetail(detailScrollChild, yOffset, _, regist
             w = content:GetWidth() or 0
         end
 
-        local goldCb = OneWoW_GUI:CreateCheckbox(content, {
+        local goldY, goldRefresh = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = 0,
+            contentWidth = w,
             label = L["ESCPANEL_GOLD_ONLY"],
-            checked = OneWoW:GetPortalHub().escGoldOnly and true or false,
-            onClick = function(myself)
-                OneWoW:GetPortalHub().escGoldOnly = myself:GetChecked() and true or false
+            description = L["ESCPANEL_GOLD_ONLY_DESC"],
+            value = OneWoW:GetPortalHub().escGoldOnly and true or false,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                OneWoW:GetPortalHub().escGoldOnly = newVal and true or false
                 ns.PortalHubEsc:Reload()
             end,
         })
-        goldCb:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-
-        local goldDesc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        goldDesc:SetPoint("TOPLEFT", goldCb, "BOTTOMLEFT", 0, -4)
-        goldDesc:SetJustifyH("LEFT")
-        goldDesc:SetWordWrap(true)
-        goldDesc:SetSpacing(2)
-        if w >= 1 then
-            goldDesc:SetWidth(w)
-        else
-            goldDesc:SetPoint("RIGHT", content, "RIGHT", 0, 0)
-        end
-        goldDesc:SetText(L["ESCPANEL_GOLD_ONLY_DESC"])
-        goldDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
 
         characterRefresh = function()
-            goldCb:SetChecked(OneWoW:GetPortalHub().escGoldOnly and true or false)
+            goldRefresh(true, OneWoW:GetPortalHub().escGoldOnly and true or false)
         end
 
-        local cbH = goldCb:GetMeasuredHeight()
-        local descH = goldDesc:GetStringHeight() or 14
-        return math.max(1, cbH + 4 + descH)
+        return math.max(1, math.abs(goldY))
     end)
 
     stack:AddCard("escpanel:layout", L["ESCPANEL_LAYOUT_HEADER"], function(content, contentWidth)

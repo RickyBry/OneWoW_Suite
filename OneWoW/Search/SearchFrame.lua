@@ -3,8 +3,9 @@
 -- ============================================================================
 -- Hub title-bar search, and the keybind palette that uses the same list.
 -- The palette is a rounded search field. Right-click the faction icon to keep it shown,
--- dimmed, or hidden until the keybind. A row with a control acts on click.
--- Alt-click still opens the section.
+-- dimmed, or hidden until the keybind. Clicking a row selects it and shows
+-- the description. A toggle, slider, or value changes only when that control
+-- is clicked. Alt-click still opens the section.
 -- Catalog providers stay out of the section scan until a trigger word.
 -- ============================================================================
 
@@ -39,6 +40,7 @@ local selectedIndex = 1
 local pendingSearch = nil
 local GroupOf
 local PaintDetail
+local PaintSelection
 local WatchMenu
 local PALETTE_W = 360
 local PALETTE_H = 32
@@ -224,6 +226,7 @@ local function AcquireRow(parent)
         if resultsFrame then
             resultsFrame._hold = GetTime() + 0.3
         end
+        PaintSelection()
     end)
 
     row.stepBack = OneWoW_GUI:CreateButton(row.body, { text = "-", height = 20, width = 22 })
@@ -1026,7 +1029,7 @@ local function RevealSelected()
     end
 end
 
-local function PaintSelection()
+PaintSelection = function()
     for i = 1, #shownRows do
         PaintRow(shownRows[i].row, i == selectedIndex, false)
     end
@@ -1199,11 +1202,7 @@ local function ActivateEntry(entry, row)
         return
     end
     if control.kind == "check" then
-        local on = not control.get()
-        control.set(on)
-        if row and row.check then
-            row.check:SetChecked(on and true or false)
-        end
+        -- Row click only selects. The checkbox on the row is the toggle.
         return
     end
     if control.kind == "slider" or control.kind == "dropdown" then
@@ -1312,6 +1311,10 @@ end
 local function OnSearchEnter()
     local hit = shownRows[selectedIndex]
     if hit and resultsFrame and resultsFrame:IsShown() then
+        if hit.entry and hit.entry.control and hit.entry.control.kind == "check" then
+            NavigateTo(hit.entry)
+            return
+        end
         ActivateEntry(hit.entry, hit.row)
     end
 end
@@ -1517,7 +1520,9 @@ local function ShowResults(hits)
                         end
                         selectedIndex = index
                         PaintSelection()
-                        ActivateEntry(entry, row)
+                        if IsAltKeyDown() or not (entry.control and entry.control.kind == "check") then
+                            ActivateEntry(entry, row)
+                        end
                     end)
                 end
 

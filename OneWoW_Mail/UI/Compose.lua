@@ -381,17 +381,23 @@ function Compose:Create(parent)
             end
         end,
     })
-    local safeMode = OneWoW_GUI:CreateCheckbox(parent, {
+    local safeWidth = parent:GetWidth()
+    if safeWidth < 50 then
+        safeWidth = ns.Constants.GUI.WINDOW_WIDTH
+    end
+    local safeNextY, _, safeRefs = OneWoW_GUI:CreateToggleRow(parent, {
+        yOffset = 0,
+        contentWidth = safeWidth,
         label = L["SAFE_MODE"],
-        checked = ns.db.global.mail.safeMode,
-        tooltipTitle = L["SAFE_MODE"],
-        tooltipText = L["TT_SAFE_MODE"],
-        onClick = function(box)
-            ns.db.global.mail.safeMode = box:GetChecked() and true or false
+        description = L["TT_SAFE_MODE"],
+        isEnabled = true,
+        value = ns.db.global.mail.safeMode == true,
+        onValueChange = function(newVal)
+            ns.db.global.mail.safeMode = newVal == true
             DismissRecipientDialog()
         end,
     })
-    safeMode:SetPoint("LEFT", toSuggest.chevron, "RIGHT", SECTION_GAP, 0)
+    local safeRow = { refs = safeRefs, nextY = safeNextY, y = 0 }
 
     local subLabel = OneWoW_GUI:CreateFS(parent, 12)
     subLabel:SetText(MAIL_SUBJECT_LABEL)
@@ -402,7 +408,6 @@ function Compose:Create(parent)
         placeholderText = "",
     })
     subLabel:SetPoint("RIGHT", ui.subjectBox, "LEFT", -gap, 0)
-    ui.subjectBox:SetPoint("TOPLEFT", ui.toBox, "BOTTOMLEFT", 0, -gap)
     ui.subjectBox:SetPoint("RIGHT", parent, "RIGHT")
     ui.subjectBox:HookScript("OnTabPressed", function()
         if ui.bodyBox then
@@ -499,8 +504,17 @@ function Compose:Create(parent)
         if width <= 0 then return end
         local labelWidth = math.max(toLabel:GetStringWidth(), subLabel:GetStringWidth()) + gap
         ui.toBox:SetPoint("TOPLEFT", parent, "TOPLEFT", labelWidth, -gap)
-        local reserve = safeMode:GetMeasuredWidth() + SECTION_GAP + toSuggest.chevron:GetWidth() + 2
+        local reserve = toSuggest.chevron:GetWidth() + 2
         ui.toBox:SetWidth(math.max(1, width - labelWidth - reserve))
+        local safeY = -gap - ui.toBox:GetHeight() - gap
+        safeRow.refs.label:ClearAllPoints()
+        safeRow.refs.label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, safeY)
+        safeRow.refs.button:ClearAllPoints()
+        safeRow.refs.button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, safeY)
+        local safeH = -(safeRow.nextY)
+        ui.subjectBox:ClearAllPoints()
+        ui.subjectBox:SetPoint("TOPLEFT", ui.toBox, "BOTTOMLEFT", 0, -gap - safeH - gap)
+        ui.subjectBox:SetPoint("RIGHT", parent, "RIGHT")
 
         local modes = ui.sendMoneyBtn:GetWidth() + 6 + ui.codBtn:GetWidth()
         local coins = ui.goldBox:GetWidth() + ui.silverBox:GetWidth() + ui.copperBox:GetWidth() + 12

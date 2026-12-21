@@ -511,7 +511,6 @@ local function BuildFeaturesList(split, filterText)
 
     local yOffset = -5
     local categories = ns.ModuleRegistry:GetCategories()
-    local rowHeight = OneWoW_GUI:StandardListRowHeight(2)
 
     local favModules = {}
     for _, module in ipairs(allModules) do
@@ -538,7 +537,6 @@ local function BuildFeaturesList(split, filterText)
             local capturedModule = module
             shownCount = shownCount + 1
             local row = OneWoW_GUI:CreateListRowBasic(listScrollChild, {
-                height = rowHeight,
                 label = ML(module.id, module.title) or module.title,
                 detail = ML(module.id, module.description) or module.description,
                 showDot = true,
@@ -567,7 +565,7 @@ local function BuildFeaturesList(split, filterText)
             row:SetPoint("TOPRIGHT", listScrollChild, "TOPRIGHT", -4, yOffset)
             split.featureRows[capturedModule.id] = row
 
-            yOffset = yOffset - rowHeight - 4
+            yOffset = yOffset - row:GetHeight() - 4
         end
 
         yOffset = yOffset - 8
@@ -597,7 +595,6 @@ local function BuildFeaturesList(split, filterText)
                 local capturedModule = module
                 shownCount = shownCount + 1
                 local row = OneWoW_GUI:CreateListRowBasic(listScrollChild, {
-                    height = rowHeight,
                     label = ML(module.id, module.title) or module.title,
                     detail = ML(module.id, module.description) or module.description,
                     showDot = true,
@@ -626,7 +623,7 @@ local function BuildFeaturesList(split, filterText)
                 row:SetPoint("TOPRIGHT", listScrollChild, "TOPRIGHT", -4, yOffset)
                 split.featureRows[capturedModule.id] = row
 
-                yOffset = yOffset - rowHeight - 4
+                yOffset = yOffset - row:GetHeight() - 4
             end
 
             yOffset = yOffset - 8

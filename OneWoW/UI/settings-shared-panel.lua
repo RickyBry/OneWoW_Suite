@@ -172,6 +172,21 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
                 cb:ClearAllPoints()
                 cb:SetPoint("LEFT", card, "TOPLEFT", 15, -y - h / 2)
                 y = y + h + gap
+            elseif row.toggle then
+                local refs = row.toggle.refs
+                local btn = refs and refs.button
+                local labelFs = refs and refs.label
+                if btn then
+                    btn:ClearAllPoints()
+                    btn:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -y)
+                end
+                if labelFs then
+                    labelFs:ClearAllPoints()
+                    labelFs:SetPoint("TOPLEFT", card, "TOPLEFT", 15, -y)
+                    labelFs:SetPoint("RIGHT", btn, "LEFT", -8, 0)
+                end
+                local h = (btn and btn:GetHeight()) or 22
+                y = y + h + gap
             else
                 local widget = row.dropdown or row.widget
                 widget:ClearAllPoints()
@@ -266,15 +281,17 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     end
 
     local mmCard = MakeCard(leftStack, L["MINIMAP_SECTION"])
-    local mmCheckbox = OneWoW_GUI:CreateCheckbox(mmCard, {
+    local _, mmRefresh, mmRefs = OneWoW_GUI:CreateToggleRow(mmCard, {
+        yOffset = -14,
         label = L["MINIMAP_SHOW_BTN"],
-        checked = not isMinimapHidden,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("minimap.hide", not cb:GetChecked())
+        value = not isMinimapHidden,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("minimap.hide", not on)
         end,
     })
     function mmCard:GetMeasuredHeight()
-        return Flow(self, { { check = mmCheckbox } })
+        mmRefresh(true, OneWoW_GUI:GetSetting("minimap.hide") ~= true)
+        return Flow(self, { { toggle = { refs = mmRefs } } })
     end
 
     local themeCard = MakeCard(grid, L["THEME_SECTION"], L["THEME_DESC"])
@@ -337,27 +354,30 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
         end,
     })
 
-    local trimBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+    local _, trimRefresh, trimRefs = OneWoW_GUI:CreateToggleRow(themeCard, {
+        yOffset = -14,
         label = L["POPUP_TRIM"],
-        checked = OneWoW_GUI:GetSetting("popupTrim") ~= false,
-        onClick = function(self)
-            OneWoW_GUI:SetSetting("popupTrim", self:GetChecked() and true or false)
+        value = OneWoW_GUI:GetSetting("popupTrim") ~= false,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("popupTrim", on and true or false)
         end,
     })
 
-    local shadowBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+    local _, shadowRefresh, shadowRefs = OneWoW_GUI:CreateToggleRow(themeCard, {
+        yOffset = -14,
         label = L["DROP_SHADOW"],
-        checked = OneWoW_GUI:GetSetting("dropShadow") ~= false,
-        onClick = function(self)
-            OneWoW_GUI:SetSetting("dropShadow", self:GetChecked() and true or false)
+        value = OneWoW_GUI:GetSetting("dropShadow") ~= false,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("dropShadow", on and true or false)
         end,
     })
 
-    local fillBox = OneWoW_GUI:CreateCheckbox(themeCard, {
+    local _, fillRefresh, fillRefs = OneWoW_GUI:CreateToggleRow(themeCard, {
+        yOffset = -14,
         label = L["TITLE_BAR_FILL"],
-        checked = OneWoW_GUI:GetSetting("titleBarFill") == true,
-        onClick = function(self)
-            OneWoW_GUI:SetSetting("titleBarFill", self:GetChecked() and true or false)
+        value = OneWoW_GUI:GetSetting("titleBarFill") == true,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("titleBarFill", on and true or false)
         end,
     })
 
@@ -408,9 +428,9 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
             { fs = iconDesc, gap = 10 },
             { widget = iconButton, gap = 18 },
             { fs = settingsTitle },
-            { check = trimBox },
-            { check = shadowBox },
-            { check = fillBox, gap = 14 },
+            { toggle = { refs = trimRefs } },
+            { toggle = { refs = shadowRefs } },
+            { toggle = { refs = fillRefs }, gap = 14 },
             { fs = barStyleLabel, gap = 6 },
             { dropdown = barModeDrop },
             { fs = barStyleNotice },
@@ -505,38 +525,42 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
 
     local RefreshValuePreview
 
-    local lettersCb = OneWoW_GUI:CreateCheckbox(valueCard, {
+    local _, lettersRefresh, lettersRefs = OneWoW_GUI:CreateToggleRow(valueCard, {
+        yOffset = -14,
         label = L["VALUE_DISPLAY_LETTERS"],
-        checked = lettersChecked,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("moneyDisplay.useLetters", cb:GetChecked())
+        value = lettersChecked,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("moneyDisplay.useLetters", on and true or false)
             RefreshValuePreview()
         end,
     })
 
-    local groupingCb = OneWoW_GUI:CreateCheckbox(valueCard, {
+    local _, groupingRefresh, groupingRefs = OneWoW_GUI:CreateToggleRow(valueCard, {
+        yOffset = -14,
         label = L["VALUE_DISPLAY_GROUPING"],
-        checked = groupingChecked,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("moneyDisplay.useGrouping", cb:GetChecked())
+        value = groupingChecked,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("moneyDisplay.useGrouping", on and true or false)
             RefreshValuePreview()
         end,
     })
 
-    local regionalCb = OneWoW_GUI:CreateCheckbox(valueCard, {
+    local _, regionalRefresh, regionalRefs = OneWoW_GUI:CreateToggleRow(valueCard, {
+        yOffset = -14,
         label = L["VALUE_DISPLAY_REGIONAL"],
-        checked = regionalChecked,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("moneyDisplay.useRegionalNumbers", cb:GetChecked())
+        value = regionalChecked,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("moneyDisplay.useRegionalNumbers", on and true or false)
             RefreshValuePreview()
         end,
     })
 
-    local whiteValuesCb = OneWoW_GUI:CreateCheckbox(valueCard, {
+    local _, whiteRefresh, whiteRefs = OneWoW_GUI:CreateToggleRow(valueCard, {
+        yOffset = -14,
         label = L["VALUE_DISPLAY_WHITE"],
-        checked = whiteValuesChecked,
-        onClick = function(cb)
-            OneWoW_GUI:SetSetting("moneyDisplay.useWhiteValues", cb:GetChecked())
+        value = whiteValuesChecked,
+        onValueChange = function(on)
+            OneWoW_GUI:SetSetting("moneyDisplay.useWhiteValues", on and true or false)
             RefreshValuePreview()
         end,
     })
@@ -547,22 +571,16 @@ function UI:BuildSharedSettingsPanel(parent, resetContainer)
     function RefreshValuePreview()
         previewGold:SetText(OneWoW.Format.FormatGold(VALUE_PREVIEW_COPPER))
         local groupingOn = OneWoW_GUI:GetSetting("moneyDisplay.useGrouping")
-        if groupingOn then
-            regionalCb:Enable()
-            OneWoW_GUI:BindThemeColor(regionalCb.label, "text", "TEXT_PRIMARY")
-        else
-            regionalCb:Disable()
-            OneWoW_GUI:BindThemeColor(regionalCb.label, "text", "TEXT_MUTED")
-        end
+        regionalRefresh(groupingOn and true or false, OneWoW_GUI:GetSetting("moneyDisplay.useRegionalNumbers") ~= false)
         Relayout()
     end
 
     function valueCard:GetMeasuredHeight()
         return Flow(self, {
-            { check = lettersCb },
-            { check = groupingCb },
-            { check = regionalCb },
-            { check = whiteValuesCb, gap = 18 },
+            { toggle = { refs = lettersRefs } },
+            { toggle = { refs = groupingRefs } },
+            { toggle = { refs = regionalRefs } },
+            { toggle = { refs = whiteRefs }, gap = 18 },
             { fs = previewLabel, gap = 6 },
             { fs = previewGold },
         })

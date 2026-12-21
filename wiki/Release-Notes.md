@@ -3,9 +3,10 @@
 - **Status**: Draft
 
 #### Search
+- Search finds more settings, including Show disabled addons on Minimap Button Collector. Type the option name and change it from the result.
 - Hub search finds Catalog NPCs, items, quests, recipes, pets, toys, mounts, and appearances, including ones you do not have. Item results show collection status and where a copy is stored on this character, an alt, a bank, mail, or the warband bank. A crafted item or recipe can name who can make it, such as Valmark - Tailor.
 - Hub search and the floating search bar show the result name first, then what it is and where it lives. Results are grouped, with a detail strip under the list.
-- Click a toggle, slider, or value on a result to change it. Alt-click still opens that page.
+- Click a search result to read its description. Click the toggle, slider, or value on that row to change it. Alt-click still opens that page.
 - Search finds Display options, tooltip and overlay features, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List, and more QoL settings, and many of those can be changed from the result.
 - The floating search bar starts shown at the top center of the screen. Drag it to move it, or right-click the crest to dim or hide it.
 
@@ -26,6 +27,7 @@
 - Right-click menus use the same themed popup as the rest of OneWoW.
 
 #### Settings
+- Settings that turn something on or off now use the same On / Off switch. Filters and list picks stay as checkboxes.
 - In Manage Features, use Apply to from any character to set defaults for all characters, a role, or one alt. Offline changes take effect at login. Reset overrides returns a character or role to its inherited choices.
 - In Roles & Alts, put roles in priority order and preview Character Lists. Choose class colors, realm, level, and guild rank. Guild members can appear in Mail without becoming targets for your settings.
 - Sliders now follow left and right drags and snap to their own increments. Moving the mouse up or down no longer makes the value jump.
@@ -111,6 +113,7 @@
 ---
 
 ### QoL
+- QoL Features lists its modules closer together on the left. Each bubble keeps the name and description, with the same gap as the other QoL lists.
 - Gem Helper, the minimap button collection prompt, and instance statistics use the standard title bar and Close button. The AFK screen uses the same header and keeps its usual exit controls.
 - Open QoL in the minimap menu and the Collector's QoL icon both go to QoL Features. The Portals icon goes straight to Portals.
 - Click an enhanced icon in the Minimap Button Collector to open its page or window. Click it again to close it. The OneWoW icon goes to Home, and a red Dev Tools icon goes to Errors.

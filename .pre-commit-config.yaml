@@ -386,6 +386,17 @@ repos:
             | OneWoW_Bag2/
           )
 
+      - id: search-settings
+        name: Settings use toggles and every toggle is registered for search
+        description: |
+          Fails when a settings-page boolean still uses a checkbox, or when a
+          CreateToggleRow / On-Off toggle is missing from hub search.
+          Filters, dialogs, and per-item picks stay checkboxes.
+        entry: python .github/scripts/check_search_settings.py
+        language: python
+        pass_filenames: false
+        always_run: true
+
       - id: gui-bypass
         name: Menus, popups, chrome, and Blizzard widgets go through OneWoW_GUI
         description: |

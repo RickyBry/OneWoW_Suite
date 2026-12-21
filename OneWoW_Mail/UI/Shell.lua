@@ -209,8 +209,8 @@ end
 function Shell:UpdateModeChrome()
     local useBlizzard = self:UsesBlizzardUI()
     local mailboxOpen = self:IsMailboxOpen()
-    if shellFrame and shellFrame.settingsUseWowUI then
-        shellFrame.settingsUseWowUI:SetChecked(useBlizzard)
+    if shellFrame and shellFrame.settingsUseWowUIRefresh then
+        shellFrame.settingsUseWowUIRefresh(true, useBlizzard)
     end
     if blizzardModeBtn then
         if useBlizzard and mailboxOpen then
@@ -509,38 +509,47 @@ function Shell:Ensure()
     local _, content = OneWoW_GUI:CreateScrollFrame(popover, { edge = inset })
     local popTitle = OneWoW_GUI:CreateFS(content, 12)
     OneWoW_GUI:BindThemeColor(popTitle, "text", "ACCENT_PRIMARY")
-    local useWowUI = OneWoW_GUI:CreateCheckbox(content, {
-        label = L["SETTINGS_USE_WOWUI"],
-        checked = Shell:UsesBlizzardUI(),
-        wrap = true,
-        tooltipTitle = L["SETTINGS_USE_WOWUI"],
-        tooltipText = L["TT_USE_WOWUI"],
-        onClick = function(myself)
-            Shell:SetUseBlizzardUI(myself:GetChecked())
-        end,
-    })
-    shellFrame.settingsUseWowUI = useWowUI
+    local popRows
+
+    local function PlacePopRow(row, y)
+        row.refs.label:ClearAllPoints()
+        row.refs.label:SetPoint("TOPLEFT", content, "TOPLEFT", 12, y)
+        row.refs.button:ClearAllPoints()
+        row.refs.button:SetPoint("TOPRIGHT", content, "TOPRIGHT", -12, y)
+        return row.nextY + (y - row.y)
+    end
+
+    local function EnsurePopRows(width)
+        if popRows then
+            return
+        end
+        popRows = {}
+        local function Add(key, label, description, value, onValueChange)
+            local nextY, refresh, refs = OneWoW_GUI:CreateToggleRow(content, {
+                yOffset = 0,
+                contentWidth = width,
+                label = label,
+                description = description,
+                isEnabled = true,
+                value = value,
+                onValueChange = onValueChange,
+            })
+            popRows[key] = { refresh = refresh, refs = refs, nextY = nextY, y = 0 }
+        end
+        Add("useWowUI", L["SETTINGS_USE_WOWUI"], L["TT_USE_WOWUI"], Shell:UsesBlizzardUI(), function(newVal)
+            Shell:SetUseBlizzardUI(newVal)
+        end)
+        Add("autoGold", L["FILTER_GOLD"], L["TT_AUTO_COLLECT_GOLD"], ns.db.global.mail.autoCollectGold, function(newVal)
+            ns.db.global.mail.autoCollectGold = newVal == true
+        end)
+        Add("autoItems", L["FILTER_ITEMS"], L["TT_AUTO_COLLECT_ITEMS"], ns.db.global.mail.autoCollectItems, function(newVal)
+            ns.db.global.mail.autoCollectItems = newVal == true
+        end)
+        shellFrame.settingsUseWowUIRefresh = popRows.useWowUI.refresh
+    end
 
     local autoLabel = OneWoW_GUI:CreateFS(content, 11)
     OneWoW_GUI:BindThemeColor(autoLabel, "text", "TEXT_PRIMARY")
-    local autoGold = OneWoW_GUI:CreateCheckbox(content, {
-        label = L["FILTER_GOLD"],
-        checked = ns.db.global.mail.autoCollectGold,
-        tooltipTitle = L["FILTER_GOLD"],
-        tooltipText = L["TT_AUTO_COLLECT_GOLD"],
-        onClick = function(myself)
-            ns.db.global.mail.autoCollectGold = myself:GetChecked() and true or false
-        end,
-    })
-    local autoItems = OneWoW_GUI:CreateCheckbox(content, {
-        label = L["FILTER_ITEMS"],
-        checked = ns.db.global.mail.autoCollectItems,
-        tooltipTitle = L["FILTER_ITEMS"],
-        tooltipText = L["TT_AUTO_COLLECT_ITEMS"],
-        onClick = function(myself)
-            ns.db.global.mail.autoCollectItems = myself:GetChecked() and true or false
-        end,
-    })
 
     local ackLabel = OneWoW_GUI:CreateFS(content, 11)
     OneWoW_GUI:BindThemeColor(ackLabel, "text", "TEXT_PRIMARY")
@@ -567,8 +576,9 @@ function Shell:Ensure()
     local function LayoutPopover()
         if not popover:IsShown() then return end
         local width = math.min(tabBar:GetWidth() - 2 * inset, math.max(360, designer:GetWidth(),
-            autoGold:GetMeasuredWidth() + inset + autoItems:GetMeasuredWidth(),
             OneWoW_GUI:MeasureStringWidth(L["SETTINGS_SEND_ACK_TIMEOUT"], 11)))
+        EnsurePopRows(width)
+        content:SetWidth(width)
         local y = 0
         local function Place(widget, x, top)
             widget:ClearAllPoints()
@@ -583,13 +593,13 @@ function Shell:Ensure()
             y = y + fs:GetStringHeight() + gap
         end
         Label(popTitle, SETTINGS)
-        useWowUI:SetLabelWidth(width - useWowUI:GetWidth() - useWowUI._labelGap)
-        Place(useWowUI, 0, y + (useWowUI:GetMeasuredHeight() - useWowUI:GetHeight()) / 2)
-        y = y + useWowUI:GetMeasuredHeight() + inset
+        popRows.useWowUI.refresh(true, Shell:UsesBlizzardUI())
+        popRows.autoGold.refresh(true, ns.db.global.mail.autoCollectGold == true)
+        popRows.autoItems.refresh(true, ns.db.global.mail.autoCollectItems == true)
+        y = -PlacePopRow(popRows.useWowUI, -y)
         Label(autoLabel, L["AUTO_COLLECT"])
-        Place(autoGold, 0, y)
-        Place(autoItems, autoGold:GetMeasuredWidth() + inset, y)
-        y = y + math.max(autoGold:GetMeasuredHeight(), autoItems:GetMeasuredHeight()) + inset
+        y = -PlacePopRow(popRows.autoGold, -y)
+        y = -PlacePopRow(popRows.autoItems, -y)
         Label(ackLabel, L["SETTINGS_SEND_ACK_TIMEOUT"])
         Place(ackSlider, 0, y)
         ackSlider:SetWidth(width)
@@ -612,9 +622,6 @@ function Shell:Ensure()
             return
         end
         ackSlider.slider:SetValue(ns.SendResult:GetAckTimeout())
-        useWowUI:SetChecked(Shell:UsesBlizzardUI())
-        autoGold:SetChecked(ns.db.global.mail.autoCollectGold)
-        autoItems:SetChecked(ns.db.global.mail.autoCollectItems)
         settingsDismisser:Show()
         popover:Show()
     end)

@@ -6,7 +6,6 @@ local M = MapWorldToolsModule
 
 local OneWoW_GUI = OneWoW_GUI
 
-local ROW_HEIGHT    = 28
 local SLIDER_HEIGHT = 42
 local INDENT_LABEL  = 24
 local INDENT_SLIDER = 36
@@ -33,22 +32,25 @@ local function BuildContent(container, onRelayout)
         stack.OnRelayout = onRelayout
     end
 
-    local function InlineCB(parent, cy, id, labelKey)
-        local cb = OneWoW_GUI:CreateCheckbox(parent, {
-            label   = L[labelKey],
-            checked = ns.ModuleRegistry:GetToggleValue("map_world_tools", id),
-            onClick = function(self)
-                ns.ModuleRegistry:SetToggleValue("map_world_tools", id, self:GetChecked())
+    local function InlineToggle(parent, cy, id, labelKey, contentWidth)
+        local capturedId = id
+        cy = OneWoW_GUI:CreateToggleRow(parent, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L[labelKey],
+            value = ns.ModuleRegistry:GetToggleValue("map_world_tools", capturedId) == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                ns.ModuleRegistry:SetToggleValue("map_world_tools", capturedId, newVal)
             end,
         })
-        cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, cy)
-        return cy - ROW_HEIGHT
+        return cy
     end
 
-    stack:AddCard("explore", L["MAPWORLD_GROUP_EXPLORE"], function(content, _)
+    stack:AddCard("explore", L["MAPWORLD_GROUP_EXPLORE"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "revealMap", "MAPWORLD_REVEAL_MAP")
-        cy = InlineCB(content, cy, "tintUnexplored", "MAPWORLD_TINT_UNEXPLORED")
+        cy = InlineToggle(content, cy, "revealMap", "MAPWORLD_REVEAL_MAP", contentWidth)
+        cy = InlineToggle(content, cy, "tintUnexplored", "MAPWORLD_TINT_UNEXPLORED", contentWidth)
 
         if ns.ModuleRegistry:GetToggleValue("map_world_tools", "tintUnexplored") then
             local unexCols = {
@@ -100,10 +102,10 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("fogoverlay", L["MAPWORLD_GROUP_FOGOVERLAY"], function(content, _)
+    stack:AddCard("fogoverlay", L["MAPWORLD_GROUP_FOGOVERLAY"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "removeBattleFog", "MAPWORLD_REMOVE_FOG")
-        cy = InlineCB(content, cy, "fogTint", "MAPWORLD_FOG_TINT")
+        cy = InlineToggle(content, cy, "removeBattleFog", "MAPWORLD_REMOVE_FOG", contentWidth)
+        cy = InlineToggle(content, cy, "fogTint", "MAPWORLD_FOG_TINT", contentWidth)
 
         if ns.ModuleRegistry:GetToggleValue("map_world_tools", "fogTint") then
             for _, col in ipairs({
@@ -135,31 +137,31 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("frame", L["MAPWORLD_GROUP_FRAME"], function(content, _)
+    stack:AddCard("frame", L["MAPWORLD_GROUP_FRAME"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "clearBlackout", "MAPWORLD_CLEAR_BLACKOUT")
+        cy = InlineToggle(content, cy, "clearBlackout", "MAPWORLD_CLEAR_BLACKOUT", contentWidth)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("comfort", L["MAPWORLD_GROUP_COMFORT"], function(content, _)
+    stack:AddCard("comfort", L["MAPWORLD_GROUP_COMFORT"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "noMapFade", "MAPWORLD_NO_MAP_FADE")
-        cy = InlineCB(content, cy, "noMapEmote", "MAPWORLD_NO_MAP_EMOTE")
+        cy = InlineToggle(content, cy, "noMapFade", "MAPWORLD_NO_MAP_FADE", contentWidth)
+        cy = InlineToggle(content, cy, "noMapEmote", "MAPWORLD_NO_MAP_EMOTE", contentWidth)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("cleanup", L["MAPWORLD_GROUP_CLEANUP"], function(content, _)
+    stack:AddCard("cleanup", L["MAPWORLD_GROUP_CLEANUP"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "hideFilterReset", "MAPWORLD_HIDE_FILTER_RESET")
-        cy = InlineCB(content, cy, "hideMapTutorial", "MAPWORLD_HIDE_MAP_TUTORIAL")
+        cy = InlineToggle(content, cy, "hideFilterReset", "MAPWORLD_HIDE_FILTER_RESET", contentWidth)
+        cy = InlineToggle(content, cy, "hideMapTutorial", "MAPWORLD_HIDE_MAP_TUTORIAL", contentWidth)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("coords", L["MAPWORLD_GROUP_COORDS"], function(content, _)
+    stack:AddCard("coords", L["MAPWORLD_GROUP_COORDS"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "showCoords", "MAPWORLD_SHOW_COORDS")
-        cy = InlineCB(content, cy, "coordsLargeFont", "MAPWORLD_COORDS_LARGE")
-        cy = InlineCB(content, cy, "coordsBackground", "MAPWORLD_COORDS_BG")
+        cy = InlineToggle(content, cy, "showCoords", "MAPWORLD_SHOW_COORDS", contentWidth)
+        cy = InlineToggle(content, cy, "coordsLargeFont", "MAPWORLD_COORDS_LARGE", contentWidth)
+        cy = InlineToggle(content, cy, "coordsBackground", "MAPWORLD_COORDS_BG", contentWidth)
         local function AddIndicator(slot, label)
             local button = OneWoW_GUI:CreateFitTextButton(content, {
                 text = label .. ": " .. L["ICON_DESIGNER"],
@@ -182,17 +184,17 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("poi", L["MAPWORLD_GROUP_POI"], function(content, _)
+    stack:AddCard("poi", L["MAPWORLD_GROUP_POI"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "hideContinentPoi", "MAPWORLD_HIDE_CONTINENT_POI")
+        cy = InlineToggle(content, cy, "hideContinentPoi", "MAPWORLD_HIDE_CONTINENT_POI", contentWidth)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("battle", L["MAPWORLD_GROUP_BATTLE"], function(content, _)
+    stack:AddCard("battle", L["MAPWORLD_GROUP_BATTLE"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "enhanceBattleMap", "MAPWORLD_ENHANCE_BATTLE_MAP")
-        cy = InlineCB(content, cy, "unlockBattlefield", "MAPWORLD_UNLOCK_BATTLEFIELD")
-        cy = InlineCB(content, cy, "battleCenterOnPlayer", "MAPWORLD_BATTLE_CENTER")
+        cy = InlineToggle(content, cy, "enhanceBattleMap", "MAPWORLD_ENHANCE_BATTLE_MAP", contentWidth)
+        cy = InlineToggle(content, cy, "unlockBattlefield", "MAPWORLD_UNLOCK_BATTLEFIELD", contentWidth)
+        cy = InlineToggle(content, cy, "battleCenterOnPlayer", "MAPWORLD_BATTLE_CENTER", contentWidth)
 
         if ns.ModuleRegistry:GetToggleValue("map_world_tools", "enhanceBattleMap") then
             local opLbl
@@ -255,15 +257,15 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("polish", L["MAPWORLD_GROUP_POLISH"], function(content, _)
+    stack:AddCard("polish", L["MAPWORLD_GROUP_POLISH"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "tintMenuShortcut", "MAPWORLD_TINT_MENU")
+        cy = InlineToggle(content, cy, "tintMenuShortcut", "MAPWORLD_TINT_MENU", contentWidth)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("canvas", L["MAPWORLD_GROUP_CANVAS"], function(content, _)
+    stack:AddCard("canvas", L["MAPWORLD_GROUP_CANVAS"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "canvasTint", "MAPWORLD_CANVAS_TINT")
+        cy = InlineToggle(content, cy, "canvasTint", "MAPWORLD_CANVAS_TINT", contentWidth)
 
         if ns.ModuleRegistry:GetToggleValue("map_world_tools", "canvasTint") then
             for _, col in ipairs({
@@ -314,9 +316,9 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    stack:AddCard("map", L["MAPWORLD_GROUP_MAP"], function(content, _)
+    stack:AddCard("map", L["MAPWORLD_GROUP_MAP"], function(content, contentWidth)
         local cy = 0
-        cy = InlineCB(content, cy, "useMapFrameAlpha", "MAPWORLD_MAP_ALPHA")
+        cy = InlineToggle(content, cy, "useMapFrameAlpha", "MAPWORLD_MAP_ALPHA", contentWidth)
 
         if ns.ModuleRegistry:GetToggleValue("map_world_tools", "useMapFrameAlpha") then
             local mapAlphaLbl
