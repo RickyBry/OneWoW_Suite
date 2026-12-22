@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s è disattivato nell'elenco addon. Attivalo e ricarica l'interfaccia. Puoi anche copiare il link CurseForge per reinstallarlo.",
     ["FEATURE_GET_NOT_LOADED"] = "%s è attivato ma non caricato. Caricalo ora.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s non può essere caricato: %s",
+    ["FEATURE_GET_LINKS"] = "Link",
+    ["FEATURE_GET_COPY"] = "Copia",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Nessun link ancora",
+    ["FEATURE_GET_RELOAD_HINT"] = "Copia un link qui sotto, installa l'addon e ricarica l'interfaccia.",
     ["HOME_WHATS_NEW"] = "Novità",
     ["WHATS_NEW_TITLE"] = "Novità - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Non mostrare di nuovo finché un addon non viene aggiornato",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "Il segnaposto di una funzione disattivata nell'hub usa il grande stemma neutrale.",
     ["WHATS_NEW_C_CORE_111"] = "In Home e Gestisci funzioni, fai clic su un addon non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo.",
+    ["WHATS_NEW_C_CORE_112"] = "La finestra per ottenere l'addon mostra icona, descrizione, stato e link da copiare.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Ottieni gli addon da Home",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se hai installato solo OneWoW, Home elenca comunque gli altri addon. Fai clic su uno non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo. Gestisci funzioni fa lo stesso.",
     -- Machine-drafted.

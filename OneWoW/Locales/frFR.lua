@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s est désactivé dans la liste des add-ons. Activez-le, puis rechargez l'interface. Vous pouvez aussi copier le lien CurseForge pour le réinstaller.",
     ["FEATURE_GET_NOT_LOADED"] = "%s est activé mais non chargé. Chargez-le maintenant.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s n'a pas pu se charger : %s",
+    ["FEATURE_GET_LINKS"] = "Liens",
+    ["FEATURE_GET_COPY"] = "Copier",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Pas encore de lien",
+    ["FEATURE_GET_RELOAD_HINT"] = "Copiez un lien ci-dessous, installez l'addon, puis rechargez l'interface.",
     ["HOME_WHATS_NEW"] = "Nouveautés",
     ["WHATS_NEW_TITLE"] = "Nouveautés - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Ne plus afficher tant qu'un addon n'est pas mis à jour",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "L'emplacement d'une fonction désactivée dans le hub utilise le grand blason neutre.",
     ["WHATS_NEW_C_CORE_111"] = "Sur Accueil et Gérer les fonctionnalités, cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer.",
+    ["WHATS_NEW_C_CORE_112"] = "La fenêtre pour obtenir un addon montre l'icône, la description, le statut et les liens à copier.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obtenir les addons depuis Accueil",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si vous n'avez installé que OneWoW, Accueil liste quand même les autres addons. Cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer. Gérer les fonctionnalités fait de même.",
     -- Machine-drafted.

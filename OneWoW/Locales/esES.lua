@@ -390,6 +390,13 @@ ns.Locale:Register(ADDON_NAME, "esES", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s está desactivado en la lista de addons. Actívalo y recarga la interfaz. También puedes copiar el enlace de CurseForge para reinstalarlo.",
     ["FEATURE_GET_NOT_LOADED"] = "%s está activado pero no cargado. Cárgalo ahora.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s no se puede cargar: %s",
+    ["FEATURE_GET_LINKS"] = "Enlaces",
+    ["FEATURE_GET_COPY"] = "Copiar",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Aún no hay enlace",
+    ["FEATURE_GET_RELOAD_HINT"] = "Copia un enlace de abajo, instala el addon y recarga la interfaz.",
     ["HOME_WHATS_NEW"] = "Novedades",
     ["WHATS_NEW_TITLE"] = "Novedades - %s",
     ["WHATS_NEW_DONT_SHOW"] = "No volver a mostrar hasta que un addon se actualice",
@@ -1276,6 +1283,7 @@ ns.Locale:Register(ADDON_NAME, "esES", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "El marcador de una función desactivada en el hub usa el blasón neutral grande.",
     ["WHATS_NEW_C_CORE_111"] = "En Inicio y Administrar funciones, pulsa un addon que no está instalado para copiar su enlace de CurseForge. Pulsa uno instalado pero apagado para activarlo.",
+    ["WHATS_NEW_C_CORE_112"] = "La ventana para conseguir el addon muestra el icono, la descripción, el estado y los enlaces para copiar.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Conseguir addons desde Inicio",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si solo instalaste OneWoW, Inicio sigue listando los demás addons. Pulsa uno que no está instalado para copiar su enlace de CurseForge. Pulsa uno instalado pero apagado para activarlo. Administrar funciones hace lo mismo.",
     -- Machine-drafted.

@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s ist in der Addon-Liste deaktiviert. Aktiviere es und lade die UI neu. Du kannst auch den CurseForge-Link kopieren, um es neu zu installieren.",
     ["FEATURE_GET_NOT_LOADED"] = "%s ist aktiviert, aber nicht geladen. Lade es jetzt.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s konnte nicht geladen werden: %s",
+    ["FEATURE_GET_LINKS"] = "Links",
+    ["FEATURE_GET_COPY"] = "Kopieren",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Noch kein Link",
+    ["FEATURE_GET_RELOAD_HINT"] = "Kopiere unten einen Link, installiere das Addon und lade die UI neu.",
     ["HOME_WHATS_NEW"] = "Neuigkeiten",
     ["WHATS_NEW_TITLE"] = "Neuigkeiten - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Erst wieder anzeigen, wenn ein Addon aktualisiert wird",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "Der Platzhalter einer ausgeschalteten Funktion im Hub verwendet das große neutrale Wappen.",
     ["WHATS_NEW_C_CORE_111"] = "Klicke auf Start und unter Funktionen verwalten ein Addon, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren.",
+    ["WHATS_NEW_C_CORE_112"] = "Das Addon-holen-Fenster zeigt Symbol, Beschreibung, Status und Kopierlinks.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Addons von Start holen",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Wenn du nur OneWoW installiert hast, listet Start trotzdem die anderen Addons. Klicke eines, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren. Funktionen verwalten macht dasselbe.",
     -- Machine-drafted.

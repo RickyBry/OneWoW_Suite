@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s 在插件列表中已禁用。启用后重新加载界面。也可以复制 CurseForge 链接重新安装。",
     ["FEATURE_GET_NOT_LOADED"] = "%s 已启用但未加载。立即加载。",
     ["FEATURE_GET_LOAD_FAILED"] = "%s 无法加载：%s",
+    ["FEATURE_GET_LINKS"] = "链接",
+    ["FEATURE_GET_COPY"] = "复制",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "暂无链接",
+    ["FEATURE_GET_RELOAD_HINT"] = "复制下面的链接，安装插件，然后重新加载界面。",
     ["HOME_WHATS_NEW"] = "更新内容",
     ["WHATS_NEW_TITLE"] = "更新内容 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "有插件更新前不再显示",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "主界面里已关闭功能的占位图使用大型中立纹章。",
     ["WHATS_NEW_C_CORE_111"] = "在主页和管理功能中，点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。",
+    ["WHATS_NEW_C_CORE_112"] = "获取插件窗口会显示图标、说明、状态和可复制链接。",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "从主页获取插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安装了 OneWoW，主页仍会列出其他插件。点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。管理功能也一样。",
     -- Machine-drafted.

@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s está desativado na lista de addons. Ative e recarregue a interface. Você também pode copiar o link do CurseForge para reinstalar.",
     ["FEATURE_GET_NOT_LOADED"] = "%s está ativado, mas não carregado. Carregue agora.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s não pode ser carregado: %s",
+    ["FEATURE_GET_LINKS"] = "Links",
+    ["FEATURE_GET_COPY"] = "Copiar",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Ainda sem link",
+    ["FEATURE_GET_RELOAD_HINT"] = "Copie um link abaixo, instale o addon e recarregue a interface.",
     ["HOME_WHATS_NEW"] = "Novidades",
     ["WHATS_NEW_TITLE"] = "Novidades - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Não mostrar de novo até que um addon seja atualizado",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "O espaço de um recurso desligado no hub usa o brasão neutro grande.",
     ["WHATS_NEW_C_CORE_111"] = "Em Início e Gerenciar recursos, clique em um addon que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo.",
+    ["WHATS_NEW_C_CORE_112"] = "A janela para obter o addon mostra o ícone, a descrição, o status e os links para copiar.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obter addons pelo Início",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se você instalou só o OneWoW, o Início ainda lista os outros addons. Clique em um que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo. Gerenciar recursos faz o mesmo.",
     -- Machine-drafted.

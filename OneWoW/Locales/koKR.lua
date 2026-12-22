@@ -391,6 +391,13 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["FEATURE_GET_HARD_DISABLED"] = "%s이(가) 애드온 목록에서 비활성화되어 있습니다. 활성화한 뒤 UI를 다시 불러오십시오. CurseForge 링크를 복사해 다시 설치할 수도 있습니다.",
     ["FEATURE_GET_NOT_LOADED"] = "%s이(가) 활성화되어 있지만 로드되지 않았습니다. 지금 로드하십시오.",
     ["FEATURE_GET_LOAD_FAILED"] = "%s을(를) 로드할 수 없음: %s",
+    ["FEATURE_GET_LINKS"] = "링크",
+    ["FEATURE_GET_COPY"] = "복사",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "아직 링크 없음",
+    ["FEATURE_GET_RELOAD_HINT"] = "아래 링크를 복사해 애드온을 설치한 뒤 UI를 다시 불러오십시오.",
     ["HOME_WHATS_NEW"] = "새로운 기능",
     ["WHATS_NEW_TITLE"] = "새로운 기능 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "애드온이 업데이트될 때까지 다시 표시하지 않음",
@@ -1277,6 +1284,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "허브에서 꺼진 기능의 자리 표시는 큰 중립 문장을 사용합니다.",
     ["WHATS_NEW_C_CORE_111"] = "홈과 기능 관리에서 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다.",
+    ["WHATS_NEW_C_CORE_112"] = "애드온 받기 창이 아이콘, 설명, 상태, 복사 링크를 보여 줍니다.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
     ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
     -- Machine-drafted.
