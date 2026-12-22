@@ -984,7 +984,7 @@ local function CreateAuctionListRow(parent, _)
     local warningIcon = timeContainer:CreateTexture(nil, "OVERLAY")
     warningIcon:SetSize(12, 12)
     warningIcon:SetPoint("LEFT", timeText, "RIGHT", 2, 0)
-    warningIcon:SetAtlas("Raid-Icon-Evoker")
+    warningIcon:SetAtlas("transmog-icon-warning-small")
     warningIcon:Hide()
     row.warningIcon = warningIcon
 

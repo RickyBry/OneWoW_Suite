@@ -15,7 +15,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "enableMatchMount", games = { "retail", "forever" }, label = "PLAYMOUNTS_TOGGLE_MATCHMOUNT", description = "PLAYMOUNTS_TOGGLE_MATCHMOUNT_DESC", default = true  },
         { id = "shiftDetails", games = { "retail", "forever" }, label = "PLAYMOUNTS_TOGGLE_SHIFTDETAILS", description = "PLAYMOUNTS_TOGGLE_SHIFTDETAILS_DESC", default = false },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
     _frame = nil,
 })

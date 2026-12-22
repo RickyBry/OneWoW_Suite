@@ -13,6 +13,6 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles = {
         { id = "use_guild_bank", games = { "retail", "forever" }, label = "AUTOREPAIR_TOGGLE_GUILD", description = "AUTOREPAIR_TOGGLE_GUILD_DESC", default = true },
     },
-    preview = true,
+    preview = false,
     _frame = nil,
 })

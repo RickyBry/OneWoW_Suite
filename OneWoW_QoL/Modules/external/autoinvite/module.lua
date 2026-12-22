@@ -15,7 +15,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "from_guild", games = { "retail", "forever" }, label = "AUTOINVITE_TOGGLE_GUILD",   description = "AUTOINVITE_TOGGLE_GUILD_DESC",   default = true },
         { id = "from_all", games = { "retail", "forever" }, label = "AUTOINVITE_TOGGLE_ALL",     description = "AUTOINVITE_TOGGLE_ALL_DESC",     default = false },
     },
-    preview = true,
+    preview = false,
     defaultEnabled = false,
     _frame = nil,
 })

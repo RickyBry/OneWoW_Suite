@@ -14,7 +14,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "skip_typing", games = { "retail", "forever" }, label = "AUTODELETE_TOGGLE_SKIP", description = "AUTODELETE_TOGGLE_SKIP_DESC", default = true },
         { id = "show_link", games = { "retail", "forever" }, label = "AUTODELETE_TOGGLE_LINK", description = "AUTODELETE_TOGGLE_LINK_DESC", default = true },
     },
-    preview         = true,
+    preview         = false,
     _frame          = nil,
     _linkFontString = nil,
 })

@@ -10,7 +10,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     author      = "Ricky",
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
     toggles = {
         { id = "useBlizzardList", games = { "retail" }, label = "CRAFTORDERS_TOGGLE_WOWUI", description = "CRAFTORDERS_TOGGLE_WOWUI_DESC", default = false },

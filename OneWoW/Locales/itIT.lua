@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "L'hub, Shopping List, Direct Deposit, Bags e le finestre banca si riducono solo se uscirebbero dallo schermo. Tornano alla dimensione preferita quando c'è di nuovo spazio.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "Le icone dell'elenco addon mostrano lo stemma dorato di OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "Il segnaposto di una funzione disattivata nell'hub usa il grande stemma neutrale.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "Funzioni QoL elenca i moduli più vicini a sinistra. Ogni bolla tiene nome e descrizione, con lo stesso spazio degli altri elenchi QoL.",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_QOL_007"] = "Mascotte da compagnia, Aiuto gemme e Chiave Mitica+ si caricano su Retail. Mascotte da compagnia, Consumabili di livello, Strumenti da pesca, Gradi degli incantesimi e Wayguide si caricano su Forever. Erano presenti ma non nell'elenco di caricamento.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Disattivare Tipi di oggetto ora nasconde il tipo oggetto nelle descrizioni anche quando Collezioni è attivo. Lo stato di collezione resta visibile.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "Il pulsante per ripristinare Spedizioni e incursioni mostra l'icona Spedizioni e incursioni.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "I dettagli della funzione non cercano più un'immagine di anteprima che non è mai stata inclusa.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool funziona con OneWoW disattivato. Tiene una copia delle finestre condivise, e refresh_bundled_gui.py aggiorna quella copia prima di una versione.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "Con OneWoW spento, DevTool si carica quando è attivato e mette il proprio pulsante sulla minimappa. Aprilo con /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "Con OneWoW spento, il pulsante della minimappa usa lo stemma neutrale.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_AT_022"] = "Le impostazioni di AltTracker possono tenere il personaggio che stai giocando in cima agli elenchi personaggi. Fissa personaggio attuale è attivo per impostazione predefinita, dopo i preferiti. Disattivalo per ordinare solo per la colonna che scegli.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Quelle impostazioni elencano ogni database salvato su due colonne.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "Gli avvisi sul tempo d'asta, il segno PE disattivata e le icone di riserva dei sotterranei si vedono di nuovo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.

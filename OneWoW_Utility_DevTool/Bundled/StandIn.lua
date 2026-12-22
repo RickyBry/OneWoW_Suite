@@ -271,7 +271,7 @@ function OneWoW:RegisterMinimap(_, label, _, callback)
 
     local tex = btn:CreateTexture(nil, "BACKGROUND")
     tex:SetAllPoints()
-    tex:SetTexture("Interface\\AddOns\\OneWoW_Utility_DevTool\\Bundled\\Media\\Icons\\neutral-mini.png")
+    tex:SetTexture("Interface\\AddOns\\OneWoW_Utility_DevTool\\Bundled\\Media\\Icons\\Crests\\Crests-Other\\OneWoW-Crest-Neutral.png")
 
     btn:SetScript("OnClick", function()
         if callback then

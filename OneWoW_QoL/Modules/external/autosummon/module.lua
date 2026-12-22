@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles = {
         { id = "skip_in_combat", games = { "retail", "forever" }, label = "AUTOSUMMON_TOGGLE_SKIP_COMBAT", description = "AUTOSUMMON_TOGGLE_SKIP_COMBAT_DESC", default = true },
     },
-    preview = true,
+    preview = false,
     defaultEnabled = false,
     _frame = nil,
 })

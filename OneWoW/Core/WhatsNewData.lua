@@ -132,6 +132,8 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CORE_106",
                 "WHATS_NEW_C_CORE_107",
                 "WHATS_NEW_C_CORE_108",
+                "WHATS_NEW_C_CORE_109",
+                "WHATS_NEW_C_CORE_110",
             },
         },
         OneWoW_QoL = {
@@ -148,6 +150,8 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_QOL_006",
                 "WHATS_NEW_C_QOL_007",
                 "WHATS_NEW_C_QOL_008",
+                "WHATS_NEW_C_QOL_009",
+                "WHATS_NEW_C_QOL_010",
             },
         },
         OneWoW_Utility_DevTool = {
@@ -171,6 +175,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_DEV_014",
                 "WHATS_NEW_C_DEV_015",
                 "WHATS_NEW_C_DEV_016",
+                "WHATS_NEW_C_DEV_017",
             },
         },
         OneWoW_AltTracker = {
@@ -202,6 +207,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_AT_021",
                 "WHATS_NEW_C_AT_022",
                 "WHATS_NEW_C_AT_023",
+                "WHATS_NEW_C_AT_024",
             },
         },
         OneWoW_Catalog = {

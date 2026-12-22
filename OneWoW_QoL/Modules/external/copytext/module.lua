@@ -15,6 +15,6 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "mode_anything", games = { "retail", "forever" }, label = "COPYTEXT_TOGGLE_ANYTHING", description = "COPYTEXT_TOGGLE_ANYTHING_DESC", default = false },
         { id = "fast_copy", games = { "retail", "forever" }, label = "COPYTEXT_TOGGLE_FAST",     description = "COPYTEXT_TOGGLE_FAST_DESC",     default = false },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
 })

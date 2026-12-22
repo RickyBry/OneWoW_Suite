@@ -282,7 +282,7 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
             iconTexture:SetSize(10, 10)
             iconTexture:SetPoint("LEFT", levelContainer, "LEFT", 3, 0)
             if xpDisabled then
-                iconTexture:SetAtlas("transmog-icon-invalid")
+                iconTexture:SetAtlas("common-icon-redx")
                 OneWoW_GUI:BindThemeColor(iconTexture, "vertex", "TEXT_WARNING")
             else
                 iconTexture:SetAtlas("common-icon-checkmark")

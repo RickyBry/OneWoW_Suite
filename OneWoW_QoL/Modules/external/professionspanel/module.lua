@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles     = {
         { id = "auto_show", games = { "retail" }, label = "PROFPANEL_AUTO_SHOW", default = true },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
     _panel           = nil,
     _toggleTab       = nil,

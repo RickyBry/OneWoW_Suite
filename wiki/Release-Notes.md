@@ -2,9 +2,34 @@
 
 - **Status**: Draft
 
+#### Home
+- Addon list icons show the gold OneWoW crest.
+- A disabled feature's placeholder in the hub uses the large neutral crest.
+
 ---
 
-- **Last Updated**: Dec 21, 2026
+### QoL
+- The Group Finder restore button shows the Group Finder icon.
+- Features details no longer look for a preview picture that was never included.
+
+---
+
+### DevTool
+- With OneWoW off, the minimap button uses the neutral crest.
+
+---
+
+### AltTracker
+- Auction time warnings, the XP-disabled mark, and dungeon fallback icons show again.
+
+---
+
+*No user-facing changes this release for Catalog, Bags, Mail, Shopping List, Direct Deposit, Trackers, or Notes.*
+
+---
+
+- **Last Updated**: Dec 22, 2026
+
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

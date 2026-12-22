@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "Hub, Shopping List, Direct Deposit, Bags und Bankfenster verkleinern sich nur, wenn sie sonst vom Bildschirm laufen würden. Sie kehren zu deiner bevorzugten Größe zurück, wenn wieder Platz ist.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "Die Symbole in der Addonliste zeigen das goldene OneWoW-Wappen.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "Der Platzhalter einer ausgeschalteten Funktion im Hub verwendet das große neutrale Wappen.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL-Funktionen listet seine Module links enger beieinander. Jede Blase behält Namen und Beschreibung, mit demselben Abstand wie die anderen QoL-Listen.",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_QOL_007"] = "Begleithaustier, Edelsteinhelfer und Mythisch+-Schlüsselstein laden auf Retail. Begleithaustier, Stufen-Verbrauchsgut, Angelwerkzeug, Zauberränge und Wegweiser laden auf Forever. Sie waren vorhanden, standen aber nicht in der Ladeliste.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Gegenstandstypen auszuschalten blendet den Gegenstandstyp in Tooltips jetzt auch dann aus, wenn Sammlungen an ist. Der Sammelstatus erscheint weiterhin.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "Die Wiederherstellen-Schaltfläche von Dungeons & Schlachtzüge zeigt das Symbol Dungeons & Schlachtzüge.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "Die Funktionsdetails suchen nicht mehr nach einem Vorschaubild, das nie enthalten war.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool läuft, wenn OneWoW aus ist. Es behält eine Kopie der gemeinsamen Fenster, und refresh_bundled_gui.py aktualisiert diese Kopie vor einer Veröffentlichung.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "Wenn OneWoW aus ist, lädt DevTool, sobald es aktiviert ist, und setzt seine eigene Schaltfläche auf die Minikarte. Öffne es mit /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "Wenn OneWoW aus ist, verwendet die Minikarten-Schaltfläche das neutrale Wappen.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker-Einstellungen können den Charakter, den du spielst, oben in Charakterlisten halten. Aktuellen Charakter oben anheften ist standardmäßig an, nach den Favoriten. Schalte es aus, um nur nach der gewählten Spalte zu sortieren.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Diese Einstellungen listen jede gespeicherte Datenbank in zwei Spalten.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "Auktionszeit-Warnungen, die Markierung für deaktivierte EP und Ersatzsymbole für Dungeons erscheinen wieder.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.

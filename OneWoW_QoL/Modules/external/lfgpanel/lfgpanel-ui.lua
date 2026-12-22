@@ -208,7 +208,7 @@ function LFGPanelUI:CreateToggleButton()
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetSize(20, 20)
     icon:SetPoint("CENTER")
-    icon:SetAtlas("UI-HUD-MicroMenu-StreamDeck-Up")
+    icon:SetAtlas("UI-HUD-MicroMenu-Groupfinder-Up")
 
     if btn.text then btn.text:SetText("") end
 

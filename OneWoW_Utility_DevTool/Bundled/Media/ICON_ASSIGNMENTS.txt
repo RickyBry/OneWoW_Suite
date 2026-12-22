@@ -34,13 +34,13 @@ icon-pin	Pushpin
 icon-recipe	Recipe-Scroll-Spoon
 icon-toy	Train-Locomotive
 icon-trash	TrashCan-Open
-horde-mini	horde-mini.png
-alliance-mini	alliance-mini.png
-neutral-mini	neutral-mini.png
-neutral-large	neutral-large.png
-OneWoWMini-horde	horde-mini.png
-OneWoWMini-alliance	alliance-mini.png
-OneWoWMini-neutral	neutral-mini.png
+horde-mini	OneWoW-Crest-Horde.png
+alliance-mini	OneWoW-Crest-Alliance.png
+neutral-mini	OneWoW-Crest-Neutral.png
+neutral-large	OneWoW-Crest-Neutral2.png
+OneWoWMini-horde	OneWoW-Crest-Horde.png
+OneWoWMini-alliance	OneWoW-Crest-Alliance.png
+OneWoWMini-neutral	OneWoW-Crest-Neutral.png
 
 Window pieces (already on Media\ui\tga). Leave blank unless you want them changed.
 bar
@@ -60,9 +60,9 @@ icon-alert	Trumpet
 icon-fav	Star-Outline
 icon-gears	Gears2
 icon-trash	TrashCan-Open
-horde-mini	horde-mini.png
-alliance-mini	alliance-mini.png
-neutral-mini	neutral-mini.png
+horde-mini	OneWoW-Crest-Horde.png
+alliance-mini	OneWoW-Crest-Alliance.png
+neutral-mini	OneWoW-Crest-Neutral.png
 add
 categories
 edit
@@ -120,7 +120,7 @@ icon-pin	Pushpin
 icon-recipe	Recipe-Scroll-Spoon
 icon-toy	Train-Locomotive
 icon-trash	TrashCan-Open
-horde-mini	horde-mini.png
+horde-mini	OneWoW-Crest-Horde.png
 
 Feature face
 qol

@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "主界面、Shopping List、Direct Deposit、Bags 和银行窗口只会在即将超出屏幕时缩小。有空间后会回到你偏好的大小。",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "插件列表图标显示金色 OneWoW 纹章。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "主界面里已关闭功能的占位图使用大型中立纹章。",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL 功能在左侧把模块排得更紧。每个气泡保留名称和说明，间距与其他 QoL 列表相同。",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_QOL_007"] = "同伴小宠、宝石助手和史诗钥石会在 Retail 上加载。同伴小宠、等级消耗品、钓鱼工具、法术等级和路线指引会在 Forever 上加载。它们原本存在，但不在加载列表中。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "关闭物品类型后，即使收藏开启，鼠标提示中的物品类型也会隐藏。收集状态仍会显示。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "地下城和团队副本的还原按钮显示地下城和团队副本图标。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "功能详情不再查找从未附带的预览图。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重写并优化。它可在 Retail 和 Forever 上加载，并且可以在关闭 OneWoW 时运行。",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool 可在关闭 OneWoW 时运行。它保留一份共用窗口的副本，refresh_bundled_gui.py 会在发布前更新该副本。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "关闭 OneWoW 时，DevTool 在启用后加载，并把自己的按钮放到微缩地图上。可用 /1wdt 打开。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "关闭 OneWoW 时，微缩地图按钮使用中立纹章。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker 设置可以把你正在游玩的角色保持在角色列表顶部。固定当前角色默认开启，排在收藏之后。关闭后只按你选择的列排序。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "这些设置以两列列出每个已保存的数据库。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "拍卖时间警告、经验关闭标记和地下城备用图标会再次显示。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.

@@ -14,6 +14,6 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "show_panel", games = { "retail" }, label = "LFGPANEL_SHOW_PANEL", description = "LFGPANEL_SHOW_PANEL_DESC", default = true },
         { id = "filter_results", games = { "retail" }, label = "LFGPANEL_FILTER_RESULTS", description = "LFGPANEL_FILTER_RESULTS_DESC", default = true },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
 })

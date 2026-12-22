@@ -13,6 +13,6 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles        = {
         { id = "route_to_collectibles", games = { "retail" }, label = "INSPECTMOG_ROUTE_COLLECTIBLES", default = false },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = false,
 })

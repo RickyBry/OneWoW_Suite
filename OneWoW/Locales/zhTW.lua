@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "主介面、Shopping List、Direct Deposit、Bags 與銀行視窗，只有在會超出畫面時才會縮小。有空間時會回到你偏好的大小。",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "插件列表圖示顯示金色 OneWoW 紋章。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "主介面裡已關閉功能的預留圖使用大型中立紋章。",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL 功能在左側把模組列得更緊。每個氣泡保留名稱與說明，間距與其他 QoL 清單相同。",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_QOL_007"] = "同伴寵物、寶石助手與傳奇鑰石會在 Retail 載入。同伴寵物、等級消耗品、釣魚工具、法術等級與路線指引會在 Forever 載入。它們原本就在，但不在載入清單中。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "關閉物品類型後，即使收藏開啟，滑鼠提示中的物品類型也會隱藏。收集狀態仍會顯示。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "地城與團隊的還原按鈕顯示地城與團隊圖示。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "功能詳情不再尋找從未附上的預覽圖。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重寫並優化。它會在 Retail 與 Forever 載入，而且可以在關閉 OneWoW 時執行。",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool 可在關閉 OneWoW 時執行。它保留一份共用視窗副本，發行前由 refresh_bundled_gui.py 更新該副本。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "關閉 OneWoW 時，DevTool 在啟用後載入，並把專屬按鈕放到小地圖上。可用 /1wdt 開啟。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "關閉 OneWoW 時，小地圖按鈕使用中立紋章。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker 設定可以把你正在遊玩的角色留在角色清單頂端。固定目前角色預設開啟，排在最愛之後。關閉後只依你選擇的欄位排序。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "那些設定會以兩欄列出每個已儲存的資料庫。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "拍賣時間警告、經驗關閉標記與地城備用圖示會再次顯示。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.

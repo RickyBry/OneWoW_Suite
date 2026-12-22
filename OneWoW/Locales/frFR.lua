@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "Le hub, Shopping List, Direct Deposit, Bags et les fenêtres de banque ne se réduisent que s'ils sortiraient de l'écran. Ils reviennent à votre taille préférée quand il y a de nouveau de la place.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "Les icônes de la liste des add-ons montrent le blason doré OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "L'emplacement d'une fonction désactivée dans le hub utilise le grand blason neutre.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL a été réécrit et optimisé. Il fonctionne avec Core seulement, sur Retail et Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "Fonctionnalités QoL liste ses modules plus serrés à gauche. Chaque bulle garde le nom et la description, avec le même écart que les autres listes QoL.",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_QOL_007"] = "Mascotte de compagnie, Aide aux gemmes et Clé mythique se chargent sur Retail. Mascotte de compagnie, Consommables de niveau, Outils de pêche, Rangs de sorts et Guide de route se chargent sur Forever. Ils étaient présents mais pas dans la liste de chargement.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Désactiver Types d'objet masque maintenant le type d'objet dans les infobulles même quand Collections est activé. L'état de collection s'affiche toujours.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "Le bouton de restauration de Donjons et raids montre l'icône Donjons et raids.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "Les détails des fonctionnalités ne cherchent plus une image d'aperçu qui n'a jamais été fournie.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools a été réécrit et optimisé. Il se charge sur Retail et Forever, et il peut fonctionner avec OneWoW désactivé.",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool fonctionne avec OneWoW désactivé. Il garde une copie des fenêtres partagées, et refresh_bundled_gui.py met cette copie à jour avant une version.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "Avec OneWoW désactivé, DevTool se charge quand il est activé et place son propre bouton sur la minicarte. Ouvrez-le avec /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "Avec OneWoW désactivé, le bouton de minicarte utilise le blason neutre.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker a été réécrit et optimisé. Il fonctionne avec Core seulement, sur Retail et Forever.",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_AT_022"] = "Les réglages AltTracker peuvent garder le personnage que vous jouez en haut des listes de personnages. Épingler le personnage actuel est activé par défaut, après les favoris. Désactivez-le pour trier seulement selon la colonne choisie.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Ces réglages listent chaque base enregistrée sur deux colonnes.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "Les alertes de temps de l'hôtel des ventes, la marque XP désactivée et les icônes de donjon de repli s'affichent à nouveau.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog a été réécrit et optimisé. Il fonctionne avec Core seulement, sur Retail et Forever.",
     -- Machine-drafted.

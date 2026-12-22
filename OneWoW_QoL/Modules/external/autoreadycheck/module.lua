@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles = {
         { id = "skip_if_dead", games = { "retail", "forever" }, label = "AUTOREADYCHECK_TOGGLE_DEAD", description = "AUTOREADYCHECK_TOGGLE_DEAD_DESC", default = true },
     },
-    preview = true,
+    preview = false,
     defaultEnabled = false,
     _frame = nil,
 })

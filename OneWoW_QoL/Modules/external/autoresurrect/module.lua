@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles = {
         { id = "skip_in_instance", games = { "retail", "forever" }, label = "AUTORESURRECT_TOGGLE_SKIP_INSTANCE", description = "AUTORESURRECT_TOGGLE_SKIP_INSTANCE_DESC", default = false },
     },
-    preview = true,
+    preview = false,
     defaultEnabled = false,
     _frame = nil,
 })

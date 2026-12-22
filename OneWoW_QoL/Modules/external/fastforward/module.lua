@@ -16,6 +16,6 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "instance_only", games = { "retail", "forever" }, label = "FASTFORWARD_TOGGLE_INSTANCE",         description = "FASTFORWARD_TOGGLE_INSTANCE_DESC",         default = false },
         { id = "respect_uncancellable", games = { "retail", "forever" }, label = "FASTFORWARD_TOGGLE_UNCANCELLABLE",    description = "FASTFORWARD_TOGGLE_UNCANCELLABLE_DESC",    default = false },
     },
-    preview = true,
+    preview = false,
     _frame = nil,
 })

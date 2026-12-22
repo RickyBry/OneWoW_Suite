@@ -16,7 +16,7 @@
 ## SavedVariables: OneWoW_DirectDeposit_DB
 ## SavedVariablesPerCharacter: OneWoW_DirectDeposit_CharDB
 
-## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\Crests\Crests-Other\OneWoW-Crest-Gold.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

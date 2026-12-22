@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "허브, Shopping List, Direct Deposit, Bags, 은행 창은 화면 밖으로 나갈 때만 줄어듭니다. 공간이 다시 생기면 선호 크기로 돌아갑니다.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "애드온 목록 아이콘이 금색 OneWoW 문장을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "허브에서 꺼진 기능의 자리 표시는 큰 중립 문장을 사용합니다.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL 기능은 왼쪽에서 모듈을 더 가깝게 나열합니다. 각 칸은 이름과 설명을 유지하며, 다른 QoL 목록과 같은 간격을 둡니다.",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_QOL_007"] = "애완동물 동행, 보석 도우미, 신화 쐐기돌은 Retail에서 로드됩니다. 애완동물 동행, 레벨 소모품, 낚시 도구, 주문 등급, 길안내는 Forever에서 로드됩니다. 있었지만 로드 목록에 없었습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "아이템 유형을 끄면 수집품이 켜져 있어도 툴팁의 아이템 유형이 숨겨집니다. 수집 상태는 계속 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "던전 및 공격대 복원 버튼이 던전 및 공격대 아이콘을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "기능 세부 정보는 포함되지 않은 미리보기 그림을 더 이상 찾지 않습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool은 OneWoW를 끈 상태에서도 실행됩니다. 공유 창의 사본을 유지하며, refresh_bundled_gui.py가 배포 전에 그 사본을 갱신합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "OneWoW가 꺼져 있으면 DevTool은 켜져 있을 때 로드되고 미니맵에 자기 버튼을 둡니다. /1wdt로 여세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "OneWoW가 꺼져 있으면 미니맵 버튼이 중립 문장을 사용합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker 설정은 지금 플레이 중인 캐릭터를 캐릭터 목록 맨 위에 둘 수 있습니다. 현재 캐릭터 고정은 즐겨찾기 다음으로 기본 켜짐입니다. 끄면 고른 열로만 정렬합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "그 설정은 저장된 각 데이터베이스를 두 열로 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "경매 시간 경고, 경험치 비활성 표시, 던전 대체 아이콘이 다시 보입니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.

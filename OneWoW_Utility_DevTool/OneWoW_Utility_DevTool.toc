@@ -14,7 +14,7 @@
 
 ## SavedVariables: OneWoW_UtilityDevTool_DB
 
-## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\Crests\Crests-Other\OneWoW-Crest-Gold.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

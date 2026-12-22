@@ -21,7 +21,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "show_dock_bg", games = { "retail", "forever" }, label = "AFKPANEL_SHOW_DOCK", description = "AFKPANEL_SHOW_DOCK_DESC", default = true },
         { id = "show_model", games = { "retail", "forever" }, label = "AFKPANEL_SHOW_MODEL", description = "AFKPANEL_SHOW_MODEL_DESC", default = true },
     },
-    preview        = true,
+    preview        = false,
     defaultEnabled = true,
     isAFK       = false,
     _initialized = false,

@@ -1267,6 +1267,10 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "O hub, o Shopping List, o Direct Deposit, o Bags e as janelas de banco só diminuem se fossem sair da tela. Elas voltam ao tamanho preferido quando há espaço de novo.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "Os ícones da lista de addons mostram o brasão dourado do OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "O espaço de um recurso desligado no hub usa o brasão neutro grande.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "O QoL foi reescrito e otimizado. Ele roda só com o Core, no Retail e no Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "Funcionalidades do QoL lista os módulos mais juntos à esquerda. Cada bolha mantém o nome e a descrição, com o mesmo espaço das outras listas do QoL.",
@@ -1282,6 +1286,10 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_QOL_007"] = "Mascote de companhia, Ajudante de gemas e Pedra-chave Mítica+ carregam no Retail. Mascote de companhia, Consumíveis de nível, Ferramentas de pesca, Graus de feitiço e Guia de rota carregam no Forever. Eles estavam presentes, mas não na lista de carga.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Desligar Tipos de item agora oculta o tipo do item nas dicas mesmo com Coleções ligado. O status de coleção continua aparecendo.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "O botão de restaurar Masmorras e Raides mostra o ícone de Masmorras e Raides.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "Os detalhes do recurso não procuram mais uma imagem de prévia que nunca foi incluída.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "O Dev Tools foi reescrito e otimizado. Ele carrega no Retail e no Forever e pode rodar com o OneWoW desligado.",
     -- Machine-drafted.
@@ -1314,6 +1322,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_DEV_015"] = "O DevTool roda com o OneWoW desligado. Ele guarda uma cópia das janelas compartilhadas, e refresh_bundled_gui.py atualiza essa cópia antes de uma versão.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "Com o OneWoW desligado, o DevTool carrega quando está ativado e coloca o próprio botão no minimapa. Abra com /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "Com o OneWoW desligado, o botão do minimapa usa o brasão neutro.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "O AltTracker foi reescrito e otimizado. Ele roda só com o Core, no Retail e no Forever.",
     -- Machine-drafted.
@@ -1360,6 +1370,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_AT_022"] = "As configurações do AltTracker podem manter o personagem que você está jogando no topo das listas de personagens. Fixar o personagem atual vem ligado por padrão, depois dos favoritos. Desligue para ordenar só pela coluna escolhida.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Essas configurações listam cada banco de dados salvo em duas colunas.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "Os avisos de tempo do leilão, a marca de EXP desativada e os ícones reserva de masmorra aparecem de novo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "O Catalog foi reescrito e otimizado. Ele roda só com o Core, no Retail e no Forever.",
     -- Machine-drafted.

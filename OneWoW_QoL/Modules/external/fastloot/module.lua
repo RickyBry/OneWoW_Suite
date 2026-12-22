@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles     = {
         { id = "hide_loot_window", games = { "retail", "forever" }, label = "FASTLOOT_TOGGLE_HIDE", description = "FASTLOOT_TOGGLE_HIDE_DESC", default = false },
     },
-    preview     = true,
+    preview     = false,
     _frame      = nil,
     _epoch      = 0,
 })

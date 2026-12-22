@@ -16,7 +16,7 @@
 
 ## SavedVariables: OneWoW_Catalog_DB, OneWoW_CatDB_ZoneDB_DB, OneWoW_CatDB_NPCDB_DB, OneWoW_CatDB_ItemDB_DB, OneWoW_CatDB_QuestDBCurrent_DB, OneWoW_CatalogData_Vendors_DB, OneWoW_CatalogData_Quests_DB
 
-## IconTexture: Interface\AddOns\OneWoW\Media\Icons\tga\Shield-One-Gold.tga
+## IconTexture: Interface\AddOns\OneWoW\Media\Icons\Crests\Crests-Other\OneWoW-Crest-Gold.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

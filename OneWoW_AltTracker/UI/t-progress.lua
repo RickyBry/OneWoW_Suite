@@ -6,7 +6,7 @@ local L = ns.L
 ns.UI = ns.UI or {}
 
 local HEADER_HEIGHT = 30
-local DUNGEON_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_Map01"
+local DUNGEON_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_Map_01"
 
 local function GetSeasonData()
     return ns.SeasonData

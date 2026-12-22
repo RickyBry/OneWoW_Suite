@@ -1,3 +1,29 @@
 # OneWoW Suite Changelog
+
+## Home
+- Addon list icons show the gold OneWoW crest.
+- A disabled feature's placeholder in the hub uses the large neutral crest.
+
 ---
-- **Last Updated**: Dec 21, 2026
+
+# QoL
+- The Group Finder restore button shows the Group Finder icon.
+- Features details no longer look for a preview picture that was never included.
+
+---
+
+# DevTool
+- With OneWoW off, the minimap button uses the neutral crest.
+
+---
+
+# AltTracker
+- Auction time warnings, the XP-disabled mark, and dungeon fallback icons show again.
+
+---
+
+*No user-facing changes this release for Catalog, Bags, Mail, Shopping List, Direct Deposit, Trackers, or Notes.*
+
+---
+
+- **Last Updated**: Dec 22, 2026

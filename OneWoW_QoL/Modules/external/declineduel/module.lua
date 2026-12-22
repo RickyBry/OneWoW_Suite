@@ -13,7 +13,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     toggles = {
         { id = "pet_duels", games = { "retail", "forever" }, label = "DECLINEDUEL_TOGGLE_PET", description = "DECLINEDUEL_TOGGLE_PET_DESC", default = true },
     },
-    preview = true,
+    preview = false,
     defaultEnabled = false,
     _frame = nil,
 })

@@ -11,7 +11,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
     toggles     = {},
-    preview     = true,
+    preview     = false,
     defaultEnabled = false,
     _frame      = nil,
 })

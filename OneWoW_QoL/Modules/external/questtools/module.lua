@@ -18,7 +18,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "dialog_keybinds", games = { "retail", "forever" }, label = "QUESTTOOLS_TOGGLE_DIALOGKEYS", description = "QUESTTOOLS_TOGGLE_DIALOGKEYS_DESC", default = false },
         { id = "require_modifier", games = { "retail", "forever" }, label = "QUESTTOOLS_REQUIRE_MODIFIER", description = "QUESTTOOLS_REQUIRE_MODIFIER_DESC", default = false, detailOnly = true },
     },
-    preview       = true,
+    preview       = false,
     _acceptFrame  = nil,
     _turninFrame  = nil,
     _gossipFrame  = nil,
