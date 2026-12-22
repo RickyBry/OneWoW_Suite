@@ -703,4 +703,22 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["DATA_VERSION_MISMATCH"] = "게임 버전 %s이(가) 데이터 버전 %s과(와) 일치하지 않습니다 (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "게임 버전 %s이(가) 데이터 버전 %s과(와) 일치하지 않습니다 (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "스크린샷 투어 명령어:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "전투 중에는 스크린샷 투어를 사용할 수 없습니다.",
+    ["SHOTS_COMBAT_STOPPED"] = "전투가 시작되어 스크린샷 투어가 중지되었습니다.",
+    ["SHOTS_NO_SHOTS"] = "사용 가능한 스크린샷 화면이 없습니다.",
+    ["SHOTS_NO_MATCH"] = "\"%s\"와 일치하는 로드된 모듈이 없습니다.",
+    ["SHOTS_OUT_OF_RANGE"] = "화면 번호가 범위를 벗어났습니다 (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "사용 가능한 스크린샷 화면 (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "스크린샷 투어 시작 (%d개 화면, 각 %.1f초). 취소하려면 /1wshots stop 입력.",
+    ["SHOTS_CAPTURE_START"] = "스크린샷 자동 촬영 시작 (%d개 화면, 각 %.1f초). 취소하려면 /1wshots stop 입력.",
+    ["SHOTS_AUTO_DONE"] = "스크린샷 투어 완료 (%d개 화면).",
+    ["SHOTS_CAPTURE_DONE"] = "스크린샷 자동 촬영 완료 (%d장 저장됨).",
+    ["SHOTS_STOPPED"] = "스크린샷 투어가 중지되었습니다.",
+    ["SHOTS_NOT_RUNNING"] = "실행 중인 스크린샷 투어가 없습니다. 열린 OneWoW 창을 닫았습니다.",
+    ["SHOTS_LABEL_FARMING"] = "파밍",
+
 })

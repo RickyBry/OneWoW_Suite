@@ -703,4 +703,22 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["DATA_VERSION_MISMATCH"] = "La version du jeu %s ne correspond pas a la version des donnees %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "La version du jeu %s ne correspond pas aux versions des donnees %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Commandes de la visite de captures:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Visite de captures indisponible en combat.",
+    ["SHOTS_COMBAT_STOPPED"] = "Visite de captures arretee a l entree en combat.",
+    ["SHOTS_NO_SHOTS"] = "Aucune vue de capture disponible.",
+    ["SHOTS_NO_MATCH"] = "Aucun module charge ne correspond a \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Numero hors plage (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Vues de capture disponibles (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Demarrage de la visite (%d vues, %.1fs chacune). Utilisez /1wshots stop pour annuler.",
+    ["SHOTS_CAPTURE_START"] = "Demarrage de la capture (%d vues, %.1fs chacune). Utilisez /1wshots stop pour annuler.",
+    ["SHOTS_AUTO_DONE"] = "Visite de captures terminee (%d vues).",
+    ["SHOTS_CAPTURE_DONE"] = "Capture terminee (%d captures enregistrees).",
+    ["SHOTS_STOPPED"] = "Visite de captures arretee.",
+    ["SHOTS_NOT_RUNNING"] = "Aucune visite en cours. Fenetres OneWoW fermees.",
+    ["SHOTS_LABEL_FARMING"] = "Farming",
+
 })

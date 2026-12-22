@@ -704,4 +704,22 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["DATA_VERSION_MISMATCH"] = "游戏版本 %s 与数据版本 %s 不匹配 (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "游戏版本 %s 与数据版本 %s 不匹配 (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "截图巡览命令:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "战斗中无法使用截图巡览。",
+    ["SHOTS_COMBAT_STOPPED"] = "进入战斗, 截图巡览已停止。",
+    ["SHOTS_NO_SHOTS"] = "当前没有可用的截图视图。",
+    ["SHOTS_NO_MATCH"] = "没有已加载的模块匹配 \"%s\"。",
+    ["SHOTS_OUT_OF_RANGE"] = "视图编号超出范围 (1-%d)。",
+    ["SHOTS_LIST_HEADER"] = "可用截图视图 (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "开始截图巡览 (%d 个视图, 每个 %.1f 秒)。输入 /1wshots stop 取消。",
+    ["SHOTS_CAPTURE_START"] = "开始自动截图 (%d 个视图, 每个 %.1f 秒)。输入 /1wshots stop 取消。",
+    ["SHOTS_AUTO_DONE"] = "截图巡览已完成 (%d 个视图)。",
+    ["SHOTS_CAPTURE_DONE"] = "自动截图已完成 (已保存 %d 张截图)。",
+    ["SHOTS_STOPPED"] = "截图巡览已停止。",
+    ["SHOTS_NOT_RUNNING"] = "没有正在运行的截图巡览。已关闭打开的 OneWoW 窗口。",
+    ["SHOTS_LABEL_FARMING"] = "刷取",
+
 })

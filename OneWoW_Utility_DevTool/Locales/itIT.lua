@@ -704,4 +704,22 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["DATA_VERSION_MISMATCH"] = "La versione di gioco %s non corrisponde alla versione dati %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "La versione di gioco %s non corrisponde alle versioni dati %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Comandi tour schermate:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Tour schermate non disponibile in combattimento.",
+    ["SHOTS_COMBAT_STOPPED"] = "Tour schermate interrotto per inizio combattimento.",
+    ["SHOTS_NO_SHOTS"] = "Nessuna vista schermata disponibile.",
+    ["SHOTS_NO_MATCH"] = "Nessun modulo caricato corrisponde a \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Numero fuori intervallo (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Viste schermata disponibili (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Avvio tour schermate (%d viste, %.1fs ciascuna). Usa /1wshots stop per annullare.",
+    ["SHOTS_CAPTURE_START"] = "Avvio cattura schermate (%d viste, %.1fs ciascuna). Usa /1wshots stop per annullare.",
+    ["SHOTS_AUTO_DONE"] = "Tour schermate completato (%d viste).",
+    ["SHOTS_CAPTURE_DONE"] = "Cattura schermate completata (%d schermate salvate).",
+    ["SHOTS_STOPPED"] = "Tour schermate interrotto.",
+    ["SHOTS_NOT_RUNNING"] = "Nessun tour attivo. Finestre OneWoW chiuse.",
+    ["SHOTS_LABEL_FARMING"] = "Farming",
+
 })

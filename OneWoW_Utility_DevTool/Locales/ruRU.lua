@@ -703,4 +703,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["DATA_VERSION_MISMATCH"] = "Версия игры %s не совпадает с версией данных %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "Версия игры %s не совпадает с версиями данных %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Команды тура скриншотов:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Тур скриншотов недоступен в бою.",
+    ["SHOTS_COMBAT_STOPPED"] = "Тур скриншотов остановлен из-за начала боя.",
+    ["SHOTS_NO_SHOTS"] = "Нет доступных окон для скриншотов.",
+    ["SHOTS_NO_MATCH"] = "Загруженный модуль \"%s\" не найден.",
+    ["SHOTS_OUT_OF_RANGE"] = "Номер вне диапазона (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Доступные окна для скриншотов (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Запуск тура скриншотов (%d окон, по %.1fс). Для отмены введите /1wshots stop.",
+    ["SHOTS_CAPTURE_START"] = "Запуск автосъемки (%d окон, по %.1fс). Для отмены введите /1wshots stop.",
+    ["SHOTS_AUTO_DONE"] = "Тур скриншотов завершен (%d окон).",
+    ["SHOTS_CAPTURE_DONE"] = "Автосъемка завершена (сохранено %d скриншотов).",
+    ["SHOTS_STOPPED"] = "Тур скриншотов остановлен.",
+    ["SHOTS_NOT_RUNNING"] = "Тур скриншотов не запущен. Открытые окна OneWoW закрыты.",
+    ["SHOTS_LABEL_FARMING"] = "Фарм",
+
 })

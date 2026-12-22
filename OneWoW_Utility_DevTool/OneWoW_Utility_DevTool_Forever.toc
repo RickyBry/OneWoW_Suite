@@ -140,6 +140,7 @@ Modules\EditorSyntax.lua
 Modules\EditorEngine.lua
 Modules\InstallNotice.lua
 Modules\SelfTestRunner.lua
+Modules\ScreenshotTour.lua
 
 # Main UI shell (defines ns.UI, StyleContentPanel, Initialize)
 GUI\MainWindow.lua

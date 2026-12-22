@@ -704,4 +704,22 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["DATA_VERSION_MISMATCH"] = "La version del juego %s no coincide con la version de datos %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "La version del juego %s no coincide con las versiones de datos %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Comandos del recorrido de capturas:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "El recorrido de capturas no esta disponible en combate.",
+    ["SHOTS_COMBAT_STOPPED"] = "Recorrido de capturas detenido al entrar en combate.",
+    ["SHOTS_NO_SHOTS"] = "No hay vistas de captura disponibles.",
+    ["SHOTS_NO_MATCH"] = "Ningun modulo cargado coincide con \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Numero de captura fuera de rango (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Vistas de captura disponibles (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Iniciando recorrido de capturas (%d vistas, %.1fs cada una). Usa /1wshots stop para cancelar.",
+    ["SHOTS_CAPTURE_START"] = "Iniciando captura automatica (%d vistas, %.1fs cada una). Usa /1wshots stop para cancelar.",
+    ["SHOTS_AUTO_DONE"] = "Recorrido de capturas finalizado (%d vistas).",
+    ["SHOTS_CAPTURE_DONE"] = "Captura automatica finalizada (%d capturas guardadas).",
+    ["SHOTS_STOPPED"] = "Recorrido de capturas detenido.",
+    ["SHOTS_NOT_RUNNING"] = "No hay ningun recorrido activo. Ventanas de OneWoW cerradas.",
+    ["SHOTS_LABEL_FARMING"] = "Farmeo",
+
 })

@@ -703,4 +703,22 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["DATA_VERSION_MISMATCH"] = "Spielversion %s stimmt nicht mit Datenversion %s uberein (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "Spielversion %s stimmt nicht mit Datenversionen %s uberein (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Screenshot-Tour-Befehle:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Screenshot-Tour ist im Kampf nicht verfuegbar.",
+    ["SHOTS_COMBAT_STOPPED"] = "Screenshot-Tour wurde wegen Kampfbeginn gestoppt.",
+    ["SHOTS_NO_SHOTS"] = "Derzeit sind keine Screenshot-Ansichten verfuegbar.",
+    ["SHOTS_NO_MATCH"] = "Kein geladenes Modul passt zu \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Ansichtsnummer ausserhalb des Bereichs (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Verfuegbare Screenshot-Ansichten (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Screenshot-Tour gestartet (%d Ansichten, je %.1fs). Mit /1wshots stop abbrechen.",
+    ["SHOTS_CAPTURE_START"] = "Screenshot-Aufnahme gestartet (%d Ansichten, je %.1fs). Mit /1wshots stop abbrechen.",
+    ["SHOTS_AUTO_DONE"] = "Screenshot-Tour abgeschlossen (%d Ansichten).",
+    ["SHOTS_CAPTURE_DONE"] = "Screenshot-Aufnahme abgeschlossen (%d Screenshots gespeichert).",
+    ["SHOTS_STOPPED"] = "Screenshot-Tour gestoppt.",
+    ["SHOTS_NOT_RUNNING"] = "Keine Screenshot-Tour aktiv. Offene OneWoW-Fenster geschlossen.",
+    ["SHOTS_LABEL_FARMING"] = "Farmen",
+
 })

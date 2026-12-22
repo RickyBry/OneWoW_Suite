@@ -616,6 +616,11 @@ SlashCmdList["ONEWOW_DEVMODE"] = function()
     ns:ToggleDevMode()
 end
 
+SLASH_ONEWOW_SHOTS1 = "/1wshots"
+SlashCmdList["ONEWOW_SHOTS"] = function(msg)
+    ns.ScreenshotTour:HandleSlash(msg)
+end
+
 -- OneWoW calls these hooks when it is enabled. When it is off, this file is
 -- the last one to load, so start here and wait until the player exists.
 if OneWoW._devToolStandalone then

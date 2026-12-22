@@ -34,6 +34,7 @@ Re-open the feature picker anytime from **Settings → Manage Features** (link o
 |---------|---------|----------------|
 | [DevTools](DevTool) | `/1wdt` | Toggle the DevTools window. `notice` resets and shows the install notice. |
 | [DevTools](DevTool) | `/1wdev` | Toggle DEVMODE (floating error list; Copy All dumps this session) |
+| [DevTools](DevTool) | `/1wshots` | Step through or auto-capture screenshots of loaded OneWoW windows (`list`, `next`, `prev`, `<#>`, `<module>`, `auto`, `capture`, `stop`) |
 
 ### Shopping List extras
 

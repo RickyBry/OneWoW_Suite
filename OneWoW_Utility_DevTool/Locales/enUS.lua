@@ -703,6 +703,24 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["DATA_VERSION_MISMATCH"] = "Game version %s doesn't match Data version %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "Game version %s doesn't match Data versions %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Screenshot tour commands:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Screenshot tour unavailable in combat.",
+    ["SHOTS_COMBAT_STOPPED"] = "Screenshot tour stopped because combat started.",
+    ["SHOTS_NO_SHOTS"] = "No screenshot views are currently available.",
+    ["SHOTS_NO_MATCH"] = "No loaded module matched \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Shot number out of range (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Available screenshot views (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Starting screenshot tour (%d views, %.1fs each). Use /1wshots stop to cancel.",
+    ["SHOTS_CAPTURE_START"] = "Starting screenshot capture (%d views, %.1fs each). Use /1wshots stop to cancel.",
+    ["SHOTS_AUTO_DONE"] = "Screenshot tour finished (%d views).",
+    ["SHOTS_CAPTURE_DONE"] = "Screenshot capture finished (%d screenshots saved).",
+    ["SHOTS_STOPPED"] = "Screenshot tour stopped.",
+    ["SHOTS_NOT_RUNNING"] = "No screenshot tour is running. Closed open OneWoW windows.",
+    ["SHOTS_LABEL_FARMING"] = "Farming",
+
 })
 
 ns.L = OneWoW.Locale:GetTable(ADDON_NAME)

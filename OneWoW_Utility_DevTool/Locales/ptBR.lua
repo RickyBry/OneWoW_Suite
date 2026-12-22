@@ -704,4 +704,22 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["DATA_VERSION_MISMATCH"] = "A versao do jogo %s nao corresponde a versao dos dados %s (%s)",
     ["DATA_VERSIONS_MISMATCH"] = "A versao do jogo %s nao corresponde as versoes dos dados %s (%s)",
 
+    -- Screenshot tour (/1wshots)
+    ["SHOTS_HELP_HEADER"] = "Comandos do tour de capturas:",
+    ["SHOTS_HELP_COMMANDS"] = "/1wshots list | next | prev | <#> | <module> | all | auto [sec] | capture [sec] | stop",
+    ["SHOTS_IN_COMBAT"] = "Tour de capturas indisponivel em combate.",
+    ["SHOTS_COMBAT_STOPPED"] = "Tour de capturas interrompido pelo inicio do combate.",
+    ["SHOTS_NO_SHOTS"] = "Nenhuma tela de captura disponivel.",
+    ["SHOTS_NO_MATCH"] = "Nenhum modulo carregado corresponde a \"%s\".",
+    ["SHOTS_OUT_OF_RANGE"] = "Numero fora do intervalo (1-%d).",
+    ["SHOTS_LIST_HEADER"] = "Telas de captura disponiveis (%d):",
+    ["SHOTS_STEP_FMT"] = "[%d/%d] %s",
+    ["SHOTS_AUTO_START"] = "Iniciando tour de capturas (%d telas, %.1fs cada). Use /1wshots stop para cancelar.",
+    ["SHOTS_CAPTURE_START"] = "Iniciando captura automatica (%d telas, %.1fs cada). Use /1wshots stop para cancelar.",
+    ["SHOTS_AUTO_DONE"] = "Tour de capturas concluido (%d telas).",
+    ["SHOTS_CAPTURE_DONE"] = "Captura automatica concluida (%d capturas salvas).",
+    ["SHOTS_STOPPED"] = "Tour de capturas interrompido.",
+    ["SHOTS_NOT_RUNNING"] = "Nenhum tour em andamento. Janelas do OneWoW fechadas.",
+    ["SHOTS_LABEL_FARMING"] = "Farm",
+
 })

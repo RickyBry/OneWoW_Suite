@@ -56,6 +56,17 @@ Theme, language (all 11 suite locales), and minimap button.
 
 ---
 
+### Screenshot tour (`/1wshots`)
+
+Step through or auto-capture screenshots of every loaded OneWoW window and tab, closing the previous window between steps so frames do not overlap. Stops automatically if combat starts.
+
+* `/1wshots list` - List all available views with numbers.
+* `/1wshots next` / `/1wshots prev` / `/1wshots <#>` - Step manually or jump to a view.
+* `/1wshots <module>` - Filter to one module (such as `core`, `alttracker`, `bags`, `catalog`, `directdeposit`, `mail`, `notes`, `qol`, `shoppinglist`, `trackers`, or `devtools`). Use `/1wshots all` to clear the filter.
+* `/1wshots auto [sec]` - Cycle through views automatically (default 2.5s).
+* `/1wshots capture [sec]` - Cycle through views and save a screenshot of each one to WoW's `Screenshots/` folder.
+* `/1wshots stop` - Stop an active tour and close open OneWoW windows.
+
 ## Tips
 
 * Enable it only when you need it. It is a utility, not part of the default player set.
