@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["HOME_ATTENTION_BROKEN"] = "%s 無法載入：%s",
     ["HOME_ATTENTION_DISMISS"] = "忽略",
     ["HOME_NOT_INSTALLED"] = "未安裝",
+    ["FEATURE_GET_MISSING"] = "%s 尚未安裝。複製 CurseForge 連結，安裝後重新載入介面。",
+    ["FEATURE_GET_PACK_MISSING"] = "%s 尚未安裝。它隨 %s 一起提供。複製 CurseForge 連結，安裝後重新載入介面。",
+    ["FEATURE_GET_DISABLED"] = "%s 已安裝但已關閉。啟用後即可使用。",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s 在插件列表中已停用。啟用後重新載入介面。也可以複製 CurseForge 連結重新安裝。",
+    ["FEATURE_GET_NOT_LOADED"] = "%s 已啟用但尚未載入。立即載入。",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s 無法載入：%s",
     ["HOME_WHATS_NEW"] = "更新內容",
     ["WHATS_NEW_TITLE"] = "更新內容 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "有插件更新前不再顯示",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_CORE_109"] = "插件列表圖示顯示金色 OneWoW 紋章。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "主介面裡已關閉功能的預留圖使用大型中立紋章。",
+    ["WHATS_NEW_C_CORE_111"] = "在主頁和管理功能中，點一下未安裝的插件可複製其 CurseForge 連結。點一下已安裝但關閉的插件可將其啟用。",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "從主頁取得插件",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安裝了 OneWoW，主頁仍會列出其他插件。點一下未安裝的插件可複製其 CurseForge 連結。點一下已安裝但關閉的插件可將其啟用。管理功能也一樣。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.

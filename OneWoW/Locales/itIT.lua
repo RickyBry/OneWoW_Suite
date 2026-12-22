@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["HOME_ATTENTION_BROKEN"] = "%s non può essere caricato: %s",
     ["HOME_ATTENTION_DISMISS"] = "Ignora",
     ["HOME_NOT_INSTALLED"] = "Non installato",
+    ["FEATURE_GET_MISSING"] = "%s non è installato. Copia il link CurseForge, installalo e ricarica l'interfaccia.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s non è installato. È incluso in %s. Copia il link CurseForge, installalo e ricarica l'interfaccia.",
+    ["FEATURE_GET_DISABLED"] = "%s è installato ma è spento. Attivalo per usarlo.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s è disattivato nell'elenco addon. Attivalo e ricarica l'interfaccia. Puoi anche copiare il link CurseForge per reinstallarlo.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s è attivato ma non caricato. Caricalo ora.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s non può essere caricato: %s",
     ["HOME_WHATS_NEW"] = "Novità",
     ["WHATS_NEW_TITLE"] = "Novità - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Non mostrare di nuovo finché un addon non viene aggiornato",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_CORE_109"] = "Le icone dell'elenco addon mostrano lo stemma dorato di OneWoW.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "Il segnaposto di una funzione disattivata nell'hub usa il grande stemma neutrale.",
+    ["WHATS_NEW_C_CORE_111"] = "In Home e Gestisci funzioni, fai clic su un addon non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Ottieni gli addon da Home",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Se hai installato solo OneWoW, Home elenca comunque gli altri addon. Fai clic su uno non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo. Gestisci funzioni fa lo stesso.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.

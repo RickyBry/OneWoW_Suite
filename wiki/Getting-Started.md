@@ -23,6 +23,7 @@ Open **Manage Features** from the hub (Home link or Settings):
 * **Apply** can load a feature now. Turning one off stops it loading on your next login or reload.
 * For **Catalog** and **AltTracker**, keep their companion `OneWoW_CatDB_*` / `AltTracker_*` folders installed; they feed the parent feature and have no separate player UI of their own. Turning Catalog off also stops those Catalog packs from loading. Turn an expansion on to use it on every Catalog tab. Opening Zones, NPCs, Quests, or Item Search loads that data. Catalog data is one addon per expansion, plus Other and Tradeskills.
 * **Notes** lists **OneWay Pins** under Notes so you can turn that feature off without unloading Notes.
+* If a feature is not installed, click it on **Home** or **Manage Features**. The popup lets you enable it when the folder is already there, or copy the CurseForge link to install it. After you add the folders, reload.
 
 Configure each enabled addon from its hub tab or its [slash command](Slash-Commands).
 

@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["HOME_ATTENTION_BROKEN"] = "%s을(를) 로드할 수 없음: %s",
     ["HOME_ATTENTION_DISMISS"] = "닫기",
     ["HOME_NOT_INSTALLED"] = "설치되지 않음",
+    ["FEATURE_GET_MISSING"] = "%s이(가) 설치되어 있지 않습니다. CurseForge 링크를 복사해 설치한 뒤 UI를 다시 불러오십시오.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s이(가) 설치되어 있지 않습니다. %s에 포함되어 있습니다. CurseForge 링크를 복사해 설치한 뒤 UI를 다시 불러오십시오.",
+    ["FEATURE_GET_DISABLED"] = "%s이(가) 설치되어 있지만 꺼져 있습니다. 사용하려면 활성화하십시오.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s이(가) 애드온 목록에서 비활성화되어 있습니다. 활성화한 뒤 UI를 다시 불러오십시오. CurseForge 링크를 복사해 다시 설치할 수도 있습니다.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s이(가) 활성화되어 있지만 로드되지 않았습니다. 지금 로드하십시오.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s을(를) 로드할 수 없음: %s",
     ["HOME_WHATS_NEW"] = "새로운 기능",
     ["WHATS_NEW_TITLE"] = "새로운 기능 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "애드온이 업데이트될 때까지 다시 표시하지 않음",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_CORE_109"] = "애드온 목록 아이콘이 금색 OneWoW 문장을 보여 줍니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "허브에서 꺼진 기능의 자리 표시는 큰 중립 문장을 사용합니다.",
+    ["WHATS_NEW_C_CORE_111"] = "홈과 기능 관리에서 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.

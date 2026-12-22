@@ -1042,7 +1042,9 @@ function FirstRun:BuildPanel(parent, opts)
     ApplyPreset = function(preset)
         for _, entry in ipairs(FirstRun.CATALOG) do
             local want = false
-            if preset == "recommended" then
+            if not C_AddOns.DoesAddOnExist(entry.addonName) then
+                want = false
+            elseif preset == "recommended" then
                 want = (entry.group ~= "utility")
             elseif preset == "minimal" then
                 want = false
@@ -1057,7 +1059,9 @@ function FirstRun:BuildPanel(parent, opts)
         for _, manifest in ipairs(ns:GetManifestParentsWithStores()) do
             if manifest.storePolicy == "optional" then
                 for _, store in ipairs(manifest.stores) do
-                    if preset == "recommended" then
+                    if not C_AddOns.DoesAddOnExist(store) then
+                        storeSelections[store] = false
+                    elseif preset == "recommended" then
                         storeSelections[store] = selections[manifest.addon] and true or false
                     elseif preset == "minimal" then
                         storeSelections[store] = false
@@ -1164,6 +1168,12 @@ function FirstRun:BuildPanel(parent, opts)
                         FirstRun:ShowStoreAffectedDialog(addon)
                     end or nil,
                     onToggle = function(_, checked)
+                        if not C_AddOns.DoesAddOnExist(addon) then
+                            card:SetChecked(false, true)
+                            selections[addon] = false
+                            ns:ShowFeatureGetDialog(addon)
+                            return
+                        end
                         selections[addon] = checked and true or false
                         -- Parent requirements mute children without turning
                         -- inherited store choices into character overrides.
@@ -1237,12 +1247,20 @@ function FirstRun:BuildPanel(parent, opts)
                 card.loadBtn = loadBtn
 
                 cards[addon] = card
+                if not C_AddOns.DoesAddOnExist(addon) then
+                    card:SetChecked(false, true)
+                    card:SetMuted(true)
+                    card:SetBadgeText(L["HOME_NOT_INSTALLED"])
+                    selections[addon] = false
+                end
 
                 local manifest = ns:GetManifestByAddon(addon)
                 if manifest and manifest.stores then
                     local visibleStores = {}
                     for _, store in ipairs(manifest.stores) do
-                        if not ns:IsHiddenStore(store) and C_AddOns.DoesAddOnExist(store) then
+                        if not C_AddOns.DoesAddOnExist(store) then
+                            visibleStores[#visibleStores + 1] = store
+                        elseif not ns:IsHiddenStore(store) then
                             visibleStores[#visibleStores + 1] = store
                         end
                     end
@@ -1259,7 +1277,17 @@ function FirstRun:BuildPanel(parent, opts)
                             iconTexture = STORE_ICONS[store] or 5341597,
                             checked = storeSelections[store] and true or false,
                             interactive = isOptional,
-                            onToggle = isOptional and function(_, checked)
+                            onToggle = function(_, checked)
+                                if not C_AddOns.DoesAddOnExist(store) then
+                                    sub:SetChecked(false, true)
+                                    storeSelections[store] = false
+                                    ns:ShowFeatureGetDialog(store)
+                                    return
+                                end
+                                if not isOptional then
+                                    RefreshStoreRow(store)
+                                    return
+                                end
                                 storeSelections[store] = checked and true or false
                                 if checked and not selections[addon] and ns:StoreRequiresParent(store) then
                                     selections[addon] = true
@@ -1274,7 +1302,7 @@ function FirstRun:BuildPanel(parent, opts)
                                 RefreshRow(addon)
                                 RefreshActions()
                                 RefreshSummary()
-                            end or nil,
+                            end,
                         })
                         sub:ClearAllPoints()
                         storeCards[store] = sub
@@ -1509,7 +1537,17 @@ function FirstRun:BuildPanel(parent, opts)
 
     RefreshAllRows = function()
         for _, entry in ipairs(FirstRun.CATALOG) do
-            RefreshRow(entry.addonName)
+            local addonName = entry.addonName
+            local card = cards[addonName]
+            if card and not C_AddOns.DoesAddOnExist(addonName) then
+                selections[addonName] = false
+                card:SetChecked(false, true)
+                card:SetMuted(true)
+                card:SetBadgeText(L["HOME_NOT_INSTALLED"])
+            elseif card then
+                card:SetMuted(false)
+            end
+            RefreshRow(addonName)
         end
     end
 
@@ -1527,7 +1565,13 @@ function FirstRun:BuildPanel(parent, opts)
         local requiresParent = ns:StoreRequiresParent(storeAddon)
         local checked, muted, interactive, badgeText
 
-        if requiresParent and not parentWanted then
+        if not C_AddOns.DoesAddOnExist(storeAddon) then
+            storeSelections[storeAddon] = false
+            checked = false
+            muted = true
+            interactive = true
+            badgeText = L["HOME_NOT_INSTALLED"]
+        elseif requiresParent and not parentWanted then
             -- Endgame / Catalog packs: dead without their hub.
             checked = false
             muted = true
@@ -1756,6 +1800,9 @@ function FirstRun:BuildPanel(parent, opts)
         end
         for _, entry in ipairs(FirstRun.CATALOG) do
             if cards[entry.addonName] then
+                if not C_AddOns.DoesAddOnExist(entry.addonName) then
+                    selections[entry.addonName] = false
+                end
                 cards[entry.addonName]:SetChecked(selections[entry.addonName], true)
             end
         end

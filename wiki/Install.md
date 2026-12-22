@@ -23,6 +23,7 @@ Site and community: [https://onewow.net/](https://onewow.net/)
 4. Log in (or `/reload` if you already were in-world).
 5. Type `/1w` to open the hub.
 6. Use **Manage Features** to enable or disable optional modules. Disabling a feature **unloads** it — it is not just hidden.
+7. If you installed only **OneWoW**, open the hub and click a feature on **Home**. Copy the CurseForge link from the popup, install that addon, then reload.
 
 ## What the folders mean
 

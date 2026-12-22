@@ -384,6 +384,12 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["HOME_ATTENTION_BROKEN"] = "%s no se puede cargar: %s",
     ["HOME_ATTENTION_DISMISS"] = "Descartar",
     ["HOME_NOT_INSTALLED"] = "No instalado",
+    ["FEATURE_GET_MISSING"] = "%s no está instalado. Copia el enlace de CurseForge, instálalo y recarga la interfaz.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s no está instalado. Viene con %s. Copia el enlace de CurseForge, instálalo y recarga la interfaz.",
+    ["FEATURE_GET_DISABLED"] = "%s está instalado pero apagado. Actívalo para usarlo.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s está desactivado en la lista de addons. Actívalo y recarga la interfaz. También puedes copiar el enlace de CurseForge para reinstalarlo.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s está activado pero no cargado. Cárgalo ahora.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s no se puede cargar: %s",
     ["HOME_WHATS_NEW"] = "Novedades",
     ["WHATS_NEW_TITLE"] = "Novedades - %s",
     ["WHATS_NEW_DONT_SHOW"] = "No volver a mostrar hasta que un addon se actualice",
@@ -1269,6 +1275,9 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_CORE_109"] = "Los iconos de la lista de addons muestran el blasón dorado de OneWoW.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "El marcador de una función desactivada en el hub usa el blasón neutral grande.",
+    ["WHATS_NEW_C_CORE_111"] = "En Inicio y Administrar funciones, presiona un addon que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Conseguir addons desde Inicio",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Si solo instalaste OneWoW, Inicio sigue listando los demás addons. Presiona uno que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo. Administrar funciones hace lo mismo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.

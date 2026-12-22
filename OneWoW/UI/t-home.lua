@@ -118,7 +118,9 @@ function UI:CreateHomeTab(parent)
             onClick = function()
                 if IsOpenableState(state) then
                     OpenFeature()
+                    return
                 end
+                ns:ShowFeatureGetDialog(addonName, { onReady = OpenFeature })
             end,
         })
 
@@ -137,7 +139,7 @@ function UI:CreateHomeTab(parent)
             local version = ns:GetAddonVersion(addonName) or ""
             local commands = OneWoW_GUI:GetAddonCommandLines(addonName)
 
-            card:SetHoverable(openable or state == STATE_NONE or state == STATE_NOTLOADED)
+            card:SetHoverable(true)
             card:SetMuted(not openable)
             card:SetAlert(false)
 
@@ -162,7 +164,7 @@ function UI:CreateHomeTab(parent)
                 card:SetFooter(L["HOME_NOT_INSTALLED"], version)
             elseif not openable then
                 card:SetAction(ENABLE, function()
-                    UI:OpenManageFeatures()
+                    ns:ShowFeatureGetDialog(addonName, { onReady = OpenFeature })
                 end)
                 card:SetMarker(nil)
                 card:SetFooter(nil, version)

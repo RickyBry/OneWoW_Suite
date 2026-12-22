@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["HOME_ATTENTION_BROKEN"] = "%s kann nicht geladen werden: %s",
     ["HOME_ATTENTION_DISMISS"] = "Verwerfen",
     ["HOME_NOT_INSTALLED"] = "Nicht installiert",
+    ["FEATURE_GET_MISSING"] = "%s ist nicht installiert. Kopiere den CurseForge-Link, installiere es und lade die UI neu.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s ist nicht installiert. Es gehört zu %s. Kopiere den CurseForge-Link, installiere es und lade die UI neu.",
+    ["FEATURE_GET_DISABLED"] = "%s ist installiert, aber ausgeschaltet. Aktiviere es, um es zu nutzen.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s ist in der Addon-Liste deaktiviert. Aktiviere es und lade die UI neu. Du kannst auch den CurseForge-Link kopieren, um es neu zu installieren.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s ist aktiviert, aber nicht geladen. Lade es jetzt.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s konnte nicht geladen werden: %s",
     ["HOME_WHATS_NEW"] = "Neuigkeiten",
     ["WHATS_NEW_TITLE"] = "Neuigkeiten - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Erst wieder anzeigen, wenn ein Addon aktualisiert wird",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_CORE_109"] = "Die Symbole in der Addonliste zeigen das goldene OneWoW-Wappen.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "Der Platzhalter einer ausgeschalteten Funktion im Hub verwendet das große neutrale Wappen.",
+    ["WHATS_NEW_C_CORE_111"] = "Klicke auf Start und unter Funktionen verwalten ein Addon, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Addons von Start holen",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Wenn du nur OneWoW installiert hast, listet Start trotzdem die anderen Addons. Klicke eines, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren. Funktionen verwalten macht dasselbe.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.

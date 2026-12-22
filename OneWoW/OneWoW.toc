@@ -136,6 +136,7 @@ Core\StoreBootstrap.lua
 Core\SettingsFeatureRegistry.lua
 Core\FeatureIcons.lua
 Core\FirstRunWizard.lua
+Core\FeatureGet.lua
 Core\FeatureHealth.lua
 Core\WhatsNewData.lua
 Core\WhatsNew.lua

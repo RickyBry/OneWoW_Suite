@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["HOME_ATTENTION_BROKEN"] = "%s ne peut pas se charger : %s",
     ["HOME_ATTENTION_DISMISS"] = "Ignorer",
     ["HOME_NOT_INSTALLED"] = "Non installé",
+    ["FEATURE_GET_MISSING"] = "%s n'est pas installé. Copiez le lien CurseForge, installez-le, puis rechargez l'interface.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s n'est pas installé. Il est fourni avec %s. Copiez le lien CurseForge, installez-le, puis rechargez l'interface.",
+    ["FEATURE_GET_DISABLED"] = "%s est installé mais désactivé. Activez-le pour l'utiliser.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s est désactivé dans la liste des add-ons. Activez-le, puis rechargez l'interface. Vous pouvez aussi copier le lien CurseForge pour le réinstaller.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s est activé mais non chargé. Chargez-le maintenant.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s n'a pas pu se charger : %s",
     ["HOME_WHATS_NEW"] = "Nouveautés",
     ["WHATS_NEW_TITLE"] = "Nouveautés - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Ne plus afficher tant qu'un addon n'est pas mis à jour",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_CORE_109"] = "Les icônes de la liste des add-ons montrent le blason doré OneWoW.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "L'emplacement d'une fonction désactivée dans le hub utilise le grand blason neutre.",
+    ["WHATS_NEW_C_CORE_111"] = "Sur Accueil et Gérer les fonctionnalités, cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Obtenir les addons depuis Accueil",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Si vous n'avez installé que OneWoW, Accueil liste quand même les autres addons. Cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer. Gérer les fonctionnalités fait de même.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL a été réécrit et optimisé. Il fonctionne avec Core seulement, sur Retail et Forever.",
     -- Machine-drafted.

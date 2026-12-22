@@ -3,6 +3,10 @@
 ## Home
 - Addon list icons show the gold OneWoW crest.
 - A disabled feature's placeholder in the hub uses the large neutral crest.
+- Click an addon that is not installed to copy its CurseForge link. Click one that is installed but off to enable it.
+
+## Manage Features
+- Click an addon that is not installed to copy its CurseForge link. Companion data packs that are missing show the same popup.
 
 ---
 

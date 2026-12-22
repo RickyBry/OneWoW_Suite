@@ -385,6 +385,12 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["HOME_ATTENTION_BROKEN"] = "%s não pode ser carregado: %s",
     ["HOME_ATTENTION_DISMISS"] = "Dispensar",
     ["HOME_NOT_INSTALLED"] = "Não instalado",
+    ["FEATURE_GET_MISSING"] = "%s não está instalado. Copie o link do CurseForge, instale e recarregue a interface.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s não está instalado. Ele vem com %s. Copie o link do CurseForge, instale e recarregue a interface.",
+    ["FEATURE_GET_DISABLED"] = "%s está instalado, mas desligado. Ative para usar.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s está desativado na lista de addons. Ative e recarregue a interface. Você também pode copiar o link do CurseForge para reinstalar.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s está ativado, mas não carregado. Carregue agora.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s não pode ser carregado: %s",
     ["HOME_WHATS_NEW"] = "Novidades",
     ["WHATS_NEW_TITLE"] = "Novidades - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Não mostrar de novo até que um addon seja atualizado",
@@ -1270,6 +1276,9 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_CORE_109"] = "Os ícones da lista de addons mostram o brasão dourado do OneWoW.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "O espaço de um recurso desligado no hub usa o brasão neutro grande.",
+    ["WHATS_NEW_C_CORE_111"] = "Em Início e Gerenciar recursos, clique em um addon que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Obter addons pelo Início",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Se você instalou só o OneWoW, o Início ainda lista os outros addons. Clique em um que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo. Gerenciar recursos faz o mesmo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "O QoL foi reescrito e otimizado. Ele roda só com o Core, no Retail e no Forever.",
     -- Machine-drafted.

@@ -2,6 +2,8 @@
 # A new button, dialog, toggle, slider, edit box, list row, or confirm
 # fails the commit until this file is regenerated.
 OneWoW/Core/CopyPaste.lua	CreateDialog	1
+OneWoW/Core/FeatureGet.lua	CreateEditBox	1
+OneWoW/Core/FeatureGet.lua	GetOrCreateDialog	1
 OneWoW/Core/FirstRunWizard.lua	CreateCheckbox	1
 OneWoW/Core/FirstRunWizard.lua	CreateCheckbox	2
 OneWoW/Core/FirstRunWizard.lua	CreateConfirmDialog	1
