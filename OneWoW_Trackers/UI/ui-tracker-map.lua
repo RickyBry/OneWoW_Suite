@@ -71,6 +71,8 @@ function TMU:Initialize()
     TM:StartMinimapDriver()
 end
 
+local activeWaypointDialog = nil
+
 function TMU:ShowWaypointList(listID)
     local TD = ns.TrackerData
     if not TD then return end
@@ -125,6 +127,7 @@ function TMU:ShowWaypointList(listID)
         },
     })
     if not dialog then return end
+    activeWaypointDialog = dialog
     local content = dialog.content
 
     local scrollFrame, scrollChild = OneWoW_GUI:CreateScrollFrame(content, {})
@@ -173,4 +176,12 @@ function TMU:ShowWaypointList(listID)
     summaryLabel:SetPoint("BOTTOMLEFT", content, "TOPLEFT", 10, 4)
     summaryLabel:SetText(format(L["TRACKER_WAYPOINT_SUMMARY"], complete, incomplete, #waypoints))
     summaryLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+end
+function TMU:CloseWaypointList()
+    if activeWaypointDialog and activeWaypointDialog.frame then
+        activeWaypointDialog.frame:Hide()
+    elseif activeWaypointDialog and activeWaypointDialog.Hide then
+        activeWaypointDialog:Hide()
+    end
+    activeWaypointDialog = nil
 end

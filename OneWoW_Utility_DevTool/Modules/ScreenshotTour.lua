@@ -5,10 +5,10 @@ local L = ns.L
 -- ============================================================================
 -- ScreenshotTour
 -- ============================================================================
--- Backs /1wshots for consistent manual or automated screenshots across every
--- loaded OneWoW window and tab. Discovers hub modules from OneWoW.ModuleRegistry,
--- optional standalone windows from their public *_API tables, and DevTools tabs
--- from ns.UI, closing open OneWoW windows between steps so frames never overlap.
+-- Backs /1wshots for consistent manual or automated showcase screenshots across
+-- every loaded OneWoW window, tab, overlay, and visual feature. Restores user
+-- view modes and closes all preview frames cleanly between steps, on stop, and
+-- on combat.
 -- ============================================================================
 
 local Tour = {}
@@ -27,18 +27,25 @@ local sub = string.sub
 local tinsert = tinsert
 
 local DEFAULT_INTERVAL_SECONDS = 2.5
-local MIN_INTERVAL_SECONDS = 0.8
-local CAPTURE_SETTLE_SECONDS = 0.5
+local MIN_INTERVAL_SECONDS = 1.2
+local CAPTURE_SETTLE_SECONDS = 0.8
 
 local currentIndex = 0
 local activeFilter = nil
 local runToken = 0
 local isRunning = false
 
+local savedBagViewMode = nil
+local savedBankViewMode = nil
+local openedWorldMap = false
+local activeIconDesignerFrame = nil
+local showingDemoTooltip = false
+
 local MODULE_ALIASES = {
     alt = "alttracker",
     alts = "alttracker",
     bag = "bags",
+    bank = "bags",
     cat = "catalog",
     dd = "directdeposit",
     deposit = "directdeposit",
@@ -47,10 +54,14 @@ local MODULE_ALIASES = {
     dt = "devtools",
     hub = "core",
     note = "notes",
+    pin = "notes",
+    pins = "notes",
     shop = "shoppinglist",
     shopping = "shoppinglist",
     sl = "shoppinglist",
     tracker = "trackers",
+    waypin = "notes",
+    waypins = "notes",
 }
 
 local function isInCombat()
@@ -100,12 +111,96 @@ local function isTabHidden(tabInfo)
     return hidden == true
 end
 
-local function closeAllWindows()
-    if not OneWoW._devToolStandalone and OneWoW.UI then
-        OneWoW.UI:Hide()
+local function findSampleItemLink()
+    for bag = 0, 4 do
+        local numSlots = C_Container.GetContainerNumSlots(bag)
+        for slot = 1, numSlots do
+            local link = C_Container.GetContainerItemLink(bag, slot)
+            if link then
+                return link
+            end
+        end
+    end
+    for slotID = 1, 17 do
+        local link = GetInventoryItemLink("player", slotID)
+        if link then
+            return link
+        end
+    end
+    return "item:6948"
+end
+
+local function restoreSavedViewModes()
+    if savedBagViewMode and OneWoW_Bags_API and OneWoW_Bags_API.SetViewMode then
+        OneWoW_Bags_API.SetViewMode(savedBagViewMode)
+        savedBagViewMode = nil
+    end
+    if savedBankViewMode and OneWoW_Bags_API and OneWoW_Bags_API.ShowBankView then
+        if OneWoW_Bags_API.GetBankViewMode and OneWoW_Bags_API.GetBankViewMode() ~= savedBankViewMode then
+            OneWoW_Bags_API.ShowBankView(savedBankViewMode)
+            OneWoW_Bags_API.HideBank()
+        end
+        savedBankViewMode = nil
+    end
+end
+
+local function closeAllWindows(restoreModes)
+    if showingDemoTooltip then
+        showingDemoTooltip = false
+        GameTooltip:Hide()
+    end
+    if activeIconDesignerFrame then
+        activeIconDesignerFrame:Hide()
+        activeIconDesignerFrame = nil
+    end
+    if openedWorldMap then
+        openedWorldMap = false
+        if WorldMapFrame and WorldMapFrame:IsShown() then
+            ToggleWorldMap()
+        end
+    end
+    if not OneWoW._devToolStandalone then
+        if OneWoW.Search and OneWoW.Search.CloseDemo then
+            OneWoW.Search:CloseDemo()
+        end
+        if OneWoW.Toasts and OneWoW.Toasts.DismissAll then
+            OneWoW.Toasts.DismissAll()
+        end
+        if OneWoW.WhatsNew and OneWoW.WhatsNew.Hide then
+            OneWoW.WhatsNew:Hide()
+        end
+        if OneWoW.UI then
+            OneWoW.UI:Hide()
+        end
+    end
+    if OneWoW_QoL_API and OneWoW_QoL_API.HideAllPreviews then
+        OneWoW_QoL_API.HideAllPreviews()
+    end
+    if OneWoW_Notes_API then
+        if OneWoW_Notes_API.CloseHelpPanel then
+            OneWoW_Notes_API.CloseHelpPanel()
+        end
+        if OneWoW_Notes_API.HidePreviewPinnedNote then
+            OneWoW_Notes_API.HidePreviewPinnedNote()
+        end
+        if OneWoW_Notes_API.CloseWayPinEditor then
+            OneWoW_Notes_API.CloseWayPinEditor()
+        end
+    end
+    if OneWoW_Trackers_API and OneWoW_Trackers_API.HideAllPreviews then
+        OneWoW_Trackers_API.HideAllPreviews()
     end
     if OneWoW_Bags_API then
         OneWoW_Bags_API.Hide()
+        if OneWoW_Bags_API.HideBank then
+            OneWoW_Bags_API.HideBank()
+        end
+        if OneWoW_Bags_API.CloseCategoryManager then
+            OneWoW_Bags_API.CloseCategoryManager()
+        end
+        if OneWoW_Bags_API.HideSettings then
+            OneWoW_Bags_API.HideSettings()
+        end
     end
     if OneWoW_DirectDeposit_API then
         OneWoW_DirectDeposit_API.Hide()
@@ -118,6 +213,9 @@ local function closeAllWindows()
     end
     if ns.UI then
         ns.UI:Hide()
+    end
+    if restoreModes then
+        restoreSavedViewModes()
     end
 end
 
@@ -133,6 +231,31 @@ local function buildAllShots()
                 OneWoW.UI:Show("home")
             end,
         })
+        if OneWoW.Search and OneWoW.Search.DemoQuery then
+            tinsert(shots, {
+                moduleKey = "core",
+                label = coreLabel .. " - " .. L["SHOTS_VIEW_SEARCH_BAR"],
+                open = function()
+                    OneWoW.Search:DemoQuery("OneWoW")
+                end,
+            })
+        end
+        tinsert(shots, {
+            moduleKey = "core",
+            label = coreLabel .. " - " .. L["SHOTS_VIEW_ICON_DESIGNER"],
+            open = function()
+                activeIconDesignerFrame = OneWoW_GUI:ShowIconSlotPicker("minimap", { context = "minimap" })
+            end,
+        })
+        if OneWoW.WhatsNew and OneWoW.WhatsNew.Show then
+            tinsert(shots, {
+                moduleKey = "core",
+                label = coreLabel .. " - " .. L["SHOTS_VIEW_WHATS_NEW"],
+                open = function()
+                    OneWoW.WhatsNew:Show(true)
+                end,
+            })
+        end
 
         for _, mod in ipairs(OneWoW.ModuleRegistry:GetModules()) do
             local modKey = lower(mod.name)
@@ -149,6 +272,11 @@ local function buildAllShots()
                             label = modLabel .. " - " .. tabLabel,
                             open = function()
                                 OneWoW.UI:Show(modName, tabName)
+                                if modKey == "notes" and OneWoW_Notes_API and OneWoW_Notes_API.SelectFirstInTab then
+                                    OneWoW_Notes_API.SelectFirstInTab(tabName)
+                                elseif modKey == "trackers" and OneWoW_Trackers_API and OneWoW_Trackers_API.SelectFirstList then
+                                    OneWoW_Trackers_API.SelectFirstList()
+                                end
                             end,
                         })
                         addedTab = true
@@ -164,6 +292,199 @@ local function buildAllShots()
                         OneWoW.UI:Show(modName)
                     end,
                 })
+            end
+
+            if modKey == "notes" and OneWoW_Notes_API then
+                if OneWoW_Notes_API.ShowHelpPanel then
+                    tinsert(shots, {
+                        moduleKey = "notes",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_NOTES_HELP"],
+                        open = function()
+                            OneWoW.UI:Show("notes", "notes")
+                            if OneWoW_Notes_API.SelectFirstInTab then
+                                OneWoW_Notes_API.SelectFirstInTab("notes")
+                            end
+                            OneWoW_Notes_API.ShowHelpPanel()
+                        end,
+                    })
+                end
+                if OneWoW_Notes_API.ShowFirstPinnedNote then
+                    tinsert(shots, {
+                        moduleKey = "notes",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_NOTES_PINNED"],
+                        open = function()
+                            OneWoW_Notes_API.ShowFirstPinnedNote()
+                        end,
+                    })
+                end
+                if OneWoW_Notes_API.OpenWayPinEditor then
+                    tinsert(shots, {
+                        moduleKey = "notes",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_WAYPIN_EDITOR"],
+                        open = function()
+                            OneWoW_Notes_API.OpenWayPinEditor()
+                        end,
+                    })
+                end
+                tinsert(shots, {
+                    moduleKey = "notes",
+                    label = modLabel .. " - " .. L["SHOTS_VIEW_WAYPIN_WORLDMAP"],
+                    open = function()
+                        if not WorldMapFrame:IsShown() then
+                            openedWorldMap = true
+                            ToggleWorldMap()
+                        end
+                    end,
+                })
+            elseif modKey == "qol" and OneWoW_QoL_API then
+                tinsert(shots, {
+                    moduleKey = "qol",
+                    label = modLabel .. " - " .. L["SHOTS_VIEW_LIVE_TOOLTIP"],
+                    open = function()
+                        local link = findSampleItemLink()
+                        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+                        GameTooltip:ClearAllPoints()
+                        GameTooltip:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+                        GameTooltip:SetHyperlink(link)
+                        GameTooltip:Show()
+                        showingDemoTooltip = true
+                    end,
+                })
+                if OneWoW_Bags_API then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_LIVE_OVERLAYS"],
+                        open = function()
+                            if not savedBagViewMode and OneWoW_Bags_API.GetViewMode then
+                                savedBagViewMode = OneWoW_Bags_API.GetViewMode()
+                            end
+                            if OneWoW_Bags_API.SetViewMode then
+                                OneWoW_Bags_API.SetViewMode("category")
+                            end
+                            OneWoW_Bags_API.Show()
+                        end,
+                    })
+                end
+                if OneWoW.Toasts and OneWoW.Toasts.Preview then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_LIVE_TOAST"],
+                        open = function()
+                            OneWoW.Toasts.Preview({
+                                toastType = "loot",
+                                category = "loot",
+                                title = OneWoW.L["MODULE_ONEWOW"],
+                                subtitle = L["SHOTS_VIEW_LIVE_TOAST"],
+                                icon = "Interface\\Icons\\INV_Misc_Bag_08",
+                            })
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowAFKPreview then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_AFK_PANEL"],
+                        open = function()
+                            OneWoW_QoL_API.ShowAFKPreview()
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowESCPanel then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_ESC_PORTALS"],
+                        open = function()
+                            OneWoW_QoL_API.ShowESCPanel()
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowLFGPanel then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_LFG_PANEL"],
+                        open = function()
+                            OneWoW_QoL_API.ShowLFGPanel()
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowVendorPanel then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_VENDOR_SELL"],
+                        open = function()
+                            OneWoW_QoL_API.ShowVendorPanel("sell")
+                        end,
+                    })
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_VENDOR_ADD"],
+                        open = function()
+                            OneWoW_QoL_API.ShowVendorPanel("add")
+                        end,
+                    })
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_VENDOR_OPTIONS"],
+                        open = function()
+                            OneWoW_QoL_API.ShowVendorPanel("options")
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowQuestItemBarPreview then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_QUEST_ITEM_BAR"],
+                        open = function()
+                            OneWoW_QoL_API.ShowQuestItemBarPreview()
+                        end,
+                    })
+                end
+                if OneWoW_QoL_API.ShowBagBarPreview then
+                    tinsert(shots, {
+                        moduleKey = "qol",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_BAG_BAR"],
+                        open = function()
+                            OneWoW_QoL_API.ShowBagBarPreview()
+                        end,
+                    })
+                end
+            elseif modKey == "trackers" and OneWoW_Trackers_API then
+                if OneWoW_Trackers_API.ShowPinnedPreview then
+                    tinsert(shots, {
+                        moduleKey = "trackers",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_TRACKER_PINNED"],
+                        open = function()
+                            OneWoW_Trackers_API.ShowPinnedPreview()
+                        end,
+                    })
+                end
+                if OneWoW_Trackers_API.ShowNewListPreview then
+                    tinsert(shots, {
+                        moduleKey = "trackers",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_TRACKER_PRESETS"],
+                        open = function()
+                            OneWoW_Trackers_API.ShowNewListPreview()
+                        end,
+                    })
+                end
+                if OneWoW_Trackers_API.ShowCustomEditorPreview then
+                    tinsert(shots, {
+                        moduleKey = "trackers",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_TRACKER_EDITOR"],
+                        open = function()
+                            OneWoW_Trackers_API.ShowCustomEditorPreview()
+                        end,
+                    })
+                end
+                if OneWoW_Trackers_API.ShowWaypointListPreview then
+                    tinsert(shots, {
+                        moduleKey = "trackers",
+                        label = modLabel .. " - " .. L["SHOTS_VIEW_TRACKER_WAYPOINTS"],
+                        open = function()
+                            OneWoW_Trackers_API.ShowWaypointListPreview()
+                        end,
+                    })
+                end
             end
         end
 
@@ -188,49 +509,174 @@ local function buildAllShots()
     end
 
     if OneWoW_Bags_API then
-        tinsert(shots, {
-            moduleKey = "bags",
-            label = OneWoW.L["MODULE_BAGS"],
-            open = function()
-                OneWoW_Bags_API.Show()
-            end,
-        })
+        local bagsLabel = OneWoW.L["MODULE_BAGS"]
+        local bagModes = {
+            { mode = "category", label = L["SHOTS_VIEW_BAGS_CATEGORY"] },
+            { mode = "list", label = L["SHOTS_VIEW_BAGS_LIST"] },
+            { mode = "bag", label = L["SHOTS_VIEW_BAGS_BAG"] },
+        }
+        for _, entry in ipairs(bagModes) do
+            local mode = entry.mode
+            tinsert(shots, {
+                moduleKey = "bags",
+                label = bagsLabel .. " - " .. entry.label,
+                open = function()
+                    if not savedBagViewMode and OneWoW_Bags_API.GetViewMode then
+                        savedBagViewMode = OneWoW_Bags_API.GetViewMode()
+                    end
+                    if OneWoW_Bags_API.SetViewMode then
+                        OneWoW_Bags_API.SetViewMode(mode)
+                    end
+                    OneWoW_Bags_API.Show()
+                end,
+            })
+        end
+        if OneWoW_Bags_API.ShowBankView then
+            local bankModes = {
+                { mode = "category", label = L["SHOTS_VIEW_BANK_CATEGORY"] },
+                { mode = "tab", label = L["SHOTS_VIEW_BANK_TAB"] },
+            }
+            for _, entry in ipairs(bankModes) do
+                local mode = entry.mode
+                tinsert(shots, {
+                    moduleKey = "bags",
+                    label = bagsLabel .. " - " .. entry.label,
+                    open = function()
+                        if not savedBankViewMode and OneWoW_Bags_API.GetBankViewMode then
+                            savedBankViewMode = OneWoW_Bags_API.GetBankViewMode()
+                        end
+                        OneWoW_Bags_API.ShowBankView(mode)
+                    end,
+                })
+            end
+        end
+        if OneWoW_Bags_API.OpenCategoryManager then
+            tinsert(shots, {
+                moduleKey = "bags",
+                label = bagsLabel .. " - " .. L["SHOTS_VIEW_BAGS_CATMGR"],
+                open = function()
+                    OneWoW_Bags_API.OpenCategoryManager()
+                end,
+            })
+        end
+        if OneWoW_Bags_API.ShowSettings then
+            tinsert(shots, {
+                moduleKey = "bags",
+                label = bagsLabel .. " - " .. SETTINGS,
+                open = function()
+                    OneWoW_Bags_API.ShowSettings()
+                end,
+            })
+        end
     end
 
     if OneWoW_DirectDeposit_API then
-        tinsert(shots, {
-            moduleKey = "directdeposit",
-            label = OneWoW.L["MODULE_DIRECTDEPOSIT"],
-            open = function()
-                OneWoW_DirectDeposit_API.Show()
-            end,
-        })
+        local ddLabel = OneWoW.L["MODULE_DIRECTDEPOSIT"]
+        if OneWoW_DirectDeposit_API.ShowTab then
+            tinsert(shots, {
+                moduleKey = "directdeposit",
+                label = ddLabel .. " - " .. L["SHOTS_VIEW_DD_GOLD"],
+                open = function()
+                    OneWoW_DirectDeposit_API.ShowTab(1)
+                end,
+            })
+            tinsert(shots, {
+                moduleKey = "directdeposit",
+                label = ddLabel .. " - " .. ITEMS,
+                open = function()
+                    OneWoW_DirectDeposit_API.ShowTab(2)
+                end,
+            })
+            tinsert(shots, {
+                moduleKey = "directdeposit",
+                label = ddLabel .. " - " .. KEY_BINDINGS,
+                open = function()
+                    OneWoW_DirectDeposit_API.ShowTab(3)
+                end,
+            })
+        else
+            tinsert(shots, {
+                moduleKey = "directdeposit",
+                label = ddLabel,
+                open = function()
+                    OneWoW_DirectDeposit_API.Show()
+                end,
+            })
+        end
     end
 
     if OneWoW_Mail_API then
-        tinsert(shots, {
-            moduleKey = "mail",
-            label = L["MAIL"],
-            open = function()
-                OneWoW_Mail_API.Show()
-            end,
-        })
+        local mailLabel = L["MAIL"]
+        if OneWoW_Mail_API.ShowTab then
+            tinsert(shots, {
+                moduleKey = "mail",
+                label = mailLabel .. " - " .. INBOX,
+                open = function()
+                    OneWoW_Mail_API.ShowTab("inbox")
+                end,
+            })
+            tinsert(shots, {
+                moduleKey = "mail",
+                label = mailLabel .. " - " .. L["SHOTS_VIEW_MAIL_COMPOSE"],
+                open = function()
+                    OneWoW_Mail_API.ShowTab("compose")
+                end,
+            })
+            tinsert(shots, {
+                moduleKey = "mail",
+                label = mailLabel .. " - " .. L["SHOTS_VIEW_SHIPMENTS"],
+                open = function()
+                    OneWoW_Mail_API.ShowTab("shipments")
+                end,
+            })
+        else
+            tinsert(shots, {
+                moduleKey = "mail",
+                label = mailLabel,
+                open = function()
+                    OneWoW_Mail_API.Show()
+                end,
+            })
+        end
     end
 
     if OneWoW_ShoppingList_API then
+        local slLabel = OneWoW.L["MODULE_SHOPPINGLIST"]
         tinsert(shots, {
             moduleKey = "shoppinglist",
-            label = OneWoW.L["MODULE_SHOPPINGLIST"],
+            label = slLabel,
             open = function()
-                OneWoW_ShoppingList_API.Show()
+                if OneWoW_ShoppingList_API.ShowShopping then
+                    OneWoW_ShoppingList_API.ShowShopping()
+                else
+                    OneWoW_ShoppingList_API.Show()
+                end
             end,
         })
         if OneWoW_ShoppingList_API.ShowFarming then
             tinsert(shots, {
                 moduleKey = "shoppinglist",
-                label = OneWoW.L["MODULE_SHOPPINGLIST"] .. " - " .. L["SHOTS_LABEL_FARMING"],
+                label = slLabel .. " - " .. L["SHOTS_LABEL_FARMING"],
                 open = function()
                     OneWoW_ShoppingList_API.ShowFarming()
+                end,
+            })
+        end
+        if OneWoW_ShoppingList_API.ShowShipments then
+            tinsert(shots, {
+                moduleKey = "shoppinglist",
+                label = slLabel .. " - " .. L["SHOTS_VIEW_SHIPMENTS"],
+                open = function()
+                    OneWoW_ShoppingList_API.ShowShipments()
+                end,
+            })
+        end
+        if OneWoW_ShoppingList_API.ShowSettings then
+            tinsert(shots, {
+                moduleKey = "shoppinglist",
+                label = slLabel .. " - " .. SETTINGS,
+                open = function()
+                    OneWoW_ShoppingList_API.ShowSettings()
                 end,
             })
         end
@@ -305,7 +751,7 @@ local function showShot(shots, index)
     if not shot then
         return false
     end
-    closeAllWindows()
+    closeAllWindows(false)
     shot.open()
     currentIndex = index
     ns:Print(format(L["SHOTS_STEP_FMT"], index, #shots, shot.label))
@@ -316,7 +762,7 @@ function Tour:Stop(silent)
     local wasRunning = isRunning
     runToken = runToken + 1
     isRunning = false
-    closeAllWindows()
+    closeAllWindows(true)
     if not silent then
         if wasRunning then
             ns:Print(L["SHOTS_STOPPED"])
@@ -380,13 +826,13 @@ function Tour:StartCycle(shots, intervalSeconds, captureMode)
         end
         if isInCombat() then
             isRunning = false
-            closeAllWindows()
+            closeAllWindows(true)
             ns:Print(L["SHOTS_COMBAT_STOPPED"])
             return
         end
         if index > #shots then
             isRunning = false
-            closeAllWindows()
+            closeAllWindows(true)
             if captureMode then
                 ns:Print(format(L["SHOTS_CAPTURE_DONE"], #shots))
             else
@@ -404,12 +850,12 @@ function Tour:StartCycle(shots, intervalSeconds, captureMode)
                 end
                 if isInCombat() then
                     isRunning = false
-                    closeAllWindows()
+                    closeAllWindows(true)
                     ns:Print(L["SHOTS_COMBAT_STOPPED"])
                     return
                 end
                 Screenshot()
-                local remainder = max(0.3, interval - CAPTURE_SETTLE_SECONDS)
+                local remainder = max(0.4, interval - CAPTURE_SETTLE_SECONDS)
                 C_Timer.After(remainder, function()
                     runStep(index + 1)
                 end)

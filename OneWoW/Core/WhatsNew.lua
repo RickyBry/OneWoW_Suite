@@ -496,3 +496,9 @@ function WhatsNew:TryAutoShow()
     end
     self:Show(false)
 end
+--- Hide the What's New dialog if open.
+function WhatsNew:Hide()
+    if activeDialog and activeDialog.frame then
+        activeDialog.frame:Hide()
+    end
+end

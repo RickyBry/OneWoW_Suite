@@ -2878,3 +2878,10 @@ function TE_UI:ShowImportDialog(callback)
 
     dialog:Show()
 end
+function TE_UI:CloseAllDialogs()
+    for _, frame in pairs(dialogCache) do
+        if frame and frame.Hide then
+            frame:Hide()
+        end
+    end
+end

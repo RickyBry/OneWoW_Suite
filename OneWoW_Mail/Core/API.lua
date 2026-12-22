@@ -45,3 +45,13 @@ function OneWoW_Mail_API.PreviewShipment(filter)
     end
     return nil
 end
+--- Show Mail on a specific tab ("inbox", "compose", "shipments").
+---@param tabId string
+function OneWoW_Mail_API.ShowTab(tabId)
+    if ns.Shell and ns.Shell.Show then
+        ns.Shell:Show()
+        if ns.Shell.SelectTab and tabId then
+            ns.Shell:SelectTab(tabId)
+        end
+    end
+end

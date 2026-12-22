@@ -32,6 +32,7 @@ local SERVICE_KEYS = {
     "ModuleManifest",
     "LoadOrchestrator",
     "FirstRun",
+    "WhatsNew",
     "ExternalTooltipSync",
     "ItemStatus",
     "OverlayIcons",

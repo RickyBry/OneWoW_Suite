@@ -394,3 +394,13 @@ function LFGPanelUI:UpdateDisplay()
 
     scrollContent:SetHeight(math.abs(yOffset) + 10)
 end
+
+function LFGPanelUI:OpenPreview()
+    local dlg = state.dialog or LFGPanelUI.CreateDialog(self)
+    if dlg then
+        self:UpdateDisplay()
+        dlg:Show()
+        return true
+    end
+    return false
+end

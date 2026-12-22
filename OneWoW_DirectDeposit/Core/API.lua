@@ -38,3 +38,13 @@ function OneWoW_DirectDeposit_API.AddHoveredItemToList(bankType)
         ns:AddHoveredItemToList(bankType)
     end
 end
+--- Show Direct Deposit on a specific tab (1=Gold, 2=Items, 3=Keybinds).
+---@param tabID number
+function OneWoW_DirectDeposit_API.ShowTab(tabID)
+    if ns.GUI and ns.GUI.Show then
+        ns.GUI:Show()
+        if ns.GUI.SelectTab and tabID then
+            ns.GUI:SelectTab(tabID)
+        end
+    end
+end

@@ -190,3 +190,25 @@ function OneWoW_ShoppingList_API.ShowAddToListMenu(owner, itemID, extras)
         { kind = "submenu", label = L["OWSL_TAB_SHOPPING"], openSub = OpenShopping },
     })
 end
+--- Show Shopping List in Shipments mode.
+function OneWoW_ShoppingList_API.ShowShipments()
+    if ns.MainWindow and ns.MainWindow.SetWindowMode then
+        ns.MainWindow:SetWindowMode("shipments")
+    end
+    OneWoW_ShoppingList_API.Show()
+end
+
+--- Show Shopping List settings view.
+function OneWoW_ShoppingList_API.ShowSettings()
+    if ns.MainWindow and ns.MainWindow.ShowSettings then
+        ns.MainWindow:ShowSettings()
+    end
+end
+
+--- Show Shopping List in default Shopping mode.
+function OneWoW_ShoppingList_API.ShowShopping()
+    if ns.MainWindow and ns.MainWindow.SetWindowMode then
+        ns.MainWindow:SetWindowMode("shopping")
+    end
+    OneWoW_ShoppingList_API.Show()
+end

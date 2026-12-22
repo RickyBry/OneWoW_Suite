@@ -826,3 +826,13 @@ end
 ns:RegisterCoreLoginHandler("toast-engine.BuildAnchor", function()
     BuildAnchor()
 end)
+--- Dismiss all currently visible and queued toasts cleanly.
+function Toasts.DismissAll()
+    wipe(Toasts.pendingQueue)
+    for i = #Toasts.activeToasts, 1, -1 do
+        local toast = Toasts.activeToasts[i]
+        if toast then
+            DismissToast(toast)
+        end
+    end
+end

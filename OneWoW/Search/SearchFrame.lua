@@ -2528,3 +2528,31 @@ ns:RegisterCoreLoginHandler("SearchPalette", function()
     palette:Show()
     ApplyPaletteIdle()
 end)
+--- Open the floating search bar with a live query so results render on screen.
+---@param query string
+function Search:DemoQuery(query)
+    EnsurePalette()
+    EnsureResults()
+    anchorBox = paletteBox
+    palette:Show()
+    palette:SetAlpha(1)
+    paletteBox:SetText(query or "OneWoW")
+    paletteBox:SetCursorPosition(#(query or "OneWoW"))
+    paletteBox:SetFocus()
+    self:RefreshQuery()
+end
+
+--- Clear and close any demo query on the floating search bar, restoring idle state.
+function Search:CloseDemo()
+    if not palette or not paletteBox then
+        return
+    end
+    ShowPalettePlaceholder()
+    paletteBox:ClearFocus()
+    HideResults()
+    if ns.db.global.searchBar.idle == "hide" then
+        palette:Hide()
+    else
+        ApplyPaletteIdle()
+    end
+end

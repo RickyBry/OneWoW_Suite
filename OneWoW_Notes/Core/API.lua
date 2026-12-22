@@ -601,3 +601,96 @@ function OneWoW_Notes_API.OpenWayPinEditor(seed)
         ns.UI.OpenWayPinDialog(seed)
     end
 end
+-- ---------------------------------------------------------------------------
+-- Showcase helpers (used by DevTools /1wshots; always restore state)
+-- ---------------------------------------------------------------------------
+
+local previewPinnedNoteID = nil
+local previewPinnedWasShown = false
+
+local function firstKey(tbl)
+    if type(tbl) ~= "table" then return nil end
+    local best = nil
+    for k in pairs(tbl) do
+        if best == nil or tostring(k) < tostring(best) then
+            best = k
+        end
+    end
+    return best
+end
+
+--- Select the first real entry on a Notes hub tab so its detail pane renders data.
+---@param tabName string "notes"|"players"|"npcs"|"zones"|"items"|"collectibles"|"waypins"
+function OneWoW_Notes_API.SelectFirstInTab(tabName)
+    if tabName == "notes" and ns.NotesData then
+        local id = firstKey(ns.NotesData:GetAllNotes())
+        if id then return OneWoW_Notes_API.OpenJournalNote(id) end
+    elseif tabName == "players" and ns.Players then
+        local id = firstKey(ns.Players:GetAllPlayers())
+        if id then return OneWoW_Notes_API.OpenPlayer(id) end
+    elseif tabName == "npcs" and ns.NPCs then
+        local id = firstKey(ns.NPCs:GetAllNPCs())
+        if id then return OneWoW_Notes_API.OpenNPC(id) end
+    elseif tabName == "zones" and ns.Zones then
+        local id = firstKey(ns.Zones:GetAll())
+        if id then return OneWoW_Notes_API.OpenZone(id) end
+    elseif tabName == "items" and ns.Items then
+        local id = firstKey(ns.Items:GetAll())
+        if id then return OneWoW_Notes_API.OpenItem(id) end
+    elseif tabName == "collectibles" and ns.Collectibles then
+        local id = firstKey(ns.Collectibles:GetAll())
+        if id then return OneWoW_Notes_API.OpenCollectible(id) end
+    elseif tabName == "waypins" and ns.WayPins and ns.WayPinsVisual.Enabled() then
+        local id = firstKey(ns.WayPins:GetAll())
+        if id then
+            OneWoW_Notes_API.OpenWayPin(id)
+            return true
+        end
+    end
+    return false
+end
+
+--- Show the Notes Help panel (close with CloseHelpPanel).
+function OneWoW_Notes_API.ShowHelpPanel()
+    if not ns.UI then return false end
+    if not ns.UI.notesHelpPanel and ns.UI.CreateNotesHelpPanel then
+        ns.UI.notesHelpPanel = ns.UI.CreateNotesHelpPanel()
+    end
+    if ns.UI.notesHelpPanel then
+        ns.UI.notesHelpPanel:Show()
+        ns.UI.notesHelpPanel:Raise()
+        return true
+    end
+    return false
+end
+
+--- Show a pinned note window for the first available note (restored by HidePreviewPinnedNote).
+function OneWoW_Notes_API.ShowFirstPinnedNote()
+    if not ns.NotesData or not ns.NotesPins then return false end
+    local id = firstKey(ns.NotesData:GetAllNotes())
+    if not id then return false end
+    local existing = ns.notePins and ns.notePins[id]
+    previewPinnedNoteID = id
+    previewPinnedWasShown = existing ~= nil and existing:IsShown()
+    ns.NotesPins:ShowNotePin(id)
+    return true
+end
+
+--- Hide the preview pinned note if it was not already shown before ShowFirstPinnedNote.
+function OneWoW_Notes_API.HidePreviewPinnedNote()
+    if not previewPinnedNoteID then return end
+    local id = previewPinnedNoteID
+    local wasShown = previewPinnedWasShown
+    previewPinnedNoteID = nil
+    previewPinnedWasShown = false
+    if not wasShown and ns.NotesPins and ns.NotesPins.HideNotePin then
+        ns.NotesPins:HideNotePin(id)
+    end
+end
+
+--- Close the OneWay Pin creation/customization dialog if open.
+function OneWoW_Notes_API.CloseWayPinEditor()
+    if ns.UI and ns.UI.CloseWayPinDialog then
+        ns.UI.CloseWayPinDialog()
+    end
+end

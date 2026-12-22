@@ -19,7 +19,7 @@
 ---
 
 # DevTool
-- Added `/1wshots` to step through or auto-capture screenshots of loaded OneWoW windows and tabs.
+- Added `/1wshots` to step through or auto-capture screenshots of loaded OneWoW windows, tabs, view modes, and visual panels (including live tooltips, toasts, AFK, ESC/Portals, Vendor, LFG, Search Bar, Icon Designer, Notes/Pins, and Trackers).
 - With OneWoW off, the minimap button uses the neutral crest.
 
 ---

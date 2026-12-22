@@ -560,3 +560,8 @@ function ns.UI.OpenWayPinDialog(seed)
     dialog.frame:Raise()
     previewReady = true
 end
+function ns.UI.CloseWayPinDialog()
+    if dialog and dialog.frame then
+        dialog.frame:Hide()
+    end
+end
