@@ -386,6 +386,34 @@ function ns:GetFeatureWantedAggregate(name)
     return "none"
 end
 
+--- True when this character has the unit enabled, but WoW still reports it
+--- DISABLED until reload. That is the hard-enable-after-login case: Load Addon
+--- cannot bring it in this session.
+---@param name string addon (folder/TOC) name
+---@return boolean
+function ns:FeatureNeedsReload(name)
+    if not name or not C_AddOns.DoesAddOnExist(name) then
+        return false
+    end
+    if C_AddOns.IsAddOnLoaded(name) then
+        return false
+    end
+    if not self:IsAddonEnabled(name, true) then
+        return false
+    end
+    local _, _, _, _, reason = C_AddOns.GetAddOnInfo(name)
+    if reason == "DISABLED" then
+        return true
+    end
+    if self:StoreRequiresParent(name) then
+        local owner = self:GetManifestStoreOwner(name)
+        if owner and owner.addon then
+            return self:FeatureNeedsReload(owner.addon)
+        end
+    end
+    return false
+end
+
 --- Canonical lifecycle state for a suite feature unit (TOC/addon folder name).
 --- Combines Blizzard enable flags and OneWoW soft opt-out. Used by Home,
 --- placeholder tabs, and similar read-only surfaces.

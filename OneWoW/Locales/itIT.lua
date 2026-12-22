@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["HOME_SUMMARY_FORMAT"] = "%d addon caricati | %d richiedono attenzione",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d addon caricati | %d richiede attenzione",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s è abilitato ma non caricato. Caricalo in Gestisci funzioni.",
+    ["HOME_ATTENTION_RELOAD"] = "%s è abilitato. Hai delle modifiche e devi ricaricare l'interfaccia per applicarle.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s è in esecuzione senza %s. Alcune funzioni sono limitate - vedi Gestisci funzioni.",
     ["HOME_ATTENTION_BROKEN"] = "%s non può essere caricato: %s",
     ["HOME_ATTENTION_DISMISS"] = "Ignora",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_CORE_110"] = "Il segnaposto di una funzione disattivata nell'hub usa il grande stemma neutrale.",
     ["WHATS_NEW_C_CORE_111"] = "In Home e Gestisci funzioni, fai clic su un addon non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo.",
     ["WHATS_NEW_C_CORE_112"] = "La finestra per ottenere l'addon mostra icona, descrizione, stato e link da copiare.",
+    ["WHATS_NEW_C_CORE_113"] = "Attivare una funzione che WoW non può caricare fino al riavvio ora chiede di riavviare l'IU e offre un pulsante Riavvio IU.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Ottieni gli addon da Home",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se hai installato solo OneWoW, Home elenca comunque gli altri addon. Fai clic su uno non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo. Gestisci funzioni fa lo stesso.",
     -- Machine-drafted.

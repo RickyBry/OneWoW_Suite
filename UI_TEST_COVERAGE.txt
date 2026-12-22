@@ -2,6 +2,7 @@
 # A new button, dialog, toggle, slider, edit box, list row, or confirm
 # fails the commit until this file is regenerated.
 OneWoW/Core/CopyPaste.lua	CreateDialog	1
+OneWoW/Core/FeatureGet.lua	CreateConfirmDialog	1
 OneWoW/Core/FeatureGet.lua	CreateEditBox	1
 OneWoW/Core/FeatureGet.lua	CreateFitTextButton	1
 OneWoW/Core/FeatureGet.lua	GetOrCreateDialog	1
@@ -75,6 +76,7 @@ OneWoW/UI/t-charprofiles.lua	CreateFitTextButton	5
 OneWoW/UI/t-charprofiles.lua	GetOrCreateDialog	1
 OneWoW/UI/t-charprofiles.lua	GetOrCreateDialog	2
 OneWoW/UI/t-charprofiles.lua	GetOrCreateDialog	3
+OneWoW/UI/t-home.lua	CreateFitTextButton	1
 OneWoW/UI/t-profiles.lua	CreateConfirmDialog	1
 OneWoW/UI/t-profiles.lua	CreateEditBox	1
 OneWoW/UI/t-profiles.lua	CreateFitTextButton	1

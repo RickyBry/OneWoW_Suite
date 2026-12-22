@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["HOME_SUMMARY_FORMAT"] = "%d Addons geladen | %d brauchen Aufmerksamkeit",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d Addons geladen | %d braucht Aufmerksamkeit",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s ist aktiviert, aber nicht geladen. Lade es unter Funktionen verwalten.",
+    ["HOME_ATTENTION_RELOAD"] = "%s ist aktiviert. Du hast Änderungen und musst die UI neu laden, um sie anzuwenden.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s läuft ohne %s. Einige Funktionen sind eingeschränkt - siehe Funktionen verwalten.",
     ["HOME_ATTENTION_BROKEN"] = "%s kann nicht geladen werden: %s",
     ["HOME_ATTENTION_DISMISS"] = "Verwerfen",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_CORE_110"] = "Der Platzhalter einer ausgeschalteten Funktion im Hub verwendet das große neutrale Wappen.",
     ["WHATS_NEW_C_CORE_111"] = "Klicke auf Start und unter Funktionen verwalten ein Addon, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren.",
     ["WHATS_NEW_C_CORE_112"] = "Das Addon-holen-Fenster zeigt Symbol, Beschreibung, Status und Kopierlinks.",
+    ["WHATS_NEW_C_CORE_113"] = "Wenn du eine Funktion aktivierst, die WoW erst nach einem Neuladen laden kann, wirst du jetzt aufgefordert, die UI neu zu laden, und erhältst eine Schaltfläche Neu laden.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Addons von Start holen",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Wenn du nur OneWoW installiert hast, listet Start trotzdem die anderen Addons. Klicke eines, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren. Funktionen verwalten macht dasselbe.",
     -- Machine-drafted.

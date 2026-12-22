@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["HOME_SUMMARY_FORMAT"] = "已加载 %d 个插件 | %d 个需要注意",
     ["HOME_SUMMARY_FORMAT_ONE"] = "已加载 %d 个插件 | %d 个需要注意",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s 已启用但未加载。请在\"管理功能\"中加载。",
+    ["HOME_ATTENTION_RELOAD"] = "%s 已启用。你有尚未应用的更改，需要重新加载界面。",
     ["HOME_ATTENTION_DIMINISHED"] = "%s 在缺少 %s 的情况下运行。部分功能受限 - 请查看\"管理功能\"。",
     ["HOME_ATTENTION_BROKEN"] = "%s 无法加载：%s",
     ["HOME_ATTENTION_DISMISS"] = "忽略",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_CORE_110"] = "主界面里已关闭功能的占位图使用大型中立纹章。",
     ["WHATS_NEW_C_CORE_111"] = "在主页和管理功能中，点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。",
     ["WHATS_NEW_C_CORE_112"] = "获取插件窗口会显示图标、说明、状态和可复制链接。",
+    ["WHATS_NEW_C_CORE_113"] = "启用一个必须重新加载UI后才能载入的功能时，现在会提示重新加载UI，并提供重新加载UI按钮。",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "从主页获取插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安装了 OneWoW，主页仍会列出其他插件。点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。管理功能也一样。",
     -- Machine-drafted.

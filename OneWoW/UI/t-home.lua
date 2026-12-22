@@ -3,6 +3,7 @@ local _, ns = ...
 local UI = ns.UI
 
 local OneWoW_GUI = OneWoW_GUI
+local format = string.format
 
 local STATUS_TEX_OK  = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local STATUS_TEX_BAD = "Interface\\RaidFrame\\ReadyCheck-NotReady"
@@ -149,7 +150,10 @@ function UI:CreateHomeTab(parent)
             elseif state == STATE_SOME then
                 tex, color, tip = STATUS_TEX_OK, "TEXT_MUTED", L["HOME_STATUS_SOME"]
             elseif state == STATE_NOTLOADED then
-                tex, color, tip = STATUS_TEX_OK, "TEXT_WARNING", L["HOME_STATUS_NOTLOADED"]
+                local pendingTip = ns:FeatureNeedsReload(addonName)
+                    and format(L["HOME_ATTENTION_RELOAD"], L[entry.labelKey])
+                    or L["HOME_STATUS_NOTLOADED"]
+                tex, color, tip = STATUS_TEX_OK, "TEXT_WARNING", pendingTip
             elseif state == STATE_NONE then
                 tex, color, tip = STATUS_TEX_BAD, nil, L["HOME_STATUS_NONE"]
             else
@@ -218,6 +222,16 @@ function UI:CreateHomeTab(parent)
             local row = noticeRows[i]
             if not row then
                 row = OneWoW_GUI:CreateNoticeRow(noticeHost)
+                row.reload = OneWoW_GUI:CreateFitTextButton(row, {
+                    text = RELOADUI,
+                    height = 20,
+                    minWidth = 70,
+                    paddingX = 10,
+                    onClick = function()
+                        OneWoW_GUI:ReloadUI()
+                    end,
+                })
+                row.reload:Hide()
                 noticeRows[i] = row
             end
             local attentionId = item.id
@@ -225,6 +239,18 @@ function UI:CreateHomeTab(parent)
             row:SetNotice(item.text, canDismiss and L["HOME_ATTENTION_DISMISS"] or nil, canDismiss and function()
                 ns:DismissFeatureAttention(attentionId)
             end or nil)
+            if item.reload then
+                row.reload:Show()
+                row.reload:ClearAllPoints()
+                if row.dismiss:IsShown() then
+                    row.reload:SetPoint("RIGHT", row.dismiss, "LEFT", -8, 0)
+                else
+                    row.reload:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+                end
+                row.text:SetPoint("RIGHT", row.reload, "LEFT", -8, 0)
+            else
+                row.reload:Hide()
+            end
             row:Show()
         end
         OneWoW_GUI:LayoutNoticeRows(noticeHost, noticeRows)

@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["HOME_SUMMARY_FORMAT"] = "애드온 %d개 로드됨 | %d개 주의 필요",
     ["HOME_SUMMARY_FORMAT_ONE"] = "애드온 %d개 로드됨 | %d개 주의 필요",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s이(가) 활성화되어 있지만 로드되지 않았습니다. 기능 관리에서 로드하세요.",
+    ["HOME_ATTENTION_RELOAD"] = "%s이(가) 활성화되었습니다. 변경 사항이 있으며 적용하려면 UI를 다시 불러와야 합니다.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s이(가) %s 없이 실행 중입니다. 일부 기능이 제한됩니다 - 기능 관리를 확인하세요.",
     ["HOME_ATTENTION_BROKEN"] = "%s을(를) 로드할 수 없음: %s",
     ["HOME_ATTENTION_DISMISS"] = "닫기",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_CORE_110"] = "허브에서 꺼진 기능의 자리 표시는 큰 중립 문장을 사용합니다.",
     ["WHATS_NEW_C_CORE_111"] = "홈과 기능 관리에서 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다.",
     ["WHATS_NEW_C_CORE_112"] = "애드온 받기 창이 아이콘, 설명, 상태, 복사 링크를 보여 줍니다.",
+    ["WHATS_NEW_C_CORE_113"] = "재시작 전에는 WoW가 불러올 수 없는 기능을 켜면 이제 UI 재시작 안내와 UI 재시작 버튼이 표시됩니다.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
     ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
     -- Machine-drafted.

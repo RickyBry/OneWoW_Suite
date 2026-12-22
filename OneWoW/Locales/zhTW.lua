@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["HOME_SUMMARY_FORMAT"] = "已載入 %d 個插件 | %d 個需要注意",
     ["HOME_SUMMARY_FORMAT_ONE"] = "已載入 %d 個插件 | %d 個需要注意",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s 已啟用但尚未載入。請在「管理功能」中載入。",
+    ["HOME_ATTENTION_RELOAD"] = "%s 已啟用。你有尚未套用的變更，需要重新載入介面。",
     ["HOME_ATTENTION_DIMINISHED"] = "%s 在缺少 %s 的情況下執行。部分功能受限 - 請查看「管理功能」。",
     ["HOME_ATTENTION_BROKEN"] = "%s 無法載入：%s",
     ["HOME_ATTENTION_DISMISS"] = "忽略",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_CORE_110"] = "主介面裡已關閉功能的預留圖使用大型中立紋章。",
     ["WHATS_NEW_C_CORE_111"] = "在主頁和管理功能中，點一下未安裝的插件可複製其 CurseForge 連結。點一下已安裝但關閉的插件可將其啟用。",
     ["WHATS_NEW_C_CORE_112"] = "取得插件視窗會顯示圖示、說明、狀態和可複製連結。",
+    ["WHATS_NEW_C_CORE_113"] = "啟用一個必須重新載入後才能載入的功能時，現在會提示重新載入，並提供重新載入按鈕。",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "從主頁取得插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安裝了 OneWoW，主頁仍會列出其他插件。點一下未安裝的插件可複製其 CurseForge 連結。點一下已安裝但關閉的插件可將其啟用。管理功能也一樣。",
     -- Machine-drafted.

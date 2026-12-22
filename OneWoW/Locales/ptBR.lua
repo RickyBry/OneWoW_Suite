@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["HOME_SUMMARY_FORMAT"] = "%d addons carregados | %d precisam de atenção",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d addons carregados | %d precisa de atenção",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s está ativado, mas não carregado. Carregue em Gerenciar recursos.",
+    ["HOME_ATTENTION_RELOAD"] = "%s está ativado. Você tem alterações e precisa recarregar a interface para aplicá-las.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s está em execução sem %s. Alguns recursos são limitados - veja Gerenciar recursos.",
     ["HOME_ATTENTION_BROKEN"] = "%s não pode ser carregado: %s",
     ["HOME_ATTENTION_DISMISS"] = "Dispensar",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_CORE_110"] = "O espaço de um recurso desligado no hub usa o brasão neutro grande.",
     ["WHATS_NEW_C_CORE_111"] = "Em Início e Gerenciar recursos, clique em um addon que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo.",
     ["WHATS_NEW_C_CORE_112"] = "A janela para obter o addon mostra o ícone, a descrição, o status e os links para copiar.",
+    ["WHATS_NEW_C_CORE_113"] = "Ativar um recurso que o WoW não consegue carregar até recarregar agora pede para recarregar a IU e oferece um botão Recarregar IU.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obter addons pelo Início",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se você instalou só o OneWoW, o Início ainda lista os outros addons. Clique em um que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo. Gerenciar recursos faz o mesmo.",
     -- Machine-drafted.

@@ -381,6 +381,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["HOME_SUMMARY_FORMAT"] = "%d addons chargés | %d nécessitent une attention",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d addons chargés | %d nécessite une attention",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s est activé mais non chargé. Chargez-le dans Gérer les fonctionnalités.",
+    ["HOME_ATTENTION_RELOAD"] = "%s est activé. Vous avez des changements et devez recharger l'interface pour les appliquer.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s fonctionne sans %s. Certaines fonctionnalités sont limitées - voir Gérer les fonctionnalités.",
     ["HOME_ATTENTION_BROKEN"] = "%s ne peut pas se charger : %s",
     ["HOME_ATTENTION_DISMISS"] = "Ignorer",
@@ -1285,6 +1286,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_CORE_110"] = "L'emplacement d'une fonction désactivée dans le hub utilise le grand blason neutre.",
     ["WHATS_NEW_C_CORE_111"] = "Sur Accueil et Gérer les fonctionnalités, cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer.",
     ["WHATS_NEW_C_CORE_112"] = "La fenêtre pour obtenir un addon montre l'icône, la description, le statut et les liens à copier.",
+    ["WHATS_NEW_C_CORE_113"] = "Activer une fonctionnalité que WoW ne peut pas charger avant un rechargement demande maintenant de recharger l'interface et propose un bouton Recharger.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obtenir les addons depuis Accueil",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si vous n'avez installé que OneWoW, Accueil liste quand même les autres addons. Cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer. Gérer les fonctionnalités fait de même.",
     -- Machine-drafted.

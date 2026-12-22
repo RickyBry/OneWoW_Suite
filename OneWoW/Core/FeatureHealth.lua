@@ -82,7 +82,8 @@ local function CollectRawAttention()
     ---@param class string
     ---@param dismissable boolean
     ---@param text string
-    local function add(id, class, dismissable, text)
+    ---@param reload boolean?
+    local function add(id, class, dismissable, text, reload)
         if seen[id] then return end
         seen[id] = true
         activeIds[id] = true
@@ -91,7 +92,19 @@ local function CollectRawAttention()
             class = class,
             dismissable = dismissable,
             text = text,
+            reload = reload and true or false,
         }
+    end
+
+    --- load_pending text: reload when WoW still reports DISABLED, otherwise Manage Features.
+    ---@param name string
+    ---@return string text
+    ---@return boolean reload
+    local function PendingLoadNotice(name)
+        if ns:FeatureNeedsReload(name) then
+            return format(L["HOME_ATTENTION_RELOAD"], UnitLabel(name)), true
+        end
+        return format(L["HOME_ATTENTION_LOAD_PENDING"], UnitLabel(name)), false
     end
 
     local coreVersion = ns:GetAddonVersion("OneWoW")
@@ -121,11 +134,13 @@ local function CollectRawAttention()
                         format(L["HOME_ATTENTION_BROKEN"], UnitLabel(name), ns:GetLoadFailureText(reason))
                     )
                 else
+                    local text, reload = PendingLoadNotice(name)
                     add(
                         "load_pending:" .. name,
                         CLASS_LOAD_PENDING,
                         true,
-                        format(L["HOME_ATTENTION_LOAD_PENDING"], UnitLabel(name))
+                        text,
+                        reload
                     )
                 end
             else
@@ -143,11 +158,13 @@ local function CollectRawAttention()
                                 format(L["HOME_ATTENTION_BROKEN"], UnitLabel(store), ns:GetLoadFailureText(reason))
                             )
                         else
+                            local text, reload = PendingLoadNotice(store)
                             add(
                                 "load_pending:" .. store,
                                 CLASS_LOAD_PENDING,
                                 true,
-                                format(L["HOME_ATTENTION_LOAD_PENDING"], UnitLabel(store))
+                                text,
+                                reload
                             )
                         end
                     elseif gap == "broken" then
@@ -190,11 +207,13 @@ local function CollectRawAttention()
                                 format(L["HOME_ATTENTION_BROKEN"], UnitLabel(store), ns:GetLoadFailureText(reason))
                             )
                         else
+                            local text, reload = PendingLoadNotice(store)
                             add(
                                 "load_pending:" .. store,
                                 CLASS_LOAD_PENDING,
                                 true,
-                                format(L["HOME_ATTENTION_LOAD_PENDING"], UnitLabel(store))
+                                text,
+                                reload
                             )
                         end
                     end

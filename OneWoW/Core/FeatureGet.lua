@@ -1,7 +1,7 @@
 -- OneWoW/Core/FeatureGet.lua
 -- Home and Manage Features call this when a catalog addon cannot open yet.
--- Missing folders get copy links. Installed-but-off units get Enable
--- (reload when Blizzard has the addon disabled; load now when it is only opted out).
+-- Missing folders get copy links. Installed-but-off units get Enable:
+-- load now when WoW allows it, otherwise a reload prompt with a Reload UI button.
 
 local _, ns = ...
 
@@ -169,45 +169,63 @@ local function EnableOwnedParent(addonName)
     if not C_AddOns.DoesAddOnExist(parent) then
         return false
     end
-    local needsReload = false
     if not ns:IsAddonEnabled(parent, true) then
         ns:SetAddonEnabled(parent, true, true)
         if not ns:IsAddonEnabled(parent, true) then
             ns:SetAddonEnabled(parent, true, false)
         end
-        needsReload = true
     end
     ns:SetFeatureOptOut(parent, false, true)
-    return needsReload
+end
+
+--- Ask the player to reload so a hard-enabled unit can load.
+function ns:ShowFeatureReloadPrompt(addonName)
+    local L = ns.L
+    local label = addonName and ns:GetFeatureDisplayName(addonName) or L["ADDON_TITLE"]
+    local reloadDialog = OneWoW_GUI:CreateConfirmDialog({
+        title = RELOADUI,
+        message = format(L["HOME_ATTENTION_RELOAD"], label),
+        buttons = {
+            { text = RELOADUI, onClick = function()
+                OneWoW_GUI:ReloadUI()
+            end },
+            { text = LATER, onClick = function(d) d:Hide() end },
+        },
+    })
+    reloadDialog.frame:Show()
 end
 
 --- Turn a unit on for this character and load it when WoW allows that now.
---- Hard-disabled addons need a reload; opted-out addons load in this session.
+--- If the unit was disabled in the AddOns list and still cannot load, ask
+--- for a reload instead of sending the player to Manage Features.
 ---@param addonName string
 ---@param onReady fun()?
 function ns:EnableOrLoadFeature(addonName, onReady)
     if not addonName or not C_AddOns.DoesAddOnExist(addonName) then
         return
     end
-    local needsReload = EnableOwnedParent(addonName)
+    EnableOwnedParent(addonName)
     if not ns:IsAddonEnabled(addonName, true) then
         ns:SetAddonEnabled(addonName, true, true)
         if not ns:IsAddonEnabled(addonName, true) then
             ns:SetAddonEnabled(addonName, true, false)
         end
-        needsReload = true
     end
     ns:SetFeatureOptOut(addonName, false, true)
-    if needsReload then
-        OneWoW_GUI:ReloadUI()
-        return
-    end
     ns:BringUp(addonName)
     if C_AddOns.IsAddOnLoaded(addonName) then
         if onReady then onReady() end
         return
     end
     local _, reason = ns:EnsureLoaded(addonName)
+    if C_AddOns.IsAddOnLoaded(addonName) then
+        if onReady then onReady() end
+        return
+    end
+    if reason == "DISABLED" or ns:FeatureNeedsReload(addonName) then
+        ns:ShowFeatureReloadPrompt(addonName)
+        return
+    end
     ns:ShowFeatureGetDialog(addonName, {
         onReady = onReady,
         failReason = reason,
@@ -332,6 +350,10 @@ local function EnsureDialog()
             {
                 text = ENABLE,
                 onClick = function(frame)
+                    if frame._reloadOnly then
+                        OneWoW_GUI:ReloadUI()
+                        return
+                    end
                     local addonName = frame._addonName
                     local onReady = frame._onReady
                     frame:Hide()
@@ -458,10 +480,12 @@ function ns:ShowFeatureGetDialog(addonName, opts)
     local missing = opts.previewMissing or not exists
     local hardOff = exists and not ns:IsAddonEnabled(addonName, true)
     local notLoaded = exists and not hardOff and not C_AddOns.IsAddOnLoaded(addonName)
+    local needsReload = notLoaded and ns:FeatureNeedsReload(addonName)
     local parentName = ParentProjectName(addonName)
 
     built.frame._addonName = addonName
     built.frame._onReady = opts.onReady
+    built.frame._reloadOnly = needsReload and true or false
     if built.titleBar and built.titleBar._titleText then
         built.titleBar._titleText:SetText(label)
     end
@@ -474,7 +498,11 @@ function ns:ShowFeatureGetDialog(addonName, opts)
     built._desc:SetText(ns:GetFeatureDescription(addonName))
 
     local note
-    if opts.failReason then
+    if needsReload or opts.failReason == "DISABLED" then
+        note = format(L["HOME_ATTENTION_RELOAD"], label)
+        built.frame._reloadOnly = true
+        needsReload = true
+    elseif opts.failReason then
         note = format(L["FEATURE_GET_LOAD_FAILED"], label, ns:GetLoadFailureText(opts.failReason))
     elseif missing and parentName then
         note = format(L["FEATURE_GET_PACK_MISSING"], label, parentName)
@@ -517,7 +545,9 @@ function ns:ShowFeatureGetDialog(addonName, opts)
         enableBtn:Hide()
     else
         enableBtn:Show()
-        if notLoaded or opts.failReason then
+        if needsReload then
+            enableBtn:SetFitText(RELOADUI)
+        elseif notLoaded or opts.failReason then
             enableBtn:SetFitText(L["WIZARD_LOAD_ADDON"])
         else
             enableBtn:SetFitText(ENABLE)

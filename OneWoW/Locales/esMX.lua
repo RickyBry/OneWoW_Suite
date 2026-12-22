@@ -380,6 +380,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["HOME_SUMMARY_FORMAT"] = "%d addons cargados | %d requieren atención",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d addons cargados | %d requiere atención",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s está activado pero no cargado. Cárgalo en Administrar funciones.",
+    ["HOME_ATTENTION_RELOAD"] = "%s está activado. Tienes cambios y necesitas recargar la interfaz para aplicarlos.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s funciona sin %s. Algunas funciones están limitadas: consulta Administrar funciones.",
     ["HOME_ATTENTION_BROKEN"] = "%s no se puede cargar: %s",
     ["HOME_ATTENTION_DISMISS"] = "Descartar",
@@ -1284,6 +1285,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_CORE_110"] = "El marcador de una función desactivada en el hub usa el blasón neutral grande.",
     ["WHATS_NEW_C_CORE_111"] = "En Inicio y Administrar funciones, presiona un addon que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo.",
     ["WHATS_NEW_C_CORE_112"] = "La ventana para conseguir el addon muestra el icono, la descripción, el estado y los enlaces para copiar.",
+    ["WHATS_NEW_C_CORE_113"] = "Activar una función que WoW no puede cargar hasta reiniciar ahora pide reiniciar la IU y ofrece un botón Reiniciar IU.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Conseguir addons desde Inicio",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si solo instalaste OneWoW, Inicio sigue listando los demás addons. Presiona uno que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo. Administrar funciones hace lo mismo.",
     -- Machine-drafted.
