@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R7.2612.2122
+## Version: R7.2612.2315
 ## Title: OneWoW - Data: |cFFFFFFFFTradeskills|r
 ## Notes: OneWoW Data Addon that: provides profession and recipe data for the Catalog.
 ## Author: Ignored Society LLC

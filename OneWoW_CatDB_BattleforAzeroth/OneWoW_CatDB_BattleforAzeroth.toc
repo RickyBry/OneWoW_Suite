@@ -3,7 +3,7 @@
 ## Interface: 120200, 120107, 120105
 ## AllowLoadGameType: standard, mainline
 ## ExcludeLoadGameType: classic
-## Version: R7.2612.2122
+## Version: R7.2612.2315
 ## Title: OneWoW - Data: |cFFFFFFFFBattleforAzeroth|r
 ## Notes: OneWoW Catalog data for BattleforAzeroth.
 ## Author: Ignored Society LLC
