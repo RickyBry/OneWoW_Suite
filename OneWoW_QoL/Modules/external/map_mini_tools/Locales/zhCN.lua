@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MMSKIN_SECTION_DEBUG"] = "开发者工具",
     ["MMSKIN_DEBUG_SHOW"] = "显示调试图标",
     ["MMSKIN_DEBUG_HIDE"] = "隐藏调试图标",
-    ["MMSKIN_DEBUG_DESC"] = "强制显示所有被追踪的图标并带有彩色标签。拖动任意标签即可将该图标放置到小地图上；位置会被保存。隐藏调试可将图标返回到区域（除非小地图已分离）。当图标未被主动触发时（例如邮箱中没有邮件）很有用。",
+    ["MMSKIN_DEBUG_DESC"] = "显示所有追踪图标以便拖动。此时隐藏区域名和时钟。每个图标最多可放到小地图外约一英寸。隐藏调试会保留已存位置，并重新显示区域名和时钟。",
+    ["MMSKIN_DEBUG_RESET"] = "重置按钮位置",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "左键点击并拖动以在小地图上移动此图标。",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "已保存偏移：%.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "随面向旋转",
-    ["MMSKIN_ROTATE_DESC"] = "小地图随你的面向转动。关闭后会恢复之前的旋转设置。",
+    ["MMSKIN_ROTATE_DESC"] = "小地图随你的面向转动。圆形地图看起来更好。关闭后会恢复之前的旋转设置。",
     ["MMSKIN_SUBZONE"] = "区域下方显示子区域",
     ["MMSKIN_SUBZONE_DESC"] = "区域文字开启时，在区域名下方另起一行显示子区域。没有子区域时，区域名仍只占一行。",
     ["MMSKIN_HOVER_BLIZZ"] = "悬停时显示按钮",

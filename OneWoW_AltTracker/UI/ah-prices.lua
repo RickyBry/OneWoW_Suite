@@ -29,8 +29,7 @@ local progressHolder = nil
 local progressBar = nil
 local progressText = nil
 local statusText = nil
-local cooldownButton, cooldownText
-local COOLDOWN_SLOT = "alttracker:auction:scan-cooldown"
+local cooldownText
 local autoScanCheck = nil
 local autoScanDesc = nil
 local disabledNote = nil
@@ -98,16 +97,8 @@ local function RefreshStatus()
     end
     local canScan, minsLeft = api.CanFullScan()
     local cooling = statusText:IsShown() and not canScan and minsLeft and minsLeft > 0
-    cooldownButton:SetShown(not not cooling)
+    cooldownText:SetShown(not not cooling)
     if cooling then
-        local canvas = OneWoW_GUI:ApplyIconDesign(cooldownButton, OneWoW_GUI:GetIconSlot(COOLDOWN_SLOT), 14, nil, false)
-        if canvas then
-            canvas:ClearAllPoints()
-            canvas:SetPoint("LEFT", cooldownButton, "LEFT")
-        end
-        cooldownText:ClearAllPoints()
-        cooldownText:SetPoint("LEFT", cooldownButton, "LEFT", canvas and 18 or 0, 0)
-        cooldownText:SetPoint("RIGHT", cooldownButton, "RIGHT")
         cooldownText:SetText(format(L["AH_PANEL_STATUS_COOLDOWN"], minsLeft))
     end
     statusText:SetText(table.concat(lines, "\n"))
@@ -314,31 +305,19 @@ local function BuildPanel()
     statusText:SetSpacing(2)
     OneWoW_GUI:BindThemeColor(statusText, "text", "TEXT_SECONDARY")
 
-    cooldownButton = OneWoW_GUI:CreateChromeButton(scanCard, {
-        chrome = false,
-        onClick = function()
-            OneWoW_GUI:ShowIconSlotPicker(COOLDOWN_SLOT, { allowClear = true, onAccept = UpdateScanControls })
-        end,
-        onEnter = function(myself)
-            GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["ICON_DESIGNER"])
-            GameTooltip:Show()
-        end,
-        onLeave = GameTooltip_Hide,
-    })
-    cooldownButton:Hide()
-    local cooldownTicker
-    cooldownButton:HookScript("OnShow", function()
-        cooldownTicker = C_Timer.NewTicker(60, UpdateScanControls)
-    end)
-    cooldownButton:HookScript("OnHide", function()
-        cooldownTicker:Cancel()
-        cooldownTicker = nil
-    end)
-    cooldownText = OneWoW_GUI:CreateFS(cooldownButton, 11)
+    cooldownText = OneWoW_GUI:CreateFS(scanCard, 11)
     cooldownText:SetJustifyH("LEFT")
     cooldownText:SetWordWrap(true)
     OneWoW_GUI:BindThemeColor(cooldownText, "text", "TEXT_SECONDARY")
+    cooldownText:Hide()
+    local cooldownTicker
+    cooldownText:HookScript("OnShow", function()
+        cooldownTicker = C_Timer.NewTicker(60, UpdateScanControls)
+    end)
+    cooldownText:HookScript("OnHide", function()
+        cooldownTicker:Cancel()
+        cooldownTicker = nil
+    end)
 
     disabledNote = OneWoW_GUI:CreateFS(scanCard, 11)
     disabledNote:SetJustifyH("LEFT")
@@ -411,13 +390,11 @@ local function BuildPanel()
             statusText:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor)
             cursor = cursor - WrappedHeight(statusText, 32) - 8
         end
-        if cooldownButton:IsShown() then
-            cooldownButton:ClearAllPoints()
-            cooldownButton:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor + 6)
-            cooldownButton:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor + 6)
-            local h = WrappedHeight(cooldownText, 14)
-            cooldownButton:SetHeight(h)
-            cursor = cursor - h - 2
+        if cooldownText:IsShown() then
+            cooldownText:ClearAllPoints()
+            cooldownText:SetPoint("TOPLEFT", scanCard, "TOPLEFT", PAD, cursor + 6)
+            cooldownText:SetPoint("TOPRIGHT", scanCard, "TOPRIGHT", -PAD, cursor + 6)
+            cursor = cursor - WrappedHeight(cooldownText, 14) - 2
         end
 
         disabledNote:ClearAllPoints()

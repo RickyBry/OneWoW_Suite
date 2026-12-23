@@ -96,6 +96,57 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["DEBUG_ICON_MISSING"] = "Fehlt: %s",
     ["DEBUG_MISSING_PINK"] = "Fehlende OneWoW-Medien pink",
     ["DEBUG_MISSING_PINK_TIP"] = "Eine fehlende OneWoW-Mediendatei pink einfaerben. Andere Addons bleiben unberuehrt. Aus, bis du das einschaltest.",
+    -- Machine-drafted.
+    ["DEBUG_IDR_TITLE"] = "Symbol-Designer pruefen",
+    ["DEBUG_IDR_HINT"] = "Klicke eine Zeile an, um diesen Bildschirm zu öffnen.",
+    ["DEBUG_IDR_UNMARKED"] = "Unmarkiert",
+    ["DEBUG_IDR_COUNTS"] = "%d behalten, %d loeschen, %d unmarkiert",
+    ["DEBUG_IDR_FILTER_ALL"] = "Alle Orte",
+    ["DEBUG_IDR_LOC_TODO"] = "Checklisten-Zeile",
+    ["DEBUG_IDR_LOC_NOTE_PROPS"] = "Notiz-Eigenschaften",
+    ["DEBUG_IDR_LOC_SECTION_MENU"] = "Abschnittskopf-Menue",
+    ["DEBUG_IDR_LOC_STEP_MENU"] = "Schrittzeilen-Menue",
+    ["DEBUG_IDR_LOC_USER_OVERLAY"] = "Benutzer-Overlay",
+    ["DEBUG_IDR_LOC_SECTION"] = "Abschnitt",
+    ["DEBUG_IDR_LOC_GROUP"] = "Gruppensymbol",
+    ["DEBUG_IDR_DOES_SHORTCUT"] = "Setzt das Symbol fuer die gewaehlte Suchverknuepfung",
+    ["DEBUG_IDR_DOES_STANDALONE"] = "Oeffnet einen eigenen Symbol-Designer ohne Ziel",
+    ["DEBUG_IDR_DOES_NOTE"] = "Setzt das Symbol fuer diese Notiz",
+    ["DEBUG_IDR_DOES_TODO"] = "Setzt das Symbol fuer einen Checklisteneintrag",
+    ["DEBUG_IDR_DOES_CATEGORY"] = "Setzt das Symbol fuer eine Kategorie",
+    ["DEBUG_IDR_DOES_PIN"] = "Setzt das Aussehen dieses Pins",
+    ["DEBUG_IDR_DOES_PACK"] = "Setzt das gemeinsame Aussehen eines Pin-Pakets",
+    ["DEBUG_IDR_DOES_TRACKER_LIST"] = "Setzt das Symbol dieser Liste",
+    ["DEBUG_IDR_DOES_TRACKER_SECTION"] = "Setzt das Symbol dieses Abschnitts",
+    ["DEBUG_IDR_DOES_TRACKER_STEP"] = "Setzt das Symbol dieses Schritts",
+    ["DEBUG_IDR_DOES_CURSOR"] = "Setzt dieses Cursor-Aussehen",
+    ["DEBUG_IDR_DOES_OVERLAY"] = "Setzt dieses Overlay-Symbol",
+    ["DEBUG_IDR_DOES_BLIZZARD"] = "Oeffnet die Einzel-Symbolauswahl in Blizzard-Symbolfenstern",
+    ["DEBUG_IDR_DOES_BAG_SECTION"] = "Setzt dieses Abschnittssymbol",
+    ["DEBUG_IDR_DOES_BAG_CATEGORY"] = "Setzt dieses Kategoriesymbol",
+    ["DEBUG_IDR_DOES_BAG_GROUP"] = "Setzt dieses Gruppensymbol",
+    ["DEBUG_IDR_DOES_BANK_TAB"] = "Waehlt das Bankfach-Symbol",
+    ["DEBUG_IDR_DOES_SHIPMENT"] = "Setzt dieses Sendungssymbol",
+    ["DEBUG_IDR_DOES_SHOP_LIST"] = "Setzt dieses Listensymbol",
+    ["DEBUG_IDR_DOES_FARM_GROUP"] = "Setzt das Symbol dieser Farmgruppe",
+    ["DEBUG_IDR_HINT_SHORTCUT"] = "Eine Verknuepfung waehlen, dann den Symbol-Designer-Link nutzen.",
+    ["DEBUG_IDR_HINT_ADD_NOTE"] = "Notiz hinzufuegen klicken, um den Symbol-Designer-Knopf zu sehen.",
+    ["DEBUG_IDR_HINT_NOTE_PROPS"] = "Notiz-Eigenschaften oeffnen, um den Symbol-Designer-Knopf zu sehen.",
+    ["DEBUG_IDR_HINT_NOTE_CAT"] = "Kategorien verwalten klicken, um die Kategoriesymbole zu sehen.",
+    ["DEBUG_IDR_HINT_WAYPINS_OFF"] = "OneWay Pins sind aus. Einschalten, um diesen Ort zu pruefen.",
+    ["DEBUG_IDR_HINT_PACK_LOOK"] = "Ein Pin-Paket oeffnen, dann Paket-Aussehen.",
+    ["DEBUG_IDR_HINT_RIGHT_CLICK"] = "Die Zeile oder Zelle in diesem Eintrag rechtsklicken.",
+    ["DEBUG_IDR_HINT_EDIT_LIST"] = "Bearbeiten an der gewaehlten Liste klicken.",
+    ["DEBUG_IDR_HINT_EDIT_SECTION"] = "Bearbeiten an einem Abschnitt klicken.",
+    ["DEBUG_IDR_HINT_EDIT_STEP"] = "Bearbeiten an einem Schritt klicken.",
+    ["DEBUG_IDR_HINT_OVERLAY_UPGRADE"] = "Ausruestungs-Upgrade-Overlay waehlen.",
+    ["DEBUG_IDR_HINT_OVERLAY_USER"] = "Ein Benutzer-Overlay waehlen.",
+    ["DEBUG_IDR_HINT_MACROS"] = "Einen Makro-Symbolwaehler oeffnen, um den Symbol-Designer-Knopf zu sehen.",
+    ["DEBUG_IDR_HINT_GROUP_BY"] = "Eine Kategorie waehlen und Gruppieren auf etwas anderes als keine setzen.",
+    ["DEBUG_IDR_HINT_BANK_TAB"] = "Ein Bankfach rechtsklicken, dann das Fachsymbol klicken.",
+    ["DEBUG_IDR_HINT_SHIPMENT"] = "Eine Sendung waehlen.",
+    ["DEBUG_IDR_HINT_SHOP_LIST"] = "Rechtsklicke eine Liste, dann Listensymbol.",
+    ["DEBUG_IDR_HINT_FARM"] = "Einen Farmgruppen-Kopf rechtsklicken.",
     ["UITEST_CORE"] = "Kern",
     ["UITEST_SCREENS"] = "Seiten",
     ["UITEST_POPUPS"] = "Fenster",
@@ -1239,7 +1290,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer öffnet sich beim aktuellen Design. Wenn du keines gewählt hast, fügt das Öffnen der Auswahl und ein Klick auf OK kein Symbol mehr hinzu. Standard verwenden stellt die Originalgrafik wieder her, oder wähle Kein Symbol für eine Liste, die ohne eines startet.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_CORE_086"] = "Passe Symbole für Notizen, Kartenpins, Overlays und Suchkürzel an. Suche Icon Designer auch in QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker und Catalog.",
+    ["WHATS_NEW_C_CORE_086"] = "Passe Symbole fuer Notizen, Kartenpins, Overlays und Suchkuerzel an. Der Icon-Designer bleibt bei diesen eigenen Listen sowie bei Taschenbeschriftungen, Trackern, Einkaufslisten, Postsendungen und Bankfaechern.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "Navigation, Favoriten, Addon-Karten auf Start und Benachrichtigungen nutzen ihre Standardsymbole. Navigation unter Anzeige schaltet jetzt nur noch zwischen Reitern und Dropdowns um.",
     -- Machine-drafted.
@@ -1292,8 +1343,14 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_CORE_112"] = "Das Addon-holen-Fenster zeigt Symbol, Beschreibung, Status und Kopierlinks.",
     ["WHATS_NEW_C_CORE_113"] = "Wenn du eine Funktion aktivierst, die WoW erst nach einem Neuladen laden kann, wirst du jetzt aufgefordert, die UI neu zu laden, und erhältst eine Schaltfläche Neu laden.",
     ["WHATS_NEW_C_CORE_114"] = "Symbole anderer Addons werden nicht mehr pink. Fehlende OneWoW-Medien bleiben unmarkiert, bis du den Pink-Marker im Debug-Fenster einschaltest.",
+    ["WHATS_NEW_C_CORE_115"] = "Der Icon-Designer bleibt bei Notizen, Pins, Trackern, Taschenbeschriftungen, Einkaufslisten, Overlays, der Cursormarke, Suchkuerzeln, Postsendungen und Bankfaechern. Extra-Schaltflaechen in Katalog, AltTracker, Direct Deposit und den meisten QoL-Kacheln sind weg.",
+
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Addons von Start holen",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Wenn du nur OneWoW installiert hast, listet Start trotzdem die anderen Addons. Klicke eines, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren. Funktionen verwalten macht dasselbe.",
+    ["WHATS_NEW_H_ICONTRIM_TITLE"] = "Weniger Icon-Designer-Schaltflaechen",
+
+    ["WHATS_NEW_H_ICONTRIM_BODY"] = "Der Icon-Designer bleibt dort, wo du eigene Notizen, Listen, Pins, Overlays und Kuerzel anlegst. Katalog, AltTracker, Direct Deposit und die meisten QoL-Kacheln behalten ihre Originalsymbole.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1334,6 +1391,9 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_QOL_021"] = "Forever-Kartenwerkzeuge (Welt) koennen Reisemarkierungen und Zonenstufen zeigen.",
     ["WHATS_NEW_C_QOL_022"] = "Automatisches Aufsitzen auf Forever kann die Flugrouten-ETA zeigen.",
     ["WHATS_NEW_C_QOL_023"] = "Technische ID-Tooltips geben keinen Fehler mehr aus, wenn du einen Zauber, Gegenstand oder eine andere ID-Quelle anvisierst.",
+    ["WHATS_NEW_C_QOL_024"] = "Kartenwerkzeuge (Mini): Drehen mit Blickrichtung weist darauf hin, dass es mit einer runden Karte besser aussieht. Debug-Symbole behalten ihre Plaetze nach dem Ausblenden, koennen etwas ausserhalb der Karte sitzen, blenden Zonenname und Uhr beim Platzieren aus, und Positionen zuruecksetzen stellt sie wieder her.",
+    ["WHATS_NEW_C_QOL_025"] = "Der Icon-Designer bleibt bei der Cursor-Mittelmarke, Overlays und der Makro-Symbolauswahl. Sammler-Kacheln, Kartenwerkzeuge, Taschenleiste, Questleisten, Portale und die anderen Cursorteile behalten ihre Originalgrafik.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     -- Machine-drafted.
@@ -1368,6 +1428,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_DEV_016"] = "Wenn OneWoW aus ist, lädt DevTool, sobald es aktiviert ist, und setzt seine eigene Schaltfläche auf die Minikarte. Öffne es mit /1wdt.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_017"] = "Wenn OneWoW aus ist, verwendet die Minikarten-Schaltfläche das neutrale Wappen.",
+    ["WHATS_NEW_C_DEV_018"] = "In den Einstellungen kannst du das OneWoW-Debugfenster oeffnen und es beim Login oeffnen lassen, ohne die Core-Flag zu bearbeiten.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1416,6 +1477,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_AT_023"] = "Diese Einstellungen listen jede gespeicherte Datenbank in zwei Spalten.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "Auktionszeit-Warnungen, die Markierung für deaktivierte EP und Ersatzsymbole für Dungeons erscheinen wieder.",
+    ["WHATS_NEW_C_AT_025"] = "AltTracker oeffnet den Icon-Designer nicht mehr ueber Charakternamen, Klassenzeilen, Waehrungen, Berufe, Konzentration oder die Auktions-Scan-Abklingzeit. Diese Zeilen behalten die Spielsymbole.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1428,6 +1491,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_CAT_005"] = "Catalog-Karten, Listen und Journaleinträge können Icon Designer-Grafik nutzen.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "Questzeilen nutzen den stärksten Status als Symbol: für deine Kriegsmeute abgeschlossen, auf diesem Charakter abgeschlossen, auf diesem Charakter aktiv, auf einem erfassten Twink abgeschlossen, auf einem erfassten Twink aktiv oder noch nicht begonnen. Eine rote Markierung bedeutet, dass noch ein weiterer Status gilt. Fahre über das Symbol, um zu sehen welcher. Der Favoritenstern sitzt in der Mitte der rechten Seite.",
+    ["WHATS_NEW_C_CAT_007"] = "Die Katalog-Einstellungen bieten keinen Icon-Designer mehr fuer Favoriten, Sammlungs-Tags oder Queststatus-Symbole. Diese Markierungen behalten ihre Originalgrafik.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1496,6 +1561,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_BAGS_033"] = "Tasche, Bank, Gildenbank und das Gildenbankprotokoll folgen der Titelleiste. Schmal, Normal und Keine geben diesen Platz den Gegenständen zurück. Ziehe die Titelleiste, um das Fenster zu verschieben.",
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "Kategorien, Einstellungen, Bereinigung, die Einkaufsliste, Direct Deposit, Suche speichern und passende Gegenstände einzahlen nutzen die neuen Symbole.",
+    ["WHATS_NEW_C_BAGS_035"] = "Herkunftsmarken im eigenen Kategorie-Manager behalten ihre Originalpunkte. Gruppensymbole aenderst du weiter im Kategorie-Manager. Rechtsklick auf eine Gruppenkopfzeile in der Taschenansicht oeffnet den Icon-Designer nicht mehr. Bankfach-Symbole nutzen weiter die Einzel-Symbolauswahl.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1522,6 +1589,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_MAIL_012"] = "Schreiben gibt dir mehr Platz zum Schreiben. Anhänge nutzen dieselben Plätze wie Bags, und die Schaltfläche Senden zeigt das Porto.",
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "Über eine Sendung zu fahren verursacht keinen Fehler mehr.",
+    ["WHATS_NEW_C_MAIL_014"] = "Die Post-Einstellungen oeffnen den Icon-Designer nicht mehr fuer Adressquellen oder Aktivitaetsmarken. Sendungssymbole bleiben. Rollensymbole zeigen nur den Rollennamen.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1547,13 +1616,17 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "Fahre über einen Einkaufs- oder Farmen-Gegenstand für Kürzel unter seinem Tooltip. Farmen erklärt, wie Gegenstände aus ganz OneWoW nach Quelle gruppiert werden.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_SL_013"] = "Klicke eine Liste mit Rechtsklick und wähle Symbole anpassen, um das Listen-, Erinnerungs- oder Abschluss-Symbol zu ändern. Wähle Kein Symbol, um es zu entfernen.",
+    ["WHATS_NEW_C_SL_013"] = "Rechtsklicke eine Liste und waehle Listensymbol, um es zu aendern. Waehle Kein Symbol, um es zu entfernen.",
+    ["WHATS_NEW_C_SL_014"] = "Einkaufslisten behalten ein Listensymbol. Erinnerungs- und Abschluss-Symbole sind weg. Farming-Gruppen haben weiter ein Gruppensymbol.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "Unter Gold wählst du die Kontoregel oder eine Charakterüberschreibung, setzt den Betrag zum Behalten und wählst Einzahlen, Abheben oder beides. Eine Vorschau zeigt, was an der Bank passiert, und warnt dich, wenn keines gewählt ist.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "Gegenstände trennt kriegsmeutengebundene Gegenstände und Reagenzien, Gegenstände zum Behalten und die Einzahlungsliste. Gegenstände jetzt einzahlen verschiebt nur gelistete Gegenstände.",
+    ["WHATS_NEW_C_DD_004"] = "Direct Deposit bietet keinen Icon-Designer mehr bei Gold, Kriegsmeute, Behalten oder Gegenstandslisten. Einlagerungsnachrichten nutzen das Standard-Haekchen, und Gegenstandszeilen behalten das Gegenstandssymbol.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1572,6 +1645,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_TR_008"] = "Bearbeiten an einem Tracker enthält jetzt Fraktion, Beruf und Kalenderereignis. Diese blenden nicht passende Abschnitte auf dem angehefteten Tracker aus. Ein Abschnitt auf Allianz oder Horde zeigt das in seiner Kopfzeile.",
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "Wenn nichts auf einem angehefteten Tracker für diesen Charakter gilt, sagt der Pin das, statt leer zu bleiben.",
+    ["WHATS_NEW_C_TR_010"] = "Eigene Liste erstellen fragt nicht mehr nach einem Symbol. Das Listensymbol setzt du spaeter unter Liste bearbeiten.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     -- Machine-drafted.
@@ -1611,4 +1686,6 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Löschen an einer Notiz nutzt das Papierkorb-Bild. Anheften nutzt das Pin-Bild, Notizeigenschaften nutzen das Einstellungsbild, und Alarm nutzt das Alarmbild. Wegpunkt erstellen an einem NSC nutzt das Pfadbild. Zurücksetzen, Hinzufügen und Löschen an einer Aufgabe nutzen diese Bilder. Kategorien verwalten nutzt das Verwalten-Bild, Hilfe nutzt das Hilfe-Bild, und Sortieren nutzt das Sortieren-Bild.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins listet nur noch Midnight-Pakete. Classic bis The War Within und Other sind nicht mehr enthalten. Importiere eine Paketzeichenfolge, wenn du diese Pins noch willst. Eigene Pins bleiben unverändert.",
+    ["WHATS_NEW_C_NOTES_021"] = "Alarmsymbole bei Spielern, NPCs, Zonen und Gegenstaenden behalten das Standard-Alarmbild. Der Icon-Designer bleibt bei Notiz, Kategorie, Checkliste und Pin.",
+
 })

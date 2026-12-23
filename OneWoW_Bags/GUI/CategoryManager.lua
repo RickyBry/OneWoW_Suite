@@ -53,8 +53,20 @@ CatMgrUI.COLLAPSE_STEP_SEC = 0.008
 -- How long the cursor must dwell on a collapsed section header during a
 -- category drag before we auto-expand it in place.
 CatMgrUI.CATEGORY_DWELL_EXPAND_SEC = 0.4
+CatMgrUI.LIST_ROW_GAP = 2
 CatMgrUI.SECTION_ROW_HEIGHT = 30
 CatMgrUI.MEMBER_ROW_HEIGHT = 28
+
+function CatMgrUI.SyncListRowStrides()
+    local gap = CatMgrUI.LIST_ROW_GAP
+    CatMgrUI.SECTION_ROW_HEIGHT = OneWoW_GUI:ListingRowCreateHeight({
+        linesSize = 1,
+    }) + gap
+    CatMgrUI.MEMBER_ROW_HEIGHT = OneWoW_GUI:ListingRowCreateHeight({
+        linesSize = 1,
+        checkbox = true,
+    }) + gap
+end
 
 CatMgrUI.BUILTIN_LOCALE_KEYS = {
     ["Recent Items"]     = "CAT_RECENT_ITEMS",
@@ -141,43 +153,22 @@ end
 
 CatMgrUI.ORIGIN_DOT_SIZE = 10
 
-function CatMgrUI.PlaceManagerName(row, label, anchor, offset, design)
-    local canvas = OneWoW_GUI:ApplyIconDesign(row, design, OneWoW_GUI.Constants.GUI.ENTRY_LIST_ICON_SIZE)
-    if canvas then
-        canvas:ClearAllPoints()
-        canvas:SetPoint("LEFT", anchor, anchor == row and "LEFT" or "RIGHT", offset, 0)
-        anchor, offset = canvas, 4
-    end
-    label:SetPoint("LEFT", anchor, anchor == row and "LEFT" or "RIGHT", offset, 0)
-    label:SetPoint("RIGHT", row._catMgrOriginDot, "LEFT", -4, 0)
-    label:SetJustifyH("LEFT")
-    label:SetWordWrap(false)
-end
-
 function CatMgrUI.AttachOriginDot(row, kind, originKey)
-    local slot = "bags:origin:" .. kind
-    local dot = OneWoW_GUI:CreateChromeButton(row, {
+    local dot = OneWoW_GUI:CreateChromeButton(row.accessory, {
         chrome = false, width = CatMgrUI.ORIGIN_DOT_SIZE, height = CatMgrUI.ORIGIN_DOT_SIZE,
-        onClick = function()
-            OneWoW_GUI:ShowIconSlotPicker(slot, {
-                allowClear = true,
-                onAccept = function() CatMgrUI:RefreshLeft() end,
-            })
-        end,
         onEnter = function(myself)
             GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["ICON_DESIGNER"])
-            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-            GameTooltip:AddLine(L[originKey], r, g, b, true)
+            GameTooltip:SetText(L[originKey])
             GameTooltip:Show()
         end,
         onLeave = GameTooltip_Hide,
     })
-    dot:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-    local fallback = dot:CreateTexture(nil, "OVERLAY")
-    fallback:SetAllPoints()
-    fallback:SetAtlas(CategoryOrigin:GetOriginAtlas(kind))
-    fallback:SetShown(not OneWoW_GUI:ApplyIconDesign(dot, OneWoW_GUI:GetIconSlot(slot), CatMgrUI.ORIGIN_DOT_SIZE))
+    row.accessory:SetWidth(CatMgrUI.ORIGIN_DOT_SIZE)
+    dot:SetPoint("CENTER", row.accessory, "CENTER", 0, 0)
+    row:Layout()
+    local mark = dot:CreateTexture(nil, "OVERLAY")
+    mark:SetAllPoints()
+    mark:SetAtlas(CategoryOrigin:GetOriginAtlas(kind))
     row._catMgrOriginDot = dot
 end
 

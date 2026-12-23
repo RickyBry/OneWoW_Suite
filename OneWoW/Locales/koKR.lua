@@ -96,6 +96,57 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["DEBUG_ICON_MISSING"] = "없음: %s",
     ["DEBUG_MISSING_PINK"] = "없는 OneWoW 미디어를 분홍색으로",
     ["DEBUG_MISSING_PINK_TIP"] = "없는 OneWoW 미디어 파일을 분홍색으로 표시합니다. 다른 애드온은 그대로 둡니다. 켜기 전까지는 꺼져 있습니다.",
+    -- Machine-drafted.
+    ["DEBUG_IDR_TITLE"] = "아이콘 디자이너 검토",
+    ["DEBUG_IDR_HINT"] = "행을 클릭하면 해당 화면이 열립니다.",
+    ["DEBUG_IDR_UNMARKED"] = "표시 없음",
+    ["DEBUG_IDR_COUNTS"] = "유지 %d, 삭제 %d, 표시 없음 %d",
+    ["DEBUG_IDR_FILTER_ALL"] = "모든 위치",
+    ["DEBUG_IDR_LOC_TODO"] = "할 일 행",
+    ["DEBUG_IDR_LOC_NOTE_PROPS"] = "노트 속성",
+    ["DEBUG_IDR_LOC_SECTION_MENU"] = "섹션 머리글 메뉴",
+    ["DEBUG_IDR_LOC_STEP_MENU"] = "단계 행 메뉴",
+    ["DEBUG_IDR_LOC_USER_OVERLAY"] = "사용자 오버레이",
+    ["DEBUG_IDR_LOC_SECTION"] = "섹션",
+    ["DEBUG_IDR_LOC_GROUP"] = "그룹 아이콘",
+    ["DEBUG_IDR_DOES_SHORTCUT"] = "선택한 검색 바로가기의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_STANDALONE"] = "대상 없이 단독 아이콘 디자이너를 엽니다",
+    ["DEBUG_IDR_DOES_NOTE"] = "해당 노트의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_TODO"] = "할 일 항목의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_CATEGORY"] = "분류의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_PIN"] = "해당 핀의 모양을 설정합니다",
+    ["DEBUG_IDR_DOES_PACK"] = "핀 팩의 공유 모양을 설정합니다",
+    ["DEBUG_IDR_DOES_TRACKER_LIST"] = "해당 목록의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_TRACKER_SECTION"] = "해당 섹션의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_TRACKER_STEP"] = "해당 단계의 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_CURSOR"] = "해당 커서 모양을 설정합니다",
+    ["DEBUG_IDR_DOES_OVERLAY"] = "해당 오버레이 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_BLIZZARD"] = "블리자드 아이콘 창에서 단일 아이콘 선택기를 엽니다",
+    ["DEBUG_IDR_DOES_BAG_SECTION"] = "해당 섹션 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_BAG_CATEGORY"] = "해당 분류 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_BAG_GROUP"] = "해당 그룹 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_BANK_TAB"] = "은행 탭 아이콘을 고릅니다",
+    ["DEBUG_IDR_DOES_SHIPMENT"] = "해당 발송 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_SHOP_LIST"] = "해당 목록 아이콘을 설정합니다",
+    ["DEBUG_IDR_DOES_FARM_GROUP"] = "해당 파밍 그룹 아이콘을 설정합니다",
+    ["DEBUG_IDR_HINT_SHORTCUT"] = "바로가기를 선택한 뒤 아이콘 디자이너 링크를 사용하세요.",
+    ["DEBUG_IDR_HINT_ADD_NOTE"] = "노트 추가를 클릭해 아이콘 디자이너 버튼을 보세요.",
+    ["DEBUG_IDR_HINT_NOTE_PROPS"] = "노트 속성을 열어 아이콘 디자이너 버튼을 보세요.",
+    ["DEBUG_IDR_HINT_NOTE_CAT"] = "분류 관리를 클릭해 분류 아이콘을 보세요.",
+    ["DEBUG_IDR_HINT_WAYPINS_OFF"] = "OneWay Pins가 꺼져 있습니다. 이 위치를 검토하려면 켜세요.",
+    ["DEBUG_IDR_HINT_PACK_LOOK"] = "핀 팩을 연 뒤 팩 모양을 여세요.",
+    ["DEBUG_IDR_HINT_RIGHT_CLICK"] = "이 항목에 나온 행이나 칸을 오른쪽 클릭하세요.",
+    ["DEBUG_IDR_HINT_EDIT_LIST"] = "선택한 목록에서 편집을 클릭하세요.",
+    ["DEBUG_IDR_HINT_EDIT_SECTION"] = "섹션에서 편집을 클릭하세요.",
+    ["DEBUG_IDR_HINT_EDIT_STEP"] = "단계에서 편집을 클릭하세요.",
+    ["DEBUG_IDR_HINT_OVERLAY_UPGRADE"] = "장비 업그레이드 오버레이를 선택하세요.",
+    ["DEBUG_IDR_HINT_OVERLAY_USER"] = "사용자 오버레이를 선택하세요.",
+    ["DEBUG_IDR_HINT_MACROS"] = "매크로 아이콘 선택기를 열어 아이콘 디자이너 버튼을 보세요.",
+    ["DEBUG_IDR_HINT_GROUP_BY"] = "분류를 선택하고 그룹 기준을 없음이 아닌 값으로 바꾸세요.",
+    ["DEBUG_IDR_HINT_BANK_TAB"] = "은행 탭을 오른쪽 클릭한 뒤 탭 아이콘을 클릭하세요.",
+    ["DEBUG_IDR_HINT_SHIPMENT"] = "발송을 선택하세요.",
+    ["DEBUG_IDR_HINT_SHOP_LIST"] = "목록을 오른쪽 클릭한 뒤 목록 아이콘을 선택합니다.",
+    ["DEBUG_IDR_HINT_FARM"] = "파밍 그룹 머리글을 오른쪽 클릭하세요.",
     ["UITEST_CORE"] = "코어",
     ["UITEST_SCREENS"] = "화면",
     ["UITEST_POPUPS"] = "팝업",
@@ -1239,7 +1290,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer는 현재 디자인에서 열립니다. 고른 것이 없으면, 선택기를 열고 확인을 눌러도 아이콘이 추가되지 않습니다. 기본값 사용은 원래 그림을 되돌리고, 아이콘 없음은 아이콘 없이 시작하는 목록에 씁니다.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_CORE_086"] = "메모, 지도 핀, 오버레이, 검색 단축키의 아이콘을 꾸미세요. QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker, Catalog에서도 Icon Designer를 찾으세요.",
+    ["WHATS_NEW_C_CORE_086"] = "노트, 지도 핀, 오버레이, 검색 바로가기의 아이콘을 바꿀 수 있습니다. 아이콘 디자이너는 이렇게 직접 만든 목록과 가방 이름, 트래커, 쇼핑 목록, 우편 발송, 은행 탭에 남습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "이동 방식, 즐겨찾기, 홈 애드온 카드, 알림은 기본 아이콘을 사용합니다. 표시의 이동 방식은 이제 탭과 드롭다운만 바꿉니다.",
     -- Machine-drafted.
@@ -1292,8 +1343,14 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_CORE_112"] = "애드온 받기 창이 아이콘, 설명, 상태, 복사 링크를 보여 줍니다.",
     ["WHATS_NEW_C_CORE_113"] = "재시작 전에는 WoW가 불러올 수 없는 기능을 켜면 이제 UI 재시작 안내와 UI 재시작 버튼이 표시됩니다.",
     ["WHATS_NEW_C_CORE_114"] = "다른 애드온 아이콘이 더 이상 분홍색이 되지 않습니다. 없는 OneWoW 미디어는 디버그 창에서 분홍 표시를 켜기 전까지 표시되지 않습니다.",
+    ["WHATS_NEW_C_CORE_115"] = "아이콘 디자이너는 노트, 핀, 트래커, 가방 이름, 쇼핑 목록, 오버레이, 커서 표시, 검색 바로가기, 우편 발송, 은행 탭에 남습니다. 카탈로그, AltTracker, Direct Deposit, 대부분의 QoL 칸에 있던 추가 버튼은 없어졌습니다.",
+
     ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
     ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
+    ["WHATS_NEW_H_ICONTRIM_TITLE"] = "아이콘 디자이너 버튼 감소",
+
+    ["WHATS_NEW_H_ICONTRIM_BODY"] = "아이콘 디자이너는 직접 만든 노트, 목록, 핀, 오버레이, 바로가기에 남습니다. 카탈로그, AltTracker, Direct Deposit, 대부분의 QoL 칸은 원래 아이콘을 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1334,6 +1391,9 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     ["WHATS_NEW_C_QOL_023"] = "주문, 아이템 또는 다른 ID 대상에 마우스를 올려도 기술 ID 툴팁이 더 이상 오류를 내지 않습니다.",
+    ["WHATS_NEW_C_QOL_024"] = "미니맵 도구: 바라보는 방향으로 회전은 둥근 지도에서 더 잘 보인다고 안내합니다. 디버그 아이콘은 숨긴 뒤에도 저장한 자리를 유지하고, 지도 바깥에 조금 둘 수 있으며, 배치하는 동안 지역 이름과 시계를 숨기고, 버튼 위치 초기화로 되돌립니다.",
+    ["WHATS_NEW_C_QOL_025"] = "아이콘 디자이너는 커서 가운데 표시, 오버레이, 매크로 아이콘 선택에 남습니다. 수집기 칸, 지도 도구, 가방 바, 퀘스트 바, 차원문, 나머지 커서 조각은 원래 그림을 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.
@@ -1368,6 +1428,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_DEV_016"] = "OneWoW가 꺼져 있으면 DevTool은 켜져 있을 때 로드되고 미니맵에 자기 버튼을 둡니다. /1wdt로 여세요.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_017"] = "OneWoW가 꺼져 있으면 미니맵 버튼이 중립 문장을 사용합니다.",
+    ["WHATS_NEW_C_DEV_018"] = "설정에서 코어 플래그를 수정하지 않고 OneWoW 디버그 창을 열 수 있고, 로그인 때 열리게 할 수도 있습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1416,6 +1477,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_AT_023"] = "그 설정은 저장된 각 데이터베이스를 두 열로 나열합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "경매 시간 경고, 경험치 비활성 표시, 던전 대체 아이콘이 다시 보입니다.",
+    ["WHATS_NEW_C_AT_025"] = "AltTracker는 캐릭터 이름, 직업 행, 화폐, 전문 기술, 집중, 경매 검색 재사용 대기시간에서 아이콘 디자이너를 더 이상 열지 않습니다. 해당 행은 게임 아이콘을 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1428,6 +1491,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_CAT_005"] = "Catalog 카드, 목록, 저널 항목은 Icon Designer 그림을 쓸 수 있습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "퀘스트 행은 가장 강한 상태를 아이콘으로 씁니다. 전투부대 완료, 이 캐릭터에서 완료, 이 캐릭터에서 진행 중, 추적 부캐에서 완료, 추적 부캐에서 진행 중, 또는 시작 전입니다. 빨간 표시는 다른 상태도 해당된다는 뜻입니다. 아이콘에 마우스를 올리면 무엇이 해당되는지 봅니다. 즐겨찾기 별은 오른쪽 가운데에 있습니다.",
+    ["WHATS_NEW_C_CAT_007"] = "카탈로그 설정에서 즐겨찾기, 수집 태그, 퀘스트 상태 아이콘용 아이콘 디자이너가 빠졌습니다. 해당 표시는 원래 그림을 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1496,6 +1561,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_BAGS_033"] = "가방, 은행, 길드 은행, 길드 은행 기록은 제목 표시줄을 따릅니다. 얇게, 보통, 없음은 그 공간을 아이템에 돌려줍니다. 제목 표시줄을 끌어 창을 옮기세요.",
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "분류, 설정, 정리, Shopping List, Direct Deposit, 검색 저장, 일치 아이템 맡기기는 새 아이콘을 사용합니다.",
+    ["WHATS_NEW_C_BAGS_035"] = "사용자 분류 관리자의 출처 표시는 원래 점을 유지합니다. 그룹 아이콘은 분류 관리자에서 계속 바꿉니다. 가방 화면의 그룹 머리글을 오른쪽 클릭해도 아이콘 디자이너가 열리지 않습니다. 은행 탭 아이콘은 단일 아이콘 선택을 그대로 씁니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1522,6 +1589,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_MAIL_012"] = "보내기는 글을 쓸 공간이 더 있습니다. 첨부는 Bags와 같은 칸을 쓰고, 보내기 버튼은 우편 요금을 보여 줍니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "배송에 마우스를 올려도 오류가 나지 않습니다.",
+    ["WHATS_NEW_C_MAIL_014"] = "우편 설정에서 주소 출처나 활동 표시용 아이콘 디자이너가 더 이상 열리지 않습니다. 발송 아이콘은 남습니다. 역할 아이콘은 역할 이름만 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1547,13 +1616,17 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "쇼핑 또는 파밍 아이템에 마우스를 올리면 툴팁 아래에 단축 동작이 나옵니다. 파밍은 OneWoW 곳곳의 아이템이 출처별로 어떻게 묶이는지 설명합니다.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_SL_013"] = "목록을 오른쪽 클릭하고 아이콘 사용자 지정을 골라 목록, 알림, 완료 아이콘을 바꾸세요. 아이콘 없음을 고르면 제거됩니다.",
+    ["WHATS_NEW_C_SL_013"] = "목록을 오른쪽 클릭한 뒤 목록 아이콘을 선택해 바꿉니다. 아이콘 없음을 선택하면 제거됩니다.",
+    ["WHATS_NEW_C_SL_014"] = "쇼핑 목록은 목록 아이콘을 유지합니다. 알림 아이콘과 완료 아이콘은 없어졌습니다. 파밍 그룹은 그룹 아이콘을 그대로 둡니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "골드에서 계정 규칙 또는 캐릭터 재정의를 고르고, 유지할 금액을 정하고, 입금, 인출, 또는 둘 다를 고르세요. 미리보기는 은행에서 일어날 일을 보여 주고, 둘 다 고르지 않으면 경고합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "아이템은 전투귀속 아이템과 재료, 보관할 아이템, 입금 목록을 나눕니다. 지금 아이템 입금은 목록에 있는 아이템만 옮깁니다.",
+    ["WHATS_NEW_C_DD_004"] = "Direct Deposit는 골드, 부대, 보관, 아이템 목록 행에서 아이콘 디자이너를 더 이상 제공하지 않습니다. 보관 메시지는 기본 체크 표시를 쓰고, 아이템 행은 아이템 아이콘을 유지합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1572,6 +1645,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_TR_008"] = "추적기의 편집에는 이제 진영, 전문 기술, 달력 일정이 있습니다. 그것들은 고정된 추적기에서 맞지 않는 섹션을 숨깁니다. 얼라이언스 또는 호드로 정한 섹션은 머리글에 그것을 보여 줍니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "고정된 추적기에서 이 캐릭터에 해당하는 것이 없으면, 핀은 빈칸으로 남지 않고 그렇다고 말합니다.",
+    ["WHATS_NEW_C_TR_010"] = "사용자 목록 만들기에서 더 이상 아이콘을 묻지 않습니다. 목록 아이콘은 나중에 목록 편집에서 정합니다.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1611,4 +1686,6 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "메모의 삭제는 휴지통 그림을 사용합니다. 고정은 핀 그림, 메모 속성은 설정 그림, 알림은 알림 그림을 사용합니다. NPC의 길 표시 만들기는 경로 그림을 사용합니다. 할 일의 초기화, 추가, 삭제는 그 그림들을 사용합니다. 분류 관리는 관리 그림, 도움말은 도움말 그림, 정렬은 정렬 그림을 사용합니다.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins는 이제 한밤 팩만 표시합니다. 오리지널부터 내부 전쟁, 그리고 기타는 더 이상 포함되지 않습니다. 그 핀이 아직 필요하면 팩 문자열을 가져오세요. 직접 저장한 핀은 그대로입니다.",
+    ["WHATS_NEW_C_NOTES_021"] = "플레이어, NPC, 지역, 아이템의 알림 아이콘은 기본 알림 그림을 유지합니다. 아이콘 디자이너는 노트, 분류, 체크리스트, 핀에 남습니다.",
+
 })

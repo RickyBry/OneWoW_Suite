@@ -95,38 +95,6 @@ local function HideSettingsPopover()
     end
 end
 
-local function ShowMailIconMenu(button)
-    local entries = {
-        { kind = "title", label = L["TT_ADDRESS_BROWSE"] },
-    }
-    local function AddSlot(label, key, onAccept)
-        tinsert(entries, {
-            label = label,
-            action = function()
-                HideSettingsPopover()
-                OneWoW_GUI:ShowIconSlotPicker(key, {
-                    allowClear = true,
-                    onAccept = onAccept,
-                })
-            end,
-        })
-    end
-    for _, source in ipairs({ "alt", "favorite", "recent", "contact", "friend", "guild" }) do
-        AddSlot(L["SRC_" .. strupper(source)], "mail:source:" .. source)
-    end
-    tinsert(entries, { kind = "title", label = L["TAB_ACTIVITY"] })
-    local function RefreshActivity()
-        if currentTab == "activity" then
-            ns.ActivityUI:Refresh()
-        else
-            Shell:UpdateActivityBadge()
-        end
-    end
-    AddSlot(L["ACTIVITY_PENDING_HEADER"], "mail:pending", RefreshActivity)
-    AddSlot(L["ACTIVITY_LOG_HEADER"], "mail:log", RefreshActivity)
-    OneWoW_GUI:ShowContextMenu(button, entries)
-end
-
 local function SelectTab(tab)
     currentTab = tab
     if not shellFrame then
@@ -568,14 +536,9 @@ function Shell:Ensure()
     })
     local ackTip = OneWoW_GUI:CreateFS(content, 10)
     OneWoW_GUI:BindThemeColor(ackTip, "text", "TEXT_MUTED")
-    local designer = OneWoW_GUI:CreateFitTextButton(content, {
-        text = L["ICON_DESIGNER"],
-        height = Const.GUI.BUTTON_HEIGHT,
-        onClick = ShowMailIconMenu,
-    })
     local function LayoutPopover()
         if not popover:IsShown() then return end
-        local width = math.min(tabBar:GetWidth() - 2 * inset, math.max(360, designer:GetWidth(),
+        local width = math.min(tabBar:GetWidth() - 2 * inset, math.max(360,
             OneWoW_GUI:MeasureStringWidth(L["SETTINGS_SEND_ACK_TIMEOUT"], 11)))
         EnsurePopRows(width)
         content:SetWidth(width)
@@ -605,8 +568,6 @@ function Shell:Ensure()
         ackSlider:SetWidth(width)
         y = y + ackSlider:GetHeight() + gap
         Label(ackTip, L["TT_SETTINGS_SEND_ACK_TIMEOUT"])
-        Place(designer, 0, y)
-        y = y + designer:GetHeight()
         content:SetHeight(y)
         local maxHeight = shellFrame:GetHeight() - titleBar:GetHeight() - tabBar:GetHeight() - grip:GetHeight() - 2 * inset
         popover:SetSize(width + 2 * inset, math.min(maxHeight, y + 2 * inset))
@@ -690,12 +651,6 @@ function Shell:UpdateActivityBadge()
         pending:SetFitText(string.format("%s (%d)", L["TAB_ACTIVITY"], count))
         pending:SetActive(currentTab == "activity")
         reserve = reserve + pending:GetWidth() + gap
-        local canvas = OneWoW_GUI:ApplyIconDesign(pending, OneWoW_GUI:GetIconSlot("mail:pending"), 16)
-        if canvas then
-            canvas:ClearAllPoints()
-            canvas:SetPoint("RIGHT", pending, "LEFT", -gap, 0)
-            reserve = reserve + canvas:GetWidth() + gap
-        end
     else
         tinsert(tabs, { id = "activity", label = L["TAB_ACTIVITY"] })
     end

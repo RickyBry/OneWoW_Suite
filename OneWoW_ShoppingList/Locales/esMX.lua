@@ -176,10 +176,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["OWSL_ALERT_OPEN"] = "Clic izquierdo: abrir lista",
     ["OWSL_ALERT_DISMISS"] = "Clic derecho: descartar",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Personalizar iconos",
     ["OWSL_LIST_ICON"] = "Icono de lista",
-    ["OWSL_REMINDER_ICON"] = "Icono de recordatorio",
-    ["OWSL_COMPLETION_ICON"] = "Icono de tarea completada",
     ["OWSL_GROUP_ICON"] = "Icono de grupo",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Activar tooltips de objetos",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "ESTADO DEL ADDON",

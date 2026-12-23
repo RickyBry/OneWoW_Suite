@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMSKIN_SECTION_DEBUG"] = "Strumenti per sviluppatori",
     ["MMSKIN_DEBUG_SHOW"] = "Mostra icone di debug",
     ["MMSKIN_DEBUG_HIDE"] = "Nascondi icone di debug",
-    ["MMSKIN_DEBUG_DESC"] = "Forza la visibilità di tutte le icone tracciate con etichette colorate. Trascina un'etichetta per posizionare quell'icona sulla minimappa; le posizioni vengono salvate. Nascondi il debug per riportare le icone nel blocco (a meno che la minimappa non sia staccata). Utile quando le icone non si attivano da sole (es. nessuna posta nella cassetta).",
+    ["MMSKIN_DEBUG_DESC"] = "Mostra tutte le icone seguite cosi puoi trascinarle. Nome zona e orologio restano nascosti mentre e attivo. Ogni icona puo stare fino a circa un pollice fuori dalla minimappa. Nascondi debug tiene i posti salvati e rimette nome zona e orologio.",
+    ["MMSKIN_DEBUG_RESET"] = "Reimposta le posizioni",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic sinistro e trascina per spostare questa icona sulla minimappa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Scostamento salvato: %.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Ruota con la direzione",
-    ["MMSKIN_ROTATE_DESC"] = "Ruota la minimappa insieme alla tua direzione. L'impostazione precedente torna quando disattivi questa opzione.",
+    ["MMSKIN_ROTATE_DESC"] = "Ruota la minimappa insieme alla tua direzione. Si vede meglio con una mappa rotonda. L'impostazione precedente torna quando disattivi questa opzione.",
     ["MMSKIN_SUBZONE"] = "Sottozona sotto la zona",
     ["MMSKIN_SUBZONE_DESC"] = "Mostra la sottozona su una seconda riga sotto il nome della zona quando il testo della zona è attivo. Senza sottozona, il nome della zona resta su una riga.",
     ["MMSKIN_HOVER_BLIZZ"] = "Pulsanti al passaggio",

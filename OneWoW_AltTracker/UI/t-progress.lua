@@ -618,17 +618,6 @@ local function CreateSubTabContent(contentFrame, columnsConfig, subTabKey, tabNa
                     end
                 end,
             })
-            if col and col.currencyData then
-                local currencyID = col.currencyData.currencyID
-                entries.lead = {
-                    {
-                        label = L["ICON_DESIGNER"],
-                        action = function()
-                            ns.UI.EditTrackedCurrencyIcon(currencyID)
-                        end,
-                    },
-                }
-            end
             return entries
         end,
         onColumnsReordered = function(cols)
@@ -855,7 +844,7 @@ local function AddTrackedCurrencyLines(grid, panel, endgameData)
         elseif capPct >= 0.7 then
             color = "ACCENT_PRIMARY"
         end
-        ns.UI.AddRosterDetailLine(grid, panel, "alttracker:currency:" .. cl.id, cl.name .. ": " .. cl.text, color)
+        ns.UI.AddRosterDetailLine(grid, panel, cl.name .. ": " .. cl.text, color)
     end
 end
 

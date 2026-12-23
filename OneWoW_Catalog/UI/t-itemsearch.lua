@@ -345,7 +345,7 @@ local function BindItemListRow(row, index, result, state)
     end
 
     if row.favBtn and result.itemID then
-        ns.CardChrome.SetFavorite(row.favBtn, "itemSearch", ns.Favorites:IsFavorite("itemSearch", result.itemID))
+        row.favBtn:SetFavorite(ns.Favorites:IsFavorite("itemSearch", result.itemID))
         row.favBtn:Show()
     elseif row.favBtn then
         row.favBtn:Hide()
@@ -359,7 +359,6 @@ local function BindItemListRow(row, index, result, state)
         end
     end
     local owned = IsOwned(result)
-    ns.CardChrome.SetCollectionBadge(row, row.icon, owned)
     if owned ~= nil then
         row.statusText:SetText(owned and COLLECTED or NOT_COLLECTED)
         row.statusText:SetTextColor(OneWoW_GUI:GetThemeColor(owned and "TEXT_FEATURES_ENABLED" or "TEXT_MUTED"))
@@ -422,7 +421,6 @@ ShowItemDetail = function(result)
     hIcon:SetPoint("BOTTOMRIGHT", -1, 1)
     hIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     hIcon:SetTexture(result.icon or 134400)
-    ns.CardChrome.SetCollectionBadge(hIconFrame, hIcon, IsOwned(result))
 
     hIconFrame:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

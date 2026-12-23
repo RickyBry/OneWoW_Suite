@@ -607,23 +607,6 @@ function BagBarModule:UpdateBar()
     end
 
     self:LayoutButtons(visible)
-    local size = math.floor(buttons[1]:GetWidth() * 0.42)
-    for i = 1, visible do
-        local entry = entries[i]
-        local kind = "item"
-        if entry and entry.kind == "macro" then
-            kind = "macro"
-        elseif entry and entry.manualPin == 1 then
-            kind = "manual"
-        end
-        local b = buttons[i]
-        local design = OneWoW_GUI:GetIconSlot("qol:bagbar:" .. kind)
-        local badge = OneWoW_GUI:ApplyIconDesign(b, design, size, nil, false)
-        if badge then
-            badge:ClearAllPoints()
-            badge:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
-        end
-    end
     barFrame:Show()
 end
 

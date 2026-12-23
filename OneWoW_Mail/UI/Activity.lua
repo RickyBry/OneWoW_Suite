@@ -475,7 +475,6 @@ local function RefreshPending()
             pendingChild.emptyFs:Hide()
         end
         local designs = {}
-        local pendingDesign = OneWoW_GUI:GetIconSlot("mail:pending")
         for _, shipment in ipairs(ns.db.global.mail.shipments) do
             designs[shipment.id] = ns.ShipmentsUI:GetIconDesign(shipment)
         end
@@ -485,7 +484,7 @@ local function RefreshPending()
             row.groupKey = key
             row.shipmentId = group.shipmentId
             row.target = group.target
-            PlaceActivityIcon(row, designs[group.shipmentId] or pendingDesign)
+            PlaceActivityIcon(row, designs[group.shipmentId])
             row.summary:SetText((group.shipmentName or group.shipmentId or "?")
                 .. " >> " .. (group.target or "?"))
 
@@ -555,7 +554,6 @@ local function RefreshLog()
         if logChild.emptyFs then
             logChild.emptyFs:Hide()
         end
-        local logDesign = OneWoW_GUI:GetIconSlot("mail:log")
         for i = #entries, 1, -1 do
             local e = entries[i]
             local row = AcquireLogRow()
@@ -564,7 +562,7 @@ local function RefreshLog()
             row.expandBtn:SetAlpha(canExpand and 1 or 0.25)
             row.expandBtn:EnableMouse(canExpand)
 
-            PlaceActivityIcon(row, logDesign)
+            PlaceActivityIcon(row, nil)
             local summary = date("%H:%M ", e.time) .. EntryContext(e) .. e.message
             row.summary:SetText(summary)
             row.summary:SetTextColor(OneWoW_GUI:GetThemeColor(SEVERITY_COLOR[e.severity] or "TEXT_SECONDARY"))

@@ -175,10 +175,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_ALERT_OPEN"] = "Left-click: Open Shopping List",
     ["OWSL_ALERT_DISMISS"] = "Right-click: Dismiss",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Customize icons",
     ["OWSL_LIST_ICON"] = "List icon",
-    ["OWSL_REMINDER_ICON"] = "Reminder icon",
-    ["OWSL_COMPLETION_ICON"] = "Completion icon",
     ["OWSL_GROUP_ICON"] = "Group icon",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Enable item tooltips",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "ADDON STATUS",

@@ -23,10 +23,10 @@ local function CurrencyName(id)
     return CURRENCY .. " " .. id
 end
 
---- Headers and tracking controls share the same slot and native fallback.
+--- Headers and tracking controls share the native currency icon.
 ---@param host Frame
 ---@param currencyID number
----@return Frame|Texture
+---@return Texture
 function ns.UI.PaintTrackedCurrency(host, currencyID)
     local icon = host.currencyTexture
     if not icon then
@@ -38,10 +38,8 @@ function ns.UI.PaintTrackedCurrency(host, currencyID)
     local info = C_CurrencyInfo.GetCurrencyInfo(currencyID)
     local fileID = info and info.iconFileID
     icon:SetTexture(fileID and fileID > 0 and fileID or "Interface\\Icons\\INV_Misc_QuestionMark")
-    local design = OneWoW_GUI:GetIconSlot("alttracker:currency:" .. currencyID)
-    local canvas = OneWoW_GUI:ApplyIconDesign(host, design, 18, nil, false)
-    icon:SetShown(not canvas)
-    return canvas or icon
+    icon:Show()
+    return icon
 end
 
 local function CollectRaidNames()
@@ -158,20 +156,6 @@ local function NotifyCurrencies()
     else
         NotifyStrip()
     end
-end
-
---- The column menu and tracking dialog can both be open during an edit.
----@param currencyID number
-function ns.UI.EditTrackedCurrencyIcon(currencyID)
-    OneWoW_GUI:ShowIconSlotPicker("alttracker:currency:" .. currencyID, {
-        allowClear = true,
-        onAccept = function()
-            if trackingDialog and trackingDialog.frame:IsShown() then
-                trackingDialog.RebuildCurrencies()
-            end
-            NotifyCurrencies()
-        end,
-    })
 end
 
 local function MakeInfoRow(parent, text)
@@ -614,13 +598,9 @@ local function BuildDialog()
         if not button then
             button = OneWoW_GUI:CreateChromeButton(owner, {
                 chrome = false,
-                onClick = function(myself)
-                    ns.UI.EditTrackedCurrencyIcon(myself.currencyID)
-                end,
                 onEnter = function(myself)
                     GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
                     GameTooltip:SetText(CurrencyName(myself.currencyID))
-                    GameTooltip:AddLine(L["ICON_DESIGNER"], OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
                     GameTooltip:Show()
                 end,
                 onLeave = GameTooltip_Hide,

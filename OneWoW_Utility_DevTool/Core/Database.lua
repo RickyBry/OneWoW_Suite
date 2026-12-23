@@ -204,6 +204,7 @@ function ns:InitializeDatabase()
             deferTextureBrowserData = false,
             deferSoundBrowserData = false,
             installNoticeAcknowledged = false,
+            openCoreDebug = false,
             selftest = {
                 mountName = "",
                 maxSeconds = 240,

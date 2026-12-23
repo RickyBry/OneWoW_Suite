@@ -155,33 +155,6 @@ local function PlaceLabel(label, text, x, y, width, mod, groupKey)
     local design = mod and mod.iconDesign
     if groupKey then
         design = (mod.groupIcons and mod.groupIcons[groupKey]) or mod.groupIconDesign
-        hit:SetScript("OnMouseUp", function(_, button)
-            if button ~= "RightButton" then return end
-            OneWoW_GUI:ShowContextMenu(hit, {
-                { kind = "title", label = text },
-                { label = L["ICON_DESIGNER"], action = function()
-                    OneWoW_GUI:ShowIconPickerDialog({
-                        current = design,
-                        allowClear = true,
-                        onAccept = function(value)
-                            if value or mod.groupIcons then
-                                local icons = OneWoW_GUI.DB:Ensure(mod, "groupIcons")
-                                icons[groupKey] = value
-                                if not next(icons) then mod.groupIcons = nil end
-                            end
-                            ns.CategoryController:RefreshUI({ invalidate = false, refreshUI = false })
-                        end,
-                    })
-                end },
-            })
-        end)
-        hit:SetScript("OnEnter", function()
-            GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
-            GameTooltip:SetText(text)
-            local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
-            GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"], r, g, b, true)
-            GameTooltip:Show()
-        end)
     end
     local canvas = OneWoW_GUI:ApplyIconDesign(hit, design, 12)
     local inset = canvas and 14 or 0

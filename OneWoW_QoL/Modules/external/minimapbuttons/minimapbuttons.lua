@@ -1306,15 +1306,11 @@ end
 
 local enhancedPool = {}
 
-local function PaintLauncher(btn, hovered)
-    local design = OneWoW_GUI:GetIconSlot(btn.designSlot)
+local function PaintLauncher(btn)
     if btn._addon then
         OneWoW:ApplyFeatureIconAlert(btn._icon, btn._addon)
-        if OneWoW:FeatureIconHasAlert(btn._addon) then design = nil end
     end
-    local size = btn:GetWidth()
-    local canvas = OneWoW_GUI:ApplyIconDesign(btn, design, hovered and size * 1.12 or size, nil, hovered)
-    btn._icon:SetShown(not canvas)
+    btn._icon:Show()
 end
 
 local function AddEnhancedButton(comp, action)
@@ -1332,14 +1328,13 @@ local function AddEnhancedButton(comp, action)
     if not btn then
         btn = OneWoW_GUI:CreateRoundIcon(containerFrame, { size = 28, texture = texture, atlas = atlas })
         enhancedPool[id] = btn
-        btn.designSlot = "qol:collector:" .. id
     else
         btn:SetRoundIcon({ texture = texture, atlas = atlas })
     end
     btn._addon = comp.addon
 
     btn:SetScript("OnEnter", function(self)
-        PaintLauncher(self, true)
+        PaintLauncher(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(comp.name, 1, 0.82, 0, true)
         if comp.ver and comp.ver ~= "" then
@@ -1351,7 +1346,7 @@ local function AddEnhancedButton(comp, action)
         GameTooltip:Show()
     end)
     btn:SetScript("OnLeave", function(self)
-        PaintLauncher(self, false)
+        PaintLauncher(self)
         GameTooltip:Hide()
     end)
 
@@ -1790,7 +1785,7 @@ function MinimapButtonsModule:LayoutContainer()
             btn:ClearAllPoints()
             btn:SetSize(owSize, owSize)
             btn:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, y)
-            PaintLauncher(btn, false)
+            PaintLauncher(btn)
             if openingFly then
                 btn:SetAlpha(0)
             else
@@ -2717,8 +2712,7 @@ local function CreateHubButton()
     tex:SetAllPoints()
     hubButton.icon = tex
     hubButton._icon = tex
-    hubButton.designSlot = "qol:collector:hub"
-    PaintLauncher(hubButton, false)
+    PaintLauncher(hubButton)
 
     local badgeHost = OneWoW_GUI:CreateLayoutFrame(hubButton, {})
     badgeHost:SetAllPoints()
@@ -2729,7 +2723,7 @@ local function CreateHubButton()
     hubButton.badge = badge
 
     hubButton:SetScript("OnEnter", function(self)
-        PaintLauncher(self, true)
+        PaintLauncher(self)
         if FanLayoutOn() then
             ExpandFan()
         end
@@ -2749,7 +2743,7 @@ local function CreateHubButton()
         GameTooltip:Show()
     end)
     hubButton:SetScript("OnLeave", function(self)
-        PaintLauncher(self, false)
+        PaintLauncher(self)
         GameTooltip:Hide()
         NoteFanLeave()
     end)
@@ -2778,10 +2772,10 @@ end
 function MinimapButtonsModule:UpdateIcon()
     if hubButton and hubButton.icon then
         hubButton.icon:SetTexture(GetCurrentIcon())
-        PaintLauncher(hubButton, hubButton:IsVisible() and hubButton:IsMouseOver())
+        PaintLauncher(hubButton)
     end
     for _, btn in ipairs(enhancedRow) do
-        PaintLauncher(btn, btn:IsVisible() and btn:IsMouseOver())
+        PaintLauncher(btn)
     end
 end
 
@@ -3170,7 +3164,7 @@ function MinimapButtonsModule:OnEnable()
     EventRegistry:UnregisterCallback(alertEvent, self)
     EventRegistry:RegisterCallback(alertEvent, function()
         for _, btn in ipairs(enhancedRow) do
-            PaintLauncher(btn, btn:IsVisible() and btn:IsMouseOver())
+            PaintLauncher(btn)
         end
     end, self)
 end

@@ -123,7 +123,7 @@ function CatMgrUI.BeginDragCollapse(secRow)
             if row then row:Hide() end
             st.nextIdx = st.nextIdx - 1
             st.hiddenCount = st.hiddenCount + 1
-            CatMgrUI.ApplyFollowerShift(st.hiddenCount * 28)
+            CatMgrUI.ApplyFollowerShift(st.hiddenCount * CatMgrUI.MEMBER_ROW_HEIGHT)
         end
         if st.nextIdx == 0 then
             CatMgrUI.StopDragDriver()
@@ -369,78 +369,57 @@ CatMgrUI.BuildSectionMemberRows = function(secRow, section, sectionID, startY)
         local key = isBuiltin and ("builtin:" .. catName) or catID
         if key then
             local isSelCat = (CatMgrUI.selectedCatKey == key)
-
-            local row = OneWoW_GUI:CreateChromeButton(CatMgrUI.leftWrapper, {
-                height = OneWoW_GUI:StandardListRowHeight(1),
-            })
-            row:SetPoint("TOPLEFT", CatMgrUI.leftWrapper, "TOPLEFT", 16, -y)
-            row:SetPoint("RIGHT",   CatMgrUI.leftWrapper, "RIGHT",    0, 0)
-            ---@diagnostic disable-next-line: param-type-mismatch
-            tinsert(CatMgrUI.leftLayoutFrames, { frame = row, origX = 16, origY = y })
-            secRow._catMgrTailIndex = #CatMgrUI.leftLayoutFrames
-            if isSelCat then
-                row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            elseif isBuiltin then
-                row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_TERTIARY"))
-                row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            else
-                row:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_SECONDARY"))
-                row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
-            end
-
-            row._catMgrKind       = "member"
-            row._catMgrSectionID  = sectionID
-            row._catMgrSectionIdx = catIdx
-            row._catMgrSelected   = isSelCat
-
             local captEKey = key
-            row:SetScript("OnClick", function()
-                if reorder:IsActive() then return end
-                CatMgrUI.selectedCatKey = captEKey
-                CatMgrUI:Refresh()
-            end)
-
-            local captName = catName
             local catData = (not isBuiltin and catID) and customCats[catID] or nil
             local originKind, importKind = CategoryOrigin:ResolveCategoryOrigin(isBuiltin, catData)
             local captOriginKey = CategoryOrigin:GetOriginTooltipKey(originKind, importKind, false)
-            CatMgrUI.AttachOriginDot(row, originKind, captOriginKey)
-            row:SetScript("OnEnter", function(self)
-                if reorder:IsActive() then return end
-                local locKey = CatMgrUI.BUILTIN_LOCALE_KEYS[captName]
-                local displayName = (locKey and OneWoW.Locale:GetOptional(ADDON_NAME, locKey)) or captName
-                CatMgrUI.ShowOriginTooltip(self, displayName, captOriginKey, "CATEGORY_REORDER_HINT")
-            end)
-            row:SetScript("OnLeave", GameTooltip_Hide)
-
-            local nameX = 8
+            local locKey = CatMgrUI.BUILTIN_LOCALE_KEYS[catName]
+            local displayName = (locKey and OneWoW.Locale:GetOptional(ADDON_NAME, locKey)) or catName
+            local mod = db.global.categoryModifications[catName]
+            local rowOpts = {
+                linesSize = 1,
+                texts = { displayName },
+                zebra = false,
+                accessory = true,
+                iconDesign = mod and mod.iconDesign,
+                onClick = function()
+                    if reorder:IsActive() then return end
+                    CatMgrUI.selectedCatKey = captEKey
+                    CatMgrUI:Refresh()
+                end,
+                onEnter = function(myself)
+                    if reorder:IsActive() then return end
+                    CatMgrUI.ShowOriginTooltip(myself, displayName, captOriginKey, "CATEGORY_REORDER_HINT")
+                end,
+                onLeave = GameTooltip_Hide,
+            }
             if catName ~= "Other" then
                 local capN2 = catName
-                local isDisabled2 = disabled[catName]
-                local cb2 = OneWoW_GUI:CreateCheckbox(row, {
-                    checked = not isDisabled2,
+                rowOpts.checkbox = {
+                    checked = not disabled[catName],
                     onClick = function(myself)
                         local controller = GetController()
                         if controller and controller.SetCategoryEnabled then
                             controller:SetCategoryEnabled(capN2, myself:GetChecked())
                         end
                     end,
-                })
-                cb2:SetPoint("LEFT", row, "LEFT", 4, 0)
-                nameX = 22
+                }
             end
 
-            local locKey2 = CatMgrUI.BUILTIN_LOCALE_KEYS[catName]
-            local nTxt = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            local mod = db.global.categoryModifications[catName]
-            CatMgrUI.PlaceManagerName(row, nTxt, row, nameX, mod and mod.iconDesign)
-            nTxt:SetText((locKey2 and OneWoW.Locale:GetOptional(ADDON_NAME, locKey2)) or catName)
-            if isSelCat then
-                nTxt:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            else
-                nTxt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
+            local row = OneWoW_GUI:CreateListingRow(CatMgrUI.leftWrapper, rowOpts)
+            row:SetPoint("TOPLEFT", CatMgrUI.leftWrapper, "TOPLEFT", 16, -y)
+            row:SetPoint("RIGHT",   CatMgrUI.leftWrapper, "RIGHT",    0, 0)
+            ---@diagnostic disable-next-line: param-type-mismatch
+            tinsert(CatMgrUI.leftLayoutFrames, { frame = row, origX = 16, origY = y })
+            secRow._catMgrTailIndex = #CatMgrUI.leftLayoutFrames
+            row:SetActive(isSelCat)
+
+            row._catMgrKind       = "member"
+            row._catMgrSectionID  = sectionID
+            row._catMgrSectionIdx = catIdx
+            row._catMgrSelected   = isSelCat
+
+            CatMgrUI.AttachOriginDot(row, originKind, captOriginKey)
 
             tinsert(secRow._catMgrMemberRows, row)
             ---@diagnostic disable-next-line: param-type-mismatch
@@ -498,8 +477,11 @@ CatMgrUI.InlineExpandSection = function(sectionID, secRow)
         CatMgrUI.leftScrollFrame:GetScrollChild():SetHeight(newH)
     end
 
-    if secRow._catMgrCollapseTex then
-        secRow._catMgrCollapseTex:SetAtlas("uitools-icon-chevron-down")
+    if secRow.expandBtn then
+        local tex = secRow.expandBtn:GetNormalTexture()
+        if tex then
+            tex:SetAtlas("Gamepad_Rev_Minus_64")
+        end
     end
 end
 

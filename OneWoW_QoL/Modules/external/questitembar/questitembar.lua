@@ -561,8 +561,6 @@ function QuestItemBarModule:LayoutButtons(count)
     local cols    = (dir == "DOWN" or dir == "UP") and 1 or (s.columns or defaultColumns)
     local actualCols = math.min(count, cols)
     local rows       = math.max(1, math.ceil(count / cols))
-    local indicator = OneWoW_GUI:GetIconSlot("qol:questitembar:indicator")
-
     for i = 1, count do
         local b = EnsureButton(i)
         local row = math.floor((i - 1) / cols)
@@ -585,12 +583,6 @@ function QuestItemBarModule:LayoutButtons(count)
         end
 
         OneWoW_GUI:SkinIconFrame(b, { preset = "clean" })
-
-        local badge = OneWoW_GUI:ApplyIconDesign(b, indicator, math.floor(btnSize * 0.42), nil, false)
-        if badge then
-            badge:ClearAllPoints()
-            badge:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
-        end
         b:Show()
     end
 

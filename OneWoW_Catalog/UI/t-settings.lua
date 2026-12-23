@@ -6,62 +6,10 @@ local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 ns.UI = ns.UI or {}
 
-local function CreateIconChoices(parent)
-    local groups = {
-        { label = L["QUESTS_DATA_FAVORITES"],
-            { "favorite:journal", L["TAB_JOURNAL"] },
-            { "favorite:vendors", L["TAB_VENDORS"] },
-            { "favorite:quests", L["TAB_QUESTS"] },
-            { "favorite:itemSearch", L["TAB_ITEMSEARCH"] },
-        },
-        { label = L["JOURNAL_COLLECTIONS"],
-            { "group:TMog", L["JOURNAL_CARD_TMOG"] },
-            { "group:Mount", L["JOURNAL_CARD_MOUNT"] },
-            { "group:Pet", L["JOURNAL_CARD_PET"] },
-            { "group:Toy", L["JOURNAL_CARD_TOY"] },
-            { "group:Housing", L["JOURNAL_CARD_HOUSING"] },
-            { "group:Recipe", L["JOURNAL_CARD_RECIPE"] },
-            { "group:Quest", L["JOURNAL_CARD_QUEST"] },
-            { "collected", COLLECTED },
-            { "missing", NOT_COLLECTED },
-        },
-        { label = L["QUESTS_STATUS_LEGEND_TITLE"],
-            { "quest:completed_current", L["QUESTS_STATUS_LEGEND_COMPLETED_CURRENT"] },
-            { "quest:completed_warband", L["QUESTS_STATUS_LEGEND_COMPLETED_WARBAND"] },
-            { "quest:completed_account", L["QUESTS_STATUS_LEGEND_COMPLETED_ACCOUNT"] },
-            { "quest:pending", L["QUESTS_STATUS_LEGEND_PENDING"] },
-        },
-    }
-    for _, group in ipairs(groups) do
-        group.header = OneWoW_GUI:CreateSectionHeader(parent, {
-            title = L["ICON_DESIGNER"] .. " - " .. group.label, yOffset = 0,
-        })
-        for _, choice in ipairs(group) do
-            local slot = choice[1]
-            local preview = OneWoW_GUI:CreateLayoutFrame(parent)
-            preview:SetSize(18, 18)
-            local function Refresh()
-                ns.CardChrome.PaintSlot(preview, slot, 18)
-            end
-            choice.button = OneWoW_GUI:CreateFitTextButton(parent, {
-                text = choice[2],
-                height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT,
-                onClick = function()
-                    OneWoW_GUI:ShowIconSlotPicker("catalog:" .. slot, { allowClear = true, onAccept = Refresh })
-                end,
-            })
-            preview:SetPoint("RIGHT", choice.button, "LEFT", -4, 0)
-            Refresh()
-        end
-    end
-    return groups
-end
-
 function ns.UI.CreateSettingsTab(parent)
     local _, scrollContent = OneWoW_GUI:CreateSettingsPage(parent)
 
     local sharedL = OneWoW.Locale:GetTable("shared")
-    local choices = CreateIconChoices(scrollContent)
 
     local dbSection = OneWoW_GUI:CreateSectionHeader(scrollContent, { title = sharedL["DATABASE_MANAGER_TITLE"], yOffset = -10 })
 
@@ -110,29 +58,6 @@ function ns.UI.CreateSettingsTab(parent)
         if laying then return end
         laying = true
         local y = 0
-        local right = scrollContent:GetWidth() - 15
-        for _, group in ipairs(choices) do
-            local header = group.header
-            header:ClearAllPoints()
-            header:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
-            header:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, y)
-            header:SetHeight(header:GetMeasuredHeight())
-            y = y - header:GetHeight() - 8
-            local x, height = 15, 0
-            for _, choice in ipairs(group) do
-                local button = choice.button
-                local w = button:GetWidth() + 22
-                if x > 15 and x + w > right then
-                    x, y = 15, y - height - 6
-                    height = 0
-                end
-                button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", x + 22, y)
-                x = x + w + 10
-                height = math.max(height, button:GetHeight())
-            end
-            y = y - height - 12
-        end
         dbSection:ClearAllPoints()
         dbSection:SetPoint("TOPLEFT", scrollContent, "TOPLEFT", 0, y)
         dbSection:SetPoint("TOPRIGHT", scrollContent, "TOPRIGHT", 0, y)

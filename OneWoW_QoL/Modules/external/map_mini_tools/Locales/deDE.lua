@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMSKIN_SECTION_DEBUG"] = "Entwicklerwerkzeuge",
     ["MMSKIN_DEBUG_SHOW"] = "Debug-Symbole anzeigen",
     ["MMSKIN_DEBUG_HIDE"] = "Debug-Symbole ausblenden",
-    ["MMSKIN_DEBUG_DESC"] = "Erzwingt die Sichtbarkeit aller verfolgten Symbole mit farbigen Beschriftungen. Ziehe eine Beschriftung, um das Symbol auf der Minikarte zu platzieren; Positionen werden gespeichert. Blende das Debugging aus, um die Symbole zum Bereich zurückzubringen (sofern die Minikarte nicht gelöst ist). Nützlich, wenn Symbole nicht aktiv ausgelöst werden (z. B. keine Post im Briefkasten).",
+    ["MMSKIN_DEBUG_DESC"] = "Zeigt alle verfolgten Symbole, damit du sie ziehen kannst. Zonenname und Uhr sind dabei ausgeblendet. Jedes Symbol kann etwa einen Zoll ausserhalb der Minikarte sitzen. Debug ausblenden behaelt die gespeicherten Plaetze und bringt Zonenname und Uhr zurueck.",
+    ["MMSKIN_DEBUG_RESET"] = "Schaltflaechenpositionen zuruecksetzen",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Linksklick und ziehen, um dieses Symbol auf der Minikarte zu verschieben.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Gespeicherter Versatz: %.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Mit Blickrichtung drehen",
-    ["MMSKIN_ROTATE_DESC"] = "Dreht die Minikarte mit deiner Blickrichtung. Die vorherige Einstellung wird wiederhergestellt, wenn du dies ausschaltest.",
+    ["MMSKIN_ROTATE_DESC"] = "Dreht die Minikarte mit deiner Blickrichtung. Das sieht mit einer runden Karte besser aus. Die vorherige Einstellung wird wiederhergestellt, wenn du dies ausschaltest.",
     ["MMSKIN_SUBZONE"] = "Unterzone unter der Zone",
     ["MMSKIN_SUBZONE_DESC"] = "Zeigt die Unterzone in einer zweiten Zeile unter dem Zonennamen, wenn der Zonentext aktiv ist. Ohne Unterzone bleibt der Zonenname in einer Zeile.",
     ["MMSKIN_HOVER_BLIZZ"] = "Schaltflächen bei Mauszeiger",

@@ -95,6 +95,57 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["DEBUG_ICON_MISSING"] = "Falta: %s",
     ["DEBUG_MISSING_PINK"] = "Medios de OneWoW faltantes en rosa",
     ["DEBUG_MISSING_PINK_TIP"] = "Pinta de rosa un archivo de medio de OneWoW que falta. Los demas addons no se tocan. Apagado hasta que lo actives.",
+    -- Machine-drafted.
+    ["DEBUG_IDR_TITLE"] = "Revision del disenador de iconos",
+    ["DEBUG_IDR_HINT"] = "Haz clic en una fila para abrir esa pantalla.",
+    ["DEBUG_IDR_UNMARKED"] = "Sin marcar",
+    ["DEBUG_IDR_COUNTS"] = "%d conservar, %d eliminar, %d sin marcar",
+    ["DEBUG_IDR_FILTER_ALL"] = "Todas las ubicaciones",
+    ["DEBUG_IDR_LOC_TODO"] = "Fila de lista",
+    ["DEBUG_IDR_LOC_NOTE_PROPS"] = "Propiedades de la nota",
+    ["DEBUG_IDR_LOC_SECTION_MENU"] = "Menu de cabecera de seccion",
+    ["DEBUG_IDR_LOC_STEP_MENU"] = "Menu de fila de paso",
+    ["DEBUG_IDR_LOC_USER_OVERLAY"] = "Superposicion de usuario",
+    ["DEBUG_IDR_LOC_SECTION"] = "Seccion",
+    ["DEBUG_IDR_LOC_GROUP"] = "Icono de grupo",
+    ["DEBUG_IDR_DOES_SHORTCUT"] = "Establece el icono del atajo de busqueda seleccionado",
+    ["DEBUG_IDR_DOES_STANDALONE"] = "Abre un disenador de iconos independiente sin destino",
+    ["DEBUG_IDR_DOES_NOTE"] = "Establece el icono de esa nota",
+    ["DEBUG_IDR_DOES_TODO"] = "Establece el icono de un elemento de lista",
+    ["DEBUG_IDR_DOES_CATEGORY"] = "Establece el icono de una categoria",
+    ["DEBUG_IDR_DOES_PIN"] = "Establece el aspecto de ese pin",
+    ["DEBUG_IDR_DOES_PACK"] = "Establece el aspecto compartido de un pack de pines",
+    ["DEBUG_IDR_DOES_TRACKER_LIST"] = "Establece el icono de esa lista",
+    ["DEBUG_IDR_DOES_TRACKER_SECTION"] = "Establece el icono de esa seccion",
+    ["DEBUG_IDR_DOES_TRACKER_STEP"] = "Establece el icono de ese paso",
+    ["DEBUG_IDR_DOES_CURSOR"] = "Establece ese aspecto del cursor",
+    ["DEBUG_IDR_DOES_OVERLAY"] = "Establece ese icono de superposicion",
+    ["DEBUG_IDR_DOES_BLIZZARD"] = "Abre el selector de un solo icono en las ventanas de iconos de Blizzard",
+    ["DEBUG_IDR_DOES_BAG_SECTION"] = "Establece ese icono de seccion",
+    ["DEBUG_IDR_DOES_BAG_CATEGORY"] = "Establece ese icono de categoria",
+    ["DEBUG_IDR_DOES_BAG_GROUP"] = "Establece ese icono de grupo",
+    ["DEBUG_IDR_DOES_BANK_TAB"] = "Elige el icono de la pestana del banco",
+    ["DEBUG_IDR_DOES_SHIPMENT"] = "Establece ese icono de envio",
+    ["DEBUG_IDR_DOES_SHOP_LIST"] = "Establece ese icono de lista",
+    ["DEBUG_IDR_DOES_FARM_GROUP"] = "Establece el icono de ese grupo de farmeo",
+    ["DEBUG_IDR_HINT_SHORTCUT"] = "Selecciona un atajo y usa el enlace Disenador de iconos.",
+    ["DEBUG_IDR_HINT_ADD_NOTE"] = "Haz clic en Anadir nota para ver el boton Disenador de iconos.",
+    ["DEBUG_IDR_HINT_NOTE_PROPS"] = "Abre las propiedades de la nota para ver el boton Disenador de iconos.",
+    ["DEBUG_IDR_HINT_NOTE_CAT"] = "Haz clic en Gestionar categorias para ver los iconos de categoria.",
+    ["DEBUG_IDR_HINT_WAYPINS_OFF"] = "OneWay Pins esta desactivado. Activalo para revisar esta ubicacion.",
+    ["DEBUG_IDR_HINT_PACK_LOOK"] = "Abre un pack de pines y luego Aspecto del pack.",
+    ["DEBUG_IDR_HINT_RIGHT_CLICK"] = "Clic derecho en la fila o celda nombrada en esta entrada.",
+    ["DEBUG_IDR_HINT_EDIT_LIST"] = "Haz clic en Editar en la lista seleccionada.",
+    ["DEBUG_IDR_HINT_EDIT_SECTION"] = "Haz clic en Editar en una seccion.",
+    ["DEBUG_IDR_HINT_EDIT_STEP"] = "Haz clic en Editar en un paso.",
+    ["DEBUG_IDR_HINT_OVERLAY_UPGRADE"] = "Selecciona Superposicion de mejora de equipo.",
+    ["DEBUG_IDR_HINT_OVERLAY_USER"] = "Selecciona una superposicion de usuario.",
+    ["DEBUG_IDR_HINT_MACROS"] = "Abre un selector de icono de macro para ver el boton Disenador de iconos.",
+    ["DEBUG_IDR_HINT_GROUP_BY"] = "Selecciona una categoria y pon Agrupar por en algo distinto de ninguno.",
+    ["DEBUG_IDR_HINT_BANK_TAB"] = "Clic derecho en una pestana del banco y luego clic en el icono de la pestana.",
+    ["DEBUG_IDR_HINT_SHIPMENT"] = "Selecciona un envio.",
+    ["DEBUG_IDR_HINT_SHOP_LIST"] = "Clic derecho en una lista, luego Icono de lista.",
+    ["DEBUG_IDR_HINT_FARM"] = "Clic derecho en la cabecera de un grupo de farmeo.",
     ["UITEST_CORE"] = "Núcleo",
     ["UITEST_SCREENS"] = "Pantallas",
     ["UITEST_POPUPS"] = "Ventanas",
@@ -1238,7 +1289,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer se abre en el diseño actual. Si no has elegido uno, abrir el selector y hacer clic en Aceptar ya no añade un icono. Usar predeterminado restaura el arte original, o elige Sin icono para una lista que empieza sin uno.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_CORE_086"] = "Personaliza iconos para notas, pines del mapa, superposiciones y atajos de búsqueda. Busca Icon Designer también en QoL, Bags, Trackers, Shopping List, Mail, Direct Deposit, AltTracker y Catalog.",
+    ["WHATS_NEW_C_CORE_086"] = "Personaliza iconos de notas, marcas de mapa, overlays y atajos de busqueda. Icon Designer se queda en esas listas creadas por el jugador, ademas de etiquetas de bolsas, rastreadores, listas de compra, envios de correo y pestanas del banco.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "Navegación, Favoritos, las tarjetas de addon de Principal y las notificaciones usan sus iconos estándar. Navegación en Visualización ahora solo cambia entre pestañas y menús.",
     -- Machine-drafted.
@@ -1291,8 +1342,14 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_CORE_112"] = "La ventana para conseguir el addon muestra el icono, la descripción, el estado y los enlaces para copiar.",
     ["WHATS_NEW_C_CORE_113"] = "Activar una función que WoW no puede cargar hasta reiniciar ahora pide reiniciar la IU y ofrece un botón Reiniciar IU.",
     ["WHATS_NEW_C_CORE_114"] = "Los iconos de otros addons ya no se ponen rosas. Un medio de OneWoW que falta queda sin marcar hasta que actives el marcador rosa en el panel de depuracion.",
+    ["WHATS_NEW_C_CORE_115"] = "Icon Designer se queda en notas, marcas, rastreadores, etiquetas de bolsas, listas de compra, overlays, la marca del cursor, atajos de busqueda, envios de correo y pestanas del banco. Los botones extra de Catalogo, AltTracker, Direct Deposit y la mayoria de casillas de QoL ya no estan.",
+
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Conseguir addons desde Inicio",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si solo instalaste OneWoW, Inicio sigue listando los demás addons. Presiona uno que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo. Administrar funciones hace lo mismo.",
+    ["WHATS_NEW_H_ICONTRIM_TITLE"] = "Menos botones de Icon Designer",
+
+    ["WHATS_NEW_H_ICONTRIM_BODY"] = "Icon Designer se queda donde creas tus notas, listas, marcas, overlays y atajos. Catalogo, AltTracker, Direct Deposit y la mayoria de casillas de QoL conservan sus iconos originales.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1333,6 +1390,9 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     ["WHATS_NEW_C_QOL_023"] = "Las descripciones de ID tecnicos ya no dan error al pasar el cursor sobre un hechizo, objeto u otra fuente de ID.",
+    ["WHATS_NEW_C_QOL_024"] = "Herramientas del minimapa: girar con la orientacion indica que se ve mejor en un mapa redondo. Los iconos de depuracion conservan su sitio al ocultarla, pueden quedar un poco fuera del mapa, ocultan el nombre de zona y el reloj al colocarlos, y Restablecer posiciones los devuelve.",
+    ["WHATS_NEW_C_QOL_025"] = "Icon Designer se queda en la marca central del cursor, los overlays y el selector de iconos de macros. Las casillas del recolector, herramientas de mapa, barra de bolsas, barras de mision, portales y las otras piezas del cursor conservan su arte original.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
     -- Machine-drafted.
@@ -1367,6 +1427,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_DEV_016"] = "Con OneWoW apagado, DevTool se carga cuando está activado y pone su propio botón en el minimapa. Ábrelo con /1wdt.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_017"] = "Con OneWoW apagado, el botón del minimapa usa el blasón neutral.",
+    ["WHATS_NEW_C_DEV_018"] = "Ajustes puede abrir el panel de depuracion de OneWoW, y abrirlo al iniciar sesion, sin editar la marca del nucleo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1415,6 +1476,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_AT_023"] = "Esos ajustes listan cada base de datos guardada en dos columnas.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "Los avisos de tiempo de subasta, la marca de XP desactivada y los iconos de reserva de mazmorra vuelven a mostrarse.",
+    ["WHATS_NEW_C_AT_025"] = "AltTracker ya no abre Icon Designer desde nombres de personaje, filas de clase, monedas, profesiones, concentracion o el tiempo de reutilizacion del escaneo de subastas. Esas filas conservan los iconos del juego.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1427,6 +1490,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_CAT_005"] = "Las tarjetas, listas y entradas de diario de Catalog pueden usar arte de Icon Designer.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "Las filas de misión usan el estado más fuerte como icono: completada para tu banda guerrera, completada en este personaje, activa en este personaje, completada en un alt rastreado, activa en un alt rastreado, o sin empezar. Una marca roja significa que también aplica otro estado. Pasa el mouse por el icono para ver cuál. La estrella de favorito está en el centro del lado derecho.",
+    ["WHATS_NEW_C_CAT_007"] = "Los ajustes del Catalogo ya no ofrecen Icon Designer para favoritos, etiquetas de coleccion o iconos de estado de mision. Esas marcas conservan su arte original.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1495,6 +1560,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_BAGS_033"] = "Bolsas, banco, banco de hermandad y el registro del banco de hermandad siguen la barra de título. Fina, normal y ninguna devuelven ese espacio a los objetos. Arrastra la barra de título para mover la ventana.",
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "Categorías, ajustes, limpieza, Shopping List, Direct Deposit, guardar búsqueda y depositar objetos coincidentes usan los iconos nuevos.",
+    ["WHATS_NEW_C_BAGS_035"] = "Las marcas de origen del gestor de categorias conservan sus puntos originales. Los iconos de grupo se siguen cambiando en el gestor. El clic derecho en una cabecera de grupo de la vista de bolsas ya no abre Icon Designer. Los iconos de pestana del banco siguen usando el selector de un solo icono.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1521,6 +1588,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_MAIL_012"] = "Redactar te da más espacio para escribir. Los adjuntos usan las mismas ranuras que Bags, y el botón Enviar muestra el franqueo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "Pasar el mouse por un envío ya no provoca un error.",
+    ["WHATS_NEW_C_MAIL_014"] = "Los ajustes de correo ya no abren Icon Designer para fuentes de direccion o marcas de actividad. Los iconos de envio se quedan. Los iconos de rol conservan solo el nombre del rol.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1546,13 +1615,17 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "Pasa el mouse por un objeto de Compras o Farmeo para ver atajos bajo su tooltip. Farmeo explica cómo se agrupan por origen los objetos de todo OneWoW.",
     -- Machine-drafted.
-    ["WHATS_NEW_C_SL_013"] = "Haz clic derecho en una lista y elige Personalizar iconos para cambiar el icono de lista, recordatorio o finalización. Elige Sin icono para quitarlo.",
+    ["WHATS_NEW_C_SL_013"] = "Haz clic derecho en una lista y elige Icono de lista para cambiarlo. Elige Sin icono para quitarlo.",
+    ["WHATS_NEW_C_SL_014"] = "Las listas de compra conservan un icono de lista. Los iconos de recordatorio y finalizacion ya no estan. Los grupos de farmeo siguen teniendo un icono de grupo.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "En Oro, elige la regla de cuenta o una anulación del personaje, define la cantidad a conservar y elige depósito, retirada o ambas. Una vista previa muestra lo que ocurrirá en el banco y te avisa si no hay ninguna seleccionada.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "Objetos separa los objetos y componentes ligados a la banda guerrera, los objetos a conservar y la lista de depósito. Depositar objetos ahora solo mueve los objetos listados.",
+    ["WHATS_NEW_C_DD_004"] = "Direct Deposit ya no ofrece Icon Designer en oro, tropa, guardar o filas de la lista de objetos. Los mensajes de deposito usan la marca de verificacion estandar, y las filas de objeto conservan el icono del objeto.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1571,6 +1644,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_TR_008"] = "Editar en un rastreador incluye ahora Facción, profesión y evento del calendario. Esos ocultan las secciones que no coinciden en el rastreador fijado. Una sección puesta en Alianza u Horda lo muestra en su encabezado.",
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "Si nada de un rastreador fijado aplica a este personaje, el pin lo dice en lugar de quedarse en blanco.",
+    ["WHATS_NEW_C_TR_010"] = "Crear lista personalizada ya no pide un icono. Pon el icono de la lista despues desde Editar lista.",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     -- Machine-drafted.
@@ -1610,4 +1685,6 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Eliminar en una nota usa la imagen de papelera. Fijar usa la imagen de pin, las propiedades de nota usan la imagen de ajustes, y la alerta usa la imagen de alerta. Crear punto de ruta en un PNJ usa la imagen de ruta. Restablecer, añadir y eliminar en una tarea usan esas imágenes. Gestionar categorías usa la imagen de gestionar, la ayuda usa la imagen de ayuda, y ordenar usa la imagen de ordenar.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins ahora lista solo los paquetes de Midnight. Classic hasta The War Within, y Other, ya no están incluidos. Importa una cadena de paquete si aún quieres esos pines. Los pines que guardaste no cambian.",
+    ["WHATS_NEW_C_NOTES_021"] = "Los iconos de alerta de jugadores, PNJ, zonas y objetos conservan la imagen de alerta estandar. Icon Designer se queda en la nota, la categoria, la lista y la marca.",
+
 })

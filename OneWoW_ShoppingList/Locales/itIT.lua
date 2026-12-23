@@ -176,10 +176,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["OWSL_ALERT_OPEN"] = "Clic sinistro: apri lista della spesa",
     ["OWSL_ALERT_DISMISS"] = "Clic destro: ignora",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Personalizza icone",
     ["OWSL_LIST_ICON"] = "Icona della lista",
-    ["OWSL_REMINDER_ICON"] = "Icona del promemoria",
-    ["OWSL_COMPLETION_ICON"] = "Icona di completamento",
     ["OWSL_GROUP_ICON"] = "Icona del gruppo",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Attiva le descrizioni degli oggetti",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "STATO DELL'ADDON",

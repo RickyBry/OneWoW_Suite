@@ -47,7 +47,6 @@ local HIDE_FIELDS = {
 
 local HIDE_ARRAYS = {
     "catTexts",
-    "catIcons",
     "bountifulCorners",
     "statusIcons",
 }

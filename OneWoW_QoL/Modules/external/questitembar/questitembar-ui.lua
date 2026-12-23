@@ -125,18 +125,6 @@ local function BuildContent(container, onRelayout, contentYOffset)
             end,
         })
 
-        local designer = OneWoW_GUI:CreateFitTextButton(content, {
-            text = L["ICON_DESIGNER"],
-            onClick = function()
-                OneWoW_GUI:ShowIconSlotPicker("qol:questitembar:indicator", {
-                    allowClear = true,
-                    onAccept = function() QuestItemBarModule:ScheduleUpdate() end,
-                })
-            end,
-        })
-        designer:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-        y = y - designer:GetHeight() - 8
-
         y = OneWoW_GUI:CreateToggleRow(content, {
             yOffset = y,
             contentWidth = contentWidth,

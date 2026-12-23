@@ -373,6 +373,12 @@ local function Build(frame)
     })
     rows[#rows + 1] = { widget = pickerButton, height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT }
 
+    local reviewButton = OneWoW_GUI:CreateFitTextButton(content, {
+        text = L["DEBUG_IDR_TITLE"],
+        onClick = function() ns.IconDesignerReview:Show() end,
+    })
+    rows[#rows + 1] = { widget = reviewButton, height = OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT }
+
     Heading(LANGUAGE)
     local langDropdown, langText = OneWoW_GUI:CreateDropdown(content, {
         width = 280,
@@ -620,6 +626,12 @@ local function Build(frame)
     Layout()
 end
 
+function DebugPanel:Hide()
+    if dialog then
+        dialog:Hide()
+    end
+end
+
 function DebugPanel:Show()
     if dialog and dialog:IsShown() then
         dialog:Raise()
@@ -711,6 +723,15 @@ ns:RegisterCoreEnteringWorldHandler("debugPanel", function(isLogin, isReload)
 end)
 
 SLASH_ONEWOW_DEBUG1 = "/1wdebug"
-SlashCmdList["ONEWOW_DEBUG"] = function()
+SlashCmdList["ONEWOW_DEBUG"] = function(msg)
+    local arg = msg and msg:match("^%s*(.-)%s*$") or ""
+    if arg == "off" then
+        DebugPanel:Hide()
+        return
+    end
+    if arg == "icons" then
+        ns.IconDesignerReview:Show()
+        return
+    end
     DebugPanel:Show()
 end

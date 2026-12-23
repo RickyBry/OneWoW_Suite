@@ -272,20 +272,6 @@ local function CollectQuestStatusKinds(flags)
     return kinds
 end
 
---- The native texture stays shown for listing-row layout and the multi-status mark.
----@param hit Frame
-local function PaintQuestDesign(hit)
-    local row = hit:GetParent()
-    local size = row.icon:GetWidth()
-    local multiple = row.statusMark:IsShown()
-    local canvas = ns.CardChrome.PaintSlot(hit, hit.statusSlot, multiple and size - 12 or size)
-    if canvas then
-        canvas:ClearAllPoints()
-        canvas:SetPoint(multiple and "BOTTOMLEFT" or "CENTER", row.icon, multiple and "BOTTOMLEFT" or "CENTER")
-    end
-    row.icon:SetAlpha(canvas and 0 or 1)
-end
-
 --- Paints the row icon from the winning status and shows the mark when others also apply.
 ---@param btn table
 ---@param flags table|nil
@@ -302,10 +288,7 @@ local function ApplyQuestRowStatusIcon(btn, flags)
         btn.statusMark:SetShown(showIcon and #kinds > 1)
     end
     if btn.iconHit then
-        local kind = kinds[1]
-        btn.iconHit.statusSlot = (kind == "pending" or kind:sub(1, 10) == "completed_") and "quest:" .. kind or nil
         btn.iconHit:SetShown(showIcon)
-        PaintQuestDesign(btn.iconHit)
     end
 end
 
@@ -3634,7 +3617,7 @@ local function UpdateQuestListEntry(btn, entry, state)
                 quest
                 and quest.id
                 and questRowStatusCache[quest.id]
-            ns.CardChrome.SetFavorite(btn.favBtn, "quests", rowStatus and rowStatus.isFavorite)
+            btn.favBtn:SetFavorite(rowStatus and rowStatus.isFavorite)
         end
     end
 
@@ -3890,7 +3873,6 @@ local function CreateQuestListRow(parent, api)
             height = 44,
         })
         iconHit:SetPoint("CENTER", btn.icon, "CENTER")
-        iconHit:HookScript("OnShow", PaintQuestDesign)
         iconHit:EnableMouseMotion(true)
         iconHit:SetScript("OnEnter", function(self)
             ApplyQuestRowChrome(btn, btn._rowSelected, true)

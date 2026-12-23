@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMSKIN_SECTION_DEBUG"] = "Outils de développement",
     ["MMSKIN_DEBUG_SHOW"] = "Afficher les icônes de débogage",
     ["MMSKIN_DEBUG_HIDE"] = "Masquer les icônes de débogage",
-    ["MMSKIN_DEBUG_DESC"] = "Force l'affichage de toutes les icônes suivies avec des étiquettes colorées. Déplacez une étiquette pour placer cette icône sur la minicarte ; les positions sont enregistrées. Masquez le débogage pour ramener les icônes dans le groupe (sauf si la minicarte est détachée). Utile lorsque les icônes ne se déclenchent pas activement (par ex. aucun courrier dans votre boîte aux lettres).",
+    ["MMSKIN_DEBUG_DESC"] = "Affiche toutes les icones suivies pour que vous puissiez les deplacer. Le nom de zone et l'horloge sont masques pendant ce temps. Chaque icone peut se placer jusqu'a environ un pouce hors de la minicarte. Masquer le debug garde les places enregistrees et remet le nom de zone et l'horloge.",
+    ["MMSKIN_DEBUG_RESET"] = "Reinitialiser les positions",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Cliquez gauche et faites glisser pour déplacer cette icône sur la minicarte.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Décalage enregistré : %.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Tourner avec l'orientation",
-    ["MMSKIN_ROTATE_DESC"] = "Fait tourner la minicarte avec votre orientation. Le réglage précédent est rétabli lorsque cette option est désactivée.",
+    ["MMSKIN_ROTATE_DESC"] = "Fait tourner la minicarte avec votre orientation. C'est mieux avec une minicarte ronde. Le reglage precedent est retabli lorsque cette option est desactivee.",
     ["MMSKIN_SUBZONE"] = "Sous-zone sous la zone",
     ["MMSKIN_SUBZONE_DESC"] = "Affiche la sous-zone sur une seconde ligne sous le nom de zone lorsque le texte de zone est actif. Sans sous-zone, le nom de zone reste sur une ligne.",
     ["MMSKIN_HOVER_BLIZZ"] = "Boutons au survol",

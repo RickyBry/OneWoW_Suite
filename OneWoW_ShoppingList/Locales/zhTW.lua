@@ -176,10 +176,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_ALERT_OPEN"] = "左鍵點擊：開啟購物清單",
     ["OWSL_ALERT_DISMISS"] = "右鍵點擊：關閉",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "自訂圖示",
     ["OWSL_LIST_ICON"] = "清單圖示",
-    ["OWSL_REMINDER_ICON"] = "提醒圖示",
-    ["OWSL_COMPLETION_ICON"] = "完成圖示",
     ["OWSL_GROUP_ICON"] = "群組圖示",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "啟用物品提示",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "插件狀態",

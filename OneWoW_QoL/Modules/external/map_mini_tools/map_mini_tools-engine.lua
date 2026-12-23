@@ -1636,13 +1636,18 @@ local function FrameCenterOffsetFromMinimapCenter(f)
     return fcx - mcx, fcy - mcy
 end
 
+-- About one inch outside the map at the default UI scale, so a button can sit
+-- beside the minimap instead of only inside it.
+local ICON_OUTSIDE = 96
+
 local function ClampIconCenterOffset(cx, cy, f)
     if not f or not MINIMAP then return cx, cy end
     local mw, mh = MINIMAP:GetSize()
     local fw, fh = f:GetSize()
-    local margin = 2
-    local maxX = math.max(0, mw / 2 - fw / 2 - margin)
-    local maxY = math.max(0, mh / 2 - fh / 2 - margin)
+    local maxX = mw / 2 + ICON_OUTSIDE
+    local maxY = mh / 2 + ICON_OUTSIDE
+    if fw and fw > 0 then maxX = maxX - fw / 2 end
+    if fh and fh > 0 then maxY = maxY - fh / 2 end
     cx = math.max(-maxX, math.min(maxX, cx))
     cy = math.max(-maxY, math.min(maxY, cy))
     return cx, cy
@@ -1655,7 +1660,8 @@ local function ApplyIconAnchorToMinimap(f, def)
     f:ClearAllPoints()
     local pos = GetSettings().iconPositions[def.id]
     if pos and pos.cx ~= nil and pos.cy ~= nil then
-        f:SetPoint("CENTER", MINIMAP, "CENTER", pos.cx, pos.cy)
+        local cx, cy = ClampIconCenterOffset(pos.cx, pos.cy, f)
+        f:SetPoint("CENTER", MINIMAP, "CENTER", cx, cy)
     else
         local a = def.anchor
         f:SetPoint(a[1], MINIMAP, a[2], a[3], a[4])
@@ -1666,7 +1672,7 @@ end
 -- Blizzard Minimap:Layout() repositions children; StartMoving also fights that — use saved anchors next frame.
 local function ReapplySavedMinimapIconAnchors()
     if applyingIconAnchors or not MINIMAP then return end
-    if not (debugActive or M._detached) then return end
+    if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
     local s = GetSettings()
     if not s.iconPositions then return end
     applyingIconAnchors = true
@@ -1674,9 +1680,8 @@ local function ReapplySavedMinimapIconAnchors()
         local pos = s.iconPositions[def.id]
         if pos and pos.cx ~= nil and pos.cy ~= nil then
             local f = def.getter()
-            if f and f:GetParent() == MINIMAP then
-                f:ClearAllPoints()
-                f:SetPoint("CENTER", MINIMAP, "CENTER", pos.cx, pos.cy)
+            if f and f:GetParent() ~= GetHiddenFrame() then
+                ApplyIconAnchorToMinimap(f, def)
             end
         end
     end
@@ -1837,16 +1842,47 @@ local function HideDebugOverlays()
             debugShownSaved[f] = nil
         end
     end
-    -- Re-anchor Blizzard icons on the cluster when not using a detached minimap.
-    if not M._detached then
-        RestoreIconParents()
+    -- Keep saved spots after debug hides. Icons with no saved spot go back
+    -- to the cluster unless the minimap is detached.
+    local positions = GetSettings().iconPositions
+    for _, def in ipairs(ICON_FRAMES) do
+        local f = def.getter()
+        if f then
+            local pos = positions and positions[def.id]
+            if pos and pos.cx ~= nil and pos.cy ~= nil then
+                ApplyIconAnchorToMinimap(f, def)
+            elseif not M._detached then
+                if iconMoveParents[f] then
+                    local saved = iconMoveParents[f]
+                    f:SetParent(saved.parent)
+                    f:ClearAllPoints()
+                    for _, pt in ipairs(saved.points) do
+                        if pt[2] then
+                            f:SetPoint(pt[1], pt[2], pt[3], pt[4], pt[5])
+                        else
+                            f:SetPoint(pt[1], saved.parent, pt[3], pt[4], pt[5])
+                        end
+                    end
+                    iconMoveParents[f] = nil
+                end
+            end
+        end
     end
     ApplyElementVisibility()
     RefreshExpansionMinimapButtonTooltipState()
+    ShowZoneText()
+    ShowClock()
+    ReapplySavedMinimapIconAnchors()
 end
 
 local function ShowDebugOverlays()
     debugActive = true
+    if zoneFrame then zoneFrame:Hide() end
+    if clockFrame then clockFrame:Hide() end
+    if MinimapCluster then
+        if MinimapCluster.ZoneTextButton then MinimapCluster.ZoneTextButton:SetAlpha(0) end
+    end
+    if TimeManagerClockButton then TimeManagerClockButton:SetAlpha(0) end
     for i, def in ipairs(ICON_FRAMES) do
         local f = def.getter()
         if f then
@@ -1920,6 +1956,18 @@ function M.DebugIconsToggle()
         ShowDebugOverlays()
     end
     M._debugActive = debugActive
+end
+
+function M.ResetIconPositions()
+    GetSettings().iconPositions = {}
+    RestoreIconParents()
+    for _, def in ipairs(ICON_FRAMES) do
+        local f = def.getter()
+        if f and f:GetParent() ~= GetHiddenFrame() then
+            ApplyIconAnchorToMinimap(f, def)
+        end
+    end
+    ReapplySavedMinimapIconAnchors()
 end
 
 -- ─── Detach / Attach Minimap ────────────────────────────────────────────────
@@ -2143,9 +2191,7 @@ local function ApplyWorldMapButtonVisibility()
     if GetToggle("hideWorldMapButton") then
         worldMapBtn:Hide()
     else
-        local design = OneWoW_GUI:GetIconSlot("qol:minimap:worldmap")
-        local canvas = OneWoW_GUI:ApplyIconDesign(worldMapBtn, design, worldMapBtn:GetWidth())
-        worldMapBtn.icon:SetShown(not canvas)
+        worldMapBtn.icon:Show()
         worldMapBtn:Show()
     end
 end

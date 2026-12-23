@@ -44,16 +44,6 @@ local function ApplySavedPosition()
 	end
 end
 
-function LFG:RefreshIndicator()
-	if not secureBtn or not pendingSpellID then return end
-	local design = OneWoW_GUI:GetIconSlot("qol:portal:lfg")
-	local canvas = OneWoW_GUI:ApplyIconDesign(secureBtn, design, 18)
-	if canvas then
-		canvas:ClearAllPoints()
-		canvas:SetPoint("TOPLEFT", secureBtn.icon, "TOPLEFT", -4, 4)
-	end
-end
-
 local function UpdateButtonVisuals()
 	if not secureBtn or not pendingSpellID then
 		return
@@ -65,7 +55,6 @@ local function UpdateButtonVisuals()
 	local known = C_SpellBook.IsSpellKnown(pendingSpellID)
 	secureBtn.icon:SetDesaturated(not known)
 	secureBtn.icon:SetAlpha(known and 1 or 0.4)
-	LFG:RefreshIndicator()
 	local r, g, b = OneWoW_GUI:GetThemeColor(known and "TEXT_PRIMARY" or "TEXT_MUTED")
 	secureBtn.label:SetTextColor(r, g, b)
 	if known then

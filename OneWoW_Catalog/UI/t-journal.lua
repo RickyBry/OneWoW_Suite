@@ -1218,11 +1218,11 @@ local function LayoutInstanceCardTags(row, cardW, bottomPad)
     end
 
     -- The virtualizer reserves a fixed-height card. Balance long localized
-    -- tags across two lines, leaving the icon insets intact when text clips.
+    -- tags across two lines when text clips.
     local total = 0
     for i = 1, #shown do
         local label = shown[i]
-        label.tagWidth = math.ceil(label:GetUnboundedStringWidth()) + (label.iconInset or 0)
+        label.tagWidth = math.ceil(label:GetUnboundedStringWidth())
         total = total + label.tagWidth
     end
     local split = #shown
@@ -1243,20 +1243,17 @@ local function LayoutInstanceCardTags(row, cardW, bottomPad)
         local last = line == 1 and split or #shown
         local space, textWidth = availW - (last - first) * CARD_TAG_GAP, 0
         for i = first, last do
-            local inset = shown[i].iconInset or 0
-            space = space - inset
-            textWidth = textWidth + shown[i].tagWidth - inset
+            textWidth = textWidth + shown[i].tagWidth
         end
         local scale = math.min(1, space / math.max(1, textWidth))
         local x, y = CARD_PAD_X, bottomPad + (rows - line) * (rowH + 2)
         for i = first, last do
             local label = shown[i]
-            local inset = label.iconInset or 0
-            local width = math.max(1, math.floor((label.tagWidth - inset) * scale))
+            local width = math.max(1, math.floor(label.tagWidth * scale))
             label:SetWidth(width)
             label:ClearAllPoints()
-            label:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x + inset, y)
-            x = x + inset + width + CARD_TAG_GAP
+            label:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, y)
+            x = x + width + CARD_TAG_GAP
         end
     end
     return rows * rowH + (rows - 1) * 2
@@ -1515,7 +1512,6 @@ local function CreateInstanceListRow(parent, _)
 
     -- Pool of taxonomy tag FontStrings; BindInstanceListRow shows only present ones.
     card.catTexts = {}
-    card.catIcons = {}
     for i = 1, #TAXONOMY_DEFS do
         local catText = OneWoW_GUI:CreateFS(card, CARD_TAG_SIZE)
         catText:SetWordWrap(false)
@@ -1561,28 +1557,12 @@ local function BindInstanceListRow(row, index, instData, state)
     -- static extras), so there is never a "still loading" count to show.
     row.countText:SetText(table.concat(FormatCardCountParts(instData), "  |  "))
 
-    local tagIndex, iconIndex = 0, 0
+    local tagIndex = 0
     for _, def in ipairs(TAXONOMY_DEFS) do
         if instData[def.flag] then
             tagIndex = tagIndex + 1
             local catText = row.catTexts[tagIndex]
             catText:SetText(L[def.labelKey])
-            catText.iconInset = 0
-            local design = OneWoW_GUI:GetIconSlot("catalog:group:" .. def.special)
-            if design then
-                iconIndex = iconIndex + 1
-                local host = row.catIcons[iconIndex]
-                if not host then
-                    host = OneWoW_GUI:CreateLayoutFrame(row)
-                    host:SetSize(CARD_TAG_SIZE, CARD_TAG_SIZE)
-                    row.catIcons[iconIndex] = host
-                end
-                host:ClearAllPoints()
-                host:SetPoint("RIGHT", catText, "LEFT", -2, 0)
-                local canvas = OneWoW_GUI:ApplyIconDesign(host, design, CARD_TAG_SIZE, nil, false)
-                host:SetShown(canvas ~= nil)
-                if canvas then catText.iconInset = CARD_TAG_SIZE + 2 end
-            end
             local c = SPECIAL_COLORS[def.colorKey]
             catText:SetTextColor(c[1], c[2], c[3], 1.0)
             catText:Show()
@@ -1591,14 +1571,11 @@ local function BindInstanceListRow(row, index, instData, state)
     for i = tagIndex + 1, #row.catTexts do
         row.catTexts[i]:Hide()
     end
-    for i = iconIndex + 1, #row.catIcons do
-        row.catIcons[i]:Hide()
-    end
 
     if row.favBtn and ns.Favorites then
         if instData.instanceID then
             row.favBtn:Show()
-            ns.CardChrome.SetFavorite(row.favBtn, "journal", IsJournalFavorite(instData))
+            row.favBtn:SetFavorite(IsJournalFavorite(instData))
         else
             row.favBtn:Hide()
         end
@@ -1903,7 +1880,6 @@ local function BuildQuestItemRow(parent, item, yOffset, zebraIndex)
         else
             completed = C_QuestLog.IsQuestFlaggedCompleted(relevantQuestID) == true
         end
-        ns.CardChrome.SetCollectionBadge(iconFrame, iconTex, completed)
         local statusStr = completed and L["JOURNAL_QUEST_COMPLETED"] or L["JOURNAL_QUEST_NOT_COMPLETED"]
         local infoText = OneWoW_GUI:CreateFS(itemRow, 10)
         infoText:SetPoint("RIGHT", wowheadLink, "LEFT", -10, 0)
@@ -2323,7 +2299,6 @@ local function BuildAchievementsTable(parent, instData, yOffset)
         checkIcon:SetPoint("RIGHT", xIcon, "LEFT", -ACH_STATUS_GAP, 0)
         checkIcon:SetAtlas("common-icon-checkmark")
         TintStatusIcon(checkIcon, critDone, "TEXT_FEATURES_ENABLED")
-        ns.CardChrome.SetCollectionBadge(critRow, critDone and checkIcon or xIcon, critDone, true)
 
         local nameFS = OneWoW_GUI:CreateFS(critRow, 12)
         nameFS:SetPoint("LEFT", critRow, "LEFT", 40, 0)
@@ -2417,9 +2392,6 @@ local function BuildAchievementsTable(parent, instData, yOffset)
             checkIcon:SetPoint("RIGHT", warbandIcon, "LEFT", -ACH_STATUS_GAP, 0)
             checkIcon:SetAtlas("common-icon-checkmark")
             TintStatusIcon(checkIcon, earnedByMe, "TEXT_FEATURES_ENABLED")
-            if earnedByMe or not earnedByWarband then
-                ns.CardChrome.SetCollectionBadge(itemRow, earnedByMe and checkIcon or xIcon, earnedByMe, true)
-            end
 
             local pointsFS = OneWoW_GUI:CreateFS(itemRow, 10)
             pointsFS:SetPoint("RIGHT", itemRow, "RIGHT", COL_POINTS_RIGHT, 0)
@@ -2949,7 +2921,6 @@ RefreshDetailView = function(isSecondRefresh)
                 statusText:SetWordWrap(false)
                 local status, isCollected = LootRowStatus(item, addon)
                 if status then
-                    ns.CardChrome.SetCollectionBadge(iconFrame, iconTex, isCollected)
                     statusText:SetText(status)
                     if isCollected then
                         statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))

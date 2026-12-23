@@ -1146,7 +1146,7 @@ local function BindVendorListRow(row, index, vendor, state)
     if row.favBtn and ns.Favorites then
         if vendor.npcID then
             row.favBtn:Show()
-            ns.CardChrome.SetFavorite(row.favBtn, "vendors", ns.Favorites:IsFavorite("vendors", vendor.npcID))
+            row.favBtn:SetFavorite(ns.Favorites:IsFavorite("vendors", vendor.npcID))
         else
             row.favBtn:Hide()
         end
@@ -1735,7 +1735,6 @@ local function ShowVendorDetail(panels, vendor)
                     statusText:SetJustifyH("RIGHT")
                     statusText:SetText(status)
                     local collected = addon.IsItemCollected(itemID, itemData)
-                    ns.CardChrome.SetCollectionBadge(iconFrame, iconTex, collected)
                     if collected then
                         statusText:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_FEATURES_ENABLED"))
                     else

@@ -280,7 +280,11 @@ function ns.UI:CreateSettingsTab(parent)
             return
         end
         laying = true
-        OneWoW_GUI:LayoutSettingsCards(content, { card })
+        local cards = { card }
+        if self.settingsCoreDebugCard then
+            tinsert(cards, self.settingsCoreDebugCard)
+        end
+        OneWoW_GUI:LayoutSettingsCards(content, cards)
         laying = false
     end
 
@@ -290,6 +294,73 @@ function ns.UI:CreateSettingsTab(parent)
     scroll:HookScript("OnShow", function()
         scroll:Reflow()
     end)
+    local slash = SlashCmdList["ONEWOW_DEBUG"]
+    if slash then
+        local debugCard = OneWoW_GUI:CreateFrame(content, {
+            backdrop = BACKDROP_INNER_NO_INSETS,
+            bgColor = "BG_SECONDARY",
+            shadow = true,
+        })
+        self.settingsCoreDebugCard = debugCard
+
+        local debugTitle = OneWoW_GUI:CreateFS(debugCard, 16)
+        debugTitle:SetJustifyH("LEFT")
+        debugTitle:SetWordWrap(true)
+        OneWoW_GUI:BindThemeColor(debugTitle, "text", "ACCENT_PRIMARY")
+
+        local debugDesc = OneWoW_GUI:CreateFS(debugCard, 12)
+        debugDesc:SetJustifyH("LEFT")
+        debugDesc:SetWordWrap(true)
+        OneWoW_GUI:BindThemeColor(debugDesc, "text", "TEXT_SECONDARY")
+
+        local openBtn = OneWoW_GUI:CreateFitTextButton(debugCard, {
+            text = L["SETTINGS_CORE_DEBUG_OPEN"],
+            onClick = function()
+                slash("")
+            end,
+        })
+
+        local loginCb = OneWoW_GUI:CreateCheckbox(debugCard, {
+            label = L["SETTINGS_CORE_DEBUG_LOGIN"],
+            checked = ns.db.global.openCoreDebug == true,
+            onClick = function(myself)
+                ns.db.global.openCoreDebug = myself:GetChecked() and true or false
+            end,
+        })
+
+        function debugCard:Measure()
+            local width = content:GetWidth()
+            local inner = width - pad * 2
+            if inner < 1 then
+                return pad
+            end
+            debugTitle:ClearAllPoints()
+            debugTitle:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -pad)
+            debugTitle:SetWidth(inner)
+            debugTitle:SetText(L["SETTINGS_CORE_DEBUG_SECTION"])
+            local titleH = debugTitle:GetStringHeight() or 16
+
+            local descY = pad + titleH + xs
+            debugDesc:ClearAllPoints()
+            debugDesc:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -descY)
+            debugDesc:SetWidth(inner)
+            debugDesc:SetText(L["SETTINGS_CORE_DEBUG_DESC"])
+            local descH = debugDesc:GetStringHeight() or 12
+
+            local btnY = descY + descH + pad
+            openBtn:ClearAllPoints()
+            openBtn:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -btnY)
+            local btnH = openBtn:GetHeight() or OneWoW_GUI.Constants.GUI.BUTTON_HEIGHT
+
+            local checkY = btnY + btnH + pad
+            loginCb:ClearAllPoints()
+            loginCb:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -checkY)
+            loginCb.label:SetWidth(math.max(pad, inner - (loginCb:GetWidth() or 0) - xs))
+            local checkH = loginCb:GetMeasuredHeight() or loginCb:GetHeight() or 26
+            return checkY + checkH + pad
+        end
+    end
+
     scroll:Reflow()
 
     return scroll

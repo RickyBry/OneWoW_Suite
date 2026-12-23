@@ -274,27 +274,6 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(y))
     end)
 
-    stack:AddCard("bagbar:indicators", L["ICON_DESIGNER"], function(content)
-        local y = 0
-        local function AddIndicator(kind, label)
-            local button = OneWoW_GUI:CreateFitTextButton(content, {
-                text = label,
-                onClick = function()
-                    OneWoW_GUI:ShowIconSlotPicker("qol:bagbar:" .. kind, {
-                        allowClear = true,
-                        onAccept = function() BagBarModule:ScheduleUpdate() end,
-                    })
-                end,
-            })
-            button:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-            y = y - button:GetHeight() - 6
-        end
-        AddIndicator("item", L["ITEM"])
-        AddIndicator("manual", L["BAGBAR_MANUAL_ITEMS_HEADER"])
-        AddIndicator("macro", L["BAGBAR_MACROS_HEADER"])
-        return -y
-    end)
-
     stack:AddCard("bagbar:expression", L["BAGBAR_EXPRESSION_FILTER_HEADER"], function(content, contentWidth)
         local exprDescToBoxGap = 14
         local exprDesc = AddCardIntro(content, contentWidth, L["BAGBAR_EXPRESSION_FILTER_DESC"])

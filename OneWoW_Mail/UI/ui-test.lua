@@ -133,7 +133,6 @@ local function Button(id, file, label, options)
 end
 
 Button("one-ui", SHELL, function() return L["USE_ONEUI"] end, { height = 22, minWidth = 48, paddingX = 16 })
-Button("designer", SHELL, function() return L["ICON_DESIGNER"] end)
 Button("all", INBOX_FILE, function() return ALL end)
 Button("gold", INBOX_FILE, function() return L["FILTER_GOLD"] end)
 Button("items", INBOX_FILE, function() return L["FILTER_ITEMS"] end)

@@ -310,21 +310,11 @@ local function InstallPoiHook()
     end)
 end
 
-local function PaintCoordIndicator(host, slot)
-    local canvas = OneWoW_GUI:ApplyIconDesign(host, OneWoW_GUI:GetIconSlot(slot), host:GetHeight())
-    if canvas then
-        canvas:ClearAllPoints()
-        canvas:SetPoint("RIGHT", host, "LEFT", -3, 0)
-    end
-end
-
 local function ApplyCoordFontStrings(cCursor, cPlayer)
     local sz = GetToggle("coordsLargeFont") and 16 or 12
     local font, _, f = cCursor.x:GetFont()
     cCursor.x:SetFont(font, sz, f)
     cPlayer.x:SetFont(font, sz, f)
-    PaintCoordIndicator(cCursor, "qol:worldmap:cursor")
-    PaintCoordIndicator(cPlayer, "qol:worldmap:player")
     if GetToggle("coordsBackground") then
         cCursor:GetParent().t:Show()
     else

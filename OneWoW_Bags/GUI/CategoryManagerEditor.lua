@@ -960,32 +960,23 @@ function CatMgrUI:RefreshRight()
     else
         for _, itemEntry in ipairs(allItems) do
             local itemID = itemEntry.id
-            local row = OneWoW_GUI:CreateFrame(CatMgrUI.rightTopWrapper, {
-                height = 26,
-                bgColor = "BG_SECONDARY",
-                borderColor = "BORDER_SUBTLE",
-                shadow = true,
+            local captItemID = itemID
+            local captIsCustom = itemEntry.isCustom
+            local tex = C_Item.GetItemIconByID(itemID)
+            local row = OneWoW_GUI:CreateListingRow(CatMgrUI.rightTopWrapper, {
+                linesSize = 1,
+                texts = { itemEntry.label or string.format(L["ITEM_FALLBACK_NAME"], itemID) },
+                icon = tex == nil,
+                iconTexture = tex,
+                iconSize = 20,
+                zebra = false,
+                accessory = true,
             })
             row:SetPoint("TOPLEFT", CatMgrUI.rightTopWrapper, "TOPLEFT", 0, yPos)
             row:SetPoint("RIGHT", CatMgrUI.rightTopWrapper, "RIGHT", 0, 0)
 
-            local icon = row:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(20, 20)
-            icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-            local tex = C_Item.GetItemIconByID(itemID)
-            if tex then icon:SetTexture(tex) end
-
-            local nameTxt = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            nameTxt:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-            nameTxt:SetPoint("RIGHT", row, "RIGHT", -72, 0)
-            nameTxt:SetJustifyH("LEFT")
-            nameTxt:SetText(itemEntry.label or string.format(L["ITEM_FALLBACK_NAME"], itemID))
-            nameTxt:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-
-            local captItemID = itemID
-            local captIsCustom = itemEntry.isCustom
-            local remBtn = OneWoW_GUI:CreateFitTextButton(row, { text=L["REMOVE_ITEM"], height=18 })
-            remBtn:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+            local remBtn = OneWoW_GUI:CreateFitTextButton(row.accessory, { text=L["REMOVE_ITEM"], height=18 })
+            remBtn:SetPoint("CENTER", row.accessory, "CENTER", 0, 0)
             remBtn:SetScript("OnClick", function()
                 local controller = GetController()
                 if controller and controller.RemoveItemFromCategory then
@@ -996,7 +987,9 @@ function CatMgrUI:RefreshRight()
                     end
                 end
             end)
-            yPos = yPos - 28
+            row.accessory:SetWidth(remBtn:GetWidth())
+            row:Layout()
+            yPos = yPos - (row:GetHeight() + CatMgrUI.LIST_ROW_GAP)
         end
     end
 

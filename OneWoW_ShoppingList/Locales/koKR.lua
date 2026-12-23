@@ -175,10 +175,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["OWSL_ALERT_OPEN"] = "왼쪽 클릭: 쇼핑 목록 열기",
     ["OWSL_ALERT_DISMISS"] = "마우스 오른쪽 버튼 클릭: 해제",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "아이콘 설정",
     ["OWSL_LIST_ICON"] = "목록 아이콘",
-    ["OWSL_REMINDER_ICON"] = "알림 아이콘",
-    ["OWSL_COMPLETION_ICON"] = "완료 아이콘",
     ["OWSL_GROUP_ICON"] = "그룹 아이콘",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "아이템 툴팁 활성화",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "애드온 상태",

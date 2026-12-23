@@ -649,20 +649,6 @@ local function BuildContent(container, onRelayout)
         trackToggle(unclampRefresh, function() return s.unclampMinimap == true end)
 
         _, cy = InlineToggle(content, cy, "hideWorldMapButton", "MMSKIN_HIDE_WM_BTN", contentWidth)
-        if M.ownsWorldMapButton then
-            local designer = OneWoW_GUI:CreateFitTextButton(content, {
-                text = L["MMSKIN_WORLD_MAP_BUTTON"] .. ": " .. L["ICON_DESIGNER"],
-                onClick = function()
-                    OneWoW_GUI:ShowIconSlotPicker("qol:minimap:worldmap", {
-                        allowClear = true,
-                        onAccept = function() M.RefreshWorldMapButton() end,
-                    })
-                end,
-            })
-            designer:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
-            track(designer)
-            cy = cy - designer:GetHeight() - 6
-        end
 
         return math.max(1, math.abs(cy))
     end)
@@ -800,6 +786,19 @@ local function BuildContent(container, onRelayout)
             end
         end)
         track(debugBtn)
+        cy = cy - 32
+
+        local resetBtn = OneWoW_GUI:CreateFitTextButton(content, {
+            text = L["MMSKIN_DEBUG_RESET"],
+            height = 24,
+            onClick = function()
+                if M.ResetIconPositions then
+                    M.ResetIconPositions()
+                end
+            end,
+        })
+        resetBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        track(resetBtn)
         cy = cy - 32
 
         local _, descCy = AddWrappedDesc(content, cy, L["MMSKIN_DEBUG_DESC"], contentWidth)

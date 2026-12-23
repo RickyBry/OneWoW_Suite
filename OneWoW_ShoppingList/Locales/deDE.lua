@@ -175,10 +175,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["OWSL_ALERT_OPEN"] = "Linksklick: Einkaufsliste öffnen",
     ["OWSL_ALERT_DISMISS"] = "Rechtsklick: Schließen",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Symbole anpassen",
     ["OWSL_LIST_ICON"] = "Listensymbol",
-    ["OWSL_REMINDER_ICON"] = "Erinnerungssymbol",
-    ["OWSL_COMPLETION_ICON"] = "Abschlusssymbol",
     ["OWSL_GROUP_ICON"] = "Gruppensymbol",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Gegenstands-Tooltips aktivieren",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "ADDON-STATUS",

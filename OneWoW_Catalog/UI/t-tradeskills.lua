@@ -746,9 +746,6 @@ local function BindRecipeListRow(row, index, entry, state)
 
     if entry.type == "header" then
         row._bindToken = nil
-        if row._collectionSlot then
-            ns.CardChrome.SetCollectionBadge(row, row.icon, nil)
-        end
         row.iconFrame:Hide()
         row.nameText:Hide()
         row.metaText:Hide()
@@ -773,11 +770,6 @@ local function BindRecipeListRow(row, index, entry, state)
     local addon = GetDataAddon()
     local bindToken = recipe and recipe.id
     row._bindToken = bindToken
-    local knownBy
-    if addon and bindToken and (OneWoW_GUI:GetIconSlot("catalog:collected") or OneWoW_GUI:GetIconSlot("catalog:missing")) then
-        knownBy = addon.GetRecipeKnownBy(bindToken)
-    end
-    ns.CardChrome.SetCollectionBadge(row, row.icon, knownBy and #knownBy > 0)
 
     local meta = FormatRecipeListMeta(recipe)
     if meta then
@@ -1475,7 +1467,6 @@ ShowRecipeDetail = function(recipe)
     yOffset = yOffset - 28
 
     local knownBy = addon.GetRecipeKnownBy(recipe.id)
-    ns.CardChrome.SetCollectionBadge(hIconFrame, hIcon, knownBy and #knownBy > 0)
     if knownBy and #knownBy > 0 then
         for _, charKey in ipairs(knownBy) do
             local charRow = CreateFrame("Frame", nil, child)

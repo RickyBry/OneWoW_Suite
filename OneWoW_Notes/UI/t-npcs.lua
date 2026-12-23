@@ -787,7 +787,7 @@ function ns.UI.CreateNPCsTab(parent)
                     header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], nd.category or GENERAL))
                 end
                 if header.alertBtn then
-                    ns.UI.PaintNoteAlert(header.alertBtn, nd, ns.UI.NoteIconContext("npcs", nd), nd.alertOnFound)
+                    header.alertBtn:SetActiveVisual(nd.alertOnFound)
                 end
                 if header.ignoreIfDeadCheck then
                     if nd.alertOnFound then
@@ -1302,8 +1302,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
             ns.NPCs:SaveNPC(npcID, d)
             if field == "category" then refreshIcon() end
             if selectedNPC == npcID and detailPanel.editorContent then
-                ns.UI.PaintNoteAlert(detailPanel.editorContent.header.alertBtn, d,
-                    ns.UI.NoteIconContext("npcs", d), d.alertOnFound)
+                detailPanel.editorContent.header.alertBtn:SetActiveVisual(d.alertOnFound)
             end
         end
         if refreshParent and refreshParent.RefreshNPCsList then refreshParent.RefreshNPCsList() end
@@ -1502,8 +1501,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     yPos = yPos - 30
 
     refreshIcon = ns.UI.CreateNoteIconControls(content, {
-        section = "npcs", record = nd, x = COL1_X, y = yPos,
-        alertX = COL2_X, alertLabel = L["TOOLTIP_NPC_SOUND"], save = SaveField,
+        section = "npcs", record = nd, x = COL1_X, y = yPos, save = SaveField,
         fallback = ns.UI.ResolveNoteIcon(nd.iconKey) or "Interface\\GossipFrame\\GossipGossipIcon",
     })
     yPos = yPos - 36

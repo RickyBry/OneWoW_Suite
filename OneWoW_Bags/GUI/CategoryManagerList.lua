@@ -64,6 +64,7 @@ function CatMgrUI:RefreshLeft()
 
     CatMgrUI.leftLayoutFrames = {}
     local yOffset = 0
+    CatMgrUI.SyncListRowStrides()
 
     CatMgrUI.sectionRowFrames = {}
     CatMgrUI.categoryRowFrames = {}
@@ -75,79 +76,47 @@ function CatMgrUI:RefreshLeft()
             local sKey      = "section:" .. sectionID
             local isSelSec  = (CatMgrUI.selectedCatKey == sKey)
             local collapsed = section.collapsed
+            local captSKey = sKey
+            local captSecId = sectionID
+            local secOriginKind, secImportKind = CategoryOrigin:ResolveSectionOrigin(sectionID, section)
+            local captSecOriginKey = CategoryOrigin:GetOriginTooltipKey(secOriginKind, secImportKind, true)
 
-            local secRow = OneWoW_GUI:CreateChromeButton(CatMgrUI.leftWrapper, {
-                height = 28,
-                bgColor = "BG_PRIMARY",
-                borderColor = "BORDER_DEFAULT",
+            local secRow = OneWoW_GUI:CreateListingRow(CatMgrUI.leftWrapper, {
+                linesSize = 1,
+                texts = { section.name },
+                zebra = false,
+                accessory = true,
+                iconDesign = section.iconDesign,
+                expand = {
+                    expanded = not collapsed,
+                    onToggle = function()
+                        local controller = GetController()
+                        if controller and controller.SetSectionCollapsed then
+                            controller:SetSectionCollapsed(captSecId, not section.collapsed)
+                        end
+                        CatMgrUI.selectedCatKey = captSKey
+                        CatMgrUI:Refresh()
+                    end,
+                },
+                onClick = function()
+                    CatMgrUI.selectedCatKey = captSKey
+                    CatMgrUI:Refresh()
+                end,
+                onEnter = function(myself)
+                    if sReorder:IsActive() or (CatMgrUI.categoryReorder and CatMgrUI.categoryReorder:IsActive()) then return end
+                    CatMgrUI.ShowOriginTooltip(myself, section.name, captSecOriginKey, "SECTION_DRAG_HINT")
+                end,
+                onLeave = GameTooltip_Hide,
             })
             secRow:SetPoint("TOPLEFT", CatMgrUI.leftWrapper, "TOPLEFT", 0, -yOffset)
             secRow:SetPoint("RIGHT",   CatMgrUI.leftWrapper, "RIGHT",   0, 0)
-            secRow:EnableMouse(true)
-            secRow:RegisterForClicks("LeftButtonUp")
             secRow._catMgrSelected   = isSelSec
             secRow._catMgrKind       = "header"
             secRow._catMgrSectionID  = sectionID
             tinsert(CatMgrUI.leftLayoutFrames, { frame = secRow, origX = 0, origY = yOffset })
             secRow._catMgrTailIndex = #CatMgrUI.leftLayoutFrames
-
-            if isSelSec then
-                secRow:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_ACTIVE"))
-                secRow:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            else
-                secRow:SetBackdropColor(OneWoW_GUI:GetThemeColor("BG_PRIMARY"))
-                secRow:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_DEFAULT"))
-            end
-
-            local collapseBtn = CreateFrame("Button", nil, secRow)
-            collapseBtn:SetSize(22, 22)
-            collapseBtn:SetPoint("LEFT", secRow, "LEFT", 2, 0)
-            collapseBtn:SetFrameLevel(secRow:GetFrameLevel() + 1)
-            local collapseTex = collapseBtn:CreateTexture(nil, "ARTWORK")
-            collapseTex:SetAllPoints()
-            if collapsed then
-                collapseTex:SetAtlas("uitools-icon-chevron-right")
-            else
-                collapseTex:SetAtlas("uitools-icon-chevron-down")
-            end
-            collapseTex:SetVertexColor(OneWoW_GUI:GetThemeColor("ACCENT_SECONDARY"))
-
-            local captSKey = sKey
-            local captSecId = sectionID
-            collapseBtn:SetScript("OnClick", function()
-                local controller = GetController()
-                if controller and controller.SetSectionCollapsed then
-                    controller:SetSectionCollapsed(captSecId, not section.collapsed)
-                end
-                CatMgrUI.selectedCatKey = captSKey
-                CatMgrUI:Refresh()
-            end)
-
-            local secOriginKind, secImportKind = CategoryOrigin:ResolveSectionOrigin(sectionID, section)
-            local captSecOriginKey = CategoryOrigin:GetOriginTooltipKey(secOriginKind, secImportKind, true)
+            secRow:SetActive(isSelSec)
             CatMgrUI.AttachOriginDot(secRow, secOriginKind, captSecOriginKey)
-
-            local secName = secRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            CatMgrUI.PlaceManagerName(secRow, secName, collapseBtn, 4, section.iconDesign)
-            secName:SetText(section.name)
-            if isSelSec then
-                secName:SetTextColor(OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY"))
-            else
-                secName:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_PRIMARY"))
-            end
-
-            secRow:SetScript("OnClick", function()
-                CatMgrUI.selectedCatKey = captSKey
-                CatMgrUI:Refresh()
-            end)
-
-            secRow:SetScript("OnEnter", function(myself)
-                if sReorder:IsActive() or (CatMgrUI.categoryReorder and CatMgrUI.categoryReorder:IsActive()) then return end
-                CatMgrUI.ShowOriginTooltip(myself, section.name, captSecOriginKey, "SECTION_DRAG_HINT")
-            end)
-            secRow:SetScript("OnLeave", GameTooltip_Hide)
-
-            secRow._catMgrCollapseTex = collapseTex
             secRow._catMgrMemberRows = {}
 
             tinsert(CatMgrUI.sectionRowFrames, secRow)

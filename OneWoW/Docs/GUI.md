@@ -1279,6 +1279,22 @@ local row = OneWoW_GUI:CreateEntityListRow(parent, {
 ```
 Selection runs on mouse-up so a reorder drag can start on mouse-down. The selected border is `BORDER_ACCENT`. Action buttons are `CreateIconButton`.
 
+### Listing row
+```lua
+local row = OneWoW_GUI:CreateListingRow(parent, {
+    linesSize = 1,
+    texts = { "Weapons" },
+    zebra = false,
+    checkbox = { checked = true, onClick = function(cb) end },
+    iconDesign = design,   -- optional suite icon canvas; default size 16
+    iconTexture = texture, -- xor iconAtlas; default size 36
+    iconSize = 20,         -- below 36 keeps a compact row
+    expand = { expanded = true, onToggle = function(expanded) end },
+    accessory = true,
+})
+```
+`ListingRowCreateHeight(options)` is the height that row paints. Stack lists with that height. A 36px icon keeps the catalog row height. Compact icons, icon designs, and a leading checkbox use the text-line height, floored so those controls fit. `row.checkbox` is the enable switch when `checkbox` is set.
+
 ### Fixed columns and item actions
 `CreateListingRow(parent, { accessory = true, optionalIcons = actions })` supplies `row.accessory` just before the right-hand action icons. Set its width, anchor the extra controls inside it, and call `row:Layout()`. Keep the same action specs for every row and disable or hide unused buttons. Hide an unavailable expand button without removing its leading slot.
 

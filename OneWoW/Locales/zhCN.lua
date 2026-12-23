@@ -96,6 +96,57 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["DEBUG_ICON_MISSING"] = "缺失: %s",
     ["DEBUG_MISSING_PINK"] = "缺失的 OneWoW 媒体显示为粉色",
     ["DEBUG_MISSING_PINK_TIP"] = "将缺失的 OneWoW 媒体文件标成粉色。其他插件不受影响。在你打开之前保持关闭。",
+    -- Machine-drafted.
+    ["DEBUG_IDR_TITLE"] = "图标设计器检查",
+    ["DEBUG_IDR_HINT"] = "点击一行即可打开该界面。",
+    ["DEBUG_IDR_UNMARKED"] = "未标记",
+    ["DEBUG_IDR_COUNTS"] = "保留 %d，删除 %d，未标记 %d",
+    ["DEBUG_IDR_FILTER_ALL"] = "全部位置",
+    ["DEBUG_IDR_LOC_TODO"] = "清单行",
+    ["DEBUG_IDR_LOC_NOTE_PROPS"] = "笔记属性",
+    ["DEBUG_IDR_LOC_SECTION_MENU"] = "分区标题菜单",
+    ["DEBUG_IDR_LOC_STEP_MENU"] = "步骤行菜单",
+    ["DEBUG_IDR_LOC_USER_OVERLAY"] = "用户覆盖层",
+    ["DEBUG_IDR_LOC_SECTION"] = "分区",
+    ["DEBUG_IDR_LOC_GROUP"] = "分组图标",
+    ["DEBUG_IDR_DOES_SHORTCUT"] = "设置所选搜索快捷方式的图标",
+    ["DEBUG_IDR_DOES_STANDALONE"] = "打开没有目标的独立图标设计器",
+    ["DEBUG_IDR_DOES_NOTE"] = "设置该笔记的图标",
+    ["DEBUG_IDR_DOES_TODO"] = "设置清单项目的图标",
+    ["DEBUG_IDR_DOES_CATEGORY"] = "设置分类的图标",
+    ["DEBUG_IDR_DOES_PIN"] = "设置该图钉的外观",
+    ["DEBUG_IDR_DOES_PACK"] = "设置图钉包的共享外观",
+    ["DEBUG_IDR_DOES_TRACKER_LIST"] = "设置该列表的图标",
+    ["DEBUG_IDR_DOES_TRACKER_SECTION"] = "设置该分区的图标",
+    ["DEBUG_IDR_DOES_TRACKER_STEP"] = "设置该步骤的图标",
+    ["DEBUG_IDR_DOES_CURSOR"] = "设置该光标外观",
+    ["DEBUG_IDR_DOES_OVERLAY"] = "设置该覆盖层图标",
+    ["DEBUG_IDR_DOES_BLIZZARD"] = "在暴雪图标窗口打开单图标选择器",
+    ["DEBUG_IDR_DOES_BAG_SECTION"] = "设置该分区图标",
+    ["DEBUG_IDR_DOES_BAG_CATEGORY"] = "设置该分类图标",
+    ["DEBUG_IDR_DOES_BAG_GROUP"] = "设置该分组图标",
+    ["DEBUG_IDR_DOES_BANK_TAB"] = "选择银行标签图标",
+    ["DEBUG_IDR_DOES_SHIPMENT"] = "设置该运送图标",
+    ["DEBUG_IDR_DOES_SHOP_LIST"] = "设置该列表图标",
+    ["DEBUG_IDR_DOES_FARM_GROUP"] = "设置该采集分组图标",
+    ["DEBUG_IDR_HINT_SHORTCUT"] = "选择一个快捷方式，然后使用图标设计器链接。",
+    ["DEBUG_IDR_HINT_ADD_NOTE"] = "点击添加笔记以查看图标设计器按钮。",
+    ["DEBUG_IDR_HINT_NOTE_PROPS"] = "打开笔记属性以查看图标设计器按钮。",
+    ["DEBUG_IDR_HINT_NOTE_CAT"] = "点击管理分类以查看分类图标。",
+    ["DEBUG_IDR_HINT_WAYPINS_OFF"] = "OneWay Pins 已关闭。打开后才能检查此位置。",
+    ["DEBUG_IDR_HINT_PACK_LOOK"] = "打开一个图钉包，然后打开包外观。",
+    ["DEBUG_IDR_HINT_RIGHT_CLICK"] = "右键点击此条目中写明的行或单元格。",
+    ["DEBUG_IDR_HINT_EDIT_LIST"] = "在所选列表上点击编辑。",
+    ["DEBUG_IDR_HINT_EDIT_SECTION"] = "在分区上点击编辑。",
+    ["DEBUG_IDR_HINT_EDIT_STEP"] = "在步骤上点击编辑。",
+    ["DEBUG_IDR_HINT_OVERLAY_UPGRADE"] = "选择装备升级覆盖层。",
+    ["DEBUG_IDR_HINT_OVERLAY_USER"] = "选择一个用户覆盖层。",
+    ["DEBUG_IDR_HINT_MACROS"] = "打开宏图标选择器以查看图标设计器按钮。",
+    ["DEBUG_IDR_HINT_GROUP_BY"] = "选择一个分类，并将分组方式设为无以外的选项。",
+    ["DEBUG_IDR_HINT_BANK_TAB"] = "右键点击银行标签，然后点击标签图标。",
+    ["DEBUG_IDR_HINT_SHIPMENT"] = "选择一个运送。",
+    ["DEBUG_IDR_HINT_SHOP_LIST"] = "右键点击清单，然后选择清单图标。",
+    ["DEBUG_IDR_HINT_FARM"] = "右键点击采集分组标题。",
     ["UITEST_CORE"] = "核心",
     ["UITEST_SCREENS"] = "页面",
     ["UITEST_POPUPS"] = "弹窗",
@@ -1239,7 +1290,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer 会打开当前设计。如果你尚未选择，打开选择器并点击确定不再添加图标。使用默认值会恢复原始图案，或选择无图标，让列表一开始没有图标。",
     -- Machine-drafted.
-    ["WHATS_NEW_C_CORE_086"] = "可为笔记、地图图钉、覆盖层和搜索快捷方式自定义图标。也可以在 QoL、Bags、Trackers、Shopping List、Mail、Direct Deposit、AltTracker 和 Catalog 中找到 Icon Designer。",
+    ["WHATS_NEW_C_CORE_086"] = "可以自定义笔记、地图标记、叠加层和搜索快捷方式的图标。图标设计器保留在这些玩家自建列表，以及背包标签、追踪器、购物清单、邮件运送和银行分页上。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "导航方式、收藏、首页插件卡片和通知使用各自的标准图标。显示中的导航方式现在只在标签和下拉菜单之间切换。",
     -- Machine-drafted.
@@ -1292,8 +1343,14 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_CORE_112"] = "获取插件窗口会显示图标、说明、状态和可复制链接。",
     ["WHATS_NEW_C_CORE_113"] = "启用一个必须重新加载UI后才能载入的功能时，现在会提示重新加载UI，并提供重新加载UI按钮。",
     ["WHATS_NEW_C_CORE_114"] = "其他插件的图标不再变成粉色。缺失的 OneWoW 媒体在你于调试面板打开粉色标记之前不会被标出。",
+    ["WHATS_NEW_C_CORE_115"] = "图标设计器保留在笔记、标记、追踪器、背包标签、购物清单、叠加层、光标标记、搜索快捷方式、邮件运送和银行分页上。目录、AltTracker、Direct Deposit 和大多数 QoL 方块上多余的按钮已去掉。",
+
     ["WHATS_NEW_H_GETADDON_TITLE"] = "从主页获取插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安装了 OneWoW，主页仍会列出其他插件。点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。管理功能也一样。",
+    ["WHATS_NEW_H_ICONTRIM_TITLE"] = "更少的图标设计器按钮",
+
+    ["WHATS_NEW_H_ICONTRIM_BODY"] = "图标设计器保留在你自建的笔记、清单、标记、叠加层和快捷方式上。目录、AltTracker、Direct Deposit 和大多数 QoL 方块保持原来的图标。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1334,6 +1391,9 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     ["WHATS_NEW_C_QOL_023"] = "将鼠标悬停在法术、物品或其他 ID 来源上时，技术 ID 提示不再报错。",
+    ["WHATS_NEW_C_QOL_024"] = "小地图工具：随面向旋转会注明圆形地图看起来更好。调试图标在隐藏后仍保留位置，可稍放到地图外，摆放时隐藏区域名和时钟，重置按钮位置可还原。",
+    ["WHATS_NEW_C_QOL_025"] = "图标设计器保留在光标中心标记、叠加层和宏图标选择上。收集器方块、地图工具、背包条、任务条、传送门和其他光标部件保持原来的图案。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重写并优化。它可在 Retail 和 Forever 上加载，并且可以在关闭 OneWoW 时运行。",
     -- Machine-drafted.
@@ -1368,6 +1428,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_DEV_016"] = "关闭 OneWoW 时，DevTool 在启用后加载，并把自己的按钮放到微缩地图上。可用 /1wdt 打开。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_017"] = "关闭 OneWoW 时，微缩地图按钮使用中立纹章。",
+    ["WHATS_NEW_C_DEV_018"] = "设置可以打开 OneWoW 调试面板，也可以在登录时打开，无需修改核心标记。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1416,6 +1477,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_AT_023"] = "这些设置以两列列出每个已保存的数据库。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "拍卖时间警告、经验关闭标记和地下城备用图标会再次显示。",
+    ["WHATS_NEW_C_AT_025"] = "AltTracker 不再从角色名、职业行、货币、专业、专注或拍卖扫描冷却打开图标设计器。这些行保持游戏图标。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1428,6 +1491,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_CAT_005"] = "Catalog 卡片、列表和图鉴条目可以使用 Icon Designer 图案。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "任务行用最强状态作为图标：战团已完成、此角色已完成、此角色进行中、已追踪小号已完成、已追踪小号进行中，或尚未开始。红色标记表示还有其他状态也适用。将鼠标悬停在图标上可查看是哪些。收藏星位于右侧中间。",
+    ["WHATS_NEW_C_CAT_007"] = "目录设置不再为收藏、收集标签或任务状态图标提供图标设计器。这些标记保持原来的图案。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1496,6 +1561,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_BAGS_033"] = "背包、银行、公会银行以及公会银行记录跟随标题栏。细、标准和无会把那块空间还给物品。拖动标题栏即可移动窗口。",
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "分类、设置、整理、购物清单、直接存入、保存搜索以及存入匹配物品使用新图标。",
+    ["WHATS_NEW_C_BAGS_035"] = "自定义分类管理器中的来源标记保持原来的圆点。分组图标仍在分类管理器中更改。在背包界面右键分组标题不再打开图标设计器。银行分页图标仍使用单图标选择。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1522,6 +1589,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_MAIL_012"] = "撰写给你更多书写空间。附件使用与 Bags 相同的栏位，发送按钮会显示邮资。",
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "将鼠标悬停在货运上不再导致错误。",
+    ["WHATS_NEW_C_MAIL_014"] = "邮件设置不再为地址来源或活动标记打开图标设计器。运送图标保留。角色图标只保留角色名称。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1547,13 +1616,17 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "将鼠标悬停在购物或刷取物品上，可在其鼠标提示下方看到快捷方式。刷取会说明来自 OneWoW 各处的物品如何按来源分组。",
     -- Machine-drafted.
-    ["WHATS_NEW_C_SL_013"] = "右键点击清单并选择自定义图标，可更改清单、提醒或完成图标。选择无图标可去掉它。",
+    ["WHATS_NEW_C_SL_013"] = "右键点击清单并选择清单图标即可更改。选择无图标即可移除。",
+    ["WHATS_NEW_C_SL_014"] = "购物清单保留清单图标。提醒图标和完成图标已去掉。采集分组仍有分组图标。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "在金币中，选择账号规则或角色覆盖，设置要保留的金额，并选择存入、取出或两者。预览会显示在银行会发生什么，如果两者都未选择会警告你。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "物品会分开战团绑定物品和材料、要保留的物品，以及存入列表。立即存入物品只会移动列表中的物品。",
+    ["WHATS_NEW_C_DD_004"] = "Direct Deposit 不再在金币、战团、保留或物品列表行提供图标设计器。存放消息使用标准对勾，物品行保持物品图标。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1572,6 +1645,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_TR_008"] = "追踪器上的编辑现在包含阵营、专业和日历活动。这些会在已固定的追踪器上隐藏不匹配的分区。设为联盟或部落的分区会在标题上显示。",
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "如果已固定追踪器上没有任何内容适用于此角色，图钉会说明这一点，而不是保持空白。",
+    ["WHATS_NEW_C_TR_010"] = "创建自定义列表不再要求选择图标。之后可在编辑列表中设置列表图标。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1611,4 +1686,6 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "笔记上的删除使用垃圾桶图片。固定使用图钉图片，笔记属性使用设置图片，提醒使用提醒图片。NPC 上的创建路径点使用路径图片。待办上的重置、添加和删除使用这些图片。管理分类使用管理图片，帮助使用帮助图片，排序使用排序图片。",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins 现在只列出至暗之夜包。经典旧世到地心之战，以及其他，不再包含。如果还需要那些钉，请导入包字符串。你自己保存的钉不会变。",
+    ["WHATS_NEW_C_NOTES_021"] = "玩家、NPC、区域和物品的警报图标保持标准警报图案。图标设计器保留在笔记、分类、清单和标记上。",
+
 })

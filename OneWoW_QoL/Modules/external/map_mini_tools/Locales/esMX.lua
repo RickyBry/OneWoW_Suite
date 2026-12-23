@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["MMSKIN_SECTION_DEBUG"] = "Herramientas de desarrollador",
     ["MMSKIN_DEBUG_SHOW"] = "Mostrar iconos de depuración",
     ["MMSKIN_DEBUG_HIDE"] = "Ocultar iconos de depuración",
-    ["MMSKIN_DEBUG_DESC"] = "Fuerza la visibilidad de todos los iconos rastreados con etiquetas de color. Arrastra cualquier etiqueta para colocar ese icono en el minimapa; las posiciones se guardan. Oculta la depuración para devolver los iconos al conjunto (salvo que el minimapa esté separado). Útil cuando los iconos no se activan de forma natural (p. ej., sin correo en tu buzón).",
+    ["MMSKIN_DEBUG_DESC"] = "Muestra todos los iconos seguidos para que puedas arrastrarlos. El nombre de zona y el reloj se ocultan mientras esta activo. Cada icono puede quedar hasta cerca de una pulgada fuera del minimapa. Ocultar la depuracion conserva los sitios guardados y vuelve a mostrar el nombre de zona y el reloj.",
+    ["MMSKIN_DEBUG_RESET"] = "Restablecer posiciones",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic izquierdo y arrastrar para mover este icono en el minimapa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Desplazamiento guardado: %.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Girar con la orientación",
-    ["MMSKIN_ROTATE_DESC"] = "Gira el minimapa con tu orientación. El ajuste anterior se restaura al desactivar esto.",
+    ["MMSKIN_ROTATE_DESC"] = "Gira el minimapa con tu orientacion. Se ve mejor con un mapa redondo. El ajuste anterior se restaura al desactivar esto.",
     ["MMSKIN_SUBZONE"] = "Subzona bajo la zona",
     ["MMSKIN_SUBZONE_DESC"] = "Muestra la subzona en una segunda línea bajo el nombre de la zona cuando el texto de zona está activo. Sin subzona, el nombre de la zona queda en una línea.",
     ["MMSKIN_HOVER_BLIZZ"] = "Botones al pasar el mouse",

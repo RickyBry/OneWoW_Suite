@@ -116,88 +116,39 @@ local function RestedPercent(charKey, charData)
     return pct
 end
 
-local function PortraitKey(charKey, charData)
-    return "alttracker:portrait:" .. (charData.guid or charKey)
-end
-
-local PORTRAIT_INSET = 22
-
-local function RosterPortrait(charKey, charData)
-    local design = OneWoW_GUI:GetIconSlot(PortraitKey(charKey, charData))
-    if not design and charData.class then
-        design = OneWoW_GUI:GetIconSlot("alttracker:class:" .. charData.class)
-    end
-    return design
-end
-
---- Measure the formatted name with the same portrait inset as the roster cell.
+--- Measure the formatted roster name.
 ---@param charKey string
 ---@param charData table
 ---@return number
 function ns.UI.RosterNameWidth(charKey, charData)
     local text = ns.Fields:Text("name", charKey, charData)
-    return OneWoW_GUI:MeasureStringWidth(text, 12) + (RosterPortrait(charKey, charData) and PORTRAIT_INSET or 0)
+    return OneWoW_GUI:MeasureStringWidth(text, 12)
 end
 
---- Expanded roster panels share one design per profession or tracked currency.
+--- Expanded roster panels show profession or currency lines with native art.
 ---@param grid table
 ---@param panel Frame
----@param slot string
 ---@param text string
 ---@param color string|nil
 ---@param fallback string|nil
 ---@return FontString
-function ns.UI.AddRosterDetailLine(grid, panel, slot, text, color, fallback)
-    local design = OneWoW_GUI:GetIconSlot(slot)
-    if design then
-        local host = OneWoW_GUI:CreateLayoutFrame(panel, { width = 16, height = 16 })
-        local canvas = OneWoW_GUI:ApplyIconDesign(host, design, 16, nil, false)
-        if canvas then
-            local y = panel.dy
-            local label = grid:AddLine(panel, text, color)
-            label:ClearAllPoints()
-            label:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, y)
-            label:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, y)
-            host:SetPoint("RIGHT", label, "LEFT", -4, 0)
-            panel.dy = math.min(panel.dy, y - 18)
-            return label
-        end
-    end
+function ns.UI.AddRosterDetailLine(grid, panel, text, color, fallback)
     return grid:AddLine(panel, (fallback or "") .. text, color)
 end
 
---- A personal portrait overrides the class group's design on every roster.
 ---@param charRow Frame
 ---@param charKey string
 ---@param charData table
----@return Frame|FontString
+---@return FontString
 function ns.UI.CreateRosterNameCell(charRow, charKey, charData)
-    local design = RosterPortrait(charKey, charData)
-    local cell, canvas
-    if design then
-        cell = OneWoW_GUI:CreateLayoutFrame(charRow)
-        cell:SetHeight(charRow:GetHeight())
-        canvas = OneWoW_GUI:ApplyIconDesign(cell, design, 18, nil, false)
-    end
-    local text = OneWoW_GUI:CreateFS(cell or charRow, 12)
+    local text = OneWoW_GUI:CreateFS(charRow, 12)
     local nameField = "name"
     text:SetText(ns.Fields:Text(nameField, charKey, charData))
     PaintSummaryCellColor(text, "name", charData)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
-    if cell then
-        if canvas then
-            canvas:ClearAllPoints()
-            canvas:SetPoint("LEFT", cell, "LEFT")
-        end
-        cell.iconWidth = canvas and PORTRAIT_INSET or 0
-        text:SetPoint("LEFT", cell, "LEFT", cell.iconWidth, 0)
-        text:SetPoint("RIGHT", cell, "RIGHT")
-        cell.text = text
-    end
-    cell = cell or text
-    cell.columnKey = "name"
-    return cell
+    text.columnKey = "name"
+    return text
 end
 
 --- One cell for the active Summary column set. Special keys keep widgets;
@@ -233,13 +184,6 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
         local nameFrame = CreateFrame("Frame", nil, charRow)
         nameFrame:SetAllPoints(nameText)
         nameFrame:EnableMouse(true)
-        nameFrame:SetScript("OnMouseUp", function(_, button)
-            if button == "RightButton" then
-                OneWoW_GUI:ShowIconSlotPicker(PortraitKey(charKey, charData), {
-                    allowClear = true, onAccept = ns.UI.RefreshAllFavoriteRosters,
-                })
-            end
-        end)
         nameFrame:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
@@ -259,7 +203,6 @@ local function CreateSummaryCell(charRow, col, charKey, charData, rowHeight, cur
             else
                 GameTooltip:AddLine(L["TT_CHAR_NO_TITLE"], mr, mg, mb)
             end
-            GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"] .. ": " .. L["ICON_DESIGNER"], sr, sg, sb)
             GameTooltip:Show()
         end)
         nameFrame:SetScript("OnLeave", GameTooltip_Hide)
@@ -1035,17 +978,6 @@ local function EnsurePlaytimeDialog()
         bar:SetPoint("LEFT", classText, "RIGHT", pad, 0)
         bar:SetPoint("RIGHT", timeText, "LEFT", -pad, 0)
         row.bar = bar
-        row:SetScript("OnMouseUp", function(myself, button)
-            if button == "RightButton" then
-                OneWoW_GUI:ShowIconSlotPicker(myself.classSlot, {
-                    allowClear = true,
-                    onAccept = function()
-                        dialog:Refresh()
-                        ns.UI.RefreshAllFavoriteRosters()
-                    end,
-                })
-            end
-        end)
         row:SetScript("OnEnter", function(self)
             local pr, pg, pb = OneWoW_GUI:GetThemeColor("TEXT_PRIMARY")
             local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
@@ -1061,7 +993,6 @@ local function EnsurePlaytimeDialog()
                 end
                 GameTooltip:AddDoubleLine("#" .. rank .. "  " .. name, timeStr, pr, pg, pb, sr, sg, sb)
             end
-            GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"] .. ": " .. L["ICON_DESIGNER"], sr, sg, sb)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", GameTooltip_Hide)
@@ -1095,15 +1026,8 @@ local function EnsurePlaytimeDialog()
             if accountTotal > 0 then
                 share = (info.time / accountTotal) * 100
             end
-            row.classSlot = "alttracker:class:" .. info.class
-            local canvas = OneWoW_GUI:ApplyIconDesign(row, OneWoW_GUI:GetIconSlot(row.classSlot), 16, nil, false)
-            if canvas then
-                canvas:ClearAllPoints()
-                canvas:SetPoint("LEFT", row, "LEFT")
-            end
-            row.classInset = canvas and 20 or 0
             row.classText:ClearAllPoints()
-            row.classText:SetPoint("LEFT", row, "LEFT", row.classInset, 0)
+            row.classText:SetPoint("LEFT", row, "LEFT", 0, 0)
             row.classText:SetText(ns.AltTrackerFormatters:GetCompactClassName(info.class))
             row.timeText:SetText(string.format("%.1f%% - %s", share, ns.UI.FormatPlaytimeCompact(info.time)))
             row.bar:SetValue(info.time / highest)
@@ -1111,7 +1035,7 @@ local function EnsurePlaytimeDialog()
             row.chars = info.chars
             row.className = LOCALIZED_CLASS_NAMES_MALE[info.class] or info.class
             row.cr, row.cg, row.cb = cr, cg, cb
-            local cw = (row.classText:GetStringWidth() or 0) + row.classInset + 4
+            local cw = (row.classText:GetStringWidth() or 0) + 4
             local tw = (row.timeText:GetStringWidth() or 0) + 4
             if cw > classW then
                 classW = cw
@@ -1128,7 +1052,7 @@ local function EnsurePlaytimeDialog()
         local y = 0
         for i = 1, #sorted do
             local row = self.rows[i]
-            row.classText:SetWidth(classW - row.classInset)
+            row.classText:SetWidth(classW)
             row.timeText:SetWidth(timeW)
             local h = math.max(row.classText:GetStringHeight() or 12, row.timeText:GetStringHeight() or 12, 14) + gap
             row:ClearAllPoints()

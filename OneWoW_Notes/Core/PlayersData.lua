@@ -85,7 +85,6 @@ function Players:AddPlayer(fullName, playerInfo)
         guild        = playerInfo.guild or "",
         faction      = playerInfo.faction or "",
         iconDesign   = playerInfo.iconDesign and CopyTable(playerInfo.iconDesign),
-        alertIconDesign = playerInfo.alertIconDesign and CopyTable(playerInfo.alertIconDesign),
         category     = playerInfo.category or "General",
         storage      = playerInfo.storage or "account",
         content      = playerInfo.content or "",

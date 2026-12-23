@@ -1219,9 +1219,7 @@ local function ConfigureItemRow(row, listName, list, data)
     craft:SetAlpha(data.isCraftable and 1 or 0.14)
 
     PaintItemOwnership(row, status)
-    local design
     if status then
-        design = list[status.totalOwned >= status.needed and "completionIconDesign" or "reminderIconDesign"]
         row.statusText:SetTextColor(unpack(status.statusColor))
         if list.searchAlts then
             row.statusText:SetText(string.format(L["OWSL_STATUS_ALTS"], status.totalOwned, status.needed))
@@ -1230,11 +1228,7 @@ local function ConfigureItemRow(row, listName, list, data)
         end
     end
     row.statusText:SetShown(status ~= nil)
-    row.statusMark = OneWoW_GUI:ApplyIconDesign(row.accessory, design, row.optionalIcons.remove:GetHeight())
-    if row.statusMark then
-        row.statusMark:ClearAllPoints()
-        row.statusMark:SetPoint("RIGHT", row.statusText, "LEFT", -OneWoW_GUI:GetSpacing("SM"), 0)
-    end
+    row.statusMark = nil
     row:Show()
 end
 
@@ -1420,31 +1414,19 @@ function MainWindow:ShowListContextMenu(anchor, listName)
     local list = ns.ShoppingList:GetList(listName)
     if not list then return end
 
-    local function PickIcon(key)
-        OneWoW_GUI:ShowIconPickerDialog({
-            current = list[key],
-            allowClear = true,
-            defaultNoIcon = true,
-            onAccept = function(design)
-                list[key] = design
-                if key == "iconDesign" then
-                    MainWindow:RefreshSidebar()
-                elseif ns.ShoppingList:GetActiveListName() == listName then
-                    MainWindow:RefreshItemList()
-                end
-            end,
-        })
-    end
-
     local entries = {
         { kind = "title", label = listName },
         {
-            kind = "submenu", label = L["OWSL_CUSTOMIZE_ICONS"],
-            openSub = function(row)
-                ns.ListMenu:ShowFlyout(1, row, {
-                    { label = L["OWSL_LIST_ICON"], action = function() PickIcon("iconDesign") end },
-                    { label = L["OWSL_REMINDER_ICON"], action = function() PickIcon("reminderIconDesign") end },
-                    { label = L["OWSL_COMPLETION_ICON"], action = function() PickIcon("completionIconDesign") end },
+            label = L["OWSL_LIST_ICON"],
+            action = function()
+                OneWoW_GUI:ShowIconPickerDialog({
+                    current = list.iconDesign,
+                    allowClear = true,
+                    defaultNoIcon = true,
+                    onAccept = function(design)
+                        list.iconDesign = design
+                        MainWindow:RefreshSidebar()
+                    end,
                 })
             end,
         },

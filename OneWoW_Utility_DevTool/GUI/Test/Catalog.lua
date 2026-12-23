@@ -92,6 +92,13 @@ for i = 1, #screens do
     end)
 end
 
+Button("DT-SettingsTab-W01", "GUI/Tabs/SettingsTab.lua", function()
+    return L()["SETTINGS_CORE_DEBUG_OPEN"]
+end, { height = 24 })
+Check("DT-SettingsTab-W02", "GUI/Tabs/SettingsTab.lua", function()
+    return L()["SETTINGS_CORE_DEBUG_LOGIN"]
+end, { label = L()["SETTINGS_CORE_DEBUG_LOGIN"] })
+
 Row("DT-InstallNotice-D01", "Modules/InstallNotice.lua", "dialogs", function()
     return L()["INSTALL_NOTICE_TITLE"]
 end, function()

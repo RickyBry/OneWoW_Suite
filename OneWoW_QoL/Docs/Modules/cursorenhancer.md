@@ -15,8 +15,8 @@ place × combat  →  pick winning situation  →  show set + optional look over
 ```
 
 1. **Global look & feel** — shared geometry (size, offsets, opacity, mouse look),
-   then Icon Designer for the outer ring, middle ring, center marker and trail head.
-   Trail particle style and swipe colors control the moving effects separately. GCD/cast/swipe/pips defaults live in their own sections below.
+   then Icon Designer for the center marker. Rings and the trail keep their color,
+   style, size, and fade controls. GCD/cast/swipe/pips defaults live in their own sections below.
 2. **Situations** — ordered cards. Each says: in this **place** and **combat**
    context, **show** these pieces; optionally **override** look (and mouse look).
 3. Pieces not listed in the winning card’s `show` table are hidden.

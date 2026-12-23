@@ -304,7 +304,7 @@ function ns.UI.CreateItemsTab(parent)
         local context = ns.UI.NoteIconContext("items", itemData, itemData.link or selectedItem)
         header.itemIcon:SetTexture(itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         ns.UI.PaintNoteIcon(header.itemIconFrame, header.itemIcon, ns.UI.NoteIconDesign("items", itemData), context)
-        ns.UI.PaintNoteAlert(header.alertBtn, itemData, context, itemData.alertOnLoot)
+        header.alertBtn:SetActiveVisual(itemData.alertOnLoot)
     end
 
     local function ShowEditor()
@@ -1131,8 +1131,7 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     yPos = yPos - 30
 
     refreshIcon = ns.UI.CreateNoteIconControls(content, {
-        section = "items", record = itemData, x = COL1_X, y = yPos,
-        alertX = COL2_X, alertLabel = L["ITEM_ALERT_ON_LOOT"], save = SaveField,
+        section = "items", record = itemData, x = COL1_X, y = yPos, save = SaveField,
         itemID = itemData.link or itemID,
         fallback = itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark",
     })

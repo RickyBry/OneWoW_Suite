@@ -28,30 +28,12 @@ function Flyouts:ApplyIconLabel(fs, text)
 	OneWoW_GUI:ApplyFontCapped(fs, ph.escIconFontSize, 0)
 end
 
-local groupHosts = {}
-
--- The ESC strip recreates buttons. Retain one canvas host per strip position.
-local function StripHost(button, key)
-	local host = groupHosts[key]
-	if not host then
-		host = OneWoW_GUI:CreateLayoutFrame(button, {})
-		groupHosts[key] = host
-	else
-		host:ClearAllPoints()
-		host:SetParent(button)
-	end
-	host:SetAllPoints(button)
-	return host
-end
-
 --- Fill a button with an icon that tracks the button size.
 --- SetNormalTexture leaves a default-sized stamp that looks tiny on ESC slots.
 ---@param button Button
 ---@param texture number|string|nil
----@param groupID string|nil
----@param instance string|nil Separate hosts for the same expansion in each flyout.
----@return Frame labelParent
-function Flyouts:ApplyButtonIcon(button, texture, groupID, instance)
+---@return Button
+function Flyouts:ApplyButtonIcon(button, texture)
 	local icon = button.icon
 	if not icon then
 		icon = button:CreateTexture(nil, "BACKGROUND")
@@ -61,45 +43,15 @@ function Flyouts:ApplyButtonIcon(button, texture, groupID, instance)
 	if texture then
 		icon:SetTexture(texture)
 	end
-	if not groupID then return button end
-
-	local design = OneWoW_GUI:GetIconSlot("qol:portal:group:" .. groupID)
-	local key = (instance or "") .. ":" .. groupID
-	if not design and not groupHosts[key] then return button end
-	local host = StripHost(button, key)
-	local canvas = OneWoW_GUI:ApplyIconDesign(host, design, button:GetWidth())
-	icon:SetShown(not canvas)
-	if not canvas then return button end
-	local labelParent = OneWoW_GUI:CreateLayoutFrame(button, {})
-	labelParent:SetAllPoints()
-	labelParent:SetFrameLevel(host:GetFrameLevel() + 12)
-	return labelParent
+	return button
 end
 
 --- Keep actionable portal art intact, including asynchronously loaded items.
 ---@param button Button
 ---@param portal table
 ---@param favorite boolean
----@param stripIndex number|nil
-function Flyouts:ApplyFavoriteBadge(button, portal, favorite, stripIndex)
-	local design
-	if favorite then
-		design = OneWoW_GUI:GetIconSlot("qol:portal:favorite:" .. portal.type .. ":" .. portal.id)
-			or OneWoW_GUI:GetIconSlot("qol:portal:favorite")
-	end
-	local size = math.min(18, math.floor(button:GetWidth() * 0.45))
-	local host = button
-	if stripIndex then
-		local key = "top:" .. stripIndex
-		if not design and not groupHosts[key] then return end
-		host = StripHost(button, key)
-	end
-	local canvas = OneWoW_GUI:ApplyIconDesign(host, design, size, nil, false)
-	if canvas then
-		canvas:ClearAllPoints()
-		canvas:SetPoint("TOPRIGHT", button, "TOPRIGHT", 0, 0)
-	end
-	if button.favoriteIcon then button.favoriteIcon:SetShown(favorite and not canvas) end
+function Flyouts:ApplyFavoriteBadge(button, portal, favorite)
+	if button.favoriteIcon then button.favoriteIcon:SetShown(favorite) end
 end
 
 local flyoutFramesPool = {}

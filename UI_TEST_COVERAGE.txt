@@ -42,7 +42,10 @@ OneWoW/UI/DebugPanel.lua	CreateDropdown	3
 OneWoW/UI/DebugPanel.lua	CreateDropdown	4
 OneWoW/UI/DebugPanel.lua	CreateDropdown	5
 OneWoW/UI/DebugPanel.lua	CreateFitTextButton	1
+OneWoW/UI/DebugPanel.lua	CreateFitTextButton	2
 OneWoW/UI/DebugPanel.lua	CreateRoundSlider	1
+OneWoW/UI/IconDesignerReview.lua	CreateDialog	1
+OneWoW/UI/IconDesignerReview.lua	CreateDropdown	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	1
 OneWoW/UI/MainWindow.lua	CreateDropdown	2
 OneWoW/UI/MainWindow.lua	CreateFitTextButton	1
@@ -212,7 +215,6 @@ OneWoW_Bags/GUI/CategoryManager.lua	CreateDialog	1
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	1
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	2
 OneWoW_Bags/GUI/CategoryManager.lua	CreateFitTextButton	3
-OneWoW_Bags/GUI/CategoryManagerDrag.lua	CreateCheckbox	1
 OneWoW_Bags/GUI/CategoryManagerDrag.lua	CreateConfirmDialog	1
 OneWoW_Bags/GUI/CategoryManagerDrag.lua	CreateEditBox	1
 OneWoW_Bags/GUI/CategoryManagerDrag.lua	CreateEditBox	2
@@ -312,7 +314,6 @@ OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	2
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	3
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	4
 OneWoW_Catalog/UI/t-quests.lua	CreateFitTextButton	5
-OneWoW_Catalog/UI/t-settings.lua	CreateFitTextButton	1
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	1
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	2
 OneWoW_Catalog/UI/t-tradeskills.lua	CreateCheckbox	3
@@ -365,7 +366,6 @@ OneWoW_Mail/UI/QuickShipment.lua	GetOrCreateDialog	1
 OneWoW_Mail/UI/Shell.lua	CreateConfirmDialog	1
 OneWoW_Mail/UI/Shell.lua	CreateFitTextButton	1
 OneWoW_Mail/UI/Shell.lua	CreateFitTextButton	2
-OneWoW_Mail/UI/Shell.lua	CreateFitTextButton	3
 OneWoW_Mail/UI/Shell.lua	CreateSlider	1
 OneWoW_Mail/UI/Shell.lua	CreateToggleRow	1
 OneWoW_Mail/UI/ShipmentItems.lua	CreateEditBox	1
@@ -401,7 +401,6 @@ OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	4
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	5
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	6
 OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	7
-OneWoW_Mail/UI/Shipments.lua	CreateFitTextButton	8
 OneWoW_Notes/Core/CollectiblesMerchant.lua	CreateConfirmDialog	1
 OneWoW_Notes/Core/NotesContextMenu.lua	CreateEditBox	1
 OneWoW_Notes/Core/NotesContextMenu.lua	CreateFitTextButton	1
@@ -561,7 +560,6 @@ OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateEditBox	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	2
-OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateFitTextButton	3
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/bagbar/bagbar-ui.lua	CreateSlider	3
@@ -636,7 +634,6 @@ OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateToggleRow
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateToggleRow	7
 OneWoW_QoL/Modules/external/map_mini_tools/map_mini_tools-ui.lua	CreateToggleRow	8
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-engine.lua	CreateCheckbox	1
-OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	3
@@ -653,7 +650,6 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	3
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	4
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	5
-OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	10
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	2
@@ -688,7 +684,6 @@ OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	3
-OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateFitTextButton	4
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateSlider	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateSlider	3
@@ -696,7 +691,6 @@ OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateToggleRow	1
 OneWoW_QoL/Modules/external/questitembar/questitembar-ui.lua	CreateToggleRow	2
 OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateDropdown	1
-OneWoW_QoL/Modules/external/questtools/questtools.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	2
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	3
@@ -781,8 +775,6 @@ OneWoW_QoL/UI/t-overlays.lua	CreateToggleRow	7
 OneWoW_QoL/UI/t-overlays.lua	CreateToggleRow	8
 OneWoW_QoL/UI/t-overlays.lua	CreateToggleRow	9
 OneWoW_QoL/UI/t-portals.lua	CreateDropdown	1
-OneWoW_QoL/UI/t-portals.lua	CreateDropdown	2
-OneWoW_QoL/UI/t-portals.lua	CreateFitTextButton	1
 OneWoW_QoL/UI/t-portals.lua	CreateListRowBasic	1
 OneWoW_QoL/UI/t-portals.lua	CreateSlider	1
 OneWoW_QoL/UI/t-portals.lua	CreateSlider	2
@@ -1033,6 +1025,8 @@ OneWoW_Utility_DevTool/GUI/Tabs/MonitorTab.lua	CreateFitTextButton	3
 OneWoW_Utility_DevTool/GUI/Tabs/MonitorTab.lua	CreateFitTextButton	4
 OneWoW_Utility_DevTool/GUI/Tabs/MonitorTab.lua	CreateFitTextButton	5
 OneWoW_Utility_DevTool/GUI/Tabs/SettingsTab.lua	CreateCheckbox	1
+OneWoW_Utility_DevTool/GUI/Tabs/SettingsTab.lua	CreateCheckbox	2
+OneWoW_Utility_DevTool/GUI/Tabs/SettingsTab.lua	CreateFitTextButton	1
 OneWoW_Utility_DevTool/GUI/Tabs/SoundBrowserTab.lua	CreateCheckbox	1
 OneWoW_Utility_DevTool/GUI/Tabs/SoundBrowserTab.lua	CreateCheckbox	2
 OneWoW_Utility_DevTool/GUI/Tabs/SoundBrowserTab.lua	CreateDropdown	1

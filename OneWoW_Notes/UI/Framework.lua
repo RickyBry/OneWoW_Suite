@@ -313,28 +313,6 @@ local function SetNativeIconVisible(btn, visible)
     for texture in pairs(btn.noteNativeAlpha) do texture:SetAlpha(0) end
 end
 
-local function PaintAlertState(btn, active)
-    if not btn.noteAlertCanvas then return end
-    SetNativeIconVisible(btn, false)
-    btn.noteAlertCanvas:SetAlpha(active and 1 or 0.35)
-end
-
---- Keep the check button and its on/off behavior independent of the artwork.
----@param btn CheckButton
----@param record table
----@param context table|nil
----@param active boolean|nil
-function ns.UI.PaintNoteAlert(btn, record, context, active)
-    local canvas = OneWoW_GUI:ApplyIconDesign(btn, record.alertIconDesign, btn:GetWidth(), context)
-    if canvas and not btn.noteAlertHook then
-        hooksecurefunc(btn, "SetActiveVisual", PaintAlertState)
-        btn.noteAlertHook = true
-    end
-    btn.noteAlertCanvas = canvas
-    if not canvas then SetNativeIconVisible(btn, true) end
-    btn:SetActiveVisual(active)
-end
-
 --- Reuse section headers across searches, edits and reorders.
 ---@param parent Frame
 ---@param opts table
@@ -466,7 +444,7 @@ function ns.UI.CreateNotesListRow(scrollChild, opts, sectionKey, frames, reorder
     row:SetActive(opts.selected)
     local context = opts.iconContext
     ns.UI.PaintNoteIcon(row, row.icon, ns.UI.NoteIconDesign(opts.section, opts.record), context)
-    if row.alertBtn then ns.UI.PaintNoteAlert(row.alertBtn, opts.record, context, opts.alert.active) end
+    if row.alertBtn then row.alertBtn:SetActiveVisual(opts.alert.active) end
     if row.favBtn then row.favBtn:SetActiveVisual(opts.fav.active) end
     if row.pinBtn and opts.pin.toggle ~= false then row.pinBtn:SetActiveVisual(opts.pin.active) end
     row._notesListSelected = opts.selected and true or false
@@ -532,34 +510,24 @@ end
 function ns.UI.CreateNoteIconControls(parent, opts)
     local record, section = opts.record, opts.section
     local refresh
-    local function CreateControl(x, text, field)
-        local preview = parent:CreateTexture(nil, "ARTWORK")
-        preview:SetSize(26, 26)
-        preview:SetPoint("TOPLEFT", parent, "TOPLEFT", x, opts.y)
-        local button = OneWoW_GUI:CreateFitTextButton(parent, {
-            text = text, height = 26, tooltipTitle = ns.L["ICON_DESIGNER"],
-            onClick = function()
-                local current = record[field]
-                if field == "iconDesign" then current = ns.UI.NoteIconDesign(section, record) end
-                OneWoW_GUI:ShowIconPickerDialog({
-                    current = current, scene = section == "items" and "item" or "notes", allowClear = true,
-                    context = ns.UI.NoteIconContext(section, record, opts.itemID),
-                    onAccept = function(design)
-                        opts.save(field, design)
-                        refresh()
-                    end,
-                })
-            end,
-        })
-        button:SetPoint("LEFT", preview, "RIGHT", 6, 0)
-        return button, preview
-    end
-    local button, preview = CreateControl(opts.x, ns.L["ICON_DESIGNER"], "iconDesign")
-    local alert, alertPreview
-    if opts.alertLabel then
-        alert, alertPreview = CreateControl(opts.alertX, opts.alertLabel, "alertIconDesign")
-        alertPreview:SetTexture(ns.UI.Glyph.notify)
-    end
+    local preview = parent:CreateTexture(nil, "ARTWORK")
+    preview:SetSize(26, 26)
+    preview:SetPoint("TOPLEFT", parent, "TOPLEFT", opts.x, opts.y)
+    local button = OneWoW_GUI:CreateFitTextButton(parent, {
+        text = ns.L["ICON_DESIGNER"], height = 26, tooltipTitle = ns.L["ICON_DESIGNER"],
+        onClick = function()
+            OneWoW_GUI:ShowIconPickerDialog({
+                current = ns.UI.NoteIconDesign(section, record),
+                scene = section == "items" and "item" or "notes", allowClear = true,
+                context = ns.UI.NoteIconContext(section, record, opts.itemID),
+                onAccept = function(design)
+                    opts.save("iconDesign", design)
+                    refresh()
+                end,
+            })
+        end,
+    })
+    button:SetPoint("LEFT", preview, "RIGHT", 6, 0)
     refresh = function()
         local context = ns.UI.NoteIconContext(section, record, opts.itemID)
         local atlas
@@ -576,7 +544,6 @@ function ns.UI.CreateNoteIconControls(parent, opts)
             preview:SetTexCoord(0, 1, 0, 1)
         end
         ns.UI.PaintNoteIcon(button, preview, ns.UI.NoteIconDesign(section, record), context)
-        if alert then ns.UI.PaintNoteIcon(alert, alertPreview, record.alertIconDesign, context) end
     end
     refresh()
     return refresh

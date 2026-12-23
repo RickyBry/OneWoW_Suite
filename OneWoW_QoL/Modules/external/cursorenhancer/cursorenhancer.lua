@@ -252,13 +252,10 @@ function CE:MarkerDraft(style, color)
     }
 end
 
-local function PaintCursorLayer(tex, shown, design, size)
+local function PaintCursorLayer(tex, shown)
     local host = tex:GetParent()
     host:SetShown(shown)
-    if shown then
-        local canvas = OneWoW_GUI:ApplyIconDesign(host, design, size)
-        tex:SetShown(not canvas)
-    end
+    tex:SetShown(shown)
 end
 
 local function CursorOnUpdate()
@@ -335,11 +332,11 @@ function CE:UpdateAll()
 
     outerRing:SetSize(size, size)
     outerRing:SetVertexColor(ResolveColor(resolved.outerRingColor, resolved.outerRingClassColor))
-    PaintCursorLayer(outerRing, resolved.show.outerRing == true, resolved.outerDesign, size)
+    PaintCursorLayer(outerRing, resolved.show.outerRing == true)
 
     middleRing:SetSize(size * 0.75, size * 0.75)
     middleRing:SetVertexColor(ResolveColor(resolved.middleRingColor))
-    PaintCursorLayer(middleRing, resolved.show.middleRing == true, resolved.middleDesign, size * 0.75)
+    PaintCursorLayer(middleRing, resolved.show.middleRing == true)
 
     outerSwipeCD:SetSize(size, size)
     local oR, oG, oB = ResolveColor(resolved.outerRingColor, resolved.outerRingClassColor)
@@ -373,7 +370,7 @@ end
 -- Cursor trail (own always-shown container so dots finish fading)
 -- ----------------------------------------------------------------------------
 local trailContainer
-local headHost, trailHead, headEntry
+local trailHead, headEntry
 local activeTrail
 local trailPool = {}
 local trailActive = {}
@@ -504,14 +501,7 @@ function CE:ApplyTrail()
             trailContainer:EnableMouse(false)
         end
         activeTrail = resolved.trail
-        if activeTrail.design and not headHost then
-            headHost = OneWoW_GUI:CreateLayoutFrame(trailContainer, { width = 1, height = 1 })
-        end
-        if headHost then
-            headHost:Hide()
-            local canvas = OneWoW_GUI:ApplyIconDesign(headHost, activeTrail.design, activeTrail.size, nil, false)
-            trailHead = canvas and headHost
-        end
+        trailHead = nil
         trailContainer:SetScript("OnUpdate", TrailOnUpdate)
     else
         if trailContainer then trailContainer:SetScript("OnUpdate", nil) end

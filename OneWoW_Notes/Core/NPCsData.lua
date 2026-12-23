@@ -71,7 +71,6 @@ function NPCs:AddNPC(npcID, npcInfo)
         coords       = npcInfo.coords or nil,
         iconKey      = npcInfo.iconKey,
         iconDesign   = npcInfo.iconDesign and CopyTable(npcInfo.iconDesign),
-        alertIconDesign = npcInfo.alertIconDesign and CopyTable(npcInfo.alertIconDesign),
         category     = npcInfo.category or "General",
         storage      = npcInfo.storage or "account",
         content      = npcInfo.content or "",

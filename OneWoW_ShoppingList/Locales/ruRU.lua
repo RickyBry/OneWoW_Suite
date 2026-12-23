@@ -175,10 +175,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_ALERT_OPEN"] = "Щелчок левой кнопкой мыши: открыть список покупок.",
     ["OWSL_ALERT_DISMISS"] = "Щелкните правой кнопкой мыши: «Отпустить».",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Настроить значки",
     ["OWSL_LIST_ICON"] = "Значок списка",
-    ["OWSL_REMINDER_ICON"] = "Значок напоминания",
-    ["OWSL_COMPLETION_ICON"] = "Значок завершения",
     ["OWSL_GROUP_ICON"] = "Значок группы",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Включить всплывающие подсказки к элементам",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "СТАТУС АДДОНА",

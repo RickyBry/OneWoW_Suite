@@ -351,10 +351,6 @@ local function CreateHitButton(parent, anchor, options)
     return btn
 end
 
-local function ProfessionSlot(prof)
-    return "alttracker:profession:" .. (prof.skillLine or ("legacy:" .. prof.name))
-end
-
 local function RememberExpanded()
     for i = 1, #characterRows do
         if characterRows[i].isExpanded then
@@ -362,36 +358,6 @@ local function RememberExpanded()
             return
         end
     end
-end
-
-local function EditCellIcon(frame, slot, tab, align)
-    frame:SetScript("OnMouseUp", function(_, button)
-        if button ~= "RightButton" then return end
-        OneWoW_GUI:ShowIconSlotPicker(slot, {
-            allowClear = true,
-            onAccept = function()
-                RememberExpanded()
-                ns.UI.RefreshProfessionsTab(tab)
-            end,
-        })
-    end)
-    local design = OneWoW_GUI:GetIconSlot(slot)
-    if not design then return end
-    local canvas = OneWoW_GUI:ApplyIconDesign(frame, design, 14, nil, false)
-    if not canvas then return end
-    local text = frame.text
-    text:ClearAllPoints()
-    if align == "center" then
-        text:SetPoint("CENTER", frame, "CENTER", 9, 0)
-    elseif align == "right" then
-        text:SetPoint("RIGHT", frame, "RIGHT")
-    else
-        text:SetPoint("LEFT", frame, "LEFT", 18, 0)
-    end
-    canvas:ClearAllPoints()
-    canvas:SetPoint("RIGHT", text, "LEFT", -4, 0)
-    frame.iconWidth = 18
-    return canvas
 end
 
 local function AddConcentrationTooltip(frame, concData, profName)
@@ -414,7 +380,6 @@ local function AddConcentrationTooltip(frame, concData, profName)
         else
             GameTooltip:AddLine(L["PROF_TT_CONC_NO_DATA"], mr, mg, mb, true)
         end
-        GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"] .. ": " .. L["ICON_DESIGNER"], sr, sg, sb)
         GameTooltip:Show()
     end)
 end
@@ -487,7 +452,6 @@ local function AddProfessionTooltip(frame, profData, profRecipes)
             GameTooltip:AddLine(L["PROF_OPEN_TO_SCAN"], mr, mg, mb)
         end
 
-        GameTooltip:AddLine(L["RIGHT_CLICK_FOR_MORE_OPTIONS"] .. ": " .. L["ICON_DESIGNER"], sr, sg, sb)
         GameTooltip:Show()
     end)
 end
@@ -595,7 +559,7 @@ local function BuildExpandedPanels(ef, data, row)
 
     local function AddProfessionName(panel, profData)
         local prefix = ns.ProfessionData:GetProfIconMarkup(profData, 16, 16) .. " "
-        local nameFS = ns.UI.AddRosterDetailLine(grid, panel, ProfessionSlot(profData), profData.name, nil, prefix)
+        local nameFS = ns.UI.AddRosterDetailLine(grid, panel, profData.name, nil, prefix)
         MakeProfClickable(nameFS, panel, profData)
     end
 
@@ -789,8 +753,7 @@ local function CreateSkillCell(charRow, slot, col, ctx)
     local prof = ctx.professions[slot]
     if prof and prof.name then
         local current, maxSkill = GetTotalSkill(prof)
-        local canvas = EditCellIcon(frame, ProfessionSlot(prof), ctx.tab, col.align)
-        local prefix = canvas and "" or ns.ProfessionData:GetProfIconMarkup(prof, 14, 14) .. " "
+        local prefix = ns.ProfessionData:GetProfIconMarkup(prof, 14, 14) .. " "
         text:SetText(prefix .. string.format("%d/%d", current, maxSkill))
         OneWoW_GUI:BindThemeColor(text, "text", "TEXT_PRIMARY")
         local recipes = ctx.recipes and ctx.recipes[prof.name]
@@ -812,8 +775,6 @@ local function CreateConcCell(charRow, slot, col, ctx)
     local conc = ctx.concentration and ctx.concentration[slot]
     if prof and prof.name and conc and conc.value and conc.max and conc.max > 0 then
         local current, maxConc = GetEstimatedConcentration(conc)
-        local state = current < maxConc and "charging" or "full"
-        EditCellIcon(frame, "alttracker:concentration:" .. state, ctx.tab, col.align)
         text:SetText(tostring(current))
         text:SetTextColor(GetSkillColor(current, maxConc))
         AddConcentrationTooltip(frame, conc, prof.name)

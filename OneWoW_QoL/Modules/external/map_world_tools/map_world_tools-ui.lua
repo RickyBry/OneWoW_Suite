@@ -162,25 +162,6 @@ local function BuildContent(container, onRelayout)
         cy = InlineToggle(content, cy, "showCoords", "MAPWORLD_SHOW_COORDS", contentWidth)
         cy = InlineToggle(content, cy, "coordsLargeFont", "MAPWORLD_COORDS_LARGE", contentWidth)
         cy = InlineToggle(content, cy, "coordsBackground", "MAPWORLD_COORDS_BG", contentWidth)
-        local function AddIndicator(slot, label)
-            local button = OneWoW_GUI:CreateFitTextButton(content, {
-                text = label .. ": " .. L["ICON_DESIGNER"],
-                onClick = function()
-                    OneWoW_GUI:ShowIconSlotPicker(slot, {
-                        allowClear = true,
-                        onAccept = function()
-                            if ns.ModuleRegistry:IsEnabled("map_world_tools") then
-                                M.RefreshCoordsVisibility()
-                            end
-                        end,
-                    })
-                end,
-            })
-            button:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT_LABEL, cy)
-            cy = cy - button:GetHeight() - 6
-        end
-        AddIndicator("qol:worldmap:cursor", L["MAPWORLD_CURSOR"])
-        AddIndicator("qol:worldmap:player", PLAYER)
         return math.max(1, math.abs(cy))
     end)
 

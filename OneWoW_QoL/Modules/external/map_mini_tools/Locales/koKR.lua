@@ -130,13 +130,14 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMSKIN_SECTION_DEBUG"] = "개발자 도구",
     ["MMSKIN_DEBUG_SHOW"] = "디버그 아이콘 표시",
     ["MMSKIN_DEBUG_HIDE"] = "디버그 아이콘 숨김",
-    ["MMSKIN_DEBUG_DESC"] = "추적 중인 아이콘을 색 라벨과 함께 모두 보이게 합니다. 라벨을 끌면 해당 아이콘의 미니맵 위치가 저장됩니다. 디버그를 끄면 아이콘이 다시 묶음으로 돌아갑니다(미니맵을 떼어 놓은 경우는 예외). 우편함에 우편이 없을 때처럼 아이콘이 바로 나타나지 않을 때 확인하기에 좋습니다.",
+    ["MMSKIN_DEBUG_DESC"] = "추적 중인 아이콘을 모두 보여 끌어 옮길 수 있습니다. 그동안 지역 이름과 시계는 숨겨집니다. 각 아이콘은 미니맵 바깥으로 약 1인치까지 둘 수 있습니다. 디버그를 숨기면 저장한 자리를 유지하고 지역 이름과 시계를 다시 보여 줍니다.",
+    ["MMSKIN_DEBUG_RESET"] = "버튼 위치 초기화",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "왼쪽 클릭으로 끌어서 미니맵에 배치합니다.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "저장된 오프셋: %.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "시선에 맞춰 회전",
-    ["MMSKIN_ROTATE_DESC"] = "미니맵을 바라보는 방향에 맞춰 돌립니다. 끄면 이전 회전 설정으로 돌아갑니다.",
+    ["MMSKIN_ROTATE_DESC"] = "미니맵을 바라보는 방향에 맞춰 돌립니다. 둥근 맵에서 더 잘 보입니다. 끄면 이전 회전 설정으로 돌아갑니다.",
     ["MMSKIN_SUBZONE"] = "지역 아래 하위 지역",
     ["MMSKIN_SUBZONE_DESC"] = "지역 이름이 켜져 있으면 지역 이름 아래 둘째 줄에 하위 지역을 표시합니다. 하위 지역이 없으면 지역 이름만 한 줄로 남습니다.",
     ["MMSKIN_HOVER_BLIZZ"] = "마우스를 올리면 버튼 표시",

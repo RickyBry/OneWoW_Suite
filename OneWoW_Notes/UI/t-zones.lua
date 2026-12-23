@@ -845,8 +845,7 @@ function ns.UI.CreateZonesTab(parent)
                     end
 
                     if header.alertBtn then
-                        local borderColor = ns.Config:GetResolvedColorConfig(zoneData.pinColor or "sync").border
-                        ns.UI.PaintNoteAlert(header.alertBtn, zoneData, { note = borderColor }, zoneData.alertEnabled ~= false)
+                        header.alertBtn:SetActiveVisual(zoneData.alertEnabled ~= false)
                     end
                 end
 
@@ -1486,10 +1485,9 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
             d[field] = value
             ns.Zones:SaveZone(noteId, d)
             if field == "category" or field == "pinColor" then refreshIcon() end
-            if (field == "alertIconDesign" or field == "alertEnabled" or field == "pinColor")
+            if (field == "alertEnabled" or field == "pinColor")
                 and selectedZone == noteId and detailPanel.editorContent then
-                ns.UI.PaintNoteAlert(detailPanel.editorContent.header.alertBtn, d,
-                    ns.UI.NoteIconContext("zones", d), d.alertEnabled ~= false)
+                detailPanel.editorContent.header.alertBtn:SetActiveVisual(d.alertEnabled ~= false)
             end
         end
         if refreshParent and refreshParent.RefreshZonesList then refreshParent.RefreshZonesList() end
@@ -1677,8 +1675,7 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     yPos = yPos - ROW_H
 
     refreshIcon = ns.UI.CreateNoteIconControls(content, {
-        section = "zones", record = zoneData, x = COL1_X, y = yPos,
-        alertX = COL2_X, alertLabel = L["TOOLTIP_ZONE_ALERT"], save = SaveField,
+        section = "zones", record = zoneData, x = COL1_X, y = yPos, save = SaveField,
         fallback = ns.UI.ResolveNoteIcon(zoneData.iconKey) or "Interface\\Icons\\INV_Misc_Map_01",
     })
     yPos = yPos - 36

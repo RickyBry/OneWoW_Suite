@@ -743,7 +743,7 @@ function ns.UI.CreatePlayersTab(parent)
                     end
                 end
                 if header.alertBtn then
-                    ns.UI.PaintNoteAlert(header.alertBtn, pd, ns.UI.NoteIconContext("players", pd), pd.soundEnabled)
+                    header.alertBtn:SetActiveVisual(pd.soundEnabled)
                 end
                 if header.favoriteBtn then
                     header.favoriteBtn:SetActiveVisual(pd.favorite)
@@ -1412,8 +1412,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     yPos = yPos - 30
 
     refreshIcon = ns.UI.CreateNoteIconControls(content, {
-        section = "players", record = pd, x = COL1_X, y = yPos,
-        alertX = COL2_X, alertLabel = L["TOOLTIP_PLAYER_SOUND"], save = SaveField,
+        section = "players", record = pd, x = COL1_X, y = yPos, save = SaveField,
         fallback = "Interface\\Icons\\INV_Misc_QuestionMark",
     })
     yPos = yPos - 36

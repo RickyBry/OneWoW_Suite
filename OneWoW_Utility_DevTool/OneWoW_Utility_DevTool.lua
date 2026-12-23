@@ -538,6 +538,14 @@ function OneWoW_Utility_DevTool:OnPlayerLogin()
     OneWoW:RegisterMinimap("OneWoW_Utility_DevTool", L["CTX_OPEN_DEVTOOLS"], nil, function()
         ns:ToggleMainWindow()
     end)
+    if ns.db.global.openCoreDebug then
+        C_Timer.After(1.0, function()
+            local slash = SlashCmdList["ONEWOW_DEBUG"]
+            if slash then
+                slash("")
+            end
+        end)
+    end
     if ns.db.global.monitor.showOnLoad then
         C_Timer.After(0.5, function()
             if ns.UI then

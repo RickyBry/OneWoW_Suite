@@ -282,12 +282,7 @@ end
 ---@param shipment table
 ---@return table|nil
 function ShipmentsUI:GetIconDesign(shipment)
-    if shipment.iconDesign then return shipment.iconDesign end
-    local id = shipment.targetRoleId
-    if shipment.targetKind == "role" and id and id ~= "" and OneWoW.AltScope:GetRole(id) then
-        return OneWoW_GUI:GetIconSlot("mail:role:" .. id)
-    end
-    return nil
+    return shipment.iconDesign
 end
 
 local function LayoutList(panel)
@@ -354,19 +349,6 @@ local function RefreshList(panel)
         panel.rows[index].shipmentId = nil
     end
     LayoutList(panel)
-end
-
-local function RefreshRoleIcon(panel)
-    local dw, s = panel.dw, Current(panel)
-    local id = s and s.targetRoleId
-    local valid = id and id ~= "" and OneWoW.AltScope:GetRole(id)
-    dw.roleDesigner:SetShown(not not valid)
-    local design = valid and OneWoW_GUI:GetIconSlot("mail:role:" .. id) or nil
-    local canvas = OneWoW_GUI:ApplyIconDesign(dw.roleDesigner, design, 18)
-    if canvas then
-        canvas:ClearAllPoints()
-        canvas:SetPoint("LEFT", dw.roleDesigner, "RIGHT", 6, 0)
-    end
 end
 
 -- Keep every action visible, reserving only the rows that its column needs.
@@ -706,22 +688,6 @@ local function BuildDetail(host)
         height = 24,
         text = L["TARGET_ROLE_PICK"],
     })
-    dw.roleDesigner = OneWoW_GUI:CreateFitTextButton(dw.roleDropdown, {
-        text = L["ICON_DESIGNER"],
-        height = ns.Constants.GUI.BUTTON_HEIGHT,
-        onClick = function()
-            local shipment = Editable()
-            local id = shipment and shipment.targetRoleId
-            if not id or id == "" then return end
-            OneWoW_GUI:ShowIconSlotPicker("mail:role:" .. id, {
-                allowClear = true,
-                onAccept = function()
-                    ShipmentsUI:RefreshVisible()
-                end,
-            })
-        end,
-    })
-    dw.roleDesigner:SetPoint("LEFT", dw.roleDropdown, "RIGHT", 6, 0)
     OneWoW_GUI:AttachFilterMenu(dw.roleDropdown, {
         searchable = false,
         menuHeight = 200,
@@ -742,7 +708,6 @@ local function BuildDetail(host)
             if not SetField("targetRoleId", value or "") then return end
             dw.roleDropdown._text:SetText(text)
             dw.roleDropdown._activeValue = value
-            RefreshRoleIcon(host)
             LayoutDetails()
             RefreshList(host)
             dw.SyncActionButtons()
@@ -1134,10 +1099,9 @@ local function BuildDetail(host)
         designer:SetPoint("RIGHT", self, "TOPRIGHT", -pad, -pad - h / 2)
         local y = ChoiceRow(self, pad + h + gap, width, dw.targetLabel, dw.targetKindButtons.char, dw.targetKindButtons.role)
         if dw.targetKindButtons.role:GetChecked() then
-            local reserve = dw.roleDesigner:IsShown() and (6 + dw.roleDesigner:GetWidth() + 6 + 18) or 0
-            dw.roleDropdown:SetWidth(math.max(1, width - reserve))
+            dw.roleDropdown:SetWidth(width)
             dw.roleDropdown:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -y)
-            y = y + math.max(dw.roleDropdown:GetHeight(), dw.roleDesigner:GetHeight()) + gap
+            y = y + dw.roleDropdown:GetHeight() + gap
             y = DropdownRow(self, y, width, dw.distLabel, dw.distDropdown)
         else
             dw.targetBox:SetWidth(width - dw.targetSuggest.chevron:GetWidth() - 2)
@@ -1492,7 +1456,6 @@ local function BindAdvanced(panel, s)
     dw.targetSuggest:SetText(s.target or "")
     local roleId = s.targetRoleId or ""
     dw.roleDropdown._activeValue = roleId
-    RefreshRoleIcon(panel)
     if roleId ~= "" then
         local role = OneWoW.AltScope:GetRole(roleId)
         dw.roleDropdown._text:SetText((role and role.name) or roleId)

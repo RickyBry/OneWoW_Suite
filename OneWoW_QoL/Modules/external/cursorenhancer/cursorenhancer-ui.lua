@@ -346,9 +346,6 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
 
     --- Inline look editors bound to a situation override snapshot (not global profile).
     local function RenderThingOverrideEditors(stack, thingKey, ov, apply)
-        if thingKey == "outerRing" or thingKey == "middleRing" or thingKey == "centerMarker" or thingKey == "trail" then
-            stack:Designer(ov, "design", thingKey)
-        end
         if thingKey == "outerRing" then
             ov.color = ov.color or { 1, 1, 1 }
             local colorLbl, colorSwatch = stack:Color(COLOR, ov.color, apply)
@@ -506,7 +503,6 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         -- Outer Ring
         do
             local g, finish = BeginGroup(content, y, L["CURSORENHANCER_THING_OUTER"])
-            g:Designer(s, "outerDesign")
             local colorLbl, colorSwatch = g:Color(COLOR, s.outerRingColor,
                 function() CursorEnhancerModule.CE:ApplyAll() end)
             g:Toggle(L["CURSORENHANCER_USE_CLASS_COLOR"], s.outerRingClassColor == true,
@@ -522,7 +518,6 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         -- Middle Ring
         do
             local g, finish = BeginGroup(content, y, L["CURSORENHANCER_THING_MIDDLE"])
-            g:Designer(s, "middleDesign")
             g:Color(COLOR, s.middleRingColor,
                 function() CursorEnhancerModule.CE:ApplyAll() end)
             y = finish()
@@ -538,7 +533,6 @@ function CursorEnhancerModule:CreateCustomDetail(detailScrollChild, yOffset, isE
         -- Trail
         do
             local g, finish = BeginGroup(content, y, L["CURSORENHANCER_THING_TRAIL"])
-            g:Designer(s, "trailDesign")
             g:Dropdown(L["CURSORENHANCER_TRAIL_STYLE"], TrailStyleLabel(s.trailStyle or "ring"), TrailStyleItems,
                 function() return s.trailStyle or "ring" end,
                 function(value) s.trailStyle = value; CursorEnhancerModule.CE:ApplyTrail() end)

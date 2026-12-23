@@ -131,13 +131,14 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MMSKIN_SECTION_DEBUG"] = "開發者工具",
     ["MMSKIN_DEBUG_SHOW"] = "顯示除錯圖示",
     ["MMSKIN_DEBUG_HIDE"] = "隱藏除錯圖示",
-    ["MMSKIN_DEBUG_DESC"] = "強制顯示所有被追蹤的圖示並帶有彩色標籤。拖曳任意標籤即可將該圖示放置到小地圖上；位置會被儲存。隱藏除錯可將圖示返回到區塊（除非小地圖已分離）。當圖示未被主動觸發時（例如信箱中沒有郵件）很有用。",
+    ["MMSKIN_DEBUG_DESC"] = "顯示所有追蹤圖示以便拖曳。此時隱藏區域名和時鐘。每個圖示最多可放到小地圖外約一英吋。隱藏除錯會保留已存位置，並重新顯示區域名和時鐘。",
+    ["MMSKIN_DEBUG_RESET"] = "重設按鈕位置",
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "左鍵點擊並拖曳以在小地圖上移動此圖示。",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "已儲存偏移：%.0f, %.0f",
 
     -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "隨面向旋轉",
-    ["MMSKIN_ROTATE_DESC"] = "小地圖跟著你的面向轉動。關閉後會還原先前的旋轉設定。",
+    ["MMSKIN_ROTATE_DESC"] = "小地圖跟著你的面向轉動。圓形地圖看起來更好。關閉後會還原先前的旋轉設定。",
     ["MMSKIN_SUBZONE"] = "區域下方顯示子區域",
     ["MMSKIN_SUBZONE_DESC"] = "區域文字開啟時，在區域名稱下方另起一行顯示子區域。沒有子區域時，區域名稱仍只佔一行。",
     ["MMSKIN_HOVER_BLIZZ"] = "滑鼠移上時顯示按鈕",

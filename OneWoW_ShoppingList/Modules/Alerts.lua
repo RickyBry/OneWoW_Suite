@@ -1,5 +1,4 @@
 local _, ns = ...
-local OneWoW_GUI = OneWoW_GUI
 local L = ns.L
 
 ns.Alerts = {}
@@ -7,19 +6,6 @@ local Alerts = ns.Alerts
 
 local function GetDB()
     return ns.db
-end
-
--- Chat can show one texture or atlas, not the layered status canvas.
-local function AlertPrefix(list, complete)
-    local field = complete and "completionIconDesign" or "reminderIconDesign"
-    local design = OneWoW_GUI:ResolveIconDesign(list[field])
-    if not design or not design.style.icon.visible then return "" end
-    local kind, path = design.icon:match("^(%a+):(.+)$")
-    if not path then return "" end
-    if kind == "atlas" then return "|A:" .. path .. ":16:16|a " end
-    if kind == "file" then path = OneWoW_GUI.Constants.MEDIA_BASE .. "Picker\\" .. path end
-    if kind == "media" then path = OneWoW_GUI.Constants.MEDIA_BASE .. path end
-    return "|T" .. path .. ":16|t "
 end
 
 local function ShowAlert(itemID, itemName, alertType)
@@ -33,8 +19,7 @@ local function ShowAlert(itemID, itemName, alertType)
     local status   = ns.ShoppingList:GetItemStatus(itemID, listName)
     if not status then return end
 
-    local prefix = AlertPrefix(ns.ShoppingList:GetList(listName), status.totalOwned >= status.needed)
-    print(string.format("%s %s%s: |cFFFFFFFF%s|r (%d/%d)", L["ADDON_CHAT_PREFIX"], prefix, L["OWSL_ALERT_TITLE"], itemName or tostring(itemID), status.totalOwned, status.needed))
+    print(string.format("%s %s: |cFFFFFFFF%s|r (%d/%d)", L["ADDON_CHAT_PREFIX"], L["OWSL_ALERT_TITLE"], itemName or tostring(itemID), status.totalOwned, status.needed))
 end
 
 local function HandleLoot(_, message)

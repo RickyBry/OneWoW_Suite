@@ -21,6 +21,7 @@ ns.WhatsNewData = {
                 { titleKey = "WHATS_NEW_R7_TITLE", bodyKey = "WHATS_NEW_R7_CORE_BODY" },
                 { titleKey = "WHATS_NEW_H_SEARCH_TITLE", bodyKey = "WHATS_NEW_R7_SEARCH_BODY" },
                 { titleKey = "ICON_DESIGNER", bodyKey = "WHATS_NEW_R7_ICONDESIGN_BODY" },
+                { titleKey = "WHATS_NEW_H_ICONTRIM_TITLE", bodyKey = "WHATS_NEW_H_ICONTRIM_BODY" },
                 { titleKey = "MANAGE_FEATURES_SUBTAB", bodyKey = "WHATS_NEW_R7_ALTS_BODY" },
                 { titleKey = "WHATS_NEW_H_GETADDON_TITLE", bodyKey = "WHATS_NEW_H_GETADDON_BODY" },
             },
@@ -139,6 +140,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CORE_112",
                 "WHATS_NEW_C_CORE_113",
                 "WHATS_NEW_C_CORE_114",
+                "WHATS_NEW_C_CORE_115",
             },
         },
         OneWoW_QoL = {
@@ -173,6 +175,8 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_QOL_021",
                 "WHATS_NEW_C_QOL_022",
                 "WHATS_NEW_C_QOL_023",
+                "WHATS_NEW_C_QOL_024",
+                "WHATS_NEW_C_QOL_025",
             },
         },
         OneWoW_Utility_DevTool = {
@@ -197,6 +201,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_DEV_015",
                 "WHATS_NEW_C_DEV_016",
                 "WHATS_NEW_C_DEV_017",
+                "WHATS_NEW_C_DEV_018",
             },
         },
         OneWoW_AltTracker = {
@@ -229,6 +234,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_AT_022",
                 "WHATS_NEW_C_AT_023",
                 "WHATS_NEW_C_AT_024",
+                "WHATS_NEW_C_AT_025",
             },
         },
         OneWoW_Catalog = {
@@ -243,6 +249,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CAT_004",
                 "WHATS_NEW_C_CAT_005",
                 "WHATS_NEW_C_CAT_006",
+                "WHATS_NEW_C_CAT_007",
             },
         },
         OneWoW_Bags = {
@@ -285,6 +292,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_BAGS_032",
                 "WHATS_NEW_C_BAGS_033",
                 "WHATS_NEW_C_BAGS_034",
+                "WHATS_NEW_C_BAGS_035",
             },
         },
         OneWoW_Mail = {
@@ -306,6 +314,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_MAIL_011",
                 "WHATS_NEW_C_MAIL_012",
                 "WHATS_NEW_C_MAIL_013",
+                "WHATS_NEW_C_MAIL_014",
             },
         },
         OneWoW_ShoppingList = {
@@ -327,6 +336,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_SL_011",
                 "WHATS_NEW_C_SL_012",
                 "WHATS_NEW_C_SL_013",
+                "WHATS_NEW_C_SL_014",
             },
         },
         OneWoW_DirectDeposit = {
@@ -338,6 +348,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_DD_001",
                 "WHATS_NEW_C_DD_002",
                 "WHATS_NEW_C_DD_003",
+                "WHATS_NEW_C_DD_004",
             },
         },
         OneWoW_Trackers = {
@@ -355,6 +366,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_TR_007",
                 "WHATS_NEW_C_TR_008",
                 "WHATS_NEW_C_TR_009",
+                "WHATS_NEW_C_TR_010",
             },
         },
         OneWoW_Notes = {
@@ -384,6 +396,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_NOTES_018",
                 "WHATS_NEW_C_NOTES_019",
                 "WHATS_NEW_C_NOTES_020",
+                "WHATS_NEW_C_NOTES_021",
             },
         },
     },

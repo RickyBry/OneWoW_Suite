@@ -195,8 +195,52 @@ function OneWoW_GUI:ListingRowHeight(linesSize, withIcon)
     return text + 12
 end
 
+local function ListingRowWantsIcon(options)
+    return options.icon == true
+        or options.iconTexture ~= nil
+        or options.iconAtlas ~= nil
+        or options.iconDesign ~= nil
+end
+
+local function ListingRowIconSize(options)
+    if options.iconSize then
+        return options.iconSize
+    end
+    if options.iconDesign ~= nil then
+        return Constants.GUI.ENTRY_LIST_ICON_SIZE
+    end
+    return LIST_ICON
+end
+
+--- Height `CreateListingRow` paints for these options. Catalog 36px icons keep
+--- the standard list height. Compact icons, icon designs, and a leading
+--- checkbox use the text-line height, floored so those controls fit.
+---@param options table|nil
+---@return number
+function OneWoW_GUI:ListingRowCreateHeight(options)
+    options = options or {}
+    local linesSize = options.linesSize or 1
+    if linesSize < 1 then linesSize = 1 end
+    if linesSize > 4 then linesSize = 4 end
+    local showIcon = ListingRowWantsIcon(options)
+    local iconSize = showIcon and ListingRowIconSize(options) or nil
+    local catalogIcon = showIcon and iconSize >= LIST_ICON
+    local height = self:ListingRowHeight(linesSize, catalogIcon)
+    if options.checkbox then
+        local floorH = Constants.GUI.CHECKBOX_SIZE + 4
+        if height < floorH then height = floorH end
+    end
+    if showIcon and iconSize and not catalogIcon then
+        local floorH = iconSize + 8
+        if height < floorH then height = floorH end
+    end
+    return height
+end
+
 --- One list row for the suite. Callers pick a line count and which extras to show.
 --- texts[1] is the title. The right column is the dot, star, and extra icons.
+--- checkbox adds a leading enable switch. iconSize below 36 keeps a compact row.
+--- iconDesign paints a suite icon canvas in the icon slot.
 ---@param parent Frame
 ---@param options table|nil
 ---@return Button
@@ -209,7 +253,9 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     if linesText < 1 then linesText = 1 end
     if linesText > linesSize then linesText = linesSize end
     local places = options.textPlace or {}
-    local showIcon = options.icon == true or options.iconTexture ~= nil or options.iconAtlas ~= nil
+    local showIcon = ListingRowWantsIcon(options)
+    local iconSize = showIcon and ListingRowIconSize(options) or LIST_ICON
+    local catalogIcon = showIcon and iconSize >= LIST_ICON
 
     local row = CreateFrame("Button", options.name, parent, "BackdropTemplate")
     row:SetBackdrop(nil)
@@ -218,8 +264,18 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     row._linesText = linesText
     row._places = places
     row._showIcon = showIcon and true or false
+    row._iconSize = iconSize
+    row._heightOptions = {
+        linesSize = linesSize,
+        icon = options.icon,
+        iconTexture = options.iconTexture,
+        iconAtlas = options.iconAtlas,
+        iconDesign = options.iconDesign,
+        iconSize = options.iconSize,
+        checkbox = options.checkbox,
+    }
     row.isActive = false
-    row:SetHeight(self:ListingRowHeight(linesSize))
+    row:SetHeight(self:ListingRowCreateHeight(options))
     OneWoW_GUI:ApplyRoundChrome(row, Constants.BACKDROP_INNER_NO_INSETS)
     OneWoW_GUI:BindThemeColor(row, "border", "BORDER_SUBTLE")
     if options.zebra == false then
@@ -253,23 +309,50 @@ function OneWoW_GUI:CreateListingRow(parent, options)
         row._leading = caret
     end
 
+    if options.checkbox then
+        local spec = type(options.checkbox) == "table" and options.checkbox or {}
+        local cb = self:CreateCheckbox(row, {
+            checked = spec.checked,
+            onClick = spec.onClick,
+            tooltipTitle = spec.tooltipTitle,
+            tooltipText = spec.tooltipText,
+        })
+        cb.label:Hide()
+        row.checkbox = cb
+    end
+
     if showIcon then
-        local icon = row:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(LIST_ICON, LIST_ICON)
-        icon:SetPoint("LEFT", row, "LEFT", LIST_LEFT, 0)
-        row.icon = icon
-        if options.iconAtlas then
-            icon:SetAtlas(options.iconAtlas)
-            icon:SetTexCoord(0, 1, 0, 1)
-        else
-            local tex = options.iconTexture
-            if type(options.icon) == "string" or type(options.icon) == "number" then
-                tex = tex or options.icon
+        if options.iconDesign ~= nil then
+            local host = CreateFrame("Frame", nil, row)
+            host:SetSize(iconSize, iconSize)
+            host:SetPoint("LEFT", row, "LEFT", LIST_LEFT, 0)
+            row.icon = host
+            row._iconIsDesign = true
+            local canvas = self:ApplyIconDesign(host, options.iconDesign, iconSize)
+            if not canvas then
+                host:Hide()
+                row._showIcon = false
             end
-            icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
-            icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        else
+            local icon = row:CreateTexture(nil, "ARTWORK")
+            icon:SetSize(iconSize, iconSize)
+            icon:SetPoint("LEFT", row, "LEFT", LIST_LEFT, 0)
+            row.icon = icon
+            if options.iconAtlas then
+                icon:SetAtlas(options.iconAtlas)
+                icon:SetTexCoord(0, 1, 0, 1)
+            else
+                local tex = options.iconTexture
+                if type(options.icon) == "string" or type(options.icon) == "number" then
+                    tex = tex or options.icon
+                end
+                icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+                icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            end
+            if catalogIcon then
+                self:AttachIconRing(icon, LIST_ICON)
+            end
         end
-        self:AttachIconRing(icon, LIST_ICON)
     end
 
     local right = CreateFrame("Frame", nil, row)
@@ -384,7 +467,7 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     end
 
     function row:SetIcon(texture, atlas)
-        if not self.icon then return end
+        if not self.icon or self._iconIsDesign then return end
         if atlas and atlas ~= "" then
             self.icon:SetAtlas(atlas)
             self.icon:SetTexCoord(0, 1, 0, 1)
@@ -472,7 +555,7 @@ function OneWoW_GUI:CreateListingRow(parent, options)
     end
 
     function row:Layout()
-        local h = OneWoW_GUI:ListingRowHeight(self._linesSize, self._showIcon) + (self._bottomInset or 0)
+        local h = OneWoW_GUI:ListingRowCreateHeight(self._heightOptions) + (self._bottomInset or 0)
         self:SetHeight(h)
         local gap = 6
         local cursor = 0
@@ -506,13 +589,18 @@ function OneWoW_GUI:CreateListingRow(parent, options)
             self._leading:ClearAllPoints()
             self._leading:SetPoint("LEFT", self, "LEFT", self._leadingInset or 4, 0)
         end
+        if self.checkbox then
+            self.checkbox:ClearAllPoints()
+            self.checkbox:SetPoint("LEFT", self, "LEFT", (self._leadingInset or 4) + lead, 0)
+            lead = lead + (self.checkbox:GetWidth() or Constants.GUI.CHECKBOX_SIZE) + 4
+        end
         if self.icon then
             self.icon:ClearAllPoints()
             self.icon:SetPoint("LEFT", self, "LEFT", LIST_LEFT + lead, 0)
         end
         local textLeft = LIST_LEFT + lead + (self._textIndent or 0)
         if self.icon and self.icon:IsShown() then
-            textLeft = LIST_LEFT + lead + LIST_ICON + 8 + (self._textIndent or 0)
+            textLeft = LIST_LEFT + lead + (self._iconSize or LIST_ICON) + 8 + (self._textIndent or 0)
         end
         local offset = OneWoW_GUI:GetFontSizeOffset() or 0
         local titleH = 12 + offset

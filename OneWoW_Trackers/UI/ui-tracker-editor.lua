@@ -1877,7 +1877,6 @@ function TE_UI:ShowCustomListForm(defaultType, defaultCategory, callback)
                         opts.resetInterval = RepeatSecondsFromHoursText(frame._hoursBox:GetText())
                     end
                     local list = TD:CreateList(opts)
-                    list.iconDesign = frame._iconDesign
                     TD:AddSection(list.id, { label = L["TRACKER_DEFAULT_SECTION"] })
                     frame:Hide(); frame:SetParent(nil)
                     if callback then callback(list) end
@@ -1897,7 +1896,7 @@ function TE_UI:ShowCustomListForm(defaultType, defaultCategory, callback)
     yOfs = yOfs - 16
     local titleBox = OneWoW_GUI:CreateEditBox(content, { height = 26, placeholderText = L["TRACKER_TITLE_PLACEHOLDER"] })
     titleBox:SetPoint("TOPLEFT", content, "TOPLEFT", 10, yOfs)
-    WireIconEditor(dialog, titleBox, nil):SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
+    titleBox:SetPoint("TOPRIGHT", content, "TOPRIGHT", -10, yOfs)
     dialog._titleBox = titleBox
     yOfs = yOfs - 36
 

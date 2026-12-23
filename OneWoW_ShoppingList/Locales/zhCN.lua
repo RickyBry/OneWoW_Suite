@@ -176,10 +176,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_ALERT_OPEN"] = "左键点击：打开购物清单",
     ["OWSL_ALERT_DISMISS"] = "右键点击：关闭",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "自定义图标",
     ["OWSL_LIST_ICON"] = "清单图标",
-    ["OWSL_REMINDER_ICON"] = "提醒图标",
-    ["OWSL_COMPLETION_ICON"] = "完成图标",
     ["OWSL_GROUP_ICON"] = "分组图标",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "启用物品提示",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "插件状态",

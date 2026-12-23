@@ -175,10 +175,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_ALERT_OPEN"] = "Clic gauche : Ouvrir la liste de courses",
     ["OWSL_ALERT_DISMISS"] = "Clic droit : Ignorer",
 
-    ["OWSL_CUSTOMIZE_ICONS"] = "Personnaliser les icônes",
     ["OWSL_LIST_ICON"] = "Icône de liste",
-    ["OWSL_REMINDER_ICON"] = "Icône de rappel",
-    ["OWSL_COMPLETION_ICON"] = "Icône de fin",
     ["OWSL_GROUP_ICON"] = "Icône de groupe",
     ["OWSL_SETTINGS_ENABLE_TOOLTIP"] = "Activer les info-bulles des éléments",
     ["OWSL_SETTINGS_ADDON_STATUS"] = "STATUT DE L'ADDON",

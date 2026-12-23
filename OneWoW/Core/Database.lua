@@ -44,6 +44,8 @@ local DEFAULTS = {
         recent = {},
         paused = false,
     },
+    -- Keep / Delete marks from the Icon Designer review panel. [id] = "keep" | "delete".
+    iconDesignerReview = {},
     moneyDisplay = {
         useLetters = false,
         useGrouping = true,

@@ -239,6 +239,7 @@ UI\t-profiles.lua
 UI\t-charprofiles.lua
 UI\t-managefeatures.lua
 UI\DebugPanel.lua
+UI\IconDesignerReview.lua
 UI\Test\Catalog.lua
 
 # Facade (curated orchestrator global â€” must load after all ns.* attachments)
