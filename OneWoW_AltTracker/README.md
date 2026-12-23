@@ -130,7 +130,13 @@ Supports all 11 suite locales via **OneWoW**.
 
 ## Installation
 
-1. Extract the `OneWoW_AltTracker` folder and all `OneWoW_AltTracker_*` companion addons to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW_AltTracker` folder and all `OneWoW_AltTracker_*` companion addons into that AddOns folder
 2. Extract the `OneWoW` folder (required dependency) to the same directory
 3. Restart World of Warcraft or type `/reload` in-game
 4. Type `/1wat` to open the addon

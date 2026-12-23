@@ -16,7 +16,7 @@ It ships in every release but does nothing in normal play: the registry is a tab
 
 ## Registering an area
 
-Each load unit lists a `SelfTest.lua` last in its TOCs. Core, Alt Tracker, and QoL keep that file in `UI/Test/`. Dev Tools keeps it in `GUI/Test/`. The other load units keep it at the addon root. It calls:
+Each load unit lists a `SelfTest.lua` last in its TOCs. Core keeps that file in `UI/Test/`. QoL, AltTracker, DevTool, and the other load units list root `SelfTest.lua`. Leftover `UI/Test/SelfTest.lua` copies in QoL and AltTracker, and `GUI/Test/SelfTest.lua` in DevTool, are not loaded by those TOCs. It calls:
 
 ```lua
 OneWoW.SelfTest.Register(area, openFn, closeFn, frameGetter, opts)
@@ -31,7 +31,7 @@ OneWoW.SelfTest.Register(area, openFn, closeFn, frameGetter, opts)
 | `opts.tabs` | Optional `function() return { names } end`; one step per name |
 | `opts.checks` | Optional list of `{ name, run }`; `run()` returns `true`, or `false, reason` |
 
-`OneWoW.SelfTest.HubSection(moduleName[, tab])` returns the four values for a hub module (`alttracker`, `notes`, `trackers`, `qol`, `catalog`), so those units register in one line.
+`OneWoW.SelfTest.HubSection(moduleName[, tab])` returns the four values for a hub module (`alttracker`, `notes`, `trackers`, `qol`, `catalog`), so those units register in one line. Standalone areas also exist: `bags`, `mail`, `shoppinglist`, `directdeposit`, `core`, `vendor`, `ah`, `devtool`, and the `alttracker_*` store slices.
 
 ## Result format
 

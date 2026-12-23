@@ -6,7 +6,7 @@
 
 ## Requirements
 
-- **World of Warcraft Retail** with an interface version supported by the addon TOC (currently **120100**)
+- **World of Warcraft Retail** with TOC interface **120200, 120107, 120105**, or **WoW Forever** with TOC interface **16001** (`OneWoW_Utility_DevTool_Forever.toc`)
 - **OneWoW** is optional. When it is enabled, DevTool uses that copy of the shared windows. When it is off, DevTool uses the bundled copy in `Bundled/`.
 - **!BugGrabber** (optional) — if present, DevTool can mirror captured Lua errors into the Errors tab
 
@@ -28,7 +28,9 @@ The script reads `../OneWoW` and copies the GUI, locales, and media into `Bundle
 
 ## Installation
 
-1. Extract the `OneWoW_Utility_DevTool` folder to `World of Warcraft\_retail_\Interface\AddOns\`
+1. Extract the `OneWoW_Utility_DevTool` folder into the game's AddOns folder:
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+   - Forever: `World of Warcraft\_forever_\Interface\AddOns\`
 2. Restart World of Warcraft or type `/reload` in-game
 3. Open the addon with `/1wdt`
 
@@ -48,6 +50,7 @@ lifecycle root `OneWoW_Utility_DevTool` exposes colon hooks only (`OnAddonLoaded
 | `/1wdt notice` | Reset and show the install notice |
 | `/1wdt selftest [area ...\|all\|list]` | Run the in-game self-test and write results to SavedVariables |
 | `/1wdev` | Toggle DEVMODE (floating error list) |
+| `/1wshots` | Screenshot tour of loaded OneWoW windows |
 
 The addon also registers in the **Addon Compartment** (game menu) for quick access.
 

@@ -2,14 +2,15 @@
 
 > **See also:** [Docs index](README.md) · [Architecture](ARCHITECTURE.md) (layout refresh pipeline) · [../API/INTEGRATION_GUIDE.md](../API/INTEGRATION_GUIDE.md) · [../API/Examples/](../API/Examples/)
 
-OneWoW Bags exposes a small callback API so other addons can attach overlays,
-badges, or other decorations to bag/bank item buttons. Your callback fires once
-per visible item button after each layout refresh; OneWoW Bags hands you the
-button frame and the `(bagID, slotID)` it currently represents, and you do the
-rest.
+OneWoW Bags exposes `OneWoW_Bags_API` (`Core/API.lua`) so other addons can
+attach overlays, badges, or other decorations to bag/bank item buttons, and
+so suite units can open Bags windows, Explorer, and category tools. Overlay
+callbacks fire once per visible item button after each layout refresh; OneWoW
+Bags hands you the button frame and the `(bagID, slotID)` it currently
+represents, and you do the rest.
 
-This document is the source of truth for the callback contract. The
-implementation lives in
+This document is the source of truth for the callback contract, and it lists
+every `OneWoW_Bags_API` function. The callback implementation lives in
 [`OneWoW_Bags/Integrations/OneWoWBagsIntegration.lua`](../Integrations/OneWoWBagsIntegration.lua);
 the button mixin lives in
 [`OneWoW_Bags/Modules/ItemButton.lua`](../Modules/ItemButton.lua).
@@ -33,6 +34,159 @@ OneWoW_Bags_API.UnregisterItemButtonCallback("MyAddon")
 ```
 
 ---
+
+## OneWoW_Bags_API
+
+Every function on `OneWoW_Bags_API` (`Core/API.lua`). LuaCATS comments are
+copied from that file.
+
+### `OneWoW_Bags_API.RegisterItemButtonCallback(name, callback)`
+
+Register a callback invoked when Bags item buttons are painted.
+
+```lua
+---@param name string unique callback id
+---@param callback fun(button: table, bagID: number, slotID: number)
+```
+
+### `OneWoW_Bags_API.UnregisterItemButtonCallback(name)`
+
+Remove a previously registered item-button callback.
+
+```lua
+---@param name string
+```
+
+### `OneWoW_Bags_API.FireCallbacksOnAllButtons()`
+
+Repaint overlays on all visible inventory item buttons.
+
+### `OneWoW_Bags_API.FireCallbacksOnBankButtons()`
+
+Repaint overlays on all visible bank item buttons (gated by bank overlay toggle).
+
+### `OneWoW_Bags_API.FireCallbacksOnGuildBankButtons()`
+
+Repaint overlays on all visible guild bank item buttons (gated by enableGuildBankOverlays).
+
+### `OneWoW_Bags_API.IsMasqueActive()`
+
+True when Masque is loaded and enabled for OneWoW_Bags.
+
+```lua
+---@return boolean
+```
+
+### `OneWoW_Bags_API.GetProfile()`
+
+Optional profiler module for PredicateEngine integration.
+
+```lua
+---@return table|nil
+```
+
+### `OneWoW_Bags_API.GetCategorySearchExpression(name)`
+
+Live searchExpression for a custom search-mode category (display name).
+Nil when missing, type-mode, pin-only, or builtin.
+
+```lua
+---@param name string|nil
+---@return string|nil expression
+---@return string|nil displayName
+```
+
+### `OneWoW_Bags_API.RegisterCategoryRulesChanged(id, callback)`
+
+Notify when custom category search rules may have changed.
+
+```lua
+---@param id string
+---@param callback fun()
+```
+
+### `OneWoW_Bags_API.UnregisterCategoryRulesChanged(id)`
+
+```lua
+---@param id string
+```
+
+### `OneWoW_Bags_API.OpenInventory(opts)`
+
+Open a saved inventory in Explorer mode.
+
+```lua
+---@param opts table { charKey?, container, guildName?, tab?, highlightItemID? }
+```
+
+### `OneWoW_Bags_API.Toggle()`
+
+Toggle the main Bags window.
+
+### `OneWoW_Bags_API.Show()`
+
+Show the main Bags window.
+
+### `OneWoW_Bags_API.Hide()`
+
+Hide the main Bags window.
+
+### `OneWoW_Bags_API.OpenCategoryManager(catId)`
+
+Open the Custom Category Manager, optionally selecting a custom category by id
+(the `customCategoriesV2` key / SearchCatalog category entry id).
+
+```lua
+---@param catId string|nil
+```
+
+### `OneWoW_Bags_API.GetViewMode()`
+
+Return the current Bags view mode ("category", "list", or "bag").
+
+```lua
+---@return string
+```
+
+### `OneWoW_Bags_API.SetViewMode(mode)`
+
+Switch the Bags view mode ("category", "list", or "bag").
+
+```lua
+---@param mode string
+```
+
+### `OneWoW_Bags_API.GetBankViewMode()`
+
+Return the current Bank view mode ("category" or "tab").
+
+```lua
+---@return string
+```
+
+### `OneWoW_Bags_API.ShowBankView(viewMode)`
+
+Open the Bank window (live when at a bank, otherwise offline Explorer view) in the given viewMode.
+
+```lua
+---@param viewMode string|nil "category" | "tab"
+```
+
+### `OneWoW_Bags_API.HideBank()`
+
+Close the Bank window and clear any offline Explorer state.
+
+### `OneWoW_Bags_API.CloseCategoryManager()`
+
+Close the Custom Category Manager if open.
+
+### `OneWoW_Bags_API.ShowSettings()`
+
+Show the Bags Settings dialog.
+
+### `OneWoW_Bags_API.HideSettings()`
+
+Hide the Bags Settings dialog.
 
 ## Functions
 
@@ -122,7 +276,7 @@ callbacks ~50 ms later (after the layout has settled):
 |---|---|---|---|
 | Bags (`OneWoW_Bags.GUI`) | `RefreshLayout` | `FireCallbacksOnAllButtons` | Always (when window built) |
 | Personal/Warband Bank (`OneWoW_Bags.BankGUI`) | `RefreshLayout` | `FireCallbacksOnBankButtons` | Only when `BankController:Get("overlays")` is true (`enableBankOverlays` in personal bank mode, `enableWarbandBankOverlays` when `bankShowWarband`) |
-| Guild Bank (`OneWoW_Bags.GuildBankGUI`) | `RefreshLayout` | `FireCallbacksOnGuildBankButtons` (trailing-debounced ~350 ms, only when `_guildOverlayDirty`) | Dirty on open / slot updates / search. `slots_changed` skips full layout when the guild content signature is unchanged (overlay-only pass) so cleanup does not Hide() borders. Same-item early-out requires the Quality Border frame to still be shown. |
+| Guild Bank (`OneWoW_Bags.GuildBankGUI`) | `RefreshLayout` | `FireCallbacksOnGuildBankButtons` (trailing-debounced ~350 ms, only when `_guildOverlayDirty`) | Only when `enableGuildBankOverlays` or `enableGuildBankQualityBorder` is true. Dirty on open / slot updates / search. `slots_changed` skips full layout when the guild content signature is unchanged (overlay-only pass) so cleanup does not Hide() borders. Same-item early-out requires the Quality Border frame to still be shown. |
 
 Overlay settings changes also repaint via `OneWoW_Bags_API.FireCallbacksOnAllButtons` /
 `FireCallbacksOnBankButtons` / `FireCallbacksOnGuildBankButtons` (registered as an
@@ -327,8 +481,8 @@ Enum.ItemQuality.WoWToken   = 8
   registration is reached at file load.
 - Bank window: callbacks are gated on `BankController:Get("overlays")`. The
   user can disable bank overlays in OneWoW Bags settings; this is expected.
-- Guild bank: callbacks are gated on **`enableBankOverlays`** (same SavedVariables
-  key as personal bank overlays). See [When Callbacks Fire](#when-callbacks-fire).
+- Guild bank: callbacks are gated on **`enableGuildBankOverlays`** and
+  **`enableGuildBankQualityBorder`**. See [When Callbacks Fire](#when-callbacks-fire).
 
 ### My overlay doesn't appear on grey/junk items
 

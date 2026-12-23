@@ -1,4 +1,4 @@
-OneWoW is a modular **World of Warcraft** addon suite for **Retail**. One shared hub, optional features you turn on only when you need them, and eleven client languages.
+OneWoW is a modular **World of Warcraft** addon suite for **Retail** and **WoW Forever**. One shared hub, optional features you turn on only when you need them, and eleven client languages. Copy folders into the AddOns folder for the game you play: Retail `World of Warcraft\_retail_\Interface\AddOns\`, or WoW Forever `World of Warcraft\_forever_\Interface\AddOns\`. The game loads the matching TOC automatically. See [Install](Install).
 
 Official site: [https://onewow.net/](https://onewow.net/). Source: [GitHub](https://github.com/RickyBry/OneWoW_Suite).
 
@@ -16,7 +16,7 @@ We do not hide that. We also do not ask anyone to take it on faith. The code is 
 
 ## Quality bar
 
-We target **Retail 12.1+** Wow API. The repo uses LuaLS / Ketho-style API definitions and the same class of checks people talk about when they review addons. Feature modules unload when you turn them off. Shared UI and SavedVariables go through one toolkit instead of eleven one-off copies.
+We target **Retail 12.1+** and **WoW Forever**. The repo uses LuaLS / Ketho-style API definitions and the same class of checks people talk about when they review addons. Feature modules unload when you turn them off. Shared UI and SavedVariables go through one toolkit instead of eleven one-off copies.
 
 If you think the suite is slop, read it. We stand by what is in GitHub.
 

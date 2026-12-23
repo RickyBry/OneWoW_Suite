@@ -58,7 +58,10 @@ This addon requires:
 
 ## Installation
 
-1. Extract the `OneWoW_AltTracker_Accounting` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+1. Copy the `OneWoW_AltTracker_Accounting` folder into the AddOns folder for the game you play:
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+   - WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+   The game loads the matching TOC automatically.
 2. Make sure `OneWoW_AltTracker` is also installed
 3. Restart World of Warcraft or type `/reload` in-game
 4. Log in with your characters to collect transaction data

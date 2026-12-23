@@ -5,7 +5,7 @@ Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 `OneWoW_GUI.DB:RegisterSlashCommand(...)` calls (excluding `Libs/` and
 `.wow_docs_retail/`).
 
-**Last audited:** 2026-09-19
+**Last audited:** 2026-12-23
 
 > When you add, rename, or remove a slash command (or a subcommand), update
 > this file in the same change. See **Keeping this file current** at the bottom.
@@ -21,7 +21,7 @@ Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 
 | Addon / unit | Aliases |
 |---|---|
-| OneWoW (core) | `/1w` · debug: `/1wtrace` · `/1wlocale` · `/1wpetooltip` · `/1wsc` · `/1wpunch` `/1wpunchlist` |
+| OneWoW (core) | `/1w` · debug: `/1wtrace` · `/1wlocale` · `/1wpetooltip` · `/1wsc` · `/1wpunch` `/1wpunchlist` · `/1wdebug` · `/1wicons` |
 | OneWoW_Notes | `/1wn` |
 | OneWoW_AltTracker | `/1wat` |
 | OneWoW_Catalog | `/1wcat` |
@@ -31,7 +31,7 @@ Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 | OneWoW_ShoppingList | `/1wsl` (`show` / `hide` / `add` / `farm` / `help`) |
 | OneWoW_Mail | `/1wmail` · debug: `/1wmailtrace` |
 | OneWoW_Bags | `/1wbags` · debug: `/1wbprof` `/1wblayout` `/1wboverlay` |
-| OneWoW_Utility_DevTool | `/1wdt` · `/1wdev` |
+| OneWoW_Utility_DevTool | `/1wdt` · `/1wdev` · `/1wshots` |
 
 Load units with **no** slash commands: `OneWoW_AltTracker_*` and
 `OneWoW_CatDB_*` data packs.
@@ -43,7 +43,8 @@ Load units with **no** slash commands: `OneWoW_AltTracker_*` and
 **Source:** `OneWoW/OneWoW.lua`, `OneWoW/Core/Lifecycle.lua`,
 `OneWoW/Services/LocaleService.lua`,
 `OneWoW/Services/PredicateEngine.lua`, `OneWoW/Services/SearchCatalog.lua`,
-`OneWoW/Services/CollectiblesPunchLists.lua`
+`OneWoW/Services/CollectiblesPunchLists.lua`,
+`OneWoW/UI/DebugPanel.lua`, `OneWoW/UI/IconDesignerReview.lua`
 
 | Command | Kind | Description |
 |---|---|---|
@@ -53,6 +54,8 @@ Load units with **no** slash commands: `OneWoW_AltTracker_*` and
 | `/1wpetooltip` | Debug | Dump PredicateEngine tooltip debug for hovered / cursor / linked item |
 | `/1wsc` | Debug | Search catalog: reference lint, registered sources, former-name prune |
 | `/1wpunch` `/1wpunchlist` | Debug | Collectibles punch-list dump |
+| `/1wdebug` | Debug | Open the OneWoW debug panel (shared Display settings and icon watch) |
+| `/1wicons` | Debug | Open Icon Designer Review |
 
 ### `/1wsc` subcommands
 
@@ -82,6 +85,18 @@ the OneWoW_Catalog addon — that one owns `/1wcat`.
 
 Pass nothing (uses hovered bag slot / tooltip item / cursor item), or an
 `itemID` / item link.
+
+### `/1wdebug` subcommands
+
+| Args | Effect |
+|---|---|
+| _(none / other)_ | Show the debug panel |
+| `off` | Hide the debug panel |
+| `icons` | Open Icon Designer Review (same as `/1wicons`) |
+
+### `/1wicons`
+
+No arguments. Opens Icon Designer Review.
 
 ---
 
@@ -263,12 +278,14 @@ Registered only while the CopyText module is **enabled**; cleared on disable.
 
 ## OneWoW_Utility_DevTool
 
-**Source:** `OneWoW_Utility_DevTool/OneWoW_Utility_DevTool.lua`
+**Source:** `OneWoW_Utility_DevTool/OneWoW_Utility_DevTool.lua`,
+`OneWoW_Utility_DevTool/Modules/ScreenshotTour.lua`
 
 | Command | Kind | Description |
 |---|---|---|
 | `/1wdt` | Dev | Toggle DevTools main window; `selftest` runs the in-game self-test |
 | `/1wdev` | Dev | Toggle DEVMODE (floating error list) |
+| `/1wshots` | Dev | Screenshot tour of loaded OneWoW windows, tabs, and overlays |
 
 ### `/1wdt` subcommands
 
@@ -277,6 +294,24 @@ Registered only while the CopyText module is **enabled**; cleared on disable.
 | `notice` | Reset + show install notice |
 | `selftest [area ...\|all\|list]` | Run the self-test (`OneWoW/Docs/SELFTEST.md`) |
 | _(none)_ | Toggle main window |
+
+### `/1wshots` subcommands
+
+| Args | Effect |
+|---|---|
+| _(none)_ / `help` / `?` | Print command help |
+| `list` | List available views |
+| `list <module>` | List views for one module |
+| `next` / `prev` | Step to the next or previous view |
+| `<#>` | Jump to that view number |
+| `<module>` | Filter to one module and show its first view |
+| `<module> list` | List that module's views |
+| `<module> auto [sec]` / `<module> capture [sec]` | Cycle that module (optional interval in seconds) |
+| `all` | Clear the module filter and list views |
+| `all auto [sec]` / `all capture [sec]` | Cycle every view |
+| `auto [sec]` | Cycle through views (default 2.5s) |
+| `capture [sec]` | Cycle through views and save a screenshot of each one |
+| `stop` | Stop an active tour and close open OneWoW windows |
 
 ---
 

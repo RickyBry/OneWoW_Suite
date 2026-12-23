@@ -2,8 +2,8 @@
 
 - **Global:** `OneWoW_GUI` (plain global, published by `GUI/Core.lua` — not a LibStub library)
 - **Location:** `OneWoW/GUI/` (part of the core addon)
-- **Loaded by:** Suite addons (via `## RequiredDeps: OneWoW`)
-- **Interface:** see `OneWoW.toc` for the authoritative list
+- **Loaded by:** Suite addons (via `## RequiredDeps: OneWoW`), except DevTool, which can load the bundled copy when OneWoW is off
+- **Interface:** see `OneWoW.toc` and `OneWoW_Forever.toc`
 
 ---
 
@@ -13,8 +13,9 @@
 local OneWoW_GUI = OneWoW_GUI
 ```
 
-Every suite unit has `RequiredDeps: OneWoW`, so the global is guaranteed
-present — no existence guard.
+Every suite unit except `OneWoW_Utility_DevTool` has `RequiredDeps: OneWoW`,
+so the global is guaranteed present — no existence guard. DevTool can load
+the bundled copy when OneWoW is off.
 
 ## Contents
 
@@ -167,8 +168,9 @@ end
 ## Media assets
 
 All suite textures, fonts, and sounds live under **`OneWoW/Media/`** on disk.
-Every load unit has `RequiredDeps: OneWoW`, so runtime paths always use the hub
-addon folder — never a per-load-unit `OneWoW_*/Media/` tree.
+Every load unit except `OneWoW_Utility_DevTool` has `RequiredDeps: OneWoW`, so
+runtime paths always use the hub addon folder — never a per-load-unit
+`OneWoW_*/Media/` tree. DevTool can run with OneWoW off using its Bundled GUI.
 
 | Location | Use |
 |----------|-----|
@@ -697,6 +699,7 @@ Returns a table:
 Button `color` option: `{r, g, b}` overrides the button background (useful for green confirm, red destructive).
 Buttons are right-aligned in footer. A 1px divider separates content from buttons.
 Frame starts hidden - call `result.frame:Show()` when ready.
+`CreateDialog` always passes `shortBrand = true` to `CreateTitleBar`.
 
 Every `CreateDialog` call builds a new frame (WoW never frees frames). For a
 dialog opened more than once, use `GetOrCreateDialog`: `build(result)` runs on
@@ -775,11 +778,12 @@ local titleBar = OneWoW_GUI:CreateTitleBar(parent, {
     title = "Page name",
     onClose = function() parent:Hide() end,
     showBrand = true,       -- default. false hides the icon and the OneWoW name
+    shortBrand = false,     -- optional. When true and font size offset is +4 or higher, the left name is 1W
     factionTheme = "horde", -- optional. Reads the minimap icon setting when omitted
 })
 titleBar:SetTitle("Other page")
 ```
-The bar sits 1px inside the top and side edges of its window. Do not clear those anchors or set a larger inset. Left is the faction icon and the OneWoW name. Center is the page name (`title`). Right is Close when `onClose` is set. Buttons parented to the bar sit on the right, and the center name stays between the name and those buttons. When the page name does not fit, the left name shortens to 1W. Dialogs use 1W when the font size is +4 or higher. Call `titleBar:Relayout()` after adding those buttons while the bar is already shown. The hub search box is parented to the main window title bar, to the left of Back and Forward.
+The bar sits 1px inside the top and side edges of its window. Do not clear those anchors or set a larger inset. Left is the faction icon and the OneWoW name. Center is the page name (`title`). Right is Close when `onClose` is set. Buttons parented to the bar sit on the right, and the center name stays between the name and those buttons. When the page name does not fit, the left name shortens to 1W. `shortBrand` (CreateDialog always passes `shortBrand = true`) uses 1W when the font size offset is +4 or higher. Call `titleBar:Relayout()` after adding those buttons while the bar is already shown. The hub search box is parented to the main window title bar, to the left of Back and Forward.
 
 The center text is `titleBar._titleText`. Close is `titleBar._closeBtn` (nil when there is no `onClose`). Height is at least 36 (`TITLEBAR_HEIGHT`). When `factionTheme` is omitted, the icon follows `OneWoW_GUI:GetSetting("minimap.theme")`.
 

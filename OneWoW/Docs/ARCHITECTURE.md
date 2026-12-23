@@ -3,6 +3,11 @@
 Authoritative reference for how the suite is partitioned, loaded, enabled, and
 integrated. Describes **what is implemented today**.
 
+The same addon folders ship to Retail and Forever. Retail loads `[addon].toc`.
+Forever loads `[addon]_Forever.toc`. Version-specific files live in
+`Flavor/Retail` or `Flavor/Forever` and are listed only in that game's TOC.
+Current Interface: Retail `120200, 120107, 120105`; Forever `16001`.
+
 ## Contents
 
 1. [True-core model](#1-true-core-model)
@@ -66,8 +71,8 @@ flowchart TB
     ShoppingList -.->|consumer pull| AltData
     ShoppingList -.->|consumer pull| CatDB
 
-    DevTool[OneWoW_Utility_DevTool<br/>RequiredDeps: OneWoW · opt-in]
-    OW --> DevTool
+    DevTool[OneWoW_Utility_DevTool<br/>no RequiredDeps · DefaultState disabled · Bundled GUI]
+    OW -.->|optional hub| DevTool
 ```
 
 ---
@@ -79,7 +84,7 @@ flowchart TB
 | **1 — Core hub** | `OneWoW` | Always | Orchestrator, Manage Features, hub UI, shared engines, GUI toolkit (`OneWoW_GUI` global) |
 | **2 — Feature modules** | AltTracker, Catalog, Notes, Trackers, QoL, ShoppingList, DirectDeposit, Mail, Bags | On demand | `RequiredDeps: OneWoW` + `LoadOnDemand: 1` |
 | **3 — Data stores** | `OneWoW_AltTracker_*`, `OneWoW_CatDB_*` | On demand | Owned under `ModuleManifest.stores`. Every AltTracker store: `RequiredDeps: OneWoW, OneWoW_AltTracker`. Every Catalog pack: `RequiredDeps: OneWoW, OneWoW_Catalog`. Both sit in `parentRequiredStores`. Catalog Home / Manage Features stores are per-expansion CatDB addons, Other, and Tradeskills. Query APIs live on Catalog. `PackResolver` role loads return Catalog (or TradeSkillDB). |
-| **4 — Utility** | `OneWoW_Utility_DevTool` | On demand, opt-in | `RequiredDeps: OneWoW` + `LoadOnDemand: 1`; soft-opted-out on a fresh account and excluded from recommended preset; `loadPhase = "login"` when wanted |
+| **4 — Utility** | `OneWoW_Utility_DevTool` | When Blizzard-enabled | No `RequiredDeps`, no `LoadOnDemand`. `OptionalDeps: !BugGrabber`. `DefaultState: disabled`. Can run with OneWoW off using the Bundled GUI. When OneWoW is on, the orchestrator still BringUps it at `loadPhase = "login"` if wanted; excluded from the recommended preset. |
 
 Verified against current `.toc` files:
 
@@ -95,7 +100,7 @@ Verified against current `.toc` files:
 | **OneWoW_DirectDeposit** | OneWoW | — | 1 |
 | **OneWoW_Mail** | OneWoW | — | 1 |
 | **OneWoW_Bags** | OneWoW | TradeSkillMaster, Baganator, Masque | 1 |
-| **OneWoW_Utility_DevTool** | OneWoW | !BugGrabber | 1 |
+| **OneWoW_Utility_DevTool** | — | !BugGrabber | — |
 | **OneWoW_AltTracker_\*** | OneWoW, OneWoW_AltTracker | — | 1 |
 | **OneWoW_CatDB_\*** | OneWoW, OneWoW_Catalog | — | 1 (Catalog packs: `lazyStores`; parse on tab / quest event / Item Search source) |
 
@@ -1069,8 +1074,9 @@ stateless utility → `Services/` on `_G.OneWoW`. Rule of Three before abstracti
 The shared UI toolkit lives in `OneWoW/GUI/` and is published as the plain
 global **`OneWoW_GUI`** (`GUI/Core.lua`). Theme is single source of truth in
 `OneWoW_DB` (`OneWoW_GUI:InitializeSettings` binds the toolkit's settings
-handle to core's db). Every unit that loads has `RequiredDeps: OneWoW`, so the
-global is guaranteed present — take a local handle, no guard:
+handle to core's db). Every suite unit except `OneWoW_Utility_DevTool` has
+`RequiredDeps: OneWoW`, so the global is guaranteed present — take a local
+handle, no guard. DevTool can load its Bundled GUI copy when OneWoW is off:
 
 ```lua
 local OneWoW_GUI = OneWoW_GUI

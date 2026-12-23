@@ -28,7 +28,7 @@ There is no file count limit. A simple module needs `module.lua`, one locale fil
 
 Use the `autodelete` module as a working reference.
 
-Per-module catalog (all 37 external modules): [MODULES.md](MODULES.md). Add a `README.md` in your module folder only when behavior needs more than the in-game description (see `questitembar`). For larger designs (data models, match rules, migration), prefer **`Docs/Modules/<id>.md`** and link it from the MODULES.md entry — see [Docs/Modules/cursorenhancer.md](Docs/Modules/cursorenhancer.md).
+Per-module catalog (all 45 external modules): [MODULES.md](MODULES.md). Add a `README.md` in your module folder only when behavior needs more than the in-game description (see `questitembar`). For larger designs (data models, match rules, migration), prefer **`Docs/Modules/<id>.md`** and link it from the MODULES.md entry — see [Docs/Modules/cursorenhancer.md](Docs/Modules/cursorenhancer.md).
 
 ---
 
@@ -50,6 +50,7 @@ local ADDON_NAME, ns = ...
 
 ns.ModuleRegistry:Define(ADDON_NAME, {
     id          = "yourmodule",   -- the ONLY place the id appears
+    games       = { "retail", "forever" },
     title       = "MY_MODULE_TITLE",
     category    = "AUTOMATION",
     description = "MY_MODULE_DESC",
@@ -63,7 +64,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
 
     -- Toggles the user can flip on/off in the UI
     toggles = {
-        { id = "myToggle", label = "MY_TOGGLE_LABEL", description = "MY_TOGGLE_DESC", default = true },
+        { id = "myToggle", games = { "retail", "forever" }, label = "MY_TOGGLE_LABEL", description = "MY_TOGGLE_DESC", default = true },
     },
 
     defaultEnabled = true,

@@ -92,7 +92,13 @@ A chat alert prints when an item from any of your lists drops into your bags, wi
 
 ## Installation
 
-1. Extract the `OneWoW_ShoppingList` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory.
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW_ShoppingList` folder into that AddOns folder.
 2. Extract the `OneWoW` folder (required dependency) to the same directory.
 3. Restart World of Warcraft or type `/reload` in-game.
 4. Type `/1wsl` in-game to open the addon.

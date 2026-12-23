@@ -13,11 +13,10 @@ Site and community: [https://onewow.net/](https://onewow.net/)
 ## Put folders in AddOns
 
 1. Unpack the zip so you see folders named like `OneWoW`, `OneWoW_Bags`, `OneWoW_QoL` — not one extra wrapper folder around everything.
-2. Copy those folders into:
-
-   ```text
-   World of Warcraft\_retail_\Interface\AddOns\
-   ```
+2. Copy those folders into the AddOns folder for the game you play:
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+   - WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+   The game loads the matching TOC automatically.
 
 3. At the character select screen, open **AddOns** and enable `OneWoW` plus any optional modules you installed.
 4. Log in (or `/reload` if you already were in-world).
@@ -29,9 +28,9 @@ Site and community: [https://onewow.net/](https://onewow.net/)
 
 | Kind | Examples | Notes |
 |------|----------|--------|
-| **Required** | `OneWoW` | Core hub and shared UI |
+| **Required** | `OneWoW` | Core hub and shared UI. Required for suite feature addons. |
 | **Feature modules** | `OneWoW_Bags`, `OneWoW_QoL`, `OneWoW_AltTracker`, `OneWoW_Catalog`, `OneWoW_Trackers`, `OneWoW_Notes`, `OneWoW_ShoppingList`, `OneWoW_Mail`, `OneWoW_DirectDeposit` | Enable in Manage Features |
-| **Catalog data** | `OneWoW_CatDB_*` | Per-expansion Catalog data, Other, and Tradeskills — enable with Catalog |
+| **Catalog data** | `OneWoW_CatDB_*` | Per-expansion Catalog data, Other, and Tradeskills. Enable with Catalog. On WoW Forever, Classic and Tradeskills packs load. Other Catalog packs currently load on Retail. |
 | **AltTracker data** | `OneWoW_AltTracker_*` | Companion data for AltTracker — enable with AltTracker |
 | **Tools** | `OneWoW_Utility_DevTool` | Optional in-game developer inspector |
 

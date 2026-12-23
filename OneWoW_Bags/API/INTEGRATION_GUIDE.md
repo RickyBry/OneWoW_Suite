@@ -1,6 +1,6 @@
 # Integration Guide: Adding Overlays to OneWoW Bags
 
-This guide walks you through integrating your addon with OneWoW Bags to add custom overlays or decorations to item buttons.
+This guide walks you through integrating your addon with OneWoW Bags. Overlay callbacks are the usual path for decorations on item buttons. The rest of `OneWoW_Bags_API` is listed in [ITEM_BUTTON.md](../Docs/ITEM_BUTTON.md).
 
 ## Table of Contents
 
@@ -12,7 +12,7 @@ This guide walks you through integrating your addon with OneWoW Bags to add cust
 
 ## Overview
 
-OneWoW Bags provides a **callback system** that fires every time an item button is updated or displayed. Your addon registers a callback function, and OneWoW Bags calls it with the button and item information.
+OneWoW Bags publishes **`OneWoW_Bags_API`**. Overlay work uses a **callback system** that fires every time an item button is updated or displayed. Your addon registers a callback function, and OneWoW Bags calls it with the button and item information. Other API functions are listed in [ITEM_BUTTON.md](../Docs/ITEM_BUTTON.md).
 
 ### What You Get
 
@@ -44,7 +44,7 @@ YourAddon/
 In your addon's `.toc` file, add the integration file:
 
 ```
-## Interface: 120005, 120007
+## Interface: 120200, 120107, 120105
 ## Title: Your Addon Name
 ## Version: 1.0
 
@@ -56,9 +56,9 @@ Integrations/OneWoWBags.lua
 
 Modify the integration file to add your custom logic (see [Implementation](#implementation) below).
 
-### Step 4: Done!
+### Step 4: Register the callback
 
-When OneWoW Bags loads, it will automatically detect and register your callback.
+Bags does not auto-detect integrations. Your addon's TOC must load the integration file, and that file must call `OneWoW_Bags_API.RegisterItemButtonCallback`.
 
 ## Implementation
 
@@ -216,7 +216,7 @@ See [Examples](./Examples/) for more.
 ## API Reference
 
 See [ITEM_BUTTON.md](../Docs/ITEM_BUTTON.md) for:
-- Complete API reference
+- Complete `OneWoW_Bags_API` reference
 - Callback parameters
 - When callbacks fire
 - How to register/unregister

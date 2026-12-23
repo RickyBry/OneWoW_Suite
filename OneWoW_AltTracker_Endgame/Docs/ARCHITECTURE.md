@@ -122,7 +122,7 @@ Tracks weekly Great Vault progress and rewards.
 - `C_WeeklyRewards.HasAvailableRewards()`
 - `C_WeeklyRewards.GetActivities()`
 - `C_WeeklyRewards.GetExampleRewardItemHyperlinks(activityID)`
-- `GetItemInfo(itemID)`
+- `C_Item.GetItemInfo(itemID)`
 
 **Data Structure:**
 ```lua

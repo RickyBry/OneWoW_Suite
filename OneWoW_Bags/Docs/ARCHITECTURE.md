@@ -175,10 +175,11 @@ OneWoW_Bags uses a **layered hybrid MVC** pattern. It is not strict MVC—some o
                              │ reads
 ┌────────────────────────────▼─────────────────────────────────┐
 │                      Data Layer                              │
-│  SavedSearches, Categories, Sorting                          │
+│  Categories, Sorting, SearchCatalog shortcuts                │
 │  (BagTypes / BankTypes: OneWoW.Inventory.*)                  │
-│  ─ Search shortcuts, classification, sort comparators        │
-│  ─ Categories uses OneWoW.PredicateEngine for search     │
+│  ─ No SavedSearches file. Shortcuts: SearchCatalog           │
+│  ─ Category records stay in OneWoW_Bags_DB                   │
+│  ─ Categories uses OneWoW.PredicateEngine for search         │
 └────────────────────────────┬─────────────────────────────────┘
                              │ reads
 ┌────────────────────────────▼─────────────────────────────────┐
@@ -635,8 +636,9 @@ Persisted layout and behavior state lives under `OneWoW_Bags_DB.global`. The def
 ### Search
 
 `searchHistoryLimit` (0 disables history, 1-10 keeps recent committed searches),
-`searchHistory`, `savedSearches` (`displayName -> predicate string` used by
-`SAVED(Name)`).
+`searchHistory`. Named `SAVED(Name)` shortcuts live in
+`OneWoW.SearchCatalog` (`OneWoW_DB.global.searchCatalog`). `savedSearches`
+remains in Bags defaults as a leftover migrate-and-wipe key, not a live store.
 
 ### Display — personal bank / warband bank / guild bank
 
@@ -652,7 +654,7 @@ Shared: `bankShowWarband` (active mode), `bankFramePosition`, `collapsedBankCate
 
 ### Behavior
 
-`autoOpen`, `autoClose`, `autoOpenWithBank`, `locked`, `bankLocked`, `enableBagsUI`, `enableBankUI`, `enableGuildBankUI`, `enableBankOverlays`, `enableWarbandBankOverlays`, `altToShow`, `enableExpansionFilter`, `enableBankExpansionFilter`, `enableWarbandBankExpansionFilter`, `enableInventorySlots`, `stackItems`
+`autoOpen`, `autoClose`, `autoOpenWithBank`, `locked`, `bankLocked`, `enableBagsUI`, `enableBankUI`, `enableGuildBankUI`, `enableBankOverlays`, `enableWarbandBankOverlays`, `enableGuildBankOverlays`, `altToShow`, `enableExpansionFilter`, `enableBankExpansionFilter`, `enableWarbandBankExpansionFilter`, `enableInventorySlots`, `stackItems`
 
 `enableBagsUI`, `enableBankUI`, and `enableGuildBankUI` are the three replacement gates, shown together on the Usage settings tab. Personal and warband share one window and one `enableBankUI` key; they are not independently enabled. Shared display and chrome options use paired Bags / Bank switches. `bankLocked` is the Bank lock on that paired row.
 
@@ -660,7 +662,7 @@ Shared: `bankShowWarband` (active mode), `bankFramePosition`, `collapsedBankCate
 
 `showNewItems`, `showUnusableOverlay`, `dimJunkItems`, `stripJunkOverlays`
 
-Item overlay icons and quality borders are separate Bags settings. `enableBagsOverlays` / `enableBankOverlays` (warband and guild share the bank overlay switch) paint overlay icons. `enableBagsQualityBorder` / `enableBankQualityBorder` (warband and guild share the bank border switch) paint quality borders. Turning overlays off does not hide quality borders.
+Item overlay icons and quality borders are separate Bags settings. `enableBagsOverlays` / `enableBankOverlays` / `enableWarbandBankOverlays` / `enableGuildBankOverlays` paint overlay icons. `enableBagsQualityBorder` / `enableBankQualityBorder` / `enableWarbandBankQualityBorder` / `enableGuildBankQualityBorder` paint quality borders. Turning overlays off does not hide quality borders.
 ### Categories
 
 `customCategoriesV2`, `disabledCategories`, `categoryModifications` (including per-category `sortMode` and `subSortMode`), `categorySort`, `categoryOrder`, `categorySections`, `sectionOrder`, `displayOrder`, `enableJunkCategory`, `enableUpgradeCategory`, `moveRecentToTop`, `moveOtherToBottom`, `pinnedCategoryShowsWhenDisabled`, `pinnedCategories`
@@ -701,7 +703,7 @@ OneWoW_Bags_API.RegisterItemButtonCallback("MyAddon", function(button, bagID, sl
 OneWoW_Bags_API.UnregisterItemButtonCallback("MyAddon")
 ```
 
-After `GUI:RefreshLayout`, visible inventory buttons fire registered callbacks (~50ms delay). After `BankGUI:RefreshLayout`, bank buttons fire when `enableBankOverlays` is true. After `GuildBankGUI:RefreshLayout`, when **`db.global.enableBankOverlays`** is true, guild bank buttons fire `FireCallbacksOnGuildBankButtons` (paint via `GetGuildBankItemLink`); when off, overlays are cleared via `ClearGuildBankOverlays`. (Guild bank uses this shared key directly—not `BankController`-dispatched warband/personal overlay toggles.)
+After `GUI:RefreshLayout`, visible inventory buttons fire registered callbacks (~50ms delay). After `BankGUI:RefreshLayout`, bank buttons fire when the active bank mode's overlay toggle is true (`enableBankOverlays` or `enableWarbandBankOverlays`). After `GuildBankGUI:RefreshLayout`, guild bank buttons fire `FireCallbacksOnGuildBankButtons` when **`db.global.enableGuildBankOverlays`** or **`db.global.enableGuildBankQualityBorder`** is true (paint via `GetGuildBankItemLink`); when both are off, overlays are cleared via `ClearGuildBankOverlays`.
 
 ### TSM / Baganator
 
@@ -709,7 +711,7 @@ After `GUI:RefreshLayout`, visible inventory buttons fire registered callbacks (
 
 ### `API/` (documentation only)
 
-The addon folder includes `API/` (`README.md`, `INTEGRATION_GUIDE.md`, `INDEX.md`, and `Examples/*.lua`) and the canonical reference at [`Docs/ITEM_BUTTON.md`](ITEM_BUTTON.md). These files are **not** listed in the TOC; they document `RegisterItemButtonCallback` and related integration patterns for other authors.
+The addon folder includes `API/` (`README.md`, `INTEGRATION_GUIDE.md`, and `Examples/*.lua`) and the canonical reference at [`Docs/ITEM_BUTTON.md`](ITEM_BUTTON.md). These files are **not** listed in the TOC; they document the full `OneWoW_Bags_API` surface (`RegisterItemButtonCallback`, window toggles, category search, Explorer, settings, and related helpers) for other authors.
 
 ---
 

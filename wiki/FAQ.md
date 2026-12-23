@@ -4,11 +4,11 @@ Common questions about installing and using OneWoW. More entries will land here 
 
 ### Do I need every `OneWoW_*` folder?
 
-No. Install **OneWoW** (required) plus the optional features you want. See [Install](Install).
+No. Install **OneWoW** (required) plus the optional features you want. Copy folders into the AddOns folder for the game you play: Retail `World of Warcraft\_retail_\Interface\AddOns\`, or WoW Forever `World of Warcraft\_forever_\Interface\AddOns\`. The game loads the matching TOC automatically. See [Install](Install).
 
 ### Catalog or AltTracker looks empty
 
-Those features need their companion data folders (`OneWoW_CatDB_*` / `OneWoW_AltTracker_*`) present and enabled. Catalog data is one addon per expansion, plus Other and Tradeskills. Enable the parent feature in **Manage Features**; companions load with it. Turning Catalog off also turns the encyclopedia off (ESC zone cards, item sources, profession extras). After an update, delete a leftover `OneWoW_CatDB` folder in AddOns if Curse left one; keep the expansion folders. See [Catalog](Catalog) and [AltTracker](AltTracker).
+Those features need their companion data folders (`OneWoW_CatDB_*` / `OneWoW_AltTracker_*`) present and enabled. Catalog data is one addon per expansion, plus Other and Tradeskills. On WoW Forever, Classic and Tradeskills Catalog packs load. Other Catalog packs currently load on Retail. Enable the parent feature in **Manage Features**; companions load with it. Turning Catalog off also turns the encyclopedia off (ESC zone cards, item sources, profession extras). After an update, delete a leftover `OneWoW_CatDB` folder in AddOns if Curse left one; keep the expansion folders. See [Catalog](Catalog) and [AltTracker](AltTracker).
 
 ### Where do I get the package?
 
@@ -60,7 +60,7 @@ The suite is **AI-assisted** and shipped by two full-time developers. Humans set
 
 ### Does it pass Wow API and LuaLS checks?
 
-Yes. OneWoW targets **Retail 12.1+** Wow API and uses LuaLS / Ketho-style API definitions plus the same class of checks people talk about when they review addons. See [Developers](Developers).
+Yes. OneWoW targets **Retail 12.1+** and **WoW Forever**, and uses LuaLS / Ketho-style API definitions plus the same class of checks people talk about when they review addons. See [Developers](Developers).
 
 ### I found another OneWoW Alt Tracker on CurseForge
 

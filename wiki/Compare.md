@@ -1,4 +1,4 @@
-OneWoW is a **World of Warcraft** Retail addon suite: alt tracking, an in-game catalog, quest and daily lists, bags, and quality-of-life modules in one hub. This page is an honest map against three addons people already know. It is not a claim that those projects should go away.
+OneWoW is a **World of Warcraft** addon suite for **Retail** and **WoW Forever**: alt tracking, an in-game catalog, quest and daily lists, bags, and quality-of-life modules in one hub. This page is an honest map against three addons people already know. It is not a claim that those projects should go away.
 
 | Job | OneWoW | Altoholic | All The Things | Bagnon |
 | --- | --- | --- | --- | --- |
@@ -33,12 +33,12 @@ Enable only one primary bag addon. Two bag UIs fight over keybinds and frames. I
 
 ## When OneWoW is the better fit
 
-* You want alts, catalog, quests, and bags in **one Retail hub**
+* You want alts, catalog, quests, and bags in **one hub** on Retail or WoW Forever
 * You want unused modules to **unload**, not sit hidden
 * You want the suite in **eleven client languages**
 * You want the code on GitHub so you can read it. See [About](About).
 
-Download: [https://onewow.net/download/](https://onewow.net/download/).
+Download: [https://onewow.net/download/](https://onewow.net/download/). Copy folders into the AddOns folder for the game you play: Retail `World of Warcraft\_retail_\Interface\AddOns\`, or WoW Forever `World of Warcraft\_forever_\Interface\AddOns\`. The game loads the matching TOC automatically. See [Install](Install).
 
 ## Related
 

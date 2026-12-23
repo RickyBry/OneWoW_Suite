@@ -1,4 +1,4 @@
-**OneWoW QoL** is a set of **toggleable** quality-of-life modules — automation, UI helpers, social, and economy. Enable only what you want; each module turns on or off independently.
+**OneWoW QoL** is a set of **toggleable** quality-of-life modules — automation, UI helpers, social, combat, and economy. Enable only what you want; each module turns on or off independently.
 
 **Requires:** [OneWoW](Home) core. Enable **QoL** under [Manage Features](Getting-Started).
 
@@ -52,9 +52,11 @@ Open a module in QoL Features for its own options. The list below is the short v
 * **Auto Mount** — mount when you start moving. Forever can show flight-path ETA.
 * **Auto Open** — open containers from your bags. Skips bank, mail, vendor, and locked items.
 * **Fast Forward** — skip movies and cinematics. Hold a modifier to watch. Retail can hide or mute the talking head.
+* **Mythic+ Keystone** — slot your keystone when the receptacle opens, if the slot is empty and the keystone is in your bags. Retail.
 * **Quest Tools** — accept, turn in, and handle quest gossip. Hold a modifier to skip, or require that modifier first.
 * **Untrack Completed Achievements** — clear stuck completed achievements on login.
 * **Screenshot On Achievement** — save a screenshot when an achievement toast appears.
+* **Spell Ranks** — after combat, replace a lower action-bar rank when you learn a higher rank of that spell. Macros stay unchanged. Forever.
 
 ### Interface
 
@@ -63,22 +65,23 @@ Open a module in QoL Features for its own options. The list below is the short v
 * **ESC Menu Panel** — Character Card, Zone Card, and a portal strip beside the ESC menu.
 * **Bag Bar** — movable bar of bag items matched by [search expressions](Bags-Search-Syntax).
 * **Quest Item Bar** — clickable quest-item buttons.
-* **Professions Panel** — expansion skills, recipe counts, and first-craft tracking beside the profession window.
-* **Crafting Orders** — Craftable now, Missing mats, and Recipe Unlearned on the profession orders page. On by default.
+* **Professions Panel** — expansion skills, recipe counts, and first-craft tracking beside the profession window. Retail.
+* **Crafting Orders** — Craftable now, Missing mats, and Recipe Unlearned on the profession orders page. On by default. Retail.
 * **Character Info Sheet** — item level, enchants, gems, and durability on the character sheet.
 * **Coords Display** — map coordinates near the minimap. Right-click to copy.
 * **Cursor Enhancer** — ring around the cursor, with an optional trail.
 * **Frame Mover** — drag Blizzard frames. Ctrl+Scroll scales them.
 * **Hide Combat Error Spam** — hide common red combat error text.
 * **Icon Designer Button** — Icon Designer on the Blizzard picker for macros, bank tabs, equipment sets, and transmog outfits.
-* **Inspect Gear** — gear list on inspect. Save it to Notes.
-* **LFG Lockouts** — raid and dungeon lockouts beside Group Finder.
+* **Inspect Gear** — gear list on inspect. Save it to Notes. Retail.
+* **LFG Lockouts** — raid and dungeon lockouts beside Group Finder. Retail.
 * **Map (Mini) Tools** — minimap shape, border, clock, zoom, and layout.
 * **Map (World) Tools** — world map reveal, tints, coordinates, and comfort options.
 * **Minimap Button Collector** — gather addon minimap buttons into one container. Grid or fan layout.
 * **Player Mounts** — show the mount or form another player is using.
-* **Prey Hunt Bar** — prey hunt progress for the current zone.
+* **Prey Hunt Bar** — prey hunt progress for the current zone. Retail.
 * **Reputation Tracker** — session total and reputation left on faction gain chat. Off until you turn it on.
+* **Wayguide** — distance and a click-through marker for your tracked quest or user waypoint. An arrow sits at the screen edge when that target is off screen. Forever.
 
 ### Social
 
@@ -88,18 +91,26 @@ Open a module in QoL Features for its own options. The list below is the short v
 * **Auto-Accept Summon**
 * **Auto-Decline Duels**
 
+### Combat
+
+* **Quest Plates** — quest icon and objective progress on the nameplate of a mob that still counts for a quest you are on.
+
 ### Economy
 
-* **Auction House — Current Expansion** — filter to current expansion items when the Auction House opens.
+* **Auction House — Current Expansion** — filter to current expansion items when the Auction House opens. Retail.
+* **Gem Helper** — list gems in your bags that fit the open socket. Click a gem to pick it up. Retail.
 * **Vendor Panel** — junk filters and quick sell. Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.
 
 ### Utility
 
+* **Companion Pet** — summon a random favorite companion a few seconds after the game removes yours. If you dismiss the pet yourself, it stays away until you summon one again.
 * **Copy Text** — copy tooltip or UI text under the cursor, copy a chat window, and turn website and Discord addresses into copy links.
+* **Fishing tools** — a secure button equips a pole, applies a lure, and casts. Music, ambience, and dialog are lowered while you fish. Forever.
+* **Level consumables** — secure buttons use the best food, drink, bandage, or mana item in your bags for your level. Forever.
 
 Built-in with QoL, not separate toggles: collection and upgrade toasts, instance and note alerts, and the Portals hub / ESC strip. Portals settings cover hearthstone toy, season flyouts, and a Group Finder teleport prompt after you join a dungeon.
 
-There are **37** external modules. The full labeled catalog lives in the repo ([MODULES.md](https://github.com/RickyBry/OneWoW_Suite/blob/main/OneWoW_QoL/MODULES.md)).
+There are **45** modules in the catalog. Retail shows 41. Forever shows 37. The full labeled catalog lives in the repo ([MODULES.md](https://github.com/RickyBry/OneWoW_Suite/blob/main/OneWoW_QoL/MODULES.md)).
 
 ---
 

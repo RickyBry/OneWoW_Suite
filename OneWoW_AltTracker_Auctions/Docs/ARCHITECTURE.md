@@ -341,7 +341,7 @@ characters.
 - `C_AuctionHouse.GetNumBids()` - Get count of player's bids
 - `C_AuctionHouse.GetBidInfo(index)` - Get bid details by index
 - `C_AuctionHouse.QueryOwnedAuctions({})` - Request server update for owned auctions
-- `GetItemInfo(itemID)` - Get item name, link, rarity
+- `C_Item.GetItemInfo(itemID)` - Get item name, link, rarity
 - `C_Item.GetItemIconByID(itemID)` - Get item icon texture
 - `GetServerTime()` - Get current server timestamp
 - `UnitName("player")` - Get player name

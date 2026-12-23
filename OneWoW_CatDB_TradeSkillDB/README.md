@@ -1,8 +1,8 @@
 # OneWoW_CatDB_TradeSkillDB
 
-Catalog recipe data for Retail. Professions, materials, and where to learn a recipe.
+Catalog recipe data for Retail and WoW Forever. Professions, materials, and where to learn a recipe.
 
-Loaded on demand with OneWoW Catalog. Retail only.
+Loaded on demand with OneWoW Catalog.
 
 ---
 

@@ -72,7 +72,7 @@ Future maintainers and LLMs: these are deliberate, not gaps.
   `FlagsUtil`, slash commands (`/copytext`, `/ct`, `/reload`), printf tokens (`%s`, `%d`,
   `%.0f`), color escapes (`|cFFFFD100…|r`), in-string `\n`, note/parse markers
   (`[OneWoW Inspect Mog]`), filter keywords (`#potion`, `#usable & #mount`), and file paths
-  (`World of Warcraft\_retail_\Screenshots`). Keep these byte-identical across every locale.
+  (`World of Warcraft\_retail_\Screenshots` or `World of Warcraft\_forever_\Screenshots`). Keep these byte-identical across every locale.
 - **`esMX`** — not hand-authored; generated from `esES` (§6).
 - **Descriptive phrasings of game concepts** — e.g. "warbound" is rendered as the suite's
   "bound to <Warband>" phrasing rather than swapped for Blizzard's `ITEM_ACCOUNTBOUND` term;

@@ -61,7 +61,13 @@
 
 ## Installation
 
-1. Extract the `OneWoW_Bags` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW_Bags` folder into that AddOns folder
 2. Extract the `OneWoW` folder (required dependency) to the same directory
 3. Restart World of Warcraft or type `/reload` in-game
 4. Type `/1wbags` to open the addon

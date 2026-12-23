@@ -5,7 +5,7 @@ Catalog of toggleable features under `Modules/external/`. Each module is indepen
 Module authors: [DEVELOPERS.md](DEVELOPERS.md). Suite docs: [OneWoW/Docs/README.md](../OneWoW/Docs/README.md).
 Community credit: [MODULE_CREDITS.md](../MODULE_CREDITS.md) (in-game: each module's Details dialog).
 
-**37 modules** across 5 categories (matches `module.lua` `category` values in the Features UI).
+**45 modules.** Retail shows 41. Forever shows 37. Six categories (matches `module.lua` `category` values in the Features UI).
 
 ---
 
@@ -41,6 +41,12 @@ Automatically loots all items from a corpse or chest the moment the loot window 
 
 - **Module id:** `fastloot` · **Folder:** `Modules/external/fastloot/`
 
+### Mythic+ Keystone
+
+Slots your Mythic+ keystone when the receptacle opens, if the slot is empty and the keystone is in your bags.
+
+- **Module id:** `keystone` · **Folder:** `Modules/external/keystone/` · **Retail only**
+
 ### Quest Tools
 
 Automates quest acceptance, turn-in, reward highlight, and optional quest-labeled gossip. Hold the modifier (Shift by default) to skip auto-accept, turn-in, or auto-gossip. Quest Automation can require that key before those actions run.
@@ -49,9 +55,15 @@ Automates quest acceptance, turn-in, reward highlight, and optional quest-labele
 
 ### Screenshot On Achievement
 
-Takes a screenshot a moment after you earn an achievement so the toast is captured. Files are saved as 'WoWScrnShot_*.jpg' in your World of Warcraft\\_retail_\\Screenshots folder.
+Takes a screenshot a moment after you earn an achievement so the toast is captured. Files are saved as 'WoWScrnShot_*.jpg' in Screenshots under the game folder you play (`_retail_` or `_forever_`).
 
 - **Module id:** `screenshotachievements` · **Folder:** `Modules/external/screenshotachievements/`
+
+### Spell Ranks
+
+When you learn a higher rank of a spell that is on an action bar, the lower rank is replaced after combat. Macros are left unchanged.
+
+- **Module id:** `spellranks` · **Folder:** `Modules/external/spellranks/` · **Forever only**
 
 ### Untrack Completed Achievements
 
@@ -128,13 +140,13 @@ Adds an Icon Designer button to the Blizzard picker for macros, bank tabs, guild
 
 Adds a side panel to the inspect window listing the equipped gear of the player you are inspecting. Save the whole list to a OneWoW Notes player note, or Shift-click any item to add it to your Item Notes.
 
-- **Module id:** `inspectmog` · **Folder:** `Modules/external/inspectmog/`
+- **Module id:** `inspectmog` · **Folder:** `Modules/external/inspectmog/` · **Retail only**
 
 ### LFG Lockouts
 
 Shows your current raid and dungeon lockouts in a side panel when the Group Finder is open.
 
-- **Module id:** `lfgpanel` · **Folder:** `Modules/external/lfgpanel/`
+- **Module id:** `lfgpanel` · **Folder:** `Modules/external/lfgpanel/` · **Retail only**
 
 ### Map (Mini) Tools
 
@@ -164,19 +176,19 @@ Detects and displays the mount or movement form currently being used by other pl
 
 Shows a movable bar tracking your prey hunt progress (Cold > Warm > Hot > Ready) for the current zone, with the active hunt's boss, difficulty, and affixes. Unlock it to drag it into place.
 
-- **Module id:** `preybar` · **Folder:** `Modules/external/preybar/`
+- **Module id:** `preybar` · **Folder:** `Modules/external/preybar/` · **Retail only**
 
 ### Professions Panel
 
 Shows a companion panel alongside the profession window with expansion skill breakdowns, recipe counts, and first craft tracking.
 
-- **Module id:** `professionspanel` · **Folder:** `Modules/external/professionspanel/`
+- **Module id:** `professionspanel` · **Folder:** `Modules/external/professionspanel/` · **Retail only**
 
 ### Crafting Orders
 
 Replaces the right-hand crafting orders table with Craftable now, Missing mats, and Recipe Unlearned for Public, Guild, Personal, and Patron orders. On by default. Rows default to You Provide, Cart, Profit / Loss, Time, and Craft; hide, reorder, or set column widths in Features (width sliders only show for columns you have on). Compact View is on by default and matches Blizzard's original row height. Columns shrink together if they do not fit beside the order name. Hide list scrollbar is optional; the mouse wheel still works, and the bar hides when there is nothing to scroll. Cart hides when every row is already craftable. Time Left is abbreviated. A WoW UI / One UI button on the order tabs switches back to Blizzard's table. Hide unlearned recipes from Features. Add missing reagents to a Shopping List. Start, craft, and complete from one button.
 
-- **Module id:** `craftingorders` · **Folder:** `Modules/external/craftingorders/` — [details](Docs/Modules/craftingorders.md)
+- **Module id:** `craftingorders` · **Folder:** `Modules/external/craftingorders/` — [details](Docs/Modules/craftingorders.md) · **Retail only**
 
 ### Quest Item Bar
 
@@ -190,6 +202,12 @@ Displays a movable bar with clickable buttons for special quest items from your 
 Replaces the faction gain chat line with this session's total and how much is left to the next standing, friendship rank, or renown. Optional: switch the reputation bar to that faction, and list your other characters on reputation tooltips when AltTracker has saved them. Off until you turn it on.
 
 - **Module id:** `reputation` · **Folder:** `Modules/external/reputation/`
+
+### Wayguide
+
+Shows the distance and a click-through marker for your tracked quest or user waypoint. An arrow sits at the screen edge when that target is off screen, and the marker hides when you arrive.
+
+- **Module id:** `wayguide` · **Folder:** `Modules/external/wayguide/` · **Forever only**
 
 ## Social
 
@@ -223,13 +241,27 @@ Automatically declines duel requests so the popup never lingers on your screen.
 
 - **Module id:** `declineduel` · **Folder:** `Modules/external/declineduel/`
 
+## Combat
+
+### Quest Plates
+
+Shows a quest icon and objective progress on the nameplate of a mob that still counts for a quest you are on.
+
+- **Module id:** `questplates` · **Folder:** `Modules/external/questplates/`
+
 ## Economy
 
 ### Auction House - Current Expansion
 
 Automatically filters the Auction House to show only current expansion items when you open it.
 
-- **Module id:** `auctionhouse` · **Folder:** `Modules/external/auctionhouse/`
+- **Module id:** `auctionhouse` · **Folder:** `Modules/external/auctionhouse/` · **Retail only**
+
+### Gem Helper
+
+Lists gems in your bags that fit the open socket. Click a gem to pick it up.
+
+- **Module id:** `gemhelper` · **Folder:** `Modules/external/gemhelper/` · **Retail only**
 
 ### Vendor Panel
 
@@ -239,8 +271,26 @@ Adds a junk management panel to vendor windows with item filtering and quick-sel
 
 ## Utility
 
+### Companion Pet
+
+Summons a random favorite companion a few seconds after the game removes yours. Death, loading screens, flight paths, and vehicles count. If you dismiss the pet yourself, it stays away until you summon one again. Does nothing in combat, dungeons, raids, PvP, stealth, or while you are mounted.
+
+- **Module id:** `companion` · **Folder:** `Modules/external/companion/`
+
 ### Copy Text
 
 Copies visible text from tooltips or UI elements to your clipboard. Use /1wcopytext (or /1wct) to copy what is under your cursor.
 
 - **Module id:** `copytext` · **Folder:** `Modules/external/copytext/`
+
+### Fishing tools
+
+A secure button equips a pole from your bags, applies a lure from your bags, and casts. Music, ambience, and dialog are lowered while you fish and restored when you stop. Nothing runs in combat, and stopping is left alone.
+
+- **Module id:** `fishing` · **Folder:** `Modules/external/fishing/` · **Forever only**
+
+### Level consumables
+
+Secure buttons use the best food, drink, bandage, or mana item in your bags for your level. No key is bound.
+
+- **Module id:** `consumables` · **Folder:** `Modules/external/consumables/` · **Forever only**

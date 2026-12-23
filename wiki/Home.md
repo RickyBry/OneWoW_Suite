@@ -12,7 +12,10 @@ This wiki is the **player** reference — install, hub setup, slash commands, an
 
 ## Start here
 
-1. **[Install](Install)** — CurseForge or Discord zip into `Interface\AddOns\`
+1. **[Install](Install)** — CurseForge or Discord zip into the AddOns folder for the game you play:
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+   - WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+   The game loads the matching TOC automatically.
 2. **[Getting started](Getting-Started)** — open `/1w`, run the wizard, enable features
 3. **[Slash commands](Slash-Commands)** — open each part of the suite from chat
 4. **[Release notes](Release-Notes)** — what changed in recent ships
@@ -36,7 +39,7 @@ This wiki is the **player** reference — install, hub setup, slash commands, an
 | [Direct Deposit](Direct-Deposit) | Warband Bank gold and item transfers |
 | [DevTools](DevTool) | Optional developer inspector (frames, events, errors). Not required to play. |
 
-You do **not** need every folder. Catalog uses companion **CatDB** folders (one per expansion, plus Other and Tradeskills). AltTracker uses its `OneWoW_AltTracker_*` stores. Those companions load with their parent when that feature is enabled.
+You do **not** need every folder. Catalog uses companion **CatDB** folders (one per expansion, plus Other and Tradeskills). On WoW Forever, Classic and Tradeskills Catalog packs load. Other Catalog packs currently load on Retail. AltTracker uses its `OneWoW_AltTracker_*` stores. Those companions load with their parent when that feature is enabled.
 
 ## Help
 

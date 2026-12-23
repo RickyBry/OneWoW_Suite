@@ -15,7 +15,7 @@ Contributor and integrator docs for OneWoW_Bags. These files are **not** loaded 
 
 | Document | Contents |
 |----------|----------|
-| [ITEM_BUTTON.md](ITEM_BUTTON.md) | `RegisterItemButtonCallback` API (canonical reference) |
+| [ITEM_BUTTON.md](ITEM_BUTTON.md) | `OneWoW_Bags_API` (callback contract plus every API function) |
 | [../API/README.md](../API/README.md) | Quick start for addon authors |
 | [../API/INTEGRATION_GUIDE.md](../API/INTEGRATION_GUIDE.md) | Step-by-step integration walkthrough |
 | [../API/Examples/](../API/Examples/) | Copy-paste overlay examples |

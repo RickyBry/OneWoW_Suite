@@ -30,7 +30,7 @@ Search and filters work across the data you have loaded. Vendor, drop, and quest
 
 ## Data packs
 
-Catalog data is the **CatDB** addons. Each expansion folder is optional. Turn off an expansion, or uncheck a topic under it, if you want that data to stay unloaded; Catalog itself still opens.
+Catalog data is the **CatDB** addons. Each expansion folder is optional. Turn off an expansion, or uncheck a topic under it, if you want that data to stay unloaded; Catalog itself still opens. On WoW Forever, Classic and Tradeskills packs load. Other Catalog packs currently load on Retail.
 
 | Pack | Folder | Fills |
 |------|--------|--------|

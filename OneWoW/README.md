@@ -50,7 +50,13 @@ Type in the search box on the OneWoW window to jump to a setting, feature, or st
 
 ## Installation
 
-1. Extract the `OneWoW` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW` folder into that AddOns folder
 2. Restart World of Warcraft or type `/reload` in-game
 3. Type `/1w` to open the addon
 

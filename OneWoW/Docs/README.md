@@ -29,6 +29,7 @@ Contributor and integrator documentation for the suite.
 | [GEAR_PROFICIENCY.md](GEAR_PROFICIENCY.md) | Class weapon/armor proficiency masks |
 | [GUILD_BANK_TRANSFER.md](GUILD_BANK_TRANSFER.md) | Bag-to-guild deposit plan and paced queue |
 | [CATDB_CONTRIBUTE.md](CATDB_CONTRIBUTE.md) | Player-found Catalog facts: addon `sync` flag, CompSync payload, merge into existing shards |
+| [SEASONAL_CRESTS.md](SEASONAL_CRESTS.md) | Seasonal crest date chart and resolver order |
 
 ## Feature addons
 
@@ -36,12 +37,23 @@ Contributor and integrator documentation for the suite.
 |----------|----------|
 | [OneWoW_Bags/Docs/README.md](../../OneWoW_Bags/Docs/README.md) | Bags architecture, categorization, search syntax, import/export, item-button API |
 | [OneWoW_QoL/DEVELOPERS.md](../../OneWoW_QoL/DEVELOPERS.md) | External QoL module authoring (`module.lua`, `ModuleRegistry`, locale scope) |
-| [OneWoW_QoL/MODULES.md](../../OneWoW_QoL/MODULES.md) | QoL external module catalog (37 modules by category) |
+| [OneWoW_QoL/MODULES.md](../../OneWoW_QoL/MODULES.md) | QoL external module catalog (45 modules; Retail 41, Forever 37) |
 | [OneWoW_Trackers/Docs/ARCHITECTURE.md](../../OneWoW_Trackers/Docs/ARCHITECTURE.md) | Tracker lists, engine, presets, farm value |
 | [OneWoW_Mail/Docs/ARCHITECTURE.md](../../OneWoW_Mail/Docs/ARCHITECTURE.md) | Mail shell, shipments, send/collect pipeline, Storage in-transit |
 | [OneWoW_Catalog/Docs/CATDB.md](../../OneWoW_Catalog/Docs/CATDB.md) | Catalog packs (per-expansion CatDB, Other, Tradeskills) and query APIs |
 
 Quest query APIs (`OneWoW_CatDB_QuestDBCurrent_API` and the archive alias) live on Catalog; there is no `OneWoW_CatDB_QuestDBCurrent` load unit.
+
+## Planning
+
+These files are planning notes, not committed scope.
+
+| Document | Contents |
+|----------|----------|
+| [ROADMAP.md](ROADMAP.md) | Cross-leg sequencing for Collectibles, Trackers, and AltTracker2 |
+| [COLLECTIBLES_IDEAS.md](COLLECTIBLES_IDEAS.md) | Collectibles want list, keys, and temporal notes |
+| [ALTTRACKER2_IDEAS.md](ALTTRACKER2_IDEAS.md) | AltTracker2 roster Ask / lockouts notes |
+| [OneWoW_Trackers/Docs/TRACKERS_IDEAS.md](../../OneWoW_Trackers/Docs/TRACKERS_IDEAS.md) | Trackers-specific direction |
 
 ## Contributing
 

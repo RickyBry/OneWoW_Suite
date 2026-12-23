@@ -44,7 +44,13 @@ Open **Shipments** in Mail or [Shopping List](../OneWoW_ShoppingList/README.md) 
 
 ## Installation
 
-1. Extract the `OneWoW_Mail` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW_Mail` folder into that AddOns folder
 2. Extract the `OneWoW` folder (required dependency) to the same directory
 3. (Recommended) Keep `OneWoW_AltTracker_Storage` and `OneWoW_AltTracker_Character` available — Manage Features can pull them with Mail for alt addressing, restock, and in-transit tracking
 4. Restart World of Warcraft or type `/reload` in-game

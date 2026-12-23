@@ -1,6 +1,6 @@
 # OneWoW Suite
 
-**A modular World of Warcraft addon suite for Retail 12.1+.** One shared hub, unified themes, eleven locales, and optional feature addons you enable only when you need them.
+**A modular World of Warcraft addon suite for Retail 12.1+ and WoW Forever.** One shared hub, unified themes, eleven locales, and optional feature addons you enable only when you need them.
 
 **Website:** [onewow.net](https://onewow.net/)
 
@@ -8,8 +8,11 @@
 
 ## Quick start
 
-1. Install **[OneWoW](OneWoW/README.md)** (required core hub).
-2. Copy any optional `OneWoW_*` folders from this package into `World of Warcraft\_retail_\Interface\AddOns\`.
+1. Install **[OneWoW](OneWoW/README.md)** (required core hub for suite feature addons).
+2. Copy any optional `OneWoW_*` folders from this package into the AddOns folder for the game you play:
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+   - WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+   The game loads the matching TOC automatically.
 3. Log in and open **OneWoW** (`/1w`) to enable features under **Manage Features**.
 4. Configure each addon from its tab in the hub or its slash command.
 
@@ -57,7 +60,7 @@ flowchart TB
     Alt --> AltData
 
     DevTool[OneWoW_Utility_DevTool]
-    OW --> DevTool
+    OW -.->|optional| DevTool
 ```
 
 Shared across the suite: **themes**, **11 locales**, and **SavedVariables** conventions via `OneWoW_GUI.DB`. Technical overview: [OneWoW/Docs/ARCHITECTURE.md](OneWoW/Docs/ARCHITECTURE.md).
@@ -76,7 +79,7 @@ Shared across the suite: **themes**, **11 locales**, and **SavedVariables** conv
 
 | Addon | Description | Docs |
 |-------|-------------|------|
-| [OneWoW_QoL](OneWoW_QoL/README.md) | Quality of life — 36 toggleable modules (automation, UI, social, economy) | [MODULES.md](OneWoW_QoL/MODULES.md) |
+| [OneWoW_QoL](OneWoW_QoL/README.md) | Quality of life — 45 toggleable modules (Retail 41, Forever 37) | [MODULES.md](OneWoW_QoL/MODULES.md) |
 | [OneWoW_Bags](OneWoW_Bags/README.md) | Bag organization and inventory management | [Docs](OneWoW_Bags/Docs/README.md) |
 | [OneWoW_Notes](OneWoW_Notes/README.md) | Notes for players, NPCs, zones, items, collectibles, and quests | README |
 | [OneWoW_AltTracker](OneWoW_AltTracker/README.md) | Account-wide character, gold, profession, and progress tracking | README |
@@ -88,7 +91,7 @@ Shared across the suite: **themes**, **11 locales**, and **SavedVariables** conv
 
 ### Catalog data stores (CatDB)
 
-Companion addons for [OneWoW_Catalog](OneWoW_Catalog/README.md). Enable with Catalog in Manage Features. Pack map: [CATDB.md](OneWoW_Catalog/Docs/CATDB.md). Turning Catalog off stops these packs from loading.
+Companion addons for [OneWoW_Catalog](OneWoW_Catalog/README.md). Enable with Catalog in Manage Features. Pack map: [CATDB.md](OneWoW_Catalog/Docs/CATDB.md). Turning Catalog off stops these packs from loading. On WoW Forever, `OneWoW_CatDB_Classic` and `OneWoW_CatDB_TradeSkillDB` load. Other Catalog packs currently load on Retail.
 
 | Addon | Description |
 |-------|-------------|

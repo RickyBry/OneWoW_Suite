@@ -1,6 +1,6 @@
 # Contributing to OneWoW Suite
 
-Thanks for your interest in contributing! The OneWoW Suite is a multi-addon World of Warcraft Retail project. We welcome help with translations, bug fixes, and feature improvements.
+Thanks for your interest in contributing! The OneWoW Suite is a multi-addon World of Warcraft project for Retail and WoW Forever. We welcome help with translations, bug fixes, and feature improvements.
 
 ## Dev environment
 
@@ -99,7 +99,7 @@ QoL external modules use per-module locale scopes — see [OneWoW_QoL/DEVELOPERS
 
 ## Code Standards
 
-- **Target:** WoW Retail 12.1+ — prefer `C_*` namespace APIs and `Enum.*` constants
+- **Target:** WoW Retail 12.1+ and WoW Forever. Same addon folders ship to both. Retail loads `[addon].toc`. Forever loads `[addon]_Forever.toc`. Prefer `C_*` namespace APIs and `Enum.*` constants
 - **Localization:** `L["STRING_KEY"]` for scoped strings; bare globals for Blizzard terms; see LOCALES.md
 - **SavedVariables:** use `OneWoW_GUI.DB` — see [OneWoW/Docs/DATABASE.md](OneWoW/Docs/DATABASE.md)
 - **UI:** use `OneWoW_GUI` components — see [OneWoW/Docs/GUI.md](OneWoW/Docs/GUI.md)

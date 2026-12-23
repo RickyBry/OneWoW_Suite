@@ -149,9 +149,15 @@ Supports all 11 suite locales via **OneWoW** — see [LOCALES.md](../OneWoW/Docs
 
 ## Installation
 
-1. Extract the `OneWoW_Catalog` folder to your `World of Warcraft\_retail_\Interface\AddOns\` directory
+Copy the folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
+
+1. Extract the `OneWoW_Catalog` folder into that AddOns folder
 2. Extract the `OneWoW` folder (required dependency) to the same directory
-3. (Optional but recommended) Extract the `OneWoW_CatDB_*` folders for complete data
+3. (Optional but recommended) Extract the `OneWoW_CatDB_*` folders for complete data. On WoW Forever, Classic and Tradeskills Catalog packs load. Other Catalog packs currently load on Retail.
 4. Restart World of Warcraft or type `/reload` in-game
 5. Type `/1wcat` to open the addon
 

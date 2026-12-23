@@ -14,7 +14,7 @@ For the user-facing expression syntax (the full keyword catalog, operator semant
 local PE = OneWoW.PredicateEngine
 ```
 
-Every suite unit has `## RequiredDeps: OneWoW`, so the engine is guaranteed to be available by the time your file loads. (Inside the `OneWoW` core addon itself, take `local ADDON_NAME, ns = ...` and use the published `OneWoW.PredicateEngine` global — do not rename the namespace vararg.)
+Every suite unit except `OneWoW_Utility_DevTool` has `## RequiredDeps: OneWoW`, so the engine is guaranteed to be available by the time your file loads. DevTool can run with OneWoW off and does not get this engine. (Inside the `OneWoW` core addon itself, take `local ADDON_NAME, ns = ...` and use the published `OneWoW.PredicateEngine` global — do not rename the namespace vararg.)
 
 ---
 

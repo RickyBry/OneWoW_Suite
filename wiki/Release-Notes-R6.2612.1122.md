@@ -1,0 +1,81 @@
+- **Release**: Dec 11, 2026
+- **Version**: R6.2612.1122
+
+#### Hub menu
+- The section menu lists only addons that are loaded. With only OneWoW running, it shows Home and Settings.
+
+#### Settings
+- Font size drags without rebuilding the page. The new size applies when you release the slider, and it runs from -6 to +18.
+- Display uses two columns. Language sits beside theme color and the faction icon. Font style and size share a panel, beside the minimap button. Currency display sits beside reset window. Panels grow with the font so text stays inside.
+- Value display switches move when you click them.
+- Korean, Chinese, and Russian show their own names in the language list.
+- Display setting panels have a soft shadow.
+- Display has a Drop shadows switch under Theme - Color. Turning it off removes the shadow from windows, menus, panels, and sliders.
+- Dropdowns use the hub navigation arrow, smaller and pointing down.
+- The hub search filter uses that same arrow, and its filter list opens in the shared menu.
+- Roles and Alts panels grow with the text, and that text uses the full width of each panel.
+- Roles and Alts asks you to install or enable AltTracker. Enable also turns on AltTracker's data addons. Roles and Characters stay off until it is running.
+- Characters and roles are each listed in two columns. A role shows the characters assigned to it.
+- The window resize grip follows the round corner.
+- Favorite tabs use the same buttons as the rest of the hub.
+- Search Shortcuts explains what to type, and its list and editor use the shared panels.
+- Settings pages start in the same place. Profiles uses those same panels for settings profiles and character backup.
+- Manage Features uses those same panels. Each feature keeps its icon, name, description, and switch. Its sub-addons sit in small bubbles, three across, in even columns. Stand-alone addons sit two across. While an expansion is on, its card has an arrow that opens the topic switches. Hovering a feature or a sub-addon shows what it does.
+- Apply and Reload uses the current reload. Reload now, and the Reload UI key, reload the UI.
+- The hub search box, minimap menu, status cards, and toasts use the shared panels. The UI Test panel can show a toast and an instance toast.
+- Popups show 1W instead of OneWoW when the font size is +4 or higher.
+- Confirm dialogs put the title in the title bar, and Delete uses the danger button.
+- Popups can be dragged by the title bar.
+- The scrollbar sits beside the panels instead of on the window edge.
+- Window title bars show the OneWoW icon and name on the left, the page name in the center, and Close on the right. Narrow windows shorten the name to 1W.
+- Title bars sit at the top of the window, on the main window and on dialogs.
+- Pages keep the same width when a scrollbar is showing. The bar sits on the right edge, and the page runs closer to the bottom of the window. Long lists do the same.
+- Hub search sits in the main window title bar, to the left of Back and Forward.
+
+#### Popups
+- Popups use an accent-colored edge. Turn it off under Settings, Color Theme.
+- What's New can be dragged by its title bar.
+- The Pawn prompt, and the Auctionator and TSM notices, use the same confirm dialog as the rest of OneWoW.
+- What's New and the version notice close with the normal Close button.
+- Copy dialogs tell you how to copy in your language.
+- Search results open in the shared panel.
+- Toast alerts use the shared panel. The toast anchor is translated.
+
+---
+
+### DevTool
+- UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.
+- The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.
+- DevTool tabs use the same text-width buttons as the hub favorite row.
+- The Events tab, event picker, and import window use the shared panels, buttons, and scrollbar.
+- Errors, Monitor, Globals, Textures, and Fonts use the shared panels, buttons, and scrollbar. Their lists and labels follow the font size.
+- The Errors tab keeps an even gap between the options, the error list, the details, and the analysis.
+- Monitor Play stays lit while it is running, and Stop ends it. The list shows addon icons, includes addons that are off, and the tooltip lists what the addon does.
+- Addon names stop before the numbers. The memory graphs scale from the low value to the high value. On Show Enabled, on by default, hides addons that are off. CPU profiling asks with the shared confirm.
+- Monitor this addon opens in a shared window, with a live memory graph. The Monitor tab shows the same kind of graph for the whole session.
+- That window puts memory, its share, and the change since you opened it in one bubble. Live and the memory graph sit in the next. CPU now, average, and peak have their own bubble and graph. Spike score has a graph under the other numbers.
+- Frame Inspector uses the shared panels and buttons. The hierarchy and the frame details follow the font size and the language.
+- UI Test adds a DevTool tab next to Core. Each button opens that DevTool screen, or the window that screen uses, so you can check the real layout.
+- The UI Test tab lists those sections on the tab itself.
+- DevTool runs with OneWoW turned off. It keeps a copy of the shared windows, and `refresh_bundled_gui.py` updates that copy before a release.
+- With OneWoW off, DevTool loads when it is enabled and puts its own button on the minimap. Open it with /1wdt.
+
+---
+
+*No user-facing changes this release for Direct Deposit, Mail, Shopping List, or Bags.*
+
+---
+
+- **Last Updated**: Dec 11, 2026
+
+## Related
+
+* [Release notes](Release-Notes) — index (Current + summaries)
+* [Home](Home)
+* [Slash commands](Slash-Commands)
+* [Getting started](Getting-Started)
+
+### Sources
+
+* [CHANGELOG.md](https://github.com/RickyBry/OneWoW_Suite/blob/main/CHANGELOG.md)
+* In-game: Home → What’s New (highlights only)

@@ -66,6 +66,49 @@
 ---
 
 - **Last Updated**: Dec 23, 2026
+
+## R7.2612.2315
+
+Released Dec 23, 2026. Restored QoL tools, Home get-addon and reload prompts, /1wshots screenshots, and Midnight-only OneWay Pin packs.
+
+[Read full release notes](Release-Notes-R7.2612.2315)
+
+## R7.2612.2122
+
+Released Dec 21, 2026. Major R7 update with rewritten windows, Core-only addons on Retail and Forever, hub search, and Icon Designer.
+
+[Read full release notes](Release-Notes-R7.2612.2122)
+
+## R6.2612.1122
+
+Released Dec 11, 2026. Shared settings panels and title bars, Manage Features layout, and DevTool windows that can run with OneWoW off.
+
+[Read full release notes](Release-Notes-R6.2612.1122)
+
+## R6.2612.0923
+
+Released Dec 9, 2026. WoW Forever support, rounded windows, keybind search, Minimap Button Collector prompts, and Catalog and OneWay Pins updates.
+
+[Read full release notes](Release-Notes-R6.2612.0923)
+
+## R6.2612.0118
+
+Released Dec 1, 2026. AFK Panel can hide your character and choose a character action.
+
+[Read full release notes](Release-Notes-R6.2612.0118)
+
+## R6.2611.1705
+
+Released Nov 17, 2026. Bags can show short expansion names such as BC, Wrath, or Mid.
+
+[Read full release notes](Release-Notes-R6.2611.1705)
+
+## R6.2610.2721
+
+Released Oct 27, 2026. Quest Tools dialog keybinds, Fast Loot hide window, and Reputation Tracker gains at max renown.
+
+[Read full release notes](Release-Notes-R6.2610.2721)
+
 ## R6.2609.1519
 
 Released Sep 16, 2026. Per-expansion Catalog packs with Collectibles, Housing, and NPCs, ESC and AFK Character and Zone cards, Shopping List Farming, and OneWay Pins.

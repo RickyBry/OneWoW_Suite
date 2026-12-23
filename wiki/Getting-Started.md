@@ -1,4 +1,8 @@
-After [Install](Install), use this path to get a working setup quickly.
+After [Install](Install), use this path to get a working setup quickly. OneWoW runs on Retail and WoW Forever. Copy folders into the AddOns folder for the game you play:
+- Retail: `World of Warcraft\_retail_\Interface\AddOns\`
+- WoW Forever: `World of Warcraft\_forever_\Interface\AddOns\`
+
+The game loads the matching TOC automatically.
 
 ## Open the hub
 
@@ -21,7 +25,7 @@ Open **Manage Features** from the hub (Home link or Settings):
 
 * Turn on only what you use (Bags, QoL, AltTracker, Catalog, and so on)
 * **Apply** can load a feature now. Turning one off stops it loading on your next login or reload.
-* For **Catalog** and **AltTracker**, keep their companion `OneWoW_CatDB_*` / `AltTracker_*` folders installed; they feed the parent feature and have no separate player UI of their own. Turning Catalog off also stops those Catalog packs from loading. Turn an expansion on to use it on every Catalog tab. Opening Zones, NPCs, Quests, or Item Search loads that data. Catalog data is one addon per expansion, plus Other and Tradeskills.
+* For **Catalog** and **AltTracker**, keep their companion `OneWoW_CatDB_*` / `AltTracker_*` folders installed; they feed the parent feature and have no separate player UI of their own. Turning Catalog off also stops those Catalog packs from loading. Turn an expansion on to use it on every Catalog tab. Opening Zones, NPCs, Quests, or Item Search loads that data. Catalog data is one addon per expansion, plus Other and Tradeskills. On WoW Forever, Classic and Tradeskills Catalog packs load. Other Catalog packs currently load on Retail.
 * **Notes** lists **OneWay Pins** under Notes so you can turn that feature off without unloading Notes.
 * If a feature is not installed, click it on **Home** or **Manage Features**. The popup lets you enable it when the folder is already there, or copy the CurseForge link to install it. After you add the folders, reload.
 * If you enable a feature that WoW cannot load until reload, Home asks you to reload the UI and gives a **Reload UI** button.

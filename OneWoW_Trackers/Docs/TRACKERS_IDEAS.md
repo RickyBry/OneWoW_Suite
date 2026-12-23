@@ -14,7 +14,7 @@
 > - [`COLLECTIBLES.md`](../../OneWoW/Docs/COLLECTIBLES.md) (LOD: identity vs plans)
 > - [`COLLECTIBLES_IDEAS.md`](../../OneWoW/Docs/COLLECTIBLES_IDEAS.md) (want list, keys, temporal)
 > - [`ALTTRACKER2_IDEAS.md`](../../OneWoW/Docs/ALTTRACKER2_IDEAS.md) (roster Ask / lockouts)
-> - [`ZONE_DATA.md`](../../OneWoW_CatDB_ZoneDB/Docs/ZONE_DATA.md) (Catalog Zones / Journal tab + DB2 membership)
+> - [`CATDB.md`](../../OneWoW_Catalog/Docs/CATDB.md) (Catalog packs, Journal tab, and query APIs)
 
 ## The three legs
 
@@ -26,7 +26,7 @@ These products share keys, lockouts, and alts; they do not share ownership.
 | **`OneWoW_Trackers`** | Lists / sections / steps, auto-complete, pinned overlays, map pins | Collection truth, per-alt SavedVariables, “what don’t I have” |
 | **AltTracker / AltTracker2** | Per-alt snapshots (quests, lockouts, currencies, professions), Ask the roster | Farm routes, collectible records |
 
-**Instance / encounter / loot listing is not a fourth leg.** Catalog (`OneWoW_Catalog` Journal tab) is the EJ interface; `OneWoW_CatDB_ZoneDB` is the store (`OneWoW_CatDB_ZoneDB_API`). Listing and valid difficulties come from Generated Lua. QoL already consumes `GetInstanceByMapID` for toasts / ESC. Trackers and Collectibles **read those IDs**; they do not overlay Blizzard’s Encounter Journal or ship a parallel instance encyclopedia.
+**Instance / encounter / loot listing is not a fourth leg.** Catalog (`OneWoW_Catalog` Journal tab) is the EJ interface. Journal data ships in per-expansion CatDB packs; the `OneWoW_CatDB_ZoneDB` folder is gone. The query API name `OneWoW_CatDB_ZoneDB_API` still lives on Catalog. Listing and valid difficulties come from Generated Lua. QoL already consumes `GetInstanceByMapID` for toasts / ESC. Trackers and Collectibles **read those IDs**; they do not overlay Blizzard’s Encounter Journal or ship a parallel instance encyclopedia.
 
 A `farming`-intent collectible in Notes should **hand a key to Trackers**, not grow a farm engine. Trackers already is “executable plans.” The remaining work is the handoff contract, skip/prune against live game state, and a few step types — not a second addon.
 
@@ -346,11 +346,11 @@ ChoreTracker `Data/Timers/*.lua`: `interval`, `duration`, `offset` from weekly r
 
 **Shipped (the step):** `kill_encounter` auto-completes on Adventure Guide encounter defeat. Unit GUIDs are secret in instances, so open-world `kill_creature` fill cannot work there. Completion uses `ENCOUNTER_END`'s combat encounter ID plus live `C_RaidLocks.IsEncounterComplete` (nil while the lock is still open so a session latch is not wiped). Fill uses the current pull or last successful kill this session (`Fill from current encounter`), not the targeted unit. Schema params: journal `encounterID`, plus `dungeonEncounterID` / `mapID` / optional `difficultyID` filled from the snapshot or `EJ_GetEncounterInfo`. Editor card is its own picker. See `Core/Encounter.lua` and Trackers [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-MidnightRoutine’s *idea* was right: a weekly can complete on EJ encounters + difficulty, not only a quest flag. Their *authoring* is still wrong for us — they overlay Blizzard’s Encounter Journal. We already have that interface: Catalog Journal + `OneWoW_CatDB_ZoneDB`.
+MidnightRoutine’s *idea* was right: a weekly can complete on EJ encounters + difficulty, not only a quest flag. Their *authoring* is still wrong for us — they overlay Blizzard’s Encounter Journal. We already have that interface: Catalog Journal, with journal data in per-expansion CatDB packs (`OneWoW_CatDB_ZoneDB_API` on Catalog).
 
 - **Reuse (shipped):** live EJ for fill and lock; combat ID from `ENCOUNTER_*`. Valid diffs still come from Generated `JournalMapDifficulties` when a step needs them.
 - **Still to build:** ShoppingList-style “pick a row in Catalog, emit a Trackers step” — `RegisterAddonLoadedWatcher("OneWoW_Catalog", …)`, not a FrameXML overlay. Consume `OneWoW_CatDB_ZoneDB_API` the suite way: data-ready for sticky UI, `EnsureLoaded` / `WithAddon` only on an explicit pick action, call-time `_API` for one-shot reads. Never `## OptionalDeps: OneWoW_*`. Difficulty *action* (`SetDungeonDifficultyID` …) stays §5. Skip/dim of `enter_instance` / `kill_creature` stays §3 (P-3).
-- **Do not** clone Routine’s EJ overlay, walk a third-party instance dump for membership, or hand-maintain a boss list Trackers-side. Listing truth stays Generated + live EJ merge ([`ZONE_DATA.md`](../../OneWoW_CatDB_ZoneDB/Docs/ZONE_DATA.md)).
+- **Do not** clone Routine’s EJ overlay, walk a third-party instance dump for membership, or hand-maintain a boss list Trackers-side. Listing truth stays Generated + live EJ merge ([`CATDB.md`](../../OneWoW_Catalog/Docs/CATDB.md)).
 
 ### 13. Detach a section, not a second product
 

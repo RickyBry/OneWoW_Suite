@@ -1,6 +1,6 @@
 **OneWoW DevTools** is an optional **developer inspector**. It is for addon work, UI poking, and troubleshooting — not required to play.
 
-**Requires:** [OneWoW](Home) core. Enable **DevTools** under [Manage Features](Getting-Started) (it sits in the utility group, not the regular feature list).
+**OneWoW** is optional. DevTools works alone with the bundled windows. If [OneWoW](Home) is on, DevTools uses those windows and can sit in [Manage Features](Getting-Started).
 
 **Open:** `/1wdt` (see [Slash commands](Slash-Commands))
 

@@ -30,7 +30,7 @@ Suite storage layout and global surface contract: [`ARCHITECTURE.md`](ARCHITECTU
 
 ## DB Module Location
 
-The DB module source is `OneWoW/GUI/Database.lua`, published on the `OneWoW_GUI` global. Every suite addon has `RequiredDeps: OneWoW`, which loads the toolkit. Addon code accesses it as `local DB = OneWoW_GUI.DB` (or `local OneWoW_GUI = OneWoW_GUI` then `OneWoW_GUI.DB`).
+The DB module source is `OneWoW/GUI/Database.lua`, published on the `OneWoW_GUI` global. Every suite addon except `OneWoW_Utility_DevTool` has `RequiredDeps: OneWoW`, which loads the toolkit. DevTool can load its Bundled GUI copy when OneWoW is off. Addon code accesses it as `local DB = OneWoW_GUI.DB` (or `local OneWoW_GUI = OneWoW_GUI` then `OneWoW_GUI.DB`).
 
 ---
 
