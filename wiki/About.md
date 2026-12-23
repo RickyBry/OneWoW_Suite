@@ -10,7 +10,7 @@ You may install and use the official build, tweak it privately, and contribute (
 
 ## Who ships it
 
-Two full-time developers maintain OneWoW. AI is a tool in the workflow, the same way most modern shops write software. Humans set the architecture, review what ships, and stand behind it.
+OneWoW is owned by Ignored Society LLC. Two full-time developers maintain OneWoW. AI is a tool in the workflow, the same way most modern shops write software. Humans set the architecture, review what ships, and stand behind it.
 
 We do not hide that. We also do not ask anyone to take it on faith. The code is there to inspect.
 

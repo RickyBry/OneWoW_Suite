@@ -108,6 +108,7 @@ QoL external modules use per-module locale scopes — see [OneWoW_QoL/DEVELOPERS
 - **Stores / Manage Features:** keep `ModuleManifest.stores` (ownership) and `FirstRun.CATALOG.datastores` (consumer pulls) in sync when adding packs — `manifest-catalog-alignment` pre-commit; see ARCHITECTURE.md §4.1
 - **Comments:** add only where logic is not self-evident
 - **Style:** match surrounding code; localize frequently-used globals at file top
+- **Website:** edit `site/` in this repo. Preview with `python site/build_website.py`. Pushing `main` publishes https://onewow.net/ through GitHub Pages. Do not put credentials in `site/`.
 
 ## Questions?
 

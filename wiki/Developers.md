@@ -45,6 +45,7 @@ Clone the repo (or browse on GitHub) and start with **CONTRIBUTING** + **ARCHITE
 | Addon `README.md` | Players |
 | `ADDON/Docs/` and `OneWoW/Docs/` | Contributors / integrators |
 | `CONTRIBUTING.md` | Anyone opening a PR |
+| `site/` | onewow.net source; GitHub Pages publishes it from `main` |
 
 ## Related
 
