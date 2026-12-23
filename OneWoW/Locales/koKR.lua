@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["DEBUG_ICON_WATCH_TIP"] = "OneWoW 아이콘 위에 커서를 올립니다. 클릭하면 미디어 경로를 복사합니다. 오른쪽 클릭이나 Esc로 끕니다.",
     ["DEBUG_ICON_NONE"] = "OneWoW 아이콘 없음",
     ["DEBUG_ICON_MISSING"] = "없음: %s",
+    ["DEBUG_MISSING_PINK"] = "없는 OneWoW 미디어를 분홍색으로",
+    ["DEBUG_MISSING_PINK_TIP"] = "없는 OneWoW 미디어 파일을 분홍색으로 표시합니다. 다른 애드온은 그대로 둡니다. 켜기 전까지는 꺼져 있습니다.",
     ["UITEST_CORE"] = "코어",
     ["UITEST_SCREENS"] = "화면",
     ["UITEST_POPUPS"] = "팝업",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_CORE_111"] = "홈과 기능 관리에서 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다.",
     ["WHATS_NEW_C_CORE_112"] = "애드온 받기 창이 아이콘, 설명, 상태, 복사 링크를 보여 줍니다.",
     ["WHATS_NEW_C_CORE_113"] = "재시작 전에는 WoW가 불러올 수 없는 기능을 켜면 이제 UI 재시작 안내와 UI 재시작 버튼이 표시됩니다.",
+    ["WHATS_NEW_C_CORE_114"] = "다른 애드온 아이콘이 더 이상 분홍색이 되지 않습니다. 없는 OneWoW 미디어는 디버그 창에서 분홍 표시를 켜기 전까지 표시되지 않습니다.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
     ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_QOL_020"] = "기술 ID를 줄바꿈되는 한 줄로 표시할 수 있습니다.",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "주문, 아이템 또는 다른 ID 대상에 마우스를 올려도 기술 ID 툴팁이 더 이상 오류를 내지 않습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.

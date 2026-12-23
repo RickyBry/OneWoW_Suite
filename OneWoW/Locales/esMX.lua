@@ -93,6 +93,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["DEBUG_ICON_WATCH_TIP"] = "Pasa el cursor sobre un icono de OneWoW. Un clic copia la ruta del medio. Clic derecho o Escape detiene.",
     ["DEBUG_ICON_NONE"] = "Ningún icono de OneWoW",
     ["DEBUG_ICON_MISSING"] = "Falta: %s",
+    ["DEBUG_MISSING_PINK"] = "Medios de OneWoW faltantes en rosa",
+    ["DEBUG_MISSING_PINK_TIP"] = "Pinta de rosa un archivo de medio de OneWoW que falta. Los demas addons no se tocan. Apagado hasta que lo actives.",
     ["UITEST_CORE"] = "Núcleo",
     ["UITEST_SCREENS"] = "Pantallas",
     ["UITEST_POPUPS"] = "Ventanas",
@@ -1288,6 +1290,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_CORE_111"] = "En Inicio y Administrar funciones, presiona un addon que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo.",
     ["WHATS_NEW_C_CORE_112"] = "La ventana para conseguir el addon muestra el icono, la descripción, el estado y los enlaces para copiar.",
     ["WHATS_NEW_C_CORE_113"] = "Activar una función que WoW no puede cargar hasta reiniciar ahora pide reiniciar la IU y ofrece un botón Reiniciar IU.",
+    ["WHATS_NEW_C_CORE_114"] = "Los iconos de otros addons ya no se ponen rosas. Un medio de OneWoW que falta queda sin marcar hasta que actives el marcador rosa en el panel de depuracion.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Conseguir addons desde Inicio",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si solo instalaste OneWoW, Inicio sigue listando los demás addons. Presiona uno que no está instalado para copiar su enlace de CurseForge. Presiona uno instalado pero apagado para activarlo. Administrar funciones hace lo mismo.",
     -- Machine-drafted.
@@ -1329,6 +1332,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_QOL_020"] = "Los ID tecnicos pueden mostrarse en una sola linea que se ajusta.",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "Las descripciones de ID tecnicos ya no dan error al pasar el cursor sobre un hechizo, objeto u otra fuente de ID.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
     -- Machine-drafted.

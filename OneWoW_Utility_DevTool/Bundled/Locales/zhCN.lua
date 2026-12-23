@@ -97,6 +97,8 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["DEBUG_ICON_WATCH_TIP"] = "指向一个 OneWoW 图标. 点击会复制它正在加载的媒体路径. 右键或 Esc 停止.",
     ["DEBUG_ICON_NONE"] = "没有 OneWoW 图标",
     ["DEBUG_ICON_MISSING"] = "缺失: %s",
+    ["DEBUG_MISSING_PINK"] = "缺失的 OneWoW 媒体显示为粉色",
+    ["DEBUG_MISSING_PINK_TIP"] = "将缺失的 OneWoW 媒体文件标成粉色。其他插件不受影响。在你打开之前保持关闭。",
     ["UITEST_CORE"] = "核心",
     ["UITEST_SCREENS"] = "页面",
     ["UITEST_POPUPS"] = "弹窗",
@@ -384,10 +386,24 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["HOME_SUMMARY_FORMAT"] = "已加载 %d 个插件 | %d 个需要注意",
     ["HOME_SUMMARY_FORMAT_ONE"] = "已加载 %d 个插件 | %d 个需要注意",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s 已启用但未加载。请在\"管理功能\"中加载。",
+    ["HOME_ATTENTION_RELOAD"] = "%s 已启用。你有尚未应用的更改，需要重新加载界面。",
     ["HOME_ATTENTION_DIMINISHED"] = "%s 在缺少 %s 的情况下运行。部分功能受限 - 请查看\"管理功能\"。",
     ["HOME_ATTENTION_BROKEN"] = "%s 无法加载：%s",
     ["HOME_ATTENTION_DISMISS"] = "忽略",
     ["HOME_NOT_INSTALLED"] = "未安装",
+    ["FEATURE_GET_MISSING"] = "%s 尚未安装。复制 CurseForge 链接，安装后重新加载界面。",
+    ["FEATURE_GET_PACK_MISSING"] = "%s 尚未安装。它随 %s 一起提供。复制 CurseForge 链接，安装后重新加载界面。",
+    ["FEATURE_GET_DISABLED"] = "%s 已安装但已关闭。启用后即可使用。",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s 在插件列表中已禁用。启用后重新加载界面。也可以复制 CurseForge 链接重新安装。",
+    ["FEATURE_GET_NOT_LOADED"] = "%s 已启用但未加载。立即加载。",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s 无法加载：%s",
+    ["FEATURE_GET_LINKS"] = "链接",
+    ["FEATURE_GET_COPY"] = "复制",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "暂无链接",
+    ["FEATURE_GET_RELOAD_HINT"] = "复制下面的链接，安装插件，然后重新加载界面。",
     ["HOME_WHATS_NEW"] = "更新内容",
     ["WHATS_NEW_TITLE"] = "更新内容 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "有插件更新前不再显示",
@@ -476,6 +492,8 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只加载你所在的资料片，因此标签打开更快、占用内存更少。在筛选中选择资料片或全部，或在物品搜索中输入两个及以上字母，即可加载其余资料片。本区域仍会列出地图上的所有地下城、团队副本和地下堡。",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地图标记",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins 把每个资料片的宝藏、稀有、商人、雕文、节日、传送门和其他种类的地图钉各自做成一个包。在 Pins 标签里打开或关闭一个包。你还没用过的资料片包默认是关的。你自己保存的钉不会变。拖动标记列表即可取消停靠并保存位置。将鼠标移到列表上即可重新开启「停靠到区域笔记」。",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - 至暗之夜地图钉包",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins 现在只列出至暗之夜包。旧资料片列表不再包含。如果还需要那些钉，请导入包字符串。你自己保存的钉不会变。",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "无需切换角色即可设置其他角色。在设置的应用对象中选择分组或角色。你还可以调整分组优先级并预览角色列表。",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "为笔记、地图标记、叠加层等设计图标。你可以分别设置背景、边框和图标的圆角、动画和颜色。将多个图标关联到同一预设即可一起更新，也可以使用副本单独编辑。图案列表现在包含整理后的图标文件夹。",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "搜索",
@@ -1270,6 +1288,16 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "主界面、Shopping List、Direct Deposit、Bags 和银行窗口只会在即将超出屏幕时缩小。有空间后会回到你偏好的大小。",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "插件列表图标显示金色 OneWoW 纹章。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "主界面里已关闭功能的占位图使用大型中立纹章。",
+    ["WHATS_NEW_C_CORE_111"] = "在主页和管理功能中，点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。",
+    ["WHATS_NEW_C_CORE_112"] = "获取插件窗口会显示图标、说明、状态和可复制链接。",
+    ["WHATS_NEW_C_CORE_113"] = "启用一个必须重新加载UI后才能载入的功能时，现在会提示重新加载UI，并提供重新加载UI按钮。",
+    ["WHATS_NEW_C_CORE_114"] = "其他插件的图标不再变成粉色。缺失的 OneWoW 媒体在你于调试面板打开粉色标记之前不会被标出。",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "从主页获取插件",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安装了 OneWoW，主页仍会列出其他插件。点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。管理功能也一样。",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL 功能在左侧把模块排得更紧。每个气泡保留名称和说明，间距与其他 QoL 列表相同。",
@@ -1285,6 +1313,30 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["WHATS_NEW_C_QOL_007"] = "同伴小宠、宝石助手和史诗钥石会在 Retail 上加载。同伴小宠、等级消耗品、钓鱼工具、法术等级和路线指引会在 Forever 上加载。它们原本存在，但不在加载列表中。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "关闭物品类型后，即使收藏开启，鼠标提示中的物品类型也会隐藏。收集状态仍会显示。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "地下城和团队副本的还原按钮显示地下城和团队副本图标。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "功能详情不再查找从未附带的预览图。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "传送门标签在绘制传送门图标时不再报错。",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "任务工具",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "任务工具可以跳过日常、周常、低等级和需要付费的任务，从对话窗口接取任务，并且只追踪当前区域。右键点击已追踪任务即可固定。",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "小地图工具",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "小地图工具可以随朝向旋转、显示子区域，并在悬停前隐藏追踪、邮件和日历。收集器提供可选的扇形布局。",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "商人购买与复制文本",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-点击商人物品可购买一组或你能携带的最大数量。复制文本可以复制聊天窗口、复制网站和 Discord 地址，并在聊天物品链接上显示物品等级。",
+    ["WHATS_NEW_C_QOL_012"] = "任务工具可以跳过日常、周常、低等级以及需要金币或货币的任务，从对话窗口接取任务，关闭游戏已经给予的任务，并且只追踪当前区域的任务。右键点击已追踪任务即可固定。",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "小地图按钮收集器提供可选的扇形布局。",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "技术 ID 可以显示在一行可换行的文字上。",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "将鼠标悬停在法术、物品或其他 ID 来源上时，技术 ID 提示不再报错。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重写并优化。它可在 Retail 和 Forever 上加载，并且可以在关闭 OneWoW 时运行。",
     -- Machine-drafted.
@@ -1317,6 +1369,8 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool 可在关闭 OneWoW 时运行。它保留一份共用窗口的副本，refresh_bundled_gui.py 会在发布前更新该副本。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "关闭 OneWoW 时，DevTool 在启用后加载，并把自己的按钮放到微缩地图上。可用 /1wdt 打开。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "关闭 OneWoW 时，微缩地图按钮使用中立纹章。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1363,6 +1417,8 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker 设置可以把你正在游玩的角色保持在角色列表顶部。固定当前角色默认开启，排在收藏之后。关闭后只按你选择的列排序。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "这些设置以两列列出每个已保存的数据库。",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "拍卖时间警告、经验关闭标记和地下城备用图标会再次显示。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     -- Machine-drafted.
@@ -1557,4 +1613,5 @@ OneWoW.Locale:Register("OneWoW", "zhCN", {
     ["WHATS_NEW_C_NOTES_018"] = "已固定的笔记、区域笔记、OneWay Pins 列表和已固定的追踪器共用同一个最小化按钮、X 和双击。最小化后，每个窗口只显示标题栏。",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "笔记上的删除使用垃圾桶图片。固定使用图钉图片，笔记属性使用设置图片，提醒使用提醒图片。NPC 上的创建路径点使用路径图片。待办上的重置、添加和删除使用这些图片。管理分类使用管理图片，帮助使用帮助图片，排序使用排序图片。",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins 现在只列出至暗之夜包。经典旧世到地心之战，以及其他，不再包含。如果还需要那些钉，请导入包字符串。你自己保存的钉不会变。",
 })

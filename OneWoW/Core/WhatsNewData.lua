@@ -138,6 +138,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CORE_111",
                 "WHATS_NEW_C_CORE_112",
                 "WHATS_NEW_C_CORE_113",
+                "WHATS_NEW_C_CORE_114",
             },
         },
         OneWoW_QoL = {
@@ -171,6 +172,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_QOL_020",
                 "WHATS_NEW_C_QOL_021",
                 "WHATS_NEW_C_QOL_022",
+                "WHATS_NEW_C_QOL_023",
             },
         },
         OneWoW_Utility_DevTool = {

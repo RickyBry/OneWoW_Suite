@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["DEBUG_ICON_WATCH_TIP"] = "指向一个 OneWoW 图标. 点击会复制它正在加载的媒体路径. 右键或 Esc 停止.",
     ["DEBUG_ICON_NONE"] = "没有 OneWoW 图标",
     ["DEBUG_ICON_MISSING"] = "缺失: %s",
+    ["DEBUG_MISSING_PINK"] = "缺失的 OneWoW 媒体显示为粉色",
+    ["DEBUG_MISSING_PINK_TIP"] = "将缺失的 OneWoW 媒体文件标成粉色。其他插件不受影响。在你打开之前保持关闭。",
     ["UITEST_CORE"] = "核心",
     ["UITEST_SCREENS"] = "页面",
     ["UITEST_POPUPS"] = "弹窗",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_CORE_111"] = "在主页和管理功能中，点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。",
     ["WHATS_NEW_C_CORE_112"] = "获取插件窗口会显示图标、说明、状态和可复制链接。",
     ["WHATS_NEW_C_CORE_113"] = "启用一个必须重新加载UI后才能载入的功能时，现在会提示重新加载UI，并提供重新加载UI按钮。",
+    ["WHATS_NEW_C_CORE_114"] = "其他插件的图标不再变成粉色。缺失的 OneWoW 媒体在你于调试面板打开粉色标记之前不会被标出。",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "从主页获取插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安装了 OneWoW，主页仍会列出其他插件。点击未安装的插件可复制其 CurseForge 链接。点击已安装但关闭的插件可将其启用。管理功能也一样。",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_QOL_020"] = "技术 ID 可以显示在一行可换行的文字上。",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "将鼠标悬停在法术、物品或其他 ID 来源上时，技术 ID 提示不再报错。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重写并优化。它可在 Retail 和 Forever 上加载，并且可以在关闭 OneWoW 时运行。",
     -- Machine-drafted.

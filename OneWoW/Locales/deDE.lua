@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["DEBUG_ICON_WATCH_TIP"] = "Auf ein OneWoW-Symbol zeigen. Ein Klick kopiert den Medienpfad. Rechtsklick oder Escape beendet.",
     ["DEBUG_ICON_NONE"] = "Kein OneWoW-Symbol",
     ["DEBUG_ICON_MISSING"] = "Fehlt: %s",
+    ["DEBUG_MISSING_PINK"] = "Fehlende OneWoW-Medien pink",
+    ["DEBUG_MISSING_PINK_TIP"] = "Eine fehlende OneWoW-Mediendatei pink einfaerben. Andere Addons bleiben unberuehrt. Aus, bis du das einschaltest.",
     ["UITEST_CORE"] = "Kern",
     ["UITEST_SCREENS"] = "Seiten",
     ["UITEST_POPUPS"] = "Fenster",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_CORE_111"] = "Klicke auf Start und unter Funktionen verwalten ein Addon, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren.",
     ["WHATS_NEW_C_CORE_112"] = "Das Addon-holen-Fenster zeigt Symbol, Beschreibung, Status und Kopierlinks.",
     ["WHATS_NEW_C_CORE_113"] = "Wenn du eine Funktion aktivierst, die WoW erst nach einem Neuladen laden kann, wirst du jetzt aufgefordert, die UI neu zu laden, und erhältst eine Schaltfläche Neu laden.",
+    ["WHATS_NEW_C_CORE_114"] = "Symbole anderer Addons werden nicht mehr pink. Fehlende OneWoW-Medien bleiben unmarkiert, bis du den Pink-Marker im Debug-Fenster einschaltest.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Addons von Start holen",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Wenn du nur OneWoW installiert hast, listet Start trotzdem die anderen Addons. Klicke eines, das nicht installiert ist, um den CurseForge-Link zu kopieren. Klicke eines, das installiert aber aus ist, um es zu aktivieren. Funktionen verwalten macht dasselbe.",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_QOL_020"] = "Technische IDs koennen auf einer umbrechenden Zeile stehen.",
     ["WHATS_NEW_C_QOL_021"] = "Forever-Kartenwerkzeuge (Welt) koennen Reisemarkierungen und Zonenstufen zeigen.",
     ["WHATS_NEW_C_QOL_022"] = "Automatisches Aufsitzen auf Forever kann die Flugrouten-ETA zeigen.",
+    ["WHATS_NEW_C_QOL_023"] = "Technische ID-Tooltips geben keinen Fehler mehr aus, wenn du einen Zauber, Gegenstand oder eine andere ID-Quelle anvisierst.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     -- Machine-drafted.

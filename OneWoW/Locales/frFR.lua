@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["DEBUG_ICON_WATCH_TIP"] = "Survolez une icône OneWoW. Un clic copie le chemin du média. Clic droit ou Echap arrête.",
     ["DEBUG_ICON_NONE"] = "Aucune icône OneWoW",
     ["DEBUG_ICON_MISSING"] = "Manquant: %s",
+    ["DEBUG_MISSING_PINK"] = "Medias OneWoW manquants en rose",
+    ["DEBUG_MISSING_PINK_TIP"] = "Peint en rose un fichier media OneWoW manquant. Les autres addons ne sont pas touches. Desactive tant que vous ne l'activez pas.",
     ["UITEST_CORE"] = "Cœur",
     ["UITEST_SCREENS"] = "Écrans",
     ["UITEST_POPUPS"] = "Fenêtres",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_CORE_111"] = "Sur Accueil et Gérer les fonctionnalités, cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer.",
     ["WHATS_NEW_C_CORE_112"] = "La fenêtre pour obtenir un addon montre l'icône, la description, le statut et les liens à copier.",
     ["WHATS_NEW_C_CORE_113"] = "Activer une fonctionnalité que WoW ne peut pas charger avant un rechargement demande maintenant de recharger l'interface et propose un bouton Recharger.",
+    ["WHATS_NEW_C_CORE_114"] = "Les icones des autres addons ne deviennent plus roses. Un media OneWoW manquant reste sans marque tant que vous n'activez pas le marqueur rose dans le panneau de debogage.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obtenir les addons depuis Accueil",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Si vous n'avez installé que OneWoW, Accueil liste quand même les autres addons. Cliquez un addon non installé pour copier son lien CurseForge. Cliquez un addon installé mais désactivé pour l'activer. Gérer les fonctionnalités fait de même.",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_QOL_020"] = "Les ID techniques peuvent s'afficher sur une seule ligne qui se replie.",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "La monte auto sur Forever peut afficher l'ETA du trajet aerien.",
+    ["WHATS_NEW_C_QOL_023"] = "Les infobulles d'ID techniques n'affichent plus d'erreur lorsque vous survolez un sort, un objet ou une autre source d'ID.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools a été réécrit et optimisé. Il se charge sur Retail et Forever, et il peut fonctionner avec OneWoW désactivé.",
     -- Machine-drafted.

@@ -413,21 +413,29 @@ function OneWoW_GUI:ClearFrame(frame)
     end
 end
 
--- Pink only when the path is under OneWoW Media and that file is not in
--- OneWoW_GUI.MediaFiles. That list is the files on disk. Blizzard textures
--- are not in it, so panel fills and real icons are left alone.
+-- Pink missing OneWoW media only. Other addons also use a Media folder, and
+-- those files are not in OneWoW_GUI.MediaFiles. The paint stays off until the
+-- debug panel turns it on.
 local MISSING_R, MISSING_G, MISSING_B = 1, 0, 1
+local missingPaintOn = false
+local ONEWOW_MEDIA = "\\addons\\onewow\\media\\"
+local DEVTOOL_MEDIA = "\\addons\\onewow_utility_devtool\\bundled\\media\\"
 
 local textureProbe = UIParent:CreateTexture()
 local textureMethods = getmetatable(textureProbe).__index
 
 local function MediaKey(path)
     local normalized = path:gsub("/", "\\"):lower()
-    local at = normalized:find("\\media\\", 1, true)
+    local at = normalized:find(ONEWOW_MEDIA, 1, true)
+    local markerLen = #ONEWOW_MEDIA
+    if not at then
+        at = normalized:find(DEVTOOL_MEDIA, 1, true)
+        markerLen = #DEVTOOL_MEDIA
+    end
     if not at then
         return nil
     end
-    return normalized:sub(at + 7)
+    return normalized:sub(at + markerLen)
 end
 
 local function KnownMediaFile(key)
@@ -451,25 +459,86 @@ local function PaintMissing(texture)
     texture:SetColorTexture(MISSING_R, MISSING_G, MISSING_B, 1)
 end
 
-hooksecurefunc(textureMethods, "SetTexture", function(self, asset)
+local function NoteMediaTexture(texture, asset)
     if type(asset) ~= "string" or asset == "" then
-        self._owgMediaPath = nil
-        self._owgMediaMissing = nil
+        texture._owgMediaPath = nil
+        texture._owgMediaMissing = nil
         return
     end
     local key = MediaKey(asset)
     if not key then
-        self._owgMediaPath = nil
-        self._owgMediaMissing = nil
+        texture._owgMediaPath = nil
+        texture._owgMediaMissing = nil
         return
     end
-    -- Kept for the debug-panel icon watch. SetColorTexture below drops the
-    -- path GetTexture would have returned.
-    self._owgMediaPath = asset
+    -- Kept for the debug-panel icon watch. SetColorTexture drops the path
+    -- GetTexture would have returned.
+    texture._owgMediaPath = asset
     if KnownMediaFile(key) then
-        self._owgMediaMissing = nil
+        texture._owgMediaMissing = nil
         return
     end
-    self._owgMediaMissing = true
-    PaintMissing(self)
+    texture._owgMediaMissing = true
+end
+
+hooksecurefunc(textureMethods, "SetTexture", function(self, asset)
+    NoteMediaTexture(self, asset)
+    if missingPaintOn and self._owgMediaMissing then
+        PaintMissing(self)
+    end
 end)
+
+local function EachFrameTexture(frame, fn)
+    if not frame or frame:IsForbidden() then
+        return
+    end
+    if frame.GetRegions then
+        for _, region in ipairs({ frame:GetRegions() }) do
+            if region:GetObjectType() == "Texture" then
+                fn(region)
+            end
+        end
+    end
+end
+
+local function ScanTextures(fn)
+    local frame = EnumerateFrames()
+    while frame do
+        EachFrameTexture(frame, fn)
+        frame = EnumerateFrames(frame)
+    end
+end
+
+function OneWoW_GUI:IsMissingMediaPaint()
+    return missingPaintOn
+end
+
+--- Turn the missing OneWoW media pink marker on or off for this session.
+---@param on boolean
+function OneWoW_GUI:SetMissingMediaPaint(on)
+    on = on and true or false
+    if missingPaintOn == on then
+        return
+    end
+    missingPaintOn = on
+    if on then
+        ScanTextures(function(texture)
+            local path = texture._owgMediaPath
+            if not path and texture.GetTexture then
+                local current = texture:GetTexture()
+                if type(current) == "string" then
+                    NoteMediaTexture(texture, current)
+                end
+            end
+            if texture._owgMediaMissing then
+                PaintMissing(texture)
+            end
+        end)
+        return
+    end
+    ScanTextures(function(texture)
+        if texture._owgMediaMissing and texture._owgMediaPath and not texture:IsProtected() then
+            texture:SetTexture(texture._owgMediaPath)
+        end
+    end)
+end

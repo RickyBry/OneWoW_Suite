@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["DEBUG_ICON_WATCH_TIP"] = "Passa il cursore su un'icona di OneWoW. Un clic copia il percorso del media. Tasto destro o Esc interrompe.",
     ["DEBUG_ICON_NONE"] = "Nessuna icona di OneWoW",
     ["DEBUG_ICON_MISSING"] = "Mancante: %s",
+    ["DEBUG_MISSING_PINK"] = "Media OneWoW mancanti in rosa",
+    ["DEBUG_MISSING_PINK_TIP"] = "Colora di rosa un file media OneWoW mancante. Gli altri addon restano invariati. Spento finche non lo attivi.",
     ["UITEST_CORE"] = "Base",
     ["UITEST_SCREENS"] = "Schermate",
     ["UITEST_POPUPS"] = "Finestre",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_CORE_111"] = "In Home e Gestisci funzioni, fai clic su un addon non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo.",
     ["WHATS_NEW_C_CORE_112"] = "La finestra per ottenere l'addon mostra icona, descrizione, stato e link da copiare.",
     ["WHATS_NEW_C_CORE_113"] = "Attivare una funzione che WoW non può caricare fino al riavvio ora chiede di riavviare l'IU e offre un pulsante Riavvio IU.",
+    ["WHATS_NEW_C_CORE_114"] = "Le icone degli altri addon non diventano piu rosa. Un media OneWoW mancante resta senza segno finche non attivi il marcatore rosa nel pannello debug.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Ottieni gli addon da Home",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se hai installato solo OneWoW, Home elenca comunque gli altri addon. Fai clic su uno non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo. Gestisci funzioni fa lo stesso.",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_QOL_020"] = "Technical IDs can show on one wrapping line.",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "I tooltip degli ID tecnici non danno piu errore quando passi il cursore su un incantesimo, un oggetto o un'altra fonte di ID.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     -- Machine-drafted.

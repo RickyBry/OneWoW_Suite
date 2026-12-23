@@ -94,6 +94,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["DEBUG_ICON_WATCH_TIP"] = "Passe o cursor sobre um ícone do OneWoW. Um clique copia o caminho da mídia. Clique direito ou Escape encerra.",
     ["DEBUG_ICON_NONE"] = "Nenhum ícone do OneWoW",
     ["DEBUG_ICON_MISSING"] = "Ausente: %s",
+    ["DEBUG_MISSING_PINK"] = "Midia OneWoW ausente em rosa",
+    ["DEBUG_MISSING_PINK_TIP"] = "Pinta de rosa um arquivo de midia OneWoW ausente. Os outros addons ficam como estao. Desligado ate voce ligar.",
     ["UITEST_CORE"] = "Núcleo",
     ["UITEST_SCREENS"] = "Telas",
     ["UITEST_POPUPS"] = "Janelas",
@@ -1289,6 +1291,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_CORE_111"] = "Em Início e Gerenciar recursos, clique em um addon que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo.",
     ["WHATS_NEW_C_CORE_112"] = "A janela para obter o addon mostra o ícone, a descrição, o status e os links para copiar.",
     ["WHATS_NEW_C_CORE_113"] = "Ativar um recurso que o WoW não consegue carregar até recarregar agora pede para recarregar a IU e oferece um botão Recarregar IU.",
+    ["WHATS_NEW_C_CORE_114"] = "Os icones de outros addons nao ficam mais rosas. Uma midia OneWoW ausente fica sem marca ate voce ligar o marcador rosa no painel de depuracao.",
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Obter addons pelo Início",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Se você instalou só o OneWoW, o Início ainda lista os outros addons. Clique em um que não está instalado para copiar o link do CurseForge. Clique em um instalado, mas desligado, para ativá-lo. Gerenciar recursos faz o mesmo.",
     -- Machine-drafted.
@@ -1330,6 +1333,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_QOL_020"] = "Technical IDs can show on one wrapping line.",
     ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "As dicas de IDs tecnicos nao geram mais erro ao passar o cursor sobre um feitico, item ou outra fonte de ID.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "O Dev Tools foi reescrito e otimizado. Ele carrega no Retail e no Forever e pode rodar com o OneWoW desligado.",
     -- Machine-drafted.

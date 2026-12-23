@@ -337,6 +337,17 @@ local function Build(frame)
     iconWatch.box = watchBox
     rows[#rows + 1] = { widget = watchBox, height = 26 }
 
+    local pinkBox = OneWoW_GUI:CreateCheckbox(content, {
+        label = L["DEBUG_MISSING_PINK"],
+        checked = OneWoW_GUI:IsMissingMediaPaint(),
+        tooltipTitle = L["DEBUG_MISSING_PINK"],
+        tooltipText = L["DEBUG_MISSING_PINK_TIP"],
+        onClick = function(myself)
+            OneWoW_GUI:SetMissingMediaPaint(myself:GetChecked())
+        end,
+    })
+    rows[#rows + 1] = { widget = pinkBox, height = 26 }
+
     -- Keep the designer in DIALOG with Blizzard's color picker. Raising it to
     -- Debug's FULLSCREEN_DIALOG would cover the native picker.
     local hookedPicker, previousStrata

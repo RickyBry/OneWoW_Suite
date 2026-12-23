@@ -2,9 +2,17 @@
 
 - **Status**: Draft
 
+#### Interface
+- Other addons' icons no longer turn pink. Missing OneWoW media stays unmarked unless you turn the pink marker on in the debug panel.
+
 ---
 
-*No user-facing changes this release for the suite core, Catalog, Notes, Direct Deposit, Mail, AltTracker, QoL, Trackers, Shopping List, Bags, or DevTool.*
+### QoL
+- Technical ID tooltips no longer error when you hover a spell, item, or other ID source.
+
+---
+
+*No user-facing changes this release for Catalog, Notes, Direct Deposit, Mail, AltTracker, Trackers, Shopping List, Bags, or DevTool.*
 
 ---
 

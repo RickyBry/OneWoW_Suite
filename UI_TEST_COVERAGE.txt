@@ -34,6 +34,7 @@ OneWoW/Services/StatusCards.lua	CreateFitTextButton	1
 OneWoW/Services/upgrade-detection.lua	CreateConfirmDialog	1
 OneWoW/UI/DebugPanel.lua	CreateCheckbox	1
 OneWoW/UI/DebugPanel.lua	CreateCheckbox	2
+OneWoW/UI/DebugPanel.lua	CreateCheckbox	3
 OneWoW/UI/DebugPanel.lua	CreateDialog	1
 OneWoW/UI/DebugPanel.lua	CreateDropdown	1
 OneWoW/UI/DebugPanel.lua	CreateDropdown	2

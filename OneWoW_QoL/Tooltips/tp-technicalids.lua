@@ -237,6 +237,14 @@ local function FormatOneLineSegment(idKey, idValue)
     return string.format("|cFFFFDD00%s|r |cFFFFFFFF%s|r", label, tostring(idValue))
 end
 
+local function IsIDEnabled(idKey)
+    local settingKey = ID_SETTING_KEYS[idKey]
+    if not settingKey then return true end
+    local tid = OneWoW.SettingsFeatureRegistry:GetFeatureSettings("tooltips", "technicalids")
+    if tid[settingKey] == nil then return true end
+    return tid[settingKey] == true
+end
+
 local function BuildTechnicalIDLines(idMap)
     local tid = OneWoW.SettingsFeatureRegistry:GetFeatureSettings("tooltips", "technicalids")
     local oneLine = tid.oneLine == true
@@ -266,14 +274,6 @@ local function QueueOneLine(tooltip, text)
         tooltip:AddLine(text, 1, 1, 1, true)
         tooltip:Show()
     end)
-end
-
-local function IsIDEnabled(idKey)
-    local settingKey = ID_SETTING_KEYS[idKey]
-    if not settingKey then return true end
-    local tid = OneWoW.SettingsFeatureRegistry:GetFeatureSettings("tooltips", "technicalids")
-    if tid[settingKey] == nil then return true end
-    return tid[settingKey] == true
 end
 
 local function TechnicalIDsProvider(tooltip, context)

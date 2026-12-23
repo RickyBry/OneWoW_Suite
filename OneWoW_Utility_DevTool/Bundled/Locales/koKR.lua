@@ -97,6 +97,8 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["DEBUG_ICON_WATCH_TIP"] = "OneWoW 아이콘 위에 커서를 올립니다. 클릭하면 미디어 경로를 복사합니다. 오른쪽 클릭이나 Esc로 끕니다.",
     ["DEBUG_ICON_NONE"] = "OneWoW 아이콘 없음",
     ["DEBUG_ICON_MISSING"] = "없음: %s",
+    ["DEBUG_MISSING_PINK"] = "없는 OneWoW 미디어를 분홍색으로",
+    ["DEBUG_MISSING_PINK_TIP"] = "없는 OneWoW 미디어 파일을 분홍색으로 표시합니다. 다른 애드온은 그대로 둡니다. 켜기 전까지는 꺼져 있습니다.",
     ["UITEST_CORE"] = "코어",
     ["UITEST_SCREENS"] = "화면",
     ["UITEST_POPUPS"] = "팝업",
@@ -384,10 +386,24 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["HOME_SUMMARY_FORMAT"] = "애드온 %d개 로드됨 | %d개 주의 필요",
     ["HOME_SUMMARY_FORMAT_ONE"] = "애드온 %d개 로드됨 | %d개 주의 필요",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s이(가) 활성화되어 있지만 로드되지 않았습니다. 기능 관리에서 로드하세요.",
+    ["HOME_ATTENTION_RELOAD"] = "%s이(가) 활성화되었습니다. 변경 사항이 있으며 적용하려면 UI를 다시 불러와야 합니다.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s이(가) %s 없이 실행 중입니다. 일부 기능이 제한됩니다 - 기능 관리를 확인하세요.",
     ["HOME_ATTENTION_BROKEN"] = "%s을(를) 로드할 수 없음: %s",
     ["HOME_ATTENTION_DISMISS"] = "닫기",
     ["HOME_NOT_INSTALLED"] = "설치되지 않음",
+    ["FEATURE_GET_MISSING"] = "%s이(가) 설치되어 있지 않습니다. CurseForge 링크를 복사해 설치한 뒤 UI를 다시 불러오십시오.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s이(가) 설치되어 있지 않습니다. %s에 포함되어 있습니다. CurseForge 링크를 복사해 설치한 뒤 UI를 다시 불러오십시오.",
+    ["FEATURE_GET_DISABLED"] = "%s이(가) 설치되어 있지만 꺼져 있습니다. 사용하려면 활성화하십시오.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s이(가) 애드온 목록에서 비활성화되어 있습니다. 활성화한 뒤 UI를 다시 불러오십시오. CurseForge 링크를 복사해 다시 설치할 수도 있습니다.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s이(가) 활성화되어 있지만 로드되지 않았습니다. 지금 로드하십시오.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s을(를) 로드할 수 없음: %s",
+    ["FEATURE_GET_LINKS"] = "링크",
+    ["FEATURE_GET_COPY"] = "복사",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "아직 링크 없음",
+    ["FEATURE_GET_RELOAD_HINT"] = "아래 링크를 복사해 애드온을 설치한 뒤 UI를 다시 불러오십시오.",
     ["HOME_WHATS_NEW"] = "새로운 기능",
     ["WHATS_NEW_TITLE"] = "새로운 기능 - %s",
     ["WHATS_NEW_DONT_SHOW"] = "애드온이 업데이트될 때까지 다시 표시하지 않음",
@@ -476,6 +492,8 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog는 지금 있는 확장팩만 로드하므로 탭이 더 빨리 열리고 메모리를 덜 씁니다. 나머지는 필터에서 확장팩이나 전체를 고르거나 아이템 검색에 두 글자 이상 입력하면 로드됩니다. 이 지역에는 지도에 있는 모든 던전, 공격대, 구렁이 계속 표시됩니다.",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 지도 핀",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins는 각 확장팩의 보물, 희귀, 상인, 문양, 축제, 차원문과 그 밖의 핀 종류를 각자 팩으로 나눕니다. Pins 탭에서 팩을 켜거나 끄세요. 아직 쓰지 않던 확장팩 팩은 꺼진 상태로 시작합니다. 직접 저장한 핀은 그대로입니다. 핀 목록을 끌면 메모에서 분리되고 위치가 저장됩니다. 목록에 마우스를 올리면 지역 메모에 붙이기를 다시 켤 수 있습니다.",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - 한밤 핀 팩",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins는 이제 한밤 팩만 표시합니다. 이전 확장팩 목록은 포함되지 않습니다. 그 핀이 아직 필요하면 팩 문자열을 가져오세요. 직접 저장한 핀은 그대로입니다.",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "지금 플레이 중인 캐릭터로 다른 캐릭터를 설정하세요. 설정의 적용 대상에서 역할이나 캐릭터를 선택하세요. 역할 우선순위를 정하고 캐릭터 목록을 미리 볼 수도 있습니다.",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "메모, 지도 핀, 오버레이 등에 사용할 아이콘을 만들어 보세요. 배경, 테두리, 아이콘을 각각 둥글게 만들고 움직임과 색상을 따로 설정할 수 있습니다. 여러 아이콘을 프리셋에 연결해 한 번에 변경하거나 복사본을 따로 편집하세요. 작품 목록에 정리된 아이콘 폴더가 들어 있습니다.",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "검색",
@@ -1270,6 +1288,16 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "허브, Shopping List, Direct Deposit, Bags, 은행 창은 화면 밖으로 나갈 때만 줄어듭니다. 공간이 다시 생기면 선호 크기로 돌아갑니다.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "애드온 목록 아이콘이 금색 OneWoW 문장을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "허브에서 꺼진 기능의 자리 표시는 큰 중립 문장을 사용합니다.",
+    ["WHATS_NEW_C_CORE_111"] = "홈과 기능 관리에서 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다.",
+    ["WHATS_NEW_C_CORE_112"] = "애드온 받기 창이 아이콘, 설명, 상태, 복사 링크를 보여 줍니다.",
+    ["WHATS_NEW_C_CORE_113"] = "재시작 전에는 WoW가 불러올 수 없는 기능을 켜면 이제 UI 재시작 안내와 UI 재시작 버튼이 표시됩니다.",
+    ["WHATS_NEW_C_CORE_114"] = "다른 애드온 아이콘이 더 이상 분홍색이 되지 않습니다. 없는 OneWoW 미디어는 디버그 창에서 분홍 표시를 켜기 전까지 표시되지 않습니다.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "홈에서 애드온 받기",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "OneWoW만 설치한 경우에도 홈에 다른 애드온이 표시됩니다. 설치되지 않은 애드온을 클릭하면 CurseForge 링크를 복사합니다. 설치되어 있지만 꺼진 애드온을 클릭하면 활성화합니다. 기능 관리에서도 같습니다.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL을 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "QoL 기능은 왼쪽에서 모듈을 더 가깝게 나열합니다. 각 칸은 이름과 설명을 유지하며, 다른 QoL 목록과 같은 간격을 둡니다.",
@@ -1285,6 +1313,30 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["WHATS_NEW_C_QOL_007"] = "애완동물 동행, 보석 도우미, 신화 쐐기돌은 Retail에서 로드됩니다. 애완동물 동행, 레벨 소모품, 낚시 도구, 주문 등급, 길안내는 Forever에서 로드됩니다. 있었지만 로드 목록에 없었습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "아이템 유형을 끄면 수집품이 켜져 있어도 툴팁의 아이템 유형이 숨겨집니다. 수집 상태는 계속 표시됩니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "던전 및 공격대 복원 버튼이 던전 및 공격대 아이콘을 보여 줍니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "기능 세부 정보는 포함되지 않은 미리보기 그림을 더 이상 찾지 않습니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "포털 탭이 포털 아이콘을 그릴 때 더 이상 오류가 나지 않습니다.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "퀘스트 도구",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "퀘스트 도구는 일일, 주간, 저레벨, 비용이 드는 퀘스트를 건너뛰고, 대화 창에서 퀘스트를 받으며, 현재 지역만 추적할 수 있습니다. 추적 중인 퀘스트를 오른쪽 클릭하면 고정합니다.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "미니맵 도구",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "미니맵 도구는 바라보는 방향으로 회전하고, 하위 지역을 표시하며, 추적, 우편, 달력을 마우스를 올릴 때까지 숨길 수 있습니다. 수집기에는 선택형 부채꼴 배치가 있습니다.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "상인 구매와 텍스트 복사",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "상인 아이템을 Shift-클릭하면 한 묶음 또는 들 수 있는 최대 수량을 구매합니다. 텍스트 복사는 대화 창을 복사하고, 웹 및 Discord 주소를 복사하며, 대화 아이템 링크에 아이템 레벨을 표시할 수 있습니다.",
+    ["WHATS_NEW_C_QOL_012"] = "퀘스트 도구는 일일, 주간, 저레벨, 골드나 화폐가 드는 퀘스트를 건너뛰고, 대화 창에서 퀘스트를 받으며, 게임이 이미 준 퀘스트를 닫고, 현재 지역 퀘스트만 추적할 수 있습니다. 추적 중인 퀘스트를 오른쪽 클릭하면 고정합니다.",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "미니맵 버튼 수집기에 선택형 부채꼴 배치가 있습니다.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "기술 ID를 줄바꿈되는 한 줄로 표시할 수 있습니다.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "주문, 아이템 또는 다른 ID 대상에 마우스를 올려도 기술 ID 툴팁이 더 이상 오류를 내지 않습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.
@@ -1317,6 +1369,8 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool은 OneWoW를 끈 상태에서도 실행됩니다. 공유 창의 사본을 유지하며, refresh_bundled_gui.py가 배포 전에 그 사본을 갱신합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "OneWoW가 꺼져 있으면 DevTool은 켜져 있을 때 로드되고 미니맵에 자기 버튼을 둡니다. /1wdt로 여세요.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "OneWoW가 꺼져 있으면 미니맵 버튼이 중립 문장을 사용합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1363,6 +1417,8 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["WHATS_NEW_C_AT_022"] = "AltTracker 설정은 지금 플레이 중인 캐릭터를 캐릭터 목록 맨 위에 둘 수 있습니다. 현재 캐릭터 고정은 즐겨찾기 다음으로 기본 켜짐입니다. 끄면 고른 열로만 정렬합니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "그 설정은 저장된 각 데이터베이스를 두 열로 나열합니다.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "경매 시간 경고, 경험치 비활성 표시, 던전 대체 아이콘이 다시 보입니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog를 다시 작성하고 최적화했습니다. Core만으로 실행되며, Retail과 Forever에서 동작합니다.",
     -- Machine-drafted.
@@ -1557,4 +1613,5 @@ OneWoW.Locale:Register("OneWoW", "koKR", {
     ["WHATS_NEW_C_NOTES_018"] = "고정된 메모, 지역 메모, OneWay Pins 목록, 고정된 추적기는 같은 최소화 버튼, X, 더블클릭을 공유합니다. 최소화되면 각 창은 제목 표시줄만 보여 줍니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "메모의 삭제는 휴지통 그림을 사용합니다. 고정은 핀 그림, 메모 속성은 설정 그림, 알림은 알림 그림을 사용합니다. NPC의 길 표시 만들기는 경로 그림을 사용합니다. 할 일의 초기화, 추가, 삭제는 그 그림들을 사용합니다. 분류 관리는 관리 그림, 도움말은 도움말 그림, 정렬은 정렬 그림을 사용합니다.",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins는 이제 한밤 팩만 표시합니다. 오리지널부터 내부 전쟁, 그리고 기타는 더 이상 포함되지 않습니다. 그 핀이 아직 필요하면 팩 문자열을 가져오세요. 직접 저장한 핀은 그대로입니다.",
 })

@@ -97,6 +97,8 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["DEBUG_ICON_WATCH_TIP"] = "Passa il cursore su un'icona di OneWoW. Un clic copia il percorso del media. Tasto destro o Esc interrompe.",
     ["DEBUG_ICON_NONE"] = "Nessuna icona di OneWoW",
     ["DEBUG_ICON_MISSING"] = "Mancante: %s",
+    ["DEBUG_MISSING_PINK"] = "Media OneWoW mancanti in rosa",
+    ["DEBUG_MISSING_PINK_TIP"] = "Colora di rosa un file media OneWoW mancante. Gli altri addon restano invariati. Spento finche non lo attivi.",
     ["UITEST_CORE"] = "Base",
     ["UITEST_SCREENS"] = "Schermate",
     ["UITEST_POPUPS"] = "Finestre",
@@ -384,10 +386,24 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["HOME_SUMMARY_FORMAT"] = "%d addon caricati | %d richiedono attenzione",
     ["HOME_SUMMARY_FORMAT_ONE"] = "%d addon caricati | %d richiede attenzione",
     ["HOME_ATTENTION_LOAD_PENDING"] = "%s è abilitato ma non caricato. Caricalo in Gestisci funzioni.",
+    ["HOME_ATTENTION_RELOAD"] = "%s è abilitato. Hai delle modifiche e devi ricaricare l'interfaccia per applicarle.",
     ["HOME_ATTENTION_DIMINISHED"] = "%s è in esecuzione senza %s. Alcune funzioni sono limitate - vedi Gestisci funzioni.",
     ["HOME_ATTENTION_BROKEN"] = "%s non può essere caricato: %s",
     ["HOME_ATTENTION_DISMISS"] = "Ignora",
     ["HOME_NOT_INSTALLED"] = "Non installato",
+    ["FEATURE_GET_MISSING"] = "%s non è installato. Copia il link CurseForge, installalo e ricarica l'interfaccia.",
+    ["FEATURE_GET_PACK_MISSING"] = "%s non è installato. È incluso in %s. Copia il link CurseForge, installalo e ricarica l'interfaccia.",
+    ["FEATURE_GET_DISABLED"] = "%s è installato ma è spento. Attivalo per usarlo.",
+    ["FEATURE_GET_HARD_DISABLED"] = "%s è disattivato nell'elenco addon. Attivalo e ricarica l'interfaccia. Puoi anche copiare il link CurseForge per reinstallarlo.",
+    ["FEATURE_GET_NOT_LOADED"] = "%s è attivato ma non caricato. Caricalo ora.",
+    ["FEATURE_GET_LOAD_FAILED"] = "%s non può essere caricato: %s",
+    ["FEATURE_GET_LINKS"] = "Link",
+    ["FEATURE_GET_COPY"] = "Copia",
+    ["FEATURE_GET_SITE_CURSEFORGE"] = "CurseForge",
+    ["FEATURE_GET_SITE_WAGO"] = "Wago",
+    ["FEATURE_GET_SITE_WOWINTERFACE"] = "WoW Interface",
+    ["FEATURE_GET_NO_LINK"] = "Nessun link ancora",
+    ["FEATURE_GET_RELOAD_HINT"] = "Copia un link qui sotto, installa l'addon e ricarica l'interfaccia.",
     ["HOME_WHATS_NEW"] = "Novità",
     ["WHATS_NEW_TITLE"] = "Novità - %s",
     ["WHATS_NEW_DONT_SHOW"] = "Non mostrare di nuovo finché un addon non viene aggiornato",
@@ -476,6 +492,8 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog carica solo l'espansione in cui ti trovi, così le schede si aprono più in fretta e usano meno memoria. Scegli un'espansione o Tutte in un filtro, oppure scrivi almeno due lettere in Ricerca oggetti, per caricare il resto. In questa zona elenca ancora ogni spedizione, incursione e Scorribanda della tua mappa.",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Segnaposto sulla mappa",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins mette tesori, rari, venditori, glifi, festività, portali e gli altri tipi di pin di ogni espansione nel proprio pacchetto. Attiva o disattiva un pacchetto nella scheda Pins. I pacchetti delle espansioni che non usavi già partono spenti. I pin che hai salvato tu restano uguali. Trascina l'elenco degli spilli per sganciarlo e salvarne la posizione. Passa il mouse sull'elenco per riattivare Aggancia alle note di zona.",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - Pacchetti pin di Midnight",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins ora elenca solo i pacchetti di Midnight. Gli elenchi delle espansioni precedenti non sono inclusi. Importa una stringa pacchetto se vuoi ancora quei pin. I pin che hai salvato tu restano uguali.",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "Configura gli altri personaggi senza disconnetterti. Nelle impostazioni, scegli un ruolo o un personaggio in Applica a. Puoi anche impostare la priorità dei ruoli e vedere in anteprima gli elenchi dei personaggi.",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "Crea icone per note, segnaposto sulla mappa, sovrapposizioni e altro. Arrotonda, anima e colora separatamente lo sfondo, la cornice e l'icona. Collega più icone a un modello per aggiornarle insieme oppure usa una copia che puoi modificare separatamente. L'elenco delle immagini ora include le cartelle di icone organizzate.",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "Cerca",
@@ -1270,6 +1288,16 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "L'hub, Shopping List, Direct Deposit, Bags e le finestre banca si riducono solo se uscirebbero dallo schermo. Tornano alla dimensione preferita quando c'è di nuovo spazio.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_109"] = "Le icone dell'elenco addon mostrano lo stemma dorato di OneWoW.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_CORE_110"] = "Il segnaposto di una funzione disattivata nell'hub usa il grande stemma neutrale.",
+    ["WHATS_NEW_C_CORE_111"] = "In Home e Gestisci funzioni, fai clic su un addon non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo.",
+    ["WHATS_NEW_C_CORE_112"] = "La finestra per ottenere l'addon mostra icona, descrizione, stato e link da copiare.",
+    ["WHATS_NEW_C_CORE_113"] = "Attivare una funzione che WoW non può caricare fino al riavvio ora chiede di riavviare l'IU e offre un pulsante Riavvio IU.",
+    ["WHATS_NEW_C_CORE_114"] = "Le icone degli altri addon non diventano piu rosa. Un media OneWoW mancante resta senza segno finche non attivi il marcatore rosa nel pannello debug.",
+    ["WHATS_NEW_H_GETADDON_TITLE"] = "Ottieni gli addon da Home",
+    ["WHATS_NEW_H_GETADDON_BODY"] = "Se hai installato solo OneWoW, Home elenca comunque gli altri addon. Fai clic su uno non installato per copiare il link CurseForge. Fai clic su uno installato ma spento per attivarlo. Gestisci funzioni fa lo stesso.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "Funzioni QoL elenca i moduli più vicini a sinistra. Ogni bolla tiene nome e descrizione, con lo stesso spazio degli altri elenchi QoL.",
@@ -1285,6 +1313,30 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_C_QOL_007"] = "Mascotte da compagnia, Aiuto gemme e Chiave Mitica+ si caricano su Retail. Mascotte da compagnia, Consumabili di livello, Strumenti da pesca, Gradi degli incantesimi e Wayguide si caricano su Forever. Erano presenti ma non nell'elenco di caricamento.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Disattivare Tipi di oggetto ora nasconde il tipo oggetto nelle descrizioni anche quando Collezioni è attivo. Lo stato di collezione resta visibile.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_009"] = "Il pulsante per ripristinare Spedizioni e incursioni mostra l'icona Spedizioni e incursioni.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_010"] = "I dettagli della funzione non cercano più un'immagine di anteprima che non è mai stata inclusa.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "La scheda Portali non genera più un errore quando disegna le icone dei portali.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Quest Tools",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Quest Tools can skip daily, weekly, low level, and paid quests, take a quest from gossip, and track only the current zone. Right-click a tracked quest to pin it.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Strumenti minimappa",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Gli strumenti minimappa possono ruotare con lo sguardo, mostrare la sottozona e nascondere tracciamento, posta e calendario finche non passi il cursore. Il raccoglitore ha una disposizione a ventaglio opzionale.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Acquisto dal mercante e copia testo",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Maiusc-clic su un oggetto del mercante per comprare una pila o il massimo che puoi portare. Copia testo puo copiare una finestra di chat, copiare indirizzi web e Discord e mostrare il livello oggetto sui link della chat.",
+    ["WHATS_NEW_C_QOL_012"] = "Quest Tools can skip daily, weekly, low level, and gold or currency quests, take a quest from the gossip window, close a quest the game already gave you, and track only quests for the current zone. Right-click a tracked quest to pin it.",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "Minimap Button Collector has an optional fan layout.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "Technical IDs can show on one wrapping line.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_023"] = "I tooltip degli ID tecnici non danno piu errore quando passi il cursore su un incantesimo, un oggetto o un'altra fonte di ID.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     -- Machine-drafted.
@@ -1317,6 +1369,8 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_C_DEV_015"] = "DevTool funziona con OneWoW disattivato. Tiene una copia delle finestre condivise, e refresh_bundled_gui.py aggiorna quella copia prima di una versione.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "Con OneWoW spento, DevTool si carica quando è attivato e mette il proprio pulsante sulla minimappa. Aprilo con /1wdt.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_DEV_017"] = "Con OneWoW spento, il pulsante della minimappa usa lo stemma neutrale.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.
@@ -1363,6 +1417,8 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_C_AT_022"] = "Le impostazioni di AltTracker possono tenere il personaggio che stai giocando in cima agli elenchi personaggi. Fissa personaggio attuale è attivo per impostazione predefinita, dopo i preferiti. Disattivalo per ordinare solo per la colonna che scegli.",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Quelle impostazioni elencano ogni database salvato su due colonne.",
+    -- Machine-drafted.
+    ["WHATS_NEW_C_AT_024"] = "Gli avvisi sul tempo d'asta, il segno PE disattivata e le icone di riserva dei sotterranei si vedono di nuovo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     -- Machine-drafted.
@@ -1557,4 +1613,5 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_C_NOTES_018"] = "Note fissate, note di zona, l'elenco OneWay Pins e i tracker fissati condividono lo stesso pulsante minimizza, la stessa X e lo stesso doppio clic. Minimizzata, ogni finestra mostra solo la barra del titolo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Elimina su una nota usa l'immagine del cestino. Fissa usa l'immagine del pin, le proprietà nota usano l'immagine impostazioni, e l'avviso usa l'immagine avviso. Crea punto di passaggio su un PNG usa l'immagine del percorso. Reimposta, aggiungi ed elimina su una cosa da fare usano quelle immagini. Gestisci categorie usa l'immagine gestisci, l'aiuto usa l'immagine aiuto, e l'ordinamento usa l'immagine ordina.",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins ora elenca solo i pacchetti di Midnight. Da Classic a The War Within, e Other, non sono più inclusi. Importa una stringa pacchetto se vuoi ancora quei pin. I pin che hai salvato tu restano uguali.",
 })
