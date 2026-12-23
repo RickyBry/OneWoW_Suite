@@ -185,9 +185,9 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["SETTINGS_PINNED_SCALE"]           = "Pinned window scale",
     ["SETTINGS_PINNED_SCALE_DESC"]      = "Scale all pinned tracker lists.",
     ["RESET_REGION_AUTO"]               = "Auto-detect (recommended)",
-    ["RESET_REGION_US"]                 = "North America — Tuesday",
-    ["RESET_REGION_EU"]                 = "Europe — Wednesday",
-    ["RESET_REGION_ASIA"]               = "Asia / KR / TW — Thursday",
+    ["RESET_REGION_US"]                 = "North America  -  Tuesday",
+    ["RESET_REGION_EU"]                 = "Europe  -  Wednesday",
+    ["RESET_REGION_ASIA"]               = "Asia / KR / TW  -  Thursday",
 
     ["TRACKER_WIZARD_HEADER"]           = "What do you want to track?",
     ["TRACKER_WIZARD_DESC"]             = "Pick a template to get started quickly, or create a blank list.",

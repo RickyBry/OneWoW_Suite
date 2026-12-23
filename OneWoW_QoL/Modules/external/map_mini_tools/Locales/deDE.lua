@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMSKIN_TITLE"] = "Karte (Mini) Werkzeuge",
@@ -72,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Doppelte Blizzard-Erweiterungsschaltfläche mit Plumber ausblenden",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Wenn Plumber geladen ist, bleibt Blizzards Erweiterungs-Minikartenschaltfläche ausgeblendet, sodass nur Plumbers Erweiterungsübersicht angezeigt wird. Deaktivieren, um beide anzuzeigen (nicht empfohlen).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber ist geladen – diese Option wird angewendet.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber ist nicht geladen – aktiviere dies vor dem Einloggen oder lade nach der Installation von Plumber neu.",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber ist geladen  -  diese Option wird angewendet.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber ist nicht geladen  -  aktiviere dies vor dem Einloggen oder lade nach der Installation von Plumber neu.",
 
     ["MMSKIN_HIDE_ADDONS"] = "Addon-Symbole ausblenden",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "Blendet Addon-Schaltflächen der Minikarte aus, bis du mit dem Mauszeiger über den Minikartenbereich fährst.",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Linksklick und ziehen, um dieses Symbol auf der Minikarte zu verschieben.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Gespeicherter Versatz: %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Mit Blickrichtung drehen",
     ["MMSKIN_ROTATE_DESC"] = "Dreht die Minikarte mit deiner Blickrichtung. Das sieht mit einer runden Karte besser aus. Die vorherige Einstellung wird wiederhergestellt, wenn du dies ausschaltest.",
     ["MMSKIN_SUBZONE"] = "Unterzone unter der Zone",

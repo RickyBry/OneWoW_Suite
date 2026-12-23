@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["VENDORPANEL_TITLE"] = "商人面板",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["VENDOR_JUNK_MANAGER"] = "垃圾管理器",
     ["VENDOR_SELL_JUNK"] = "左键点击以出售所有垃圾物品",
     ["VENDOR_TOGGLE_PANEL"] = "右键点击以切换垃圾面板",
-    ["VENDOR_COUNTS_LABEL"] = "可销毁：%d   可出售：%d",
+    ["VENDOR_COUNTS_LABEL"] = "可销毁：%d  可出售：%d",
     ["VENDOR_SELL_COUNTS"] = "出售（%d/%d）",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "切换垃圾面板",
     ["VENDOR_HIDE_PANEL"] = "点击以隐藏垃圾面板",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["VENDOR_EX_TOYS"] = "玩具",
     ["VENDOR_EX_COSMETICS"] = "外观",
     ["VENDOR_EX_HOUSING"] = "住宅",
-    ["VENDOR_VF_DETECTED"] = "检测到 VendorFilter。商人面板现已包含相同的商人筛选、隐藏已知和分类排除功能——你可以放心禁用 VendorFilter 以避免冲突。",
+    ["VENDOR_VF_DETECTED"] = "检测到 VendorFilter。商人面板现已包含相同的商人筛选、隐藏已知和分类排除功能 -  - 你可以放心禁用 VendorFilter 以避免冲突。",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "消耗品",
     ["VENDOR_PRESET_WHITES"] = "白色品质",
@@ -108,8 +107,8 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["VENDOR_SEARCH_PLACEHOLDER"] = "搜索（例如 #soulbound）",
     ["VENDOR_SEARCH_EMPTY"] = "请先输入搜索筛选。",
     ["VENDOR_SEARCH_INVALID"] = "无效的搜索筛选。",
-    ["VENDOR_SEARCH_ADDED"] = "已将 %d 件匹配“%s”的物品添加到出售列表。",
-    ["VENDOR_SEARCH_NONE"] = "没有匹配“%s”的物品。",
+    ["VENDOR_SEARCH_ADDED"] = "已将 %d 件匹配\"%s\"的物品添加到出售列表。",
+    ["VENDOR_SEARCH_NONE"] = "没有匹配\"%s\"的物品。",
     ["VENDOR_SEARCH_PREVIEW_HINT"] = "输入时，匹配的背包物品会显示在这里。",
     ["VENDOR_SEARCH_PREVIEW_COUNT"] = "%d 件物品匹配",
     ["VENDOR_SEARCH_PREVIEW_MORE"] = "...还有 %d 件",
@@ -121,12 +120,12 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["VENDOR_SAVE_FILTER_PICK"] = "选择一个槽位来保存此筛选。",
     ["VENDOR_FILTER_NAME_LABEL"] = "按钮标题",
     ["VENDOR_FILTER_REPLACE"] = "是否用当前搜索替换已保存的筛选「%s」？",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "槽位已被「%s」占用——保存将替换它。",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "槽位已被「%s」占用 -  - 保存将替换它。",
     ["VENDOR_FILTER_SAVED"] = "已保存筛选「%s」。",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "已清除自定义筛选槽位 %d。",
     ["VENDOR_CUSTOM_SLOT"] = "自定义 %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "点击以添加匹配的物品并切换到出售列表。",
-    ["VENDOR_SLOT_EMPTY"] = "空槽位——使用保存筛选在此存储搜索。",
+    ["VENDOR_SLOT_EMPTY"] = "空槽位 -  - 使用保存筛选在此存储搜索。",
     ["VENDOR_SLOT_CLEAR_TT"] = "清除此已保存的筛选",
     ["VENDOR_SAVE_NEED_TITLE"] = "请输入此筛选的标题。",
     ["VENDOR_SECTION_MORE_WAYS"] = "更多添加方式",

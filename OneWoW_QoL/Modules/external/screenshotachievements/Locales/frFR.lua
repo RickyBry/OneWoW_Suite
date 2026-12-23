@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["SCREENSHOTACH_TITLE"] = "Capture d'écran sur haut fait",

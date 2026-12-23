@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["AUTOMOUNT_TITLE"] = "Auto-Reittier",
@@ -39,5 +38,5 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["AUTOMOUNT_FLIGHT_ETA"] = "Flugrouten-ETA",
     ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Auf einer Flugroute Ziel und Restzeit anzeigen. Eine schon geflogene Route nutzt deren Flugzeit. Das Ziel auf der Flugkarte zeigt dieselbe Schaetzung.",
-    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "Ankunft %s",
 })

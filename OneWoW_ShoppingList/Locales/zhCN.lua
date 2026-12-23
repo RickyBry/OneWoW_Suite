@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["CTX_OPEN_SL"] = "打开购物清单",
@@ -47,8 +46,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_TT_SCAN_NOTICE"] = "（由于 API 延迟，请按 2-3 次）",
     ["OWSL_TT_IMPORT_TITLE"] = "导入物品",
     ["OWSL_TT_IMPORT_DESC"] = "以这些格式粘贴制作材料：",
-    ["OWSL_TT_IMPORT_FORMAT1"] = "16x Dragonpine Lumber  OR  16x",
-    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Golden Carp             Dragonpine Lumber",
+    ["OWSL_TT_IMPORT_FORMAT1"] = "16x 龙松木材  或  16x",
+    ["OWSL_TT_IMPORT_FORMAT2"] = "10x 金鲤  龙松木材",
     ["OWSL_TT_SEARCH_ALTS_DESC"] = "关闭：统计当前角色的背包、个人银行和%s中的物品。\n开启：还会统计其他角色的背包和银行，以及所有已记录的公会银行中的物品。",
     ["OWSL_TT_EXPAND_COLLAPSE"] = "点击展开/折叠详情",
     ["OWSL_TT_UNRESOLVED_TITLE"] = "未解析物品",
@@ -118,13 +117,13 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_DIALOG_SELECT_RECIPE"] = "有多个配方可制作此物品。请选择一个：",
     ["OWSL_RECIPE_MATERIALS"] = "材料：已有数量 / 所需数量",
     ["OWSL_RECIPE_SHORTAGE"] = "%d/%d - 还缺：%d",
-    ["OWSL_DIALOG_FOUND_CRAFTABLES"] = "找到 %d 个可制作物品。点击“制作”以分解为材料：",
+    ["OWSL_DIALOG_FOUND_CRAFTABLES"] = "找到 %d 个可制作物品。点击\"制作\"以分解为材料：",
     ["OWSL_DIALOG_QTY_NEEDED"] = "所需数量：%d",
     ["OWSL_DIALOG_ONE_RECIPE"] = "1 个配方：%s",
     ["OWSL_DIALOG_RECIPES"] = "有 %d 个可用配方",
     ["OWSL_DIALOG_EXPORT_INSTRUCTIONS"] = "选择并复制下方文本（Ctrl+C）：",
     ["OWSL_DIALOG_IMPORT_INSTRUCTIONS"] = "在下方粘贴你的制作材料清单：",
-    ["OWSL_DIALOG_IMPORT_FORMAT"] = "支持的格式：\n  16x Dragonpine Lumber   或   16x\n  10x Golden Carp                  Dragonpine Lumber",
+    ["OWSL_DIALOG_IMPORT_FORMAT"] = "支持的格式：\n  16x Dragonpine Lumber  或  16x\n  10x Golden Carp  Dragonpine Lumber",
 
     ["OWSL_MSG_NOT_INITIALIZED"] = "购物清单未初始化",
     ["OWSL_MSG_ADDED_TO_AH"] = "已将 '%s' 添加到拍卖行搜索",
@@ -145,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_MSG_NO_RECIPES"] = "未找到此物品的配方",
     ["OWSL_MSG_NO_INGREDIENTS"] = "未找到此配方的材料",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "创建制作订单失败：%s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "已在 '%s' 下创建制作订单，包含 %d 个材料%s%s",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "已在 '%s' 下创建制作订单，包含 %d 个材料%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "未添加任何材料",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "专业数据未就绪。请先扫描你的专业",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "当前清单中没有物品",
@@ -202,7 +201,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "要添加的制作次数：",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d 个物品（%d 个已完成）",
 
-
     ["OWSL_ITEM_PREFIX"] = "物品 %d",
 
     ["OWSL_CRAFTABLE_BY"] = "可由以下制作：%s",
@@ -219,7 +217,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_TOAST_SCAN_COMPLETE"] = "扫描完成",
     ["OWSL_TOAST_SCAN_DESC"] = "%d 个物品已自动解析！",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "物品已自动解析",
-
 
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "购物清单",
     ["OWSL_BAG_BUTTON_DESC"] = "点击打开购物清单",
@@ -251,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "切换购物清单",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "添加物品到默认清单",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (已合并)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "无法读取制造订单详情.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "未选择制造订单.",
@@ -268,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - 隐藏主窗口",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - 将物品添加到当前列表",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - 显示采集标签",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "已在 '%s' 下创建制作订单，包含 1 个材料%s",
 
 })

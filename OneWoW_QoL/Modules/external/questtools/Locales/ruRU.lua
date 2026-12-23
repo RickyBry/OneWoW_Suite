@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["QUESTTOOLS_TITLE"] = "Инструменты заданий",
@@ -39,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API порядок %s имя %s значок %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (кнопки прокрутки GossipFrame):",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (нет - открыт ли GossipFrame?)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (нет - открыт ли GossipFrame?)",
 
 })

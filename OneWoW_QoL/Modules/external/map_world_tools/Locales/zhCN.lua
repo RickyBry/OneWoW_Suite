@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["MAPWORLD_TITLE"] = "地图（世界）工具",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MAPWORLD_FOG_TINT_DESC"] = "当暗色迷雾层可见时，对其颜色进行叠加。",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "可点击地图后方的世界",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "使地图后方变暗的“黑幕”变得透明且不阻挡点击，让你清楚地看到世界。",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "使地图后方变暗的\"黑幕\"变得透明且不阻挡点击，让你清楚地看到世界。",
 
     ["MAPWORLD_NO_MAP_FADE"] = "移动时禁用地图淡出",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "设置 mapFade，使角色移动时地图不会变为半透明。",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MAPWORLD_BATTLE_PLAYER"] = "玩家箭头大小",
 
     ["MAPWORLD_TINT_MENU"] = "世界地图菜单着色开关",
-    ["MAPWORLD_TINT_MENU_DESC"] = "在地图追踪菜单中添加一个“为未探索着色”复选框（若菜单 API 改变可能无法加载）。",
+    ["MAPWORLD_TINT_MENU_DESC"] = "在地图追踪菜单中添加一个\"为未探索着色\"复选框（若菜单 API 改变可能无法加载）。",
 
     ["MAPWORLD_CANVAS_TINT"] = "全图颜色覆盖",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "用半透明颜色为整个地图画布着色（与探索着色无关）。",

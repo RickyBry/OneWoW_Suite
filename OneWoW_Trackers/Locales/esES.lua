@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "esES", {
 
     ["CTX_OPEN_TRACKERS"] = "Abrir Trackers",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["TRACKER_TRACK_HINT"]            = "Desmarca para solo información (sin casilla, no cuenta para completar)",
     ["TRACKER_RESET_LABEL"]           = "Reinicio:",
     ["TRACKER_RESET_DEFAULT"]         = "Igual que la lista (por defecto)",
-    ["TRACKER_RESET_DAILY"]           = "Diario — se reinicia cada día",
-    ["TRACKER_RESET_WEEKLY"]          = "Semanal — se reinicia el día de reinicio de la región",
-    ["TRACKER_RESET_NEVER"]           = "Nunca — solo manual",
+    ["TRACKER_RESET_DAILY"]           = "Diario  -  se reinicia cada día",
+    ["TRACKER_RESET_WEEKLY"]          = "Semanal  -  se reinicia el día de reinicio de la región",
+    ["TRACKER_RESET_NEVER"]           = "Nunca  -  solo manual",
     ["TRACKER_NOTES_LABEL"]           = "Notas (mostradas al pasar el cursor):",
     ["TRACKER_HOVER_ACTIONS"]         = "Pasa el cursor sobre una sección o un paso para ver más acciones.",
     ["TRACKER_MARK_COMPLETE"]         = "Marcar como completado",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["SETTINGS_PINNED_SCALE"]         = "Escala de ventanas ancladas",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "Escala todas las listas de rastreo ancladas.",
     ["RESET_REGION_AUTO"]             = "Detección automática (recomendado)",
-    ["RESET_REGION_US"]               = "Norteamérica — martes",
-    ["RESET_REGION_EU"]               = "Europa — miércoles",
-    ["RESET_REGION_ASIA"]             = "Asia / KR / TW — jueves",
+    ["RESET_REGION_US"]               = "Norteamérica  -  martes",
+    ["RESET_REGION_EU"]               = "Europa  -  miércoles",
+    ["RESET_REGION_ASIA"]             = "Asia / KR / TW  -  jueves",
 
     ["TRACKER_WIZARD_HEADER"]             = "¿Qué quieres rastrear?",
     ["TRACKER_WIZARD_DESC"]             = "Elige una plantilla para empezar rápido o crea una lista en blanco.",
@@ -355,14 +354,13 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "ID de campaña",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Índice de objetivo",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "Se ha reiniciado el progreso semanal del rastreador.",
     ["TRACKER_RESET_DAILY_MSG"] = "Se ha reiniciado el progreso diario del rastreador.",
     ["TRACKER_TT_NOTES"] = "Notas:",
     ["TRACKER_TT_CURRENT"] = "Actual:",
     ["TRACKER_TT_LAST_DONE"] = "Ultima vez:",
     ["TRACKER_TT_LOCATION"] = "Ubicacion:",
-    ["TRACKER_TT_COORDS"] = "Coords:",
+    ["TRACKER_TT_COORDS"] = "Coord.:",
     ["TRACKER_TT_OBJECTIVES"] = "Objetivos:",
     ["TRACKER_MAP_NO_WAYPOINTS"] = "No hay puntos de ruta en esta lista.",
     ["TRACKER_WAYPOINT"] = "Punto de ruta",

@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 
 local pairs, ipairs = pairs, ipairs
 local tinsert, sort, wipe = tinsert, sort, wipe
@@ -72,7 +73,7 @@ local function OwnedLocDisplay(loc)
     local locLabel = INDEX_LOC_TO_LABEL[locType] or LOC_TYPE_TO_LABEL[locType] or locType
     local charName
     if locType == "warband" then
-        charName = "Warband"
+        charName = L["ITEMSEARCH_LOC_WARBAND"]
     elseif locType == "guild" then
         charName = loc.guildName
     else
@@ -103,7 +104,7 @@ local function GetOwnedItems(shouldYield)
 
             local charName
             if locType == "warband" then
-                charName = "Warband"
+                charName = L["ITEMSEARCH_LOC_WARBAND"]
             elseif locType == "guild" then
                 charName = where.guildName
             else

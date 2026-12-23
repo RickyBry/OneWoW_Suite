@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["CTX_OPEN_CATALOG"] = "開啟 Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "點擊開啟",
@@ -47,7 +47,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["JOURNAL_EMPTY"] = "未載入日誌資料。",
     ["JOURNAL_SELECT"] = "選擇一個項目以檢視詳細資料。",
     ["JOURNAL_NO_DATA"] = "在功能管理中開啟 Catalog 下的資料片即可檢視副本資料。",
-    ["JOURNAL_SEARCH"] = "搜尋副本……",
+    ["JOURNAL_SEARCH"] = "搜尋副本......",
     ["JOURNAL_STATS"] = "%d 個副本",
     ["JOURNAL_STATS_FILTERED"] = "%d/%d 個副本",
     ["JOURNAL_STATS_SHOWING"] = "顯示 %d/%d 個副本",
@@ -170,7 +170,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["VENDORS_EMPTY"] = "未載入NPC資料。",
     ["VENDORS_SELECT"] = "選擇一個NPC以檢視詳情。",
-    ["VENDORS_SEARCH"] = "搜尋NPC或物品……",
+    ["VENDORS_SEARCH"] = "搜尋NPC或物品......",
     ["VENDORS_ITEMS_SHORT"] = "件",
     ["VENDORS_UNKNOWN"] = "未知NPC",
     ["VENDORS_UNKNOWN_LOCATION"] = "未知位置",
@@ -205,9 +205,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["VENDORS_OPEN_WAYPIN_TT"] = "在 Notes 中開啟此NPC的 OneWay Pin。",
     ["VENDORS_STATS"] = "%d 個NPC，%d 件獨特物品",
     ["VENDORS_STATS_SHOWING"] = "顯示 %d/%d 個NPC",
-    ["VENDORS_LOADING"] = "載入中……",
+    ["VENDORS_LOADING"] = "載入中......",
     ["VENDORS_ZONE_CURRENT"] = "僅目前區域",
-    ["VENDORS_ZONE_SEARCH"] = "搜尋區域……",
+    ["VENDORS_ZONE_SEARCH"] = "搜尋區域......",
     ["VENDORS_FILTER_CLEAR"] = "清除",
     ["VENDORS_CURRENCY_ALL"] = "所有貨幣",
 
@@ -258,7 +258,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TRADESKILLS_EMPTY"] = "未載入專業技能資料。",
     ["TRADESKILLS_SELECT"] = "選擇一個專業以檢視配方。",
     ["TRADESKILLS_NO_DATA"] = "在功能管理中開啟專業技能即可檢視專業資料。",
-    ["TRADESKILLS_SEARCH"] = "搜尋配方……",
+    ["TRADESKILLS_SEARCH"] = "搜尋配方......",
     ["TRADESKILLS_FILTER_CLEAR"] = "清除",
     ["TRADESKILLS_EXPANSION_ALL"] = "所有資料片",
     ["TRADESKILLS_RECIPES"] = "%d 個配方",
@@ -293,7 +293,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["QUESTS_EMPTY"] = "沒有符合篩選條件的任務。",
     ["QUESTS_SELECT"] = "選擇一個任務以檢視詳細資料。",
-    ["QUESTS_SEARCH"] = "搜尋任務……",
+    ["QUESTS_SEARCH"] = "搜尋任務......",
     ["QUESTS_CLEAR"] = "清除",
     ["QUESTS_EXPANSION_ALL"] = "所有資料片",
     ["QUESTS_ZONE_ALL"] = "所有區域",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["QUESTS_DEFAULT_EMPTY"] = "沒有進行中或最愛的任務。搜尋或選擇篩選條件以瀏覽所有任務。",
     ["QUESTS_STATUS_COUNT"] = "%d 個任務",
     ["QUESTS_STATUS_CHAIN"] = "任務鏈: %d",
-    ["QUESTS_LOADING"] = "正在載入… %d",
+    ["QUESTS_LOADING"] = "正在載入... %d",
     ["QUESTS_STATUS_CAPPED"] = "顯示 %d / %d (上限 %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "列表在 %d 筆處停止。變更篩選條件以檢視更多。",
     ["QUESTS_SHOW_ON_MAP"] = "在地圖上顯示",
@@ -379,7 +379,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["QUESTS_PROGRESS_WARBAND"] = "已完成（戰隊）",
 
     ["ITEMSEARCH_TITLE"] = "物品搜尋",
-    ["ITEMSEARCH_PLACEHOLDER"] = "搜尋物品……",
+    ["ITEMSEARCH_PLACEHOLDER"] = "搜尋物品......",
     ["ITEMSEARCH_FILTER_CLEAR"] = "清除",
     ["ITEMSEARCH_EMPTY"] = "沒有可顯示的物品。",
     ["ITEMSEARCH_SOURCE_UNAVAIL"] = "無法使用。請在管理功能中載入其資料插件。",
@@ -387,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["ITEMSEARCH_SELECT"] = "選擇一件物品以檢視詳細資料。",
     ["ITEMSEARCH_RESULTS"] = "%d 個結果",
-    ["ITEMSEARCH_LOADING"] = "正在載入… %d",
+    ["ITEMSEARCH_LOADING"] = "正在載入... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "正在瀏覽 %d 件物品",
     ["ITEMSEARCH_MIN_CHARS"] = "至少輸入 2 個字元以搜尋。",
     ["ITEMSEARCH_NOTICE"] = "顯示來自商人、副本首領掉落、背包等的物品。這些不僅僅是你擁有的物品，而是你看過或已知會掉落的所有物品。",
@@ -429,15 +429,14 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["ITEMSEARCH_VENDOR_PRICE"] = "商人價格",
     ["ITEMSEARCH_AH_PRICE"] = "拍賣場價格",
     ["ITEMSEARCH_NOT_SELLABLE"] = "無法販售",
-    ["ITEMSEARCH_NO_AH_DATA"] = "無拍賣場資料——開啟拍賣場並掃描",
+    ["ITEMSEARCH_NO_AH_DATA"] = "無拍賣場資料 -  - 開啟拍賣場並掃描",
     ["ITEMSEARCH_SCAN_COMPLETE"] = "掃描完成",
-    ["ITEMSEARCH_SCANNING"] = "掃描中……",
-    ["ITEMSEARCH_SCAN_WAITING"] = "等待拍賣場伺服器……",
-    ["ITEMSEARCH_SCAN_PROCESSING"] = "處理中 %d%% ……",
+    ["ITEMSEARCH_SCANNING"] = "掃描中......",
+    ["ITEMSEARCH_SCAN_WAITING"] = "等待拍賣場伺服器......",
+    ["ITEMSEARCH_SCAN_PROCESSING"] = "處理中 %d%% ......",
     ["ITEMSEARCH_AH_AGO"] = "前",
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d 天",
     ["ITEMSEARCH_AH_AUCTIONS"] = "件拍賣",
-
 
     ["SETTINGS_DB_NAME_CATALOG"] = "Catalog 核心",
     ["SETTINGS_DB_DESC_CATALOG"] = "插件主要設定和介面狀態。",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "開啟 Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "物品搜尋",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "進階過濾器",
     ["QUESTS_CLEAR_ADVANCED"] = "清除高級",
     ["QUESTS_GROUP_SIZE"] = "團體規模",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["QUESTS_FLAG_LOCAL_POI"] = "有本地地圖標記",
     ["QUESTS_FLAG_ON_MAP"] = "顯示在地圖上",
     ["QUESTS_FLAG_START_EVENT"] = "開始活動",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "即時 EJ 合併錯誤: %s",
     ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",

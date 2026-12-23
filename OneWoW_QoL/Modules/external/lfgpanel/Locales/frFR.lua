@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["LFGPANEL_TITLE"] = "Verrouillages OdG",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Héroïque",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Mythique",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Mythique+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Raids",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "Aucun verrouillage actif.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Aucun verrouillage ne correspond à la difficulté sélectionnée.",
@@ -31,7 +30,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["LFGPANEL_TT_EXTENDED"] = "Verrouillage prolongé",
     ["LFGPANEL_TT_EXTENDED_DESC"] = "Ce verrouillage a été prolongé manuellement au-delà de sa réinitialisation normale.",
 
-    ["LFGPANEL_TIME_DAYS"] = "%dd %dh",
+    ["LFGPANEL_TIME_DAYS"] = "%dj %dh",
     ["LFGPANEL_TIME_HOURS"] = "%dh %dm",
     ["LFGPANEL_TIME_MINUTES"] = "%dm",
     ["LFGPANEL_PROGRESS"] = "%d/%d",

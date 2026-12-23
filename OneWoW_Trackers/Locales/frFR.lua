@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["CTX_OPEN_TRACKERS"] = "Ouvrir Trackers",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TRACKER_TRACK_HINT"]             = "Décochez pour information seule (pas de case, ne compte pas dans l'achèvement)",
     ["TRACKER_RESET_LABEL"]            = "Réinitialisation :",
     ["TRACKER_RESET_DEFAULT"]          = "Comme la liste (défaut)",
-    ["TRACKER_RESET_DAILY"]            = "Quotidienne — réinitialise chaque jour",
-    ["TRACKER_RESET_WEEKLY"]           = "Hebdomadaire — réinitialise le jour de reset de la région",
-    ["TRACKER_RESET_NEVER"]            = "Jamais — manuel uniquement",
+    ["TRACKER_RESET_DAILY"]            = "Quotidienne  -  réinitialise chaque jour",
+    ["TRACKER_RESET_WEEKLY"]           = "Hebdomadaire  -  réinitialise le jour de reset de la région",
+    ["TRACKER_RESET_NEVER"]            = "Jamais  -  manuel uniquement",
     ["TRACKER_NOTES_LABEL"]            = "Notes (affichées au survol) :",
     ["TRACKER_HOVER_ACTIONS"]          = "Survolez une section ou une étape pour plus d'actions.",
     ["TRACKER_MARK_COMPLETE"]          = "Marquer comme terminé",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["SETTINGS_PINNED_SCALE"]          = "Échelle des fenêtres épinglées",
     ["SETTINGS_PINNED_SCALE_DESC"]     = "Met à l'échelle toutes les listes de suivi épinglées.",
     ["RESET_REGION_AUTO"]              = "Détection automatique (recommandé)",
-    ["RESET_REGION_US"]                = "Amérique du Nord — mardi",
-    ["RESET_REGION_EU"]                = "Europe — mercredi",
-    ["RESET_REGION_ASIA"]              = "Asie / KR / TW — jeudi",
+    ["RESET_REGION_US"]                = "Amérique du Nord  -  mardi",
+    ["RESET_REGION_EU"]                = "Europe  -  mercredi",
+    ["RESET_REGION_ASIA"]              = "Asie / KR / TW  -  jeudi",
 
     ["TRACKER_WIZARD_HEADER"]             = "Que voulez-vous suivre ?",
     ["TRACKER_WIZARD_DESC"]             = "Choisissez un modèle pour démarrer rapidement ou créez une liste vierge.",
@@ -338,7 +337,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TRACKER_FH_APPEARANCE_ID"]             = "depuis Wowhead",
     ["TRACKER_FL_FACTION_ID"]             = "ID de faction",
     ["TRACKER_FH_FACTION_ID"]             = "e.g. 2710",
-    ["TRACKER_FL_STANDING"]             = "Standing (1-8)",
+    ["TRACKER_FL_STANDING"]             = "État (1-8)",
     ["TRACKER_FH_STANDING"]             = "e.g. 8",
     ["TRACKER_FL_RENOWN_LEVEL"]             = "Niveau de renommée",
     ["TRACKER_FH_RENOWN_LEVEL"]             = "e.g. 20",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "ID de campagne",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Index d'objectif",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "La progression hebdomadaire du suivi a ete reinitialisee.",
     ["TRACKER_RESET_DAILY_MSG"] = "La progression quotidienne du suivi a ete reinitialisee.",
     ["TRACKER_TT_NOTES"] = "Notes :",

@@ -41,9 +41,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_TT_SCAN_ALL_TITLE"] = "Сканировать все неразрешенные элементы",
     ["OWSL_TT_SCAN_ALL_DESC"] = "Ищет ваши товары и более чем 20 000 баз данных товаров.",
     ["OWSL_TT_SCAN_ALL_AUTO"] = "Автоматически определяет точные совпадения имен",
-    ["OWSL_TT_SCAN_ALL_IMPORTANT"] = "ВАЖНО: Для достижения наилучших результатов нажмите 2–3 раза.",
+    ["OWSL_TT_SCAN_ALL_IMPORTANT"] = "ВАЖНО: Для достижения наилучших результатов нажмите 2 - 3 раза.",
     ["OWSL_TT_SCAN_ALL_API"] = "Задержки API могут потребовать многократного сканирования.",
-    ["OWSL_TT_SCAN_NOTICE"] = "(Нажмите 2–3 раза из-за задержки API)",
+    ["OWSL_TT_SCAN_NOTICE"] = "(Нажмите 2 - 3 раза из-за задержки API)",
     ["OWSL_TT_IMPORT_TITLE"] = "Импортировать элементы",
     ["OWSL_TT_IMPORT_DESC"] = "Вставьте материалы для поделки в следующих форматах:",
     ["OWSL_TT_IMPORT_FORMAT1"] = "16 пиломатериалов из драконьей сосенки ИЛИ 16x",
@@ -51,7 +51,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_TT_SEARCH_ALTS_DESC"] = "Выкл.: учитываются сумки и личный банк текущего персонажа, а также %s.\nВкл.: также учитываются сумки и банки других персонажей и все отслеживаемые гильдейские банки.",
     ["OWSL_TT_EXPAND_COLLAPSE"] = "Нажмите, чтобы развернуть/свернуть детали",
     ["OWSL_TT_UNRESOLVED_TITLE"] = "Нерешенный вопрос",
-    ["OWSL_TT_UNRESOLVED_DESC"] = "Введите идентификатор предмета или нажмите «Сканировать», чтобы решить проблему.",
+    ["OWSL_TT_UNRESOLVED_DESC"] = "Введите идентификатор предмета или нажмите \"Сканировать\", чтобы решить проблему.",
     ["OWSL_TT_ITEM_TITLE"] = "Пункт списка покупок",
     ["OWSL_TT_RIGHT_CLICK_MOVE"] = "Щелчок правой кнопкой мыши: переход к другому списку.",
     ["OWSL_TT_SHIFT_CLICK_AH"] = "Когда открыт аукционный дом, щелкните с зажатой клавишей Shift, чтобы найти этот предмет.",
@@ -110,7 +110,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_DIALOG_RENAME"] = "Переименуйте '%s' в:",
     ["OWSL_DIALOG_DELETE_CONFIRM"] = "Удалить '%s'?",
     ["OWSL_DIALOG_DELETE_CONFIRM2"] = "Это невозможно отменить.",
-    ["OWSL_CONFIRM_LIST_EXISTS"] = "Список с именем «%s» уже существует.",
+    ["OWSL_CONFIRM_LIST_EXISTS"] = "Список с именем \"%s\" уже существует.",
     ["OWSL_CONFIRM_LIST_EXISTS2"] = "Добавить эти ингредиенты в существующий список?",
     ["OWSL_DIALOG_ADD_BY_ID"] = "Введите идентификатор товара:",
     ["OWSL_DIALOG_ADD_QTY"] = "Добавить к текущему количеству (%d):",
@@ -126,7 +126,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_DIALOG_IMPORT_FORMAT"] = "Поддерживаемые форматы:\n  16 пиломатериалов из драконьей сосенки ИЛИ 16x\n  10 пиломатериалов золотого карпа из драконьей сосенки",
 
     ["OWSL_MSG_NOT_INITIALIZED"] = "Список покупок не инициализирован",
-    ["OWSL_MSG_ADDED_TO_AH"] = "В поиск аукционного дома добавлен «%s».",
+    ["OWSL_MSG_ADDED_TO_AH"] = "В поиск аукционного дома добавлен \"%s\".",
     ["OWSL_MSG_OPEN_AH_FIRST"] = "Пожалуйста, сначала откройте аукционный дом.",
     ["OWSL_MSG_RESOLVED"] = "Разрешено '%s' до %s (ID: %d)",
     ["OWSL_MSG_ENTER_VALID_ID"] = "Пожалуйста, введите действительный идентификатор товара",
@@ -144,18 +144,18 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_MSG_NO_RECIPES"] = "Рецептов для этого товара не найдено",
     ["OWSL_MSG_NO_INGREDIENTS"] = "Ингредиенты для этого рецепта не найдены",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "Не удалось создать заказ на изготовление: %s.",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Создан заказ на изготовление под '%s' с %d ингредиентом%s%s.",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Создан заказ на изготовление под '%s' с %d ингредиентами%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "Никаких ингредиентов не добавлялось",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "Данные о профессии не готовы. Пожалуйста, сначала отсканируйте свои профессии",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "В текущем списке нет элементов",
     ["OWSL_MSG_NO_CRAFTABLES"] = "В этом списке не найдено предметов, которые можно создать",
-    ["OWSL_MSG_SCANNED_NONE_CRAFTABLE"] = "Отсканировано %d предметов — ни один из них не может быть создан.",
+    ["OWSL_MSG_SCANNED_NONE_CRAFTABLE"] = "Отсканировано %d предметов  -  ни один из них не может быть создан.",
     ["OWSL_MSG_ADDED_TO_LIST"] = "Добавлен %s в %s",
     ["OWSL_MSG_REMOVED_COMPLETED"] = "Удалено %d завершенных объектов.",
     ["OWSL_MSG_EXPORT_FAILED"] = "Не удалось экспортировать список.",
     ["OWSL_MSG_ENTER_LIST_NAME"] = "Пожалуйста, введите название списка",
     ["OWSL_MSG_PASTE_TEXT"] = "Пожалуйста, вставьте текст для импорта",
-    ["OWSL_MSG_USING_EXISTING"] = "Использование существующего списка «%s»",
+    ["OWSL_MSG_USING_EXISTING"] = "Использование существующего списка \"%s\"",
     ["OWSL_MSG_NO_VALID_ITEMS"] = "Не найдено действительных элементов для импорта",
     ["OWSL_MSG_LOADING_ITEMS"] = "Загрузка %d элементов с сервера...",
     ["OWSL_MSG_IMPORTED_SUMMARY"] = "Импортировано %d элементов с идентификаторами, %d только по имени.",
@@ -173,7 +173,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["OWSL_ALERT_TITLE"] = "Оповещение о списке покупок",
     ["OWSL_ALERT_OPEN"] = "Щелчок левой кнопкой мыши: открыть список покупок.",
-    ["OWSL_ALERT_DISMISS"] = "Щелкните правой кнопкой мыши: «Отпустить».",
+    ["OWSL_ALERT_DISMISS"] = "Щелкните правой кнопкой мыши: \"Отпустить\".",
 
     ["OWSL_LIST_ICON"] = "Значок списка",
     ["OWSL_GROUP_ICON"] = "Значок группы",
@@ -185,7 +185,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_SETTINGS_KEYBINDS"] = "СВЯЗКИ КЛАВИШ",
     ["OWSL_SETTINGS_TOGGLE_KEY"] = "Переключить список покупок:",
     ["OWSL_SETTINGS_ADD_ITEM_KEY"] = "Добавить элемент в список по умолчанию:",
-    ["OWSL_SETTINGS_KEYBIND_INFO"] = "Настройте в разделе «Сочетания клавиш WoW» > «Категория OneWoW».",
+    ["OWSL_SETTINGS_KEYBIND_INFO"] = "Настройте в разделе \"Сочетания клавиш WoW\" > \"Категория OneWoW\".",
     ["OWSL_SETTINGS_DETECTED"] = "Обнаружено",
     ["OWSL_SETTINGS_NOT_DETECTED"] = "Не обнаружено",
     ["OWSL_SETTINGS_SHOW_BAG_BUTTONS"] = "Показывать наложение на предметах сумки",
@@ -200,7 +200,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_DIALOG_SET_LIST_QTY"] = "Установить количество крафтового заказа:",
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "Сколько изготовлений добавить:",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d элементов (выполнено %d)",
-
 
     ["OWSL_ITEM_PREFIX"] = "Товар %d",
 
@@ -218,7 +217,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_TOAST_SCAN_COMPLETE"] = "Сканирование завершено",
     ["OWSL_TOAST_SCAN_DESC"] = "%d элементов решено автоматически!",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "Элемент решен автоматически",
-
 
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "Список покупок",
     ["OWSL_BAG_BUTTON_DESC"] = "Нажмите, чтобы открыть список покупок",
@@ -250,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Переключить список покупок",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Добавить товар в список покупок по умолчанию",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (объединено)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Не удалось прочитать сведения о заказе.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "Заказ на изготовление не выбран.",
@@ -267,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Скрыть главное окно",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Добавить предмет в активный список",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Показать вкладку фарма",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "Создан заказ на изготовление под '%s' с 1 ингредиентом%s",
 
 })

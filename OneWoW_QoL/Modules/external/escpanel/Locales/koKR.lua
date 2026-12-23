@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["ESCPANEL_TITLE"] = "ESC 메뉴 패널",

@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["FRAMEMOVER_TITLE"] = "Fenster-Mover",
-    ["FRAMEMOVER_DESC"] = "Ziehe Blizzard-Benutzeroberflächenfenster, um sie neu zu positionieren. Verwende Strg+Scrollen zum Skalieren. Halte Alt beim Ziehen, um Fenster teilweise aus dem Bildschirm zu bewegen, wenn „Am Bildschirm festhalten“ aktiv ist. Positionen und Skalierungen können sitzungsübergreifend erhalten bleiben.",
+    ["FRAMEMOVER_DESC"] = "Ziehe Blizzard-Benutzeroberflächenfenster, um sie neu zu positionieren. Verwende Strg+Scrollen zum Skalieren. Halte Alt beim Ziehen, um Fenster teilweise aus dem Bildschirm zu bewegen, wenn \"Am Bildschirm festhalten\" aktiv ist. Positionen und Skalierungen können sitzungsübergreifend erhalten bleiben.",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "Umschalt zum Ziehen erforderlich",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Strg+Scrollen-Skalierung",

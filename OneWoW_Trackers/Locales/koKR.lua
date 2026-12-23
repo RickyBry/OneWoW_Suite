@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "koKR", {
 
     ["CTX_OPEN_TRACKERS"] = "Trackers 열기",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TRACKER_TRACK_HINT"]            = "정보 전용으로 하려면 체크 해제 (체크박스 없음, 완료에 포함되지 않음)",
     ["TRACKER_RESET_LABEL"]           = "초기화:",
     ["TRACKER_RESET_DEFAULT"]         = "목록과 동일 (기본값)",
-    ["TRACKER_RESET_DAILY"]           = "매일 — 날마다 초기화",
-    ["TRACKER_RESET_WEEKLY"]          = "매주 — 지역 초기화 요일에 초기화",
-    ["TRACKER_RESET_NEVER"]           = "안 함 — 수동만",
+    ["TRACKER_RESET_DAILY"]           = "매일  -  날마다 초기화",
+    ["TRACKER_RESET_WEEKLY"]          = "매주  -  지역 초기화 요일에 초기화",
+    ["TRACKER_RESET_NEVER"]           = "안 함  -  수동만",
     ["TRACKER_NOTES_LABEL"]           = "메모 (마우스를 올리면 표시):",
     ["TRACKER_HOVER_ACTIONS"]         = "구역이나 단계에 마우스를 올리면 추가 작업을 볼 수 있습니다.",
     ["TRACKER_MARK_COMPLETE"]         = "완료로 표시",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["SETTINGS_PINNED_SCALE"]         = "고정 창 크기",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "고정된 모든 추적기 목록의 크기를 조절합니다.",
     ["RESET_REGION_AUTO"]             = "자동 감지 (권장)",
-    ["RESET_REGION_US"]               = "북미 — 화요일",
-    ["RESET_REGION_EU"]               = "유럽 — 수요일",
-    ["RESET_REGION_ASIA"]             = "아시아 / KR / TW — 목요일",
+    ["RESET_REGION_US"]               = "북미  -  화요일",
+    ["RESET_REGION_EU"]               = "유럽  -  수요일",
+    ["RESET_REGION_ASIA"]             = "아시아 / KR / TW  -  목요일",
 
     ["TRACKER_WIZARD_HEADER"]             = "무엇을 추적할까요?",
     ["TRACKER_WIZARD_DESC"]             = "빠르게 시작할 템플릿을 고르거나 빈 목록을 만드세요.",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "대장정 ID",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "예: 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "목표 번호",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "추적기 주간 진행도가 초기화되었습니다.",
     ["TRACKER_RESET_DAILY_MSG"] = "추적기 일일 진행도가 초기화되었습니다.",
     ["TRACKER_TT_NOTES"] = "메모:",

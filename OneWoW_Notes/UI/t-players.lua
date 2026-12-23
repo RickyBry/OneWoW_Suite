@@ -379,7 +379,7 @@ function ns.UI.CreatePlayersTab(parent)
         if ns.Players then
             for _, c in ipairs(ns.Players:GetCategories()) do
                 opts[#opts + 1] = {
-                    text = c,
+                    text = ns.CategoryLabel(c),
                     value = c,
                     rightText = ns.UI.FormatSectionCount(catCounts.byCategory[c] or 0),
                 }
@@ -528,7 +528,7 @@ function ns.UI.CreatePlayersTab(parent)
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_UPPER)
-            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
+            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], L["CAT_GENERAL"]))
             OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
@@ -728,7 +728,7 @@ function ns.UI.CreatePlayersTab(parent)
                     end
                 end
                 if header.categoryLine then
-                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], pd.category or GENERAL))
+                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], ns.CategoryLabel(pd.category)))
                 end
                 if header.professionsLine then
                     local parts = {}
@@ -1183,7 +1183,7 @@ function ns.UI.ShowManualPlayerEntryDialog(refreshParent)
     local catOpts = {}
     if ns.Players then
         for _, c in ipairs(ns.Players:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)
@@ -1349,7 +1349,7 @@ function ns.UI.ShowPlayerPropertiesDialog(fullName, refreshParent)
     local catOpts = {}
     if ns.Players then
         for _, c in ipairs(ns.Players:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)

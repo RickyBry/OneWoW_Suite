@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["TIPS_SCOPE_HEADER"] = "Escopo de alts",
@@ -11,7 +10,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TIPS_SCOPE_NONE_SELECTED"] = "Nada selecionado \226\128\148 nenhuma info de alt será exibida.",
     ["TIPS_SCOPE_NO_ALTS"] = "Nenhum personagem encontrado.",
     ["TIPS_SCOPE_NO_ROLES"] = "Nenhuma função ainda \226\128\148 crie em Funções e alts.",
-    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "Com « Apenas estes », qualquer personagem ou função não adicionado fica excluído. Todos ainda veem a dica \226\128\148 isso só limita quais dados de alt aparecem.",
+    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "Com \" Apenas estes \", qualquer personagem ou função não adicionado fica excluído. Todos ainda veem a dica \226\128\148 isso só limita quais dados de alt aparecem.",
     ["TIPS_SCOPE_MANAGE_LINK"] = "Gerenciar Funções e alts aqui",
 
     ["OVERLAYS_SUBTAB"] = "Sobreposições",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["PORTAL_MAGE_TELEPORTS"] = "Teleportes de mago",
     ["PORTAL_MAGE_PORTALS"] = "Portais de mago",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "Portal",
     ["PORTAL_ESC_TOP_ROW"] = "Linha superior do ESC",
     ["PORTAL_DALARAN_HEARTH"] = "Pedra de Dalaran",
     ["PORTAL_GARRISON_HEARTH"] = "Pedra do Baluarte",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["SETTINGS_THEME_HEADER"] = "Tema de cores",
     ["SETTINGS_THEME_DESC"] = "Escolha um tema de cores. As alterações se aplicam instantaneamente.",
     ["SETTINGS_LANGUAGE_DESC"] = "Escolha seu idioma preferido. As alterações se aplicam instantaneamente.",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "Clique para abrir",
@@ -648,7 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TOGGLE_DESC_disableServerNagle"] = "Reduz a latência de rede desativando o agrupamento de pacotes. Pode aumentar levemente o uso de banda.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "Com quantos milissegundos de antecedência você pode enfileirar sua próxima magia antes que a atual termine. Valores maiores são mais tolerantes no tempo.",
 
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "Alternância segura de habilidades",
     ["TOGGLE_DESC_secureAbilityToggle"] = "Protege contra desativar uma habilidade por acidente ao pressionar o botão duas vezes em pouco tempo.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "Sem filtro de debuffs no alvo",
@@ -696,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "Destacar-se: Círculo",
@@ -766,7 +762,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["SEARCH_BAGBAR_FILTER"] = "Filtro da barra de bolsas",
     ["PORTAL_NO_HEARTHSTONES"] = "|cFF00FF00OneWoW:|r Nenhuma pedra de regresso disponível!",
     ["UI_FEATURES_COUNT"] = "Recursos: %d/%d",
-    ["TIPS_GEARCOMP_ERR"] = "GearComp ERR: %s",
+    ["TIPS_GEARCOMP_ERR"] = "GearComp ERRO: %s",
     ["TIPS_GEARCOMP_SKIP"] = "GearComp ignorado: %s",
 
 })

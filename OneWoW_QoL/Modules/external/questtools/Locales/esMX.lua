@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["QUESTTOOLS_TITLE"] = "Herramientas de misión",
@@ -39,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API orden %s nombre %s icono %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (botones de desplazamiento de GossipFrame):",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (ninguno - ¿está abierto GossipFrame?)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (ninguno - ¿está abierto GossipFrame?)",
 
 })

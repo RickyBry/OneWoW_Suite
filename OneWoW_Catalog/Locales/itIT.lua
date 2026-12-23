@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "itIT", {
 
     ["CTX_OPEN_CATALOG"] = "Apri Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Clicca per aprire",
@@ -130,7 +130,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["JOURNAL_CLICK_FOR_LINK"] = "Wowhead",
     ["JOURNAL_OPEN"] = "Vedi missione",
     ["JOURNAL_OPEN_QUEST"] = "Vedi missione",
-    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Clicca su un link per evidenziarlo, poi premi Ctrl+C per copiarlo. Usa «Vedi missione» per aprirla nel catalogo delle Missioni.",
+    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Clicca su un link per evidenziarlo, poi premi Ctrl+C per copiarlo. Usa \"Vedi missione\" per aprirla nel catalogo delle Missioni.",
     ["JOURNAL_QUEST_CAT_TT"] = "Gli oggetti elencati qui possono essere ottenuti tramite una missione di qualche tipo.",
 
     ["JOURNAL_COL_HDR_DIFFICULTY"] = "Difficoltà",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["QUESTS_DEFAULT_EMPTY"] = "Nessuna missione attiva o preferita. Cerca o scegli un filtro per sfogliare tutte le missioni.",
     ["QUESTS_STATUS_COUNT"] = "%d missioni",
     ["QUESTS_STATUS_CHAIN"] = "Catena di missioni: %d",
-    ["QUESTS_LOADING"] = "Caricamento… %d",
+    ["QUESTS_LOADING"] = "Caricamento... %d",
     ["QUESTS_STATUS_CAPPED"] = "Visualizzati %d di %d (limite %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "L'elenco si ferma a %d. Cambia i filtri per vederne altri.",
     ["QUESTS_SHOW_ON_MAP"] = "Mostra sulla mappa",
@@ -387,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
 
     ["ITEMSEARCH_SELECT"] = "Seleziona un oggetto per vedere i dettagli.",
     ["ITEMSEARCH_RESULTS"] = "%d risultati",
-    ["ITEMSEARCH_LOADING"] = "Caricamento… %d",
+    ["ITEMSEARCH_LOADING"] = "Caricamento... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Esplorazione di %d oggetti",
     ["ITEMSEARCH_MIN_CHARS"] = "Digita almeno 2 caratteri per cercare.",
     ["ITEMSEARCH_NOTICE"] = "Mostra oggetti da venditori, bottino dei boss delle istanze, inventari e altro. Non sono solo gli oggetti che possiedi; sono tutti gli oggetti che hai visto o che è noto rilascino.",
@@ -438,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d g",
     ["ITEMSEARCH_AH_AUCTIONS"] = "aste",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "Nucleo di Catalog",
     ["SETTINGS_DB_DESC_CATALOG"] = "Impostazioni principali dell'addon e stato dell'interfaccia.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "Dati del diario",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "Apri Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "Ricerca oggetti",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "Filtri avanzati",
     ["QUESTS_CLEAR_ADVANCED"] = "Cancella Avanzate",
     ["QUESTS_GROUP_SIZE"] = "Dimensione del gruppo",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Ha un indicatore di mappa locale",
     ["QUESTS_FLAG_ON_MAP"] = "Mostrato sulla mappa",
     ["QUESTS_FLAG_START_EVENT"] = "Avvia un evento",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Errore unione EJ live: %s",
     ["QUESTS_NPC_ID_LINE"] = "ID PNG: %s",

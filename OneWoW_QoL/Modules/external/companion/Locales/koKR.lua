@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["COMPANION_TITLE"] = "애완동물 동행",

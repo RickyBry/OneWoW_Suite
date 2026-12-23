@@ -471,13 +471,13 @@ function UpgradeDetection:Initialize()
                 self:ShowPawnModePrompt()
             end
         else
-            print("|cFF00FF00OneWoW|r: " .. string.format(ns.L["UPGRADE_PAWN_DETECTED_CHAT"], mode))
+            print(ns.L["ADDON_CHAT_PREFIX"] .. " " .. string.format(ns.L["UPGRADE_PAWN_DETECTED_CHAT"], mode))
         end
     else
         local mode = GetMode()
         if mode == "PAWN" then
             ns.SettingsFeatureRegistry:SetOverlaySetting("upgrade", "mode", "ILVL")
-            print("|cFF00FF00OneWoW|r: " .. ns.L["UPGRADE_PAWN_MISSING_CHAT"])
+            print(ns.L["ADDON_CHAT_PREFIX"] .. " " .. ns.L["UPGRADE_PAWN_MISSING_CHAT"])
         end
     end
 end

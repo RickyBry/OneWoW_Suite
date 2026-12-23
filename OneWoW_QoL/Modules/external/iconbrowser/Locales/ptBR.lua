@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
     ["ICONBROWSER_TITLE"] = "Botão do Criador de ícones",
     ["ICONBROWSER_DESC"] = "Adiciona o botão do Criador de ícones ao seletor de ícones de macros, abas do banco e do banco da guilda, conjuntos de equipamentos e roupas de transmogrificação. O seletor padrão continua disponível. Esta função fica desativada se o addon IconBrowser estiver carregado.",

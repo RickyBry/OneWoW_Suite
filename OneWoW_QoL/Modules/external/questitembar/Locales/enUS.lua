@@ -41,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "Ready for turn-in",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "Invalid item",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "No usable items",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "No quest is super-tracked — bar shows nothing",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "No quest is super-tracked  -  bar shows nothing",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "Lock Position",
     ["QUESTITEMBAR_GROW_RIGHT"] = "Right",

@@ -200,7 +200,7 @@ function PlayMountsModule:OnTargetChanged()
 
     local unitName = UnitName(unit)
 
-    local prefix = "|cFFFFD100[QoL - " .. (MOUNT) .. "]|r "
+    local prefix = ns.L["ADDON_CHAT_PREFIX"]
     local playerLink = "|Hplayer:" .. unitName .. "|h|cFFFFFFFF[" .. unitName .. "]|r|h"
 
     local _, classFilename = UnitClass(unit)

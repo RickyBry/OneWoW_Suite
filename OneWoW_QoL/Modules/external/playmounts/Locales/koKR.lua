@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["PLAYMOUNTS_TITLE"] = "플레이어 탈것",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "필요: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "상태: 감지됨",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "상태: 감지되지 않음",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "탈것 툴팁 줄은 QoL → 툴팁 → 플레이어 탈것에서 켜거나 끌 수 있습니다.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "탈것 툴팁 줄은 QoL >> 툴팁 >> 플레이어 탈것에서 켜거나 끌 수 있습니다.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "설정 보기",
 })

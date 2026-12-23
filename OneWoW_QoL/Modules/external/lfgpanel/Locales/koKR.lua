@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["LFGPANEL_TITLE"] = "파티 찾기 입장 제한",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "영웅",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "신화",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "신화+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "공격대 찾기",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "활성 입장 제한이 없습니다.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "선택한 난이도에 맞는 입장 제한이 없습니다.",

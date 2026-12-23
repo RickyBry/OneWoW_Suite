@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "deDE", {
 
     ["CTX_OPEN_TRACKERS"] = "Trackers öffnen",
@@ -8,7 +7,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ADDON_TITLE_FRAME"]               = "OneWoW Trackers",
     ["MINIMAP_TOOLTIP_HINT"]            = "Klicken, um Trackers zu öffnen",
 
-    ["TAB_TRACKER"]                     = "Tracker",
+    ["TAB_TRACKER"]                     = "Verfolgung",
 
     ["TRACKER_LIST_FARMVALUE"]          = "Farmwert",
     ["FARM_HINT"]                       = "Mengen zählen nur ungebundene Gegenstände in deinen Taschen (seelengebundene Beute wird ignoriert).",
@@ -126,7 +125,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TRACKER_TYPE_KILL_ENCOUNTER"]    = "Dungeon-/Schlachtzugboss töten",
     ["TRACKER_TYPE_KILL_COUNT"]       = "Tötungsanzahl",
     ["TRACKER_TYPE_LOOT_ITEM"]        = "Gegenstand plündern",
-    ["TRACKER_TYPE_TRANSMOG"]         = "Transmog",
+    ["TRACKER_TYPE_TRANSMOG"]         = "Transmogrifizierung",
     ["TRACKER_TYPE_BUFF"]             = "Stärkungszauber",
     ["TRACKER_TYPE_EXPLORATION"]      = "Erkundung",
     ["TRACKER_TYPE_VAULT_RAID"]       = "Schatzkammer: Schlachtzug",
@@ -143,11 +142,11 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TRACKER_HIDE_DONE"]             = "Erledigte ausblenden",
     ["TRACKER_TRACK_AS_TASK"]         = "Als Aufgabe verfolgen",
     ["TRACKER_TRACK_HINT"]            = "Abwählen für reine Info (kein Kontrollkästchen, zählt nicht zum Abschluss)",
-    ["TRACKER_RESET_LABEL"]           = "Reset:",
+    ["TRACKER_RESET_LABEL"]           = "Rücksetzen:",
     ["TRACKER_RESET_DEFAULT"]         = "Wie die Liste (Standard)",
-    ["TRACKER_RESET_DAILY"]           = "Täglich — setzt jeden Tag zurück",
-    ["TRACKER_RESET_WEEKLY"]          = "Wöchentlich — setzt am Reset-Tag der Region zurück",
-    ["TRACKER_RESET_NEVER"]           = "Nie — nur manuell",
+    ["TRACKER_RESET_DAILY"]           = "Täglich  -  setzt jeden Tag zurück",
+    ["TRACKER_RESET_WEEKLY"]          = "Wöchentlich  -  setzt am Reset-Tag der Region zurück",
+    ["TRACKER_RESET_NEVER"]           = "Nie  -  nur manuell",
     ["TRACKER_NOTES_LABEL"]           = "Notizen (beim Überfahren angezeigt):",
     ["TRACKER_HOVER_ACTIONS"]         = "Bewege den Mauszeiger über einen Abschnitt oder Schritt, um weitere Aktionen zu sehen.",
     ["TRACKER_MARK_COMPLETE"]         = "Als erledigt markieren",
@@ -170,7 +169,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TRACKER_FILL_NO_RARE_LOCK"]      = "Dieses Ziel steht nicht in der Rare-Loot-Sperrliste. Du kannst trotzdem eine Quest-ID einfügen.",
     ["TRACKER_FL_RARE_SEARCH"]         = "Rares suchen",
     ["TRACKER_FH_RARE_SEARCH"]         = "Rarenamen eingeben",
-    ["TRACKER_RARE_FALLBACK"]          = "Rare %d",
+    ["TRACKER_RARE_FALLBACK"]          = "Selten %d",
     ["TRACKER_ROSTER_MODE"]           = "Liste pro Charakter",
     ["TRACKER_ROSTER_HINT"]           = "Listet automatisch jeden Charakter, der den Auslöser dieses Schritts in diesem Reset erfüllt. Du kannst dich auch manuell hinzufügen oder entfernen.",
     ["TRACKER_ROSTER_ADD_ME"]         = "+ Mich hinzufügen",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["SETTINGS_PINNED_SCALE"]         = "Skalierung angepinnter Fenster",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "Skaliert alle angepinnten Tracker-Listen.",
     ["RESET_REGION_AUTO"]             = "Automatisch erkennen (empfohlen)",
-    ["RESET_REGION_US"]               = "Nordamerika — Dienstag",
-    ["RESET_REGION_EU"]               = "Europa — Mittwoch",
-    ["RESET_REGION_ASIA"]             = "Asien / KR / TW — Donnerstag",
+    ["RESET_REGION_US"]               = "Nordamerika  -  Dienstag",
+    ["RESET_REGION_EU"]               = "Europa  -  Mittwoch",
+    ["RESET_REGION_ASIA"]             = "Asien / KR / TW  -  Donnerstag",
 
     ["TRACKER_WIZARD_HEADER"]             = "Was möchtest du verfolgen?",
     ["TRACKER_WIZARD_DESC"]             = "Wähle eine Vorlage für einen schnellen Start oder erstelle eine leere Liste.",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "Kampagnen-ID",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Questziel-Index",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "Der wochentliche Tracker-Fortschritt wurde zuruckgesetzt.",
     ["TRACKER_RESET_DAILY_MSG"] = "Der tagliche Tracker-Fortschritt wurde zuruckgesetzt.",
     ["TRACKER_TT_NOTES"] = "Notizen:",

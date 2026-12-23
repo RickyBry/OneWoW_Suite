@@ -1215,7 +1215,7 @@ local function PinLocationOnMap(addon, vendor, mapID)
         return
     end
     if addon and not addon.CreateWaypoint(vendor, mapID) then
-        print("|cFFFFD100OneWoW:|r " .. L["VENDORS_WAYPOINT_FAILED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["VENDORS_WAYPOINT_FAILED"])
     end
 end
 

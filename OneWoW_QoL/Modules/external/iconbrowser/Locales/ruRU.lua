@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
     ["ICONBROWSER_TITLE"] = "Кнопка конструктора значков",
     ["ICONBROWSER_DESC"] = "Добавляет кнопку конструктора значков в окно выбора значка для макросов, сейфов банка и гильдейского банка, комплектов экипировки и снаряжения для трансмогрификации. Стандартный выбор значка остаётся доступным. Если загружена модификация IconBrowser, эта функция отключена.",

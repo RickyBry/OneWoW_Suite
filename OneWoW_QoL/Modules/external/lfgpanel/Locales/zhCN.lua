@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["LFGPANEL_TITLE"] = "随机查找入场限制",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "英雄",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "史诗",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "史诗+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "团队查找器",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "没有活动的入场限制。",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "没有符合所选难度的入场限制。",

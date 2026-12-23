@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["PREYBAR_TITLE"] = "Beutejagd-Leiste",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["PREYBAR_ADVICE_AMBUSHED"] = "Überfallen!",
     ["PREYBAR_ADVICE_KILL"] = "Töte etwas!",
-    ["PREYBAR_ADVICE_READY"] = "Die Beute ist bereit – jage sie!",
+    ["PREYBAR_ADVICE_READY"] = "Die Beute ist bereit  -  jage sie!",
 
     ["PREYBAR_STATE_LABEL"] = "%s  %d%%",
     ["PREYBAR_DEMO_BOSS"] = "Beispielbeute",
@@ -46,5 +45,5 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["PREYBAR_CLICK_WAYPOINT_HINT"] = "Klicken, um einen Wegpunkt zu deiner Beute zu setzen",
     ["PREYBAR_OPACITY_FMT"] = "Deckkraft: %d%%",
     ["PREYBAR_SAMPLE_BAR_HEADER"] = "Beispielleiste",
-    ["PREYBAR_SETTINGS_HINT"] = "Während dieses Panel geöffnet ist, wird eine Beispielleiste angezeigt, damit du sie positionieren kannst. Schalte „Position sperren“ aus, um sie zu ziehen, und sperre sie dann wieder. Außerhalb dieses Panels erscheint die Leiste nur während einer aktiven Beutejagd.",
+    ["PREYBAR_SETTINGS_HINT"] = "Während dieses Panel geöffnet ist, wird eine Beispielleiste angezeigt, damit du sie positionieren kannst. Schalte \"Position sperren\" aus, um sie zu ziehen, und sperre sie dann wieder. Außerhalb dieses Panels erscheint die Leiste nur während einer aktiven Beutejagd.",
 })

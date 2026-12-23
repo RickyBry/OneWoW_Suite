@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esES, pending native review.
 OneWoW.Locale:Register(M._scope, "esES", {
 
     ["PLAYMOUNTS_TITLE"] = "Monturas de jugadores",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Requiere: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "Estado: detectado",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "Estado: no detectado",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Activa o desactiva las líneas de montura en los tooltips en QoL → Tooltips → Monturas de jugadores.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Activa o desactiva las líneas de montura en los tooltips en QoL >> Tooltips >> Monturas de jugadores.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Ver ajustes",
 })

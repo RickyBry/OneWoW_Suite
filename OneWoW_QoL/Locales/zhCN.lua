@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["TIPS_SCOPE_HEADER"] = "小号范围",
@@ -55,7 +54,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TIPS_ITEMTRACKER_WARBAND"] = "战团银行",
     ["TIPS_ITEMTRACKER_HOLD_SHIFT"] = "<按住 Shift 查看品级明细>",
     ["TIPS_ITEMTRACKER_TRACK_SECTION"] = "追踪来源",
-    ["TIPS_ITEMTRACKER_TRACK_SECTION_DESC"] = "选择提示中显示哪些“在哪里”和“如何获得”行。",
+    ["TIPS_ITEMTRACKER_TRACK_SECTION_DESC"] = "选择提示中显示哪些\"在哪里\"和\"如何获得\"行。",
     ["TIPS_ITEMTRACKER_SHOW_ALTS"] = "角色（小号）",
     ["TIPS_ITEMTRACKER_SHOW_BAGS"] = "角色背包",
     ["TIPS_ITEMTRACKER_SHOW_BANK"] = "角色银行",
@@ -77,7 +76,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TIPS_ITEMTRACKER_QUESTS_REQUIRES"] = "需要：Catalog - Quests",
     ["TIPS_ITEMTRACKER_CRAFT_REQUIRES"] = "需要：Catalog - Tradeskills",
     ["TIPS_COLLECTIONS_TITLE"] = "收藏",
-    ["TIPS_COLLECTIONS_DESC"] = "在物品类型标题中显示收集状态。启用后，收藏品物品会在其类型旁显示“已收集”或“未收集”。涵盖坐骑、宠物、玩具、配方和幻化。对于已知且列出可能物品的虚空宝箱，还会列出你仍缺少的已列部件。可在下方配置小号已学配方的显示方式。",
+    ["TIPS_COLLECTIONS_DESC"] = "在物品类型标题中显示收集状态。启用后，收藏品物品会在其类型旁显示\"已收集\"或\"未收集\"。涵盖坐骑、宠物、玩具、配方和幻化。对于已知且列出可能物品的虚空宝箱，还会列出你仍缺少的已列部件。可在下方配置小号已学配方的显示方式。",
     ["TIPS_COLLECTIONS_COLLECTED"] = "已收集",
     ["TIPS_COLLECTIONS_ALT_COLLECTED"] = "小号已收集",
     ["TIPS_COLLECTIONS_NOT_COLLECTED"] = "未收集",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["PORTAL_MAGE_TELEPORTS"] = "法师传送",
     ["PORTAL_MAGE_PORTALS"] = "法师传送门",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "传送",
     ["PORTAL_ESC_TOP_ROW"] = "ESC顶行",
     ["PORTAL_DALARAN_HEARTH"] = "达拉然炉石",
     ["PORTAL_GARRISON_HEARTH"] = "要塞炉石",
@@ -337,7 +336,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["Special Items"] = "特殊物品",
     ["Special"] = "特殊",
     ["PORTAL_CUSTOM_TITLE"] = "自定义传送物品",
-    ["PORTAL_CUSTOM_INTRO"] = "通过物品 ID 添加你自己的传送玩具或物品。类型（玩具或物品）将自动识别。添加的物品会显示在“自定义”分类中，并按账号保存。",
+    ["PORTAL_CUSTOM_INTRO"] = "通过物品 ID 添加你自己的传送玩具或物品。类型（玩具或物品）将自动识别。添加的物品会显示在\"自定义\"分类中，并按账号保存。",
     ["PORTAL_CUSTOM_ID_HINT"] = "例如 276371",
     ["PORTAL_CUSTOM_LIST_HEADER"] = "你的自定义物品",
     ["PORTAL_CUSTOM_EMPTY"] = "尚未添加自定义物品。",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["SETTINGS_THEME_HEADER"] = "配色主题",
     ["SETTINGS_THEME_DESC"] = "选择一个配色主题。更改将即时生效。",
     ["SETTINGS_LANGUAGE_DESC"] = "选择你偏好的语言。更改将即时生效。",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "点击打开",
@@ -648,7 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TOGGLE_DESC_disableServerNagle"] = "通过禁用数据包合并降低网络延迟。可能略微增加带宽占用。",
     ["TOGGLE_DESC_SpellQueueWindow"] = "在当前法术结束前，你可以提前排入下一个法术的毫秒数。数值越高，对时机越宽容。",
 
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "技能安全切换",
     ["TOGGLE_DESC_secureAbilityToggle"] = "防止短时间内连按两次按钮而意外关闭技能。",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "目标无减益过滤",
@@ -696,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "自身高亮: 圆环",

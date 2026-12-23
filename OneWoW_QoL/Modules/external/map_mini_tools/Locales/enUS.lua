@@ -71,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "enUS", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Hide duplicate Blizzard expansion button with Plumber",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "When Plumber is loaded, keep Blizzard's expansion minimap button hidden so only Plumber's Expansion Summary control shows. Turn off to show both (not recommended).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber is loaded — this option applies.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber is not loaded — enable this before logging in, or reload after installing Plumber.",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber is loaded  -  this option applies.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber is not loaded  -  enable this before logging in, or reload after installing Plumber.",
 
     ["MMSKIN_HIDE_ADDONS"] = "Hide Addon Icons",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "Hide addon minimap buttons until you hover over the minimap area.",

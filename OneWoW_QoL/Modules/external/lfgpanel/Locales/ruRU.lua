@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["LFGPANEL_TITLE"] = "Блокировки ПГ",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Героический",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Эпохальный",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Эпохальный+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Поиск рейда",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "Нет активных блокировок.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Нет блокировок, соответствующих выбранной сложности.",

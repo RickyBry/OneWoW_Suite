@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["AUTOOPEN_TITLE"] = "자동 열기",
@@ -10,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["AUTOOPEN_OPENING"] = "자동 열기: %s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "자동 열기가 열지 않도록 아이템을 추가하세요.",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "차단 목록에서 제거됨: %s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "차단 목록에 추가됨: %s",
 })

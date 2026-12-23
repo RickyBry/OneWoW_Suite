@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["DB_KEYS_CANONICAL"] = "ключ персонажа приведен к одному виду в %d транзакциях.",
     ["ACCT_SRC_TRANSMOG"] = "Трансмогрификатор",

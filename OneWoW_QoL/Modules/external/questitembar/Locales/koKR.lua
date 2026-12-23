@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["QUESTITEMBAR_TITLE"] = "퀘스트 아이템 바",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "완료 보고 준비됨",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "잘못된 아이템",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "사용 가능한 아이템 없음",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "주요 추적 중인 퀘스트가 없습니다 — 바에 아무것도 표시되지 않습니다",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "주요 추적 중인 퀘스트가 없습니다  -  바에 아무것도 표시되지 않습니다",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "위치 잠금",
     ["QUESTITEMBAR_GROW_RIGHT"] = "오른쪽",

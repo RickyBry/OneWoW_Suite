@@ -141,6 +141,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CORE_113",
                 "WHATS_NEW_C_CORE_114",
                 "WHATS_NEW_C_CORE_115",
+                "WHATS_NEW_C_CORE_116",
             },
         },
         OneWoW_QoL = {

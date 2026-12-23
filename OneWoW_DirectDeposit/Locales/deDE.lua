@@ -6,7 +6,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ADDON_TITLE"] = "Direkte Einzahlung",
     ["ADDON_SUBTITLE"] = "Automatische Kriegsmeutenbank Gold-Verwaltung",
 
-
     ["TAB_GOLD"] = "Gold",
 
     ["DIRECT_DEPOSIT_TITLE"] = "Direkte Einzahlung",
@@ -53,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ITEM_DEPOSIT_WARBAND"] = "Kriegsmeute",
     ["ITEM_DEPOSIT_PERSONAL"] = "Persönlich",
 
-    ["CLEAR"] = "Löschen",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Klicken, um Einstellungen umzuschalten",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -65,10 +61,10 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
 
     ["KEYBIND_SECTION"] = "Schnellzuweisungs-Tasten",
     ["KEYBIND_DESC"] = "Fahren Sie über einen Gegenstand und drücken Sie eine Taste, um ihn sofort zur Einzahlungsliste hinzuzufügen. Tasten zuweisen unter Spielmenü > Tastaturbelegung > OneWoW Direct Deposit.",
-    ["KEYBIND_ADD_PERSONAL"] = "Anvisierten Gegenstand hinzufügen – Persönliche Bank",
-    ["KEYBIND_ADD_WARBAND"] = "Anvisierten Gegenstand hinzufügen – Kriegsmeutenbank",
-    ["KEYBIND_ADD_GUILD"] = "Anvisierten Gegenstand hinzufügen – Gildenbank",
-    ["KEYBIND_NO_ITEM"] = "Kein Gegenstand gefunden – fahren Sie zuerst über einen Gegenstand.",
+    ["KEYBIND_ADD_PERSONAL"] = "Anvisierten Gegenstand hinzufügen  -  Persönliche Bank",
+    ["KEYBIND_ADD_WARBAND"] = "Anvisierten Gegenstand hinzufügen  -  Kriegsmeutenbank",
+    ["KEYBIND_ADD_GUILD"] = "Anvisierten Gegenstand hinzufügen  -  Gildenbank",
+    ["KEYBIND_NO_ITEM"] = "Kein Gegenstand gefunden  -  fahren Sie zuerst über einen Gegenstand.",
 
     ["WARBOUND_SECTION"] = "Kriegsmeuten-Auto-Einzahlung",
     ["WARBOUND_ENABLE"] = "Alle kriegsmeutengebundenen Gegenstände automatisch einzahlen",
@@ -98,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Schnell hinzufügen: Persönliche Bank",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Schnell hinzufügen: Kriegsmeutenbank",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Schnell hinzufügen: Gildenbank",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Kriegsmeuten-Ausschlussregel",
     ["MSG_FAILED_ADD_ITEM"] = "Gegenstand konnte nicht hinzugefugt werden",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Gegenstand bereits ausgeschlossen",

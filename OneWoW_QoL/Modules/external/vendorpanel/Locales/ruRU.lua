@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["VENDORPANEL_TITLE"] = "Панель торговца",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["VENDOR_JUNK_MANAGER"] = "Управление хламом",
     ["VENDOR_SELL_JUNK"] = "Левый щелчок, чтобы продать весь хлам",
     ["VENDOR_TOGGLE_PANEL"] = "Правый щелчок, чтобы открыть/закрыть панель хлама",
-    ["VENDOR_COUNTS_LABEL"] = "Можно уничтожить: %d   Можно продать: %d",
+    ["VENDOR_COUNTS_LABEL"] = "Можно уничтожить: %d  Можно продать: %d",
     ["VENDOR_SELL_COUNTS"] = "Продать (%d/%d)",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "Открыть/закрыть панель хлама",
     ["VENDOR_HIDE_PANEL"] = "Щёлкните, чтобы скрыть панель хлама",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["VENDOR_EX_TOYS"] = "Игрушки",
     ["VENDOR_EX_COSMETICS"] = "Косметика",
     ["VENDOR_EX_HOUSING"] = "Жильё",
-    ["VENDOR_VF_DETECTED"] = "Обнаружен VendorFilter. Панель торговца теперь включает ту же фильтрацию торговцев, скрытие известного и исключения категорий — вы можете безопасно отключить VendorFilter во избежание конфликтов.",
+    ["VENDOR_VF_DETECTED"] = "Обнаружен VendorFilter. Панель торговца теперь включает ту же фильтрацию торговцев, скрытие известного и исключения категорий  -  вы можете безопасно отключить VendorFilter во избежание конфликтов.",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "Расходники",
     ["VENDOR_PRESET_WHITES"] = "Белое качество",
@@ -120,22 +119,22 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["VENDOR_SAVE_FILTER_TITLE"] = "Сохранить фильтр поиска",
     ["VENDOR_SAVE_FILTER_PICK"] = "Выберите слот для сохранения этого фильтра.",
     ["VENDOR_FILTER_NAME_LABEL"] = "Название кнопки",
-    ["VENDOR_FILTER_REPLACE"] = "Заменить сохранённый фильтр «%s» текущим поиском?",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "Слот занят «%s» — сохранение заменит его.",
-    ["VENDOR_FILTER_SAVED"] = "Фильтр «%s» сохранён.",
+    ["VENDOR_FILTER_REPLACE"] = "Заменить сохранённый фильтр \"%s\" текущим поиском?",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "Слот занят \"%s\"  -  сохранение заменит его.",
+    ["VENDOR_FILTER_SAVED"] = "Фильтр \"%s\" сохранён.",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "Пользовательский слот фильтра %d очищен.",
     ["VENDOR_CUSTOM_SLOT"] = "Своё %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "Нажмите, чтобы добавить подходящие предметы и перейти к списку продажи.",
-    ["VENDOR_SLOT_EMPTY"] = "Пустой слот — используйте Сохранить фильтр, чтобы сохранить поиск здесь.",
+    ["VENDOR_SLOT_EMPTY"] = "Пустой слот  -  используйте Сохранить фильтр, чтобы сохранить поиск здесь.",
     ["VENDOR_SLOT_CLEAR_TT"] = "Очистить этот сохранённый фильтр",
     ["VENDOR_SAVE_NEED_TITLE"] = "Введите название для этого фильтра.",
     ["VENDOR_SECTION_MORE_WAYS"] = "Другие способы добавления",
     ["VENDOR_GEAR_BUTTON"] = "Снаряжение [%s]",
     ["VENDOR_GEAR_BUTTON_TT_TITLE"] = "Добавить снаряжение ниже iLvl",
-    ["VENDOR_GEAR_ILVL_LABEL"] = "Введите iLvl для кнопки «Снаряжение»",
-    ["VENDOR_GEAR_ILVL_HINT"] = "Кнопка «Снаряжение» добавляет предметы ниже этого iLvl.",
-    ["VENDOR_GEAR_ILVL_HELP"] = "Добавляет экипируемое снаряжение ниже iLvl, заданного на вкладке «Параметры». Сначала настройте порог там.",
-    ["VENDOR_GEAR_NO_ILVL"] = "Сначала задайте iLvl снаряжения на вкладке «Параметры».",
+    ["VENDOR_GEAR_ILVL_LABEL"] = "Введите iLvl для кнопки \"Снаряжение\"",
+    ["VENDOR_GEAR_ILVL_HINT"] = "Кнопка \"Снаряжение\" добавляет предметы ниже этого iLvl.",
+    ["VENDOR_GEAR_ILVL_HELP"] = "Добавляет экипируемое снаряжение ниже iLvl, заданного на вкладке \"Параметры\". Сначала настройте порог там.",
+    ["VENDOR_GEAR_NO_ILVL"] = "Сначала задайте iLvl снаряжения на вкладке \"Параметры\".",
 
     ["VENDOR_SLOT_CLEAR"] = "x",
     ["VENDOR_CLEAR_ONETIME_DONE"] = "Все разовые предметы удалены из списка продажи.",

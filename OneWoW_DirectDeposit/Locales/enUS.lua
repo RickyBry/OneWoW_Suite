@@ -6,7 +6,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ADDON_TITLE"] = "Direct Deposit",
     ["ADDON_SUBTITLE"] = "Automatic Warband Bank Gold Management",
 
-
     ["TAB_GOLD"] = "Gold",
 
     ["DIRECT_DEPOSIT_TITLE"] = "Direct Deposit",
@@ -53,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ITEM_DEPOSIT_WARBAND"] = "Warband",
     ["ITEM_DEPOSIT_PERSONAL"] = "Personal",
 
-    ["CLEAR"] = "Clear",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Click to toggle settings",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -98,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Quick Add: Personal Bank",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Quick Add: Warband Bank",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Quick Add: Guild Bank",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Warband exclude rule",
     ["MSG_FAILED_ADD_ITEM"] = "Failed to add item",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Item already excluded",

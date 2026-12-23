@@ -248,7 +248,7 @@ local function ShowDisableReloadDialog()
                     text = CANCEL,
                     onClick = function(dialog)
                         dialog:Hide()
-                        print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_DISABLE_RELOAD_CHAT"])
+                        print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_DISABLE_RELOAD_CHAT"])
                     end,
                 },
             },
@@ -1691,13 +1691,13 @@ local function BuildAddonGridButtons()
                     if entry.disabled then
                         tinsert(entries, { label = ENABLE, action = function()
                             C_AddOns.EnableAddOn(entry.name)
-                            print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                            print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_ADDON_AFTER_RELOAD"])
                             MinimapButtonsModule:LayoutContainer()
                         end })
                     else
                         tinsert(entries, { label = DISABLE, action = function()
                             C_AddOns.DisableAddOn(entry.name)
-                            print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_ADDON_AFTER_RELOAD"])
+                            print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_ADDON_AFTER_RELOAD"])
                             MinimapButtonsModule:LayoutContainer()
                         end })
                     end
@@ -1761,7 +1761,7 @@ function MinimapButtonsModule:LayoutContainer()
     if maxRows == 1 and maxCols == 1 and totalCount > 1 then
         s.maxRows = 0
         maxRows = 0
-        print("|cFFFFD100OneWoW QoL:|r " .. (L["MMBTNS_1X1_WARNING"]))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. (L["MMBTNS_1X1_WARNING"]))
     end
 
     local yOff = 0
@@ -2965,7 +2965,7 @@ local function EnsureCollectPrompt()
     neverBtn:SetScript("OnClick", function()
         GetSettings().collectNoAsk = true
         HideCollectPrompt("choice")
-        print("|cFFFFD100OneWoW QoL:|r " .. L["MMBTNS_PROMPT_SETTINGS_HINT"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_PROMPT_SETTINGS_HINT"])
     end)
     prompt.neverBtn = neverBtn
 

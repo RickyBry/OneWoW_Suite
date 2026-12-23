@@ -1049,7 +1049,7 @@ function ns.UI.CreatePortalsTab(parent)
 				onAdd = function(itemID)
 					local ok, err = ns.PortalHubModule:AddCustomItem(itemID)
 					if not ok then
-						print("|cFF00FF00OneWoW:|r", err)
+						print(ns.L["ADDON_CHAT_PREFIX"], err)
 						return false
 					end
 					C_Timer.After(0, function()

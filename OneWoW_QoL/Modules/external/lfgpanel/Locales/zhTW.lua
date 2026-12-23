@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["LFGPANEL_TITLE"] = "隊伍尋找器入場限制",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "英雄",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "史詩",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "史詩+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "團隊搜尋器",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "沒有作用中的入場限制。",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "沒有符合所選難度的入場限制。",

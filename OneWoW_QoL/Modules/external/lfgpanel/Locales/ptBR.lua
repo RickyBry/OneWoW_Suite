@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["LFGPANEL_TITLE"] = "Bloqueios de LdG",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Heroico",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Mítico",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Mítico+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Localizador de Raides",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "Nenhum bloqueio ativo.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Nenhum bloqueio corresponde à dificuldade selecionada.",
@@ -32,7 +31,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["LFGPANEL_TT_EXTENDED_DESC"] = "Este bloqueio foi estendido manualmente além de sua reinicialização normal.",
 
     ["LFGPANEL_TIME_DAYS"] = "%dd %dh",
-    ["LFGPANEL_TIME_HOURS"] = "%dh %dm",
+    ["LFGPANEL_TIME_HOURS"] = "%dh %dmin",
     ["LFGPANEL_TIME_MINUTES"] = "%dm",
     ["LFGPANEL_PROGRESS"] = "%d/%d",
 

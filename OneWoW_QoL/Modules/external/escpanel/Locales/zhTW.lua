@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW, pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["ESCPANEL_TITLE"] = "ESC 選單面板",

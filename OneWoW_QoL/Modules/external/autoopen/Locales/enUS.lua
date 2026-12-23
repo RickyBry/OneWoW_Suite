@@ -9,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["AUTOOPEN_OPENING"] = "Auto-opening: %s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "Add items to prevent Auto Open from opening them.",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "Removed from blacklist: %s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "Added to blacklist: %s",
 })

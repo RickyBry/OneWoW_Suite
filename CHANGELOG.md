@@ -3,6 +3,8 @@
 ## Interface
 - Other addons' icons no longer turn pink. Missing OneWoW media stays unmarked unless you turn the pink marker on in the debug panel.
 - Icon Designer stays on notes, pins, trackers, bags labels, shopping lists, overlays, the cursor marker, search shortcuts, mail shipments, and bank tabs. Extra Icon Designer buttons on Catalog, AltTracker, Direct Deposit, and most QoL tiles are gone.
+- Chat messages now take their OneWoW prefix from the language files. A few leftover English chat labels now follow your language.
+- Leftover English labels now follow your language. Notes built-in categories show in your language.
 
 ---
 

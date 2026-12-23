@@ -128,7 +128,7 @@ function PortalHub:ToggleFavorite(type, id, name)
 				other = L["SETTINGS_PORTALHUB_OTHER"]
 			}
 			local categoryName = categoryNames[category] or category
-			print("|cFF00FF00OneWoW:|r " .. string.format(L["SETTINGS_PORTALHUB_MAX_FAVORITES"], categoryName))
+			print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["SETTINGS_PORTALHUB_MAX_FAVORITES"], categoryName))
 			return false
 		end
 

@@ -222,7 +222,7 @@ function ns.UI.ShowAddNoteDialog(presetType)
     local catOpts = {}
     if ns.NotesCategories then
         for _, c in ipairs(ns.NotesCategories:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)
@@ -532,7 +532,7 @@ function ns.UI.ShowNotePropertiesDialog(noteID)
     local catOpts = {}
     if ns.NotesCategories then
         for _, c in ipairs(ns.NotesCategories:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)

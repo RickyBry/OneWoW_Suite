@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMBTNS_TITLE"] = "Raccoglitore di pulsanti della minimappa",
@@ -55,7 +54,7 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMBTNS_LAYOUT_FAN"] = "Disposizione a ventaglio",
     ["MMBTNS_LAYOUT_FAN_DESC"] = "Le icone OneWoW e le icone degli addon si aprono dal raccoglitore mentre il puntatore è sopra, e si richiudono quando il puntatore esce.",
     ["MMBTNS_FAN_DIRECTION"] = "Direzione",
-    ["MMBTNS_FAN_AUTO"] = "Auto",
+    ["MMBTNS_FAN_AUTO"] = "Automatico",
     ["MMBTNS_FAN_DIR_DESC"] = "Auto apre verso il centro dello schermo.",
     ["MMBTNS_FAN_SHAPE"] = "Forma",
     ["MMBTNS_FAN_SHAPE_FAN"] = "Ventaglio",

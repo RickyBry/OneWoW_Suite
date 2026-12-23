@@ -779,7 +779,7 @@ function ns:WithAddon(name, onReady, onFail, opts)
         onFail(reason)
     elseif not warned[name] then
         warned[name] = true
-        print("|cFFFFD100OneWoW:|r " .. self:GetLoadFailureText(reason))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. " " .. self:GetLoadFailureText(reason))
     end
     return false
 end

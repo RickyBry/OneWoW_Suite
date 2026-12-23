@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["AUTOMOUNT_TITLE"] = "Cavalcatura automatica",
@@ -39,5 +38,5 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["AUTOMOUNT_FLIGHT_ETA"] = "ETA del volo",
     ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Durante un volo, mostra la destinazione e il tempo rimasto. Una rotta gia volata usa la durata di quel volo. Passare il cursore su una destinazione nella mappa di volo mostra la stessa stima.",
-    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "Arrivo %s",
 })

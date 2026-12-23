@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["MMBTNS_TITLE"] = "Colector de botones del minimapa",
@@ -55,7 +54,7 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["MMBTNS_LAYOUT_FAN"] = "Disposición en abanico",
     ["MMBTNS_LAYOUT_FAN_DESC"] = "Los iconos de OneWoW y de los addons salen del recolector mientras el puntero está encima, y se pliegan cuando el puntero se va.",
     ["MMBTNS_FAN_DIRECTION"] = "Dirección",
-    ["MMBTNS_FAN_AUTO"] = "Auto",
+    ["MMBTNS_FAN_AUTO"] = "Automático",
     ["MMBTNS_FAN_DIR_DESC"] = "Auto abre hacia el centro de la pantalla.",
     ["MMBTNS_FAN_SHAPE"] = "Forma",
     ["MMBTNS_FAN_SHAPE_FAN"] = "Abanico",

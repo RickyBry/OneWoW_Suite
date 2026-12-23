@@ -12,7 +12,6 @@ OneWoW.Locale:RegisterShared("enUS", {
     ["LANGUAGE_SELECTION"] = "Language Selection",
     ["LANGUAGE_DESC"] = "Choose your preferred language for the addon interface. Changes apply instantly.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Theme - Color",
     ["THEME_DESC"] = "Themes are grouped below. Random picks one palette each reload; reopen the menu and choose Random again to reroll this session.",
@@ -430,7 +429,6 @@ OneWoW.Locale:RegisterShared("enUS", {
     ["TOAST_NEW_UPGRADE"] = "Gear Upgrade!",
     ["TOAST_UPGRADES_NOTE"] = "Shown when an upgrade for this character appears in your bags. Uses the same item-level or Pawn rules as the Upgrade overlay. If that overlay mode is Off, no upgrade toast fires.",
     ["TOAST_INSTANCE_CLICK"] = "Click to view in Journal",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Database Manager",
     ["DATABASE_MANAGER_DESC"] = "Manage addon databases. Click Reset to completely clear a database and force a UI reload.",

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["VENDORPANEL_TITLE"] = "Händlerpanel",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDOR_JUNK_MANAGER"] = "Müllverwaltung",
     ["VENDOR_SELL_JUNK"] = "Linksklick, um allen Müll zu verkaufen",
     ["VENDOR_TOGGLE_PANEL"] = "Rechtsklick, um das Müllpanel umzuschalten",
-    ["VENDOR_COUNTS_LABEL"] = "Zerstörbar: %d   Verkäuflich: %d",
+    ["VENDOR_COUNTS_LABEL"] = "Zerstörbar: %d  Verkäuflich: %d",
     ["VENDOR_SELL_COUNTS"] = "Verkaufen (%d/%d)",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "Müllpanel umschalten",
     ["VENDOR_HIDE_PANEL"] = "Klicken, um das Müllpanel auszublenden",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDOR_EX_TOYS"] = "Spielzeuge",
     ["VENDOR_EX_COSMETICS"] = "Kosmetika",
     ["VENDOR_EX_HOUSING"] = "Wohnraum",
-    ["VENDOR_VF_DETECTED"] = "VendorFilter erkannt. Das Händlerpanel bietet jetzt dieselbe Händlerfilterung, das Ausblenden bekannter Gegenstände und Kategorieausnahmen — du kannst VendorFilter gefahrlos deaktivieren, um Konflikte zu vermeiden.",
+    ["VENDOR_VF_DETECTED"] = "VendorFilter erkannt. Das Händlerpanel bietet jetzt dieselbe Händlerfilterung, das Ausblenden bekannter Gegenstände und Kategorieausnahmen  -  du kannst VendorFilter gefahrlos deaktivieren, um Konflikte zu vermeiden.",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "Verbrauchsgüter",
     ["VENDOR_PRESET_WHITES"] = "Weiße Qualität",
@@ -121,12 +120,12 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDOR_SAVE_FILTER_PICK"] = "Wähle einen Slot zum Speichern dieses Filters.",
     ["VENDOR_FILTER_NAME_LABEL"] = "Schaltflächentitel",
     ["VENDOR_FILTER_REPLACE"] = "Gespeicherten Filter \"%s\" durch die aktuelle Suche ersetzen?",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "Slot belegt von \"%s\" — Speichern ersetzt ihn.",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "Slot belegt von \"%s\"  -  Speichern ersetzt ihn.",
     ["VENDOR_FILTER_SAVED"] = "Filter \"%s\" gespeichert.",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "Benutzerdefinierter Filter-Slot %d geleert.",
     ["VENDOR_CUSTOM_SLOT"] = "Benutzerdefiniert %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "Klicken, um passende Gegenstände hinzuzufügen und zur Verkaufsliste zu wechseln.",
-    ["VENDOR_SLOT_EMPTY"] = "Leerer Slot — Filter speichern, um eine Suche hier abzulegen.",
+    ["VENDOR_SLOT_EMPTY"] = "Leerer Slot  -  Filter speichern, um eine Suche hier abzulegen.",
     ["VENDOR_SLOT_CLEAR_TT"] = "Diesen gespeicherten Filter löschen",
     ["VENDOR_SAVE_NEED_TITLE"] = "Gib einen Titel für diesen Filter ein.",
     ["VENDOR_SECTION_MORE_WAYS"] = "Weitere Hinzufüge-Optionen",
@@ -190,7 +189,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDORPANEL_REFILL_AMMO_DESC"] = "Wenn ein Haendler die angelegte Munition verkauft, bis zur gespeicherten Reserve kaufen.",
     ["VENDOR_BUY_TITLE"] = "Gegenstaende kaufen",
     ["VENDOR_BUY_STACK"] = "Stapel (%d)",
-    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_MAX"] = "Maximum (%d)",
     ["VENDOR_BUY_NONE"] = "Nicht genug Gold, Bestand oder Taschenplatz.",
     ["VENDOR_BUY_BOUGHT"] = "%d x %s gekauft.",
     ["VENDOR_EACH"] = "%s Stk.",

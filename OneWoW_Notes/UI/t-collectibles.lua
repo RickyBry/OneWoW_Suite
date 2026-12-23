@@ -289,7 +289,7 @@ function ns.UI.CreateCollectiblesTab(parent)
         }}
         for _, c in ipairs(ns.Collectibles:GetCategories()) do
             opts[#opts + 1] = {
-                text = c,
+                text = ns.CategoryLabel(c),
                 value = c,
                 rightText = ns.UI.FormatSectionCount(catCounts.byCategory[c] or 0),
             }
@@ -688,7 +688,7 @@ function ns.UI.CreateCollectiblesTab(parent)
     local function RefreshEditorCategories(dropdown)
         local options = {}
         for _, category in ipairs(ns.Collectibles:GetCategories()) do
-            tinsert(options, { text = category, value = category })
+            tinsert(options, { text = ns.CategoryLabel(category), value = category })
         end
         dropdown:SetOptions(options)
     end

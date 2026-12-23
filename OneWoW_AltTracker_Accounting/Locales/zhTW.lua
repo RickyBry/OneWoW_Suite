@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhTW, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["DB_KEYS_CANONICAL"] = "已整理 %d 筆交易上的角色鍵。",
     ["ACCT_SRC_TRANSMOG"] = "塑形師",

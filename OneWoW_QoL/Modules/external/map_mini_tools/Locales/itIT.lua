@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMSKIN_TITLE"] = "Strumenti mappa (mini)",
@@ -72,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Nascondi il pulsante espansione doppione di Blizzard con Plumber",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Quando Plumber è caricato, mantiene nascosto il pulsante espansione della minimappa di Blizzard così che venga mostrato solo il controllo Riepilogo Espansione di Plumber. Disattiva per mostrarli entrambi (non consigliato).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber è caricato — questa opzione è attiva.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber non è caricato — attiva questa opzione prima di accedere, o ricarica dopo aver installato Plumber.",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber è caricato  -  questa opzione è attiva.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber non è caricato  -  attiva questa opzione prima di accedere, o ricarica dopo aver installato Plumber.",
 
     ["MMSKIN_HIDE_ADDONS"] = "Nascondi icone degli addon",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "Nasconde i pulsanti degli addon sulla minimappa finché non passi il cursore sull'area della minimappa.",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic sinistro e trascina per spostare questa icona sulla minimappa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Scostamento salvato: %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Ruota con la direzione",
     ["MMSKIN_ROTATE_DESC"] = "Ruota la minimappa insieme alla tua direzione. Si vede meglio con una mappa rotonda. L'impostazione precedente torna quando disattivi questa opzione.",
     ["MMSKIN_SUBZONE"] = "Sottozona sotto la zona",

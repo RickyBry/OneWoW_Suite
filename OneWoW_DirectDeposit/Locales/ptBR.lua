@@ -1,12 +1,10 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["CTX_OPEN_DD"] = "Abrir Depósito Direto",
     ["ADDON_TITLE"] = "Depósito Direto",
     ["ADDON_SUBTITLE"] = "Gerenciamento Automático de Ouro do Banco do Bando de Guerra",
-
 
     ["TAB_GOLD"] = "Ouro",
 
@@ -54,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["ITEM_DEPOSIT_WARBAND"] = "Bando de Guerra",
     ["ITEM_DEPOSIT_PERSONAL"] = "Pessoal",
 
-    ["CLEAR"] = "Limpar",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Clique para alternar as configurações",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -99,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Adição Rápida: Banco Pessoal",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Adição Rápida: Banco do Bando de Guerra",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Adição Rápida: Banco da Guilda",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Regra de exclusao do bando de guerra",
     ["MSG_FAILED_ADD_ITEM"] = "Falha ao adicionar item",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Item ja excluido",

@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "esMX", {
 
     ["CTX_OPEN_NOTES"] = "Abrir Notes",
@@ -30,7 +29,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["NOTES_NEW"] = "Nueva nota",
     ["NOTES_TITLE_PLACEHOLDER"] = "Título...",
     ["NOTES_BODY_PLACEHOLDER"] = "Escribe tu nota aquí...",
-    ["NOTES_EMPTY"] = "Aún no hay notas. Haz clic en «Nueva nota» para añadir una.",
+    ["NOTES_EMPTY"] = "Aún no hay notas. Haz clic en \"Nueva nota\" para añadir una.",
     ["NOTES_SELECT"] = "Selecciona una nota para verla.",
     ["NOTES_DELETE_CONFIRM"] = "¿Eliminar esta nota?",
     ["NOTES_UNTITLED"] = "Nota sin título",
@@ -41,7 +40,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["PLAYERS_NEW"] = "Nueva nota de jugador",
     ["PLAYERS_NAME_PLACEHOLDER"] = "Nombre del jugador...",
     ["PLAYERS_NOTE_PLACEHOLDER"] = "Escribe tu nota sobre este jugador...",
-    ["PLAYERS_EMPTY"] = "Aún no hay notas de jugador. Haz clic en «Nueva nota de jugador» para añadir una.",
+    ["PLAYERS_EMPTY"] = "Aún no hay notas de jugador. Haz clic en \"Nueva nota de jugador\" para añadir una.",
     ["PLAYERS_SELECT"] = "Selecciona un jugador para ver su nota.",
     ["PLAYERS_UNKNOWN"] = "Jugador desconocido",
 
@@ -51,7 +50,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["NPCS_NEW"] = "Nueva nota de PNJ",
     ["NPCS_NAME_PLACEHOLDER"] = "Nombre del PNJ...",
     ["NPCS_NOTE_PLACEHOLDER"] = "Escribe tu nota sobre este PNJ...",
-    ["NPCS_EMPTY"] = "Aún no hay notas de PNJ. Haz clic en «Nueva nota de PNJ» para añadir una.",
+    ["NPCS_EMPTY"] = "Aún no hay notas de PNJ. Haz clic en \"Nueva nota de PNJ\" para añadir una.",
     ["NPCS_SELECT"] = "Selecciona un PNJ para ver su nota.",
     ["NPCS_UNKNOWN"] = "PNJ desconocido",
 
@@ -61,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["ZONES_NEW"] = "Nueva nota de zona",
     ["ZONES_NAME_PLACEHOLDER"] = "Nombre de la zona...",
     ["ZONES_NOTE_PLACEHOLDER"] = "Escribe tu nota sobre esta zona...",
-    ["ZONES_EMPTY"] = "Aún no hay notas de zona. Haz clic en «Nueva nota de zona» para añadir una.",
+    ["ZONES_EMPTY"] = "Aún no hay notas de zona. Haz clic en \"Nueva nota de zona\" para añadir una.",
     ["ZONES_SELECT"] = "Selecciona una zona para ver su nota.",
     ["ZONES_UNKNOWN"] = "Zona desconocida",
 
@@ -203,7 +202,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["ITEMS_NEW"] = "Nueva nota de objeto",
     ["ITEMS_NAME_PLACEHOLDER"] = "Nombre o ID del objeto...",
     ["ITEMS_NOTE_PLACEHOLDER"] = "Escribe tu nota sobre este objeto...",
-    ["ITEMS_EMPTY"] = "Aún no hay notas de objeto. Haz clic en «Nueva nota de objeto» para añadir una.",
+    ["ITEMS_EMPTY"] = "Aún no hay notas de objeto. Haz clic en \"Nueva nota de objeto\" para añadir una.",
     ["ITEMS_SELECT"] = "Selecciona un objeto para ver su nota.",
     ["ITEMS_UNKNOWN"] = "Objeto desconocido",
 
@@ -281,7 +280,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
 -- Note types
     ["NOTE_TYPE_STANDARD"] = "Estándar",
     ["NOTE_TYPE_LABEL_FORMAT"] = "Nota %s",
-    ["NOTE_TYPE_FARMING"] = "Farming",
+    ["NOTE_TYPE_FARMING"] = "Farmeo",
     ["LABEL_FARM_ITEM"] = "ID o nombre de objeto",
     ["LABEL_FARM_PLACE"] = "Lugar",
     ["LABEL_FARM_ENCOUNTER"] = "Encuentro",
@@ -299,10 +298,10 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
 -- Dialogs
     ["DIALOG_ADD_NOTE_TITLE"] = "Añadir nueva nota",
     ["DIALOG_NOTE_PROPERTIES_TITLE"] = "Propiedades de la nota: %s",
-    ["POPUP_DELETE_NOTE"] = "¿Eliminar la nota «%s»?",
+    ["POPUP_DELETE_NOTE"] = "¿Eliminar la nota \"%s\"?",
 
 -- Success / Error
-    ["SUCCESS_NOTE_ADDED"] = "¡Nota «%s» añadida con éxito!",
+    ["SUCCESS_NOTE_ADDED"] = "¡Nota \"%s\" añadida con éxito!",
     ["ERROR_ENTER_NOTE_TITLE"] = "Introduce un título para la nota",
     ["ERROR_FARM_REQUIRED"] = "Las notas de farming necesitan un titulo, un objeto y un lugar.",
 
@@ -531,7 +530,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["SETTINGS_ZONE_PINNED_WINDOW"] = "Ventana de zona fijada",
     ["SETTINGS_ZONE_PINNED_WINDOW_DESC"] = "Muestra ventanas flotantes de notas de zona al entrar en una zona que fijaste. Desactivado oculta todas las ventanas de zona hasta que lo vuelvas a activar.",
     ["SETTINGS_COLLECTIBLE_CAPTURE"] = "Captura de coleccionables de vendedor",
-    ["SETTINGS_COLLECTIBLE_CAPTURE_DESC"] = "Añade a tu lista de deseos los objetos no conseguidos que veas en los vendedores. «Preguntar» pregunta primero; «Automático» los añade en silencio.",
+    ["SETTINGS_COLLECTIBLE_CAPTURE_DESC"] = "Añade a tu lista de deseos los objetos no conseguidos que veas en los vendedores. \"Preguntar\" pregunta primero; \"Automático\" los añade en silencio.",
     ["SETTINGS_AUTODELETE"] = "Eliminar automáticamente los objetos conseguidos",
     ["SETTINGS_AUTODELETE_DESC"] = "Cuando está activado, los objetos conseguidos que estabas siguiendo (Deseado, Localizado, Farmeando) se mueven a la lista de eliminación y se eliminan permanentemente tras el retraso de purga.",
     ["SETTINGS_AUTODELETE_TTL"] = "Purgar tras",
@@ -628,13 +627,55 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["ZONE_TODO_HEADER"] = "Lista de comprobación",
     ["ZONE_VALIDATE_HINT"] = "Introduce el ID y haz clic en Validar",
 
-    -- machine-drafted
     ["PLAYER_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Jugadores:|r %s",
     ["NPC_CHAT_PREFIX"] = "|cFFFFD100OneWoW - PNJ:|r %s",
     ["NPC_UNNAMED"] = "PNJ %s",
-    -- machine-drafted locale-ui keys
     ["NOTES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Notas:|r %s",
     ["ITEMS_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Objetos:|r %s",
     ["ZONES_CHAT_PREFIX"] = "|cFFFFD100OneWoW - Zonas:|r %s",
+
+    ["CAT_GENERAL"] = "General",
+    ["CAT_PERSONAL"] = "Personal",
+    ["CAT_GUILD"] = "Hermandad",
+    ["CAT_RAID"] = "Banda",
+    ["CAT_DUNGEON"] = "Mazmorra",
+    ["CAT_QUEST"] = "Misión",
+    ["CAT_ACHIEVEMENT"] = "Logro",
+    ["CAT_PROFESSION"] = "Profesión",
+    ["CAT_GOLD_MAKING"] = "Farmeo de oro",
+    ["CAT_PVP"] = "JcJ",
+    ["CAT_SHOPPING_LIST"] = "Lista de compras",
+    ["CAT_FARMING"] = "Farmeo",
+    ["CAT_FRIEND"] = "Amigo",
+    ["CAT_GUILD_MEMBER"] = "Miembro de hermandad",
+    ["CAT_ACQUAINTANCE"] = "Conocido",
+    ["CAT_TRADER"] = "Comerciante",
+    ["CAT_BLACKLIST"] = "Lista negra",
+    ["CAT_INTERESTING"] = "Interesante",
+    ["CAT_OFFICER"] = "Oficial",
+    ["CAT_CRAFTER"] = "Artesano",
+    ["CAT_HELPER"] = "Ayudante",
+    ["CAT_AUCTIONEERS"] = "Subastadores",
+    ["CAT_BOSSES"] = "Jefes",
+    ["CAT_EVENT_NPCS"] = "PNJ de evento",
+    ["CAT_FLIGHT_MASTERS"] = "Maestros de vuelo",
+    ["CAT_PET_TRAINERS"] = "Instructores de mascotas",
+    ["CAT_PORTALS"] = "Portales",
+    ["CAT_PROFESSION_NPCS"] = "PNJ de profesión",
+    ["CAT_PVP_VENDORS"] = "Vendedores JcJ",
+    ["CAT_QUARTERMASTER"] = "Intendente",
+    ["CAT_QUEST_GIVERS"] = "Personajes de mision",
+    ["CAT_RARE_ELITES"] = "Elites raras",
+    ["CAT_REPAIR"] = "Reparación",
+    ["CAT_TRAINERS"] = "Instructores",
+    ["CAT_TRANSMOG"] = "Transfiguración",
+    ["CAT_VENDORS"] = "Vendedores",
+    ["CAT_RARE"] = "Raro",
+    ["CAT_TREASURE"] = "Tesoro",
+    ["CAT_EVENT"] = "Evento",
+    ["CAT_CRAFTING"] = "Fabricacion",
+    ["CAT_WANT_LIST"] = "Lista de deseos",
+    ["CAT_DELETE_LIST"] = "Lista de borrado",
+    ["CAT_OTHER"] = "Otro",
 
 })

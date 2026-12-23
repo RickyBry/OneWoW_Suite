@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["CTX_OPEN_TRACKERS"] = "開啟 Trackers",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TRACKER_TRACK_HINT"]            = "取消勾選則僅作資訊顯示（無核取方塊，不計入完成）",
     ["TRACKER_RESET_LABEL"]           = "重置：",
     ["TRACKER_RESET_DEFAULT"]         = "與清單相同（預設）",
-    ["TRACKER_RESET_DAILY"]           = "每日 — 每天重置",
-    ["TRACKER_RESET_WEEKLY"]          = "每週 — 在區域重置日重置",
-    ["TRACKER_RESET_NEVER"]           = "永不 — 僅手動",
+    ["TRACKER_RESET_DAILY"]           = "每日  -  每天重置",
+    ["TRACKER_RESET_WEEKLY"]          = "每週  -  在區域重置日重置",
+    ["TRACKER_RESET_NEVER"]           = "永不  -  僅手動",
     ["TRACKER_NOTES_LABEL"]           = "備註（懸停時顯示）：",
     ["TRACKER_HOVER_ACTIONS"]         = "將滑鼠游標停在區塊或步驟上可查看更多操作。",
     ["TRACKER_MARK_COMPLETE"]         = "標記為完成",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["SETTINGS_PINNED_SCALE"]         = "釘選視窗縮放",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "縮放所有釘選的追蹤器清單。",
     ["RESET_REGION_AUTO"]             = "自動偵測（建議）",
-    ["RESET_REGION_US"]               = "北美 — 週二",
-    ["RESET_REGION_EU"]               = "歐洲 — 週三",
-    ["RESET_REGION_ASIA"]             = "亞洲 / KR / TW — 週四",
+    ["RESET_REGION_US"]               = "北美  -  週二",
+    ["RESET_REGION_EU"]               = "歐洲  -  週三",
+    ["RESET_REGION_ASIA"]             = "亞洲 / KR / TW  -  週四",
 
     ["TRACKER_WIZARD_HEADER"]             = "你想追蹤什麼？",
     ["TRACKER_WIZARD_DESC"]             = "選擇範本快速開始，或建立空白清單。",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "戰役ID",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "例如 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "目標序號",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "追蹤器每週進度已重置。",
     ["TRACKER_RESET_DAILY_MSG"] = "追蹤器每日進度已重置。",
     ["TRACKER_TT_NOTES"] = "備註：",

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["PLAYMOUNTS_TITLE"] = "玩家坐騎",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "需要：OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "狀態：已偵測到",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "狀態：未偵測到",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "可在 QoL → 滑鼠提示 → 玩家坐騎 中啟用或停用坐騎提示行。",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "可在 QoL >> 滑鼠提示 >> 玩家坐騎 中啟用或停用坐騎提示行。",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "檢視設定",
 })

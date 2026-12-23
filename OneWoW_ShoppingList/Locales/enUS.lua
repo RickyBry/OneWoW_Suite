@@ -47,7 +47,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_TT_IMPORT_TITLE"] = "Import Items",
     ["OWSL_TT_IMPORT_DESC"] = "Paste crafting materials in these formats:",
     ["OWSL_TT_IMPORT_FORMAT1"] = "16x Dragonpine Lumber  OR  16x",
-    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Golden Carp             Dragonpine Lumber",
+    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Golden Carp  Dragonpine Lumber",
     ["OWSL_TT_SEARCH_ALTS_DESC"] = "Off: Count items in your bags, personal bank and %s.\nOn: Also count other characters' bags and banks and all tracked guild banks.",
     ["OWSL_TT_EXPAND_COLLAPSE"] = "Click to expand/collapse details",
     ["OWSL_TT_UNRESOLVED_TITLE"] = "Unresolved Item",
@@ -123,7 +123,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_DIALOG_RECIPES"] = "%d recipes available",
     ["OWSL_DIALOG_EXPORT_INSTRUCTIONS"] = "Select and copy the text below (Ctrl+C):",
     ["OWSL_DIALOG_IMPORT_INSTRUCTIONS"] = "Paste your crafting materials list below:",
-    ["OWSL_DIALOG_IMPORT_FORMAT"] = "Supported formats:\n  16x Dragonpine Lumber   OR   16x\n  10x Golden Carp                  Dragonpine Lumber",
+    ["OWSL_DIALOG_IMPORT_FORMAT"] = "Supported formats:\n  16x Dragonpine Lumber  OR  16x\n  10x Golden Carp  Dragonpine Lumber",
 
     ["OWSL_MSG_NOT_INITIALIZED"] = "Shopping List not initialized",
     ["OWSL_MSG_ADDED_TO_AH"] = "Added '%s' to Auction House search",
@@ -144,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_MSG_NO_RECIPES"] = "No recipes found for this item",
     ["OWSL_MSG_NO_INGREDIENTS"] = "No ingredients found for this recipe",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "Failed to create craft order: %s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Created craft order under '%s' with %d ingredient%s%s",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Created craft order under '%s' with %d ingredients%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "No ingredients were added",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "Profession data not ready. Please scan your professions first",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "No items in current list",
@@ -201,7 +201,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "Number of crafts to add:",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d items (%d complete)",
 
-
     ["OWSL_ITEM_PREFIX"] = "Item %d",
 
     ["OWSL_CRAFTABLE_BY"] = "Craftable by: %s",
@@ -218,7 +217,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_TOAST_SCAN_COMPLETE"] = "Scan Complete",
     ["OWSL_TOAST_SCAN_DESC"] = "%d items auto-resolved!",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "Item Auto-Resolved",
-
 
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "Shopping List",
     ["OWSL_BAG_BUTTON_DESC"] = "Click to open shopping list",
@@ -250,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Toggle Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Add Item to Default List",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (merged)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Could not read crafting order details.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "No crafting order selected.",
@@ -267,6 +264,8 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Hide main window",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Add item to active list",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Show Farming tab",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "Created craft order under '%s' with 1 ingredient%s",
 
 })
 

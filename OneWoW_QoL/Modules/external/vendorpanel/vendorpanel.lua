@@ -859,7 +859,7 @@ function VendorPanel:AddToNeverSellList(itemID, itemLink)
     if not itemID then return end
     if GetItemStatus():IsItemJunk(itemID) then GetItemStatus():RemoveItemStatus(itemID) end
     GetItemStatus():MarkAsProtected(itemID, itemLink)
-    print("OneWoW QoL: " .. L["VENDOR_ITEM_PROTECTED"])
+    print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_ITEM_PROTECTED"])
     C_Timer.After(0.1, function()
         VendorPanel:UpdatePreviewPanel()
         VendorPanel:UpdateButton()
@@ -873,7 +873,7 @@ end
 function VendorPanel:RemoveFromNeverSellList(itemID)
     if not itemID then return end
     GetItemStatus():RemoveItemStatus(itemID)
-    print("OneWoW QoL: " .. L["VENDOR_PROTECTION_REMOVED"])
+    print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_PROTECTION_REMOVED"])
     C_Timer.After(0.1, function()
         VendorPanel:UpdatePreviewPanel()
         VendorPanel:UpdateButton()
@@ -910,7 +910,7 @@ end
 function VendorPanel:AddGearFromGearButton()
     local ilvl = tonumber(GetSettings().gearButtonIlvl)
     if not ilvl or ilvl <= 0 then
-        print("OneWoW QoL: " .. L["VENDOR_GEAR_NO_ILVL"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_GEAR_NO_ILVL"])
         return
     end
     self:AddGearBelowIlvl(ilvl)
@@ -973,7 +973,7 @@ function VendorPanel:SellJunkItems()
     end
 
     if #itemsToSell == 0 then
-        print("OneWoW QoL: " .. L["VENDOR_NO_JUNK"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_NO_JUNK"])
         return
     end
 
@@ -1002,7 +1002,7 @@ function VendorPanel:SellJunkItems()
                 state.activeSellTicker = nil
                 state.activeSellConfirmTicker = nil
             end
-            print("OneWoW QoL: " .. L["VENDOR_DOES_NOT_BUY"])
+            print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_DOES_NOT_BUY"])
         end
     end)
 
@@ -1051,7 +1051,7 @@ function VendorPanel:SellJunkItems()
                 if reagentsCount > 0 then table.insert(categoryParts, reagentsCount .. " " .. L["VENDOR_SOLD_REAGENT"]) end
                 if customCount > 0 then table.insert(categoryParts, customCount .. " " .. L["VENDOR_SOLD_CUSTOM"]) end
                 local categoryStr = table.concat(categoryParts, ", ")
-                print("OneWoW QoL: " .. string.format(L["VENDOR_SOLD"], actualSoldCount, categoryStr, moneyStr))
+                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_SOLD"], actualSoldCount, categoryStr, moneyStr))
             end
         end
     end)
@@ -1361,12 +1361,12 @@ function VendorPanel:AddGearBelowIlvl(targetIlvl)
         end
     end
     if count > 0 then
-        print("OneWoW QoL: " .. string.format(L["VENDOR_GEAR_ADDED"], count, targetIlvl))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_GEAR_ADDED"], count, targetIlvl))
         self:UpdatePreviewPanel()
         self:UpdateButton()
         self:SetVendorTab("sell")
     else
-        print("OneWoW QoL: " .. string.format(L["VENDOR_GEAR_NONE"], targetIlvl))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_GEAR_NONE"], targetIlvl))
     end
 end
 
@@ -1460,7 +1460,7 @@ end
 function VendorPanel:ClearCustomFilterSlot(slotIndex)
     local filters = GetCustomFilters()
     filters[slotIndex] = { name = nil, expr = nil }
-    print("OneWoW QoL: " .. string.format(L["VENDOR_FILTER_SLOT_CLEARED"], slotIndex))
+    print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_FILTER_SLOT_CLEARED"], slotIndex))
 end
 
 --- Add bag items matching a saved filter and switch to the sell list.
@@ -1478,24 +1478,24 @@ end
 function VendorPanel:AddSearchMatches(expr)
     local result = self:GetSearchMatches(expr, 0)
     if result.empty then
-        print("OneWoW QoL: " .. L["VENDOR_SEARCH_EMPTY"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SEARCH_EMPTY"])
         return
     end
     if not result.valid then
-        print("OneWoW QoL: " .. L["VENDOR_SEARCH_INVALID"] .. (result.error and (" " .. result.error) or ""))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SEARCH_INVALID"] .. (result.error and (" " .. result.error) or ""))
         return
     end
     if result.totalCount > 0 then
         for itemID in pairs(result.itemIDs) do
             state.oneTimeItems.custom[itemID] = true
         end
-        print("OneWoW QoL: " .. string.format(L["VENDOR_SEARCH_ADDED"], result.totalCount, expr))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_SEARCH_ADDED"], result.totalCount, expr))
         self:UpdatePreviewPanel()
         self:UpdateButton()
         self:UpdateSearchPreview()
         self:SetVendorTab("sell")
     else
-        print("OneWoW QoL: " .. string.format(L["VENDOR_SEARCH_NONE"], expr))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_SEARCH_NONE"], expr))
         self:UpdateSearchPreview()
     end
 end
@@ -1542,11 +1542,11 @@ function VendorPanel:AddSoulboundEquipment()
         end
     end
     if count > 0 then
-        print("OneWoW QoL: " .. string.format(L["VENDOR_SOULBOUND_ADDED"], count))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_SOULBOUND_ADDED"], count))
         self:UpdatePreviewPanel()
         self:UpdateButton()
     else
-        print("OneWoW QoL: " .. L["VENDOR_SOULBOUND_NONE"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SOULBOUND_NONE"])
     end
 end
 
@@ -2254,7 +2254,7 @@ function VendorPanelModule:OnEnable()
         if not settings.vfNotified then
             settings.vfNotified = true
             C_Timer.After(5, function()
-                print("|cFF00FF00OneWoW QoL|r: " .. L["VENDOR_VF_DETECTED"])
+                print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_VF_DETECTED"])
             end)
         end
     end

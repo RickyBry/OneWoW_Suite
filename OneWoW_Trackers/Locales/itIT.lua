@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "itIT", {
 
     ["CTX_OPEN_TRACKERS"] = "Apri Trackers",
@@ -8,7 +7,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["ADDON_TITLE_FRAME"]               = "OneWoW Trackers",
     ["MINIMAP_TOOLTIP_HINT"]            = "Clicca per aprire Trackers",
 
-    ["TAB_TRACKER"]                     = "Tracker",
+    ["TAB_TRACKER"]                     = "Tracciatore",
 
     ["TRACKER_LIST_FARMVALUE"]          = "Valore di farm",
     ["FARM_HINT"]                       = "Le quantità contano solo gli oggetti non vincolati nelle tue borse (il bottino legato all'anima viene ignorato).",
@@ -143,11 +142,11 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["TRACKER_HIDE_DONE"]             = "Nascondi completati",
     ["TRACKER_TRACK_AS_TASK"]         = "Traccia come attività",
     ["TRACKER_TRACK_HINT"]            = "Deseleziona per sola informazione (nessuna casella, non conta per il completamento)",
-    ["TRACKER_RESET_LABEL"]           = "Reset:",
+    ["TRACKER_RESET_LABEL"]           = "Reimposta:",
     ["TRACKER_RESET_DEFAULT"]         = "Come la lista (predefinito)",
-    ["TRACKER_RESET_DAILY"]           = "Giornaliero — si reimposta ogni giorno",
-    ["TRACKER_RESET_WEEKLY"]          = "Settimanale — si reimposta nel giorno di reset della regione",
-    ["TRACKER_RESET_NEVER"]           = "Mai — solo manuale",
+    ["TRACKER_RESET_DAILY"]           = "Giornaliero  -  si reimposta ogni giorno",
+    ["TRACKER_RESET_WEEKLY"]          = "Settimanale  -  si reimposta nel giorno di reset della regione",
+    ["TRACKER_RESET_NEVER"]           = "Mai  -  solo manuale",
     ["TRACKER_NOTES_LABEL"]           = "Note (mostrate al passaggio del mouse):",
     ["TRACKER_HOVER_ACTIONS"]         = "Passa il mouse su una sezione o un passo per altre azioni.",
     ["TRACKER_MARK_COMPLETE"]         = "Segna come completato",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["SETTINGS_PINNED_SCALE"]         = "Scala delle finestre fissate",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "Scala tutte le liste tracker fissate.",
     ["RESET_REGION_AUTO"]             = "Rilevamento automatico (consigliato)",
-    ["RESET_REGION_US"]               = "Nord America — martedì",
-    ["RESET_REGION_EU"]               = "Europa — mercoledì",
-    ["RESET_REGION_ASIA"]             = "Asia / KR / TW — giovedì",
+    ["RESET_REGION_US"]               = "Nord America  -  martedì",
+    ["RESET_REGION_EU"]               = "Europa  -  mercoledì",
+    ["RESET_REGION_ASIA"]             = "Asia / KR / TW  -  giovedì",
 
     ["TRACKER_WIZARD_HEADER"]             = "Cosa vuoi tracciare?",
     ["TRACKER_WIZARD_DESC"]             = "Scegli un modello per iniziare rapidamente o crea una lista vuota.",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "ID campagna",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Indice obiettivo",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "I progressi settimanali del tracker sono stati azzerati.",
     ["TRACKER_RESET_DAILY_MSG"] = "I progressi giornalieri del tracker sono stati azzerati.",
     ["TRACKER_TT_NOTES"] = "Note:",

@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["CTX_OPEN_CATALOG"] = "Abrir Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Clique para abrir",
@@ -130,7 +130,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["JOURNAL_CLICK_FOR_LINK"] = "Wowhead",
     ["JOURNAL_OPEN"] = "Ver missão",
     ["JOURNAL_OPEN_QUEST"] = "Ver missão",
-    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Clique em um link para destacá-lo e pressione Ctrl+C para copiar. Use «Ver missão» para abri-la no catálogo de Missões.",
+    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Clique em um link para destacá-lo e pressione Ctrl+C para copiar. Use \"Ver missão\" para abri-la no catálogo de Missões.",
     ["JOURNAL_QUEST_CAT_TT"] = "Os itens listados aqui podem ser obtidos por meio de algum tipo de missão.",
 
     ["JOURNAL_COL_HDR_DIFFICULTY"] = "Dificuldade",
@@ -304,15 +304,15 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["QUESTS_DEFAULT_EMPTY"] = "Nenhuma missão ativa ou favorita. Busque ou escolha um filtro para explorar todas as missões.",
     ["QUESTS_STATUS_COUNT"] = "%d missões",
     ["QUESTS_STATUS_CHAIN"] = "Cadeia de missões: %d",
-    ["QUESTS_LOADING"] = "Carregando… %d",
+    ["QUESTS_LOADING"] = "Carregando... %d",
     ["QUESTS_STATUS_CAPPED"] = "Mostrando %d de %d (limite %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "A lista para em %d. Altere os filtros para ver mais.",
     ["QUESTS_SHOW_ON_MAP"] = "Mostrar no mapa",
     ["QUESTS_CHAIN"] = "Cadeia de missões",
     ["QUESTS_QUEST_GIVER"] = "Doador de missão",
     ["QUESTS_TURN_IN"] = "Entregar a",
-    ["QUESTS_NPC_UNNAMED"] = "NPC %d",
-    ["QUESTS_NPC_FILTER"] = "NPC: %s",
+    ["QUESTS_NPC_UNNAMED"] = "PNJ %d",
+    ["QUESTS_NPC_FILTER"] = "PNJ: %s",
     ["QUESTS_NPC_FILTER_CLEAR"] = "Limpar filtro de NPC",
     ["QUESTS_NPC_OPEN_CATALOG"] = "Clique para abrir este NPC no Catálogo",
     ["QUESTS_SEE_NOTE"] = "Ver nota",
@@ -387,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["ITEMSEARCH_SELECT"] = "Selecione um item para ver os detalhes.",
     ["ITEMSEARCH_RESULTS"] = "%d resultados",
-    ["ITEMSEARCH_LOADING"] = "Carregando… %d",
+    ["ITEMSEARCH_LOADING"] = "Carregando... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Explorando %d itens",
     ["ITEMSEARCH_MIN_CHARS"] = "Digite pelo menos 2 caracteres para buscar.",
     ["ITEMSEARCH_NOTICE"] = "Mostra itens de vendedores, despojos de chefes de instância, inventários e mais. Não são apenas os itens que você possui; são todos os itens que você viu ou que se sabe que são saqueados.",
@@ -438,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d d",
     ["ITEMSEARCH_AH_AUCTIONS"] = "leilões",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "Núcleo do Catalog",
     ["SETTINGS_DB_DESC_CATALOG"] = "Configurações principais do addon e estado da interface.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "Dados do diário",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "Abrir Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "Busca de itens",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "Filtros Avançados",
     ["QUESTS_CLEAR_ADVANCED"] = "Limpar Avançado",
     ["QUESTS_GROUP_SIZE"] = "Tamanho do grupo",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Possui marcador de mapa local",
     ["QUESTS_FLAG_ON_MAP"] = "Mostrado no mapa",
     ["QUESTS_FLAG_START_EVENT"] = "Inicia um evento",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Erro de mescla EJ ao vivo: %s",
     ["QUESTS_NPC_ID_LINE"] = "ID do PNJ: %s",

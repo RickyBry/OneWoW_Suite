@@ -419,7 +419,7 @@ function Navigation:OpenItemNote(itemID, itemInfo)
 
     local notesAPI = OneWoW_Notes_API
     if not notesAPI then
-        print("|cFFFFD100OneWoW:|r " .. L["NAV_NOTES_UNAVAILABLE"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["NAV_NOTES_UNAVAILABLE"])
         return false
     end
 

@@ -147,7 +147,11 @@ function CatalogIntegration:MakeNewList()
     end
 
     if itemsAdded > 0 then
-        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"], listName, itemsAdded, itemsAdded ~= 1 and "s" or "", ""))
+        if itemsAdded == 1 then
+            print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"], listName, ""))
+        else
+            print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"], listName, itemsAdded, ""))
+        end
     end
 
     if ns.MainWindow and ns.MainWindow.frame and ns.MainWindow.frame:IsShown() then
@@ -176,7 +180,11 @@ function CatalogIntegration:AddToActiveList()
     end
 
     if itemsAdded > 0 then
-        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"], activeList, itemsAdded, itemsAdded ~= 1 and "s" or "", ""))
+        if itemsAdded == 1 then
+            print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"], activeList, ""))
+        else
+            print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"], activeList, itemsAdded, ""))
+        end
     end
 
     if ns.MainWindow and ns.MainWindow.frame and ns.MainWindow.frame:IsShown() then

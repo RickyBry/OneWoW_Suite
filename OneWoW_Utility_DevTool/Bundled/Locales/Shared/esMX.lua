@@ -3,7 +3,6 @@ if OneWoW_GUI and OneWoW_GUI._fromSuite then return end
 
 local _, ns = ...
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:RegisterShared("esMX", {
 
     -- migrated from OneWoW_Notes scope
@@ -12,7 +11,6 @@ OneWoW.Locale:RegisterShared("esMX", {
     -- Language picker (native names come from Locale.SUPPORTED, not from here)
     ["LANGUAGE_SELECTION"] = "Selección de idioma",
     ["LANGUAGE_DESC"] = "Elige el idioma de la interfaz del addon. Los cambios se aplican al instante.",
-
 
     -- Theme picker
     ["THEME_SECTION"] = "Tema - Color",
@@ -46,7 +44,7 @@ OneWoW.Locale:RegisterShared("esMX", {
     ["THEME_MONOCHROME"] = "Monocromo Pro",
     ["THEME_TWILIGHT"] = "Crepúsculo compacto",
     ["THEME_NEON"] = "Neón Synthwave",
-    ["THEME_GLASSMORPHIC"] = "Glassmorphic",
+    ["THEME_GLASSMORPHIC"] = "Vidrio esmerilado",
     ["THEME_LIGHTMODE"] = "Blanco minimalista",
     ["THEME_RETRO"] = "Retro clásico",
     ["THEME_FANTASY"] = "Fantasía RPG",
@@ -88,7 +86,7 @@ OneWoW.Locale:RegisterShared("esMX", {
     ["ICON_THEME_FIRE"] = "Fuego",
     ["ICON_THEME_FROST"] = "Escarcha",
     ["SEASONAL_REGION"] = "Conjunto de fiestas",
-    ["SEASONAL_REGION_AUTO"] = "Auto",
+    ["SEASONAL_REGION_AUTO"] = "Automático",
     ["SEASONAL_REGION_US"] = "US",
     ["SEASONAL_REGION_EU"] = "EU",
     ["SEASONAL_REGION_ASIA"] = "Asia",
@@ -431,7 +429,6 @@ OneWoW.Locale:RegisterShared("esMX", {
     ["TOAST_NEW_UPGRADE"] = "¡Mejora de equipo!",
     ["TOAST_UPGRADES_NOTE"] = "Se muestra cuando una mejora para este personaje aparece en tus bolsas. Usa las mismas reglas de nivel de objeto o Pawn que la superposicion de mejoras. Si el modo de esa superposicion esta desactivado, no hay alerta de mejora.",
     ["TOAST_INSTANCE_CLICK"] = "Haz clic para ver en el Diario",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Gestor de bases de datos",
     ["DATABASE_MANAGER_DESC"] = "Gestiona las bases de datos del addon. Haz clic en Restablecer para borrar por completo una base de datos y forzar una recarga de la interfaz.",

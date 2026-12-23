@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["MMSKIN_TITLE"] = "Инструменты мини-карты",
@@ -71,9 +70,9 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMSKIN_GAMETIME_DESC"] = "Показывает кнопку календаря (GameTime) на мини-карте.",
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Скрывать дублирующую кнопку дополнения Blizzard при наличии Plumber",
-    ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Когда загружен Plumber, кнопка дополнения мини-карты от Blizzard остаётся скрытой, чтобы отображался только элемент «Сводка дополнения» от Plumber. Отключите, чтобы показывать обе (не рекомендуется).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber загружен — эта опция применяется.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber не загружен — включите это перед входом в игру или перезагрузите интерфейс после установки Plumber.",
+    ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Когда загружен Plumber, кнопка дополнения мини-карты от Blizzard остаётся скрытой, чтобы отображался только элемент \"Сводка дополнения\" от Plumber. Отключите, чтобы показывать обе (не рекомендуется).",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber загружен  -  эта опция применяется.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber не загружен  -  включите это перед входом в игру или перезагрузите интерфейс после установки Plumber.",
 
     ["MMSKIN_HIDE_ADDONS"] = "Скрывать значки аддонов",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "Скрывает кнопки аддонов на мини-карте, пока вы не наведёте курсор на область мини-карты.",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Щёлкните левой кнопкой и перетащите, чтобы переместить этот значок на мини-карте.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Сохранённое смещение: %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Поворот по направлению",
     ["MMSKIN_ROTATE_DESC"] = "Поворачивает мини-карту вместе с направлением взгляда. Лучше смотрится с круглой картой. Прежняя настройка возвращается, когда это выключено.",
     ["MMSKIN_SUBZONE"] = "Подзона под зоной",

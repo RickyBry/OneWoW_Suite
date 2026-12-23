@@ -249,7 +249,7 @@ function UI:Build(detailScrollChild, yOffset, isEnabled, registerRefresh)
         resetPosBtn:SetScript("OnClick", function()
             if FM then
                 FM:ResetAllPositions()
-                print("|cFF00FF00OneWoW QoL:|r " .. L["FRAMEMOVER_RESET_POS_DONE"])
+                print(ns.L["ADDON_CHAT_PREFIX"] .. L["FRAMEMOVER_RESET_POS_DONE"])
             end
         end)
 
@@ -265,7 +265,7 @@ function UI:Build(detailScrollChild, yOffset, isEnabled, registerRefresh)
             if FM then
                 FM:ResetAllScales()
                 UI:RefreshScaleLabels()
-                print("|cFF00FF00OneWoW QoL:|r " .. L["FRAMEMOVER_RESET_SCALE_DONE"])
+                print(ns.L["ADDON_CHAT_PREFIX"] .. L["FRAMEMOVER_RESET_SCALE_DONE"])
             end
         end)
 

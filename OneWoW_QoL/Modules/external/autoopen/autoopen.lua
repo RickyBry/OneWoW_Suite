@@ -175,7 +175,7 @@ function AutoOpenModule:CreateCustomDetail(detailScrollChild, yOffset, _, regist
             local entries = {}
             for itemID in pairs(GetBlacklist()) do
                 C_Item.RequestLoadItemDataByID(itemID)
-                local itemName = C_Item.GetItemNameByID(itemID) or ("Item " .. itemID)
+                local itemName = C_Item.GetItemNameByID(itemID) or (L["ITEM"] .. " " .. itemID)
                 local _, _, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
                 tinsert(entries, { id = itemID, label = itemName, icon = icon })
             end
@@ -198,8 +198,8 @@ function AutoOpenModule:CreateCustomDetail(detailScrollChild, yOffset, _, regist
             getEntries = BuildBlacklistEntries,
             onAdd = function(itemID)
                 AO:AddToBlacklist(itemID, true)
-                local itemName = C_Item.GetItemNameByID(itemID) or ("Item " .. itemID)
-                print(string.format("|cFFFFD700OneWoW QoL:|r " .. (L["AUTOOPEN_BLACKLIST_ADDED"]), itemName))
+                local itemName = C_Item.GetItemNameByID(itemID) or (L["ITEM"] .. " " .. itemID)
+                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOOPEN_BLACKLIST_ADDED"], itemName))
                 C_Item.RequestLoadItemDataByID(itemID)
                 C_Timer.After(0.3, function()
                     if editor then editor:Refresh() end
@@ -207,8 +207,8 @@ function AutoOpenModule:CreateCustomDetail(detailScrollChild, yOffset, _, regist
             end,
             onRemove = function(itemID)
                 AO:RemoveFromBlacklist(itemID)
-                local rName = C_Item.GetItemNameByID(itemID) or ("Item " .. itemID)
-                print(string.format("|cFFFFD700OneWoW QoL:|r " .. (L["AUTOOPEN_BLACKLIST_REMOVED"]), rName))
+                local rName = C_Item.GetItemNameByID(itemID) or (L["ITEM"] .. " " .. itemID)
+                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOOPEN_BLACKLIST_REMOVED"], rName))
             end,
         })
 

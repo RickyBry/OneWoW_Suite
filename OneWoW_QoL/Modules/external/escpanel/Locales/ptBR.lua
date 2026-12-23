@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["ESCPANEL_TITLE"] = "Painel do menu ESC",
@@ -13,7 +12,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["ESCPANEL_TOGGLE_SHOW_HERE_DESC"] = "Colecoes deste lugar e icones de Alerta de item. Passe o mouse em um icone para a lista ou a nota; clique para abrir Shopping List, notas, Trackers ou Farming.",
     ["ESCPANEL_TOGGLE_SHOW_PORTALS"] = "Portais",
     ["ESCPANEL_TOGGLE_SHOW_PORTALS_DESC"] = "Pedras de regresso e menus de teleporte ao lado do menu. Mais opcoes de portal ficam na aba Portais.",
-    ["ESCPANEL_LAYOUT_HEADER"] = "Layout",
+    ["ESCPANEL_LAYOUT_HEADER"] = "Disposição",
     ["ESCPANEL_PANELS_SIDE_LABEL"] = "Lado dos cartoes",
     ["ESCPANEL_PORTALS_SIDE_LABEL"] = "Lado dos portais",
     ["ESCPANEL_SIDE_LEFT"] = "A esquerda do menu",

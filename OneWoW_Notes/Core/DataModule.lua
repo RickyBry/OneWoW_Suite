@@ -51,6 +51,10 @@ function DataModule:Remove(key)
     self._cache = nil
 end
 
+function DataModule:GetCategoryLabel(name)
+    return ns.CategoryLabel(name)
+end
+
 function DataModule:GetCategories()
     local addon = ns
     local all = {}

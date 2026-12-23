@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["QUESTITEMBAR_TITLE"] = "Barra de itens de missão",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "Pronta para entrega",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "Item inválido",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "Nenhum item usável",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Nenhuma missão está super-rastreada — a barra não mostra nada",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Nenhuma missão está super-rastreada  -  a barra não mostra nada",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "Travar posição",
     ["QUESTITEMBAR_GROW_RIGHT"] = "Direita",

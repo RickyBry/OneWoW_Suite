@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMBTNS_TITLE"] = "Minimap-Button-Sammler",
@@ -48,14 +47,14 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMBTNS_ICONS_DISABLED"] = "Deaktiviert",
     ["MMBTNS_ICONS_DISABLED_INSTALLED"] = "Deaktiviert (Installiert)",
     ["MMBTNS_ICONS_REMOVE_TT"] = "Diesen Eintrag aus der Liste entfernen",
-    ["MMBTNS_ICONS_REMOVE_LOCKED_TT"] = "Dieses Addon ist derzeit geladen. Stelle sein Symbol auf „Ausblenden“, wenn du es nicht sehen möchtest; du kannst den Eintrag erst entfernen, sobald das Addon deaktiviert oder deinstalliert ist.",
+    ["MMBTNS_ICONS_REMOVE_LOCKED_TT"] = "Dieses Addon ist derzeit geladen. Stelle sein Symbol auf \"Ausblenden\", wenn du es nicht sehen möchtest; du kannst den Eintrag erst entfernen, sobald das Addon deaktiviert oder deinstalliert ist.",
 
     ["MMBTNS_SETTINGS_HEADER"] = "Sammler-Einstellungen",
     ["MMBTNS_LAYOUT_HEADER"] = "Anordnung",
     ["MMBTNS_LAYOUT_FAN"] = "Fächerlayout",
     ["MMBTNS_LAYOUT_FAN_DESC"] = "OneWoW-Symbole und Addon-Symbole fliegen vom Sammler weg, solange der Zeiger darüber ist, und klappen sich zusammen, wenn der Zeiger weggeht.",
     ["MMBTNS_FAN_DIRECTION"] = "Richtung",
-    ["MMBTNS_FAN_AUTO"] = "Auto",
+    ["MMBTNS_FAN_AUTO"] = "Automatisch",
     ["MMBTNS_FAN_DIR_DESC"] = "Auto öffnet zur Bildschirmmitte.",
     ["MMBTNS_FAN_SHAPE"] = "Form",
     ["MMBTNS_FAN_SHAPE_FAN"] = "Fächer",

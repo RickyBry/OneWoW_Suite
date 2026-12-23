@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhTW, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["CTX_OPEN_SL"] = "開啟購物清單",
@@ -47,8 +46,8 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_TT_SCAN_NOTICE"] = "（由於 API 延遲，請按 2-3 次）",
     ["OWSL_TT_IMPORT_TITLE"] = "匯入物品",
     ["OWSL_TT_IMPORT_DESC"] = "以這些格式貼上製作材料：",
-    ["OWSL_TT_IMPORT_FORMAT1"] = "16x Dragonpine Lumber  OR  16x",
-    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Golden Carp             Dragonpine Lumber",
+    ["OWSL_TT_IMPORT_FORMAT1"] = "16x 龍松木材  或  16x",
+    ["OWSL_TT_IMPORT_FORMAT2"] = "10x 金鯉  龍松木材",
     ["OWSL_TT_SEARCH_ALTS_DESC"] = "關閉：計算目前角色的背包、個人銀行和%s中的物品。\n開啟：也會計算其他角色的背包和銀行，以及所有已記錄的公會銀行中的物品。",
     ["OWSL_TT_EXPAND_COLLAPSE"] = "點擊展開/摺疊詳情",
     ["OWSL_TT_UNRESOLVED_TITLE"] = "未解析物品",
@@ -124,7 +123,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_DIALOG_RECIPES"] = "有 %d 個可用配方",
     ["OWSL_DIALOG_EXPORT_INSTRUCTIONS"] = "選擇並複製下方文字（Ctrl+C）：",
     ["OWSL_DIALOG_IMPORT_INSTRUCTIONS"] = "在下方貼上你的製作材料清單：",
-    ["OWSL_DIALOG_IMPORT_FORMAT"] = "支援的格式：\n  16x Dragonpine Lumber   或   16x\n  10x Golden Carp                  Dragonpine Lumber",
+    ["OWSL_DIALOG_IMPORT_FORMAT"] = "支援的格式：\n  16x Dragonpine Lumber  或  16x\n  10x Golden Carp  Dragonpine Lumber",
 
     ["OWSL_MSG_NOT_INITIALIZED"] = "購物清單未初始化",
     ["OWSL_MSG_ADDED_TO_AH"] = "已將 '%s' 新增到拍賣場搜尋",
@@ -145,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_MSG_NO_RECIPES"] = "找不到此物品的配方",
     ["OWSL_MSG_NO_INGREDIENTS"] = "找不到此配方的材料",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "建立製作訂單失敗：%s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "已在 '%s' 下建立製作訂單，包含 %d 個材料%s%s",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "已在 '%s' 下建立製作訂單，包含 %d 個材料%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "未新增任何材料",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "專業資料未就緒。請先掃描你的專業",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "目前清單中沒有物品",
@@ -202,7 +201,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "要新增的製作次數：",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d 個物品（%d 個已完成）",
 
-
     ["OWSL_ITEM_PREFIX"] = "物品 %d",
 
     ["OWSL_CRAFTABLE_BY"] = "可由以下製作：%s",
@@ -219,7 +217,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_TOAST_SCAN_COMPLETE"] = "掃描完成",
     ["OWSL_TOAST_SCAN_DESC"] = "%d 個物品已自動解析！",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "物品已自動解析",
-
 
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "購物清單",
     ["OWSL_BAG_BUTTON_DESC"] = "點擊開啟購物清單",
@@ -251,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "切換購物清單",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "新增物品到預設清單",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (已合併)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "無法讀取製造訂單詳情.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "未選擇製造訂單.",
@@ -268,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - 隱藏主視窗",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - 將物品加入目前清單",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - 顯示採集分頁",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "已在 '%s' 下建立製作訂單，包含 1 個材料%s",
 
 })

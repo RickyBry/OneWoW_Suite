@@ -6,6 +6,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Click to open",
@@ -303,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["QUESTS_DEFAULT_EMPTY"] = "No active or favorited quests. Search or pick a filter to browse all quests.",
     ["QUESTS_STATUS_COUNT"] = "%d quests",
     ["QUESTS_STATUS_CHAIN"] = "Quest Chain: %d",
-    ["QUESTS_LOADING"] = "Loading… %d",
+    ["QUESTS_LOADING"] = "Loading... %d",
     ["QUESTS_STATUS_CAPPED"] = "Showing %d of %d (limit %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "The list stops at %d. Change filters to see more.",
     ["QUESTS_SHOW_ON_MAP"] = "Show on Map",
@@ -385,7 +386,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ITEMSEARCH_NO_RESULTS"] = "No results found.",
     ["ITEMSEARCH_SELECT"] = "Select an item to view details.",
     ["ITEMSEARCH_RESULTS"] = "%d results",
-    ["ITEMSEARCH_LOADING"] = "Loading… %d",
+    ["ITEMSEARCH_LOADING"] = "Loading... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Browsing %d items",
     ["ITEMSEARCH_MIN_CHARS"] = "Type at least 2 characters to search.",
     ["ITEMSEARCH_NOTICE"] = "Shows items from vendors, instance boss drops, inventories and more. These are not just items you own; they are all items you have seen or that are known to drop.",
@@ -435,7 +436,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ITEMSEARCH_AH_AGO"] = "ago",
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d d",
     ["ITEMSEARCH_AH_AUCTIONS"] = "auctions",
-
 
     ["SETTINGS_DB_NAME_CATALOG"] = "Catalog Core",
     ["SETTINGS_DB_DESC_CATALOG"] = "Main addon settings and UI state.",
@@ -507,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Has Local Map Marker",
     ["QUESTS_FLAG_ON_MAP"] = "Shown on Map",
     ["QUESTS_FLAG_START_EVENT"] = "Starts an Event",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Live EJ merge error: %s",
     ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",

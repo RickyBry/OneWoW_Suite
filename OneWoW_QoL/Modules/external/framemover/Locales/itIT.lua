@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["FRAMEMOVER_TITLE"] = "Spostatore di riquadri",
-    ["FRAMEMOVER_DESC"] = "Trascina i riquadri dell'interfaccia Blizzard per riposizionarli. Usa Ctrl+Rotellina per ridimensionare. Tieni premuto Alt durante il trascinamento per spostare i riquadri parzialmente fuori dallo schermo quando «Limita allo schermo» è attivo. Posizioni e scale possono persistere tra le sessioni.",
+    ["FRAMEMOVER_DESC"] = "Trascina i riquadri dell'interfaccia Blizzard per riposizionarli. Usa Ctrl+Rotellina per ridimensionare. Tieni premuto Alt durante il trascinamento per spostare i riquadri parzialmente fuori dallo schermo quando \"Limita allo schermo\" è attivo. Posizioni e scale possono persistere tra le sessioni.",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "Richiedi Maiusc per trascinare",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Ridimensionamento Ctrl+Rotellina",

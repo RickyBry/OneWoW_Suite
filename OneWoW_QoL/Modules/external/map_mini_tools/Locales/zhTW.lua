@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["MMSKIN_TITLE"] = "地圖（小）工具",
@@ -72,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "使用 Plumber 時隱藏重複的暴雪資料片按鈕",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "當 Plumber 已載入時，保持暴雪的資料片小地圖按鈕隱藏，使其僅顯示 Plumber 的資料片摘要控制項。關閉則同時顯示兩者（不建議）。",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber 已載入——此選項生效。",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber 未載入——請在登入前啟用此項，或在安裝 Plumber 後重新載入。",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber 已載入 -  - 此選項生效。",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber 未載入 -  - 請在登入前啟用此項，或在安裝 Plumber 後重新載入。",
 
     ["MMSKIN_HIDE_ADDONS"] = "隱藏插件圖示",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "隱藏小地圖插件按鈕，直到你將滑鼠游標停在小地圖區域上。",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "左鍵點擊並拖曳以在小地圖上移動此圖示。",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "已儲存偏移：%.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "隨面向旋轉",
     ["MMSKIN_ROTATE_DESC"] = "小地圖跟著你的面向轉動。圓形地圖看起來更好。關閉後會還原先前的旋轉設定。",
     ["MMSKIN_SUBZONE"] = "區域下方顯示子區域",

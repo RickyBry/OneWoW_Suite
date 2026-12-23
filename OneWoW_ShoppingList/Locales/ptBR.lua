@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["CTX_OPEN_SL"] = "Abrir lista de compras",
@@ -47,8 +46,8 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_TT_SCAN_NOTICE"] = "(Pressione 2-3 vezes devido ao atraso da API)",
     ["OWSL_TT_IMPORT_TITLE"] = "Importar itens",
     ["OWSL_TT_IMPORT_DESC"] = "Cole os materiais de fabricação nestes formatos:",
-    ["OWSL_TT_IMPORT_FORMAT1"] = "16x Dragonpine Lumber  OR  16x",
-    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Golden Carp             Dragonpine Lumber",
+    ["OWSL_TT_IMPORT_FORMAT1"] = "16x Madeira de Pinheiro-Dragão  OU  16x",
+    ["OWSL_TT_IMPORT_FORMAT2"] = "10x Carpa Dourada  Madeira de Pinheiro-Dragão",
     ["OWSL_TT_SEARCH_ALTS_DESC"] = "Desativado: conta os itens nas suas bolsas, no seu banco pessoal e no %s.\nAtivado: inclui também as bolsas e os bancos dos seus outros personagens e todos os bancos de guilda registrados.",
     ["OWSL_TT_EXPAND_COLLAPSE"] = "Clique para expandir/recolher os detalhes",
     ["OWSL_TT_UNRESOLVED_TITLE"] = "Item não resolvido",
@@ -124,7 +123,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_DIALOG_RECIPES"] = "%d receitas disponíveis",
     ["OWSL_DIALOG_EXPORT_INSTRUCTIONS"] = "Selecione e copie o texto abaixo (Ctrl+C):",
     ["OWSL_DIALOG_IMPORT_INSTRUCTIONS"] = "Cole sua lista de materiais de fabricação abaixo:",
-    ["OWSL_DIALOG_IMPORT_FORMAT"] = "Formatos suportados:\n  16x Dragonpine Lumber   OU   16x\n  10x Golden Carp                  Dragonpine Lumber",
+    ["OWSL_DIALOG_IMPORT_FORMAT"] = "Formatos suportados:\n  16x Dragonpine Lumber  OU  16x\n  10x Golden Carp  Dragonpine Lumber",
 
     ["OWSL_MSG_NOT_INITIALIZED"] = "Lista de compras não inicializada",
     ["OWSL_MSG_ADDED_TO_AH"] = "'%s' adicionado à busca da Casa de Leilões",
@@ -145,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_MSG_NO_RECIPES"] = "Nenhuma receita encontrada para este item",
     ["OWSL_MSG_NO_INGREDIENTS"] = "Nenhum ingrediente encontrado para esta receita",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "Falha ao criar a ordem de fabricação: %s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Ordem de fabricação criada em '%s' com %d ingrediente%s%s",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Ordem de fabricacao criada em '%s' com %d ingredientes%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "Nenhum ingrediente foi adicionado",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "Dados de profissão não prontos. Escaneie suas profissões primeiro",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "Nenhum item na lista atual",
@@ -202,7 +201,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "Número de fabricações a adicionar:",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d itens (%d concluídos)",
 
-
     ["OWSL_ITEM_PREFIX"] = "Item %d",
 
     ["OWSL_CRAFTABLE_BY"] = "Fabricável por: %s",
@@ -220,7 +218,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_TOAST_SCAN_DESC"] = "%d itens resolvidos automaticamente!",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "Item resolvido automaticamente",
 
-
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "Lista de compras",
     ["OWSL_BAG_BUTTON_DESC"] = "Clique para abrir a lista de compras",
 
@@ -235,7 +232,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["OWSL_TAB_SHOPPING"] = "Compras",
     ["OWSL_BTN_LIST"] = "Lista",
-    ["OWSL_MENU_FARM"] = "Farm",
+    ["OWSL_MENU_FARM"] = "Coleta",
     ["OWSL_SEND_TO_SHOPPING"] = "Enviar para a lista de compras",
     ["OWSL_TT_CREATE_SHIPMENT"] = "Prepare uma remessa para outro personagem seu monitorado. Por padrão, você confere a remessa na caixa de correio do OneWoW antes de enviá-la.",
     ["OWSL_SEND_TO_FARM"] = "Enviar para Farm",
@@ -251,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Alternar lista de compras",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Adicionar item à lista padrão",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (mesclado)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Nao foi possivel ler os detalhes do pedido de fabricacao.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "Nenhum pedido de fabricacao selecionado.",
@@ -268,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Ocultar janela principal",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Adicionar item a lista ativa",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Mostrar aba de coleta",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "Ordem de fabricacao criada em '%s' com 1 ingrediente%s",
 
 })

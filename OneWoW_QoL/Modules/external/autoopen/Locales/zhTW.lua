@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["AUTOOPEN_TITLE"] = "自動開啟",
@@ -10,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["AUTOOPEN_OPENING"] = "正在自動開啟：%s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "新增物品以防止自動開啟將其開啟。",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "已從黑名單移除：%s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "已加入黑名單：%s",
 })

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMSKIN_TITLE"] = "Outils de carte (mini)",
@@ -72,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Masquer le bouton d'extension Blizzard en double avec Plumber",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Lorsque Plumber est chargé, garde le bouton d'extension de la minicarte de Blizzard masqué afin que seul le contrôle Résumé d'extension de Plumber soit affiché. Désactivez pour afficher les deux (non recommandé).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber est chargé — cette option s'applique.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber n'est pas chargé — activez ceci avant de vous connecter, ou rechargez après avoir installé Plumber.",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber est chargé  -  cette option s'applique.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber n'est pas chargé  -  activez ceci avant de vous connecter, ou rechargez après avoir installé Plumber.",
 
     ["MMSKIN_HIDE_ADDONS"] = "Masquer les icônes d'addons",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "Masque les boutons d'addons de la minicarte jusqu'à ce que vous survoliez la zone de la minicarte.",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Cliquez gauche et faites glisser pour déplacer cette icône sur la minicarte.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Décalage enregistré : %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Tourner avec l'orientation",
     ["MMSKIN_ROTATE_DESC"] = "Fait tourner la minicarte avec votre orientation. C'est mieux avec une minicarte ronde. Le reglage precedent est retabli lorsque cette option est desactivee.",
     ["MMSKIN_SUBZONE"] = "Sous-zone sous la zone",

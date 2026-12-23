@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["VENDORPANEL_TITLE"] = "Painel do vendedor",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDOR_JUNK_MANAGER"] = "Gerenciador de tralha",
     ["VENDOR_SELL_JUNK"] = "Clique esquerdo para vender toda a tralha",
     ["VENDOR_TOGGLE_PANEL"] = "Clique direito para alternar o painel de tralha",
-    ["VENDOR_COUNTS_LABEL"] = "Destruíveis: %d   Vendáveis: %d",
+    ["VENDOR_COUNTS_LABEL"] = "Destruíveis: %d  Vendáveis: %d",
     ["VENDOR_SELL_COUNTS"] = "Vender (%d/%d)",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "Alternar painel de tralha",
     ["VENDOR_HIDE_PANEL"] = "Clique para ocultar o painel de tralha",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDOR_EX_TOYS"] = "Brinquedos",
     ["VENDOR_EX_COSMETICS"] = "Cosméticos",
     ["VENDOR_EX_HOUSING"] = "Moradia",
-    ["VENDOR_VF_DETECTED"] = "VendorFilter detectado. O Painel do vendedor agora inclui a mesma filtragem de vendedor, ocultar conhecidos e exclusões de categoria — você pode desativar o VendorFilter com segurança para evitar conflitos.",
+    ["VENDOR_VF_DETECTED"] = "VendorFilter detectado. O Painel do vendedor agora inclui a mesma filtragem de vendedor, ocultar conhecidos e exclusões de categoria  -  você pode desativar o VendorFilter com segurança para evitar conflitos.",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "Consumíveis",
     ["VENDOR_PRESET_WHITES"] = "Qualidade branca",
@@ -121,12 +120,12 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDOR_SAVE_FILTER_PICK"] = "Escolha um slot para salvar este filtro.",
     ["VENDOR_FILTER_NAME_LABEL"] = "Título do botão",
     ["VENDOR_FILTER_REPLACE"] = "Substituir o filtro salvo \"%s\" pela busca atual?",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "Slot ocupado por \"%s\" — salvar irá substituí-lo.",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "Slot ocupado por \"%s\"  -  salvar irá substituí-lo.",
     ["VENDOR_FILTER_SAVED"] = "Filtro \"%s\" salvo.",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "Slot de filtro personalizado %d limpo.",
     ["VENDOR_CUSTOM_SLOT"] = "Personalizado %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "Clique para adicionar os itens correspondentes e ir para a lista de venda.",
-    ["VENDOR_SLOT_EMPTY"] = "Slot vazio — use Salvar filtro para armazenar uma busca aqui.",
+    ["VENDOR_SLOT_EMPTY"] = "Slot vazio  -  use Salvar filtro para armazenar uma busca aqui.",
     ["VENDOR_SLOT_CLEAR_TT"] = "Limpar este filtro salvo",
     ["VENDOR_SAVE_NEED_TITLE"] = "Digite um título para este filtro.",
     ["VENDOR_SECTION_MORE_WAYS"] = "Outras formas de adicionar",
@@ -190,7 +189,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDORPANEL_REFILL_AMMO_DESC"] = "Quando um mercador vende a municao equipada, comprar ate a reserva salva.",
     ["VENDOR_BUY_TITLE"] = "Comprar itens",
     ["VENDOR_BUY_STACK"] = "Pilha (%d)",
-    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_MAX"] = "Máximo (%d)",
     ["VENDOR_BUY_NONE"] = "Ouro, estoque ou espaco nas bolsas insuficiente.",
     ["VENDOR_BUY_BOUGHT"] = "Comprou %d x %s.",
     ["VENDOR_EACH"] = "%s cada",

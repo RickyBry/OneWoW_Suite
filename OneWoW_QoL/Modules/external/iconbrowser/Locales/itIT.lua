@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT, pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
     ["ICONBROWSER_TITLE"] = "Pulsante del Creatore di icone",
     ["ICONBROWSER_DESC"] = "Aggiunge il pulsante del Creatore di icone al selettore di icone per macro, schede della banca e della banca di gilda, set di equipaggiamenti e completi di trasmogrificazione. Il selettore predefinito rimane disponibile. Questa funzione resta disattivata se l'addon IconBrowser è caricato.",

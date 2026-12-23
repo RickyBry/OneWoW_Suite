@@ -74,9 +74,15 @@ local function RequestCraftQuantity(onReady)
 end
 
 local function PrintIngredientsAdded(listName, ingredientCount)
-    print(string.format(
-        L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"],
-        listName, ingredientCount, ingredientCount ~= 1 and "s" or "", ""))
+    if ingredientCount == 1 then
+        print(string.format(
+            L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"],
+            listName, ""))
+    else
+        print(string.format(
+            L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"],
+            listName, ingredientCount, ""))
+    end
 end
 
 local function RefreshShoppingListUI()

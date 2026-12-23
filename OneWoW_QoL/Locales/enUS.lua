@@ -466,7 +466,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["SETTINGS_THEME_DESC"] = "Choose a color theme. Changes apply instantly.",
     ["SETTINGS_LANGUAGE_DESC"] = "Choose your preferred language. Changes apply instantly.",
 
-
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "Click to open",
     ["MINIMAP_RIGHT_CLICK"] = "Right-click for options",
@@ -648,8 +647,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["TOGGLE_DESC_disableServerNagle"] = "Reduce network latency by disabling packet batching. May slightly increase bandwidth usage.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "How early in milliseconds you can queue your next spell before the current one finishes. Higher values are more forgiving for timing.",
 
-
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "Secure Ability Toggle",
     ["TOGGLE_DESC_secureAbilityToggle"] = "Protect against accidentally turning an ability off by pressing the button twice in a short period.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "No Debuff Filter on Target",
@@ -697,7 +694,6 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "Self Highlight: Circle",

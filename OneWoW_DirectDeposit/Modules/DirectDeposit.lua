@@ -854,10 +854,10 @@ function DirectDeposit:FinishDeposit()
         print(L["ADDON_CHAT_PREFIX"] .. " " .. CHECKMARK .. " " .. L["CHAT_DEPOSIT_COMPLETE"])
         print(L["ADDON_CHAT_PREFIX"] .. " " .. CHECKMARK .. " " .. string.format(L["CHAT_DEPOSIT_SUCCESS_COUNT"], successCount))
         for _, item in ipairs(self.depositedItems) do
-            local bankTypeText = item.bankType == "warband" and "|cFF50C878Warband|r"
-                              or item.bankType == "personal" and "|cFF4A90E2Personal|r"
-                              or "|cFFFF8C00Guild|r"
-            print("  " .. CHECKMARK .. " |cFFFFFFFF" .. item.count .. "x " .. item.itemName .. "|r to " .. bankTypeText)
+            local bankTypeText = item.bankType == "warband" and ("|cFF50C878" .. L["ITEM_DEPOSIT_WARBAND"] .. "|r")
+                              or item.bankType == "personal" and ("|cFF4A90E2" .. L["ITEM_DEPOSIT_PERSONAL"] .. "|r")
+                              or ("|cFFFF8C00" .. GUILD .. "|r")
+            print("  " .. CHECKMARK .. " " .. string.format(L["CHAT_ITEM_DEPOSITED"], item.count, item.itemName, bankTypeText))
         end
     end
 

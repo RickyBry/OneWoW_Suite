@@ -12,7 +12,6 @@ OneWoW.Locale:RegisterShared("frFR", {
     ["LANGUAGE_SELECTION"] = "Sélection de la langue",
     ["LANGUAGE_DESC"] = "Choisissez la langue de l'interface de l'addon. Les changements s'appliquent immédiatement.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Thème - Couleur",
     ["THEME_DESC"] = "Les thèmes sont regroupés ci-dessous. \" Aléatoire \" choisit une palette à chaque rechargement ; rouvrez le menu et choisissez Aléatoire pour en tirer une nouvelle cette session.",
@@ -430,7 +429,6 @@ OneWoW.Locale:RegisterShared("frFR", {
     ["TOAST_NEW_UPGRADE"] = "Amelioration d'equipement !",
     ["TOAST_UPGRADES_NOTE"] = "S'affiche quand une amelioration pour ce personnage apparait dans vos sacs. Utilise les memes regles d'ilvl ou Pawn que l'incrustation Amelioration. Si le mode de cette incrustation est desactive, aucune alerte d'amelioration n'apparait.",
     ["TOAST_INSTANCE_CLICK"] = "Cliquez pour voir dans le Journal",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Gestionnaire de bases de données",
     ["DATABASE_MANAGER_DESC"] = "Gérez les bases de données de l'addon. Cliquez sur Réinitialiser pour effacer complètement une base de données et forcer un rechargement de l'interface.",

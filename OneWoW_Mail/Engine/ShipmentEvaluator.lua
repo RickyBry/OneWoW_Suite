@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local L = ns.L
+
 ns.ShipmentEvaluator = {}
 local ShipmentEvaluator = ns.ShipmentEvaluator
 
@@ -474,7 +476,7 @@ local function PlanGoldShipment(shipment, reserved, skipSet, review)
             end
             local send = math.min(want, maxSend)
             if send > 0 then
-                local subject = ns.Constants.SUBJECT_PREFIX .. (shipment.name or shipment.id or "gold")
+                local subject = L["MAIL_SUBJECT_PREFIX"] .. (shipment.name or shipment.id or L["CROSS_REALM_BLOCK_GOLD"])
                 local plan = {
                     shipment = shipment,
                     target = target,
@@ -621,7 +623,7 @@ end
 
 local function PackItemJobs(shipment, target, entries)
     local jobs = {}
-    local subject = ns.Constants.SUBJECT_PREFIX .. (shipment.name or shipment.id or "shipment")
+    local subject = L["MAIL_SUBJECT_PREFIX"] .. (shipment.name or shipment.id or L["MAIL_SUBJECT_FALLBACK"])
     local current = { target = target, subject = subject, slots = {}, shipmentId = shipment.id }
     local function flush()
         if #current.slots > 0 then

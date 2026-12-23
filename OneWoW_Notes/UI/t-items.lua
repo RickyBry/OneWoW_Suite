@@ -179,7 +179,7 @@ function ns.UI.CreateItemsTab(parent)
         if ns.Items then
             for _, c in ipairs(ns.Items:GetCategories()) do
                 opts[#opts + 1] = {
-                    text = c,
+                    text = ns.CategoryLabel(c),
                     value = c,
                     rightText = ns.UI.FormatSectionCount(catCounts.byCategory[c] or 0),
                 }
@@ -338,7 +338,7 @@ function ns.UI.CreateItemsTab(parent)
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
-            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
+            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], L["CAT_GENERAL"]))
             OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
@@ -511,7 +511,7 @@ function ns.UI.CreateItemsTab(parent)
                     header.nameText:SetText(itemData.name or L["ITEMS_UNKNOWN"])
                 end
                 if header.categoryLine then
-                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], itemData.category or GENERAL))
+                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], ns.CategoryLabel(itemData.category)))
                 end
                 if header.itemIconFrame then
                     header.itemIconFrame:SetScript("OnEnter", function(self)
@@ -987,7 +987,7 @@ function ns.UI.ShowAddItemByIDDialog(refreshParent)
     local catOpts = {}
     if ns.Items then
         for _, c in ipairs(ns.Items:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)
@@ -1089,7 +1089,7 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     local catOpts = {}
     if ns.Items then
         for _, c in ipairs(ns.Items:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)

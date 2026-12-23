@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["AUTOMOUNT_TITLE"] = "Авто-средство передвижения",
@@ -39,5 +38,5 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["AUTOMOUNT_FLIGHT_ETA"] = "ETA маршрута полёта",
     ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Во время полёта показывать пункт назначения и оставшееся время. Уже пройденный маршрут использует время того полёта. Наведение на пункт на карте полёта показывает ту же оценку.",
-    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "Прибытие %s",
 })

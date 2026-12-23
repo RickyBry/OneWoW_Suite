@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["FRAMEMOVER_TITLE"] = "Déplaceur de cadres",
-    ["FRAMEMOVER_DESC"] = "Glissez les cadres de l'interface Blizzard pour les repositionner. Utilisez Ctrl+Molette pour les redimensionner. Maintenez Alt en glissant pour déplacer les cadres partiellement hors de l'écran lorsque « Confiner à l'écran » est activé. Les positions et les échelles peuvent persister d'une session à l'autre.",
+    ["FRAMEMOVER_DESC"] = "Glissez les cadres de l'interface Blizzard pour les repositionner. Utilisez Ctrl+Molette pour les redimensionner. Maintenez Alt en glissant pour déplacer les cadres partiellement hors de l'écran lorsque \" Confiner à l'écran \" est activé. Les positions et les échelles peuvent persister d'une session à l'autre.",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "Maj requise pour glisser",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Redimensionnement Ctrl+Molette",

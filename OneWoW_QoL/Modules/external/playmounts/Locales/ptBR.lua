@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["PLAYMOUNTS_TITLE"] = "Montarias dos jogadores",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Requer: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "Status: detectado",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "Status: não detectado",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Ative ou desative as linhas de montaria nas dicas em QoL → Dicas → Montarias de jogadores.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Ative ou desative as linhas de montaria nas dicas em QoL >> Dicas >> Montarias de jogadores.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Ver configurações",
 })

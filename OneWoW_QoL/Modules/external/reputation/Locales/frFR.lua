@@ -1,4 +1,3 @@
--- Machine-drafted — frFR, pending native review.
 local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end

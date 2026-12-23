@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["BAGBAR_TITLE"] = "Taschenleiste",
@@ -14,7 +13,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["BAGBAR_MANUAL_ITEMS_HEADER"] = "Manuelle Gegenstände",
     ["BAGBAR_MANUAL_DESC"] = "Hefte bestimmte Gegenstände an, um ihnen in der Leiste höhere Priorität zu geben. Sie müssen weiterhin deinem Ausdrucksfilter und den Nutzbarkeitsregeln der Leiste entsprechen.",
     ["BAGBAR_MACROS_HEADER"] = "Manuelle Makros",
-    ["BAGBAR_MACROS_DESC"] = "Füge deine Makros als eigene Buttons zur Leiste hinzu. Ziehe ein Makro aus dem Makrofenster auf den Ablagebereich oder gib einen Makronamen ein und klicke auf „Hinzufügen“. Makros erscheinen vor Taschengegenständen.",
+    ["BAGBAR_MACROS_DESC"] = "Füge deine Makros als eigene Buttons zur Leiste hinzu. Ziehe ein Makro aus dem Makrofenster auf den Ablagebereich oder gib einen Makronamen ein und klicke auf \"Hinzufügen\". Makros erscheinen vor Taschengegenständen.",
     ["BAGBAR_MACRO_NAME_LABEL"] = "Makroname:",
     ["BAGBAR_DRAG_MACRO_HERE"] = "Makro hierher ziehen",
     ["BAGBAR_MACRO_LEFT_CLICK_TO_RUN"] = "Linksklick, um das Makro auszuführen",

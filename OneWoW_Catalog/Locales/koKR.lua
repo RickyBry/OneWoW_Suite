@@ -6,6 +6,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
 
     ["ADDON_TITLE_FRAME"] = "OneWoW 도감",
     ["ADDON_TITLE_SHORT"] = "도감",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW 도감",
     ["MINIMAP_TOOLTIP_HINT"] = "클릭하여 열기",
@@ -343,7 +344,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["QUESTS_DATA_FAVORITES"] = "즐겨찾기",
     ["QUESTS_STATUS_COUNT"] = "퀘스트 %d개",
     ["QUESTS_STATUS_CHAIN"] = "퀘스트 체인: %d",
-    ["QUESTS_LOADING"] = "불러오는 중… %d",
+    ["QUESTS_LOADING"] = "불러오는 중... %d",
     ["QUESTS_QUESTID"] = "퀘스트 ID",
     ["QUESTS_MAPID"] = "지도 ID",
     ["QUESTS_COMPLETION"] = "완료",
@@ -386,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
 
     ["ITEMSEARCH_SELECT"] = "아이템을 선택하면 상세 정보를 볼 수 있습니다.",
     ["ITEMSEARCH_RESULTS"] = "결과 %d개",
-    ["ITEMSEARCH_LOADING"] = "불러오는 중… %d",
+    ["ITEMSEARCH_LOADING"] = "불러오는 중... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "아이템 %d개 탐색 중",
     ["ITEMSEARCH_MIN_CHARS"] = "검색하려면 글자를 2자 이상 입력하세요.",
     ["ITEMSEARCH_NOTICE"] = "상인, 인스턴스 보스 전리품, 가방 등에서 얻을 수 있는 아이템을 보여줍니다. 직접 소유한 아이템만이 아니라, 본 적이 있거나 전리로 알려진 모든 아이템이 포함됩니다.",
@@ -437,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d일",
     ["ITEMSEARCH_AH_AUCTIONS"] = "경매",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "카탈로그 코어",
     ["SETTINGS_DB_DESC_CATALOG"] = "애드온 설정 및 UI 상태.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "저널 데이터",
@@ -454,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "도감 열기",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "아이템 검색",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "고급 필터",
     ["QUESTS_CLEAR_ADVANCED"] = "고급 지우기",
     ["QUESTS_GROUP_SIZE"] = "그룹 규모",
@@ -508,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "지역 지도 표시가 있음",
     ["QUESTS_FLAG_ON_MAP"] = "지도에 표시됨",
     ["QUESTS_FLAG_START_EVENT"] = "이벤트를 시작합니다",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "실시간 EJ 병합 오류: %s",
     ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",

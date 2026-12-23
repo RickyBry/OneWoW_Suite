@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["FRAMEMOVER_TITLE"] = "Movedor de marcos",
-    ["FRAMEMOVER_DESC"] = "Arrastra los marcos de la interfaz de Blizzard para reposicionarlos. Usa Ctrl+Rueda para escalar. Mantén Alt al arrastrar para mover los marcos parcialmente fuera de la pantalla cuando «Confinar a la pantalla» esté activado. Las posiciones y escalas pueden persistir entre sesiones.",
+    ["FRAMEMOVER_DESC"] = "Arrastra los marcos de la interfaz de Blizzard para reposicionarlos. Usa Ctrl+Rueda para escalar. Mantén Alt al arrastrar para mover los marcos parcialmente fuera de la pantalla cuando \"Confinar a la pantalla\" esté activado. Las posiciones y escalas pueden persistir entre sesiones.",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "Requerir Mayús para arrastrar",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Escalado con Ctrl+Rueda",

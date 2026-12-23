@@ -1,12 +1,10 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — itIT, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "itIT", {
 
     ["CTX_OPEN_DD"] = "Apri Deposito Diretto",
     ["ADDON_TITLE"] = "Deposito Diretto",
     ["ADDON_SUBTITLE"] = "Gestione Automatica dell'Oro della Banca della Brigata",
-
 
     ["TAB_GOLD"] = "Oro",
 
@@ -54,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["ITEM_DEPOSIT_WARBAND"] = "Brigata",
     ["ITEM_DEPOSIT_PERSONAL"] = "Personale",
 
-    ["CLEAR"] = "Cancella",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Clicca per aprire le impostazioni",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -99,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Aggiunta Rapida: Banca Personale",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Aggiunta Rapida: Banca della Brigata",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Aggiunta Rapida: Banca di Gilda",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Regola di esclusione brigata",
     ["MSG_FAILED_ADD_ITEM"] = "Impossibile aggiungere l'oggetto",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Oggetto gia escluso",

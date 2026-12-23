@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["MMSKIN_TITLE"] = "Herramientas de mapa (mini)",
@@ -136,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic izquierdo y arrastrar para mover este icono en el minimapa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Desplazamiento guardado: %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "Girar con la orientación",
     ["MMSKIN_ROTATE_DESC"] = "Gira el minimapa con tu orientacion. Se ve mejor con un mapa redondo. El ajuste anterior se restaura al desactivar esto.",
     ["MMSKIN_SUBZONE"] = "Subzona bajo la zona",

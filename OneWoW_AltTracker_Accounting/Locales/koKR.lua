@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["DB_KEYS_CANONICAL"] = "거래 %d건의 캐릭터 키를 정리했습니다.",
     ["ACCT_SRC_TRANSMOG"] = "형상변환사",

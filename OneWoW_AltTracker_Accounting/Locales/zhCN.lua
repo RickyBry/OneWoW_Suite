@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["DB_KEYS_CANONICAL"] = "已整理 %d 笔交易上的角色键。",
     ["ACCT_SRC_TRANSMOG"] = "幻化师",

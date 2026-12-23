@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["QUESTITEMBAR_TITLE"] = "任務物品列",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "可繳交",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "無效物品",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "無可用物品",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "沒有任務被設為主要追蹤——列中不顯示任何內容",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "沒有任務被設為主要追蹤 -  - 列中不顯示任何內容",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "鎖定位置",
     ["QUESTITEMBAR_GROW_RIGHT"] = "右",

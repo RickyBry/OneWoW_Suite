@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["QUESTTOOLS_TITLE"] = "Ferramentas de missão",
@@ -39,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API ordem %s nome %s icone %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (botoes de rolagem do GossipFrame):",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (nenhum - o GossipFrame esta aberto?)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (nenhum - o GossipFrame esta aberto?)",
 
 })

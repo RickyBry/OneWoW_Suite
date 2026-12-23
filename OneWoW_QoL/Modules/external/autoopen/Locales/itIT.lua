@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["AUTOOPEN_TITLE"] = "Apertura automatica",
@@ -10,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["AUTOOPEN_OPENING"] = "Apertura automatica: %s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "Aggiungi oggetti per impedire all'Apertura automatica di aprirli.",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "Rimosso dalla lista nera: %s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "Aggiunto alla lista nera: %s",
 })

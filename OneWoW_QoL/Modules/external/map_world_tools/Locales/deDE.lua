@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MAPWORLD_TITLE"] = "Karte (Welt) Werkzeuge",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MAPWORLD_FOG_TINT_DESC"] = "Multipliziert die Farbe der dunklen Nebelschicht, wenn sie sichtbar ist.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "Welt hinter der Karte anklickbar",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Macht die abgedunkelte „Verdunkelung“ hinter der Karte transparent und nicht klickblockierend, sodass du die Welt klar siehst.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Macht die abgedunkelte \"Verdunkelung\" hinter der Karte transparent und nicht klickblockierend, sodass du die Welt klar siehst.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "Kartenausblendung bei Bewegung deaktivieren",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "Setzt mapFade, damit die Karte nicht halbtransparent wird, wenn sich dein Charakter bewegt.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MAPWORLD_BATTLE_PLAYER"] = "Größe des Spielerpfeils",
 
     ["MAPWORLD_TINT_MENU"] = "Weltkartenmenü: Färbungs-Umschalter",
-    ["MAPWORLD_TINT_MENU_DESC"] = "Fügt dem Kartenverfolgungsmenü ein Kontrollkästchen „Unerkundete einfärben“ hinzu (lädt möglicherweise nicht, wenn sich die Menü-API ändert).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "Fügt dem Kartenverfolgungsmenü ein Kontrollkästchen \"Unerkundete einfärben\" hinzu (lädt möglicherweise nicht, wenn sich die Menü-API ändert).",
 
     ["MAPWORLD_CANVAS_TINT"] = "Gesamtkarten-Farbüberlagerung",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "Färbt die gesamte Kartenfläche mit einer durchscheinenden Farbe (getrennt von der Erkundungsfärbung).",

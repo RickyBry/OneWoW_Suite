@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — esMX, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["DB_KEYS_CANONICAL"] = "clave de personaje unificada en %d transacción(es).",
     ["ACCT_SRC_TRANSMOG"] = "Transfigurador",

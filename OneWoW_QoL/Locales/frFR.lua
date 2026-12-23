@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["TIPS_SCOPE_HEADER"] = "Portée des alts",
@@ -11,7 +10,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TIPS_SCOPE_NONE_SELECTED"] = "Rien de sélectionné \226\128\148 aucune info d'alt ne s'affichera.",
     ["TIPS_SCOPE_NO_ALTS"] = "Aucun personnage trouvé.",
     ["TIPS_SCOPE_NO_ROLES"] = "Aucun rôle pour l'instant \226\128\148 créez-les dans Rôles et alts.",
-    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "Avec « Uniquement ceux-ci », tout personnage ou rôle non ajouté est exclu. Tout le monde voit toujours l'infobulle \226\128\148 cela limite seulement les données d'alt affichées.",
+    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "Avec \" Uniquement ceux-ci \", tout personnage ou rôle non ajouté est exclu. Tout le monde voit toujours l'infobulle \226\128\148 cela limite seulement les données d'alt affichées.",
     ["TIPS_SCOPE_MANAGE_LINK"] = "Gérer Rôles et alts ici",
 
     ["OVERLAYS_SUBTAB"] = "Incrustations",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["PORTAL_MAGE_TELEPORTS"] = "Téléportations de mage",
     ["PORTAL_MAGE_PORTALS"] = "Portails de mage",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "Portail",
     ["PORTAL_ESC_TOP_ROW"] = "Rangée supérieure Échap",
     ["PORTAL_DALARAN_HEARTH"] = "Foyer de Dalaran",
     ["PORTAL_GARRISON_HEARTH"] = "Foyer du fief",
@@ -303,9 +302,9 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["PORTAL_SHOW_MAGE_TELEPORTS_DESC"] = "Afficher les sorts de téléportation de mage sur la barre Échap et dans Capacités de classe et raciales.",
     ["PORTAL_SHOW_MAGE_PORTALS_DESC"] = "Afficher les sorts de portail de mage sur la barre Échap et dans Capacités de classe et raciales.",
     ["PORTAL_ESC_SHOW_UNKNOWN"] = "Afficher les inconnus dans Échap",
-    ["PORTAL_ESC_SHOW_UNKNOWN_DESC"] = "Afficher les portails de donjon, de raid et de la saison précédente que vous n’avez pas encore appris, assombris. La saison actuelle affiche toujours tous les portails.",
+    ["PORTAL_ESC_SHOW_UNKNOWN_DESC"] = "Afficher les portails de donjon, de raid et de la saison précédente que vous n'avez pas encore appris, assombris. La saison actuelle affiche toujours tous les portails.",
     ["PORTAL_FAVORITES_ALWAYS_EXPANDED"] = "Garder les favoris développés",
-    ["PORTAL_FAVORITES_ALWAYS_EXPANDED_DESC"] = "Laisser le menu déroulant des favoris ESC ouvert au lieu de ne l’ouvrir qu’au survol.",
+    ["PORTAL_FAVORITES_ALWAYS_EXPANDED_DESC"] = "Laisser le menu déroulant des favoris ESC ouvert au lieu de ne l'ouvrir qu'au survol.",
     ["PORTAL_SHOW_ESC_TOP_ROW"] = "Afficher la rangée supérieure ESC",
     ["PORTAL_SHOW_ESC_TOP_ROW_DESC"] = "Afficher la pierre de foyer et les téléports épinglés sur la première rangée de la barre de portails ESC.",
     ["PORTAL_DALARAN_HEARTH_DESC"] = "Épingler la pierre de Dalaran en haut d'Échap si vous la possédez.",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["SETTINGS_THEME_HEADER"] = "Thème de couleurs",
     ["SETTINGS_THEME_DESC"] = "Choisissez un thème de couleurs. Les changements s'appliquent instantanément.",
     ["SETTINGS_LANGUAGE_DESC"] = "Choisissez votre langue préférée. Les changements s'appliquent instantanément.",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "Cliquez pour ouvrir",
@@ -648,8 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TOGGLE_DESC_disableServerNagle"] = "Réduit la latence réseau en désactivant le regroupement de paquets. Peut légèrement augmenter l'usage de la bande passante.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "Combien de millisecondes à l'avance vous pouvez mettre votre prochain sort en file avant la fin du sort en cours. Des valeurs plus élevées sont plus tolérantes pour le timing.",
 
-
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "Basculement sécurisé des techniques",
     ["TOGGLE_DESC_secureAbilityToggle"] = "Protège contre la désactivation accidentelle d'une technique en appuyant deux fois rapidement sur le bouton.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "Aucun filtre de débuffs sur la cible",
@@ -697,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "Surbrillance du personnage: Cercle",

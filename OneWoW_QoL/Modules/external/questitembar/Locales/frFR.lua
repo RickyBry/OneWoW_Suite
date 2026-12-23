@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["QUESTITEMBAR_TITLE"] = "Barre d'objets de quête",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "Prête à rendre",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "Objet non valide",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "Aucun objet utilisable",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Aucune quête en suivi prioritaire — la barre n'affiche rien",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Aucune quête en suivi prioritaire  -  la barre n'affiche rien",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "Verrouiller la position",
     ["QUESTITEMBAR_GROW_RIGHT"] = "Droite",

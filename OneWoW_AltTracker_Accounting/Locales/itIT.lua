@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — itIT, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["DB_KEYS_CANONICAL"] = "chiave personaggio unificata su %d transazione/i.",
     ["ACCT_SRC_TRANSMOG"] = "Trasmogrificatore",

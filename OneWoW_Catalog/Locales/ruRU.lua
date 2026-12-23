@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["CTX_OPEN_CATALOG"] = "Открыть Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Нажмите, чтобы открыть",
@@ -130,7 +130,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["JOURNAL_CLICK_FOR_LINK"] = "Wowhead",
     ["JOURNAL_OPEN"] = "Открыть задание",
     ["JOURNAL_OPEN_QUEST"] = "Открыть задание",
-    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Нажмите на ссылку, чтобы выделить её, затем нажмите Ctrl+C для копирования. Используйте «Открыть задание», чтобы просмотреть его в каталоге заданий.",
+    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Нажмите на ссылку, чтобы выделить её, затем нажмите Ctrl+C для копирования. Используйте \"Открыть задание\", чтобы просмотреть его в каталоге заданий.",
     ["JOURNAL_QUEST_CAT_TT"] = "Перечисленные здесь предметы можно получить тем или иным образом за задание.",
 
     ["JOURNAL_COL_HDR_DIFFICULTY"] = "Сложность",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["QUESTS_DEFAULT_EMPTY"] = "Нет активных или избранных заданий. Выполните поиск или выберите фильтр, чтобы просмотреть все задания.",
     ["QUESTS_STATUS_COUNT"] = "%d заданий",
     ["QUESTS_STATUS_CHAIN"] = "Цепочка заданий: %d",
-    ["QUESTS_LOADING"] = "Загрузка… %d",
+    ["QUESTS_LOADING"] = "Загрузка... %d",
     ["QUESTS_STATUS_CAPPED"] = "Показано %d из %d (лимит %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "Список останавливается на %d. Измените фильтры, чтобы увидеть больше.",
     ["QUESTS_SHOW_ON_MAP"] = "Показать на карте",
@@ -382,12 +382,12 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ITEMSEARCH_PLACEHOLDER"] = "Поиск предметов...",
     ["ITEMSEARCH_FILTER_CLEAR"] = "Очистить",
     ["ITEMSEARCH_EMPTY"] = "Нет предметов для отображения.",
-    ["ITEMSEARCH_SOURCE_UNAVAIL"] = "Недоступно. Загрузите соответствующий аддон данных в разделе «Управление функциями».",
+    ["ITEMSEARCH_SOURCE_UNAVAIL"] = "Недоступно. Загрузите соответствующий аддон данных в разделе \"Управление функциями\".",
     ["ITEMSEARCH_NO_RESULTS"] = "Результаты не найдены.",
 
     ["ITEMSEARCH_SELECT"] = "Выберите предмет, чтобы просмотреть подробности.",
     ["ITEMSEARCH_RESULTS"] = "%d результатов",
-    ["ITEMSEARCH_LOADING"] = "Загрузка… %d",
+    ["ITEMSEARCH_LOADING"] = "Загрузка... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Просмотр %d предметов",
     ["ITEMSEARCH_MIN_CHARS"] = "Введите не менее 2 символов для поиска.",
     ["ITEMSEARCH_NOTICE"] = "Показывает предметы от торговцев, добычу с боссов подземелий, из инвентарей и т. д. Это не только предметы, которыми вы владеете; это все предметы, которые вы видели или которые, как известно, выпадают.",
@@ -438,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d дн.",
     ["ITEMSEARCH_AH_AUCTIONS"] = "лотов",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "Ядро Catalog",
     ["SETTINGS_DB_DESC_CATALOG"] = "Основные настройки аддона и состояние интерфейса.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "Данные журнала",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "Открыть Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "Поиск предметов",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "Расширенные фильтры",
     ["QUESTS_CLEAR_ADVANCED"] = "Очистить расширенный",
     ["QUESTS_GROUP_SIZE"] = "Размер группы",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Имеет локальный маркер на карте",
     ["QUESTS_FLAG_ON_MAP"] = "Показано на карте",
     ["QUESTS_FLAG_START_EVENT"] = "Начинает событие",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Ошибка живого слияния EJ: %s",
     ["QUESTS_NPC_ID_LINE"] = "ID НИП: %s",

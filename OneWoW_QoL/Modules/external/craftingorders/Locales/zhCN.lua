@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["CRAFTORDERS_TITLE"] = "制造订单",
-    ["CRAFTORDERS_DESC"] = "用“现在可制造”和“缺少材料”替换订单列表。把缺少的材料加入购物清单。在列表中开始、制造并完成“现在可制造”订单。",
+    ["CRAFTORDERS_DESC"] = "用\"现在可制造\"和\"缺少材料\"替换订单列表。把缺少的材料加入购物清单。在列表中开始、制造并完成\"现在可制造\"订单。",
     ["CRAFTORDERS_SECTION_READY"] = "现在可制造",
     ["CRAFTORDERS_SECTION_MISSING"] = "缺少材料",
     ["CRAFTORDERS_WEEKLY_NOT_ACCEPTED"] = "周常：未接受",
@@ -53,7 +52,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["CRAFTORDERS_USE_WOWUI"] = "WoW UI",
     ["CRAFTORDERS_USE_ONEUI"] = "One UI",
     ["CRAFTORDERS_TOGGLE_WOWUI"] = "使用 WoW 列表",
-    ["CRAFTORDERS_TOGGLE_WOWUI_DESC"] = "显示暴雪订单表，而不是“现在可制造”和“缺少材料”。",
+    ["CRAFTORDERS_TOGGLE_WOWUI_DESC"] = "显示暴雪订单表，而不是\"现在可制造\"和\"缺少材料\"。",
     ["CRAFTORDERS_TOGGLE_HIDE_UNLEARNED"] = "隐藏未学习的配方",
     ["CRAFTORDERS_TOGGLE_HIDE_UNLEARNED_DESC"] = "隐藏你尚未学会配方的订单。",
     ["CRAFTORDERS_BUCKET_COUNT"] = "%d份订单",

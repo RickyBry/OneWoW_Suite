@@ -39,7 +39,7 @@ ns.safeGet = safeGet
 ns.safeGetMulti = safeGetMulti
 
 function ns:Print(msg)
-    print("|cFFFFD100OneWoW|r - " .. L["ADDON_TITLE"] .. ": " .. tostring(msg))
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. tostring(msg))
 end
 
 local function getRegisteredEvents(frame)

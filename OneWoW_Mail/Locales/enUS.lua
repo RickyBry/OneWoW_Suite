@@ -3,6 +3,8 @@ local ADDON_NAME, ns = ...
 ns.L = OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["ADDON_TITLE"] = "Mail",
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Mail:|r",
+    ["MAIL_SUBJECT_PREFIX"] = "OneWoW Mail: ",
+    ["MAIL_SUBJECT_FALLBACK"] = "shipment",
     ["CTX_OPEN_MAIL"] = "Open Mail",
 
     ["TAB_COMPOSE"] = "Compose",
@@ -251,7 +253,6 @@ ns.L = OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["LOG_SEND_OK"] = "Sent %s",
     ["LOG_SEND_SUMMARY"] = "Send done - %d mail(s) | %s | %d item(s).",
     ["LOG_LOOT_MORE"] = " +%d more",
-    -- machine-drafted locale-ui keys
     ["MAIL_TRACE_DUMP_HEADER"] = ": dump (%d events, recording %s)",
     ["MAIL_TRACE_RECORDING_ON"] = "ON",
     ["MAIL_TRACE_RECORDING_OFF"] = "OFF",

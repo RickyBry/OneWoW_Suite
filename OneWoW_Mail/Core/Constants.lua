@@ -22,7 +22,6 @@ ns.Constants = {
     COLLECT_POLL = 0.05,
     COLLECT_SETTLE = 0.15,
     SEND_ATTACH_SLOTS = ATTACHMENTS_MAX_SEND or 12,
-    SUBJECT_PREFIX = "OneWoW Mail: ",
     -- Named key on the shipments array table (`shipments.schema_version`).
     SHIPMENTS_SCHEMA_VERSION = 2,
     -- Coin-tinted edit-box borders (Compose money row + gold shipment fields).

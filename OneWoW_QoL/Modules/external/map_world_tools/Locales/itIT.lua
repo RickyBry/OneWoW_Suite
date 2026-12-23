@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MAPWORLD_TITLE"] = "Strumenti mappa (mondo)",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MAPWORLD_FOG_TINT_DESC"] = "Quando lo strato di nebbia scura è visibile, ne moltiplica il colore.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "Mondo cliccabile dietro la mappa",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Rende l'«oscuramento» attenuato dietro la mappa trasparente e non bloccante per i clic, così da vedere chiaramente il mondo.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Rende l'\"oscuramento\" attenuato dietro la mappa trasparente e non bloccante per i clic, così da vedere chiaramente il mondo.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "Disattiva dissolvenza mappa in movimento",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "Imposta mapFade affinché la mappa non diventi semitrasparente quando il personaggio si muove.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MAPWORLD_BATTLE_PLAYER"] = "Dimensione freccia del giocatore",
 
     ["MAPWORLD_TINT_MENU"] = "Interruttore tinta del menu mappa del mondo",
-    ["MAPWORLD_TINT_MENU_DESC"] = "Aggiunge una casella «Tinteggia inesplorate» al menu di tracciamento della mappa (potrebbe non caricarsi se l'API del menu cambia).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "Aggiunge una casella \"Tinteggia inesplorate\" al menu di tracciamento della mappa (potrebbe non caricarsi se l'API del menu cambia).",
 
     ["MAPWORLD_CANVAS_TINT"] = "Sovrapposizione colore mappa intera",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "Tinteggia l'intera area della mappa con un colore traslucido (separato dalla tinta di esplorazione).",

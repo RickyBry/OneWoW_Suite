@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["AUTOMOUNT_TITLE"] = "Montura automática",
@@ -39,5 +38,5 @@ OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["AUTOMOUNT_FLIGHT_ETA"] = "ETA de ruta de vuelo",
     ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Durante una ruta de vuelo, muestra el destino y el tiempo restante. Una ruta ya volada usa el tiempo de ese vuelo. Al pasar el cursor por un destino en el mapa de vuelo se muestra la misma estimacion.",
-    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "Llegada %s",
 })

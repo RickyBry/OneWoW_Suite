@@ -1,12 +1,10 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["CTX_OPEN_DD"] = "打开直接存款",
     ["ADDON_TITLE"] = "直接存款",
     ["ADDON_SUBTITLE"] = "战团银行金币自动管理",
-
 
     ["TAB_GOLD"] = "金币",
 
@@ -54,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["ITEM_DEPOSIT_WARBAND"] = "战团",
     ["ITEM_DEPOSIT_PERSONAL"] = "个人",
 
-    ["CLEAR"] = "清除",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "点击以切换设置",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -81,7 +76,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["REAGENT_SWEEP_CHAT"] = "|cFF00FF00已自动存入|r |cFFFFFFFF%d个材料|r到|cFF4A90E2战团银行|r",
 
     ["WARBOUND_EXCLUDE_KEYWORD_LABEL"] = "按关键词保留",
-    ["WARBOUND_EXCLUDE_KEYWORD_DESC"] = "与此关键词表达式匹配的物品将保留在你的包裹中，永不自动存入。使用诸如 #potion、#flask、#elixir、#consumable 之类的关键词，用 | 分隔表示“或”。示例：#potion | #flask",
+    ["WARBOUND_EXCLUDE_KEYWORD_DESC"] = "与此关键词表达式匹配的物品将保留在你的包裹中，永不自动存入。使用诸如 #potion、#flask、#elixir、#consumable 之类的关键词，用 | 分隔表示\"或\"。示例：#potion | #flask",
     ["WARBOUND_EXCLUDE_KEYWORD_PLACEHOLDER"] = "例如 #potion | #flask",
     ["WARBOUND_EXCLUDE_ITEMS_LABEL"] = "保留特定物品",
     ["WARBOUND_EXCLUDE_ITEMS_DESC"] = "这些物品将始终保留在你的包裹中，包括战团绑定物品和材料。将物品拖到此处或输入其物品 ID。",
@@ -99,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "快速添加：个人银行",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "快速添加：战团银行",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "快速添加：公会银行",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "战团排除规则",
     ["MSG_FAILED_ADD_ITEM"] = "添加物品失败",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "物品已排除",

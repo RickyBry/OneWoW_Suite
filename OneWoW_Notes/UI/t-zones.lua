@@ -275,7 +275,7 @@ function ns.UI.CreateZonesTab(parent)
         if ns.Zones then
             for _, c in ipairs(ns.Zones:GetCategories()) do
                 catOpts[#catOpts + 1] = {
-                    text = c,
+                    text = ns.CategoryLabel(c),
                     value = c,
                     rightText = ns.UI.FormatSectionCount(catCounts.byCategory[c] or 0),
                 }
@@ -559,7 +559,7 @@ function ns.UI.CreateZonesTab(parent)
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_UPPER)
-            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
+            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], L["CAT_GENERAL"]))
             OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
@@ -787,7 +787,7 @@ function ns.UI.CreateZonesTab(parent)
 
                 if header then
                     if header.categoryLine then
-                        header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], zoneData.category or GENERAL))
+                        header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], ns.CategoryLabel(zoneData.category)))
                     end
 
                     if header.mapLine then
@@ -1337,7 +1337,7 @@ function ns.UI.ShowManualZoneEntryDialog(refreshParent)
     local catOpts = {}
     if ns.Zones then
         for _, c in ipairs(ns.Zones:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)
@@ -1579,7 +1579,7 @@ function ns.UI.ShowZonePropertiesDialog(noteId, refreshParent)
     local catOpts = {}
     if ns.Zones then
         for _, c in ipairs(ns.Zones:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["PLAYMOUNTS_TITLE"] = "Montures des joueurs",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Nécessite : OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "État : détecté",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "État : non détecté",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Activez ou désactivez les lignes d'infobulle de monture dans QoL → Infobulles → Montures des joueurs.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Activez ou désactivez les lignes d'infobulle de monture dans QoL >> Infobulles >> Montures des joueurs.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Voir les paramètres",
 })

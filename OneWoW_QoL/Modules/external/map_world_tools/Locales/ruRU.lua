@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["MAPWORLD_TITLE"] = "Инструменты карты (мир)",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MAPWORLD_FOG_TINT_DESC"] = "Когда тёмный слой тумана виден, умножает его цвет.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "Мир за картой кликабелен",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Делает затемнённое «затемнение» за картой прозрачным и не блокирующим щелчки, чтобы вы ясно видели мир.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Делает затемнённое \"затемнение\" за картой прозрачным и не блокирующим щелчки, чтобы вы ясно видели мир.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "Отключить затухание карты при движении",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "Задаёт mapFade, чтобы карта не становилась полупрозрачной при движении персонажа.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MAPWORLD_BATTLE_PLAYER"] = "Размер стрелки игрока",
 
     ["MAPWORLD_TINT_MENU"] = "Переключатель окраски в меню карты мира",
-    ["MAPWORLD_TINT_MENU_DESC"] = "Добавляет флажок «Окрашивать неисследованные» в меню слежения карты (может не загрузиться при изменении API меню).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "Добавляет флажок \"Окрашивать неисследованные\" в меню слежения карты (может не загрузиться при изменении API меню).",
 
     ["MAPWORLD_CANVAS_TINT"] = "Цветное наложение на всю карту",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "Окрашивает весь холст карты полупрозрачным цветом (отдельно от окраски исследования).",

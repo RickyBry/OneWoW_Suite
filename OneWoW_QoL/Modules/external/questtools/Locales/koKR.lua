@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["QUESTTOOLS_TITLE"] = "퀘스트 도구",
@@ -39,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API 순서 %s 이름 %s 아이콘 %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame 스크롤 버튼):",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (없음 - GossipFrame이 열려 있나요?)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (없음 - GossipFrame이 열려 있나요?)",
 
 })

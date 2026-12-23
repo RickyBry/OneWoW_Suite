@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["LFGPANEL_TITLE"] = "LFG-Sperrungen",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Heroisch",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Mythisch",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Mythisch+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Schlachtzugsbrowser",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "Keine aktiven Sperrungen.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Keine Sperrungen entsprechen der gewählten Schwierigkeit.",

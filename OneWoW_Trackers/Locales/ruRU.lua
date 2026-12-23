@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["CTX_OPEN_TRACKERS"] = "Открыть Trackers",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TRACKER_TRACK_HINT"]            = "Снимите флажок для справки (без флажка, не учитывается в выполнении)",
     ["TRACKER_RESET_LABEL"]           = "Сброс:",
     ["TRACKER_RESET_DEFAULT"]         = "Как у списка (по умолчанию)",
-    ["TRACKER_RESET_DAILY"]           = "Ежедневно — сбрасывается каждый день",
-    ["TRACKER_RESET_WEEKLY"]          = "Еженедельно — сбрасывается в день сброса региона",
-    ["TRACKER_RESET_NEVER"]           = "Никогда — только вручную",
+    ["TRACKER_RESET_DAILY"]           = "Ежедневно  -  сбрасывается каждый день",
+    ["TRACKER_RESET_WEEKLY"]          = "Еженедельно  -  сбрасывается в день сброса региона",
+    ["TRACKER_RESET_NEVER"]           = "Никогда  -  только вручную",
     ["TRACKER_NOTES_LABEL"]           = "Заметки (показываются при наведении):",
     ["TRACKER_HOVER_ACTIONS"]         = "Наведите курсор на раздел или шаг, чтобы увидеть другие действия.",
     ["TRACKER_MARK_COMPLETE"]         = "Отметить выполненным",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["SETTINGS_PINNED_SCALE"]         = "Масштаб закрепленных окон",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "Масштабирует все закрепленные списки трекеров.",
     ["RESET_REGION_AUTO"]             = "Автоопределение (рекомендуется)",
-    ["RESET_REGION_US"]               = "Северная Америка — вторник",
-    ["RESET_REGION_EU"]               = "Европа — среда",
-    ["RESET_REGION_ASIA"]             = "Азия / KR / TW — четверг",
+    ["RESET_REGION_US"]               = "Северная Америка  -  вторник",
+    ["RESET_REGION_EU"]               = "Европа  -  среда",
+    ["RESET_REGION_ASIA"]             = "Азия / KR / TW  -  четверг",
 
     ["TRACKER_WIZARD_HEADER"]             = "Что вы хотите отслеживать?",
     ["TRACKER_WIZARD_DESC"]             = "Выберите шаблон для быстрого старта или создайте пустой список.",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "ID кампании",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Индекс цели",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "Еженедельный прогресс трекера сброшен.",
     ["TRACKER_RESET_DAILY_MSG"] = "Ежедневный прогресс трекера сброшен.",
     ["TRACKER_TT_NOTES"] = "Заметки:",

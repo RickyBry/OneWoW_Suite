@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["VENDORPANEL_TITLE"] = "Panneau de marchand",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDOR_JUNK_MANAGER"] = "Gestionnaire de camelote",
     ["VENDOR_SELL_JUNK"] = "Clic gauche pour vendre toute la camelote",
     ["VENDOR_TOGGLE_PANEL"] = "Clic droit pour afficher/masquer le panneau de camelote",
-    ["VENDOR_COUNTS_LABEL"] = "Destructibles : %d   Vendables : %d",
+    ["VENDOR_COUNTS_LABEL"] = "Destructibles : %d  Vendables : %d",
     ["VENDOR_SELL_COUNTS"] = "Vendre (%d/%d)",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "Afficher/masquer le panneau de camelote",
     ["VENDOR_HIDE_PANEL"] = "Cliquez pour masquer le panneau de camelote",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDOR_EX_TOYS"] = "Jouets",
     ["VENDOR_EX_COSMETICS"] = "Cosmétiques",
     ["VENDOR_EX_HOUSING"] = "Logement",
-    ["VENDOR_VF_DETECTED"] = "VendorFilter détecté. Le panneau de marchand inclut désormais le même filtrage des marchands, le masquage des objets connus et les exclusions de catégories — vous pouvez désactiver VendorFilter sans risque pour éviter les conflits.",
+    ["VENDOR_VF_DETECTED"] = "VendorFilter détecté. Le panneau de marchand inclut désormais le même filtrage des marchands, le masquage des objets connus et les exclusions de catégories  -  vous pouvez désactiver VendorFilter sans risque pour éviter les conflits.",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "Consommables",
     ["VENDOR_PRESET_WHITES"] = "Qualité blanche",
@@ -120,13 +119,13 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDOR_SAVE_FILTER_TITLE"] = "Enregistrer le filtre de recherche",
     ["VENDOR_SAVE_FILTER_PICK"] = "Choisissez un emplacement pour enregistrer ce filtre.",
     ["VENDOR_FILTER_NAME_LABEL"] = "Titre du bouton",
-    ["VENDOR_FILTER_REPLACE"] = "Remplacer le filtre enregistré « %s » par la recherche actuelle ?",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "Emplacement occupé par « %s » — l'enregistrement le remplacera.",
-    ["VENDOR_FILTER_SAVED"] = "Filtre « %s » enregistré.",
+    ["VENDOR_FILTER_REPLACE"] = "Remplacer le filtre enregistré \" %s \" par la recherche actuelle ?",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "Emplacement occupé par \" %s \"  -  l'enregistrement le remplacera.",
+    ["VENDOR_FILTER_SAVED"] = "Filtre \" %s \" enregistré.",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "Emplacement de filtre personnalisé %d effacé.",
     ["VENDOR_CUSTOM_SLOT"] = "Personnalisé %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "Cliquer pour ajouter les objets correspondants et passer à la liste de vente.",
-    ["VENDOR_SLOT_EMPTY"] = "Emplacement vide — utilisez Enregistrer le filtre pour y stocker une recherche.",
+    ["VENDOR_SLOT_EMPTY"] = "Emplacement vide  -  utilisez Enregistrer le filtre pour y stocker une recherche.",
     ["VENDOR_SLOT_CLEAR_TT"] = "Effacer ce filtre enregistré",
     ["VENDOR_SAVE_NEED_TITLE"] = "Entrez un titre pour ce filtre.",
     ["VENDOR_SECTION_MORE_WAYS"] = "Autres façons d'ajouter",
@@ -190,7 +189,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDORPANEL_REFILL_AMMO_DESC"] = "Quand un marchand vend les munitions equipees, acheter jusqu'a la reserve enregistree.",
     ["VENDOR_BUY_TITLE"] = "Acheter des objets",
     ["VENDOR_BUY_STACK"] = "Pile (%d)",
-    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_MAX"] = "Maximum (%d)",
     ["VENDOR_BUY_NONE"] = "Pas assez d'or, de stock ou de place dans les sacs.",
     ["VENDOR_BUY_BOUGHT"] = "Achete %d x %s.",
     ["VENDOR_EACH"] = "%s / u",

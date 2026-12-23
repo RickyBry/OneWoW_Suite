@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["PREYBAR_TITLE"] = "猎物狩猎栏",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["PREYBAR_ADVICE_AMBUSHED"] = "遭到伏击！",
     ["PREYBAR_ADVICE_KILL"] = "击杀点什么！",
-    ["PREYBAR_ADVICE_READY"] = "猎物已就绪——狩猎它！",
+    ["PREYBAR_ADVICE_READY"] = "猎物已就绪 -  - 狩猎它！",
 
     ["PREYBAR_STATE_LABEL"] = "%s  %d%%",
     ["PREYBAR_DEMO_BOSS"] = "示例猎物",
@@ -46,5 +45,5 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["PREYBAR_CLICK_WAYPOINT_HINT"] = "点击设置前往猎物的路径点",
     ["PREYBAR_OPACITY_FMT"] = "不透明度：%d%%",
     ["PREYBAR_SAMPLE_BAR_HEADER"] = "示例栏",
-    ["PREYBAR_SETTINGS_HINT"] = "此面板打开时会显示一个示例栏，便于你摆放它。关闭“锁定位置”即可拖动它，然后再次锁定。在此面板之外，该栏仅在进行中的猎物狩猎期间出现。",
+    ["PREYBAR_SETTINGS_HINT"] = "此面板打开时会显示一个示例栏，便于你摆放它。关闭\"锁定位置\"即可拖动它，然后再次锁定。在此面板之外，该栏仅在进行中的猎物狩猎期间出现。",
 })

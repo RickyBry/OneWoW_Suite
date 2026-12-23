@@ -6,7 +6,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ADDON_TITLE"] = "Прямой депозит",
     ["ADDON_SUBTITLE"] = "Автоматическое управление золотом в банке отряда",
 
-
     ["TAB_GOLD"] = "Золото",
 
     ["DIRECT_DEPOSIT_TITLE"] = "Прямой депозит",
@@ -53,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["ITEM_DEPOSIT_WARBAND"] = "Отряд",
     ["ITEM_DEPOSIT_PERSONAL"] = "Личный",
 
-    ["CLEAR"] = "Очистить",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Щёлкните, чтобы открыть настройки",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -98,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Быстрое добавление: Личный банк",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Быстрое добавление: Банк отряда",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Быстрое добавление: Банк гильдии",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Правило исключения отряда",
     ["MSG_FAILED_ADD_ITEM"] = "Не удалось добавить предмет",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Предмет уже исключен",

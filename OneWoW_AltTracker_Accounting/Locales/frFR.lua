@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["DB_KEYS_CANONICAL"] = "cle de personnage normalisee sur %d transaction(s).",
     ["ACCT_SRC_TRANSMOG"] = "Transmogrificateur",

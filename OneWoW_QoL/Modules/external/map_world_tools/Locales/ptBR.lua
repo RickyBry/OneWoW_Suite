@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["MAPWORLD_TITLE"] = "Ferramentas de mapa (mundo)",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MAPWORLD_FOG_TINT_DESC"] = "Quando a camada de névoa escura está visível, multiplica sua cor.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "Mundo clicável atrás do mapa",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Torna o «escurecimento» atenuado atrás do mapa transparente e sem bloquear cliques, para que você veja o mundo com clareza.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Torna o \"escurecimento\" atenuado atrás do mapa transparente e sem bloquear cliques, para que você veja o mundo com clareza.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "Desativar esmaecimento do mapa ao mover",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "Define mapFade para que o mapa não fique semitransparente quando seu personagem se move.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MAPWORLD_BATTLE_PLAYER"] = "Tamanho da seta do jogador",
 
     ["MAPWORLD_TINT_MENU"] = "Alternância de tonalidade do menu do mapa-múndi",
-    ["MAPWORLD_TINT_MENU_DESC"] = "Adiciona uma caixa «Tingir inexploradas» ao menu de rastreamento do mapa (pode não carregar se a API do menu mudar).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "Adiciona uma caixa \"Tingir inexploradas\" ao menu de rastreamento do mapa (pode não carregar se a API do menu mudar).",
 
     ["MAPWORLD_CANVAS_TINT"] = "Sobreposição de cor de mapa inteiro",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "Tinge toda a tela do mapa com uma cor translúcida (separado da tonalidade de exploração).",

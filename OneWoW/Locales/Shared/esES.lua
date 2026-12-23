@@ -9,7 +9,6 @@ ns.Locale:RegisterShared("esES", {
     ["LANGUAGE_SELECTION"] = "Selección de idioma",
     ["LANGUAGE_DESC"] = "Elige el idioma de la interfaz del addon. Los cambios se aplican al instante.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Tema - Color",
     ["THEME_DESC"] = "Los temas están agrupados abajo. \"Aleatorio\" elige una paleta en cada recarga; vuelve a abrir el menú y elige Aleatorio para sortear otra en esta sesión.",
@@ -42,7 +41,7 @@ ns.Locale:RegisterShared("esES", {
     ["THEME_MONOCHROME"] = "Monocromo Pro",
     ["THEME_TWILIGHT"] = "Crepúsculo compacto",
     ["THEME_NEON"] = "Neón Synthwave",
-    ["THEME_GLASSMORPHIC"] = "Glassmorphic",
+    ["THEME_GLASSMORPHIC"] = "Vidrio esmerilado",
     ["THEME_LIGHTMODE"] = "Blanco minimalista",
     ["THEME_RETRO"] = "Retro clásico",
     ["THEME_FANTASY"] = "Fantasía RPG",
@@ -84,7 +83,7 @@ ns.Locale:RegisterShared("esES", {
     ["ICON_THEME_FIRE"] = "Fuego",
     ["ICON_THEME_FROST"] = "Escarcha",
     ["SEASONAL_REGION"] = "Conjunto de fiestas",
-    ["SEASONAL_REGION_AUTO"] = "Auto",
+    ["SEASONAL_REGION_AUTO"] = "Automático",
     ["SEASONAL_REGION_US"] = "US",
     ["SEASONAL_REGION_EU"] = "EU",
     ["SEASONAL_REGION_ASIA"] = "Asia",
@@ -427,7 +426,6 @@ ns.Locale:RegisterShared("esES", {
     ["TOAST_NEW_UPGRADE"] = "¡Mejora de equipo!",
     ["TOAST_UPGRADES_NOTE"] = "Se muestra cuando una mejora para este personaje aparece en tus bolsas. Usa las mismas reglas de nivel de objeto o Pawn que la superposicion de mejoras. Si el modo de esa superposicion esta desactivado, no hay alerta de mejora.",
     ["TOAST_INSTANCE_CLICK"] = "Haz clic para ver en el Diario",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Gestor de bases de datos",
     ["DATABASE_MANAGER_DESC"] = "Gestiona las bases de datos del addon. Haz clic en Restablecer para borrar por completo una base de datos y forzar una recarga de la interfaz.",

@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
 
     ["CTX_OPEN_TRACKERS"] = "Abrir Trackers",
@@ -126,7 +125,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TRACKER_TYPE_KILL_ENCOUNTER"]    = "Matar chefe de masmorra/raide",
     ["TRACKER_TYPE_KILL_COUNT"]       = "Contagem de mortes",
     ["TRACKER_TYPE_LOOT_ITEM"]        = "Saquear item",
-    ["TRACKER_TYPE_TRANSMOG"]         = "Transmog",
+    ["TRACKER_TYPE_TRANSMOG"]         = "Transmogrificação",
     ["TRACKER_TYPE_BUFF"]             = "Benefício",
     ["TRACKER_TYPE_EXPLORATION"]      = "Exploração",
     ["TRACKER_TYPE_VAULT_RAID"]       = "Cofre: Raide",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TRACKER_TRACK_HINT"]            = "Desmarque para apenas informação (sem caixa, não conta para a conclusão)",
     ["TRACKER_RESET_LABEL"]           = "Reinício:",
     ["TRACKER_RESET_DEFAULT"]         = "Igual à lista (padrão)",
-    ["TRACKER_RESET_DAILY"]           = "Diário — reinicia todo dia",
-    ["TRACKER_RESET_WEEKLY"]          = "Semanal — reinicia no dia de reinício da região",
-    ["TRACKER_RESET_NEVER"]           = "Nunca — apenas manual",
+    ["TRACKER_RESET_DAILY"]           = "Diário  -  reinicia todo dia",
+    ["TRACKER_RESET_WEEKLY"]          = "Semanal  -  reinicia no dia de reinício da região",
+    ["TRACKER_RESET_NEVER"]           = "Nunca  -  apenas manual",
     ["TRACKER_NOTES_LABEL"]           = "Notas (mostradas ao passar o mouse):",
     ["TRACKER_HOVER_ACTIONS"]         = "Passe o cursor sobre uma seção ou etapa para mais ações.",
     ["TRACKER_MARK_COMPLETE"]         = "Marcar como concluído",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["SETTINGS_PINNED_SCALE"]         = "Escala das janelas fixadas",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "Ajusta a escala de todas as listas rastreadoras fixadas.",
     ["RESET_REGION_AUTO"]             = "Detecção automática (recomendado)",
-    ["RESET_REGION_US"]               = "América do Norte — terça-feira",
-    ["RESET_REGION_EU"]               = "Europa — quarta-feira",
-    ["RESET_REGION_ASIA"]             = "Ásia / KR / TW — quinta-feira",
+    ["RESET_REGION_US"]               = "América do Norte  -  terça-feira",
+    ["RESET_REGION_EU"]               = "Europa  -  quarta-feira",
+    ["RESET_REGION_ASIA"]             = "Ásia / KR / TW  -  quinta-feira",
 
     ["TRACKER_WIZARD_HEADER"]             = "O que você quer rastrear?",
     ["TRACKER_WIZARD_DESC"]             = "Escolha um modelo para começar rápido ou crie uma lista em branco.",
@@ -355,14 +354,13 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "ID da campanha",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "e.g. 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "Índice do objetivo",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "O progresso semanal do rastreador foi reiniciado.",
     ["TRACKER_RESET_DAILY_MSG"] = "O progresso diario do rastreador foi reiniciado.",
     ["TRACKER_TT_NOTES"] = "Notas:",
     ["TRACKER_TT_CURRENT"] = "Atual:",
     ["TRACKER_TT_LAST_DONE"] = "Ultima vez:",
     ["TRACKER_TT_LOCATION"] = "Local:",
-    ["TRACKER_TT_COORDS"] = "Coords:",
+    ["TRACKER_TT_COORDS"] = "Coord.:",
     ["TRACKER_TT_OBJECTIVES"] = "Objetivos:",
     ["TRACKER_MAP_NO_WAYPOINTS"] = "Nenhum ponto de rota nesta lista.",
     ["TRACKER_WAYPOINT"] = "Ponto de rota",

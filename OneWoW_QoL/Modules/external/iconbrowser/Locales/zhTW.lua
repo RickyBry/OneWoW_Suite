@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW, pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
     ["ICONBROWSER_TITLE"] = "圖示設計器按鈕",
     ["ICONBROWSER_DESC"] = "在巨集、銀行分頁、公會銀行欄頁、裝備設定和塑形服裝的圖示選擇器中加入圖示設計器按鈕。仍可使用預設選擇器。載入 IconBrowser 插件時，此功能會保持關閉。",

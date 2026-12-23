@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR (replaces TEST placeholder), pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["VENDORPANEL_TITLE"] = "상인 패널",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["VENDOR_JUNK_MANAGER"] = "잡동사니 관리자",
     ["VENDOR_SELL_JUNK"] = "왼쪽 클릭하여 모든 잡동사니 판매",
     ["VENDOR_TOGGLE_PANEL"] = "오른쪽 클릭하여 잡동사니 패널 전환",
-    ["VENDOR_COUNTS_LABEL"] = "파괴 가능: %d   판매 가능: %d",
+    ["VENDOR_COUNTS_LABEL"] = "파괴 가능: %d  판매 가능: %d",
     ["VENDOR_SELL_COUNTS"] = "판매 (%d/%d)",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "잡동사니 패널 전환",
     ["VENDOR_HIDE_PANEL"] = "클릭하여 잡동사니 패널 숨기기",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["VENDOR_EX_TOYS"] = "장난감",
     ["VENDOR_EX_COSMETICS"] = "외형",
     ["VENDOR_EX_HOUSING"] = "주택",
-    ["VENDOR_VF_DETECTED"] = "VendorFilter가 감지되었습니다. 이제 상인 패널이 동일한 상인 필터링, 보유 아이템 숨기기, 분류 제외 기능을 포함합니다 — 충돌을 피하려면 VendorFilter를 안전하게 비활성화해도 됩니다.",
+    ["VENDOR_VF_DETECTED"] = "VendorFilter가 감지되었습니다. 이제 상인 패널이 동일한 상인 필터링, 보유 아이템 숨기기, 분류 제외 기능을 포함합니다  -  충돌을 피하려면 VendorFilter를 안전하게 비활성화해도 됩니다.",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "소모품",
     ["VENDOR_PRESET_WHITES"] = "하급 품질",
@@ -121,12 +120,12 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["VENDOR_SAVE_FILTER_PICK"] = "이 필터를 저장할 슬롯을 선택하세요.",
     ["VENDOR_FILTER_NAME_LABEL"] = "버튼 제목",
     ["VENDOR_FILTER_REPLACE"] = "저장된 필터 \"%s\"을(를) 현재 검색으로 바꾸시겠습니까?",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "슬롯이 \"%s\"(으)로 사용 중입니다 — 저장하면 대체됩니다.",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "슬롯이 \"%s\"(으)로 사용 중입니다  -  저장하면 대체됩니다.",
     ["VENDOR_FILTER_SAVED"] = "필터 \"%s\" 저장됨.",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "사용자 지정 필터 슬롯 %d을(를) 비웠습니다.",
     ["VENDOR_CUSTOM_SLOT"] = "사용자 지정 %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "클릭하면 일치하는 아이템을 추가하고 판매 목록으로 이동합니다.",
-    ["VENDOR_SLOT_EMPTY"] = "빈 슬롯 — 필터 저장으로 검색을 여기에 보관하세요.",
+    ["VENDOR_SLOT_EMPTY"] = "빈 슬롯  -  필터 저장으로 검색을 여기에 보관하세요.",
     ["VENDOR_SLOT_CLEAR_TT"] = "저장된 이 필터 지우기",
     ["VENDOR_SAVE_NEED_TITLE"] = "이 필터의 제목을 입력하세요.",
     ["VENDOR_SECTION_MORE_WAYS"] = "다른 추가 방법",

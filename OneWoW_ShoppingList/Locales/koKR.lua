@@ -144,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["OWSL_MSG_NO_RECIPES"] = "이 항목에 대한 레시피를 찾을 수 없습니다.",
     ["OWSL_MSG_NO_INGREDIENTS"] = "이 레시피에 대한 재료를 찾을 수 없습니다.",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "기술 주문을 생성하지 못했습니다: %s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "%d성분%s%s을(를) 사용하여 '%s' 아래에 제작 주문을 생성했습니다.",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "'%s' 아래에 재료 %d개로 제작 주문을 만들었습니다%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "어떠한 재료도 첨가되지 않았습니다",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "직업 데이터가 준비되지 않았습니다. 먼저 직업을 스캔해 보세요",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "현재 목록에 항목이 없습니다",
@@ -201,7 +201,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "추가할 제작 횟수:",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d개 항목(%d개 완료)",
 
-
     ["OWSL_ITEM_PREFIX"] = "항목 %d",
 
     ["OWSL_CRAFTABLE_BY"] = "제작 가능자: %s",
@@ -218,7 +217,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["OWSL_TOAST_SCAN_COMPLETE"] = "스캔 완료",
     ["OWSL_TOAST_SCAN_DESC"] = "%d개의 항목이 자동으로 해결되었습니다!",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "항목 자동 해결",
-
 
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "쇼핑 목록",
     ["OWSL_BAG_BUTTON_DESC"] = "쇼핑 목록을 열려면 클릭하세요.",
@@ -250,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "쇼핑 목록 전환",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "기본 쇼핑 목록에 항목 추가",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (병합됨)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "제작 주문 세부 정보를 읽지 못했습니다.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "선택된 제작 주문이 없습니다.",
@@ -267,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - 기본 창 숨기기",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - 활성 목록에 아이템 추가",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - 채집 탭 표시",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "'%s' 아래에 재료 1개로 제작 주문을 만들었습니다%s",
 
 })

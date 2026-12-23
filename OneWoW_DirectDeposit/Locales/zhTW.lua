@@ -1,12 +1,10 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["CTX_OPEN_DD"] = "開啟直接存款",
     ["ADDON_TITLE"] = "直接存款",
     ["ADDON_SUBTITLE"] = "戰隊銀行金幣自動管理",
-
 
     ["TAB_GOLD"] = "金幣",
 
@@ -54,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["ITEM_DEPOSIT_WARBAND"] = "戰隊",
     ["ITEM_DEPOSIT_PERSONAL"] = "個人",
 
-    ["CLEAR"] = "清除",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "點擊以切換設定",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -99,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "快速新增：個人銀行",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "快速新增：戰隊銀行",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "快速新增：公會銀行",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "戰隊排除規則",
     ["MSG_FAILED_ADD_ITEM"] = "新增物品失敗",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "物品已排除",

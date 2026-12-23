@@ -256,7 +256,7 @@ end
 local function PrintChat(remote)
     if chatPrinted then return end
     chatPrinted = true
-    print("|cFF00FF00OneWoW|r: " .. format(ns.L["VERSION_CHECK_CHAT"], remote))
+    print(ns.L["ADDON_CHAT_PREFIX"] .. " " .. format(ns.L["VERSION_CHECK_CHAT"], remote))
 end
 
 --- Chat once per session; popup once per remote version this session unless dismissed.
@@ -458,7 +458,7 @@ local function NoteNearby(kindKey, peerID)
     for _ in pairs(bucket) do
         n = n + 1
     end
-    print("|cFF00FF00OneWoW|r: " .. format(ns.L["VERSION_NEARBY_LINE"], ns.L[label], n))
+    print(ns.L["ADDON_CHAT_PREFIX"] .. " " .. format(ns.L["VERSION_NEARBY_LINE"], ns.L[label], n))
 end
 
 ---@param name string

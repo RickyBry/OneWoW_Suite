@@ -300,7 +300,7 @@ function ns.UI.CreateNPCsTab(parent)
         if ns.NPCs then
             for _, c in ipairs(ns.NPCs:GetCategories()) do
                 opts[#opts + 1] = {
-                    text = c,
+                    text = ns.CategoryLabel(c),
                     value = c,
                     rightText = ns.UI.FormatSectionCount(catCounts.byCategory[c] or 0),
                 }
@@ -784,7 +784,7 @@ function ns.UI.CreateNPCsTab(parent)
                     end
                 end
                 if header.categoryLine then
-                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], nd.category or GENERAL))
+                    header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], ns.CategoryLabel(nd.category)))
                 end
                 if header.alertBtn then
                     header.alertBtn:SetActiveVisual(nd.alertOnFound)
@@ -1230,7 +1230,7 @@ function ns.UI.ShowManualNPCEntryDialog(refreshParent)
     local catOpts = {}
     if ns.NPCs then
         for _, c in ipairs(ns.NPCs:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)
@@ -1450,7 +1450,7 @@ function ns.UI.ShowNPCPropertiesDialog(npcID, refreshParent)
     local catOpts = {}
     if ns.NPCs then
         for _, c in ipairs(ns.NPCs:GetCategories()) do
-            catOpts[#catOpts + 1] = {text = c, value = c}
+            catOpts[#catOpts + 1] = {text = ns.CategoryLabel(c), value = c}
         end
     end
     catDD:SetOptions(catOpts)

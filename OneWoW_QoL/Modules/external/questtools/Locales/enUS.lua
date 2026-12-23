@@ -38,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API order %s name %s icon %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame scroll buttons):",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (none - is GossipFrame open?)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (none - is GossipFrame open?)",
 
 })

@@ -6,6 +6,63 @@ local tinsert, sort = tinsert, sort
 local NotesCategories = {}
 ns.NotesCategories = NotesCategories
 
+local CATEGORY_LABEL_KEYS = {
+    ["General"] = "CAT_GENERAL",
+    ["Personal"] = "CAT_PERSONAL",
+    ["Guild"] = "CAT_GUILD",
+    ["Raid"] = "CAT_RAID",
+    ["Dungeon"] = "CAT_DUNGEON",
+    ["Quest"] = "CAT_QUEST",
+    ["Achievement"] = "CAT_ACHIEVEMENT",
+    ["Profession"] = "CAT_PROFESSION",
+    ["Gold Making"] = "CAT_GOLD_MAKING",
+    ["PvP"] = "CAT_PVP",
+    ["Shopping List"] = "CAT_SHOPPING_LIST",
+    ["Farming"] = "CAT_FARMING",
+    ["Friend"] = "CAT_FRIEND",
+    ["Guild Member"] = "CAT_GUILD_MEMBER",
+    ["Acquaintance"] = "CAT_ACQUAINTANCE",
+    ["Trader"] = "CAT_TRADER",
+    ["Blacklist"] = "CAT_BLACKLIST",
+    ["Interesting"] = "CAT_INTERESTING",
+    ["Officer"] = "CAT_OFFICER",
+    ["Crafter"] = "CAT_CRAFTER",
+    ["Helper"] = "CAT_HELPER",
+    ["Auctioneers"] = "CAT_AUCTIONEERS",
+    ["Bosses"] = "CAT_BOSSES",
+    ["Event NPCs"] = "CAT_EVENT_NPCS",
+    ["Flight Masters"] = "CAT_FLIGHT_MASTERS",
+    ["Pet Trainers"] = "CAT_PET_TRAINERS",
+    ["Portals"] = "CAT_PORTALS",
+    ["Profession NPCs"] = "CAT_PROFESSION_NPCS",
+    ["PvP Vendors"] = "CAT_PVP_VENDORS",
+    ["Quartermaster"] = "CAT_QUARTERMASTER",
+    ["Quest Givers"] = "CAT_QUEST_GIVERS",
+    ["Rare Elites"] = "CAT_RARE_ELITES",
+    ["Repair"] = "CAT_REPAIR",
+    ["Trainers"] = "CAT_TRAINERS",
+    ["Transmog"] = "CAT_TRANSMOG",
+    ["Vendors"] = "CAT_VENDORS",
+    ["Rare"] = "CAT_RARE",
+    ["Treasure"] = "CAT_TREASURE",
+    ["Event"] = "CAT_EVENT",
+    ["Crafting"] = "CAT_CRAFTING",
+    ["Want List"] = "CAT_WANT_LIST",
+    ["Delete List"] = "CAT_DELETE_LIST",
+    ["Other"] = "CAT_OTHER",
+}
+
+function ns.CategoryLabel(name)
+    if not name or name == "" then
+        name = "General"
+    end
+    local key = CATEGORY_LABEL_KEYS[name]
+    if key then
+        return L[key]
+    end
+    return name
+end
+
 local BUILT_IN_CATEGORIES = {
     "General",
     "Personal",

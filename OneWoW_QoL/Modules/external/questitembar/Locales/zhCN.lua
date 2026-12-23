@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["QUESTITEMBAR_TITLE"] = "任务物品栏",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "可交付",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "无效物品",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "无可用物品",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "没有任务被设为主要追踪——栏中不显示任何内容",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "没有任务被设为主要追踪 -  - 栏中不显示任何内容",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "锁定位置",
     ["QUESTITEMBAR_GROW_RIGHT"] = "右",

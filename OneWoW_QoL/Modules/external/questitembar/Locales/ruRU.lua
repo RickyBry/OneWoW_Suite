@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["QUESTITEMBAR_TITLE"] = "Панель предметов заданий",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "Готово к сдаче",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "Недопустимый предмет",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "Нет используемых предметов",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Ни одно задание не отслеживается как главное — панель ничего не показывает",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Ни одно задание не отслеживается как главное  -  панель ничего не показывает",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "Зафиксировать положение",
     ["QUESTITEMBAR_GROW_RIGHT"] = "Вправо",

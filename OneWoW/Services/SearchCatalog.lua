@@ -1356,7 +1356,9 @@ end
 -- reports the same reference index; prune is not run automatically because it
 -- deletes redirects rather than warning about them.
 
-local CMD_PREFIX = "|cFF33FF99OneWoW Search Catalog|r"
+local function CmdPrefix()
+    return ns.L["SEARCH_CATALOG_CMD_PREFIX"]
+end
 
 local function StatusNote(status)
     local L = ns.L
@@ -1374,9 +1376,9 @@ local function PrintLint()
     local L = ns.L
     local findings, incomplete = SearchCatalog:Lint()
     if #findings == 0 then
-        print(CMD_PREFIX .. ": " .. L["CATALOG_LINT_CLEAN"])
+        print(CmdPrefix() .. ": " .. L["CATALOG_LINT_CLEAN"])
     else
-        print(CMD_PREFIX .. ": " .. format(L["CATALOG_LINT_HEADER"], #findings))
+        print(CmdPrefix() .. ": " .. format(L["CATALOG_LINT_HEADER"], #findings))
         for _, f in ipairs(findings) do
             print(format(L["SC_LINT_ROW"],
                 f.status, f.kind, f.name, StatusNote(f.status),
@@ -1384,7 +1386,7 @@ local function PrintLint()
         end
     end
     if #incomplete > 0 then
-        print(CMD_PREFIX .. ": " .. format(L["CATALOG_LINT_INCOMPLETE"], #incomplete, tconcat(incomplete, ", ")))
+        print(CmdPrefix() .. ": " .. format(L["CATALOG_LINT_INCOMPLETE"], #incomplete, tconcat(incomplete, ", ")))
     end
 end
 
@@ -1404,7 +1406,7 @@ local function PrintSources()
     sort(rows, function(a, b) return a.id < b.id end)
 
     local L = ns.L
-    print(CMD_PREFIX .. ": " .. format(L["SC_SOURCES_HEADER"], #rows, total))
+    print(CmdPrefix() .. ": " .. format(L["SC_SOURCES_HEADER"], #rows, total))
     for _, row in ipairs(rows) do
         if row.count < 0 then
             print(format(L["SC_SOURCES_ERROR"], row.id, row.label))
@@ -1415,7 +1417,7 @@ local function PrintSources()
 
     local incomplete = SearchCatalog:GetUnscannableAddons()
     if #incomplete > 0 then
-        print(CMD_PREFIX .. ": " .. format(L["SC_SOURCES_ABSENT"], tconcat(incomplete, ", ")))
+        print(CmdPrefix() .. ": " .. format(L["SC_SOURCES_ABSENT"], tconcat(incomplete, ", ")))
     end
 end
 
@@ -1427,21 +1429,21 @@ local function PrintPrune(apply, force)
 
     local L = ns.L
     if not count then
-        print(CMD_PREFIX .. ": " .. format(L["CATALOG_PRUNE_BLOCKED"], tconcat(blocked or {}, ", ")))
+        print(CmdPrefix() .. ": " .. format(L["CATALOG_PRUNE_BLOCKED"], tconcat(blocked or {}, ", ")))
         return
     end
 
     if count == 0 then
-        print(CMD_PREFIX .. ": " .. L["CATALOG_PRUNE_NONE"])
+        print(CmdPrefix() .. ": " .. L["CATALOG_PRUNE_NONE"])
         return
     end
 
-    print(CMD_PREFIX .. ": " .. format(apply and L["SC_PRUNE_DONE"] or L["SC_PRUNE_DRY"], count))
+    print(CmdPrefix() .. ": " .. format(apply and L["SC_PRUNE_DONE"] or L["SC_PRUNE_DRY"], count))
     for _, d in ipairs(dropped) do
         print("  " .. format(L["CATALOG_PRUNE_ITEM"], d.kind .. "(" .. d.name .. ")", d.owner or "?"))
     end
     if not apply then
-        print(CMD_PREFIX .. ": " .. L["SC_PRUNE_APPLY_HINT"])
+        print(CmdPrefix() .. ": " .. L["SC_PRUNE_APPLY_HINT"])
     end
 end
 
@@ -1467,7 +1469,7 @@ SlashCmdList["ONEWOW_SEARCHCATALOG"] = function(msg)
         PrintPrune(true, true)
     else
         local L = ns.L
-        print(CMD_PREFIX .. ": " .. L["SC_USAGE"])
+        print(CmdPrefix() .. ": " .. L["SC_USAGE"])
         print(L["SC_USAGE_LINT"])
         print(L["SC_USAGE_SOURCES"])
         print(L["SC_USAGE_PRUNE"])

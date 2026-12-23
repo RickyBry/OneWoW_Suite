@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["QUESTITEMBAR_TITLE"] = "Questgegenstandsleiste",
@@ -42,7 +41,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["QUESTITEMBAR_DEBUG_READY_TURNIN"] = "Bereit zur Abgabe",
     ["QUESTITEMBAR_DEBUG_INVALID"] = "Ungültiger Gegenstand",
     ["QUESTITEMBAR_DEBUG_NO_USABLE_ITEMS"] = "Keine nutzbaren Gegenstände",
-    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Keine Quest ist hauptverfolgt – die Leiste zeigt nichts an",
+    ["QUESTITEMBAR_DEBUG_NO_SUPERTRACKED"] = "Keine Quest ist hauptverfolgt  -  die Leiste zeigt nichts an",
     ["QUESTITEMBAR_UNKNOWN_QUEST"] = "?",
     ["QUESTITEMBAR_CONTEXT_LOCK"] = "Position sperren",
     ["QUESTITEMBAR_GROW_RIGHT"] = "Rechts",

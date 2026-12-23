@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["PREYBAR_TITLE"] = "獵物狩獵列",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["PREYBAR_ADVICE_AMBUSHED"] = "遭到伏擊！",
     ["PREYBAR_ADVICE_KILL"] = "擊殺點什麼！",
-    ["PREYBAR_ADVICE_READY"] = "獵物已就緒——狩獵牠！",
+    ["PREYBAR_ADVICE_READY"] = "獵物已就緒 -  - 狩獵牠！",
 
     ["PREYBAR_STATE_LABEL"] = "%s  %d%%",
     ["PREYBAR_DEMO_BOSS"] = "範例獵物",

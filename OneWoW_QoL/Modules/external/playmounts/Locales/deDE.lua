@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["PLAYMOUNTS_TITLE"] = "Spieler-Reittiere",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Benötigt: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "Status: Erkannt",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "Status: Nicht erkannt",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Reittier-Tooltipzeilen unter QoL → Tooltips → Spielerreittiere aktivieren oder deaktivieren.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Reittier-Tooltipzeilen unter QoL >> Tooltips >> Spielerreittiere aktivieren oder deaktivieren.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Einstellungen anzeigen",
 })

@@ -283,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["PORTAL_MAGE_TELEPORTS"] = "마법사 순간이동",
     ["PORTAL_MAGE_PORTALS"] = "마법사 차원문",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "차원문",
     ["PORTAL_ESC_TOP_ROW"] = "ESC 상단 줄",
     ["PORTAL_DALARAN_HEARTH"] = "달라란 귀환",
     ["PORTAL_GARRISON_HEARTH"] = "주둔지 귀환",
@@ -379,7 +379,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["SETTINGS_PORTALHUB_MOUNTS_FORMAT"] = "탈것 - %d/%d",
     ["SETTINGS_PORTALHUB_PETS_FORMAT"] = "애완동물 - %d/%d",
     ["SETTINGS_PORTALHUB_RECIPES_FORMAT"] = "제조법 - %d/%d",
-    ["SETTINGS_PORTALHUB_TMOGS_FORMAT"] = "TMogs - %d/%d",
+    ["SETTINGS_PORTALHUB_TMOGS_FORMAT"] = "형상변환 - %d/%d",
     ["SETTINGS_PORTALHUB_HOUSING_FORMAT"] = "주택 - %d/%d",
     ["SETTINGS_PORTALHUB_TOYS_FORMAT"] = "장난감 - %d/%d",
     ["ESCPANEL_CHARACTER_INFO"] = "캐릭터 정보",
@@ -464,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["SETTINGS_THEME_HEADER"] = "색상 테마",
     ["SETTINGS_THEME_DESC"] = "색상 테마를 선택하세요. 변경 사항은 즉시 적용됩니다.",
     ["SETTINGS_LANGUAGE_DESC"] = "선호하는 언어를 선택하세요. 변경 사항은 즉시 적용됩니다.",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "눌러서 열기",
@@ -647,8 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TOGGLE_DESC_disableServerNagle"] = "패킷 묶음을 비활성화하여 네트워크 지연을 줄입니다. 대역폭 사용량이 약간 늘 수 있습니다.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "현재 주문이 끝나기 전에 다음 주문을 대기열에 넣을 수 있는 시간(밀리초)입니다. 값이 높을수록 타이밍에 너그럽습니다.",
 
-
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "능력 전환 보호",
     ["TOGGLE_DESC_secureAbilityToggle"] = "짧은 시간에 버튼을 두 번 눌러 능력이 실수로 꺼지지 않도록 보호합니다.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "대상 디버프 필터 없음",
@@ -696,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "자신 강조: 원형",

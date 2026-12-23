@@ -12,7 +12,6 @@ OneWoW.Locale:RegisterShared("koKR", {
     ["LANGUAGE_SELECTION"] = "언어 선택",
     ["LANGUAGE_DESC"] = "애드온 인터페이스에 사용할 언어를 선택하세요. 변경 사항은 즉시 적용됩니다.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "테마 - 색상",
     ["THEME_DESC"] = "테마는 아래에 그룹으로 정리되어 있습니다. 무작위는 다시 불러올 때마다 팔레트를 하나 고릅니다. 메뉴를 다시 열고 무작위를 선택하면 이번 세션에서 다시 추첨합니다.",
@@ -268,7 +267,7 @@ OneWoW.Locale:RegisterShared("koKR", {
     ["OVR_UPGRADE_TOOLTIP_IGNORE_SOULBOUND_TOOLTIP"] = "해제 시(기본값) 귀속 아이템은 부캐릭터 업그레이드 목록을 숨깁니다 - 부캐릭터가 받을 수 없기 때문입니다. 선택 시 귀속 아이템에도 항상 부캐릭터 업그레이드를 표시합니다. 전투부대 귀속 아이템은 이 설정과 관계없이 항상 부캐릭터 업그레이드를 표시합니다.",
     ["OVR_UPGRADE_TOOLTIP_ALT_LIMIT"] = "표시할 최대 부캐릭터 수",
     ["OVR_UPGRADE_TOOLTIP_ALT_LIMIT_TOOLTIP"] = "툴팁에 추가되는 부캐릭터 업그레이드 줄 수를 제한하여 부캐릭터가 많을 때 툴팁이 너무 길어지지 않게 합니다. 'ALL'은 해당되는 모든 부캐릭터를 표시합니다.",
-    ["OVR_UPGRADE_TOOLTIP_ALT_LIMIT_ALL"] = "ALL",
+    ["OVR_UPGRADE_TOOLTIP_ALT_LIMIT_ALL"] = "전체",
     ["OVR_UPGRADE_TOOLTIP_ALT_SORT"] = "부캐 정렬 기준",
     ["OVR_UPGRADE_TOOLTIP_ALT_SORT_TOOLTIP"] = "「표시할 부캐 최대 수」 제한 적용 전 부캐 업그레이드 목록의 정렬 방식을 선택합니다.",
     ["OVR_UPGRADE_ALT_SORT_UPGRADE_DESC"] = "업그레이드 수치 (높음 >> 낮음)",
@@ -430,7 +429,6 @@ OneWoW.Locale:RegisterShared("koKR", {
     ["TOAST_NEW_UPGRADE"] = "장비 업그레이드!",
     ["TOAST_UPGRADES_NOTE"] = "이 캐릭터의 업그레이드가 가방에 들어오면 표시됩니다. 업그레이드 오버레이와 같은 아이템 레벨 또는 Pawn 규칙을 사용합니다. 그 오버레이 모드가 꺼져 있으면 업그레이드 알림이 뜨지 않습니다.",
     ["TOAST_INSTANCE_CLICK"] = "클릭하여 저널에서 보기",
-
 
     ["DATABASE_MANAGER_TITLE"] = "데이터베이스 관리",
     ["DATABASE_MANAGER_DESC"] = "애드온 데이터베이스를 관리합니다. 초기화를 누르면 해당 DB가 완전히 비워지고 UI를 다시 불러옵니다.",

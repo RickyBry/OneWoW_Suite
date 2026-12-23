@@ -2007,7 +2007,7 @@ function ShowQuestDetail(panels, questData)
             return text
         end
 
-        local playerName = UnitName("player") or "Player"
+        local playerName = UnitName("player") or PLAYER
 
         -- Blizzard-style quest tokens
         text = text:gsub("%$p", playerName)

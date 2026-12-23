@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
     ["ICONBROWSER_TITLE"] = "Botón del Diseñador de iconos",
     ["ICONBROWSER_DESC"] = "Añade el botón del Diseñador de iconos al selector de iconos de macros, pestañas del banco y del banco de hermandad, conjuntos de equipamiento y atuendos de transfiguración. El selector predeterminado sigue disponible. Esta función se desactiva si se carga el addon IconBrowser.",

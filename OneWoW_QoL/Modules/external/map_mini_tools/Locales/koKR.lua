@@ -71,8 +71,8 @@ OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD"] = "Plumber 사용 시 중복 블리자드 확장 단추 숨김",
     ["MMSKIN_PLUMBER_HIDE_BLIZZARD_DESC"] = "Plumber가 있으면 블리자드 확장 미니맵 단추를 숨겨 Plumber의 확장 요약만 보이게 합니다. 둘 다 보이게 하려면 끄세요(권장하지 않음).",
-    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber가 로드됨 — 이 옵션이 적용됩니다.",
-    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber가 로드되지 않음 — 접속 전에 켜거나, 설치 후 UI를 다시 불러오세요.",
+    ["MMSKIN_PLUMBER_STATUS_ON"] = "Plumber가 로드됨  -  이 옵션이 적용됩니다.",
+    ["MMSKIN_PLUMBER_STATUS_OFF"] = "Plumber가 로드되지 않음  -  접속 전에 켜거나, 설치 후 UI를 다시 불러오세요.",
 
     ["MMSKIN_HIDE_ADDONS"] = "애드온 아이콘 숨김",
     ["MMSKIN_HIDE_ADDONS_DESC"] = "미니맵 영역에 마우스를 올리기 전까지 애드온 미니맵 단추를 숨벽니다.",
@@ -135,7 +135,6 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "왼쪽 클릭으로 끌어서 미니맵에 배치합니다.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "저장된 오프셋: %.0f, %.0f",
 
-    -- Machine-drafted.
     ["MMSKIN_ROTATE"] = "시선에 맞춰 회전",
     ["MMSKIN_ROTATE_DESC"] = "미니맵을 바라보는 방향에 맞춰 돌립니다. 둥근 맵에서 더 잘 보입니다. 끄면 이전 회전 설정으로 돌아갑니다.",
     ["MMSKIN_SUBZONE"] = "지역 아래 하위 지역",

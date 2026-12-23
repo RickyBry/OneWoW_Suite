@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — koKR, pending native review.
 OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MAPWORLD_TITLE"] = "지도(전체) 도구",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MAPWORLD_FOG_TINT_DESC"] = "어두운 안개 층이 보일 때 그 색을 곱합니다.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "지도 뒤 세계 클릭 통과",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "지도 뒤의 어두운 “암전”을 투명하게 만들고 클릭을 막지 않게 하여 세계가 또렷하게 보이도록 합니다.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "지도 뒤의 어두운 \"암전\"을 투명하게 만들고 클릭을 막지 않게 하여 세계가 또렷하게 보이도록 합니다.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "이동 중 지도 흐려짐 비활성화",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "mapFade를 설정하여 캐릭터가 이동할 때 지도가 반투명해지지 않도록 합니다.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MAPWORLD_BATTLE_PLAYER"] = "플레이어 화살표 크기",
 
     ["MAPWORLD_TINT_MENU"] = "전체 지도 메뉴 색조 전환",
-    ["MAPWORLD_TINT_MENU_DESC"] = "지도 추적 메뉴에 “미탐험 색조” 확인란을 추가합니다(메뉴 API가 바뀌면 로드되지 않을 수 있음).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "지도 추적 메뉴에 \"미탐험 색조\" 확인란을 추가합니다(메뉴 API가 바뀌면 로드되지 않을 수 있음).",
 
     ["MAPWORLD_CANVAS_TINT"] = "전체 지도 색상 오버레이",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "지도 전체 화면을 반투명 색으로 칠합니다(탐험 색조와는 별개).",

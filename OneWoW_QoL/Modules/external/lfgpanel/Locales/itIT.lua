@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["LFGPANEL_TITLE"] = "Blocchi CdG",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Eroica",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Mitica",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Mitica+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Ricerca delle incursioni",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "Nessun blocco attivo.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Nessun blocco corrisponde alla difficoltà selezionata.",
@@ -31,8 +30,8 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["LFGPANEL_TT_EXTENDED"] = "Blocco esteso",
     ["LFGPANEL_TT_EXTENDED_DESC"] = "Questo blocco è stato esteso manualmente oltre il suo normale azzeramento.",
 
-    ["LFGPANEL_TIME_DAYS"] = "%dd %dh",
-    ["LFGPANEL_TIME_HOURS"] = "%dh %dm",
+    ["LFGPANEL_TIME_DAYS"] = "%dg %do",
+    ["LFGPANEL_TIME_HOURS"] = "%do %dm",
     ["LFGPANEL_TIME_MINUTES"] = "%dm",
     ["LFGPANEL_PROGRESS"] = "%d/%d",
 

@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["CTX_OPEN_CATALOG"] = "打开 Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "点击打开",
@@ -47,7 +47,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["JOURNAL_EMPTY"] = "未加载日志数据。",
     ["JOURNAL_SELECT"] = "选择一个条目以查看详情。",
     ["JOURNAL_NO_DATA"] = "在功能管理中打开 Catalog 下的资料片即可查看副本数据。",
-    ["JOURNAL_SEARCH"] = "搜索副本……",
+    ["JOURNAL_SEARCH"] = "搜索副本......",
     ["JOURNAL_STATS"] = "%d 个副本",
     ["JOURNAL_STATS_FILTERED"] = "%d/%d 个副本",
     ["JOURNAL_STATS_SHOWING"] = "显示 %d/%d 个副本",
@@ -170,7 +170,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["VENDORS_EMPTY"] = "未加载NPC数据。",
     ["VENDORS_SELECT"] = "选择一个NPC以查看详情。",
-    ["VENDORS_SEARCH"] = "搜索NPC或物品……",
+    ["VENDORS_SEARCH"] = "搜索NPC或物品......",
     ["VENDORS_ITEMS_SHORT"] = "件",
     ["VENDORS_UNKNOWN"] = "未知NPC",
     ["VENDORS_UNKNOWN_LOCATION"] = "未知位置",
@@ -205,9 +205,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["VENDORS_OPEN_WAYPIN_TT"] = "在 Notes 中打开此NPC的 OneWay Pin。",
     ["VENDORS_STATS"] = "%d 个NPC，%d 件独特物品",
     ["VENDORS_STATS_SHOWING"] = "显示 %d/%d 个NPC",
-    ["VENDORS_LOADING"] = "加载中……",
+    ["VENDORS_LOADING"] = "加载中......",
     ["VENDORS_ZONE_CURRENT"] = "仅当前区域",
-    ["VENDORS_ZONE_SEARCH"] = "搜索区域……",
+    ["VENDORS_ZONE_SEARCH"] = "搜索区域......",
     ["VENDORS_FILTER_CLEAR"] = "清除",
     ["VENDORS_CURRENCY_ALL"] = "所有货币",
 
@@ -258,7 +258,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TRADESKILLS_EMPTY"] = "未加载专业技能数据。",
     ["TRADESKILLS_SELECT"] = "选择一个专业以查看配方。",
     ["TRADESKILLS_NO_DATA"] = "在功能管理中打开专业即可查看专业数据。",
-    ["TRADESKILLS_SEARCH"] = "搜索配方……",
+    ["TRADESKILLS_SEARCH"] = "搜索配方......",
     ["TRADESKILLS_FILTER_CLEAR"] = "清除",
     ["TRADESKILLS_EXPANSION_ALL"] = "所有资料片",
     ["TRADESKILLS_RECIPES"] = "%d 个配方",
@@ -293,7 +293,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["QUESTS_EMPTY"] = "没有符合筛选条件的任务。",
     ["QUESTS_SELECT"] = "选择一个任务以查看详情。",
-    ["QUESTS_SEARCH"] = "搜索任务……",
+    ["QUESTS_SEARCH"] = "搜索任务......",
     ["QUESTS_CLEAR"] = "清除",
     ["QUESTS_EXPANSION_ALL"] = "所有资料片",
     ["QUESTS_ZONE_ALL"] = "所有区域",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["QUESTS_DEFAULT_EMPTY"] = "没有进行中或收藏的任务。搜索或选择筛选条件以浏览所有任务。",
     ["QUESTS_STATUS_COUNT"] = "%d 个任务",
     ["QUESTS_STATUS_CHAIN"] = "任务链: %d",
-    ["QUESTS_LOADING"] = "正在加载… %d",
+    ["QUESTS_LOADING"] = "正在加载... %d",
     ["QUESTS_STATUS_CAPPED"] = "显示 %d / %d (上限 %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "列表在 %d 条处停止。更改筛选条件以查看更多。",
     ["QUESTS_SHOW_ON_MAP"] = "在地图上显示",
@@ -379,7 +379,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["QUESTS_PROGRESS_WARBAND"] = "已完成（战团）",
 
     ["ITEMSEARCH_TITLE"] = "物品搜索",
-    ["ITEMSEARCH_PLACEHOLDER"] = "搜索物品……",
+    ["ITEMSEARCH_PLACEHOLDER"] = "搜索物品......",
     ["ITEMSEARCH_FILTER_CLEAR"] = "清除",
     ["ITEMSEARCH_EMPTY"] = "没有可显示的物品。",
     ["ITEMSEARCH_SOURCE_UNAVAIL"] = "不可用。请在管理功能中加载其数据插件。",
@@ -387,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["ITEMSEARCH_SELECT"] = "选择一件物品以查看详情。",
     ["ITEMSEARCH_RESULTS"] = "%d 个结果",
-    ["ITEMSEARCH_LOADING"] = "正在加载… %d",
+    ["ITEMSEARCH_LOADING"] = "正在加载... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "正在浏览 %d 件物品",
     ["ITEMSEARCH_MIN_CHARS"] = "至少输入 2 个字符以搜索。",
     ["ITEMSEARCH_NOTICE"] = "显示来自商人、副本首领掉落、库存等的物品。这些不仅仅是你拥有的物品，而是你见过或已知会掉落的所有物品。",
@@ -429,15 +429,14 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["ITEMSEARCH_VENDOR_PRICE"] = "商人价格",
     ["ITEMSEARCH_AH_PRICE"] = "拍卖行价格",
     ["ITEMSEARCH_NOT_SELLABLE"] = "无法出售",
-    ["ITEMSEARCH_NO_AH_DATA"] = "无拍卖行数据——打开拍卖行并扫描",
+    ["ITEMSEARCH_NO_AH_DATA"] = "无拍卖行数据 -  - 打开拍卖行并扫描",
     ["ITEMSEARCH_SCAN_COMPLETE"] = "扫描完成",
-    ["ITEMSEARCH_SCANNING"] = "扫描中……",
-    ["ITEMSEARCH_SCAN_WAITING"] = "等待拍卖行服务器……",
-    ["ITEMSEARCH_SCAN_PROCESSING"] = "处理中 %d%% ……",
+    ["ITEMSEARCH_SCANNING"] = "扫描中......",
+    ["ITEMSEARCH_SCAN_WAITING"] = "等待拍卖行服务器......",
+    ["ITEMSEARCH_SCAN_PROCESSING"] = "处理中 %d%% ......",
     ["ITEMSEARCH_AH_AGO"] = "前",
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d 天",
     ["ITEMSEARCH_AH_AUCTIONS"] = "件拍卖",
-
 
     ["SETTINGS_DB_NAME_CATALOG"] = "Catalog 核心",
     ["SETTINGS_DB_DESC_CATALOG"] = "插件主要设置和界面状态。",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "打开 Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "物品搜索",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "高级过滤器",
     ["QUESTS_CLEAR_ADVANCED"] = "清除高级",
     ["QUESTS_GROUP_SIZE"] = "团体规模",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["QUESTS_FLAG_LOCAL_POI"] = "有本地地图标记",
     ["QUESTS_FLAG_ON_MAP"] = "显示在地图上",
     ["QUESTS_FLAG_START_EVENT"] = "开始活动",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "实时 EJ 合并错误: %s",
     ["QUESTS_NPC_ID_LINE"] = "NPC ID: %s",

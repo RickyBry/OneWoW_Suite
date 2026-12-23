@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — itIT (no official IT client), pending native review.
 OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["PLAYMOUNTS_TITLE"] = "Cavalcature dei giocatori",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Richiede: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "Stato: rilevato",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "Stato: non rilevato",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Attiva o disattiva le righe sul tooltip della cavalcatura in QoL → Tooltip → Cavalcature dei giocatori.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Attiva o disattiva le righe sul tooltip della cavalcatura in QoL >> Tooltip >> Cavalcature dei giocatori.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Mostra impostazioni",
 })

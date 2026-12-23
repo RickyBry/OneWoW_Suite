@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["FRAMEMOVER_TITLE"] = "框体移动器",
-    ["FRAMEMOVER_DESC"] = "拖动暴雪界面框体以重新摆放它们。使用 Ctrl+滚轮进行缩放。在启用“限制在屏幕内”时，按住 Alt 拖动可将框体部分移出屏幕。位置和缩放可在会话之间保留。",
+    ["FRAMEMOVER_DESC"] = "拖动暴雪界面框体以重新摆放它们。使用 Ctrl+滚轮进行缩放。在启用\"限制在屏幕内\"时，按住 Alt 拖动可将框体部分移出屏幕。位置和缩放可在会话之间保留。",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "需按住 Shift 才能拖动",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Ctrl+滚轮缩放",

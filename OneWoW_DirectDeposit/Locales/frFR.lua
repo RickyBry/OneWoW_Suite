@@ -6,7 +6,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["ADDON_TITLE"] = "Dépôt Direct",
     ["ADDON_SUBTITLE"] = "Gestion Automatique de l'Or de la Banque de bataillon",
 
-
     ["TAB_GOLD"] = "Or",
 
     ["DIRECT_DEPOSIT_TITLE"] = "Dépôt Direct",
@@ -53,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["ITEM_DEPOSIT_WARBAND"] = "Bataillon",
     ["ITEM_DEPOSIT_PERSONAL"] = "Personnel",
 
-    ["CLEAR"] = "Effacer",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Cliquez pour afficher les paramètres",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -98,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Ajout Rapide : Banque Personnelle",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Ajout Rapide : Banque de bataillon",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Ajout Rapide : Banque de Guilde",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Regle d'exclusion de bataillon",
     ["MSG_FAILED_ADD_ITEM"] = "Impossible d'ajouter l'objet",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "Objet deja exclu",

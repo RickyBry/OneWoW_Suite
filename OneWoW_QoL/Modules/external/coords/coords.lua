@@ -320,7 +320,7 @@ function CoordsModule:CopyCoordinates()
     if x then
         local coordString = format("%.2f %.2f", x, y)
         OneWoW.CopyPaste:Copy(L["COORDS_COPY_TITLE"], coordString)
-        print("|cFFFFD100OneWoW QoL:|r " .. format(L["COORDS_COPIED"], coordString))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. format(L["COORDS_COPIED"], coordString))
     end
 end
 

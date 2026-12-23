@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["AUTOOPEN_TITLE"] = "自动打开",
@@ -10,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["AUTOOPEN_OPENING"] = "正在自动打开：%s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "添加物品以防止自动打开将其打开。",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "已从黑名单移除：%s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "已加入黑名单：%s",
 })

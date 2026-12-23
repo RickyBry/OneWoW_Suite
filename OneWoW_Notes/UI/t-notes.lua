@@ -103,7 +103,7 @@ function ns.UI.CreateNotesTab(parent)
         if ns.NotesCategories then
             for _, category in ipairs(ns.NotesCategories:GetCategories()) do
                 catOpts[#catOpts + 1] = {
-                    text = category,
+                    text = ns.CategoryLabel(category),
                     value = category,
                     rightText = ns.UI.FormatSectionCount(catCounts.byCategory[category] or 0),
                 }
@@ -355,7 +355,7 @@ function ns.UI.CreateNotesTab(parent)
 
             local categoryLine = OneWoW_GUI:CreateFS(editorHeader, 10)
             categoryLine:SetPoint("BOTTOMRIGHT", editorHeader, "BOTTOMRIGHT", -12, Detail.META_LINE_Y_LOWER)
-            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], GENERAL))
+            categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], L["CAT_GENERAL"]))
             OneWoW_GUI:BindThemeColor(categoryLine, "text", "ACCENT_PRIMARY")
             categoryLine:SetJustifyH("RIGHT")
             editorHeader.categoryLine = categoryLine
@@ -589,7 +589,7 @@ function ns.UI.CreateNotesTab(parent)
                 if detailPanel.editorContent.header then
                     local header = detailPanel.editorContent.header
                     if header.categoryLine then
-                        header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], note.category or GENERAL))
+                        header.categoryLine:SetText(string.format(L["UI_CATEGORY_WITH_VALUE"], ns.CategoryLabel(note.category)))
                     end
                     if header.noteTypeLine then
                         local noteType = note.noteType or "standard"

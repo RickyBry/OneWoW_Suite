@@ -1,6 +1,5 @@
 local ADDON_NAME, ns = ...
 
--- Machine-drafted — pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
 
     ["CTX_OPEN_TRACKERS"] = "打开 Trackers",
@@ -24,7 +23,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["FARM_COL_TOTAL"]                  = "堆叠价值",
 
     ["FARM_PIN_HEADERS"]                = "在固定窗口上显示列标题",
-    ["FARM_SESSION_ACTIVE"]             = "显示自上次“从现在开始计数”以来获得的数量。",
+    ["FARM_SESSION_ACTIVE"]             = "显示自上次\"从现在开始计数\"以来获得的数量。",
     ["FARM_SNAPSHOT"]                   = "从现在开始计数",
     ["FARM_SNAPSHOT_TT"]                = "记住你背包当前的内容。数量和堆叠价值仅显示此后拾取的物品（会话刷取）。",
     ["FARM_RESET_TOTALS"]              = "显示背包总量",
@@ -145,9 +144,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TRACKER_TRACK_HINT"]            = "取消勾选则仅作信息显示（无复选框，不计入完成）",
     ["TRACKER_RESET_LABEL"]           = "重置：",
     ["TRACKER_RESET_DEFAULT"]         = "与列表相同（默认）",
-    ["TRACKER_RESET_DAILY"]           = "每日 — 每天重置",
-    ["TRACKER_RESET_WEEKLY"]          = "每周 — 在区域重置日重置",
-    ["TRACKER_RESET_NEVER"]           = "从不 — 仅手动",
+    ["TRACKER_RESET_DAILY"]           = "每日  -  每天重置",
+    ["TRACKER_RESET_WEEKLY"]          = "每周  -  在区域重置日重置",
+    ["TRACKER_RESET_NEVER"]           = "从不  -  仅手动",
     ["TRACKER_NOTES_LABEL"]           = "备注（悬停时显示）：",
     ["TRACKER_HOVER_ACTIONS"]         = "将鼠标悬停在分组或步骤上可查看更多操作。",
     ["TRACKER_MARK_COMPLETE"]         = "标记为完成",
@@ -182,9 +181,9 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["SETTINGS_PINNED_SCALE"]         = "置顶窗口缩放",
     ["SETTINGS_PINNED_SCALE_DESC"]    = "缩放所有置顶的追踪器列表。",
     ["RESET_REGION_AUTO"]             = "自动检测（推荐）",
-    ["RESET_REGION_US"]               = "北美 — 周二",
-    ["RESET_REGION_EU"]               = "欧洲 — 周三",
-    ["RESET_REGION_ASIA"]             = "亚洲 / KR / TW — 周四",
+    ["RESET_REGION_US"]               = "北美  -  周二",
+    ["RESET_REGION_EU"]               = "欧洲  -  周三",
+    ["RESET_REGION_ASIA"]             = "亚洲 / KR / TW  -  周四",
 
     ["TRACKER_WIZARD_HEADER"]             = "你想追踪什么？",
     ["TRACKER_WIZARD_DESC"]             = "选择模板快速开始，或创建空白列表。",
@@ -355,7 +354,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TRACKER_FL_CAMPAIGN_ID"]             = "战役ID",
     ["TRACKER_FH_CAMPAIGN_ID"]             = "例如 32",
     ["TRACKER_FL_OBJECTIVE_INDEX"]             = "目标序号",
-    -- Preset, guide, and tooltip strings. Machine-drafted outside enUS.
     ["TRACKER_RESET_WEEKLY_MSG"] = "追踪器每周进度已重置。",
     ["TRACKER_RESET_DAILY_MSG"] = "追踪器每日进度已重置。",
     ["TRACKER_TT_NOTES"] = "备注：",

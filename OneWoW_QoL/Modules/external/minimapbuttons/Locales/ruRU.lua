@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["MMBTNS_TITLE"] = "Сборщик кнопок мини-карты",
@@ -48,7 +47,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMBTNS_ICONS_DISABLED"] = "Отключено",
     ["MMBTNS_ICONS_DISABLED_INSTALLED"] = "Отключено (Установлено)",
     ["MMBTNS_ICONS_REMOVE_TT"] = "Удалить эту запись из списка",
-    ["MMBTNS_ICONS_REMOVE_LOCKED_TT"] = "Этот аддон сейчас загружен. Переключите его значок на «Скрыть», если не хотите его видеть; удалить запись можно только после отключения или удаления аддона.",
+    ["MMBTNS_ICONS_REMOVE_LOCKED_TT"] = "Этот аддон сейчас загружен. Переключите его значок на \"Скрыть\", если не хотите его видеть; удалить запись можно только после отключения или удаления аддона.",
 
     ["MMBTNS_SETTINGS_HEADER"] = "Настройки сборщика",
     ["MMBTNS_LAYOUT_HEADER"] = "Раскладка",
@@ -69,7 +68,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMBTNS_CONTEXT_LOCK"] = "Зафиксировать положение",
     ["MMBTNS_CONTEXT_REFRESH"] = "Обновить кнопки",
 
-    ["MMBTNS_1X1_WARNING"] = "Невозможно задать раскладку 1x1 при нескольких кнопках. Макс. строк сброшено до «без ограничения».",
+    ["MMBTNS_1X1_WARNING"] = "Невозможно задать раскладку 1x1 при нескольких кнопках. Макс. строк сброшено до \"без ограничения\".",
 
     ["MMBTNS_COLLECT"] = "Собрать кнопки миникарты",
     ["MMBTNS_COLLECT_DESC"] = "Значки с выбором Сборщик переходят в кнопку OneWoW. Выключите, чтобы вернуть их на миникарту. Выбор каждого значка сохраняется.",

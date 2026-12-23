@@ -301,7 +301,7 @@ function ns.UI.ShowCategoryManager(initialSection)
             else
                 nameFS:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             end
-            nameFS:SetText(catName)
+            nameFS:SetText(ns.CategoryLabel(catName))
             OneWoW_GUI:BindThemeColor(nameFS, "text", isBuiltin and "TEXT_SECONDARY" or "TEXT_PRIMARY")
             row:Show()
             yPos = yPos + ROW_H + ROW_GAP

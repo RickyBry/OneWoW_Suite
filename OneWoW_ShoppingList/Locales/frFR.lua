@@ -33,7 +33,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_LABEL_LANGUAGE"] = "Langue:",
 
     ["OWSL_STATUS_TOTAL"] = "%d/%d (Total)",
-    ["OWSL_STATUS_ALTS"] = "%d/%d (Alts)",
+    ["OWSL_STATUS_ALTS"] = "%d/%d (rerolls)",
     ["OWSL_STATUS_NOT_FOUND"] = "Pas trouvé",
 
     ["OWSL_TOOLTIP_HEADER"] = "Liste de courses",
@@ -144,7 +144,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_MSG_NO_RECIPES"] = "Aucune recette trouvée pour cet article",
     ["OWSL_MSG_NO_INGREDIENTS"] = "Aucun ingrédient trouvé pour cette recette",
     ["OWSL_MSG_CRAFT_ORDER_FAILED_ERR"] = "Échec de la création de la commande de création : %s",
-    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Commande d'artisanat créée sous '%s' avec %d ingrédient%s%s",
+    ["OWSL_MSG_CRAFT_ORDER_UNDER"] = "Commande d'artisanat créée sous '%s' avec %d ingrédients%s",
     ["OWSL_MSG_NO_INGREDIENTS_ADDED"] = "Aucun ingrédient n'a été ajouté",
     ["OWSL_MSG_PROF_DATA_NOT_READY"] = "Les données professionnelles ne sont pas prêtes. Veuillez d'abord scanner vos professions",
     ["OWSL_MSG_NO_ITEMS_IN_LIST"] = "Aucun élément dans la liste actuelle",
@@ -159,7 +159,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_MSG_NO_VALID_ITEMS"] = "Aucun élément valide trouvé à importer",
     ["OWSL_MSG_LOADING_ITEMS"] = "Chargement de %d éléments depuis le serveur...",
     ["OWSL_MSG_IMPORTED_SUMMARY"] = "%d éléments importés avec des ID, %d par nom uniquement",
-    ["OWSL_MSG_ADDED_BY_NAME_NOTE"] = "%d éléments ajoutés par nom. Vous pouvez rechercher manuellement les ID d’articles et les mettre à jour ultérieurement.",
+    ["OWSL_MSG_ADDED_BY_NAME_NOTE"] = "%d éléments ajoutés par nom. Vous pouvez rechercher manuellement les ID d'articles et les mettre à jour ultérieurement.",
     ["OWSL_MSG_NO_UNRESOLVED"] = "Aucun élément non résolu à analyser",
     ["OWSL_MSG_SCANNING_UNRESOLVED"] = "Analyse de %d éléments non résolus...",
     ["OWSL_MSG_SCAN_COMPLETE"] = "Scan terminé ! Résolu : %d, Correspondances partielles : %d, Introuvable : %d",
@@ -191,7 +191,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_SETTINGS_SHOW_BAG_BUTTONS"] = "Afficher la superposition sur les articles du sac",
     ["OWSL_SETTINGS_SHOW_PROF_BUTTONS"] = "Afficher les boutons dans l'interface utilisateur de la profession",
     ["OWSL_SETTINGS_SHOW_ORDERS_BUTTONS"] = "Afficher les boutons de liste dans OrdersUI",
-    ["OWSL_SETTINGS_SHOW_AH_BUTTON"] = "Afficher le bouton dans l’hôtel des ventes",
+    ["OWSL_SETTINGS_SHOW_AH_BUTTON"] = "Afficher le bouton dans l'hôtel des ventes",
     ["OWSL_SETTINGS_CONFIRMATIONS"] = "CONFIRMATIONS",
     ["OWSL_SETTINGS_CONFIRM_ITEM_DELETE"] = "Confirmer la suppression d'objets",
     ["OWSL_SETTINGS_CONFIRM_LIST_DELETE"] = "Confirmer la suppression de listes",
@@ -200,7 +200,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_DIALOG_SET_LIST_QTY"] = "Définir la quantité de commande de produits artisanaux :",
     ["OWSL_DIALOG_PROF_CRAFT_COUNT"] = "Nombre de fabrications à ajouter :",
     ["OWSL_STATUS_ITEMS_SUMMARY"] = "%d éléments (%d terminés)",
-
 
     ["OWSL_ITEM_PREFIX"] = "Article %d",
 
@@ -219,7 +218,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_TOAST_SCAN_DESC"] = "%d éléments résolus automatiquement !",
     ["OWSL_TOAST_AUTO_RESOLVED"] = "Élément résolu automatiquement",
 
-
     ["OWSL_BAG_BUTTON_TOOLTIP"] = "Liste de courses",
     ["OWSL_BAG_BUTTON_DESC"] = "Cliquez pour ouvrir la liste de courses",
 
@@ -234,7 +232,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["OWSL_TAB_SHOPPING"] = "Courses",
     ["OWSL_BTN_LIST"] = "Liste",
-    ["OWSL_MENU_FARM"] = "Farm",
+    ["OWSL_MENU_FARM"] = "Récolte",
     ["OWSL_SEND_TO_SHOPPING"] = "Envoyer dans la liste de courses",
     ["OWSL_TT_CREATE_SHIPMENT"] = "Préparez un envoi à l'un de vos autres personnages suivis. Par défaut, vous le vérifiez dans la boîte aux lettres OneWoW avant de l'envoyer.",
     ["OWSL_SEND_TO_FARM"] = "Envoyer vers Farming",
@@ -250,7 +248,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["BINDING_HEADER_ONEWOW_SHOPPING_LIST"] = "|cFF00FF00OneWoW|r Shopping List",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_TOGGLE"] = "Basculer la liste de courses",
     ["BINDING_NAME_ONEWOW_SHOPPING_LIST_ADD_ITEM"] = "Ajouter un objet à la liste de courses par défaut",
-    -- machine-drafted locale-ui keys
     ["OWSL_MSG_MERGED_SUFFIX"] = " (fusionne)",
     ["OWSL_MSG_ORDER_DETAILS_UNREADABLE"] = "Impossible de lire les details de la commande d'artisanat.",
     ["OWSL_MSG_NO_CRAFT_ORDER"] = "Aucune commande d'artisanat selectionnee.",
@@ -267,5 +264,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["OWSL_CMD_HELP_HIDE"] = "  |cFFFFFFFF/1wsl hide|r - Masquer la fenetre principale",
     ["OWSL_CMD_HELP_ADD"] = "  |cFFFFFFFF/1wsl add <itemID>|r - Ajouter un objet a la liste active",
     ["OWSL_CMD_HELP_FARM"] = "  |cFFFFFFFF/1wsl farm|r - Afficher l'onglet Recolte",
+
+    ["OWSL_MSG_CRAFT_ORDER_UNDER_ONE"] = "Commande d'artisanat créée sous '%s' avec 1 ingrédient%s",
 
 })

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["QUESTTOOLS_TITLE"] = "任務工具",
@@ -39,6 +38,6 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["QUESTTOOLS_DEBUG_API_LINE"] = "  API 順序 %s 名稱 %s 圖示 %s",
     ["QUESTTOOLS_DEBUG_API_NIL"] = "  API: (nil)",
     ["QUESTTOOLS_DEBUG_UI_HEADER"] = "  UI (GossipFrame 捲動按鈕)：",
-    ["QUESTTOOLS_DEBUG_UI_NONE"] = "    (無 - GossipFrame 是否已開啟？)",
+    ["QUESTTOOLS_DEBUG_UI_NONE"] = "  (無 - GossipFrame 是否已開啟？)",
 
 })

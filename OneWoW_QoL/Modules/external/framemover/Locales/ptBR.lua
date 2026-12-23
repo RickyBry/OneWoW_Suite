@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["FRAMEMOVER_TITLE"] = "Movedor de quadros",
-    ["FRAMEMOVER_DESC"] = "Arraste os quadros da interface da Blizzard para reposicioná-los. Use Ctrl+Rolagem para dimensionar. Segure Alt ao arrastar para mover os quadros parcialmente para fora da tela quando «Confinar à tela» estiver ativado. Posições e escalas podem persistir entre sessões.",
+    ["FRAMEMOVER_DESC"] = "Arraste os quadros da interface da Blizzard para reposicioná-los. Use Ctrl+Rolagem para dimensionar. Segure Alt ao arrastar para mover os quadros parcialmente para fora da tela quando \"Confinar à tela\" estiver ativado. Posições e escalas podem persistir entre sessões.",
 
     ["FRAMEMOVER_TOGGLE_REQUIRE_SHIFT"] = "Exigir Shift para arrastar",
     ["FRAMEMOVER_TOGGLE_ENABLE_SCALING"] = "Dimensionamento com Ctrl+Rolagem",

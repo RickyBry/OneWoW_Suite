@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — ptBR, pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["DB_KEYS_CANONICAL"] = "chave de personagem unificada em %d transacao(oes).",
     ["ACCT_SRC_TRANSMOG"] = "Transmogrificador",
@@ -12,7 +11,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["ACCT_SRC_BLACK_MARKET"] = "Mercado negro",
     ["ACCT_SRC_FLIGHT_MASTER"] = "Mestre de voo",
     ["ACCT_SRC_POSTMASTER"] = "Chefe do correio",
-    ["ACCT_SRC_OFFLINE"] = "Offline",
+    ["ACCT_SRC_OFFLINE"] = "Desconectado",
     ["ACCT_SRC_WARBAND_BANK"] = "Banco do bando de guerra",
     ["ACCT_SRC_CHARACTER_BANK"] = "Banco do personagem",
     ["ACCT_SRC_CUSTOMER"] = "Cliente",

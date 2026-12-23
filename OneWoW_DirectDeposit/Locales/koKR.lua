@@ -6,7 +6,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["ADDON_TITLE"] = "자동 입금",
     ["ADDON_SUBTITLE"] = "전투부대 은행 골드 자동 관리",
 
-
     ["TAB_GOLD"] = "골드",
 
     ["DIRECT_DEPOSIT_TITLE"] = "자동 입금",
@@ -53,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["ITEM_DEPOSIT_WARBAND"] = "전투부대",
     ["ITEM_DEPOSIT_PERSONAL"] = "개인",
 
-    ["CLEAR"] = "지우기",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "클릭하여 설정 전환",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -98,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "빠른 추가: 개인 은행",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "빠른 추가: 전투부대 은행",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "빠른 추가: 길드 은행",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "전투부대 제외 규칙",
     ["MSG_FAILED_ADD_ITEM"] = "아이템을 추가하지 못했습니다",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "이미 제외된 아이템입니다",

@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhCN, pending native review.
 OneWoW.Locale:Register(M._scope, "zhCN", {
     ["ICONBROWSER_TITLE"] = "图标设计器按钮",
     ["ICONBROWSER_DESC"] = "在宏、银行标签、公会银行标签、装备配置方案和幻化外观方案的图标选择器中添加图标设计器按钮。仍可使用默认选择器。加载 IconBrowser 插件时，此功能保持关闭。",

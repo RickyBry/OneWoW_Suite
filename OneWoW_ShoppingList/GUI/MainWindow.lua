@@ -1350,13 +1350,18 @@ function MainWindow:StartCraftOrder(listName, itemID, quantity, recipe)
         ns.ShoppingList:AddItemToList(craftOrderName, ingredient.itemID, ingredient.baseQuantity)
     end
 
-    local s = #ingredients ~= 1 and "s" or ""
     local mergedSuffix = ""
     if merged then
         mergedSuffix = L["OWSL_MSG_MERGED_SUFFIX"]
     end
-    print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L["OWSL_MSG_CRAFT_ORDER_UNDER"],
-        craftOrderName, #ingredients, s, mergedSuffix))
+    local msgKey = #ingredients == 1 and "OWSL_MSG_CRAFT_ORDER_UNDER_ONE" or "OWSL_MSG_CRAFT_ORDER_UNDER"
+    if #ingredients == 1 then
+        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L[msgKey],
+            craftOrderName, mergedSuffix))
+    else
+        print(string.format(L["ADDON_CHAT_PREFIX"] .. " " .. L[msgKey],
+            craftOrderName, #ingredients, mergedSuffix))
+    end
 
     MainWindow:RefreshSidebar()
     MainWindow:RefreshItemList()

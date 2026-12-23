@@ -12,7 +12,6 @@ OneWoW.Locale:RegisterShared("ptBR", {
     ["LANGUAGE_SELECTION"] = "Seleção de idioma",
     ["LANGUAGE_DESC"] = "Escolha o idioma da interface do addon. As alterações são aplicadas na hora.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Tema - Cor",
     ["THEME_DESC"] = "Os temas estão agrupados abaixo. \"Aleatório\" escolhe uma paleta a cada recarregamento; reabra o menu e escolha Aleatório para sortear outra nesta sessão.",
@@ -44,8 +43,8 @@ OneWoW.Locale:RegisterShared("ptBR", {
     ["THEME_OBSIDIAN"] = "Obsidiana minimalista",
     ["THEME_MONOCHROME"] = "Monocromático Pro",
     ["THEME_TWILIGHT"] = "Crepúsculo compacto",
-    ["THEME_NEON"] = "Neon Synthwave",
-    ["THEME_GLASSMORPHIC"] = "Glassmorphic",
+    ["THEME_NEON"] = "Neon synthwave",
+    ["THEME_GLASSMORPHIC"] = "Vidro fosco",
     ["THEME_LIGHTMODE"] = "Branco minimalista",
     ["THEME_RETRO"] = "Retrô clássico",
     ["THEME_FANTASY"] = "Fantasia RPG",
@@ -430,7 +429,6 @@ OneWoW.Locale:RegisterShared("ptBR", {
     ["TOAST_NEW_UPGRADE"] = "Melhoria de equipamento!",
     ["TOAST_UPGRADES_NOTE"] = "Mostrado quando uma melhoria para este personagem aparece nas bolsas. Usa as mesmas regras de nivel do item ou Pawn da sobreposicao de melhorias. Se o modo dessa sobreposicao estiver desligado, nenhum alerta de melhoria aparece.",
     ["TOAST_INSTANCE_CLICK"] = "Clique para ver no Diário",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Gerenciador de bancos de dados",
     ["DATABASE_MANAGER_DESC"] = "Gerencie os bancos de dados do addon. Clique em Redefinir para limpar completamente um banco de dados e forçar o recarregamento da interface.",

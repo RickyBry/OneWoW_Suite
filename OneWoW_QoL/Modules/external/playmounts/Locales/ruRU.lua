@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["PLAYMOUNTS_TITLE"] = "Средства передвижения игроков",
@@ -25,6 +24,6 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["PLAYMOUNTS_TOOLTIP_REQUIRES"] = "Требуется: OneWoW Core",
     ["PLAYMOUNTS_TOOLTIP_DETECTED"] = "Статус: обнаружено",
     ["PLAYMOUNTS_TOOLTIP_NOT_DETECTED"] = "Статус: не обнаружено",
-    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Включайте или отключайте строки подсказки о транспорте в QoL → Подсказки → Транспорт игроков.",
+    ["PLAYMOUNTS_TOOLTIP_NOTE"] = "Включайте или отключайте строки подсказки о транспорте в QoL >> Подсказки >> Транспорт игроков.",
     ["PLAYMOUNTS_TOOLTIP_VIEW_BTN"] = "Открыть настройки",
 })

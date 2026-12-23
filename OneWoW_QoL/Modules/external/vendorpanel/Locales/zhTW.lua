@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — zhTW (Taiwan terms), pending native review.
 OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["VENDORPANEL_TITLE"] = "商人面板",
@@ -15,7 +14,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["VENDOR_JUNK_MANAGER"] = "垃圾管理器",
     ["VENDOR_SELL_JUNK"] = "左鍵點擊以販售所有垃圾物品",
     ["VENDOR_TOGGLE_PANEL"] = "右鍵點擊以切換垃圾面板",
-    ["VENDOR_COUNTS_LABEL"] = "可銷毀：%d   可販售：%d",
+    ["VENDOR_COUNTS_LABEL"] = "可銷毀：%d  可販售：%d",
     ["VENDOR_SELL_COUNTS"] = "販售（%d/%d）",
     ["VENDOR_TOGGLE_PANEL_TOOLTIP"] = "切換垃圾面板",
     ["VENDOR_HIDE_PANEL"] = "點擊以隱藏垃圾面板",
@@ -89,7 +88,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["VENDOR_EX_TOYS"] = "玩具",
     ["VENDOR_EX_COSMETICS"] = "外觀",
     ["VENDOR_EX_HOUSING"] = "住宅",
-    ["VENDOR_VF_DETECTED"] = "偵測到 VendorFilter。商人面板現已包含相同的商人篩選、隱藏已知和分類排除功能——你可以放心停用 VendorFilter 以避免衝突。",
+    ["VENDOR_VF_DETECTED"] = "偵測到 VendorFilter。商人面板現已包含相同的商人篩選、隱藏已知和分類排除功能 -  - 你可以放心停用 VendorFilter 以避免衝突。",
 
     ["VENDOR_PRESET_CONSUMABLES"] = "消耗品",
     ["VENDOR_PRESET_WHITES"] = "白色品質",
@@ -121,12 +120,12 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["VENDOR_SAVE_FILTER_PICK"] = "選擇一個槽位來儲存此篩選。",
     ["VENDOR_FILTER_NAME_LABEL"] = "按鈕標題",
     ["VENDOR_FILTER_REPLACE"] = "是否以目前的搜尋取代已儲存的篩選「%s」？",
-    ["VENDOR_FILTER_REPLACE_HINT"] = "槽位已被「%s」占用——儲存將取代它。",
+    ["VENDOR_FILTER_REPLACE_HINT"] = "槽位已被「%s」占用 -  - 儲存將取代它。",
     ["VENDOR_FILTER_SAVED"] = "已儲存篩選「%s」。",
     ["VENDOR_FILTER_SLOT_CLEARED"] = "已清除自訂篩選槽位 %d。",
     ["VENDOR_CUSTOM_SLOT"] = "自訂 %d",
     ["VENDOR_CUSTOM_SLOT_APPLY"] = "點擊以新增符合的物品並切換到販售清單。",
-    ["VENDOR_SLOT_EMPTY"] = "空槽位——使用儲存篩選在此存放搜尋。",
+    ["VENDOR_SLOT_EMPTY"] = "空槽位 -  - 使用儲存篩選在此存放搜尋。",
     ["VENDOR_SLOT_CLEAR_TT"] = "清除此已儲存的篩選",
     ["VENDOR_SAVE_NEED_TITLE"] = "請輸入此篩選的標題。",
     ["VENDOR_SECTION_MORE_WAYS"] = "更多新增方式",

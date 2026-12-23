@@ -9,7 +9,6 @@ ns.Locale:RegisterShared("deDE", {
     ["LANGUAGE_SELECTION"] = "Sprachauswahl",
     ["LANGUAGE_DESC"] = "Wähle die Sprache der Addon-Oberfläche. Änderungen werden sofort übernommen.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Thema - Farbe",
     ["THEME_DESC"] = "Die Themen sind unten gruppiert. \"Zufällig\" wählt bei jedem Neuladen eine Palette; öffne das Menü erneut und wähle Zufällig, um in dieser Sitzung neu zu würfeln.",
@@ -84,7 +83,7 @@ ns.Locale:RegisterShared("deDE", {
     ["ICON_THEME_FIRE"] = "Feuer",
     ["ICON_THEME_FROST"] = "Frost",
     ["SEASONAL_REGION"] = "Feiertagssatz",
-    ["SEASONAL_REGION_AUTO"] = "Auto",
+    ["SEASONAL_REGION_AUTO"] = "Automatisch",
     ["SEASONAL_REGION_US"] = "US",
     ["SEASONAL_REGION_EU"] = "EU",
     ["SEASONAL_REGION_ASIA"] = "Asien",
@@ -427,7 +426,6 @@ ns.Locale:RegisterShared("deDE", {
     ["TOAST_NEW_UPGRADE"] = "Ausrüstungsverbesserung!",
     ["TOAST_UPGRADES_NOTE"] = "Wird angezeigt, wenn eine Verbesserung für diesen Charakter in Euren Taschen erscheint. Nutzt dieselben Gegenstandsstufe- oder Pawn-Regeln wie das Verbesserungs-Overlay. Ist der Overlay-Modus Aus, erscheint kein Verbesserungshinweis.",
     ["TOAST_INSTANCE_CLICK"] = "Klicken, um im Journal anzuzeigen",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Datenbankmanager",
     ["DATABASE_MANAGER_DESC"] = "Verwaltet die Addon-Datenbanken. Klickt auf Zurücksetzen, um eine Datenbank vollständig zu leeren und einen UI-Neuladen zu erzwingen.",

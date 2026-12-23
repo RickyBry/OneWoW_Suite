@@ -1,12 +1,10 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(ADDON_NAME, "esMX", {
 
     ["CTX_OPEN_DD"] = "Abrir Direct Deposit",
     ["ADDON_TITLE"] = "Depósito Directo",
     ["ADDON_SUBTITLE"] = "Gestión Automática de Oro del Banco de la banda guerrera",
-
 
     ["TAB_GOLD"] = "Oro",
 
@@ -54,9 +52,6 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["ITEM_DEPOSIT_WARBAND"] = "Banda guerrera",
     ["ITEM_DEPOSIT_PERSONAL"] = "Personal",
 
-    ["CLEAR"] = "Limpiar",
-
-
     ["MINIMAP_TOOLTIP_HINT"] = "Clic para alternar la configuración",
 
     ["ADDON_CHAT_PREFIX"] = "|cFFFFD100Direct Deposit:|r",
@@ -99,7 +94,6 @@ OneWoW.Locale:Register(ADDON_NAME, "esMX", {
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_PERSONAL"] = "Añadido Rápido: Banco Personal",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_WARBAND"] = "Añadido Rápido: Banco de la banda guerrera",
     ["BINDING_NAME_ONEWOW_DIRECTDEPOSIT_ADD_GUILD"] = "Añadido Rápido: Banco de Hermandad",
-    -- machine-drafted locale-ui keys
     ["WARBAND_EXCLUDE_RULE_LABEL"] = "Regla de exclusion de banda guerrera",
     ["MSG_FAILED_ADD_ITEM"] = "No se pudo anadir el objeto",
     ["MSG_ITEM_ALREADY_EXCLUDED"] = "El objeto ya esta excluido",

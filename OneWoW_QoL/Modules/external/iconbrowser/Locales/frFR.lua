@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
     ["ICONBROWSER_TITLE"] = "Bouton Créateur d'icônes",
     ["ICONBROWSER_DESC"] = "Ajoute le bouton Créateur d'icônes au sélecteur d'icônes des macros, des onglets de banque et de banque de guilde, des ensembles d'équipement et des tenues de transmogrification. Le sélecteur par défaut reste disponible. Cette fonction reste inactive si l'addon IconBrowser est chargé.",
@@ -34,7 +33,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["ICONBROWSER_DAGGER"] = "Dague",
     ["ICONBROWSER_FIST"] = "Arme de pugilat",
     ["ICONBROWSER_MACE"] = "Masse",
-    ["ICONBROWSER_POLEARM"] = "Arme d’hast",
+    ["ICONBROWSER_POLEARM"] = "Arme d'hast",
     ["ICONBROWSER_STAFF"] = "Bâton",
     ["ICONBROWSER_SWORD"] = "Épée",
     ["ICONBROWSER_WAND"] = "Baguette",

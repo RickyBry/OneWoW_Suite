@@ -2,11 +2,10 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — ruRU, pending native review.
 OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["CRAFTORDERS_TITLE"] = "Заказы на предметы",
-    ["CRAFTORDERS_DESC"] = "Заменяет список заказов разделами «Можно сделать сейчас» и «Не хватает материалов». Недостающие реагенты можно добавить в список покупок. Начните, создайте и завершите заказы «Можно сделать сейчас» прямо в списке.",
+    ["CRAFTORDERS_DESC"] = "Заменяет список заказов разделами \"Можно сделать сейчас\" и \"Не хватает материалов\". Недостающие реагенты можно добавить в список покупок. Начните, создайте и завершите заказы \"Можно сделать сейчас\" прямо в списке.",
     ["CRAFTORDERS_SECTION_READY"] = "Можно сделать сейчас",
     ["CRAFTORDERS_SECTION_MISSING"] = "Не хватает материалов",
     ["CRAFTORDERS_WEEKLY_NOT_ACCEPTED"] = "Еженедельное: не принято",
@@ -53,7 +52,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["CRAFTORDERS_USE_WOWUI"] = "WoW UI",
     ["CRAFTORDERS_USE_ONEUI"] = "One UI",
     ["CRAFTORDERS_TOGGLE_WOWUI"] = "Список WoW",
-    ["CRAFTORDERS_TOGGLE_WOWUI_DESC"] = "Показывать таблицу заказов Blizzard вместо «Можно сделать сейчас» и «Не хватает материалов».",
+    ["CRAFTORDERS_TOGGLE_WOWUI_DESC"] = "Показывать таблицу заказов Blizzard вместо \"Можно сделать сейчас\" и \"Не хватает материалов\".",
     ["CRAFTORDERS_TOGGLE_HIDE_UNLEARNED"] = "Скрыть неизученные рецепты",
     ["CRAFTORDERS_TOGGLE_HIDE_UNLEARNED_DESC"] = "Скрыть заказы, рецепт которых вы не изучили.",
     ["CRAFTORDERS_BUCKET_COUNT"] = "%d заказов",

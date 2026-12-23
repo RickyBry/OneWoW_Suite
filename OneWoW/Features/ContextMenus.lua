@@ -73,7 +73,7 @@ end
 
 local function HandlePlayerAdd(unit)
     if not OneWoW_Notes_API or not OneWoW_Notes_API.GetPlayer or not OneWoW_Notes_API.GetPlayerInfoFromUnit then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
 
@@ -84,25 +84,25 @@ local function HandlePlayerAdd(unit)
 
     local existing = OneWoW_Notes_API.GetPlayer(playerInfo.fullName)
     if existing then
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_PLAYER_EXISTS"], playerInfo.name))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_PLAYER_EXISTS"], playerInfo.name))
         NavigateToPlayer(playerInfo.fullName)
         return
     end
 
     OneWoW_Notes_API.AddPlayer(playerInfo.fullName, playerInfo)
-    print("|cFFFFD100OneWoW:|r " .. string.format(L["ADDED_PLAYER_S"], playerInfo.name))
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ADDED_PLAYER_S"], playerInfo.name))
     NavigateToPlayer(playerInfo.fullName)
 end
 
 local function HandleAddMountInfo(unit)
     if not OneWoW_Notes_API or not OneWoW_Notes_API.GetPlayer or not OneWoW_Notes_API.GetPlayerInfoFromUnit then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
 
     local pmModule = GetPlayMountsModule()
     if not pmModule then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_PLAYMOUNTS_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_PLAYMOUNTS_NOT_LOADED"])
         return
     end
 
@@ -110,8 +110,8 @@ local function HandleAddMountInfo(unit)
 
     local mountInfo = pmModule:DetectMountOnUnit(unit)
     if not mountInfo then
-        local playerName = UnitName(unit) or "Player"
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_PLAYER_NOT_MOUNTED"], playerName))
+        local playerName = UnitName(unit) or PLAYER
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_PLAYER_NOT_MOUNTED"], playerName))
         return
     end
 
@@ -140,7 +140,7 @@ local function HandleAddMountInfo(unit)
         -- built rather than writing a bad reference.
         local key = OneWoW_Notes_API.BuildMountKey and OneWoW_Notes_API.BuildMountKey(mountInfo.mountID)
         if not key then
-            print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MOUNT_UNIDENTIFIED"], playerInfo.name))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MOUNT_UNIDENTIFIED"], playerInfo.name))
             return
         end
 
@@ -175,7 +175,7 @@ local function HandleAddMountInfo(unit)
         end
 
         if alreadyRecorded then
-            print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MOUNT_INFO_ALREADY_RECORDED"], playerInfo.name))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MOUNT_INFO_ALREADY_RECORDED"], playerInfo.name))
             return
         end
 
@@ -189,14 +189,14 @@ local function HandleAddMountInfo(unit)
         if collectibleKey then
             OneWoW_Notes_API.AddPlayerCollectibleRef(fullName, collectibleKey, mountSpellID)
         end
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MOUNT_INFO_APPENDED"], playerInfo.name))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MOUNT_INFO_APPENDED"], playerInfo.name))
     else
         playerInfo.content = refText
         OneWoW_Notes_API.AddPlayer(fullName, playerInfo)
         if collectibleKey then
             OneWoW_Notes_API.AddPlayerCollectibleRef(fullName, collectibleKey, mountSpellID)
         end
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MOUNT_INFO_CREATED"], playerInfo.name))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MOUNT_INFO_CREATED"], playerInfo.name))
     end
 
     if OneWoW_Notes_API.RefreshPlayersTab then
@@ -207,35 +207,35 @@ end
 local function HandleMatchMount(unit)
     local pmModule = GetPlayMountsModule()
     if not pmModule then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_PLAYMOUNTS_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_PLAYMOUNTS_NOT_LOADED"])
         return
     end
 
     if not UnitExists(unit) or not UnitIsPlayer(unit) then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_TARGET_NOT_PLAYER"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_TARGET_NOT_PLAYER"])
         return
     end
 
     local mountInfo = pmModule:DetectMountOnUnit(unit)
     if not mountInfo then
-        local playerName = UnitName(unit) or "Player"
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_PLAYER_NOT_MOUNTED"], playerName))
+        local playerName = UnitName(unit) or PLAYER
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_PLAYER_NOT_MOUNTED"], playerName))
         return
     end
 
     if mountInfo.isMovementForm then
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_CANNOT_MATCH_FORM"], mountInfo.name))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_CANNOT_MATCH_FORM"], mountInfo.name))
         return
     end
 
     if not mountInfo.isCollected then
         local mountLink = C_Spell.GetSpellLink(mountInfo.spellID or mountInfo.spellId) or mountInfo.name
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MOUNT_NOT_COLLECTED"], mountLink))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MOUNT_NOT_COLLECTED"], mountLink))
         return
     end
 
     if IsFlying() then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_CANNOT_FLYING"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_CANNOT_FLYING"])
         return
     end
 
@@ -244,11 +244,11 @@ local function HandleMatchMount(unit)
         Dismount()
         C_Timer.After(0.3, function()
             C_MountJournal.SummonByID(mountInfo.mountID)
-            print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MATCHING_MOUNT"], mountLink))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MATCHING_MOUNT"], mountLink))
         end)
     else
         C_MountJournal.SummonByID(mountInfo.mountID)
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_MATCHING_MOUNT"], mountLink))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_MATCHING_MOUNT"], mountLink))
     end
 end
 
@@ -259,7 +259,7 @@ local function HandleSelfWayPin()
     OneWoW:BringUp("OneWoW_Notes")
     local mapID, x, y = Location.GetPlayerLocation()
     if not mapID or not x then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NPC_LOC_FAILED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NPC_LOC_FAILED"])
         return
     end
     if OneWoW_Notes_API and OneWoW_Notes_API.OpenWayPinEditor then
@@ -273,7 +273,7 @@ local function HandleSelfWayPin()
         return
     end
     if not OneWoW_Notes_API or not OneWoW_Notes_API.AddWayPin then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
     OneWoW_Notes_API.AddWayPin({
@@ -338,7 +338,7 @@ end
 
 local function HandleNPCAdd(unit, npcIDNum)
     if not OneWoW_Notes_API or not OneWoW_Notes_API.GetNPC then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
 
@@ -346,12 +346,12 @@ local function HandleNPCAdd(unit, npcIDNum)
 
     local existing = OneWoW_Notes_API.GetNPC(npcIDNum)
     if existing then
-        print("|cFFFFD100OneWoW:|r " .. L["NPC_NOTE_ALREADY_EXISTS"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["NPC_NOTE_ALREADY_EXISTS"])
         NavigateToNPC(npcIDNum)
         return
     end
 
-    local npcName = UnitName(unit) or ("NPC " .. npcIDNum)
+    local npcName = UnitName(unit) or (L["SEARCH_LINE_NPC"] .. " " .. npcIDNum)
     local mapID, x, y = Location.GetPlayerLocation()
     local coords = x and { x = x, y = y } or nil
     local mapInfo  = mapID and C_Map.GetMapInfo(mapID)
@@ -371,13 +371,13 @@ local function HandleNPCAdd(unit, npcIDNum)
     }
 
     OneWoW_Notes_API.AddNPC(npcIDNum, npcData)
-    print("|cFFFFD100OneWoW:|r " .. string.format(L["ADDED_NPC_S"], npcName))
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ADDED_NPC_S"], npcName))
     NavigateToNPC(npcIDNum)
 end
 
 local function HandleNPCUpdateLocation(_, npcIDNum)
     if not OneWoW_Notes_API or not OneWoW_Notes_API.GetNPC then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
 
@@ -392,10 +392,10 @@ local function HandleNPCUpdateLocation(_, npcIDNum)
         local mapInfo  = C_Map.GetMapInfo(mapID)
         if mapInfo then npcData.zone = mapInfo.name end
         OneWoW_Notes_API.SaveNPC(npcIDNum, npcData)
-        print("|cFFFFD100OneWoW:|r " .. string.format(L["UNIT_CTX_NPC_LOC_UPDATED"],
-            npcData.name or "NPC", npcData.coords.x, npcData.coords.y, npcData.zone or ""))
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["UNIT_CTX_NPC_LOC_UPDATED"],
+            npcData.name or L["SEARCH_LINE_NPC"], npcData.coords.x, npcData.coords.y, npcData.zone or ""))
     else
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NPC_LOC_FAILED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NPC_LOC_FAILED"])
     end
 end
 
@@ -405,7 +405,7 @@ local function HandleNPCWayPin(unit, npcIDNum)
     end
     OneWoW:BringUp("OneWoW_Notes")
     if not OneWoW_Notes_API or not OneWoW_Notes_API.AddWayPin then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NOTES_NOT_LOADED"])
         return
     end
 
@@ -418,12 +418,12 @@ local function HandleNPCWayPin(unit, npcIDNum)
         mapID, x, y = Location.GetPlayerLocation()
     end
     if not mapID or not x then
-        print("|cFFFFD100OneWoW:|r " .. L["UNIT_CTX_NPC_LOC_FAILED"])
+        print(L["ADDON_CHAT_PREFIX"] .. " " .. L["UNIT_CTX_NPC_LOC_FAILED"])
         return
     end
 
     OneWoW_Notes_API.AddWayPin({
-        title     = name or ("NPC " .. tostring(npcIDNum)),
+        title     = name or (L["SEARCH_LINE_NPC"] .. " " .. tostring(npcIDNum)),
         mapID     = mapID,
         x         = x,
         y         = y,

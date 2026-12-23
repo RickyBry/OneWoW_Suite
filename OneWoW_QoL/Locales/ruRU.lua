@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["TIPS_SCOPE_HEADER"] = "Область твинков",
@@ -11,7 +10,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TIPS_SCOPE_NONE_SELECTED"] = "Ничего не выбрано \226\128\148 данные твинков не появятся.",
     ["TIPS_SCOPE_NO_ALTS"] = "Персонажи не найдены.",
     ["TIPS_SCOPE_NO_ROLES"] = "Ролей пока нет \226\128\148 создайте в Роли и твинки.",
-    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "При « Только эти » все не добавленные персонажи и роли исключаются. Подсказку видят все \226\128\148 ограничиваются только данные твинков.",
+    ["TIPS_SCOPE_EXCLUDE_NOTE"] = "При \" Только эти \" все не добавленные персонажи и роли исключаются. Подсказку видят все \226\128\148 ограничиваются только данные твинков.",
     ["TIPS_SCOPE_MANAGE_LINK"] = "Управлять Роли и твинки здесь",
 
     ["OVERLAYS_SUBTAB"] = "Наложения",
@@ -25,7 +24,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TIPS_GENERAL_DESC"] = "Главное управление системой подсказок OneWoW. Если включено, OneWoW может добавлять информацию в подсказки предметов, существ, заклинаний и другие по всей игре.",
     ["TIPS_GENERAL_NOTE"] = "Если отключено, все улучшения подсказок скрываются независимо от их индивидуальных настроек.",
     ["TIPS_CUSTOMNOTES_TITLE"] = "Notes",
-    ["TIPS_CUSTOMNOTES_DESC"] = "Управляет тем, как ваши заметки OneWoW отображаются в подсказках. Строки подсказки — это короткие строки, которые вы вводите в поля подсказки заметки. Предупреждение о заметке — это небольшое напоминание, всплывающее, когда о чём-то написана полная заметка, чтобы вы знали, что нужно заглянуть в OneWoW Notes за подробностями.",
+    ["TIPS_CUSTOMNOTES_DESC"] = "Управляет тем, как ваши заметки OneWoW отображаются в подсказках. Строки подсказки  -  это короткие строки, которые вы вводите в поля подсказки заметки. Предупреждение о заметке  -  это небольшое напоминание, всплывающее, когда о чём-то написана полная заметка, чтобы вы знали, что нужно заглянуть в OneWoW Notes за подробностями.",
     ["TIPS_CUSTOMNOTES_REQUIRES"] = "Требует: OneWoW - Notes",
     ["TIPS_CUSTOMNOTES_DETECTED"] = "Загружено",
     ["TIPS_CUSTOMNOTES_NOT_DETECTED"] = "Не обнаружено",
@@ -77,17 +76,17 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TIPS_ITEMTRACKER_QUESTS_REQUIRES"] = "Требует: Catalog - Quests",
     ["TIPS_ITEMTRACKER_CRAFT_REQUIRES"] = "Требует: Catalog - Tradeskills",
     ["TIPS_COLLECTIONS_TITLE"] = "Коллекции",
-    ["TIPS_COLLECTIONS_DESC"] = "Показывает статус коллекции в заголовке типа предмета. Если включено, коллекционные предметы показывают «Собрано» или «Не собрано» рядом с их типом. Охватывает средства передвижения, спутников, игрушки, рецепты и трансмогрификацию. Для известных тайников со списком возможных предметов также показывает, каких перечисленных частей вам ещё не хватает. Для рецептов можно настроить отображение статуса альтов ниже.",
+    ["TIPS_COLLECTIONS_DESC"] = "Показывает статус коллекции в заголовке типа предмета. Если включено, коллекционные предметы показывают \"Собрано\" или \"Не собрано\" рядом с их типом. Охватывает средства передвижения, спутников, игрушки, рецепты и трансмогрификацию. Для известных тайников со списком возможных предметов также показывает, каких перечисленных частей вам ещё не хватает. Для рецептов можно настроить отображение статуса альтов ниже.",
     ["TIPS_COLLECTIONS_COLLECTED"] = "Собрано",
     ["TIPS_COLLECTIONS_ALT_COLLECTED"] = "Собрано на альте",
     ["TIPS_COLLECTIONS_NOT_COLLECTED"] = "Не собрано",
     ["TIPS_COLLECTIONS_NOT_COLLECTABLE"] = "Нельзя собрать",
     ["TIPS_COLLECTIONS_SHOW_NONCOLLECTABLE"] = "Показывать статус неколлекционных предметов",
-    ["TIPS_COLLECTIONS_SHOW_NONCOLLECTABLE_DESC"] = "Предметы, которые не являются коллекционными, показывают «Нельзя собрать» в строке типа.",
+    ["TIPS_COLLECTIONS_SHOW_NONCOLLECTABLE_DESC"] = "Предметы, которые не являются коллекционными, показывают \"Нельзя собрать\" в строке типа.",
     ["TIPS_COLLECTIONS_PUNCH_ALL_COLLECTED"] = "Все предметы собраны из %s",
     ["TIPS_COLLECTIONS_RECIPE_ALT_DISPLAY"] = "Отображение рецептов альтов",
-    ["TIPS_COLLECTIONS_RECIPE_ALT_DISPLAY_DESC"] = "Как отображать предметы рецептов, когда альт из области знаний о рецептах знает рецепт, а вы — нет. Область альтов настраивается в разделе «Знание рецептов».",
-    ["TIPS_COLLECTIONS_RECIPE_ALT_DIFFERENTIATED"] = "Раздельно (зелёный — вы, золотой — альт)",
+    ["TIPS_COLLECTIONS_RECIPE_ALT_DISPLAY_DESC"] = "Как отображать предметы рецептов, когда альт из области знаний о рецептах знает рецепт, а вы  -  нет. Область альтов настраивается в разделе \"Знание рецептов\".",
+    ["TIPS_COLLECTIONS_RECIPE_ALT_DIFFERENTIATED"] = "Раздельно (зелёный  -  вы, золотой  -  альт)",
     ["TIPS_COLLECTIONS_RECIPE_ALT_COMBINED"] = "Объединённо (зелёный для любого)",
     ["TIPS_COLLECTIONS_RECIPE_ALT_SELF_ONLY"] = "Только вы (игнорировать альтов)",
     ["TIPS_RECIPEKNOWLEDGE_TITLE"] = "Знание рецептов",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["PORTAL_MAGE_TELEPORTS"] = "Телепорты мага",
     ["PORTAL_MAGE_PORTALS"] = "Порталы мага",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "Портал",
     ["PORTAL_ESC_TOP_ROW"] = "Верхний ряд ESC",
     ["PORTAL_DALARAN_HEARTH"] = "Камень Даларана",
     ["PORTAL_GARRISON_HEARTH"] = "Камень гарнизона",
@@ -337,7 +336,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["Special Items"] = "Особые предметы",
     ["Special"] = "Особое",
     ["PORTAL_CUSTOM_TITLE"] = "Свои предметы телепортации",
-    ["PORTAL_CUSTOM_INTRO"] = "Добавляйте свои игрушки или предметы телепортации по ID предмета. Тип (игрушка или предмет) определяется автоматически. Добавленные предметы появляются в категории «Свои» и сохраняются для всего аккаунта.",
+    ["PORTAL_CUSTOM_INTRO"] = "Добавляйте свои игрушки или предметы телепортации по ID предмета. Тип (игрушка или предмет) определяется автоматически. Добавленные предметы появляются в категории \"Свои\" и сохраняются для всего аккаунта.",
     ["PORTAL_CUSTOM_ID_HINT"] = "напр. 276371",
     ["PORTAL_CUSTOM_LIST_HEADER"] = "Ваши предметы",
     ["PORTAL_CUSTOM_EMPTY"] = "Свои предметы ещё не добавлены.",
@@ -430,7 +429,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["FEATURES_LIST_TITLE"] = "Функции",
     ["FEATURES_FAVORITE_TT_TITLE"] = "Избранное",
-    ["FEATURES_FAVORITE_TT_DESC"] = "Закрепляет эту функцию в разделе «Избранное» вверху. Нажмите ещё раз, чтобы убрать её из избранного.",
+    ["FEATURES_FAVORITE_TT_DESC"] = "Закрепляет эту функцию в разделе \"Избранное\" вверху. Нажмите ещё раз, чтобы убрать её из избранного.",
     ["FEATURES_DETAIL_TITLE"] = "Подробности",
     ["FEATURES_EMPTY"] = "Модули не загружены.",
     ["FEATURES_NO_SELECTION"] = "Выберите функцию из списка.",
@@ -457,7 +456,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
 
     ["TOGGLES_LIST_TITLE"] = "Игровые флаги",
     ["TOGGLES_FAVORITE_TT_TITLE"] = "Избранное",
-    ["TOGGLES_FAVORITE_TT_DESC"] = "Закрепляет этот переключатель в разделе «Избранное» вверху. Нажмите ещё раз, чтобы убрать его из избранного.",
+    ["TOGGLES_FAVORITE_TT_DESC"] = "Закрепляет этот переключатель в разделе \"Избранное\" вверху. Нажмите ещё раз, чтобы убрать его из избранного.",
     ["TOGGLES_DETAIL_TITLE"] = "Сведения о флаге",
     ["TOGGLES_COMING_SOON"] = "Игровые флаги-переключатели будут добавлены в одном из будущих обновлений.",
     ["TOGGLES_NO_SELECTION"] = "Выберите флаг из списка.",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["SETTINGS_THEME_HEADER"] = "Цветовая тема",
     ["SETTINGS_THEME_DESC"] = "Выберите цветовую тему. Изменения применяются мгновенно.",
     ["SETTINGS_LANGUAGE_DESC"] = "Выберите предпочитаемый язык. Изменения применяются мгновенно.",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "Нажмите, чтобы открыть",
@@ -563,7 +561,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_DESC_lootUnderMouse"] = "Открывает окно добычи там, где находится курсор мыши, а не в фиксированном месте.",
     ["TOGGLE_DESC_interactOnLeftClick"] = "Левый щелчок по НИП и объектам для взаимодействия вместо правого.",
     ["TOGGLE_DESC_autointeract"] = "Передвижение персонажа в указанную точку щелчком по поверхности.",
-    ["TOGGLE_DESC_autoClearAFK"] = "Автоматически снимает статус «Отошёл», когда вы двигаетесь или совершаете любое действие.",
+    ["TOGGLE_DESC_autoClearAFK"] = "Автоматически снимает статус \"Отошёл\", когда вы двигаетесь или совершаете любое действие.",
 
     ["TOGGLE_DESC_countdownForCooldowns"] = "Показывает числа обратного отсчёта в центре значков способностей во время восстановления.",
     ["TOGGLE_DESC_displaySpellActivationOverlays"] = "Показывает светящиеся рамки на способностях при срабатывании эффектов, например мгновенных применений.",
@@ -585,14 +583,14 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_DESC_nameplateShowSelf"] = "Показывает вашу личную полосу ресурса как индикатор над персонажем.",
     ["TOGGLE_DESC_ShowClassColorInNameplate"] = "Окрашивает индикаторы врагов по классу в PvP.",
     ["TOGGLE_DESC_ShowClassColorInFriendlyNameplate"] = "Окрашивает индикаторы союзников по классу.",
-    ["TOGGLE_DESC_nameplateMaxDistance"] = "Максимальное расстояние в метрах, на котором видны индикаторы. В подземельях максимум — 60.",
+    ["TOGGLE_DESC_nameplateMaxDistance"] = "Максимальное расстояние в метрах, на котором видны индикаторы. В подземельях максимум  -  60.",
 
     ["TOGGLE_DESC_enableFloatingCombatText"] = "Показывает личный прокручиваемый боевой текст на персонаже (вход/выход из боя, уклонения, ауры, ресурсы и т.п.). Числа урона и исцеления над целями настраиваются отдельно.",
     ["TOGGLE_DESC_floatingCombatTextCombatDamage"] = "Показывает наносимый вами урон в виде всплывающих чисел.",
     ["TOGGLE_DESC_floatingCombatTextCombatHealing"] = "Показывает исцеление, которое вы наносите целям, в виде всплывающих чисел.",
     ["TOGGLE_DESC_floatingCombatTextCombatState"] = "Показывает вход в бой и выход из него в виде всплывающих текстовых сообщений.",
     ["TOGGLE_DESC_floatingCombatTextAuras"] = "Показывает всплывающим текстом, когда вы получаете или теряете усиления и ослабления.",
-    ["TOGGLE_DESC_floatingCombatTextDodgeParryMiss"] = "Показывает результаты «Уклонение», «Парирование» и «Промах» всплывающим текстом.",
+    ["TOGGLE_DESC_floatingCombatTextDodgeParryMiss"] = "Показывает результаты \"Уклонение\", \"Парирование\" и \"Промах\" всплывающим текстом.",
     ["TOGGLE_DESC_floatingCombatTextHonorGains"] = "Показывает получение очков чести всплывающим текстом в PvP.",
     ["TOGGLE_DESC_floatingCombatTextRepChanges"] = "Показывает прирост и потерю репутации всплывающим текстом.",
     ["TOGGLE_DESC_floatingCombatTextEnergyGains"] = "Показывает прирост энергии, ярости и маны всплывающим текстом.",
@@ -617,7 +615,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_DESC_guildMemberNotify"] = "Показывает сообщение в чате, когда члены гильдии входят в игру или выходят из неё.",
     ["TOGGLE_DESC_chatMouseScroll"] = "Прокручивайте историю чата колёсиком мыши.",
     ["TOGGLE_DESC_profanityFilter"] = "Заменяет бранные слова символами в чате.",
-    ["TOGGLE_DESC_chatStyle"] = "«Классический» использует отдельные окна чата. «Современный» использует чат со вкладками.",
+    ["TOGGLE_DESC_chatStyle"] = "\"Классический\" использует отдельные окна чата. \"Современный\" использует чат со вкладками.",
 
     ["TOGGLE_DESC_Sound_EnableAllSound"] = "Главный переключатель всего игрового звука. Его отключение заглушает всё.",
     ["TOGGLE_DESC_Sound_EnableMusic"] = "Воспроизводит фоновую музыку в зонах и во время событий.",
@@ -648,7 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_DESC_disableServerNagle"] = "Снижает сетевую задержку, отключая объединение пакетов. Может незначительно увеличить расход трафика.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "За сколько миллисекунд вы можете поставить следующее заклинание в очередь до окончания текущего. Большие значения снисходительнее к таймингу.",
 
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "Безопасное переключение способностей",
     ["TOGGLE_DESC_secureAbilityToggle"] = "Защищает от случайного отключения способности при двойном нажатии кнопки за короткое время.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "Без фильтра дебаффов на цели",
@@ -658,7 +655,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_NAME_cameraIndirectVisibility"] = "Косвенная видимость камеры",
     ["TOGGLE_DESC_cameraIndirectVisibility"] = "Допускать больше перекрытия окружением, прежде чем камера столкнётся и сдвинется вперёд.",
     ["TOGGLE_NAME_cameraIndirectOffset"] = "Косвенное смещение камеры",
-    ["TOGGLE_DESC_cameraIndirectOffset"] = "Чувствительность столкновения при включённой косвенной видимости. Ниже — чувствительнее.",
+    ["TOGGLE_DESC_cameraIndirectOffset"] = "Чувствительность столкновения при включённой косвенной видимости. Ниже  -  чувствительнее.",
     ["TOGGLE_NAME_nameplateOtherAtBase"] = "Индикаторы у основания",
     ["TOGGLE_DESC_nameplateOtherAtBase"] = "Размещать индикаторы здоровья других существ у основания, а не над головой.",
     ["TOGGLE_NAME_WorldTextScale_v2"] = "Масштаб мирового текста",
@@ -696,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "Выделение персонажа: Круг",

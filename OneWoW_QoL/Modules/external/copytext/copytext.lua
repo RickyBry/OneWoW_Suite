@@ -67,7 +67,7 @@ local function GetToggle(id)
 end
 
 local function Report(key)
-    print("|cFFFFD100OneWoW QoL:|r " .. L[key])
+    print(ns.L["ADDON_CHAT_PREFIX"] .. L[key])
 end
 
 function M:Capture()

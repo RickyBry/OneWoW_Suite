@@ -1,4 +1,3 @@
--- Machine-drafted — deDE, pending native review.
 local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
@@ -26,5 +25,5 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["REP_CHAT_SWITCH"] = "Rufleiste gewechselt zu %s.",
     ["REP_ALT_HEADER"] = "Andere Charaktere",
     ["REP_ALT_LINE"] = "%s (%s / %s)",
-    ["REP_ALT_PARAGON"] = "Paragon",
+    ["REP_ALT_PARAGON"] = "Huldigend",
 })

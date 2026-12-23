@@ -9,7 +9,6 @@ ns.Locale:RegisterShared("itIT", {
     ["LANGUAGE_SELECTION"] = "Selezione lingua",
     ["LANGUAGE_DESC"] = "Scegli la lingua dell'interfaccia dell'addon. Le modifiche si applicano subito.",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "Tema - Colore",
     ["THEME_DESC"] = "I temi sono raggruppati qui sotto. \"Casuale\" sceglie una palette a ogni ricaricamento; riapri il menu e scegli Casuale per estrarne un'altra in questa sessione.",
@@ -41,8 +40,8 @@ ns.Locale:RegisterShared("itIT", {
     ["THEME_OBSIDIAN"] = "Ossidiana minimale",
     ["THEME_MONOCHROME"] = "Monocromatico Pro",
     ["THEME_TWILIGHT"] = "Crepuscolo compatto",
-    ["THEME_NEON"] = "Neon Synthwave",
-    ["THEME_GLASSMORPHIC"] = "Glassmorphic",
+    ["THEME_NEON"] = "Neon synthwave",
+    ["THEME_GLASSMORPHIC"] = "Vetro smerigliato",
     ["THEME_LIGHTMODE"] = "Bianco minimale",
     ["THEME_RETRO"] = "Retrò classico",
     ["THEME_FANTASY"] = "Fantasy RPG",
@@ -84,7 +83,7 @@ ns.Locale:RegisterShared("itIT", {
     ["ICON_THEME_FIRE"] = "Fuoco",
     ["ICON_THEME_FROST"] = "Gelo",
     ["SEASONAL_REGION"] = "Set di feste",
-    ["SEASONAL_REGION_AUTO"] = "Auto",
+    ["SEASONAL_REGION_AUTO"] = "Automatico",
     ["SEASONAL_REGION_US"] = "US",
     ["SEASONAL_REGION_EU"] = "EU",
     ["SEASONAL_REGION_ASIA"] = "Asia",
@@ -300,7 +299,7 @@ ns.Locale:RegisterShared("itIT", {
     ["OVR_CARD_PLACEMENT"] = "Posizionamento ed effetti",
     ["OVR_CARD_SURFACES"] = "Dove mostrarla",
     ["OVR_CARD_MANAGE"] = "Gestisci",
-    ["OVR_CARD_TOOLTIP"] = "Tooltip",
+    ["OVR_CARD_TOOLTIP"] = "Descrizione",
     ["OVR_CARD_TEXTSTYLE"] = "Stile del testo",
     ["OVR_CARD_STYLE"] = "Stile",
     ["OVR_ADD_OVERLAY_BTN"] = "Aggiungi sovrapposizione",
@@ -427,7 +426,6 @@ ns.Locale:RegisterShared("itIT", {
     ["TOAST_NEW_UPGRADE"] = "Potenziamento equipaggiamento!",
     ["TOAST_UPGRADES_NOTE"] = "Mostrato quando un potenziamento per questo personaggio compare nelle borse. Usa le stesse regole di livello oggetto o Pawn della sovrapposizione Potenziamento. Se la modalita di quella sovrapposizione e disattivata, non compare alcun avviso di potenziamento.",
     ["TOAST_INSTANCE_CLICK"] = "Clicca per vedere nel Diario",
-
 
     ["DATABASE_MANAGER_TITLE"] = "Gestore database",
     ["DATABASE_MANAGER_DESC"] = "Gestisci i database dell'addon. Clicca su Reimposta per cancellare completamente un database e forzare il ricaricamento dell'interfaccia.",

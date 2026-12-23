@@ -1000,7 +1000,7 @@ function VendorPanel:CreateAddTabContent()
         state.oneTimeItems.ilvlGear = {}; state.oneTimeItems.reagents = {}; state.oneTimeItems.custom = {}
         VendorPanel:ClearAddTabSearch()
         VendorPanel:UpdatePreviewPanel(); VendorPanel:UpdateButton()
-        print("OneWoW QoL: " .. L["VENDOR_CLEAR_ONETIME_DONE"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_CLEAR_ONETIME_DONE"])
     end)
     d.clearAllBtn:HookScript("OnEnter", function(myself)
         GameTooltip:SetOwner(myself, "ANCHOR_RIGHT")
@@ -1233,12 +1233,12 @@ function VendorPanel:OpenSaveFilterDialog()
     if not state.addTab or not state.addTab.searchBox then return end
     local expr = state.addTab.searchBox:GetSearchText()
     if expr == "" then
-        print("OneWoW QoL: " .. L["VENDOR_SEARCH_EMPTY"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SEARCH_EMPTY"])
         return
     end
     local result = self:GetSearchMatches(expr, 0)
     if result.empty or not result.valid then
-        print("OneWoW QoL: " .. L["VENDOR_SEARCH_INVALID"] .. (result.error and (" " .. result.error) or ""))
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SEARCH_INVALID"] .. (result.error and (" " .. result.error) or ""))
         return
     end
 
@@ -1263,19 +1263,19 @@ function VendorPanel:ConfirmSaveFilterDialog()
     local sd = state.saveFilterDialogData
     if not sd or not state.addTab or not state.addTab.searchBox then return end
     if not sd.selectedSlot then
-        print("OneWoW QoL: " .. L["VENDOR_SAVE_FILTER_PICK"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SAVE_FILTER_PICK"])
         return
     end
 
     local expr = state.addTab.searchBox:GetSearchText()
     if expr == "" then
-        print("OneWoW QoL: " .. L["VENDOR_SEARCH_EMPTY"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SEARCH_EMPTY"])
         return
     end
 
     local name = strtrim(sd.titleBox:GetSearchText())
     if name == "" then
-        print("OneWoW QoL: " .. L["VENDOR_SAVE_NEED_TITLE"])
+        print(ns.L["ADDON_CHAT_PREFIX"] .. L["VENDOR_SAVE_NEED_TITLE"])
         return
     end
 
@@ -1298,7 +1298,7 @@ function VendorPanel:ConfirmSaveFilterDialog()
                                 VendorPanel:SaveCustomFilterSlot(pending.slotIndex, pending.name, pending.expr)
                                 VendorPanel:RefreshCustomFilterButtons()
                                 if state.saveFilterDialog then state.saveFilterDialog:Hide() end
-                                print("OneWoW QoL: " .. string.format(L["VENDOR_FILTER_SAVED"], pending.name))
+                                print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_FILTER_SAVED"], pending.name))
                                 state._pendingFilterSave = nil
                             end
                         end,
@@ -1315,7 +1315,7 @@ function VendorPanel:ConfirmSaveFilterDialog()
     self:SaveCustomFilterSlot(slotIndex, name, expr)
     self:RefreshCustomFilterButtons()
     state.saveFilterDialog:Hide()
-    print("OneWoW QoL: " .. string.format(L["VENDOR_FILTER_SAVED"], name))
+    print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_FILTER_SAVED"], name))
 end
 
 function VendorPanel:UpdateSearchAddingCount(count)

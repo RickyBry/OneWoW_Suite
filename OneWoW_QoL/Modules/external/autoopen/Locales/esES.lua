@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esES, pending native review.
 OneWoW.Locale:Register(M._scope, "esES", {
 
     ["AUTOOPEN_TITLE"] = "Apertura automática",
@@ -10,4 +9,5 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["AUTOOPEN_OPENING"] = "Abriendo automáticamente: %s",
     ["AUTOOPEN_BLACKLIST_DESC"] = "Añade objetos para evitar que Apertura automática los abra.",
     ["AUTOOPEN_BLACKLIST_REMOVED"] = "Eliminado de la lista negra: %s",
+    ["AUTOOPEN_BLACKLIST_ADDED"] = "Añadido a la lista negra: %s",
 })

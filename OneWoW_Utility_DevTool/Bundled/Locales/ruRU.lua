@@ -5,9 +5,9 @@ local ADDON_NAME, ns = ...
 
 OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["ADDON_TITLE"] = "OneWoW",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW:|r",
     -- Name shown on Baganator's corner-widget list.
     ["BAGANATOR_WIDGET_LABEL"] = "Наложения OneWoW",
-    -- Machine-drafted.
     ["PICKER_TITLE"] = "Выбор значка",
     ["PICKER_BACKGROUNDS"] = "Фоны",
     ["PICKER_FRAMES"] = "Рамки",
@@ -92,14 +92,12 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     -- UI Test window (DevTool)
     ["UITEST_TITLE"] = "Проверка интерфейса",
     ["DEBUG_PANEL_TITLE"] = "Отладка",
-    -- Machine-drafted.
     ["DEBUG_ICON_WATCH"] = "Иконка под курсором",
     ["DEBUG_ICON_WATCH_TIP"] = "Наведите курсор на иконку OneWoW. Щелчок копирует путь к файлу. Правый щелчок или Escape выключает.",
     ["DEBUG_ICON_NONE"] = "Нет иконки OneWoW",
     ["DEBUG_ICON_MISSING"] = "Нет файла: %s",
     ["DEBUG_MISSING_PINK"] = "Розовый для отсутствующих файлов OneWoW",
     ["DEBUG_MISSING_PINK_TIP"] = "Красит отсутствующий файл OneWoW в розовый. Другие аддоны не затрагиваются. Выключено, пока вы это не включите.",
-    -- Machine-drafted.
     ["DEBUG_IDR_TITLE"] = "Проверка конструктора значков",
     ["DEBUG_IDR_HINT"] = "Нажмите строку, чтобы открыть этот экран.",
     ["DEBUG_IDR_UNMARKED"] = "Не отмечено",
@@ -208,7 +206,7 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["PROFILES_SAVED_AT"] = "Сохранено: %s",
     ["PROFILES_CORE"] = "Ядро",
     ["PROFILES_CORE_DETAIL"] = "Ядро (%s)",
-    ["PROFILES_QOL"] = "QoL (%d modules)",
+    ["PROFILES_QOL"] = "QoL (%d модулей)",
     ["PROFILES_CVARS"] = "%d CVars",
     ["PROFILES_EXPORT"] = "Экспорт",
     ["PROFILES_LOAD"] = "Загрузить",
@@ -380,32 +378,32 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["WIZARD_SUMMARY_DATA_FORMAT"] = "%d / %d",
     ["WIZARD_DATA_TOOLTIP_CATALOG"] = "%d / %d",
     ["WIZARD_DATA_TOOLTIP_ALTTRACKER"] = "%d / %d",
-    ["WIZARD_DATA_TOOLTIP_ALSO_REQUIRED"] = "Also required: %s",
-    ["WIZARD_STORE_BUNDLED"] = "Bundled",
-    ["WIZARD_STORE_REQUIRED_BY"] = "Required by %s",
-    ["WIZARD_WHATS_AFFECTED"] = "What's affected?",
-    ["WIZARD_CAT_DATA_JOURNAL_DESC"] = "Instance and encounter data for the Journal tab and item search.",
+    ["WIZARD_DATA_TOOLTIP_ALSO_REQUIRED"] = "Также требуется: %s",
+    ["WIZARD_STORE_BUNDLED"] = "В комплекте",
+    ["WIZARD_STORE_REQUIRED_BY"] = "Требуется для %s",
+    ["WIZARD_WHATS_AFFECTED"] = "Что будет затронуто?",
+    ["WIZARD_CAT_DATA_JOURNAL_DESC"] = "Данные подземелий и боев для вкладки журнала и поиска предметов.",
     ["WIZARD_CAT_DATA_QUESTS_DESC"] = "База заданий и отслеживание выполнения для этого дополнения и предыдущего.",
     ["WIZARD_CAT_DATA_QUESTS_ARCHIVE_DESC"] = "Данные заданий от Classic до Dragonflight. Загружаются при просмотре старых дополнений, поиске всех заданий или наград.",
     ["WIZARD_CAT_DATA_VENDORS_DESC"] = "НИП, торговцы, сражения и сведения о продаже в поиске предметов.",
-    ["WIZARD_CAT_DATA_TRADESKILLS_DESC"] = "Recipe database; required by Shopping List craft features.",
+    ["WIZARD_CAT_DATA_TRADESKILLS_DESC"] = "База рецептов; нужна функциям крафта Shopping List.",
     ["WIZARD_CAT_DATA_ITEMDB_DESC"] = "Названия и идентификаторы предметов для поиска предметов, добычи журнала, торговцев и рецептов.",
     ["WIZARD_CAT_DATA_ERA_DESC"] = "Места, НИП, задания, предметы и метки этого дополнения. Открытие вкладки Catalog загружает эти данные. Снимите тему, чтобы пропустить её.",
     ["WIZARD_CAT_DATA_OTHER_DESC"] = "Строки Catalog без дополнения. Они переходят в дополнение, когда мы его знаем.",
-    ["WIZARD_AFFECTED_JOURNAL_TITLE"] = "Disabling Journal Data",
-    ["WIZARD_AFFECTED_JOURNAL_BODY"] = "In Catalog:\n• Journal tab empty\n• Item Search drop filter and drop details\n• Collection status on journal loot\n• Navigate-to-instance from toasts\n\nElsewhere:\n• QoL Item Tracker - no instance/encounter lines on item tooltips\n• QoL - no collection grid on instance-entry toasts or ESC instance panel",
-    ["WIZARD_AFFECTED_QUESTS_TITLE"] = "Disabling Quests Data",
-    ["WIZARD_AFFECTED_QUESTS_BODY"] = "In Catalog:\n• Quests tab empty (including active-quest views)\n• Item Search quest-reward filter and details\n• Open-to-quest navigation\n\nElsewhere:\n• Notes - no associated-quest list on NPCs\n• Journal - no View Quest or quest completion on journal loot (also needs Quests)\n• AltTracker settings - quest completion not listed for character purge\n• QoL Item Tracker - no quest reward lines on item tooltips",
+    ["WIZARD_AFFECTED_JOURNAL_TITLE"] = "Отключение данных журнала",
+    ["WIZARD_AFFECTED_JOURNAL_BODY"] = "В Catalog:\n- Вкладка журнала пуста\n- Фильтр добычи и сведения о добыче в поиске предметов\n- Состояние коллекции у добычи журнала\n- Переход в подземелье из уведомлений\n\nВ других местах:\n- Отслеживание предметов QoL - нет строк подземелья/боя в подсказках предметов\n- QoL - нет сетки коллекции в уведомлениях о входе в подземелье и на панели подземелья ESC",
+    ["WIZARD_AFFECTED_QUESTS_TITLE"] = "Отключение данных заданий",
+    ["WIZARD_AFFECTED_QUESTS_BODY"] = "В Catalog:\n- Вкладка заданий пуста (включая виды активных заданий)\n- Фильтр и сведения наград за задания в поиске предметов\n- Переход открыть-к-заданию\n\nВ других местах:\n- Notes - нет списка связанных заданий у НИП\n- Журнал - нет Просмотр задания и выполнения задания у добычи журнала (также нужны Задания)\n- Настройки AltTracker - выполнение заданий не указано для очистки персонажа\n- Отслеживание предметов QoL - нет строк наград за задания в подсказках предметов",
     ["WIZARD_AFFECTED_QUESTS_ARCHIVE_TITLE"] = "Отключение архива заданий",
-    ["WIZARD_AFFECTED_QUESTS_ARCHIVE_BODY"] = "В Catalog:\n• Задания от Classic до Dragonflight пропадут со вкладки заданий, из поиска и из наград Item Search\n\nТекущее и предыдущее дополнения по-прежнему берутся из пакета заданий.",
-    ["WIZARD_AFFECTED_VENDORS_TITLE"] = "Disabling NPC Database",
-    ["WIZARD_AFFECTED_VENDORS_BODY"] = "In Catalog:\n• NPCs tab empty\n• Item Search vendor filter and sold-by details\n• Open-to-NPC navigation\n\nElsewhere:\n• Core - no Open NPC in Catalog on NPC context menus\n• QoL Item Tracker - no vendor lines on item tooltips",
-    ["WIZARD_AFFECTED_TRADESKILLS_TITLE"] = "Disabling Tradeskills Data",
-    ["WIZARD_AFFECTED_TRADESKILLS_BODY"] = "In Catalog:\n• Tradeskills tab empty\n• Item Search crafted filter and recipe details (including known-by alts)\n\nElsewhere:\n• ShoppingList - no craft detection, craft orders, recipe picker, or crafting-quality inventory rollup\n• QoL Professions Panel - no supplemental alt recipe data from tradeskill scans\n• QoL Item Tracker - no profession lines on item tooltips",
+    ["WIZARD_AFFECTED_QUESTS_ARCHIVE_BODY"] = "В Catalog:\n- Задания от Classic до Dragonflight пропадут со вкладки заданий, из поиска и из наград Item Search\n\nТекущее и предыдущее дополнения по-прежнему берутся из пакета заданий.",
+    ["WIZARD_AFFECTED_VENDORS_TITLE"] = "Отключение базы НИП",
+    ["WIZARD_AFFECTED_VENDORS_BODY"] = "В Catalog:\n- Вкладка НИП пуста\n- Фильтр торговцев и сведения о продаже в поиске предметов\n- Переход открыть-к-НИП\n\nВ других местах:\n- Core - нет Открыть НИП в Catalog в контекстных меню НИП\n- Отслеживание предметов QoL - нет строк торговцев в подсказках предметов",
+    ["WIZARD_AFFECTED_TRADESKILLS_TITLE"] = "Отключение данных ремесел",
+    ["WIZARD_AFFECTED_TRADESKILLS_BODY"] = "В Catalog:\n- Вкладка ремесел пуста\n- Фильтр созданного и сведения рецептов в поиске предметов (включая известные твинкам)\n\nВ других местах:\n- Shopping List - нет обнаружения крафта, заказов, выбора рецептов и сводки качества крафта\n- Панель профессий QoL - нет дополнительных данных рецептов твинков из сканов ремесел\n- Отслеживание предметов QoL - нет строк профессий в подсказках предметов",
     ["WIZARD_AFFECTED_CATALOG_TITLE"] = "Отключение Catalog",
-    ["WIZARD_AFFECTED_CATALOG_BODY"] = "Сам Catalog:\n• Все вкладки Catalog пусты\n• Данные дополнений, Other и профессий не загружаются\n\nВ других местах:\n• Карточки зоны ESC и AFK без данных о зоне или подземелье\n• Подсказки предметов без источников добычи, торговцев, заданий и рецептов\n• Панель профессий QoL без рецептов Catalog\n• Обнаружение крафта, заказы и выбор рецептов ShoppingList пусты\n• Места профессий и знание рецептов AltTracker ограничены\n\nИспользуйте Применить и перезагрузить, чтобы убрать Catalog из памяти, если он уже загружен в этой сессии.",
+    ["WIZARD_AFFECTED_CATALOG_BODY"] = "Сам Catalog:\n- Все вкладки Catalog пусты\n- Данные дополнений, Other и профессий не загружаются\n\nВ других местах:\n- Карточки зоны ESC и AFK без данных о зоне или подземелье\n- Подсказки предметов без источников добычи, торговцев, заданий и рецептов\n- Панель профессий QoL без рецептов Catalog\n- Обнаружение крафта, заказы и выбор рецептов ShoppingList пусты\n- Места профессий и знание рецептов AltTracker ограничены\n\nИспользуйте Применить и перезагрузить, чтобы убрать Catalog из памяти, если он уже загружен в этой сессии.",
     ["WIZARD_AFFECTED_ITEMDB_TITLE"] = "Отключение базы предметов",
-    ["WIZARD_AFFECTED_ITEMDB_BODY"] = "В Catalog:\n• Имена и строки поиска предметов редеют\n• Добыча журнала, ассортимент торговцев и рецепты теряют встроенные имена предметов до живого заполнения\n\nВ других местах:\n• Трекер предметов QoL и другие экраны, которые связывают идентичность предмета, ждут живые имена",
+    ["WIZARD_AFFECTED_ITEMDB_BODY"] = "В Catalog:\n- Имена и строки поиска предметов редеют\n- Добыча журнала, ассортимент торговцев и рецепты теряют встроенные имена предметов до живого заполнения\n\nВ других местах:\n- Трекер предметов QoL и другие экраны, которые связывают идентичность предмета, ждут живые имена",
     ["WIZARD_SUMMARY_RELOAD"] = "Состояние перезагрузки",
     ["WIZARD_SUMMARY_PENDING"] = "Ожидающие изменения",
     ["WIZARD_RELOAD_TEXT"] = "Выбор функций сохранён. Перезагрузить интерфейс для применения?",
@@ -428,7 +426,7 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["WIZARD_FEATURE_SHOPPINGLIST_DESC"] = "Списки покупок и материалов для создания с учётом профессий и инвентаря твинков.",
     ["WIZARD_FEATURE_DIRECTDEPOSIT"] = "Direct Deposit",
     ["WIZARD_FEATURE_DIRECTDEPOSIT_DESC"] = "Автоматизирует перемещение золота и предметов между вашим персонажем и банком отряда.",
-    ["WIZARD_FEATURE_MAIL"] = "Mail",
+    ["WIZARD_FEATURE_MAIL"] = "Письмо",
     ["WIZARD_FEATURE_MAIL_DESC"] = "Замена почтового ящика с выборочным сбором, адресной книгой и логистическими отправлениями твинкам.",
     ["WIZARD_FEATURE_DEVTOOL"] = "DevTool",
     ["WIZARD_FEATURE_DEVTOOL_DESC"] = "Инструменты разработчика для инспекции рамок, событий, ошибок, глобальных переменных и просмотра атласа.",
@@ -474,16 +472,16 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["WHATS_NEW_H_PORTALS_BODY"] = "Порталы ESC сохраняют всплывающее меню 1-го сезона и добавляют ряд 2-го сезона, который можно показать или скрыть. Телепорты подземелий 2-го сезона Midnight включены. Неизвестные порталы могут отображаться затемнёнными, а размер значков ESC можно менять в настройках или при открытом меню.",
     ["WHATS_NEW_H_TOOLTIPS_TITLE"] = "QoL - Подсказки",
     ["WHATS_NEW_H_TOOLTIPS_BODY"] = "Трекер предметов больше не показывает скрытые или служебные задания в блоке Откуда взять и не показывает ID заданий или достижений в этих строках. Если Catalog включен, но эти данные не в памяти, там написано Данные каталога не загружены.",
-    ["WHATS_NEW_H_TRADESKILLS_TITLE"] = "Catalog - Tradeskills",
+    ["WHATS_NEW_H_TRADESKILLS_TITLE"] = "Catalog - Ремесла",
     ["WHATS_NEW_H_TRADESKILLS_BODY"] = "Рецепты профессий актуальны от Classic до Midnight (патч 12.1): материалы, ранги навыка и где изучить рецепт, если мы знаем. Названия следуют языку игры. Количества есть/нужно, Под рукой и Есть материалы работают, когда доступен Storage.",
-    ["WHATS_NEW_H_QUESTS_TITLE"] = "Catalog - Quests",
+    ["WHATS_NEW_H_QUESTS_TITLE"] = "Catalog - Задания",
     ["WHATS_NEW_H_QUESTS_BODY"] = "Задания загружаются с каждым включенным дополнением. Списки Classic до Midnight (патч 12.1) уже с метками и текстом, которые у нас есть. Открытие задания, смена дополнения или фильтров выполнения, разговор с квестодателями и сдача наград больше не подвисают. Нажмите имя начала или сдачи, чтобы открыть этого человека в NPC Catalog. Задание, которое вы берете, а мы не приложили, сохраняется.",
     ["WHATS_NEW_H_VENDORS_TITLE"] = "Catalog - Vendors",
     ["WHATS_NEW_H_VENDORS_BODY"] = "Вкладка Vendors показывает торговцев от Classic до Midnight до визита. Имена, зоны и названия предметов заполняются, пока вы смотрите, а у обычных товаров магазина показывается цена в золоте. Торговцы жилья, интенданты, PvP, гильдии и вылазок поставляются с типом. Открытие торговца по-прежнему заполняет остальное. Фильтр по дополнению, зоне, валюте или типу.",
     ["WHATS_NEW_H_MAIL_BODY"] = "У почтового ящика WoW UI / One UI переключает на стандартный почтовый ящик WoW и обратно, не отключая Почту. WoW UI пропускает автосбор и автозапуск отправлений. /1wmail или мини-карта возвращают к One UI.",
     ["WHATS_NEW_H_AUTOMOUNT_TITLE"] = "Авто-средство передвижения",
     ["WHATS_NEW_H_AUTOMOUNT_BODY"] = "Авто-средство передвижения приостанавливается в бою и в других ситуациях с ограничением аур, определяет незаметность без сканирования скрытых эффектов и больше не выдаёт ошибку, когда данные аур ограничены. Подсказки средств передвижения игроков используют ту же защиту.",
-    ["WHATS_NEW_H_JOURNAL_TITLE"] = "Catalog - Journal",
+    ["WHATS_NEW_H_JOURNAL_TITLE"] = "Catalog - Дневник",
     ["WHATS_NEW_H_JOURNAL_BODY"] = "Добыча Journal совпадает с путеводителем. Карточки мира показывают мировых боссов и редких, у каждого своя добыча, плюс достижения Исследовать и Искатель приключений этого дополнения. Тип подземелья также показывает зоны и города. Хаб мира остается полным списком; булавка на редком, боссе или достижении открывает карточку места, если зона известна. Города и открытые зоны каждого дополнения идут с Journal. На карточках боссы, редкие, предметы и достижения. Добыча с нескольких редких указана у каждого. Дополнительная добыча с известным боссом или редким идет в эту встречу; остальное остается в Общая добыча. Значки источника отмечают путеводитель или данные OneWoW. Если AllTheThings загружен, Journal показывает ATT обнаружен и может добавить то, что есть вживую. Вылазки по-прежнему в The War Within и Midnight. Открытие Journal и карточек больше не подвисает.",
     ["WHATS_NEW_H_BAGS_UI_BODY"] = "В настройках сумок >> Общие можно независимо заменять сумки, банк (личный и отряд вместе) и гильдейский банк. Ищите #disenchantable (#de) для предметов, которые можно распылить, и #midnights1 / #midnights2 для экипировки 1-го и 2-го сезона Midnight.",
     ["WHATS_NEW_H_CRAFTORDERS_TITLE"] = "QoL - Заказы на предметы",
@@ -532,7 +530,6 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["WHATS_NEW_H_QUESTAUTO_TITLE"] = "QoL - Автоматизация заданий",
     ["WHATS_NEW_H_QUESTAUTO_BODY"] = "Автоматизация заданий может требовать SHIFT, CTRL или ALT, прежде чем сработают автопринятие, сдача или диалог задания. Если выключить, удержание этой клавиши пропускает эти действия, включая сдачу.",
     ["WHATS_NEW_H_SHIPMENTS_BODY"] = "У каждой отправки под целью есть выбор Другие миры. Отправка без изменений. Отменить отправку ничего не отправляет, если кто-то вне этой группы миров не может получить письмо целиком, и Активность называет их. Только предметы отряда по-прежнему отправляет письмо целиком этой группе миров и предметы отряда вашим персонажам в других мирах.",
-    -- machine-drafted
     ["WHATS_NEW_H_RETAILQUESTS_BODY"] = "Список заданий включает задания из последнего обновления.",
     ["WHATS_NEW_H_QUESTSTATUS_TITLE"] = "Статус задания",
     ["WHATS_NEW_H_QUESTSTATUS_BODY"] = "Значок в списке заданий показывает самый сильный статус: выполнено для Отряда, выполнено этим персонажем, активно у этого персонажа, выполнено отслеживаемым персонажем, активно у отслеживаемого персонажа или ещё не начато. Красная метка значит, что есть и другой статус. Наведите на значок, чтобы увидеть, какие. Звезда избранного стоит справа по центру.",
@@ -593,13 +590,13 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["VERSION_CHECK_DONT_SHOW"] = "Больше не показывать для этой версии",
     ["VERSION_CHECK_DOWNLOAD_BTN"] = "Скачать",
 
-    ["DATA_MOD_ACCOUNTING"] = "Accounting",
-    ["DATA_MOD_AUCTIONS"] = "Auctions",
-    ["DATA_MOD_CHARACTER"] = "Character",
-    ["DATA_MOD_COLLECTIONS"] = "Collections",
-    ["DATA_MOD_ENDGAME"] = "EndGame",
-    ["DATA_MOD_PROFESSIONS"] = "Professions",
-    ["DATA_MOD_STORAGE"] = "Storage",
+    ["DATA_MOD_ACCOUNTING"] = "Учет",
+    ["DATA_MOD_AUCTIONS"] = "Лоты",
+    ["DATA_MOD_CHARACTER"] = "Персонаж",
+    ["DATA_MOD_COLLECTIONS"] = "Коллекции",
+    ["DATA_MOD_ENDGAME"] = "Эндгейм",
+    ["DATA_MOD_PROFESSIONS"] = "Профессии",
+    ["DATA_MOD_STORAGE"] = "Склад",
 
     ["CAT_MOD_ZONEDB"] = "База игровых зон",
     ["CAT_MOD_NPCDB"] = "База НИП",
@@ -704,7 +701,6 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["SEARCH_NOT_KNOWN"] = "Неизвестно",
     ["SEARCH_ALT_COLLECTED"] = "Собрано на альте",
     ["SEARCH_DRAG"] = "Перетащите, чтобы переместить.",
-    -- machine-drafted
     ["SEARCH_GRIP_MENU"] = "Правый щелчок: когда панель остается на экране.",
     ["SEARCH_IDLE_SHOW"] = "Всегда показывать",
     ["SEARCH_IDLE_DIM"] = "Неактивно - Затемнить",
@@ -760,8 +756,8 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["SEARCH_FILTER_OWNED"] = "Что у меня есть",
     ["SEARCH_FILTER_MISSING"] = "Чего у меня нет",
 
-    ["SEARCH_SHORTCUTS_SUBTAB"] = "Search Shortcuts",
-    ["SEARCH_SHORTCUTS_TITLE"] = "Search Shortcuts",
+    ["SEARCH_SHORTCUTS_SUBTAB"] = "Ярлыки поиска",
+    ["SEARCH_SHORTCUTS_TITLE"] = "Ярлыки поиска",
     ["SEARCH_SHORTCUTS_DESC"] = "Ярлык - это короткое имя для поиска. Введите #name для своего ключевого слова или SAVED(Name) для сохраненного выражения в любом поиске OneWoW. Категории сумок показаны здесь, чтобы видеть их имена. Правьте их в Сумках.",
     ["SEARCH_SHORTCUT_ALIAS_DELETE"] = "Удалить пользовательское ключевое слово #%s?",
     ["SEARCH_SHORTCUT_SAVED_DELETE"] = "Удалить сохранённое выражение %s?",
@@ -800,18 +796,18 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["CATALOG_WRITE_RESTORABLE_TAIL"] = "Ничего не изменится, пока одно из них не будет загружено - тогда текст выше вернётся без содержимого.",
     ["CATALOG_WRITE_MORE"] = "... и ещё %d",
     ["CATALOG_WRITE_INCOMPLETE"] = "%1$d других аддон(ов) не загружено, поэтому список может быть неполным: %2$s",
-    ["SEARCH_SHORTCUTS_EMPTY"] = "Nothing here yet.",
-    ["SEARCH_SHORTCUTS_EMPTY_FILTERED"] = "Nothing of this kind yet.",
+    ["SEARCH_SHORTCUTS_EMPTY"] = "Здесь пока ничего нет.",
+    ["SEARCH_SHORTCUTS_EMPTY_FILTERED"] = "Пока нет ничего такого типа.",
     ["SEARCH_SHORTCUTS_FILTER_TOKEN"] = "Ключевые слова",
     ["SEARCH_SHORTCUTS_FILTER_SAVED"] = "Выражения",
     ["SEARCH_SHORTCUTS_FILTER_CATEGORY"] = "Категории сумок",
-    ["SEARCH_SHORTCUTS_USAGE"] = "%d use(s)",
+    ["SEARCH_SHORTCUTS_USAGE"] = "%d использований",
     ["SEARCH_SHORTCUTS_FORMER_NAMES"] = "Также отвечает на %s",
-    ["SEARCH_SHORTCUTS_DUPLICATE_TITLE"] = "%s already holds this exact expression.",
-    ["SEARCH_SHORTCUTS_DUPLICATE_BODY"] = "Two copies of one rule drift apart the moment you edit one of them. Point this at %s instead?",
-    ["SEARCH_SHORTCUTS_DUPLICATE_ACCEPT"] = "Use a reference",
-    ["SEARCH_SHORTCUTS_DUPLICATE_KEEP"] = "Keep both",
-    ["SEARCH_SHORTCUTS_SHADOWED_TIP"] = "A built-in keyword of this name was registered later and wins, so this entry never matches. Rename it to get it back - the expression is kept either way.",
+    ["SEARCH_SHORTCUTS_DUPLICATE_TITLE"] = "%s уже содержит точно это выражение.",
+    ["SEARCH_SHORTCUTS_DUPLICATE_BODY"] = "Две копии одного правила расходятся, как только вы правите одну из них. Указать вместо этого на %s?",
+    ["SEARCH_SHORTCUTS_DUPLICATE_ACCEPT"] = "Использовать ссылку",
+    ["SEARCH_SHORTCUTS_DUPLICATE_KEEP"] = "Оставить оба",
+    ["SEARCH_SHORTCUTS_SHADOWED_TIP"] = "Встроенное ключевое слово с этим именем зарегистрировано позже и имеет приоритет, поэтому эта запись никогда не совпадает. Переименуйте ее, чтобы вернуть - выражение сохраняется в любом случае.",
     ["CATALOG_LINT_BUTTON"] = "Проверить ссылки",
     ["CATALOG_LINT_TITLE"] = "Проверка ссылок",
     ["CATALOG_LINT_CLEAN"] = "Все ссылки разрешаются, и больше ничего подозрительного нет.",
@@ -829,14 +825,14 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["CATALOG_PRUNE_TAIL"] = "Прежнее имя существует только для того, чтобы старый текст продолжал разрешаться. Его удаление освобождает слот в записи; всё, что будет написано с этим именем позже, перестанет срабатывать.",
     ["CATALOG_PRUNE_ITEM"] = "%1$s - прежнее имя %2$s",
     ["CATALOG_PRUNE_CONFIRM"] = "Очистить",
-    ["SAVED_SEARCH_INVALID_NAME"] = "Names can only use letters, numbers, spaces, -, _, and +.",
-    ["SAVED_SEARCH_DUPLICATE_NAME"] = "A named expression with that name already exists.",
-    ["SAVED_SEARCH_EMPTY_QUERY"] = "Enter an expression before saving.",
-    ["SAVED_SEARCH_NOT_FOUND"] = "Named expression not found.",
-    ["ALIAS_INVALID"] = "Invalid alias.",
-    ["ALIAS_INVALID_NAME"] = "Alias names can only use letters, numbers, and underscores.",
-    ["ALIAS_COLLIDES_BUILTIN"] = "That name is already a built-in keyword and cannot be used as an alias.",
-    ["ALIAS_DUPLICATE"] = "An alias with that name already exists.",
+    ["SAVED_SEARCH_INVALID_NAME"] = "Имена могут содержать только буквы, цифры, пробелы, -, _ и +.",
+    ["SAVED_SEARCH_DUPLICATE_NAME"] = "Именованное выражение с таким именем уже существует.",
+    ["SAVED_SEARCH_EMPTY_QUERY"] = "Введите выражение перед сохранением.",
+    ["SAVED_SEARCH_NOT_FOUND"] = "Именованное выражение не найдено.",
+    ["ALIAS_INVALID"] = "Недопустимый псевдоним.",
+    ["ALIAS_INVALID_NAME"] = "Имена псевдонимов могут содержать только буквы, цифры и подчеркивания.",
+    ["ALIAS_COLLIDES_BUILTIN"] = "Это имя уже является встроенным ключевым словом и не может быть псевдонимом.",
+    ["ALIAS_DUPLICATE"] = "Псевдоним с таким именем уже существует.",
 
     -- Status cards (You / Here / Alerts)
     ["STATUSCARD_ITEM_ALERT"] = "Предметы",
@@ -894,7 +890,6 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["STATUSCARD_TIP_MAIL_WAIT"] = "Почта хранится в ящике 30 дней.",
     ["STATUSCARD_TIP_BANK_GEAR"] = "Сумки заполняются - уберите неиспользуемую экипировку в банк.",
     -- Search help, font faces, and chat lines.
-    -- Machine-drafted.
     ["FONT_FACE_DEFAULT"] = "Стандарт WoW",
     ["GUI_EDIT_BOX"] = "Поле ввода",
     ["GUI_TOGGLE_ON"] = "Вкл",
@@ -985,7 +980,6 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["FONT_FACE_WENQUANYI"] = "WenQuanYi Zen Hei",
     ["FONT_FACE_YELLOWJACKET"] = "Yellowjacket",
     -- Locale-ui: keyword help, load banner, and debug slash chat.
-    -- Machine-drafted.
     ["KW_HELP_ALIASES"] = "Псевдонимы: %s",
     ["KW_HELP_CLICK_INSERT"] = "Щелкните, чтобы вставить в поле поиска.",
     ["CHAT_LOADED_BANNER"] = "|cFF00FF00OneWoW|r |cFF888888v.%s|r: %s |cFF00FF00загружен|r - /1w",
@@ -996,13 +990,13 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["TRACE_DISABLED"] = ": выключено. /1wtrace dump по-прежнему работает.",
     ["TRACE_CLEARED"] = ": кольцо очищено.",
     ["TRACE_USAGE"] = ": использование: /1wtrace on | off | clear | dump  (запись %s)",
-    ["PE_DEBUG_NO_DATA"] = ":   (нет данных подсказки)",
-    ["PE_DEBUG_LINE_COUNT"] = ":   строк: %d",
-    ["PE_DEBUG_LINE"] = ":   [%d] type=%s gray=%s season=%s",
-    ["PE_DEBUG_LEFT"] = ":        left=%q",
-    ["PE_DEBUG_RIGHT"] = ":       right=%q",
-    ["PE_DEBUG_STRIPPED"] = ":     stripped=%q",
-    ["PE_DEBUG_LEFTCOLOR"] = ":        leftColor=%s",
+    ["PE_DEBUG_NO_DATA"] = ":  (нет данных подсказки)",
+    ["PE_DEBUG_LINE_COUNT"] = ":  строк: %d",
+    ["PE_DEBUG_LINE"] = ":  [%d] type=%s gray=%s season=%s",
+    ["PE_DEBUG_LEFT"] = ":  left=%q",
+    ["PE_DEBUG_RIGHT"] = ":  right=%q",
+    ["PE_DEBUG_STRIPPED"] = ":  stripped=%q",
+    ["PE_DEBUG_LEFTCOLOR"] = ":  leftColor=%s",
     ["PE_DEBUG_HEADER"] = ": === Отладка подсказки ===",
     ["PE_DEBUG_ITEM"] = ": itemID=%s bag=%s slot=%s",
     ["PE_DEBUG_HYPERLINK"] = ": hyperlink=%s",
@@ -1014,7 +1008,7 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["PE_DEBUG_PROPS_EXP"] = ": props.expansionID=%s isEquipment=%s",
     ["PE_DEBUG_USABLE"] = ": IsUsableItem=%s props.isUsable=%s",
     ["PE_DEBUG_USABILITY"] = ": needsFallback=%s directUse=%s combine=%s combineReady=%s teachable=%s learnable=%s isRecipe=%s unmetReqs=%s canClassEquip=%s",
-    ["PE_DEBUG_REAGENT"] = ":   reagent %d: %s=%s owned=%d required=%d",
+    ["PE_DEBUG_REAGENT"] = ":  reagent %d: %s=%s owned=%d required=%d",
     ["PE_DEBUG_SEASON_PROPS"] = ": props.isCurrentSeason=%s resolved=%s tooltipMissing=%s",
     ["PE_DEBUG_MIDNIGHT_PROPS"] = ": props.isMidnightS1=%s isMidnightS2=%s namedResolved=%s",
     ["PE_DEBUG_MIDNIGHT_LABELS"] = ": midnightS1Label=%q mention=%s midnightS2Label=%q mention=%s",
@@ -1027,7 +1021,7 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["PE_DEBUG_LINK_CACHED"] = "GetTooltipDataByHyperlink (кэш)",
     ["SC_LINT_ROW"] = "  [%s] %s(%s) - %s  |cFF888888(%s: %s)|r",
     ["SC_SOURCES_HEADER"] = "источников: %d, видимых выражений: %d:",
-    ["SC_SOURCES_ERROR"] = "  |cFFFF5555%s|r - %s |cFFFF5555(Enumerate errored)|r",
+    ["SC_SOURCES_ERROR"] = "  |cFFFF5555%s|r - %s |cFFFF5555(Ошибка перечисления)|r",
     ["SC_SOURCES_ROW"] = "  %s - %s |cFF888888(%d)|r",
     ["SC_SOURCES_ABSENT"] = "|cFFFFAA00не загружены, поэтому их источники отсутствуют:|r %s",
     ["SC_PRUNE_DONE"] = "удалено прежних имен: %d:",
@@ -1058,295 +1052,154 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["PUNCH_DEBUG_SUMMARY"] = "summary cacheName=%q missingCount=%d",
     ["PUNCH_DEBUG_MISSING_ROW"] = "  missing[%d] %d %q quality=%s",
     ["PUNCH_DEBUG_EMPTY"] = "(ничего не отсутствует >> подсказка показывает Все собрано)",
-    -- Machine-drafted.
     ["WHATS_NEW_ALL_CHANGES"] = "Все изменения",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_TITLE"] = "OneWoW R7",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_CORE_BODY"] = "Это крупное обновление. Каждое окно переписано, код оптимизирован, каждый аддон работает только с Core, и каждый аддон загружается на Retail и WoW Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_SEARCH_BODY"] = "Поиск находит предметы, НИП, задания, транспорт, питомцев, модели и параметры. Результаты предметов показывают, есть ли он у вас и где хранится копия. Нажмите результат параметра, чтобы изменить его.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_ICONDESIGN_BODY"] = "Создавайте значки для заметок, меток, Bags, Mail и остального набора. Сохраните оформление и используйте его снова.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_ALTS_BODY"] = "С персонажа, которым вы играете, примените выбор функций ко всем персонажам, роли или одному альту.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_REWRITE_TITLE"] = "Переработка",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_QOL_BODY"] = "QoL переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_QOLFEAT_TITLE"] = "Quest Plates и мини-карта",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_QOLFEAT_BODY"] = "Quest Plates снова здесь. Нажмите собранный значок на мини-карте, чтобы открыть этот аддон, и нажмите снова, чтобы закрыть его.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_DEVTOOL_BODY"] = "Dev Tools переписан и оптимизирован. Он загружается на Retail и Forever и может работать при выключенном OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_ALTTRACKER_BODY"] = "AltTracker переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_ATFEAT_TITLE"] = "Предметы, почта и лоты",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_ATFEAT_BODY"] = "Сохраненные сумки и банки открываются в Bags Explorer. Mail альту показывает В пути. Сканирование аукциона ждет полный список.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_CATALOG_BODY"] = "Catalog переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_BAGS_BODY"] = "Bags переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_BAGSFEAT_BODY"] = "Explorer открывает сумки или банк сохраненного альта. Личный банк, банк отряда и гильдейский банк делят одно окно Банк.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_MAIL_BODY"] = "Mail переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_MAILFEAT_TITLE"] = "Отправления",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_MAILFEAT_BODY"] = "Mail и Shopping List показывают одни и те же быстрые и расширенные отправления.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_SL_BODY"] = "Shopping List переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_SLFEAT_TITLE"] = "Ремесло и банки",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_SLFEAT_BODY"] = "Ремесло показывает, сколько у вас есть, сколько нужно и чего еще не хватает. Личный банк учитывается в том, что у вас есть.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_DD_BODY"] = "Direct Deposit переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_DDFEAT_TITLE"] = "Золото и предметы",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_DDFEAT_BODY"] = "Правила золота могут вносить, снимать или делать и то и другое, с просмотром. Списки предметов разделены на привязанные к отряду, оставляемые и вносимые.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_TRACKERS_BODY"] = "Trackers переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_TRFEAT_TITLE"] = "Фильтры и закрепления",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_TRFEAT_BODY"] = "Трекер может скрывать разделы по фракции, профессии или календарю. Закрепите, измените или отметьте избранным из строки.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_NOTES_BODY"] = "Notes переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_NOTESFEAT_TITLE"] = "Метки и заметки",
-    -- Machine-drafted.
     ["WHATS_NEW_R7_NOTESFEAT_BODY"] = "Ищите OneWay Pins, прикрепите список меток к заметке зоны и правьте закрепленную заметку с метки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_001"] = "Это крупное обновление.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_002"] = "Каждое окно OneWoW переписано.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_003"] = "Каждый аддон работает только с Core. Полный набор больше не нужен.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_004"] = "Код в каждом аддоне оптимизирован.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_005"] = "Каждый аддон загружается на Retail и на WoW Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_006"] = "В этом выпуске много новых функций. Заметки ниже перечисляют каждое изменение.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_007"] = "Окна аддонов, строки списков и панели используют общие скругленные панели OneWoW. Квадратные рамки своего оформления убраны.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_008"] = "Страницы хаба делят один отступ от края окна. Сводка, Параметры и разделенные страницы начинаются в одном месте.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_009"] = "Большой герб на Главной - тот, что выбран в Тема - Значок. Смена этого выбора обновляет Главную.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_010"] = "Карточки аддонов на Главной используют картинки функций. Кнопка очистки поиска использует картинку очистки окна.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_011"] = "Что нового показывает каждый установленный аддон слева. Этот аддон показывает свои заметки R7 и каждое изменение этого выпуска. Обновление одного аддона снова открывает Что нового на этом аддоне. Каждый аддон показывает свою версию.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_012"] = "Главная показывает собственную версию каждого аддона. Аддонам больше не нужно совпадать друг с другом, и другая версия не попадает в Требует внимания.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_013"] = "Каждая карточка аддона на Главной перечисляет команды этого аддона. Описание, команды и версия больше не накладываются друг на друга.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_014"] = "Закрыть, Параметры, Избранное и другие картинки окна снова видны после перестановки папок значков.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_015"] = "Значки оверлеев, коллекции на Главной и оповещений о предметах, которые еще использовали старые золотые круглые картинки, теперь берут набор замены.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_016"] = "Поиск находит больше параметров, включая Показывать отключенные аддоны в Сборщике кнопок мини-карты. Введите имя параметра и измените его из результата.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_017"] = "Поиск хаба находит НИП Catalog, предметы, задания, рецепты, питомцев, игрушки, транспорт и модели, включая те, которых у вас нет. Результаты предметов показывают статус коллекции и где хранится копия: на этом персонаже, альте, в банке, почте или банке отряда. Созданный предмет или рецепт может назвать, кто его делает, например Valmark - Портной.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_018"] = "Поиск хаба и плавающая панель поиска сначала показывают имя результата, затем что это и где оно находится. Результаты сгруппированы, под списком есть полоса подробностей.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_019"] = "Нажмите результат поиска, чтобы прочитать описание. Нажмите переключатель, ползунок или значение в этой строке, чтобы изменить его. Alt-щелчок по-прежнему открывает эту страницу.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_020"] = "Поиск находит параметры Отображения, функции подсказок и оверлеев, Bags, Mail, Direct Deposit, Notes, Trackers, Shopping List и другие параметры QoL, и многие из них можно изменить из результата.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_021"] = "Плавающая панель поиска сначала показана вверху по центру экрана. Перетащите ее, чтобы сдвинуть, или щелкните герб правой кнопкой, чтобы затемнить или скрыть ее.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_022"] = "Результаты параметров используют картинку замены золотых круглых шестеренок.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_023"] = "Избранное больше не занимает отдельную строку. Выберите Избранное в первом списке, затем страницу во втором. В режиме вкладок откройте Избр. после Параметров. Перетащите страницы туда, чтобы изменить порядок.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_024"] = "Меню правого щелчка кнопки мини-карты OneWoW остается на экране, даже у угла. Меню заголовков таблиц и подменю тоже.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_025"] = "Навигация на Отображении переключает верх окна между списками и вкладками. Вкладки делят ширину каждой строки. Выбор запоминается.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_026"] = "Меню разделов показывает только загруженные аддоны. Избранное незагруженного аддона остается сохраненным и появляется снова, когда он загрузится.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_027"] = "Меню правого щелчка используют то же оформленное всплывающее окно, что и остальной OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_028"] = "Параметры, которые что-то включают или выключают, теперь используют один переключатель Вкл / Выкл. Фильтры и выбор в списках остаются флажками.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_029"] = "В Управлении функциями используйте Применить к с любого персонажа, чтобы задать значения по умолчанию для всех персонажей, роли или одного альта. Изменения вне игры вступают в силу при входе. Сбросить исключения возвращает персонажа или роль к унаследованному выбору.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_030"] = "В Роли и твинки расставьте роли по приоритету и просмотрите Списки персонажей. Выберите цвета классов, игровой мир, уровень и звание в гильдии. Члены гильдии могут появляться в Mail, не становясь целями ваших параметров.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_031"] = "Ползунки теперь следуют перетаскиванию влево и вправо и встают на свои шаги. Движение мыши вверх или вниз больше не сбивает значение.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_032"] = "Параметры показывают свои страницы слева. Выбранная страница открывается справа. Notes, AltTracker, Catalog и Trackers появляются там, когда они установлены.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_033"] = "Список параметров слева на четверть уже, поэтому у страницы рядом больше места.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_034"] = "Размер шрифта теперь меняется в обе стороны. Кнопки, списки, переключатели, поля поиска, суммы золота, заголовки и строки списков растут и уменьшаются вместе с ним, а подпись Поиск остается внутри поля.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_035"] = "Списки Catalog, Notes, Параметров и QoL делят одну строку. Значок стоит на том же месте. Поиск предметов, Notes и большинство этих списков занимают две строки. Задания - три. Параметры маршрута находятся в Параметрах.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_036"] = "Строки прогресса рейдов и Великого хранилища снова открываются.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_037"] = "У панелей, карточек, оповещений и поиска больше нет цветной полосы слева.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_038"] = "Размер шрифта тянется без пересборки страницы. Новый размер применяется, когда вы отпускаете ползунок, и идет от -10 до +32. Ноль остается отмеченным на дорожке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_039"] = "На Отображении Язык, Навигация и Кнопка мини-карты стоят рядом с Темой. Шрифт и Валюта стоят рядом, а Сбросить окно идет по низу. Заголовки и описания выровнены слева, и списки показывают ваш выбор без второй подписи.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_040"] = "Переключатели отображения значений сдвигаются, когда вы их нажимаете.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_041"] = "Корейский, китайский и русский показывают свои имена в списке языков.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_042"] = "Смена языка показывает буквы этого языка на панелях, в меню, на кнопках и в поиске. Шрифт без этих букв заменяется тем, в котором они есть.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_043"] = "Мягкие тени следуют скругленным углам окон, меню и панелей при изменении размера.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_044"] = "На Отображении есть переключатель Тени под Тема - Цвет. Выключение убирает тень с окон, меню, панелей и ползунков.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_045"] = "Списки используют ту же стрелку, что Назад и Вперед, меньше и направленную вниз.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_046"] = "Фильтр поиска хаба использует ту же стрелку, и его список фильтра открывается в общем меню.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_047"] = "Панели Роли и твинки растут вместе с текстом, и этот текст занимает всю ширину каждой панели.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_048"] = "Роли и твинки просят установить или включить AltTracker. Включение также включает аддоны данных AltTracker. Роли и Персонажи остаются выключенными, пока он не запущен.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_049"] = "Персонажи и роли показаны каждый в двух столбцах. Роль показывает назначенных ей персонажей.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_050"] = "Ручка изменения размера окна следует скругленному углу.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_051"] = "Вкладки избранного используют те же кнопки, что и остальной хаб.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_052"] = "Ярлыки поиска объясняют, что вводить, а список и редактор используют общие панели.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_053"] = "Страницы параметров начинаются в одном месте. Профили используют те же панели для профилей параметров и резервной копии персонажа.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_054"] = "Управление функциями использует те же панели. У каждой функции остаются значок, имя, описание и переключатель. Ее подаддоны стоят в маленьких пузырях, по три в ряд, ровными столбцами. Отдельные аддоны стоят по два в ряд. Пока дополнение включено, на его карточке есть стрелка, которая открывает переключатели тем. Наведение на функцию или подаддон показывает, что она делает.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_055"] = "Открытие Управления функциями больше не замораживает игру.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_056"] = "Применить и перезагрузить использует текущую перезагрузку. Перезагрузить сейчас и клавиша Перезагрузка перезагружают интерфейс.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_057"] = "Поле поиска хаба, меню мини-карты, карточки статуса и оповещения используют общие панели. Панель Проверка интерфейса может показать оповещение и оповещение подземелья.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_058"] = "Всплывающие окна показывают 1W вместо OneWoW, когда размер шрифта +4 или выше.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_059"] = "Диалоги подтверждения ставят заголовок в полосу заголовка, а Удалить использует кнопку опасности.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_060"] = "Всплывающие окна можно перетаскивать за полосу заголовка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_061"] = "Полоса прокрутки стоит рядом с панелями, а не на краю окна.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_062"] = "Полосы заголовка окна показывают значок и имя OneWoW слева, имя страницы по центру и Закрыть справа. Узкие окна сокращают имя до 1W.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_063"] = "Герб на полосе заголовка чуть больше. Тонкая полоса заголовка оставляет меньший герб.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_064"] = "Закрыть на этих полосах заголовка использует X. Черный значок OneWoW использует герб.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_065"] = "Тема - Значок - это список: Нейтральный, Орда 1 и 2, Альянс 1 и 2, Серебро 1 и 2, Черный 1 и 2 и Сезонный.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_066"] = "Сезонный позволяет выбрать праздники США, Европы или Азии, включить или выключить игровой календарь и выбрать запасной герб из того же списка. Зимний Покров может показываться весь декабрь, а 25 декабря занимает Рождество.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_067"] = "Кнопка фильтра поиска использует картинку фильтра.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_068"] = "Включенное избранное использует заполненную звезду цвета акцента темы. Выключенное использует пустую звезду и остается приглушенным.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_069"] = "Полосы заголовка стоят вверху окна, на главном окне и на диалогах.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_070"] = "Страницы сохраняют ту же ширину, когда видна полоса прокрутки. Полоса стоит у правого края, и страница подходит ближе к низу окна. Длинные списки делают то же самое.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_071"] = "Панели параметров теперь оставляют равное место с обеих сторон, включая все три вкладки Direct Deposit. Параметры Catalog и Trackers подстраиваются под окно при изменении размера.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_072"] = "Маленькая стрелка вниз подпрыгивает внизу полосы прокрутки, когда есть что еще увидеть. Она остается на том же месте, если скрыть полосу, и исчезает, когда вы доходите до низа.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_073"] = "Поиск хаба стоит в полосе заголовка главного окна, слева от Назад и Вперед.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_074"] = "Назад и Вперед используют новые стрелки. Они следуют теме так же, как Закрыть, а кнопка, которой нельзя пользоваться, остается тусклой.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_075"] = "Тонкая полоса заголовка уменьшает Назад, Вперед и кнопку свертывания закрепленной заметки вместе с Закрыть.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_076"] = "В тонком режиме фон полосы заголовка теперь следует скругленным углам окна.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_077"] = "Поставьте полосу заголовка на Нет и пользуйтесь меню рядом с гербом для скрытых кнопок. Щелкните герб правой кнопкой, чтобы сменить полосу заголовка или закрыть окно.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_078"] = "Результаты поиска открываются на той панели, в которой вы печатали. Плавающая панель держит свой список при себе, а панель хаба держит свой.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_079"] = "Щелчок мимо панели поиска очищает ее. Закрытие хаба тоже очищает поиск хаба.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_080"] = "Результаты поиска коллекционных предметов показывают Собрано или Не собрано справа. Рецепт, который знает альт, показывает Собрано на альте. Звания показывают Изучено или Не изучено.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_081"] = "Строка под результатом поиска - это что это, затем откуда оно. Транспорт из Торговой лавки читается как Транспорт - Торговая лавка. Декор жилья делает то же самое. Дополнительные строки источника остаются на подсказке при наведении.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_082"] = "Справка поиска использует значок вопроса.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_083"] = "Добавить в избранное сохраняет все оформление, включая слои, цвета и эффекты. Назовите его и нажмите Enter. Найдите его снова в Шаблоны оформления в списке Избранное.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_084"] = "Выберите Свой для инструкций по изображениям. Знак вопроса открывает руководство даже после добавления изображений. Наведите курсор на выбор цвета, чтобы увидеть, что он делает.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer открывается на текущем оформлении. Если вы его не выбирали, открытие выбора и нажатие ОК больше не добавляют значок. Использовать стандартный возвращает исходную картинку, или выберите Без значка для списка, который начинается без него.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_086"] = "Настраивайте значки заметок, меток карты, оверлеев и ярлыков поиска. Конструктор значков остается на этих списках игрока, а также на подписях сумок, трекерах, списках покупок, почтовых отправлениях и вкладках банка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "Навигация, Избранное, карточки аддонов на Главной и уведомления используют свои обычные значки. Навигация на Отображении теперь только переключает вкладки и списки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_088"] = "Скругляйте, анимируйте и окрашивайте фон, рамку и значок по отдельности. Выберите свой цвет для каждого слоя или Тема 1 либо Тема 2, чтобы следовать теме.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_089"] = "Выберите Связать с шаблоном, чтобы обновить каждый связанный значок при изменении шаблона. Выберите Использовать копию, чтобы этот значок оставался независимым.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_090"] = "Откройте Особые параметры, чтобы изменить размер меток или сдвинуть оверлей на предмете.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_091"] = "Правьте значки оверлеев, индикаторы улучшения экипировки и метки курсора в Icon Designer. Ваши текущие картинки остаются на месте, пока вы их не измените.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_092"] = "В Параметрах выберите герб OneWoW. В поддерживаемых окнах Blizzard, включая макросы, используйте Icon Designer, чтобы искать и фильтровать значки игры. Blizzard сохраняет один значок, а не многослойное оформление.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_093"] = "Список картинок включает упорядоченные папки значков, например Буквы, Цифры и Гербы. Гербы показывают каждый герб, включая картинки США, Европы, Азии, праздников WoW и другие гербы. Bags и предметы, Метки карты, Значки заданий и другие подходящие списки показывают и исходные картинки, и картинки новых папок.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_094"] = "Все показывает каждую картинку, включая значки игры. Меню категорий начинается с Все, Недавно использованные, Свой и OneWoW, затем остальные списки по имени.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_095"] = "Сохраненные оформления, которые использовали старые папки значков, сохраняют свои картинки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_096"] = "Сохраненные оформления, которые еще называли старые золотые круглые картинки из корня Media, теперь загружают набор замены.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_097"] = "Знак вопроса рядом с Поиском открывает Справку по ключевым словам с обычной полосой заголовка и кнопкой Закрыть.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_098"] = "Просматривайте цвета в выборе цвета OneWoW. Используйте колесо, введите значения RGB или hex либо выберите цвет темы. Отметьте цвета звездой, чтобы использовать их снова рядом с недавним выбором.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_099"] = "Всплывающие окна используют кромку цвета акцента. Выключите ее в Параметры, Цветовая тема.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_100"] = "Перетаскивайте плавающие окна, включая Что нового, за полосы заголовка по всему OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_101"] = "Запрос Pawn и уведомления Auctionator и TSM используют тот же диалог подтверждения, что и остальной OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_102"] = "Что нового и уведомление о версии закрываются обычной кнопкой Закрыть.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_103"] = "Диалоги копирования говорят, как копировать на вашем языке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_104"] = "Результаты поиска открываются на общей панели.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_105"] = "Всплывающие оповещения используют общую панель. Якорь оповещения переведен.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_106"] = "Щелчок по ручке изменения размера больше не сдвигает окно. Перетаскивание держит верхний левый угол на месте.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_107"] = "Перетащите нижний правый угол Mail, Direct Deposit или Shopping List, чтобы изменить размер. Каждое окно помнит свой размер.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_108"] = "Хаб, Shopping List, Direct Deposit, Bags и окна банка уменьшаются только если иначе вышли бы за экран. Они возвращаются к выбранному размеру, когда снова есть место.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_109"] = "Значки в списке модификаций показывают золотой герб OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CORE_110"] = "Заглушка выключенной функции в хабе использует большой нейтральный герб.",
     ["WHATS_NEW_C_CORE_111"] = "На главной и в управлении функциями нажмите модификацию, которая не установлена, чтобы скопировать ссылку CurseForge. Нажмите установленную, но выключенную, чтобы включить ее.",
     ["WHATS_NEW_C_CORE_112"] = "Окно получения модификации показывает значок, описание, статус и ссылки для копирования.",
-    ["WHATS_NEW_C_CORE_113"] = "Включение функции, которую WoW не может загрузить до перезагрузки, теперь просит выполнить перезагрузку и даёт кнопку «Перезагрузка».",
+    ["WHATS_NEW_C_CORE_113"] = "Включение функции, которую WoW не может загрузить до перезагрузки, теперь просит выполнить перезагрузку и даёт кнопку \"Перезагрузка\".",
     ["WHATS_NEW_C_CORE_114"] = "Иконки других аддонов больше не становятся розовыми. Отсутствующий файл OneWoW остается без метки, пока вы не включите розовую метку на панели отладки.",
     ["WHATS_NEW_C_CORE_115"] = "Конструктор значков остается на заметках, метках, трекерах, подписях сумок, списках покупок, оверлеях, метке курсора, ярлыках поиска, почтовых отправлениях и вкладках банка. Лишние кнопки в Каталоге, AltTracker, Direct Deposit и большинстве плиток QoL убраны.",
+    ["WHATS_NEW_C_CORE_116"] = "Сообщения чата теперь берут префикс OneWoW из языковых файлов. Несколько оставшихся английских подписей в чате теперь следуют вашему языку.",
 
     ["WHATS_NEW_H_GETADDON_TITLE"] = "Получить модификации с главной",
     ["WHATS_NEW_H_GETADDON_BODY"] = "Если установлен только OneWoW, главная все равно показывает остальные модификации. Нажмите ту, что не установлена, чтобы скопировать ссылку CurseForge. Нажмите установленную, но выключенную, чтобы включить ее. Управление функциями делает то же самое.",
@@ -1354,27 +1207,16 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
 
     ["WHATS_NEW_H_ICONTRIM_BODY"] = "Конструктор значков остается там, где вы создаете свои заметки, списки, метки, оверлеи и ярлыки. Каталог, AltTracker, Direct Deposit и большинство плиток QoL сохраняют исходные значки.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_002"] = "Функции QoL показывают модули ближе друг к другу слева. Каждый пузырь сохраняет имя и описание, с тем же промежутком, что и другие списки QoL.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_003"] = "Помощник самоцветов, запрос сбора кнопок мини-карты и статистика подземелий используют обычную полосу заголовка и кнопку Закрыть. Экран AFK использует тот же заголовок и сохраняет обычные элементы выхода.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_004"] = "Открыть QoL в меню мини-карты и значок QoL сборщика оба ведут в Функции QoL. Значок Порталы ведет сразу в Порталы.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_005"] = "Нажмите улучшенный значок в Сборщике кнопок мини-карты, чтобы открыть его страницу или окно. Нажмите снова, чтобы закрыть. Значок OneWoW ведет на Главную, а красный значок Dev Tools ведет в Ошибки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_006"] = "Quest Plates снова в Функции, Бой. Существо, которое еще учитывается в принятом задании, показывает значок задания на индикаторе здоровья, с процентом или числом убийств.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_007"] = "Питомец-спутник, Помощник самоцветов и Эпохальный ключ загружаются на Retail. Питомец-спутник, Расходники по уровню, Рыболовные инструменты, Ранги заклинаний и Путеводитель загружаются на Forever. Они были на месте, но не в списке загрузки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_008"] = "Выключение Типов предметов теперь скрывает тип предмета в подсказках, даже когда Коллекции включены. Статус коллекции по-прежнему виден.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_009"] = "Кнопка возврата окна Подземелья и рейды показывает значок Подземелья и рейды.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "Сведения о функции больше не ищут картинку предпросмотра, которой никогда не было.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "Вкладка Порталы больше не вызывает ошибку при отрисовке значков порталов.",
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Инструменты заданий",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Инструменты заданий могут пропускать ежедневные, еженедельные, низкоуровневые и платные задания, брать задание из окна диалога и отслеживать только текущую зону. Щёлкните задание правой кнопкой, чтобы закрепить его.",
@@ -1383,314 +1225,178 @@ OneWoW.Locale:Register("OneWoW", "ruRU", {
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Покупка у торговца и копирование текста",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-клик по товару торговца покупает стопку или максимум, который вы можете нести. Копирование текста может скопировать окно чата, скопировать веб-адреса и Discord и показать уровень предмета на ссылках в чате.",
     ["WHATS_NEW_C_QOL_012"] = "Инструменты заданий могут пропускать ежедневные, еженедельные, низкоуровневые задания и задания за золото или валюту, брать задание из окна диалога, закрывать уже выданное задание и отслеживать только задания текущей зоны. Щёлкните отслеживаемое задание правой кнопкой, чтобы закрепить его.",
-    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
-    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
-    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
-    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
-    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_013"] = "Быстрая добыча завершает труп с паузой между щелчками по ячейкам и может подтверждать добычу, которая становится персональной при получении, когда вы одни.",
+    ["WHATS_NEW_C_QOL_014"] = "Авторемонт может взять ваше золото или гильдейский банк, если первый кошелек не может заплатить.",
+    ["WHATS_NEW_C_QOL_015"] = "Копирование текста может скопировать окно чата, превратить адреса сайтов и Discord в ссылки для копирования и показать уровень предмета на ссылках предметов в чате.",
+    ["WHATS_NEW_C_QOL_016"] = "Перемотка может скрыть или заглушить говорящую голову на Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Инструменты мини-карты могут вращаться по направлению взгляда, показывать подзону, скрывать отслеживание, почту и календарь до наведения, показывать сложность текстом, показывать частоту кадров и задержку, добавлять кнопку Великого хранилища, открывать микроменю щелчком и скрывать мини-карту верхом или в жилье.",
     ["WHATS_NEW_C_QOL_018"] = "Сборщик кнопок миникарты получил необязательную веерную раскладку.",
-    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_019"] = "Панель торговца может купить стопку или максимум, который вы можете нести, по Shift-щелчку на товаре. Forever может пополнить надетые боеприпасы.",
     ["WHATS_NEW_C_QOL_020"] = "Технические ID можно показывать одной переносимой строкой.",
-    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
-    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
+    ["WHATS_NEW_C_QOL_021"] = "Инструменты карты мира Forever могут показывать метки путешествий и уровни зон.",
+    ["WHATS_NEW_C_QOL_022"] = "Автоматическое средство передвижения на Forever может показывать время прибытия маршрута полета.",
     ["WHATS_NEW_C_QOL_023"] = "Подсказки технических ID больше не выдают ошибку при наведении на заклинание, предмет или другой источник ID.",
     ["WHATS_NEW_C_QOL_024"] = "Инструменты миникарты: поворот по направлению взгляда отмечает, что так лучше на круглой карте. Значки отладки сохраняют места после скрытия, могут стоять чуть за краем карты, прячут название зоны и часы при расстановке, а сброс позиций возвращает их.",
     ["WHATS_NEW_C_QOL_025"] = "Конструктор значков остается на центральной метке курсора, оверлеях и выборе значка макроса. Плитки сборщика, инструменты карты, панель сумок, панели заданий, порталы и остальные части курсора сохраняют исходную графику.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools переписан и оптимизирован. Он загружается на Retail и Forever и может работать при выключенном OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "Проверка интерфейса показывает экраны Core, всплывающие окна и окна подтверждения. Откройте ее командой /1wdt test или вкладкой Проверка интерфейса. Предпросмотры подтверждения только закрываются. Приветствие - настоящее окно.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_003"] = "Окно использует ту же полосу заголовка, что и главное окно OneWoW. Вкладки стоят под этой полосой, а ручка изменения размера следует скругленному углу.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_004"] = "Вкладки DevTool используют те же кнопки по ширине текста, что и страницы избранного хаба.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_005"] = "Вкладка События, выбор события и окно импорта используют общие панели, кнопки и полосу прокрутки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_006"] = "Ошибки, Монитор, Globals, Текстуры и Шрифты используют общие панели, кнопки и полосу прокрутки. Их списки и подписи следуют размеру шрифта.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_007"] = "Вкладка Ошибки держит ровный промежуток между параметрами, списком ошибок, подробностями и разбором.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_008"] = "Пуск на Мониторе остается подсвеченным, пока он работает, а Стоп его завершает. Список показывает значки аддонов, включает выключенные аддоны, а подсказка перечисляет, что аддон делает.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_009"] = "Имена аддонов останавливаются перед числами. Графики памяти масштабируются от низкого значения к высокому. Только включенные, включено по умолчанию, скрывает выключенные аддоны. Профилирование ЦП спрашивает общим подтверждением.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_010"] = "Следить за этим аддоном открывается в общем окне с живым графиком памяти. Вкладка Монитор показывает такой же график за весь сеанс.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_011"] = "Это окно кладет память, ее долю и изменение с момента открытия в один пузырь. Живой режим и график памяти стоят в следующем. ЦП сейчас, среднее и пик имеют свой пузырь и график. Оценка всплеска имеет график под остальными числами.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_012"] = "Инспектор фреймов использует общие панели и кнопки. Иерархия и подробности фрейма следуют размеру шрифта и языку.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_013"] = "Проверка интерфейса добавляет вкладку DevTool рядом с Core. Каждая кнопка открывает этот экран DevTool или окно, которое этот экран использует, чтобы можно было проверить настоящую раскладку.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_014"] = "Вкладка Проверка интерфейса перечисляет эти разделы на самой вкладке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_015"] = "DevTool работает при выключенном OneWoW. Он хранит копию общих окон, а refresh_bundled_gui.py обновляет эту копию перед выпуском.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_016"] = "При выключенном OneWoW DevTool загружается, когда он включен, и ставит свою кнопку на мини-карту. Откройте его командой /1wdt.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_017"] = "При выключенном OneWoW кнопка мини-карты использует нейтральный герб.",
     ["WHATS_NEW_C_DEV_018"] = "В настройках можно открыть панель отладки OneWoW и открывать её при входе, не правя флаг ядра.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_001"] = "AltTracker переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_002"] = "На Финансах Доход, Расход, Прибыль и Кошелек используют те же скругленные панели и тени, что и карточки под ними. Тени на Отображении по-прежнему выключают эти тени.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_003"] = "Нажмите строку Финансов в любом месте, чтобы развернуть или свернуть подробности.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_004"] = "Вкладки Банк больше нет. Откройте сохраненные сумки, банк, отряд или гильдию из Bags Explorer или нажмите место на Предметах.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_005"] = "Предметы открываются с панелью поиска, фильтрами и полным списком предметов. Сначала менять размер окна не нужно. У вкладки больше нет второй полосы прокрутки вокруг списка предметов. Поиск и сортировка используют список, пока загружаются цены аукциона.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_006"] = "Лоты открываются с панелью поиска, фильтрами и списком лотов. Сначала менять размер окна не нужно.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_007"] = "Когда вы отправляете почту отслеживаемому альту, отправитель и содержимое сразу помечаются В пути после успешной отправки, даже до входа на этого альта.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_008"] = "Разворот персонажа на Профессиях показывает навыки, экипировку и рецепты коротким блоком. Каждая строка высотой только по тексту, а подписи остаются на вашем языке. Когда список рецептов не загружен, эта профессия показывает, сколько рецептов сохранено, и итог рецептов сверху делает то же самое, а не заканчивается на /0.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_009"] = "Развернутые строки на Прогрессе и Сохранениях окрашивают эти строки, а не печатают имя цвета после слов.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_010"] = "Списки персонажей дают каждому столбцу место под полный текст, прежде чем делить лишнюю ширину. На Экипировке Сила и другие характеристики расширяются вместе с окном, пока число не поместится. Когда окно достаточно широкое, каждый столбец остается в строке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_011"] = "На Экипировке разворот персонажа называет каждый слот над его предметом.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_012"] = "Правка суммы золота использует те же значки монет или буквы, группировку и цвета цифр, что и Отображение - Валюта.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_013"] = "Панель цен аукционного дома использует то же окно, шрифт и цвета, что и остальной OneWoW, а ее текст следует вашему языку.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_014"] = "Вкладка цен снова видна на аукционном доме, когда вы его открываете.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_015"] = "Сканировать аукционный дом запускает сканирование и сообщает, если оно еще на восстановлении. Панель разделена на сканирование, автосканирование и источник цен.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_016"] = "Цены аукционного дома со сканирования, которое остановилось слишком рано, очищены, включая предметы, у которых всем показывалась одна цена в золоте. Сканируйте снова в аукционном доме. Чтение начинается, как только дом присылает список. Панель цен показывает этот игровой мир, когда закончилось последнее сканирование, сколько лотов оно прочитало, сколько цен сохранило и когда можно сканировать снова. Нажмите Следующее сканирование, чтобы начать одно. Снова сканировать можно через 5 минут. В первые 15 минут сначала будет предупреждение, потому что аукционный дом может не прислать новый список.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_017"] = "Данные цен АД - это список на панели аукционного дома и в параметрах стоимости подсказок. Он перечисляет OneWoW, Auctionator и TradeSkillMaster, и каждая строка показывает, установлен ли этот источник. Неустановленный остается в списке и его нельзя выбрать. Наведите курсор, чтобы увидеть почему.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_018"] = "Панель цен аукционного дома прокручивается, когда шрифт крупнее. Сканировать аукционный дом шириной со свою подпись. Последнее сканирование, следующее сканирование, лоты и цены используют обычный цвет текста, а Следующее сканирование показывает метку мыши, потому что щелчок по нему запускает сканирование.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_019"] = "Записи золота за ремонт, почту, торговцев и другие отслеживаемые источники следуют вашему языку, включая уже сохраненные.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_020"] = "AltTracker и карточки AFK и Esc теперь считают прочитанную почту, которая еще во входящих, пропускают истекшую почту и показывают, когда вы все забрали. Подробности Mail переносятся и перечисляют каждое загруженное письмо, а не только первые 20.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_021"] = "Сообщения сохранения и восстановления панелей команд следуют вашему языку.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_022"] = "Параметры AltTracker могут держать персонажа, которым вы играете, вверху списков персонажей. Закрепить текущего персонажа включено по умолчанию, после избранного. Выключите, чтобы сортировать только по выбранному столбцу.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_023"] = "Эти параметры показывают каждую сохраненную базу в двух столбцах.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "Предупреждения о времени аукциона, метка отключенного опыта и запасные значки подземелий снова отображаются.",
     ["WHATS_NEW_C_AT_025"] = "AltTracker больше не открывает Конструктор значков с имен персонажей, строк класса, валют, профессий, концентрации или перезарядки сканирования аукциона. Эти строки сохраняют игровые значки.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_002"] = "Окна, списки и параметры Catalog используют общую раскладку OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_003"] = "Поиск Catalog находит записи в окне Catalog. Поиск хаба также находит предметы, НИП, задания, рецепты и коллекционные предметы Catalog.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_004"] = "Списки Catalog используют общие строки. Поиск предметов и большинство списков занимают две строки. Задания - три.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_005"] = "Карточки, списки и записи журнала Catalog могут использовать картинки Icon Designer.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "Строки заданий используют самый сильный статус как значок: выполнено для вашего Отряда, выполнено этим персонажем, активно у этого персонажа, выполнено отслеживаемым альтом, активно у отслеживаемого альта или еще не начато. Красная метка значит, что действует и другой статус. Наведите на значок, чтобы увидеть какой. Звезда избранного стоит справа по центру.",
     ["WHATS_NEW_C_CAT_007"] = "В настройках Каталога больше нет Конструктора значков для избранного, меток коллекции и значков статуса заданий. Эти метки сохраняют исходную графику.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_002"] = "Хранилище банка отряда теперь читает каждую вкладку отряда. Откройте банк отряда один раз, чтобы Explorer мог показать предметы на каждой вкладке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_003"] = "Виды Сумка и Вкладка в Explorer держат каждую ячейку внутри раздела сумки или вкладки и показывают каждую сохраненную вкладку отряда плюс сумку материалов.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_004"] = "Bags Explorer и Bank Explorer используют один список. Банк отряда и гильдейский банк остаются сверху, затем текущий персонаж, затем альты. Откройте персонажа, чтобы выбрать Bags, Банк или гильдейский банк этого персонажа.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_005"] = "Выключение Рамки качества в Explorer сразу убирает рамки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_006"] = "Пустые ячейки Explorer используют ту же темную заливку, что и ячейки банка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_007"] = "Кнопка Explorer говорит Перейти к Explorer или Перейти к Bags / Перейти к банку, пока Explorer открыт.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_008"] = "Вертикальный интервал категорий также меняет промежуток в виде Компактные категории.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_009"] = "У Оверлеев предметов, Рамки качества и Показывать пустые ячейки есть переключатель Explorer. Непригодные, затемнение хлама, оверлей хлама и другие параметры Все тоже обновляют Explorer.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_010"] = "Параметры, которые действуют на каждое окно, показывают Все над переключателем.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_011"] = "История поиска может хранить до 50 поисков. По умолчанию остается 10.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_012"] = "Bags, Банк и Explorer используют те же скругленные панели OneWoW, что и остальной набор. Группы категорий, поиск и панели сумок и банка больше не рисуют квадратные рамки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_013"] = "У параметров панелей есть переключатель Explorer рядом с Bags и Банком для панели поиска, верхней панели и фильтра дополнения. Показывать список Explorer скрывает список персонажей слева.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_014"] = "Переключатели панелей сумок, банка и Explorer обновляют открытое окно одинаково.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_015"] = "Ячейки сумок и банка используют более темную заливку и более толстый край. Explorer больше не подсвечивает каждую ячейку свечением нового предмета.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_016"] = "Ячейки Explorer больше не используют синюю рамку ячейки сумки Blizzard. Пустые ячейки - та же темная ячейка OneWoW, что и в остальном Bags.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_017"] = "Explorer показывает те же оверлеи, рамки качества, затемнение хлама и заливку непригодных, что и живые сумки и банки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_018"] = "Параметры Bags дают переключателям Bags и Банка свою строку, поэтому подписи и переключатели больше не перекрываются.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_019"] = "Перемещение предметов в банке обновляет окно банка так же, как обновляются сумки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_020"] = "Щелчок по вкладке банка, затем переход к Категории или Списку больше не оставляет на экране разделы другой вкладки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_021"] = "Предметы Explorer остаются внутри окна Bags или Банка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_022"] = "Параметры отображения разделены на Отображение предметов и Размещение категорий. Подписи выровнены слева.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_023"] = "Гильдейский банк снова показывает меню вида, поиск, кнопку категорий, значки вкладок, золото и элементы внесения.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_024"] = "Параметры Bags группируют общие параметры вместе. У Оверлеев и Рамки качества есть переключатель Bags и переключатель Банка. Выключение оверлеев оставляет рамки качества на месте.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_025"] = "Банк, банк отряда и гильдейский банк открываются в виде Вкладка, поэтому предметы остаются в своих ячейках и можно оставлять промежутки. Вид Список по-прежнему сортирует. Интервал компактных категорий действует на сумки и банки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_026"] = "Автозакрытие закрывает сумки и банк, когда вы уходите от торговца, банка или гильдейского банка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_027"] = "Списки открываются достаточно широко для полных имен предметов, включая Дополнение.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_028"] = "Bags и Банк делят одно отображение инвентаря. Личный банк, банк отряда и гильдейский банк открываются в том же окне Банк.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_029"] = "Explorer открывает сумки сохраненного персонажа или сохраненный личный банк, банк отряда или гильдейский банк как вид только для чтения этих окон. Выберите персонажа или гильдию в боковом списке. /1wbags explore тоже открывает его.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_030"] = "Параметры Bags начинаются с Режима. Полная замена оставляет сумки и банки OneWoW. Только Explorer оставляет живые сумки Blizzard или другому аддону, а клавиши сумок, кнопка мини-карты и /1wbags открывают Explorer.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_031"] = "Отображение, панели, категории и оверлеи сгруппированы вместе. Вид вкладок банка подписан Вкладка. У гильдейского банка есть вид Категория.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_032"] = "Когда полоса заголовка скрыта, открывайте Параметры, Shopping List и Direct Deposit из меню рядом с гербом в Bags, Банке и гильдейском банке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_033"] = "Сумки, банк, гильдейский банк и журнал гильдейского банка следуют полосе заголовка. Тонкий, обычный и нет возвращают это место предметам. Перетащите полосу заголовка, чтобы сдвинуть окно.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "Категории, параметры, очистка, Shopping List, Direct Deposit, сохранение поиска и внесение подходящих предметов используют новые значки.",
     ["WHATS_NEW_C_BAGS_035"] = "Метки происхождения в менеджере категорий сохраняют исходные точки. Значки групп по-прежнему меняются в менеджере. Правый щелчок по заголовку группы в сумках больше не открывает Конструктор значков. Значки вкладок банка по-прежнему выбираются одиночным выбором.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_002"] = "Mail и Shopping List показывают одни и те же Отправления. Создайте или измените любое отправление в любом окне. Удаление предупреждает, что убирает отправление из обоих, не удаляя предметы Фарма и не отзывая почту.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_003"] = "Выберите Быстрое отправление (ящик), чтобы отправить несколько предметов отслеживаемому альту. Положите предметы или введите их ID и задайте количество каждого. До выполнения продолжает частичные отправки. До остановки повторяется при каждом визите к почтовому ящику.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_004"] = "Новые быстрые отправления ждут Активность >> Обработать у почтового ящика отправителя. Выключите Проверять перед отправкой, чтобы отправлять автоматически. Существующие заказы Фарма продолжают отправляться автоматически.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_005"] = "Выберите Расширенное отправление (конверт) для ролей, золота, расписаний и либо правил поиска, либо списка конкретных предметов. Расширенные настройки превращают быстрое отправление без потери отправителя или прогресса.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_006"] = "Почтовый ящик уменьшается, чтобы каждая вкладка и кнопка оставались на экране, включая портативные устройства и больший масштаб интерфейса. Его по-прежнему можно перетаскивать.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_007"] = "Кнопки входящих переносятся, когда окно становится узким. Используйте Забрать по типу для почты аукциона и других категорий. Отметьте письмо, чтобы увидеть Забрать выбранное, Вернуть и Удалить. Отмена появляется во время сбора.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_008"] = "Откройте параметры Mail шестеренкой рядом с Закрыть или рядом с вкладками, если полоса заголовка скрыта. Задайте там автосбор золота и предметов или переключитесь на почтовый ящик WoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_009"] = "Включите Безопасный режим рядом с Имя, чтобы подтверждать незнакомых получателей перед отправкой. Отмена сохраняет черновик. Безопасный режим сначала выключен.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_010"] = "Mail не дает отправить письмо себе. Активность показывает причину, когда WoW отклоняет отправку, а не сообщает о тайм-ауте.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_011"] = "Панель Забрать во входящих группирует Все, Золото, Предметы и Забрать по типу, а сортировка по сроку стоит справа. Пустые входящие показывают сообщение и бледные строки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_012"] = "Написать дает больше места для текста. Вложения используют те же ячейки, что и Bags, а кнопка Отправить показывает почтовый сбор.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "Наведение на отправление больше не вызывает ошибку.",
     ["WHATS_NEW_C_MAIL_014"] = "Настройки почты больше не открывают Конструктор значков для источников адресов и меток активности. Значки отправлений остаются. Значки ролей показывают только имя роли.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_002"] = "Откройте Параметры шестеренкой рядом с Закрыть. Если полоса заголовка скрыта, шестеренка переходит рядом с вкладками.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_003"] = "Назад из Параметров возвращает ваши предметы на вид.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_004"] = "Избранное, количества и элементы списка выровнены справа. Покупки и Фарм используют ту же подсветку выбора, что и другие списки OneWoW.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_005"] = "Заказы на изготовление на боковой панели показывают значок Ремесло, затем предмет, который вы делаете.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_006"] = "Ремесло показывает рецепты рядом с материалами, включая сколько у вас есть, сколько нужно и чего еще не хватает. Известные рецепты идут первыми. В узких окнах столбцы встают друг под другом.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_007"] = "Личный банк теперь учитывается вместе с сумками и банком отряда даже при выключенном Искать альтов. Включите его, чтобы учитывать сумки и банки других персонажей и все отслеживаемые гильдейские банки.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_008"] = "Более мягкие скругленные края показывают, сколько у вас есть для каждого списка, заказа на изготовление или предмета. Нажмите предмет покупок, чтобы увидеть, где у вас есть копии.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_009"] = "Имена предметов покупок выровнены слева и остаются в одной строке. Количества появляются сразу при открытии списка, под более длинными именами.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_010"] = "Фарм показывает описание над обоими столбцами и группирует предметы по источнику. Выберите предмет для мест и источников. Создать отправление заполняет предмет и количество для быстрого отправления.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_011"] = "Количества и действия остаются в тех же столбцах. Значок Ремесло тускнеет, когда рецепта нет. Звезда и корзина совпадают с Notes.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "Наведите курсор на предмет Покупок или Фарма, чтобы увидеть ярлыки под его подсказкой. Фарм объясняет, как предметы со всего OneWoW группируются по источнику.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_SL_013"] = "Щелкните список правой кнопкой и выберите Значок списка, чтобы изменить его. Выберите Без значка, чтобы убрать его.",
     ["WHATS_NEW_C_SL_014"] = "Списки покупок сохраняют значок списка. Значки напоминания и завершения убраны. Группы фарма по-прежнему имеют значок группы.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "На Золоте выберите правило учетной записи или исключение персонажа, задайте сумму, которую оставить, и выберите внесение, снятие или оба. Просмотр показывает, что произойдет в банке, и предупреждает, если не выбрано ни то ни другое.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "Предметы разделяют привязанные к отряду предметы и материалы, предметы которые оставить, и список внесения. Внести предметы сейчас перемещает только перечисленные предметы.",
     ["WHATS_NEW_C_DD_004"] = "Direct Deposit больше не предлагает Конструктор значков на золоте, отряде, хранении и строках списка предметов. Сообщения о сдаче используют стандартную галочку, а строки предметов сохраняют значок предмета.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_002"] = "Измените, закрепите, удалите или отметьте трекер избранным из его строки. Его также можно закрепить с панели подробностей. Выберите Изменить, чтобы сменить значок.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_003"] = "У каждого трекера отдельные строки для названия, сведений категории и прогресса. Удаление трекера спрашивает подтверждение.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_004"] = "В Новом шаблоны показывают полноцветные значки и растут, чтобы вместить описания.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_005"] = "Наведите курсор на закрепленный трекер, чтобы изменить видимость, заблокировать перемещение или изменение размера либо скрыть полосу прокрутки. Каждый трекер по умолчанию показывает полосу, когда она нужна. Колесо мыши по-прежнему работает при скрытой полосе.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_006"] = "У закрепленного трекера та же кнопка свертывания и X, что и у других закрепленных окон. Двойной щелчок или Shift-щелчок по полосе заголовка свертывает или восстанавливает его. В свернутом виде видна только полоса заголовка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_007"] = "Закрепленный трекер выходит вперед, когда вы его открываете. Нажмите закрепленное окно, чтобы вывести его перед хабом.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_008"] = "Изменить у трекера теперь включает Фракцию, профессию и событие календаря. Они скрывают несовпадающие разделы на закрепленном трекере. Раздел, заданный как Альянс или Орда, показывает это на своем заголовке.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "Если на закрепленном трекере ничего не относится к этому персонажу, закрепление так и говорит, а не остается пустым.",
     ["WHATS_NEW_C_TR_010"] = "Создание своего списка больше не спрашивает значок. Значок списка задается позже в Изменить список.",
 
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes переписан и оптимизирован. Он работает только с Core, на Retail и Forever.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_002"] = "Notes, Игроки, НИП, Зоны, OneWay Pins, Предметы и Коллекционные предметы больше не прокручивают всю страницу. Список по-прежнему прокручивается, когда записей больше, чем помещается.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_003"] = "Все семь вкладок Notes выравнивают панель управления, поле поиска, список и полосы статуса. Когда кнопкам нужно больше места, откройте Добавить, чтобы их найти.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_004"] = "Панели редактора используют вашу тему. Цвета меток по-прежнему видны на записях списка и плавающих заметках.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_005"] = "Ищите над списком OneWay Pins, чтобы фильтровать метки и наборы. Если совпадают только метки внутри набора, открытие набора показывает эти метки. Показывать отключенные наборы находится на панели управления.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_006"] = "Параметры на вкладке OneWay Pins снова открываются.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_007"] = "Закрепленное окно зоны остается на панели управления Зон. Наведите на него, чтобы увидеть, что оно показывает или скрывает каждое плавающее окно зоны. Тот же переключатель по-прежнему есть в параметрах Notes.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_008"] = "Открепление заметки подзоны оставляет на экране заметку родительской зоны и список OneWay Pins.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_009"] = "Нажмите Изменить на закрепленной заметке или заметке зоны, чтобы править ее, или на списке меток, чтобы открыть OneWay Pins. Если полоса заголовка скрыта, выберите Изменить в меню рядом с гербом.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_010"] = "Наведите курсор на закрепленную заметку или заметку зоны, чтобы увидеть свой ползунок видимости, Заблокировать перемещение, Заблокировать изменение размера и Скрыть полосу прокрутки. Текст заметки и список дел по умолчанию скрывают полосы прокрутки. Оба по-прежнему можно прокручивать колесом мыши.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_011"] = "У списка OneWay Pins те же элементы при наведении в цвете диалога Меток. Он хранит свои параметры и работает без заметки зоны.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_012"] = "При включенном по умолчанию Прикрепить к Zone Notes список переходит на сторону, где больше места, пока вы перетаскиваете заметку. Перетащите сам список, чтобы отделить его и сохранить отдельное положение.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_013"] = "Двойной щелчок или Shift-щелчок по полосе заголовка OneWay Pins свертывает или восстанавливает список. Он остается прикрепленным к той же заметке зоны, когда вы свертываете или восстанавливаете любое из окон.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_014"] = "Показывать Zone Notes на списке теперь использует тот же переключатель, что и Закрепленное окно зоны в Параметрах. Он показывает или скрывает все окна зоны, не меняя, какие заметки вы закрепили.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_015"] = "Значки списка светятся цветом заметки или класса либо совпадают с качеством предмета, когда оно есть. Свечение теперь подходит меньшим членам набора в Коллекционных предметах. Значки флага, компаса, метки, оповещения и звезды снова видны для НИП и Зон.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_016"] = "Значки флага и компаса заметки используют картинки замены золотых круглых.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_017"] = "Кнопки свертывания и открытия наружу закрепленной заметки совпадают с Закрыть: тот же размер, и они следуют теме, а не остаются яркими.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_018"] = "Закрепленные заметки, заметки зоны, список OneWay Pins и закрепленные трекеры делят одну кнопку свертывания, X и двойной щелчок. В свернутом виде каждое окно показывает только полосу заголовка.",
-    -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Удалить на заметке использует картинку корзины. Закрепить использует картинку метки, свойства заметки используют картинку параметров, а оповещение использует картинку оповещения. Создать маршрут на НИП использует картинку пути. Сброс, добавить и удалить в списке дел используют эти картинки. Управление категориями использует картинку управления, справка использует картинку справки, а сортировка использует картинку сортировки.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins теперь показывает только наборы Midnight. Classic - The War Within и Other больше не включены. Импортируйте строку набора, если эти метки вам еще нужны. Ваши собственные метки не меняются.",
     ["WHATS_NEW_C_NOTES_021"] = "Значки оповещений у игроков, НИП, зон и предметов сохраняют стандартную картинку. Конструктор значков остается на заметках, игроках, НИП, зонах, их категориях, списках и метках.",
     ["WHATS_NEW_C_NOTES_022"] = "Строки списка и строки категорий используют картинку конструктора для конструктора значков. После выбора значка строка по-прежнему показывает выбранный значок.",
     ["WHATS_NEW_C_NOTES_023"] = "Предметы и коллекции сохраняют значок предмета или коллекции. Добавление предмета и свойства предмета показывают этот значок и не открывают конструктор значков.",
+
+    ["SEARCH_CATALOG_CMD_PREFIX"] = "|cFF33FF99OneWoW Search Catalog|r",
 
 })

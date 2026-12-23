@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["AUTOMOUNT_TITLE"] = "Monture auto",
@@ -39,5 +38,5 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["AUTOMOUNT_FLIGHT_ETA"] = "ETA du trajet aerien",
     ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Pendant un trajet aerien, afficher la destination et le temps restant. Un trajet deja effectue reutilise sa duree. Survoler une destination sur la carte de vol montre la meme estimation.",
-    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "Arrivée %s",
 })

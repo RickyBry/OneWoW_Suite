@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — esMX (LatAm terms applied: presionar, mouse), pending native review.
 OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["LFGPANEL_TITLE"] = "Bloqueos de BdG",
@@ -22,7 +21,7 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["LFGPANEL_DIFFICULTY_HEROIC"] = "Heroico",
     ["LFGPANEL_DIFFICULTY_MYTHIC"] = "Mítico",
     ["LFGPANEL_DIFFICULTY_MYTHICPLUS"] = "Mítico+",
-    ["LFGPANEL_DIFFICULTY_LFR"] = "LFR",
+    ["LFGPANEL_DIFFICULTY_LFR"] = "Busc. bandas",
 
     ["LFGPANEL_NO_LOCKOUTS"] = "No hay bloqueos activos.",
     ["LFGPANEL_NO_LOCKOUTS_FILTERED"] = "Ningún bloqueo coincide con la dificultad seleccionada.",

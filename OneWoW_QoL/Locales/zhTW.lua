@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
 
     ["TIPS_SCOPE_HEADER"] = "分身範圍",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["PORTAL_MAGE_TELEPORTS"] = "法師傳送",
     ["PORTAL_MAGE_PORTALS"] = "法師傳送門",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "傳送",
     ["PORTAL_ESC_TOP_ROW"] = "ESC頂列",
     ["PORTAL_DALARAN_HEARTH"] = "達拉然爐石",
     ["PORTAL_GARRISON_HEARTH"] = "要塞爐石",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["SETTINGS_THEME_HEADER"] = "配色主題",
     ["SETTINGS_THEME_DESC"] = "選擇一個配色主題。變更會即時套用。",
     ["SETTINGS_LANGUAGE_DESC"] = "選擇你偏好的語言。變更會即時套用。",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "點擊以開啟",
@@ -648,7 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TOGGLE_DESC_disableServerNagle"] = "透過停用封包合併降低網路延遲。可能略微增加頻寬占用。",
     ["TOGGLE_DESC_SpellQueueWindow"] = "在目前法術結束前，你可以提前排入下一個法術的毫秒數。數值越高，對時機越寬容。",
 
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "技能安全切換",
     ["TOGGLE_DESC_secureAbilityToggle"] = "防止短時間內連按兩次按鈕而意外關閉技能。",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "目標無減益過濾",
@@ -696,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "自我醒目標示: 圓圈",

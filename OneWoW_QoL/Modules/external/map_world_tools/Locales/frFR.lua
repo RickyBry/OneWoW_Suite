@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — frFR, pending native review.
 OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MAPWORLD_TITLE"] = "Outils de carte (monde)",
@@ -38,7 +37,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MAPWORLD_FOG_TINT_DESC"] = "Lorsque la couche de brouillard sombre est visible, multiplie sa couleur.",
 
     ["MAPWORLD_CLEAR_BLACKOUT"] = "Monde cliquable derrière la carte",
-    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Rend le « masque » assombri derrière la carte transparent et non bloquant pour les clics, afin de voir clairement le monde.",
+    ["MAPWORLD_CLEAR_BLACKOUT_DESC"] = "Rend le \" masque \" assombri derrière la carte transparent et non bloquant pour les clics, afin de voir clairement le monde.",
 
     ["MAPWORLD_NO_MAP_FADE"] = "Désactiver l'estompage de la carte en mouvement",
     ["MAPWORLD_NO_MAP_FADE_DESC"] = "Définit mapFade pour que la carte ne devienne pas semi-transparente quand votre personnage se déplace.",
@@ -78,7 +77,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MAPWORLD_BATTLE_PLAYER"] = "Taille de la flèche du joueur",
 
     ["MAPWORLD_TINT_MENU"] = "Bascule de teinte du menu de la carte du monde",
-    ["MAPWORLD_TINT_MENU_DESC"] = "Ajoute une case « Teinter les inexplorées » au menu de pistage de la carte (peut ne pas se charger si l'API du menu change).",
+    ["MAPWORLD_TINT_MENU_DESC"] = "Ajoute une case \" Teinter les inexplorées \" au menu de pistage de la carte (peut ne pas se charger si l'API du menu change).",
 
     ["MAPWORLD_CANVAS_TINT"] = "Superposition de couleur pleine carte",
     ["MAPWORLD_CANVAS_TINT_DESC"] = "Teinte tout le canevas de la carte avec une couleur translucide (distinct de la teinte d'exploration).",

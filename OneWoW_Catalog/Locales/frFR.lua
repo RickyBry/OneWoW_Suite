@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["CTX_OPEN_CATALOG"] = "Ouvrir Catalog",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Cliquer pour ouvrir",
@@ -130,7 +130,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["JOURNAL_CLICK_FOR_LINK"] = "Wowhead",
     ["JOURNAL_OPEN"] = "Voir la quête",
     ["JOURNAL_OPEN_QUEST"] = "Voir la quête",
-    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Cliquez sur un lien pour le surligner, puis appuyez sur Ctrl+C pour le copier. Utilisez « Voir la quête » pour l'ouvrir dans le catalogue des Quêtes.",
+    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Cliquez sur un lien pour le surligner, puis appuyez sur Ctrl+C pour le copier. Utilisez \" Voir la quête \" pour l'ouvrir dans le catalogue des Quêtes.",
     ["JOURNAL_QUEST_CAT_TT"] = "Les objets listés ici peuvent être obtenus via une quête quelconque.",
 
     ["JOURNAL_COL_HDR_DIFFICULTY"] = "Difficulté",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["QUESTS_DEFAULT_EMPTY"] = "Aucune quête active ou favorite. Recherchez ou choisissez un filtre pour parcourir toutes les quêtes.",
     ["QUESTS_STATUS_COUNT"] = "%d quêtes",
     ["QUESTS_STATUS_CHAIN"] = "Chaîne de quêtes : %d",
-    ["QUESTS_LOADING"] = "Chargement… %d",
+    ["QUESTS_LOADING"] = "Chargement... %d",
     ["QUESTS_STATUS_CAPPED"] = "Affichage de %d sur %d (limite %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "La liste s'arrête à %d. Changez les filtres pour en voir plus.",
     ["QUESTS_SHOW_ON_MAP"] = "Afficher sur la carte",
@@ -387,7 +387,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
 
     ["ITEMSEARCH_SELECT"] = "Sélectionnez un objet pour voir les détails.",
     ["ITEMSEARCH_RESULTS"] = "%d résultats",
-    ["ITEMSEARCH_LOADING"] = "Chargement… %d",
+    ["ITEMSEARCH_LOADING"] = "Chargement... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Parcours de %d objets",
     ["ITEMSEARCH_MIN_CHARS"] = "Saisissez au moins 2 caractères pour rechercher.",
     ["ITEMSEARCH_NOTICE"] = "Affiche des objets provenant des marchands, des butins de boss d'instance, des inventaires et plus encore. Ce ne sont pas seulement les objets que vous possédez ; ce sont tous les objets que vous avez vus ou connus pour être lâchés.",
@@ -438,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d j",
     ["ITEMSEARCH_AH_AUCTIONS"] = "enchères",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "Cœur de Catalog",
     ["SETTINGS_DB_DESC_CATALOG"] = "Paramètres principaux de l'addon et état de l'interface.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "Données de journal",
@@ -455,7 +454,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "Ouvrir Catalog",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "Recherche d'objets",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "Filtres avancés",
     ["QUESTS_CLEAR_ADVANCED"] = "Effacer Avancé",
     ["QUESTS_GROUP_SIZE"] = "Taille du groupe",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["QUESTS_FLAG_LOCAL_POI"] = "A un marqueur de carte locale",
     ["QUESTS_FLAG_ON_MAP"] = "Montré sur la carte",
     ["QUESTS_FLAG_START_EVENT"] = "Démarre un événement",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Erreur de fusion EJ en direct : %s",
     ["QUESTS_NPC_ID_LINE"] = "ID PNJ : %s",

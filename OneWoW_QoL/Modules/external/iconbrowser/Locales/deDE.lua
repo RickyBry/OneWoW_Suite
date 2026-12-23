@@ -2,7 +2,6 @@ local _, ns = ...
 local M = ns.ModuleRegistry:Current()
 if not M then return end
 
--- Machine-drafted — deDE, pending native review.
 OneWoW.Locale:Register(M._scope, "deDE", {
     ["ICONBROWSER_TITLE"] = "Schaltfläche für den Symbol-Designer",
     ["ICONBROWSER_DESC"] = "Fügt der Symbolauswahl für Makros, Bankfächer, Gildenbankfächer, Ausrüstungs-Sets und Transmog-Outfits eine Schaltfläche für den Symbol-Designer hinzu. Die Standardauswahl bleibt verfügbar. Ist das Addon IconBrowser geladen, bleibt diese Funktion deaktiviert.",

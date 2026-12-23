@@ -9,7 +9,6 @@ ns.Locale:RegisterShared("zhCN", {
     ["LANGUAGE_SELECTION"] = "语言选择",
     ["LANGUAGE_DESC"] = "选择插件界面使用的语言。更改会立即生效。",
 
-
     -- Theme picker
     ["THEME_SECTION"] = "主题 - 颜色",
     ["THEME_DESC"] = "主题已在下方分组。\"随机\"会在每次重载时选择一种配色；重新打开菜单并再次选择\"随机\"即可在本次会话中重抽。",
@@ -427,7 +426,6 @@ ns.Locale:RegisterShared("zhCN", {
     ["TOAST_NEW_UPGRADE"] = "装备升级！",
     ["TOAST_UPGRADES_NOTE"] = "此角色的升级进入背包时显示。使用与升级覆盖层相同的物品等级或 Pawn 规则。若该覆盖层模式为关闭，则不会弹出升级提示。",
     ["TOAST_INSTANCE_CLICK"] = "点击在图鉴中查看",
-
 
     ["DATABASE_MANAGER_TITLE"] = "数据库管理器",
     ["DATABASE_MANAGER_DESC"] = "管理插件数据库。点击重置以彻底清空数据库并强制重新加载界面。",

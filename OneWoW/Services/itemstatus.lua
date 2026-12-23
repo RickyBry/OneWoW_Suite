@@ -152,11 +152,11 @@ function ns:MarkItemJunkKeybind()
         if ns.ItemStatus:IsItemJunk(itemID) then
             ns.ItemStatus:RemoveItemStatus(itemID)
             local name = C_Item.GetItemInfo(itemID)
-            print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_REMOVED_JUNK"], name or itemID))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_REMOVED_JUNK"], name or itemID))
         else
             ns.ItemStatus:MarkAsJunk(itemID, itemLink)
             local name = C_Item.GetItemInfo(itemID)
-            print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_MARKED_JUNK"], name or itemID))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_MARKED_JUNK"], name or itemID))
         end
         ClearCursor()
         return
@@ -169,17 +169,17 @@ function ns:MarkItemJunkKeybind()
             if ns.ItemStatus:IsItemJunk(id) then
                 ns.ItemStatus:RemoveItemStatus(id)
                 local name = C_Item.GetItemInfo(id)
-                print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_REMOVED_JUNK"], name or id))
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_REMOVED_JUNK"], name or id))
             else
                 ns.ItemStatus:MarkAsJunk(id, link)
                 local name = C_Item.GetItemInfo(id)
-                print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_MARKED_JUNK"], name or id))
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_MARKED_JUNK"], name or id))
             end
             return
         end
     end
 
-    print("|cFF00FF00OneWoW|r: " .. L["ITEMSTATUS_HOVER_HINT"])
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["ITEMSTATUS_HOVER_HINT"])
 end
 
 function ns:MarkItemProtectedKeybind()
@@ -189,11 +189,11 @@ function ns:MarkItemProtectedKeybind()
         if ns.ItemStatus:IsItemProtected(itemID) then
             ns.ItemStatus:RemoveItemStatus(itemID)
             local name = C_Item.GetItemInfo(itemID)
-            print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_REMOVED_PROTECTED"], name or itemID))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_REMOVED_PROTECTED"], name or itemID))
         else
             ns.ItemStatus:MarkAsProtected(itemID, itemLink)
             local name = C_Item.GetItemInfo(itemID)
-            print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_MARKED_PROTECTED"], name or itemID))
+            print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_MARKED_PROTECTED"], name or itemID))
         end
         ClearCursor()
         return
@@ -206,15 +206,15 @@ function ns:MarkItemProtectedKeybind()
             if ns.ItemStatus:IsItemProtected(id) then
                 ns.ItemStatus:RemoveItemStatus(id)
                 local name = C_Item.GetItemInfo(id)
-                print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_REMOVED_PROTECTED"], name or id))
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_REMOVED_PROTECTED"], name or id))
             else
                 ns.ItemStatus:MarkAsProtected(id, link)
                 local name = C_Item.GetItemInfo(id)
-                print("|cFF00FF00OneWoW|r: " .. string.format(L["ITEMSTATUS_MARKED_PROTECTED"], name or id))
+                print(L["ADDON_CHAT_PREFIX"] .. " " .. string.format(L["ITEMSTATUS_MARKED_PROTECTED"], name or id))
             end
             return
         end
     end
 
-    print("|cFF00FF00OneWoW|r: " .. L["ITEMSTATUS_HOVER_HINT"])
+    print(L["ADDON_CHAT_PREFIX"] .. " " .. L["ITEMSTATUS_HOVER_HINT"])
 end

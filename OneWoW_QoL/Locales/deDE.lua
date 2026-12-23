@@ -1,6 +1,5 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "deDE", {
 
     ["TIPS_SCOPE_HEADER"] = "Alt-Umfang",
@@ -14,10 +13,10 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TIPS_SCOPE_EXCLUDE_NOTE"] = "Bei \226\128\158Nur diese\226\128\157 sind alle nicht hinzugefügten Charaktere und Rollen ausgeschlossen. Jeder sieht weiterhin den Tooltip \226\128\148 dies beschränkt nur, deren Alt-Daten erscheinen.",
     ["TIPS_SCOPE_MANAGE_LINK"] = "Rollen & Twinks hier verwalten",
 
-    ["OVERLAYS_SUBTAB"] = "Overlays",
+    ["OVERLAYS_SUBTAB"] = "Überlagerungen",
     ["TOOLTIPS_SUBTAB"] = "Tooltips",
     ["CTX_OPEN_QOL"] = "QoL öffnen",
-    ["OVERLAYS_LIST_TITLE"] = "Overlays",
+    ["OVERLAYS_LIST_TITLE"] = "Überlagerungen",
     ["OVERLAYS_DETAIL_TITLE"] = "Details",
     ["TOOLTIPS_LIST_TITLE"] = "Tooltips",
     ["TOOLTIPS_DETAIL_TITLE"] = "Details",
@@ -284,7 +283,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["PORTAL_MAGE_TELEPORTS"] = "Magier-Teleports",
     ["PORTAL_MAGE_PORTALS"] = "Magierportale",
     ["PORTAL_ESC_MAGE_TELEPORT"] = "TP",
-    ["PORTAL_ESC_MAGE_PORTAL"] = "Port",
+    ["PORTAL_ESC_MAGE_PORTAL"] = "Portal",
     ["PORTAL_ESC_TOP_ROW"] = "ESC-Oberreihe",
     ["PORTAL_DALARAN_HEARTH"] = "Dalaran-Ruhestein",
     ["PORTAL_GARRISON_HEARTH"] = "Garnisons-Ruhestein",
@@ -337,7 +336,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["Special Items"] = "Besondere Gegenstände",
     ["Special"] = "Besonderes",
     ["PORTAL_CUSTOM_TITLE"] = "Eigene Teleport-Gegenstände",
-    ["PORTAL_CUSTOM_INTRO"] = "Füge eigene Teleport-Spielzeuge oder -Gegenstände über die Gegenstands-ID hinzu. Der Typ (Spielzeug oder Gegenstand) wird automatisch erkannt. Hinzugefügte Gegenstände erscheinen in der Kategorie „Eigene“ und werden accountweit gespeichert.",
+    ["PORTAL_CUSTOM_INTRO"] = "Füge eigene Teleport-Spielzeuge oder -Gegenstände über die Gegenstands-ID hinzu. Der Typ (Spielzeug oder Gegenstand) wird automatisch erkannt. Hinzugefügte Gegenstände erscheinen in der Kategorie \"Eigene\" und werden accountweit gespeichert.",
     ["PORTAL_CUSTOM_ID_HINT"] = "z. B. 276371",
     ["PORTAL_CUSTOM_LIST_HEADER"] = "Deine eigenen Gegenstände",
     ["PORTAL_CUSTOM_EMPTY"] = "Noch keine eigenen Gegenstände hinzugefügt.",
@@ -465,7 +464,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["SETTINGS_THEME_HEADER"] = "Farbschema",
     ["SETTINGS_THEME_DESC"] = "Wählt ein Farbschema. Änderungen werden sofort übernommen.",
     ["SETTINGS_LANGUAGE_DESC"] = "Wählt eure bevorzugte Sprache. Änderungen werden sofort übernommen.",
-
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW - QoL",
     ["MINIMAP_TOOLTIP_HINT"] = "Klicken zum Öffnen",
@@ -648,8 +646,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TOGGLE_DESC_disableServerNagle"] = "Verringert die Netzwerklatenz durch Deaktivieren der Paketbündelung. Kann die Bandbreitennutzung leicht erhöhen.",
     ["TOGGLE_DESC_SpellQueueWindow"] = "Wie viele Millisekunden im Voraus ihr euren nächsten Zauber einreihen könnt, bevor der aktuelle endet. Höhere Werte sind beim Timing nachsichtiger.",
 
-
-
     ["TOGGLE_NAME_secureAbilityToggle"] = "Sichere Fähigkeitsumschaltung",
     ["TOGGLE_DESC_secureAbilityToggle"] = "Schützt davor, eine Fähigkeit versehentlich auszuschalten, wenn die Taste kurz hintereinander zweimal gedrückt wird.",
     ["TOGGLE_NAME_noBuffDebuffFilterOnTarget"] = "Kein Debuff-Filter auf dem Ziel",
@@ -697,7 +693,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TOGGLE_OPT_graphicsQuality_8"] = "8",
     ["TOGGLE_OPT_graphicsQuality_9"] = "9",
     ["TOGGLE_OPT_graphicsQuality_10"] = "10",
-
 
     -- Toggles (current Retail CVars)
     ["TOGGLE_NAME_findYourselfModeCircle"] = "Charakterhervorhebung: Kreis",

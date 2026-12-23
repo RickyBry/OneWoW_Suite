@@ -1,12 +1,12 @@
 local ADDON_NAME = ...
 
--- Machine-drafted — pending native review
 OneWoW.Locale:Register(ADDON_NAME, "deDE", {
 
     ["CTX_OPEN_CATALOG"] = "Catalog öffnen",
 
     ["ADDON_TITLE_FRAME"] = "OneWoW Catalog",
     ["ADDON_TITLE_SHORT"] = "Catalog",
+    ["ADDON_CHAT_PREFIX"] = "|cFFFFD100OneWoW Catalog:|r",
 
     ["MINIMAP_TOOLTIP_TITLE"] = "OneWoW Catalog",
     ["MINIMAP_TOOLTIP_HINT"] = "Zum Öffnen klicken",
@@ -84,8 +84,8 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["JOURNAL_CARD_BOUNTIFUL"] = "Großzügig",
     ["JOURNAL_CARD_ENCOUNTER_ONE"] = "%d Boss",
     ["JOURNAL_CARD_ENCOUNTERS"] = "%d Bosse",
-    ["JOURNAL_CARD_RARE_ONE"] = "%d Rare",
-    ["JOURNAL_CARD_RARES"] = "%d Rares",
+    ["JOURNAL_CARD_RARE_ONE"] = "%d Selten",
+    ["JOURNAL_CARD_RARES"] = "%d Seltene",
     ["JOURNAL_CARD_ITEMS"] = "%d Gegenstände",
     ["JOURNAL_DELVE_STORIES_LEFT"] = "Noch %d von %d Geschichten",
     ["JOURNAL_CARD_TMOG"] = "Transmog",
@@ -118,7 +118,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["JOURNAL_QUEST_LOOT"] = "Questbezogen / Questbeute",
     ["JOURNAL_WORLD_BOSSES"] = "Weltbosse",
     ["JOURNAL_WORLD_RARES"] = "Weltrare",
-    ["JOURNAL_NPC_UNNAMED"] = "NPC #%d",
+    ["JOURNAL_NPC_UNNAMED"] = "NSC #%d",
     ["JOURNAL_UNKNOWN_ITEM"] = "Unbekannter Gegenstand",
     ["JOURNAL_UNKNOWN_INST"] = "Unbekannte Instanz",
     ["JOURNAL_ITEMS_COUNT"] = "%d Gegenstände",
@@ -130,7 +130,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["JOURNAL_CLICK_FOR_LINK"] = "Wowhead",
     ["JOURNAL_OPEN"] = "Quest anzeigen",
     ["JOURNAL_OPEN_QUEST"] = "Quest anzeigen",
-    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Klickt auf einen Link, um ihn hervorzuheben, und drückt dann Strg+C zum Kopieren. Nutzt „Quest anzeigen“, um sie im Quest-Katalog zu öffnen.",
+    ["JOURNAL_QUEST_LINK_INSTRUCT"] = "Klickt auf einen Link, um ihn hervorzuheben, und drückt dann Strg+C zum Kopieren. Nutzt \"Quest anzeigen\", um sie im Quest-Katalog zu öffnen.",
     ["JOURNAL_QUEST_CAT_TT"] = "Die hier aufgeführten Gegenstände lassen sich auf irgendeine Weise über eine Quest erlangen.",
 
     ["JOURNAL_COL_HDR_DIFFICULTY"] = "Schwierigkeit",
@@ -304,7 +304,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["QUESTS_DEFAULT_EMPTY"] = "Keine aktiven oder favorisierten Quests. Sucht oder wählt einen Filter, um alle Quests zu durchsuchen.",
     ["QUESTS_STATUS_COUNT"] = "%d Quests",
     ["QUESTS_STATUS_CHAIN"] = "Questreihe: %d",
-    ["QUESTS_LOADING"] = "Lade… %d",
+    ["QUESTS_LOADING"] = "Lade... %d",
     ["QUESTS_STATUS_CAPPED"] = "Zeige %d von %d (Limit %d)",
     ["QUESTS_STATUS_CAPPED_TT"] = "Die Liste stoppt bei %d. Ändert die Filter, um mehr zu sehen.",
     ["QUESTS_SHOW_ON_MAP"] = "Auf Karte zeigen",
@@ -382,12 +382,12 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ITEMSEARCH_PLACEHOLDER"] = "Gegenstände suchen...",
     ["ITEMSEARCH_FILTER_CLEAR"] = "Leeren",
     ["ITEMSEARCH_EMPTY"] = "Keine Gegenstände vorhanden.",
-    ["ITEMSEARCH_SOURCE_UNAVAIL"] = "Nicht verfügbar. Lade das zugehörige Daten-Add-on unter „Funktionen verwalten“.",
+    ["ITEMSEARCH_SOURCE_UNAVAIL"] = "Nicht verfügbar. Lade das zugehörige Daten-Add-on unter \"Funktionen verwalten\".",
     ["ITEMSEARCH_NO_RESULTS"] = "Keine Ergebnisse gefunden.",
 
     ["ITEMSEARCH_SELECT"] = "Wählt einen Gegenstand, um Details anzuzeigen.",
     ["ITEMSEARCH_RESULTS"] = "%d Ergebnisse",
-    ["ITEMSEARCH_LOADING"] = "Lade… %d",
+    ["ITEMSEARCH_LOADING"] = "Lade... %d",
     ["ITEMSEARCH_BROWSE_DEFAULT"] = "Durchsuche %d Gegenstände",
     ["ITEMSEARCH_MIN_CHARS"] = "Gebt mindestens 2 Zeichen zum Suchen ein.",
     ["ITEMSEARCH_NOTICE"] = "Zeigt Gegenstände von Händlern, Bossbeute aus Instanzen, Inventaren und mehr. Es sind nicht nur Gegenstände, die ihr besitzt; es sind alle Gegenstände, die ihr gesehen habt oder die bekanntermaßen droppen.",
@@ -438,7 +438,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["ITEMSEARCH_AH_AGE_DAYS"] = "%d T",
     ["ITEMSEARCH_AH_AUCTIONS"] = "Auktionen",
 
-
     ["SETTINGS_DB_NAME_CATALOG"] = "Catalog-Kern",
     ["SETTINGS_DB_DESC_CATALOG"] = "Haupteinstellungen des Addons und UI-Zustand.",
     ["SETTINGS_DB_NAME_JOURNAL"] = "Journaldaten",
@@ -455,9 +454,8 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["BINDING_NAME_ONEWOW_CATALOG_OPEN"] = "Catalog öffnen",
     ["BINDING_NAME_ONEWOW_CATALOG_ITEM_SEARCH"] = "Gegenstandssuche",
 
-    -- Machine-drafted quest relationship and taxonomy filters; pending native review.
     ["QUESTS_ADVANCED_FILTERS"] = "Erweiterte Filter",
-    ["QUESTS_CLEAR_ADVANCED"] = "Deaktivieren Sie „Erweitert“.",
+    ["QUESTS_CLEAR_ADVANCED"] = "Deaktivieren Sie \"Erweitert\".",
     ["QUESTS_GROUP_SIZE"] = "Gruppengröße",
     ["QUESTS_QUEST_TYPE"] = "Questtyp",
     ["QUESTS_TRAIT"] = "Quest-Eigenschaft",
@@ -509,7 +507,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["QUESTS_FLAG_LOCAL_POI"] = "Hat eine lokale Kartenmarkierung",
     ["QUESTS_FLAG_ON_MAP"] = "Auf der Karte angezeigt",
     ["QUESTS_FLAG_START_EVENT"] = "Startet ein Ereignis",
-    -- machine-drafted locale-ui keys
     ["CATALOG_CHAT_PREFIX"] = "|cffff6060OneWoW Catalog:|r",
     ["LIVE_EJ_MERGE_ERROR"] = "Live-EJ-Zusammenfuhrung fehlgeschlagen: %s",
     ["QUESTS_NPC_ID_LINE"] = "NPC-ID: %s",
@@ -525,6 +522,6 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["QUESTS_CLICK_OPEN_QUEST"] = "Klicken, um diese Quest zu offnen",
     ["TRADESKILLS_RECIPE_HASH"] = "Rezept #%s",
     ["TRADESKILLS_SLOT_OPTIONS"] = "Platz %s (%s, x%s) - %s Optionen:",
-    ["VENDORS_NPC_HASH"] = "NPC #%s",
+    ["VENDORS_NPC_HASH"] = "NSC #%s",
 
 })
