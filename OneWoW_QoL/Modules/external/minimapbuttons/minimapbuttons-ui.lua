@@ -11,6 +11,30 @@ local function GetSettings()
     return MinimapButtonsModule.GetSettings()
 end
 
+local function FanLayoutOn()
+    return ns.ModuleRegistry:GetToggleValue("minimapbuttons", "layoutFan") == true
+end
+
+local function MuteControl(widget, enabled)
+    if not widget then
+        return
+    end
+    widget:SetAlpha(enabled and 1 or 0.4)
+    if widget.slider then
+        if enabled then
+            widget.slider:Enable()
+        else
+            widget.slider:Disable()
+        end
+        widget.slider:EnableMouse(enabled)
+        return
+    end
+    if widget:IsObjectType("FontString") then
+        return
+    end
+    widget:EnableMouse(enabled)
+end
+
 -- ─── Detected minimap icons (per-button Collector / Map / Hide) ────────────
 
 -- Build one row for a single detected (or previously-detected) minimap icon:
@@ -41,8 +65,8 @@ local function BuildIconRow(parent, info, yOffset, refreshFn, zebraIndex)
         backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
         shadow = false,
     })
-    row:SetPoint("TOPLEFT",  parent, "TOPLEFT",   ROW_PADDING_X, yOffset)
-    row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -ROW_PADDING_X, yOffset)
+    row:SetPoint("TOPLEFT",  parent, "TOPLEFT",   0, yOffset)
+    row:SetPoint("TOPRIGHT", parent, "TOPRIGHT",  0, yOffset)
     row._zebraIndex = zebraIndex or 1
     OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = row._zebraIndex })
     row:SetBackdropBorderColor(OneWoW_GUI:GetThemeColor("BORDER_SUBTLE"))
@@ -86,7 +110,7 @@ local function BuildIconRow(parent, info, yOffset, refreshFn, zebraIndex)
     label:SetTextColor(OneWoW_GUI:GetThemeColor(info.seen and "TEXT_PRIMARY" or "TEXT_MUTED"))
 
     local prefDropdown, prefDropdownText = OneWoW_GUI:CreateDropdown(row, {
-        width = 110,
+        width = 96,
         height = 22,
         text = PrefLabel(pref),
     })
@@ -132,7 +156,50 @@ end
 -- which makes the rows render on top of the description. Anchor the rows
 -- container to desc:BOTTOMLEFT/RIGHT instead so layout follows whatever
 -- the engine actually paints.
-local function BuildMinimapIconsSection(parent, yOffset, refreshFn)
+local function FillIconColumn(parent, list, refreshFn, zebraStart)
+    local y = 0
+    for i, info in ipairs(list) do
+        y = BuildIconRow(parent, info, y, refreshFn, zebraStart + i - 1)
+    end
+    parent:SetHeight(math.max(1, math.abs(y)))
+    return math.abs(y)
+end
+
+local function BuildIconGroup(parent, title, list, yOffset, refreshFn, contentWidth)
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    header:SetPoint("TOPLEFT", parent, "TOPLEFT", ROW_PADDING_X, yOffset)
+    header:SetText(title)
+    header:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+    yOffset = yOffset - (header:GetStringHeight() or 14) - 6
+
+    local gap = 8
+    local width = tonumber(contentWidth) or parent:GetWidth() or 0
+    if width < 80 then
+        width = 400
+    end
+    local colW = math.floor((width - ROW_PADDING_X * 2 - gap) / 2)
+    local mid = math.ceil(#list / 2)
+    local leftList, rightList = {}, {}
+    for i = 1, mid do
+        leftList[#leftList + 1] = list[i]
+    end
+    for i = mid + 1, #list do
+        rightList[#rightList + 1] = list[i]
+    end
+
+    local left = CreateFrame("Frame", nil, parent)
+    left:SetPoint("TOPLEFT", parent, "TOPLEFT", ROW_PADDING_X, yOffset)
+    left:SetWidth(colW)
+    local right = CreateFrame("Frame", nil, parent)
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", gap, 0)
+    right:SetWidth(colW)
+
+    local leftH = FillIconColumn(left, leftList, refreshFn, 1)
+    local rightH = FillIconColumn(right, rightList, refreshFn, mid + 1)
+    return yOffset - math.max(leftH, rightH) - 10
+end
+
+local function BuildMinimapIconsSection(parent, yOffset, refreshFn, contentWidth)
     local desc = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     desc:SetPoint("TOPLEFT",  parent, "TOPLEFT",   ROW_PADDING_X, yOffset)
     desc:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -ROW_PADDING_X, yOffset)
@@ -163,11 +230,22 @@ local function BuildMinimapIconsSection(parent, yOffset, refreshFn)
         empty:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
         rowsContainer:SetHeight((empty:GetStringHeight() or 14) + 8)
     else
-        local localY = 0
-        for i, info in ipairs(buttons) do
-            localY = BuildIconRow(rowsContainer, info, localY, refreshFn, i)
+        local enabled, disabled = {}, {}
+        for _, info in ipairs(buttons) do
+            if info.seen then
+                enabled[#enabled + 1] = info
+            else
+                disabled[#disabled + 1] = info
+            end
         end
-        rowsContainer:SetHeight(math.abs(localY) + 4)
+        local groupY = 0
+        if #enabled > 0 then
+            groupY = BuildIconGroup(rowsContainer, L["MMBTNS_ICONS_ENABLED"], enabled, groupY, refreshFn, contentWidth)
+        end
+        if #disabled > 0 then
+            groupY = BuildIconGroup(rowsContainer, L["MMBTNS_ICONS_DISABLED_INSTALLED"], disabled, groupY, refreshFn, contentWidth)
+        end
+        rowsContainer:SetHeight(math.max(1, math.abs(groupY)))
     end
 
     -- For the outer yOffset accounting we still need *some* estimate of the
@@ -220,6 +298,8 @@ end
 
 local function BuildContent(container, onRelayout)
     local s = GetSettings()
+    local fanOn = FanLayoutOn()
+    local gridOn = not fanOn
 
     local stack = OneWoW_GUI:CreateCardStack(container, {
         getCollapsed = function(key) return collapsedCards[key] end,
@@ -264,7 +344,7 @@ local function BuildContent(container, onRelayout)
             label = L["MMBTNS_SHOW_PANEL"],
             description = L["MMBTNS_SHOW_PANEL_DESC"],
             value = s.showPanel ~= false,
-            isEnabled = true,
+            isEnabled = gridOn,
             onValueChange = function(newVal)
                 s.showPanel = newVal and true or false
                 MinimapButtonsModule:LayoutContainer()
@@ -289,6 +369,8 @@ local function BuildContent(container, onRelayout)
         })
         closeDropdown:SetPoint("LEFT", closeLabel, "RIGHT", 8, 0)
         closeDropdown._activeValue = closeMode
+        MuteControl(closeLabel, gridOn)
+        MuteControl(closeDropdown, gridOn)
 
         OneWoW_GUI:AttachFilterMenu(closeDropdown, {
             searchable = false,
@@ -335,6 +417,8 @@ local function BuildContent(container, onRelayout)
                 end,
             })
             delaySlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+            MuteControl(delayLabel, gridOn)
+            MuteControl(delaySlider, gridOn)
             cy = cy - SLIDER_HEIGHT
         end
 
@@ -453,6 +537,8 @@ local function BuildContent(container, onRelayout)
         })
         growDirDropdown:SetPoint("LEFT", growDirLabel, "RIGHT", 8, 0)
         growDirDropdown._activeValue = growDir
+        MuteControl(growDirLabel, gridOn)
+        MuteControl(growDirDropdown, gridOn)
 
         OneWoW_GUI:AttachFilterMenu(growDirDropdown, {
             searchable = false,
@@ -480,19 +566,219 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
-    -- ── Layout ──────────────────────────────────────────────────────────────
-    stack:AddCard("mmbtns:layout", L["MMBTNS_LAYOUT_HEADER"], function(content, _)
+    -- ── Fan ─────────────────────────────────────────────────────────────────
+    stack:AddCard("mmbtns:fan", L["MMBTNS_LAYOUT_FAN"], function(content, contentWidth)
         local cy = 0
 
         cy = OneWoW_GUI:CreateToggleRow(content, {
             yOffset = cy,
+            contentWidth = contentWidth,
             label = L["MMBTNS_LAYOUT_FAN"],
-            value = ns.ModuleRegistry:GetToggleValue("minimapbuttons", "layoutFan") == true,
+            description = L["MMBTNS_LAYOUT_FAN_DESC"],
+            value = fanOn,
             isEnabled = true,
             onValueChange = function(newVal)
                 ns.ModuleRegistry:SetToggleValue("minimapbuttons", "layoutFan", newVal)
             end,
         })
+
+        local shape = s.fanShape or "fan"
+        local dirOn = fanOn and shape ~= "ring"
+        local shapeLabels = {
+            fan = L["MMBTNS_FAN_SHAPE_FAN"],
+            ring = L["MMBTNS_FAN_SHAPE_RING"],
+        }
+        local shapeLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        shapeLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        shapeLabel:SetText(L["MMBTNS_FAN_SHAPE"] .. ":")
+        shapeLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        local shapeDropdown, shapeDropdownText = OneWoW_GUI:CreateDropdown(content, {
+            width = 120,
+            height = 26,
+            text = shapeLabels[shape] or shapeLabels.fan,
+        })
+        shapeDropdown:SetPoint("LEFT", shapeLabel, "RIGHT", 8, 0)
+        shapeDropdown._activeValue = shape
+        MuteControl(shapeLabel, fanOn)
+        MuteControl(shapeDropdown, fanOn)
+        OneWoW_GUI:AttachFilterMenu(shapeDropdown, {
+            searchable = false,
+            menuHeight = 90,
+            buildItems = function()
+                return {
+                    { value = "fan", text = L["MMBTNS_FAN_SHAPE_FAN"] },
+                    { value = "ring", text = L["MMBTNS_FAN_SHAPE_RING"] },
+                }
+            end,
+            getActiveValue = function()
+                return GetSettings().fanShape or "fan"
+            end,
+            onSelect = function(value, text)
+                s.fanShape = value
+                shapeDropdown._activeValue = value
+                shapeDropdownText:SetText(text)
+                MinimapButtonsModule:LayoutContainer()
+                MinimapButtonsModule._refreshCustomDetail()
+            end,
+        })
+        cy = cy - 28
+        local _, shapeDescCy = AddDescription(content, cy, L["MMBTNS_FAN_SHAPE_DESC"], contentWidth)
+        cy = shapeDescCy
+
+        local dir = s.fanDirection or "auto"
+        local dirLabels = {
+            auto = L["MMBTNS_FAN_AUTO"],
+            up = L["UP"],
+            down = L["DOWN"],
+            left = L["MMBTNS_GROW_LEFT"],
+            right = L["MMBTNS_GROW_RIGHT"],
+        }
+        local dirLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        dirLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 12, cy)
+        dirLabel:SetText(L["MMBTNS_FAN_DIRECTION"] .. ":")
+        dirLabel:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_SECONDARY"))
+        local dirDropdown, dirDropdownText = OneWoW_GUI:CreateDropdown(content, {
+            width = 120,
+            height = 26,
+            text = dirLabels[dir] or dirLabels.auto,
+        })
+        dirDropdown:SetPoint("LEFT", dirLabel, "RIGHT", 8, 0)
+        dirDropdown._activeValue = dir
+        MuteControl(dirLabel, dirOn)
+        MuteControl(dirDropdown, dirOn)
+        OneWoW_GUI:AttachFilterMenu(dirDropdown, {
+            searchable = false,
+            menuHeight = 160,
+            buildItems = function()
+                return {
+                    { value = "auto", text = L["MMBTNS_FAN_AUTO"] },
+                    { value = "up", text = L["UP"] },
+                    { value = "down", text = L["DOWN"] },
+                    { value = "left", text = L["MMBTNS_GROW_LEFT"] },
+                    { value = "right", text = L["MMBTNS_GROW_RIGHT"] },
+                }
+            end,
+            getActiveValue = function()
+                return GetSettings().fanDirection or "auto"
+            end,
+            onSelect = function(value, text)
+                s.fanDirection = value
+                dirDropdown._activeValue = value
+                dirDropdownText:SetText(text)
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        cy = cy - 28
+        local dirDesc, dirDescCy = AddDescription(content, cy, L["MMBTNS_FAN_DIR_DESC"], contentWidth)
+        MuteControl(dirDesc, dirOn)
+        cy = dirDescCy
+
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_FAN_ONEWOW"],
+            description = L["MMBTNS_FAN_ONEWOW_DESC"],
+            value = s.fanOneWoW ~= false,
+            isEnabled = fanOn,
+            onValueChange = function(newVal)
+                s.fanOneWoW = newVal and true or false
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+
+        local fanSize = s.fanButtonSize or 30
+        local fanSizeLabel
+        fanSizeLabel, cy = AddLabel(content, cy,
+            string.format("%s: %d", L["BUTTON_SIZE"], fanSize))
+        local fanSizeSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal     = 24,
+            maxVal     = 48,
+            step       = 2,
+            currentVal = fanSize,
+            width      = 260,
+            fmt        = "%d",
+            onChange    = function(val)
+                s.fanButtonSize = val
+                fanSizeLabel:SetText(string.format("%s: %d", L["BUTTON_SIZE"], val))
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        fanSizeSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(fanSizeLabel, fanOn)
+        MuteControl(fanSizeSlider, fanOn)
+        cy = cy - SLIDER_HEIGHT
+
+        local fanScale = s.fanButtonScale or 10
+        local fanScaleLabel
+        fanScaleLabel, cy = AddLabel(content, cy,
+            string.format("%s: %.1f", L["MMBTNS_BUTTON_SCALE"], fanScale / 10))
+        local fanScaleSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal     = 1,
+            maxVal     = 50,
+            step       = 1,
+            currentVal = fanScale,
+            width      = 260,
+            fmt        = "%d",
+            onChange    = function(val)
+                s.fanButtonScale = val
+                fanScaleLabel:SetText(string.format("%s: %.1f", L["MMBTNS_BUTTON_SCALE"], val / 10))
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        fanScaleSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(fanScaleLabel, fanOn)
+        MuteControl(fanScaleSlider, fanOn)
+        cy = cy - SLIDER_HEIGHT
+
+        local fanSpacing = s.fanButtonSpacing or 1
+        local fanSpacingLabel
+        fanSpacingLabel, cy = AddLabel(content, cy,
+            string.format("%s: %d", L["MMBTNS_BUTTON_SPACING"], fanSpacing))
+        local fanSpacingSlider = OneWoW_GUI:CreateSlider(content, {
+            minVal     = 0,
+            maxVal     = 8,
+            step       = 1,
+            currentVal = fanSpacing,
+            width      = 260,
+            fmt        = "%d",
+            onChange    = function(val)
+                s.fanButtonSpacing = val
+                fanSpacingLabel:SetText(string.format("%s: %d", L["MMBTNS_BUTTON_SPACING"], val))
+                MinimapButtonsModule:LayoutContainer()
+            end,
+        })
+        fanSpacingSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(fanSpacingLabel, fanOn)
+        MuteControl(fanSpacingSlider, fanOn)
+        cy = cy - SLIDER_HEIGHT
+
+        local delay = s.fanCloseDelay or 2
+        local delayLabel
+        delayLabel, cy = AddLabel(content, cy,
+            string.format("%s: %d", L["MMBTNS_FAN_CLOSE_DELAY"], delay))
+        local delaySlider = OneWoW_GUI:CreateSlider(content, {
+            minVal     = 1,
+            maxVal     = 30,
+            step       = 1,
+            currentVal = delay,
+            width      = 260,
+            fmt        = "%d",
+            onChange    = function(val)
+                s.fanCloseDelay = val
+                delayLabel:SetText(string.format("%s: %d", L["MMBTNS_FAN_CLOSE_DELAY"], val))
+            end,
+        })
+        delaySlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(delayLabel, fanOn)
+        MuteControl(delaySlider, fanOn)
+        cy = cy - SLIDER_HEIGHT
+
+        return math.max(1, math.abs(cy))
+    end)
+
+    -- ── Layout ──────────────────────────────────────────────────────────────
+    stack:AddCard("mmbtns:layout", L["MMBTNS_LAYOUT_HEADER"], function(content, _)
+        local cy = 0
 
         local colsLabel
         colsLabel, cy = AddLabel(content, cy,
@@ -512,6 +798,8 @@ local function BuildContent(container, onRelayout)
             end,
         })
         colsSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(colsLabel, gridOn)
+        MuteControl(colsSlider, gridOn)
         cy = cy - SLIDER_HEIGHT
 
         local rowsDisplay = s.maxRows == 0 and "∞" or tostring(s.maxRows)
@@ -534,12 +822,15 @@ local function BuildContent(container, onRelayout)
             end,
         })
         rowsSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(rowsLabel, gridOn)
+        MuteControl(rowsSlider, gridOn)
         cy = cy - SLIDER_HEIGHT
 
         local rowsDesc = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         rowsDesc:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
         rowsDesc:SetText(L["MMBTNS_MAX_ROWS_DESC"])
         rowsDesc:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
+        MuteControl(rowsDesc, gridOn)
         cy = cy - rowsDesc:GetStringHeight() - 10
 
         local sizeLabel
@@ -560,6 +851,8 @@ local function BuildContent(container, onRelayout)
             end,
         })
         sizeSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(sizeLabel, gridOn)
+        MuteControl(sizeSlider, gridOn)
         cy = cy - SLIDER_HEIGHT
 
         local scaleLabel
@@ -580,6 +873,8 @@ local function BuildContent(container, onRelayout)
             end,
         })
         scaleSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(scaleLabel, gridOn)
+        MuteControl(scaleSlider, gridOn)
         cy = cy - SLIDER_HEIGHT
 
         local spacingLabel
@@ -600,16 +895,18 @@ local function BuildContent(container, onRelayout)
             end,
         })
         spacingSlider:SetPoint("TOPLEFT", content, "TOPLEFT", 24, cy)
+        MuteControl(spacingLabel, gridOn)
+        MuteControl(spacingSlider, gridOn)
         cy = cy - SLIDER_HEIGHT + 4
 
         return math.max(1, math.abs(cy))
     end)
 
     -- ── Detected Minimap Icons ──────────────────────────────────────────────
-    stack:AddCard("mmbtns:icons", L["MMBTNS_ICONS_HEADER"], function(content, _)
+    stack:AddCard("mmbtns:icons", L["MMBTNS_ICONS_HEADER"], function(content, contentWidth)
         local cy = BuildMinimapIconsSection(content, 0, function()
             MinimapButtonsModule._refreshCustomDetail()
-        end)
+        end, contentWidth)
         return math.max(1, math.abs(cy))
     end)
 

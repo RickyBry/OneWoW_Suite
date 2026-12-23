@@ -2064,6 +2064,9 @@ end, { checked = true })
 ToggleFace("QOL-minimapbuttons-ui-K22", MB_UI_FILE, function()
     return MbL()["MMBTNS_LAYOUT_FAN"]
 end)
+ToggleFace("QOL-minimapbuttons-ui-K31", MB_UI_FILE, function()
+    return MbL()["MMBTNS_FAN_ONEWOW"]
+end)
 
 Check("QOL-minimapbuttons-ui-K08", MB_UI_FILE, MbTileLabel("OneWoW"), { checked = true })
 Check("QOL-minimapbuttons-ui-K09", MB_UI_FILE, MbTileLabel("OneWoW_Notes"), { checked = true })
@@ -2106,7 +2109,24 @@ end, {
     width = 120,
     height = 26,
 })
-
+Dropdown("QOL-minimapbuttons-ui-K33", MB_UI_FILE, function()
+    return MbL()["MMBTNS_FAN_SHAPE"]
+end, {
+    text = function()
+        return MbL()["MMBTNS_FAN_SHAPE_FAN"]
+    end,
+    width = 120,
+    height = 26,
+})
+Dropdown("QOL-minimapbuttons-ui-K32", MB_UI_FILE, function()
+    return MbL()["MMBTNS_FAN_DIRECTION"]
+end, {
+    text = function()
+        return MbL()["MMBTNS_FAN_AUTO"]
+    end,
+    width = 120,
+    height = 26,
+})
 MbUiSlider("QOL-minimapbuttons-ui-K25", function()
     return MbL()["MMBTNS_AUTO_CLOSE_DELAY"]
 end, 1, 10, 1, 3, "%d")
@@ -2125,6 +2145,18 @@ end, 1, 50, 1, 10, "%d")
 MbUiSlider("QOL-minimapbuttons-ui-K30", function()
     return MbL()["MMBTNS_BUTTON_SPACING"]
 end, 0, 8, 1, 2, "%d")
+MbUiSlider("QOL-minimapbuttons-ui-K35", function()
+    return MbL()["BUTTON_SIZE"]
+end, 24, 48, 2, 30, "%d")
+MbUiSlider("QOL-minimapbuttons-ui-K36", function()
+    return MbL()["MMBTNS_BUTTON_SCALE"]
+end, 1, 50, 1, 10, "%d")
+MbUiSlider("QOL-minimapbuttons-ui-K37", function()
+    return MbL()["MMBTNS_BUTTON_SPACING"]
+end, 0, 8, 1, 1, "%d")
+MbUiSlider("QOL-minimapbuttons-ui-K38", function()
+    return MbL()["MMBTNS_FAN_CLOSE_DELAY"]
+end, 1, 30, 1, 2, "%d")
 
 local PP_FILE = "Modules/external/professionspanel/professionspanel-ui.lua"
 

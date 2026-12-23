@@ -893,6 +893,204 @@ Search:RegisterSettings({
         end,
     },
     {
+        id = "qol-mod:minimapbuttons:fan",
+        title = "MMBTNS_LAYOUT_FAN",
+        description = "MMBTNS_LAYOUT_FAN_DESC",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "collector" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_LAYOUT_FAN"),
+        nav = FeatureNav("minimapbuttons"),
+        get = function()
+            return ns.ModuleRegistry:GetToggleValue("minimapbuttons", "layoutFan") == true
+        end,
+        set = function(on)
+            ns.ModuleRegistry:SetToggleValue("minimapbuttons", "layoutFan", on and true or false)
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-shape",
+        title = "MMBTNS_FAN_SHAPE",
+        description = "MMBTNS_FAN_SHAPE_DESC",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "ring" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_FAN_SHAPE"),
+        nav = FeatureNav("minimapbuttons"),
+        kind = "dropdown",
+        get = function()
+            return MMSettings().fanShape or "fan"
+        end,
+        set = function(value)
+            MMSettings().fanShape = value
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+        options = function()
+            local L = OneWoW.Locale:GetTable(mmScope)
+            return {
+                { value = "fan", text = L["MMBTNS_FAN_SHAPE_FAN"] },
+                { value = "ring", text = L["MMBTNS_FAN_SHAPE_RING"] },
+            }
+        end,
+        valueLabel = function(value)
+            local L = OneWoW.Locale:GetTable(mmScope)
+            if value == "ring" then return L["MMBTNS_FAN_SHAPE_RING"] end
+            return L["MMBTNS_FAN_SHAPE_FAN"]
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-direction",
+        title = "MMBTNS_FAN_DIRECTION",
+        description = "MMBTNS_FAN_DIR_DESC",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "direction" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_FAN_DIRECTION"),
+        nav = FeatureNav("minimapbuttons"),
+        kind = "dropdown",
+        get = function()
+            return MMSettings().fanDirection or "auto"
+        end,
+        set = function(value)
+            MMSettings().fanDirection = value
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+        options = function()
+            local L = OneWoW.Locale:GetTable(mmScope)
+            return {
+                { value = "auto", text = L["MMBTNS_FAN_AUTO"] },
+                { value = "up", text = L["UP"] },
+                { value = "down", text = L["DOWN"] },
+                { value = "left", text = L["MMBTNS_GROW_LEFT"] },
+                { value = "right", text = L["MMBTNS_GROW_RIGHT"] },
+            }
+        end,
+        valueLabel = function(value)
+            local L = OneWoW.Locale:GetTable(mmScope)
+            if value == "up" then return L["UP"] end
+            if value == "down" then return L["DOWN"] end
+            if value == "left" then return L["MMBTNS_GROW_LEFT"] end
+            if value == "right" then return L["MMBTNS_GROW_RIGHT"] end
+            return L["MMBTNS_FAN_AUTO"]
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-onewow",
+        title = "MMBTNS_FAN_ONEWOW",
+        description = "MMBTNS_FAN_ONEWOW_DESC",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "onewow" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_FAN_ONEWOW"),
+        nav = FeatureNav("minimapbuttons"),
+        get = function()
+            return MMSettings().fanOneWoW ~= false
+        end,
+        set = function(on)
+            MMSettings().fanOneWoW = on and true or false
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-size",
+        title = function()
+            return OneWoW.Locale:GetTable("shared")["BUTTON_SIZE"]
+        end,
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "button size" },
+        addonKey = "OneWoW_QoL",
+        path = {
+            SR.ModuleLabel("qol"),
+            function() return ns.L["TAB_FEATURES"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_TITLE"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_LAYOUT_FAN"] end,
+            function() return OneWoW.Locale:GetTable("shared")["BUTTON_SIZE"] end,
+        },
+        nav = FeatureNav("minimapbuttons"),
+        kind = "slider",
+        min = 24,
+        max = 48,
+        step = 2,
+        get = function()
+            return MMSettings().fanButtonSize or 30
+        end,
+        set = function(value)
+            MMSettings().fanButtonSize = value
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-scale",
+        title = "MMBTNS_BUTTON_SCALE",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "scale" },
+        addonKey = "OneWoW_QoL",
+        path = {
+            SR.ModuleLabel("qol"),
+            function() return ns.L["TAB_FEATURES"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_TITLE"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_LAYOUT_FAN"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_BUTTON_SCALE"] end,
+        },
+        nav = FeatureNav("minimapbuttons"),
+        kind = "slider",
+        min = 1,
+        max = 50,
+        step = 1,
+        get = function()
+            return MMSettings().fanButtonScale or 10
+        end,
+        set = function(value)
+            MMSettings().fanButtonScale = value
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-spacing",
+        title = "MMBTNS_BUTTON_SPACING",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "spacing" },
+        addonKey = "OneWoW_QoL",
+        path = {
+            SR.ModuleLabel("qol"),
+            function() return ns.L["TAB_FEATURES"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_TITLE"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_LAYOUT_FAN"] end,
+            function() return OneWoW.Locale:GetTable(mmScope)["MMBTNS_BUTTON_SPACING"] end,
+        },
+        nav = FeatureNav("minimapbuttons"),
+        kind = "slider",
+        min = 0,
+        max = 8,
+        step = 1,
+        get = function()
+            return MMSettings().fanButtonSpacing or 1
+        end,
+        set = function(value)
+            MMSettings().fanButtonSpacing = value
+            Mod("minimapbuttons"):LayoutContainer()
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:fan-close-delay",
+        title = "MMBTNS_FAN_CLOSE_DELAY",
+        scope = mmScope,
+        tags = { "minimap buttons", "fan", "close delay" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_FAN_CLOSE_DELAY"),
+        nav = FeatureNav("minimapbuttons"),
+        kind = "slider",
+        min = 1,
+        max = 30,
+        step = 1,
+        get = function()
+            return MMSettings().fanCloseDelay or 2
+        end,
+        set = function(value)
+            MMSettings().fanCloseDelay = value
+        end,
+    },
+    {
         id = "qol-mod:minimapbuttons:max-columns",
         title = "MMBTNS_MAX_COLUMNS",
         scope = mmScope,

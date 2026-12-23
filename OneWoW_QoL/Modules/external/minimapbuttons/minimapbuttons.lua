@@ -54,8 +54,8 @@ local _compartmentHooksRegistered = false
 local _minimapFadeHooks = false
 
 -- Fan layout (toggle layoutFan). Off keeps the click-to-open grid. On, the
--- same collected frames leave the hub in a ring and fold back when the
--- pointer leaves that ring. No second window.
+-- OneWoW icons and addon icons leave the hub in a fan or ring and fold back
+-- when the pointer leaves. No second window.
 local fanExpanded = false
 local fanClosing = false
 local fanButtons = {}
@@ -169,6 +169,18 @@ local function GetSettings()
     if s.buttonScale     == nil then s.buttonScale     = 10          end
     if s.locked          == nil then s.locked          = false       end
     if s.growDirection   == nil then s.growDirection    = "down"      end
+    if s.fanDirection    == nil then s.fanDirection     = "auto"      end
+    if s.fanShape        == nil then s.fanShape         = "fan"       end
+    if s.fanOneWoW       == nil then s.fanOneWoW        = true        end
+    if s.fanButtonSize   == nil then s.fanButtonSize    = 30          end
+    if s.fanButtonScale  == nil then s.fanButtonScale   = 10          end
+    if s.fanButtonSpacing == nil then s.fanButtonSpacing = 1          end
+    s.fanCloseMode = nil
+    if s.fanCloseDelay == nil or s.fanCloseDelay < 1 then
+        s.fanCloseDelay = 2
+    elseif s.fanCloseDelay > 30 then
+        s.fanCloseDelay = 30
+    end
     if s.alsoShowOnMinimap == nil then s.alsoShowOnMinimap = false    end
     if s.proxyPos        == nil then s.proxyPos        = {}          end
     if s.showTooltips    == nil then s.showTooltips    = true        end
@@ -1163,6 +1175,9 @@ function MinimapButtonsModule:GetKnownButtons()
         }
     end
     table.sort(out, function(a, b)
+        if a.seen ~= b.seen then
+            return a.seen
+        end
         local ad = (a.displayName or ""):lower()
         local bd = (b.displayName or ""):lower()
         if ad == bd then return (a.name or "") < (b.name or "") end
@@ -1533,6 +1548,51 @@ local function LauncherForAddon(addonName)
     end
 end
 
+local function TakeButtonArt(tex)
+    if type(tex) ~= "table" or not tex.GetTexture then return nil end
+    if tex.GetDrawLayer and tex:GetDrawLayer() == "HIGHLIGHT" then return nil end
+    local val = tex:GetTexture()
+    if not val or val == "" or ValueIsSecret(val) then return nil end
+    return val, { tex:GetTexCoord() }
+end
+
+local function ButtonArt(frame)
+    local art, coords = TakeButtonArt(frame.icon)
+    if art then return art, coords end
+    art, coords = TakeButtonArt(frame.Icon)
+    if art then return art, coords end
+    if frame.GetNormalTexture then
+        art, coords = TakeButtonArt(frame:GetNormalTexture())
+        if art then return art, coords end
+    end
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region.IsObjectType and region:IsObjectType("Texture") then
+            art, coords = TakeButtonArt(region)
+            if art then return art, coords end
+        end
+    end
+end
+
+-- Live minimap art first, then the TOC icon the addon list uses.
+local function AddonIconArt(addonName)
+    local launcher = LauncherForAddon(addonName)
+    if launcher then
+        local art = ButtonArt(launcher)
+        if art then
+            return art, nil
+        end
+    end
+    local texture = C_AddOns.GetAddOnMetadata(addonName, "IconTexture")
+    local atlas = C_AddOns.GetAddOnMetadata(addonName, "IconAtlas")
+    if texture and texture ~= "" then
+        return texture, nil
+    end
+    if atlas and atlas ~= "" then
+        return nil, atlas
+    end
+    return nil, nil
+end
+
 -- Good Addons draws every installed addon, including ones that are off.
 -- This panel used to draw only grabbed minimap frames plus the OneWoW tile,
 -- so Pawn, Shared Media, and disabled addons never appeared.
@@ -1581,8 +1641,7 @@ local function BuildAddonGridButtons()
 
     local buttons = {}
     for i, entry in ipairs(entries) do
-        local texture = C_AddOns.GetAddOnMetadata(entry.name, "IconTexture")
-        local atlas = C_AddOns.GetAddOnMetadata(entry.name, "IconAtlas")
+        local texture, atlas = AddonIconArt(entry.name)
         local off = not entry.loaded
         local btn = addonIconPool[i]
         local iconOptions = {
@@ -2022,39 +2081,141 @@ end
 
 -- ─── Fan layout ─────────────────────────────────────────────────────────────
 
-local function CollectedForFan()
+local function EnsureFanHover(btn)
+    if not btn or btn._owFanHover then
+        return
+    end
+    btn._owFanHover = true
+    btn:HookScript("OnEnter", NoteFanHover)
+    btn:HookScript("OnLeave", NoteFanLeave)
+end
+
+local function IconsForFan()
+    CreateContainer()
+    searchFilter = ""
+    if searchBox then
+        searchBox:SetText("")
+    end
     local list = {}
-    for _, btn in ipairs(collectedButtons) do
-        if btn and btn._OneWoWMBBCollected and collectedMap[btn] ~= false then
-            if not (btn.db and btn.db.hide) then
-                list[#list + 1] = btn
+    local s = GetSettings()
+    local companions = OneWoW:GetLoadedComponents()
+    if #enhancedRow == 0 or (companions and enhancedBuiltCount ~= #companions) then
+        BuildEnhancedRow()
+    end
+    if s.fanOneWoW ~= false then
+        for _, btn in ipairs(enhancedRow) do
+            list[#list + 1] = btn
+        end
+    else
+        -- Turning the OneWoW row off still leaves the suite Home icon.
+        local coreBtn
+        for _, btn in ipairs(enhancedRow) do
+            if btn._addon == "OneWoW" then
+                coreBtn = btn
+                break
             end
         end
+        if not coreBtn then
+            AddEnhancedButton({ name = "Core", addon = "OneWoW" })
+            coreBtn = enhancedRow[#enhancedRow]
+        end
+        if coreBtn then
+            list[#list + 1] = coreBtn
+        end
+    end
+    local addons = BuildAddonGridButtons()
+    for _, btn in ipairs(addons) do
+        list[#list + 1] = btn
     end
     return list
 end
 
-local function FanRingRadius(count, visual, spacing)
-    local hubClear = 22 + visual * 0.5 + 4
-    if count <= 1 then
-        return hubClear
+local FAN_DIR_ANGLE = {
+    right = 0,
+    up = math.pi / 2,
+    left = math.pi,
+    down = -math.pi / 2,
+}
+
+local function ResolveFanDirection()
+    local dir = GetSettings().fanDirection or "auto"
+    if dir ~= "auto" and FAN_DIR_ANGLE[dir] then
+        return dir
     end
-    local gap = visual + spacing
-    local radius = gap / (2 * math.sin(math.pi / count))
-    if radius < hubClear then
-        return hubClear
+    if not hubButton then
+        return "left"
     end
-    return radius
+    local hx, hy = hubButton:GetCenter()
+    local ux, uy = UIParent:GetCenter()
+    if not hx or not hy or not ux or not uy
+        or ValueIsSecret(hx) or ValueIsSecret(hy)
+        or ValueIsSecret(ux) or ValueIsSecret(uy) then
+        return "left"
+    end
+    local dx, dy = ux - hx, uy - hy
+    if math.abs(dx) >= math.abs(dy) then
+        return dx >= 0 and "right" or "left"
+    end
+    return dy >= 0 and "up" or "down"
 end
 
-local function FanSlot(i, count, radius)
-    local angle = (math.pi / 2) - ((i - 1) * (2 * math.pi / count))
+local function FanArcWidth()
+    if (GetSettings().fanShape or "fan") == "ring" then
+        return math.pi * 2
+    end
+    return math.pi
+end
+
+local function FanHubClear(visual)
+    return 22 + visual * 0.5 + 4
+end
+
+local function FanSlot(i, count, radius, dirAngle, arc)
+    if count <= 1 then
+        return math.cos(dirAngle) * radius, math.sin(dirAngle) * radius
+    end
+    local ring = arc >= (math.pi * 2 - 0.01)
+    local start = ring and dirAngle or (dirAngle + arc / 2)
+    local step = ring and (arc / count) or (arc / (count - 1))
+    local angle = start - ((i - 1) * step)
     return math.cos(angle) * radius, math.sin(angle) * radius
 end
 
+local function FanSlots(count, visual, spacing)
+    local slots = {}
+    local dirAngle = FAN_DIR_ANGLE[ResolveFanDirection()] or math.pi
+    local arc = FanArcWidth()
+    local gap = visual + spacing
+    local remaining = count
+    local placed = 0
+    local ring = 0
+    local maxRadius = FanHubClear(visual)
+    while remaining > 0 do
+        local radius = FanHubClear(visual) + ring * gap
+        local capacity
+        if arc >= (math.pi * 2 - 0.01) then
+            capacity = math.max(1, math.floor((2 * math.pi * radius) / gap))
+        else
+            capacity = math.max(1, math.floor((arc * radius) / gap) + 1)
+        end
+        local n = math.min(remaining, capacity)
+        for i = 1, n do
+            local x, y = FanSlot(i, n, radius, dirAngle, arc)
+            slots[placed + i] = { x = x, y = y }
+        end
+        placed = placed + n
+        remaining = remaining - n
+        if radius > maxRadius then
+            maxRadius = radius
+        end
+        ring = ring + 1
+    end
+    return slots, maxRadius
+end
+
 local function PlaceFanButton(btn, x, y)
-    RawClearAllPoints(btn)
-    RawSetPoint(btn, "CENTER", hubButton, "CENTER", x, y)
+    btn:ClearAllPoints()
+    btn:SetPoint("CENTER", hubButton, "CENTER", x, y)
 end
 
 local function ReadFanPoint(btn)
@@ -2098,15 +2259,15 @@ local function PointerInFan()
 end
 
 local function ParkFanButton(btn)
-    if not btn or not btn._OneWoWMBBCollected then
+    if not btn then
         return
     end
-    RawSetAlpha(btn, 1)
-    ApplyCollectedButtonScale(btn)
+    btn:SetAlpha(1)
+    btn:SetScale(1)
     if containerFrame then
-        RawSetParent(btn, containerFrame)
+        btn:SetParent(containerFrame)
     end
-    RawHide(btn)
+    btn:Hide()
 end
 
 local function ParkFanButtons()
@@ -2116,9 +2277,24 @@ local function ParkFanButtons()
     for _, btn in ipairs(list) do
         ParkFanButton(btn)
     end
+    for _, btn in ipairs(enhancedRow) do
+        if btn and btn:GetParent() == UIParent then
+            ParkFanButton(btn)
+        end
+    end
+    for _, btn in ipairs(addonIconPool) do
+        if btn and btn:GetParent() == UIParent then
+            ParkFanButton(btn)
+        end
+    end
     for _, btn in ipairs(collectedButtons) do
         if btn and btn._OneWoWMBBCollected and btn:GetParent() == UIParent then
-            ParkFanButton(btn)
+            RawSetAlpha(btn, 1)
+            ApplyCollectedButtonScale(btn)
+            if containerFrame then
+                RawSetParent(btn, containerFrame)
+            end
+            RawHide(btn)
         end
     end
 end
@@ -2130,7 +2306,7 @@ local function StopFanWatch()
     end
 end
 
--- Eases the collected frames between the hub and the ring. towardHub folds
+-- Eases the fan icons between the hub and their slots. towardHub folds
 -- them back; otherwise they fly out. onDone runs once the last slot settles.
 local function FanProgress(x, y, tx, ty)
     local full = tx * tx + ty * ty
@@ -2223,20 +2399,17 @@ local function FlyFan(towardHub, onDone)
                 or (job.startShow + (1 - job.startShow) * p)
             local x = job.x0 + (job.x1 - job.x0) * p
             local y = job.y0 + (job.y1 - job.y0) * p
-            RawShow(job.btn)
+            job.btn:Show()
             PlaceFanButton(job.btn, x, y)
-            ButtonFlyScale(job.btn, showP)
-            RawSetAlpha(job.btn, showP)
+            job.btn:SetAlpha(showP)
         end
         if allDone then
             flyDriver:SetScript("OnUpdate", nil)
             if not towardHub then
                 for _, job in ipairs(jobs) do
                     PlaceFanButton(job.btn, job.btn._fanX or 0, job.btn._fanY or 0)
-                    ApplyCollectedButtonScale(job.btn)
-                    PinCollectedStacking(job.btn)
-                    RawShow(job.btn)
-                    RawSetAlpha(job.btn, 1)
+                    job.btn:Show()
+                    job.btn:SetAlpha(1)
                 end
             end
             if onDone then
@@ -2251,15 +2424,21 @@ LayoutFan = function(animate)
         return
     end
     StopFly()
-    local list = CollectedForFan()
+    local list = IconsForFan()
     local keep = {}
     wipe(fanButtons)
     for _, btn in ipairs(list) do
         fanButtons[#fanButtons + 1] = btn
         keep[btn] = true
+        EnsureFanHover(btn)
     end
-    for _, btn in ipairs(collectedButtons) do
-        if btn and btn._OneWoWMBBCollected and not keep[btn] then
+    for _, btn in ipairs(enhancedRow) do
+        if btn and not keep[btn] then
+            ParkFanButton(btn)
+        end
+    end
+    for _, btn in ipairs(addonIconPool) do
+        if btn and not keep[btn] then
             ParkFanButton(btn)
         end
     end
@@ -2272,37 +2451,38 @@ LayoutFan = function(animate)
     end
 
     local s = GetSettings()
-    local btnSize = s.buttonSize
-    local spacing = s.buttonSpacing
-    local scale = s.buttonScale / 10
+    local btnSize = s.fanButtonSize or 30
+    local spacing = s.fanButtonSpacing or 1
+    local scale = (s.fanButtonScale or 10) / 10
     local visual = btnSize * scale
-    local radius = FanRingRadius(#fanButtons, visual, spacing)
+    local slots, radius = FanSlots(#fanButtons, visual, spacing)
     fanRadius = radius + visual * 0.5 + 8
 
     _layouting = true
     for i, btn in ipairs(fanButtons) do
-        local x, y = FanSlot(i, #fanButtons, radius)
+        local slot = slots[i]
+        local x, y = slot.x, slot.y
         btn._fanX, btn._fanY = x, y
-        btn._owFlyRaw = true
+        btn._owFanRound = true
         btn:SetSize(btnSize, btnSize)
+        btn:SetScale(scale)
         btn:EnableMouse(true)
         local already = btn:GetParent() == UIParent
         if not already then
-            RawSetParent(btn, UIParent)
+            btn:SetParent(UIParent)
         end
-        PinCollectedStacking(btn)
+        btn:SetFrameStrata(CONTAINER_STRATA)
+        btn:SetFrameLevel(CONTAINER_LEVEL + 8)
         if not animate then
-            RawSetAlpha(btn, 1)
-            ApplyCollectedButtonScale(btn)
+            btn:SetAlpha(1)
             PlaceFanButton(btn, x, y)
         elseif not already then
-            RawSetAlpha(btn, 0)
-            ButtonFlyScale(btn, 0)
+            btn:SetAlpha(0)
             PlaceFanButton(btn, 0, 0)
         end
-        RawShow(btn)
+        btn:Show()
         if animate and not already then
-            RawSetAlpha(btn, 0)
+            btn:SetAlpha(0)
             PlaceFanButton(btn, 0, 0)
         elseif animate then
             local cx, cy = ReadFanPoint(btn)
@@ -2310,8 +2490,7 @@ LayoutFan = function(animate)
             if cx then
                 along = FanProgress(cx, cy, x, y)
             end
-            RawSetAlpha(btn, along)
-            ButtonFlyScale(btn, along)
+            btn:SetAlpha(along)
         end
     end
     _layouting = false
@@ -2356,7 +2535,8 @@ ScheduleFanCollapse = function()
     if fanCollapseTimer or fanClosing or not fanExpanded then
         return
     end
-    fanCollapseTimer = C_Timer.NewTimer(0.2, function()
+    local delay = GetSettings().fanCloseDelay or 2
+    fanCollapseTimer = C_Timer.NewTimer(delay, function()
         fanCollapseTimer = nil
         if not fanExpanded or fanClosing then
             return
@@ -2398,7 +2578,7 @@ ExpandFan = function()
     if fanExpanded and not fanClosing then
         return
     end
-    if #CollectedForFan() == 0 then
+    if #IconsForFan() == 0 then
         if fanExpanded then
             CollapseFan(true)
         end
@@ -2693,31 +2873,6 @@ local function BlizzardWindowOpen()
         end
     end
     return false
-end
-
-local function TakeButtonArt(tex)
-    if type(tex) ~= "table" or not tex.GetTexture then return nil end
-    if tex.GetDrawLayer and tex:GetDrawLayer() == "HIGHLIGHT" then return nil end
-    local val = tex:GetTexture()
-    if not val or val == "" or ValueIsSecret(val) then return nil end
-    return val, { tex:GetTexCoord() }
-end
-
-local function ButtonArt(frame)
-    local art, coords = TakeButtonArt(frame.icon)
-    if art then return art, coords end
-    art, coords = TakeButtonArt(frame.Icon)
-    if art then return art, coords end
-    if frame.GetNormalTexture then
-        art, coords = TakeButtonArt(frame:GetNormalTexture())
-        if art then return art, coords end
-    end
-    for _, region in ipairs({ frame:GetRegions() }) do
-        if region.IsObjectType and region:IsObjectType("Texture") then
-            art, coords = TakeButtonArt(region)
-            if art then return art, coords end
-        end
-    end
 end
 
 function MinimapButtonsModule:CollectPromptButtons()
@@ -3078,6 +3233,9 @@ function MinimapButtonsModule:OnToggle(toggleId, value)
     end
     if value and hubButton and hubButton:IsMouseOver() then
         ExpandFan()
+    end
+    if MinimapButtonsModule._refreshCustomDetail then
+        MinimapButtonsModule._refreshCustomDetail()
     end
 end
 

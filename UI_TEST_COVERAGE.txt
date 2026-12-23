@@ -651,13 +651,19 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateCheckbox	
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	3
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	4
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	5
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	1
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	10
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	3
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	4
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	5
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	6
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	7
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	8
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateSlider	9
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	2
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	3
@@ -666,6 +672,7 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	6
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	7
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	8
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	9
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateConfirmDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateEditBox	1
