@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R7.2612.2315
+## Version: R7.2612.2321
 ## Title: |cFFFFD100OneWoW|r - Utility: |cFFFF0000DevTool|r
 ## Notes: OneWoW Utility Addon that: provides frame inspection and addon development utilities.
 ## Author: Ignored Society LLC

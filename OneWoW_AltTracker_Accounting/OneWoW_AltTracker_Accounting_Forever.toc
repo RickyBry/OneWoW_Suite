@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R7.2612.2315
+## Version: R7.2612.2321
 ## Title: OneWoW - Data: |cFFFFFFFFAccounting|r
 ## Notes: OneWoW Data Addon that: tracks all gold income and expenses for all your characters.
 ## Author: Ignored Society LLC
