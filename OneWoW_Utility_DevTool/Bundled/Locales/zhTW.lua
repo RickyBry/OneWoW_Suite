@@ -101,59 +101,37 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["DEBUG_MISSING_PINK_TIP"] = "將缺少的 OneWoW 媒體檔標成粉色。其他插件不受影響。在你開啟之前保持關閉。",
     -- Machine-drafted.
     ["DEBUG_IDR_TITLE"] = "圖示設計器檢查",
-    ["DEBUG_IDR_HINT"] = "點一下某一列即可開啟該畫面。保留或刪除會記錄選擇。目前不會移除任何內容。",
+    ["DEBUG_IDR_HINT"] = "點一下某一列即可開啟該畫面。",
     ["DEBUG_IDR_UNMARKED"] = "未標記",
     ["DEBUG_IDR_COUNTS"] = "保留 %d，刪除 %d，未標記 %d",
     ["DEBUG_IDR_FILTER_ALL"] = "全部位置",
     ["DEBUG_IDR_LOC_TODO"] = "清單列",
     ["DEBUG_IDR_LOC_NOTE_PROPS"] = "筆記屬性",
-    ["DEBUG_IDR_LOC_CHAR_NAME"] = "角色名稱",
-    ["DEBUG_IDR_LOC_CONCENTRATION"] = "專注",
-    ["DEBUG_IDR_LOC_AH_COOLDOWN"] = "掃描冷卻",
     ["DEBUG_IDR_LOC_SECTION_MENU"] = "區段標題選單",
     ["DEBUG_IDR_LOC_STEP_MENU"] = "步驟列選單",
     ["DEBUG_IDR_LOC_USER_OVERLAY"] = "使用者覆蓋層",
     ["DEBUG_IDR_LOC_SECTION"] = "區段",
     ["DEBUG_IDR_LOC_GROUP"] = "群組圖示",
-    ["DEBUG_IDR_LOC_ORIGIN"] = "來源標記",
-    ["DEBUG_IDR_LOC_GROUP_HEADER"] = "群組標題",
-    ["DEBUG_IDR_LOC_ITEM_ROW"] = "存放清單列",
     ["DEBUG_IDR_DOES_SHORTCUT"] = "設定所選搜尋捷徑的圖示",
     ["DEBUG_IDR_DOES_STANDALONE"] = "開啟沒有目標的獨立圖示設計器",
-    ["DEBUG_IDR_DOES_CATALOG"] = "設定該目錄圖示",
     ["DEBUG_IDR_DOES_NOTE"] = "設定該筆記的圖示",
-    ["DEBUG_IDR_DOES_ALERT"] = "設定警報圖示",
     ["DEBUG_IDR_DOES_TODO"] = "設定清單項目的圖示",
     ["DEBUG_IDR_DOES_CATEGORY"] = "設定分類的圖示",
     ["DEBUG_IDR_DOES_PIN"] = "設定該圖釘的外觀",
     ["DEBUG_IDR_DOES_PACK"] = "設定圖釘包的共用外觀",
-    ["DEBUG_IDR_DOES_PORTRAIT"] = "設定該角色的頭像圖示",
-    ["DEBUG_IDR_DOES_CLASS"] = "設定該職業圖示",
-    ["DEBUG_IDR_DOES_CURRENCY"] = "設定該追蹤貨幣圖示",
-    ["DEBUG_IDR_DOES_PROFESSION"] = "設定該專業圖示",
-    ["DEBUG_IDR_DOES_CONCENTRATION"] = "設定該專注狀態圖示",
-    ["DEBUG_IDR_DOES_AH"] = "設定拍賣場掃描冷卻圖示",
     ["DEBUG_IDR_DOES_TRACKER_LIST"] = "設定該清單的圖示",
     ["DEBUG_IDR_DOES_TRACKER_SECTION"] = "設定該區段的圖示",
     ["DEBUG_IDR_DOES_TRACKER_STEP"] = "設定該步驟的圖示",
-    ["DEBUG_IDR_DOES_QOL"] = "設定該 QoL 圖示",
     ["DEBUG_IDR_DOES_CURSOR"] = "設定該游標外觀",
     ["DEBUG_IDR_DOES_OVERLAY"] = "設定該覆蓋層圖示",
     ["DEBUG_IDR_DOES_BLIZZARD"] = "在暴雪圖示視窗開啟單一圖示選擇器",
     ["DEBUG_IDR_DOES_BAG_SECTION"] = "設定該區段圖示",
     ["DEBUG_IDR_DOES_BAG_CATEGORY"] = "設定該分類圖示",
     ["DEBUG_IDR_DOES_BAG_GROUP"] = "設定該群組圖示",
-    ["DEBUG_IDR_DOES_ORIGIN"] = "設定來源標記",
     ["DEBUG_IDR_DOES_BANK_TAB"] = "選擇銀行分頁圖示",
-    ["DEBUG_IDR_DOES_MAIL_MENU"] = "開啟郵件圖示選單",
-    ["DEBUG_IDR_DOES_MAIL_SLOT"] = "設定該郵件圖示",
     ["DEBUG_IDR_DOES_SHIPMENT"] = "設定該運送圖示",
-    ["DEBUG_IDR_DOES_ROLE"] = "設定該角色圖示",
     ["DEBUG_IDR_DOES_SHOP_LIST"] = "設定該清單圖示",
-    ["DEBUG_IDR_DOES_SHOP_REMINDER"] = "設定該清單提醒圖示",
-    ["DEBUG_IDR_DOES_SHOP_COMPLETE"] = "設定該清單完成圖示",
     ["DEBUG_IDR_DOES_FARM_GROUP"] = "設定該採集群組圖示",
-    ["DEBUG_IDR_DOES_DD"] = "設定該 Direct Deposit 圖示",
     ["DEBUG_IDR_HINT_SHORTCUT"] = "選擇一個捷徑，然後使用圖示設計器連結。",
     ["DEBUG_IDR_HINT_ADD_NOTE"] = "點一下新增筆記以查看圖示設計器按鈕。",
     ["DEBUG_IDR_HINT_NOTE_PROPS"] = "開啟筆記屬性以查看圖示設計器按鈕。",
@@ -161,24 +139,16 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["DEBUG_IDR_HINT_WAYPINS_OFF"] = "OneWay Pins 已關閉。開啟後才能檢查此位置。",
     ["DEBUG_IDR_HINT_PACK_LOOK"] = "開啟一個圖釘包，然後開啟包外觀。",
     ["DEBUG_IDR_HINT_RIGHT_CLICK"] = "對此條目寫明的列或儲存格按右鍵。",
-    ["DEBUG_IDR_HINT_PLAYTIME"] = "點一下遊戲時間，然後對職業列按右鍵。",
-    ["DEBUG_IDR_HINT_CURRENCY_COL"] = "開啟貨幣，然後對貨幣欄標題按右鍵。",
-    ["DEBUG_IDR_HINT_TRACKING"] = "點一下選項，然後點目前追蹤中的貨幣圖示。",
-    ["DEBUG_IDR_HINT_AH"] = "開啟拍賣場以查看 OneWoW AH Prices 面板。",
     ["DEBUG_IDR_HINT_EDIT_LIST"] = "在所選清單上點一下編輯。",
     ["DEBUG_IDR_HINT_EDIT_SECTION"] = "在區段上點一下編輯。",
     ["DEBUG_IDR_HINT_EDIT_STEP"] = "在步驟上點一下編輯。",
-    ["DEBUG_IDR_HINT_ENHANCED"] = "開啟增強 OneWoW 選單，以查看每個格子上的圖示設計器按鈕。",
-    ["DEBUG_IDR_HINT_CURSOR_SIT"] = "將情境外觀設為自訂，以查看其圖示設計器按鈕。",
-    ["DEBUG_IDR_HINT_PORTALS"] = "在傳送門清單中點一下設定。",
     ["DEBUG_IDR_HINT_OVERLAY_UPGRADE"] = "選擇裝備升級覆蓋層。",
     ["DEBUG_IDR_HINT_OVERLAY_USER"] = "選擇一個使用者覆蓋層。",
     ["DEBUG_IDR_HINT_MACROS"] = "開啟巨集圖示選擇器以查看圖示設計器按鈕。",
     ["DEBUG_IDR_HINT_GROUP_BY"] = "選擇一個分類，並將分組方式設為無以外的選項。",
     ["DEBUG_IDR_HINT_BANK_TAB"] = "對銀行分頁按右鍵，然後點一下分頁圖示。",
-    ["DEBUG_IDR_HINT_MAIL_SETTINGS"] = "點一下郵件設定按鈕，然後點圖示設計器。",
     ["DEBUG_IDR_HINT_SHIPMENT"] = "選擇一個運送。",
-    ["DEBUG_IDR_HINT_SHOP_LIST"] = "對清單按右鍵，然後選擇自訂圖示。",
+    ["DEBUG_IDR_HINT_SHOP_LIST"] = "對清單按右鍵，然後選擇清單圖示。",
     ["DEBUG_IDR_HINT_FARM"] = "對採集群組標題按右鍵。",
     ["UITEST_CORE"] = "核心",
     ["UITEST_SCREENS"] = "頁面",
@@ -1323,7 +1293,7 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_085"] = "Icon Designer 會開啟目前的設計。若你尚未選擇，開啟選擇器並點擊確定不再新增圖示。使用預設值會還原原始圖案，或選擇無圖示，讓清單一開始沒有圖示。",
     -- Machine-drafted.
-    ["WHATS_NEW_C_CORE_086"] = "可自訂筆記、地圖圖釘、覆蓋層與搜尋捷徑的圖示。也可在 QoL、Bags、Trackers、Shopping List、Mail、Direct Deposit、AltTracker 與 Catalog 中找到 Icon Designer。",
+    ["WHATS_NEW_C_CORE_086"] = "可以自訂筆記、地圖標記、疊加層與搜尋捷徑的圖示。圖示設計器保留在這些玩家自建清單，以及背包標籤、追蹤器、購物清單、郵件運送與銀行分頁上。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CORE_087"] = "導覽方式、最喜愛的、首頁插件卡片與通知使用其標準圖示。顯示中的導覽方式現在只在標籤與下拉選單之間切換。",
     -- Machine-drafted.
@@ -1376,8 +1346,14 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_CORE_112"] = "取得插件視窗會顯示圖示、說明、狀態和可複製連結。",
     ["WHATS_NEW_C_CORE_113"] = "啟用一個必須重新載入後才能載入的功能時，現在會提示重新載入，並提供重新載入按鈕。",
     ["WHATS_NEW_C_CORE_114"] = "其他插件的圖示不再變成粉色。缺少的 OneWoW 媒體在你於除錯面板開啟粉色標記之前不會被標出。",
+    ["WHATS_NEW_C_CORE_115"] = "圖示設計器保留在筆記、標記、追蹤器、背包標籤、購物清單、疊加層、游標標記、搜尋捷徑、郵件運送與銀行分頁上。目錄、AltTracker、Direct Deposit 與大多數 QoL 方塊上多餘的按鈕已去掉。",
+
     ["WHATS_NEW_H_GETADDON_TITLE"] = "從主頁取得插件",
     ["WHATS_NEW_H_GETADDON_BODY"] = "如果只安裝了 OneWoW，主頁仍會列出其他插件。點一下未安裝的插件可複製其 CurseForge 連結。點一下已安裝但關閉的插件可將其啟用。管理功能也一樣。",
+    ["WHATS_NEW_H_ICONTRIM_TITLE"] = "更少的圖示設計器按鈕",
+
+    ["WHATS_NEW_H_ICONTRIM_BODY"] = "圖示設計器保留在你自建的筆記、清單、標記、疊加層與捷徑上。目錄、AltTracker、Direct Deposit 與大多數 QoL 方塊保持原來的圖示。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_001"] = "QoL 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1419,6 +1395,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     ["WHATS_NEW_C_QOL_023"] = "將滑鼠懸停在法術、物品或其他 ID 來源上時，技術 ID 提示不再報錯。",
     ["WHATS_NEW_C_QOL_024"] = "小地圖工具：隨面向旋轉會註明圓形地圖看起來更好。除錯圖示在隱藏後仍保留位置，可稍放到地圖外，擺放時隱藏區域名和時鐘，重設按鈕位置可還原。",
+    ["WHATS_NEW_C_QOL_025"] = "圖示設計器保留在游標中心標記、疊加層與巨集圖示選擇上。收集器方塊、地圖工具、背包列、任務列、傳送門與其他游標部件保持原來的圖案。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重寫並優化。它會在 Retail 與 Forever 載入，而且可以在關閉 OneWoW 時執行。",
     -- Machine-drafted.
@@ -1502,6 +1480,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_AT_023"] = "那些設定會以兩欄列出每個已儲存的資料庫。",
     -- Machine-drafted.
     ["WHATS_NEW_C_AT_024"] = "拍賣時間警告、經驗關閉標記與地城備用圖示會再次顯示。",
+    ["WHATS_NEW_C_AT_025"] = "AltTracker 不再從角色名稱、職業列、貨幣、專業、專注或拍賣掃描冷卻開啟圖示設計器。這些列保持遊戲圖示。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_001"] = "Catalog 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1514,6 +1494,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_CAT_005"] = "Catalog 卡片、清單與日誌項目可以使用 Icon Designer 圖案。",
     -- Machine-drafted.
     ["WHATS_NEW_C_CAT_006"] = "任務列使用最優先的狀態作為圖示：戰隊已完成、此角色已完成、此角色進行中、已追蹤分身已完成、已追蹤分身進行中，或尚未開始。紅色標記表示還有其他狀態。將滑鼠移到圖示上可查看是哪一種。最愛星位於右側中央。",
+    ["WHATS_NEW_C_CAT_007"] = "目錄設定不再為收藏、收集標籤或任務狀態圖示提供圖示設計器。這些標記保持原來的圖案。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_001"] = "Bags 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1582,6 +1564,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_BAGS_033"] = "背包、銀行、公會銀行與公會銀行記錄會跟隨標題列。細、標準與無會把該空間還給物品。拖曳標題列即可移動視窗。",
     -- Machine-drafted.
     ["WHATS_NEW_C_BAGS_034"] = "分類、設定、清理、Shopping List、Direct Deposit、儲存搜尋，以及存入相符物品，都使用新圖示。",
+    ["WHATS_NEW_C_BAGS_035"] = "自訂分類管理員中的來源標記保持原來的圓點。群組圖示仍在分類管理員中變更。在背包畫面右鍵群組標題不再開啟圖示設計器。銀行分頁圖示仍使用單圖示選擇。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_001"] = "Mail 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1608,6 +1592,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_MAIL_012"] = "撰寫提供更多書寫空間。附件使用與 Bags 相同的格子，發送按鈕會顯示郵資。",
     -- Machine-drafted.
     ["WHATS_NEW_C_MAIL_013"] = "將滑鼠移到貨運上不再造成錯誤。",
+    ["WHATS_NEW_C_MAIL_014"] = "郵件設定不再為地址來源或活動標記開啟圖示設計器。運送圖示保留。角色圖示只保留角色名稱。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_001"] = "Shopping List 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1633,13 +1619,17 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     -- Machine-drafted.
     ["WHATS_NEW_C_SL_012"] = "將滑鼠移到購物或刷取物品上，可在其滑鼠提示下方看到捷徑。刷取會說明來自 OneWoW 各處的物品如何依來源分組。",
     -- Machine-drafted.
-    ["WHATS_NEW_C_SL_013"] = "右鍵點擊清單並選擇自訂圖示，可變更清單、提醒或完成圖示。選擇無圖示即可移除。",
+    ["WHATS_NEW_C_SL_013"] = "對清單按右鍵並選擇清單圖示即可變更。選擇無圖示即可移除。",
+    ["WHATS_NEW_C_SL_014"] = "購物清單保留清單圖示。提醒圖示與完成圖示已去掉。採集群組仍有群組圖示。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_001"] = "Direct Deposit 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_002"] = "在金幣中，選擇帳號規則或角色覆寫，設定要保留的金額，並選擇存入、提領或兩者。預覽會顯示銀行將發生什麼，若兩者都未選取則會警告你。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DD_003"] = "物品會分開戰隊綁定物品與材料、要保留的物品，以及存入清單。立即存入物品只會移動清單中的物品。",
+    ["WHATS_NEW_C_DD_004"] = "Direct Deposit 不再在金幣、戰隊、保留或物品清單列提供圖示設計器。存放訊息使用標準勾選，物品列保持物品圖示。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_001"] = "Trackers 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1658,6 +1648,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_TR_008"] = "追蹤器上的編輯現在包含陣營、專業技能與行事曆活動。這些會在釘選的追蹤器上隱藏不相符的區塊。設為聯盟或部落的區塊會在標題上顯示。",
     -- Machine-drafted.
     ["WHATS_NEW_C_TR_009"] = "若釘選追蹤器上沒有適用於此角色的內容，圖釘會說明，而不再保持空白。",
+    ["WHATS_NEW_C_TR_010"] = "建立自訂清單不再要求選擇圖示。之後可在編輯清單中設定清單圖示。",
+
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_001"] = "Notes 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     -- Machine-drafted.
@@ -1697,4 +1689,8 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "筆記上的刪除使用垃圾桶圖片。釘選使用圖釘圖片，筆記屬性使用設定圖片，提醒使用提醒圖片。NPC 上的建立路徑點使用路徑圖片。待辦上的重設、新增與刪除使用那些圖片。管理分類使用管理圖片，說明使用說明圖片，排序使用排序圖片。",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins 現在只列出至暗之夜包。艾澤拉斯到地心之戰，以及其他，不再包含。如果還需要那些釘，請匯入包字串。你自己儲存的釘不會變。",
+    ["WHATS_NEW_C_NOTES_021"] = "玩家、NPC、區域與物品的警報圖示保持標準警報圖案。圖示設計器保留在筆記、玩家、NPC、區域、它們的分類、清單與標記上。",
+    ["WHATS_NEW_C_NOTES_022"] = "清單列與分類列用設計器圖案開啟圖示設計器。選好圖示後，該列仍顯示你選的圖示。",
+    ["WHATS_NEW_C_NOTES_023"] = "物品與收藏品保持物品或收藏品圖示。新增物品與物品屬性顯示該圖示，並且不開啟圖示設計器。",
+
 })

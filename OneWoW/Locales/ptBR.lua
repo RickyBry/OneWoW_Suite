@@ -1686,6 +1686,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Excluir numa nota usa a imagem da lixeira. Fixar usa a imagem do pin, propriedades da nota usa a imagem de configurações, e alerta usa a imagem de alerta. Criar ponto de rota num PNJ usa a imagem do caminho. Redefinir, adicionar e excluir numa tarefa usam essas imagens. Gerenciar categorias usa a imagem de gerenciar, ajuda usa a imagem de ajuda, e ordenar usa a imagem de ordenar.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins agora lista só os pacotes de Midnight. De Classic até The War Within, e Other, não estão mais incluídos. Importe uma string de pacote se ainda quiser esses pins. Os pins que você salvou não mudam.",
-    ["WHATS_NEW_C_NOTES_021"] = "Os icones de alerta em Jogadores, NPCs, Zonas e Itens mantem a imagem de alerta padrao. O Icon Designer permanece na nota, categoria, lista e pino.",
+    ["WHATS_NEW_C_NOTES_021"] = "Os icones de alerta em Jogadores, NPCs, Zonas e Itens mantem a imagem de alerta padrao. O Icon Designer permanece em notas, jogadores, NPCs, zonas, suas categorias, listas e pinos.",
+    ["WHATS_NEW_C_NOTES_022"] = "As linhas da lista e as linhas de categoria usam a imagem do designer para o Icon Designer. Depois de escolher um icone, a linha ainda mostra o icone escolhido.",
+    ["WHATS_NEW_C_NOTES_023"] = "Itens e colecionaveis mantem o icone do item ou do colecionavel. Adicionar item e Propriedades do item mostram esse icone e nao abrem o Icon Designer.",
 
 })

@@ -1686,6 +1686,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Löschen an einer Notiz nutzt das Papierkorb-Bild. Anheften nutzt das Pin-Bild, Notizeigenschaften nutzen das Einstellungsbild, und Alarm nutzt das Alarmbild. Wegpunkt erstellen an einem NSC nutzt das Pfadbild. Zurücksetzen, Hinzufügen und Löschen an einer Aufgabe nutzen diese Bilder. Kategorien verwalten nutzt das Verwalten-Bild, Hilfe nutzt das Hilfe-Bild, und Sortieren nutzt das Sortieren-Bild.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins listet nur noch Midnight-Pakete. Classic bis The War Within und Other sind nicht mehr enthalten. Importiere eine Paketzeichenfolge, wenn du diese Pins noch willst. Eigene Pins bleiben unverändert.",
-    ["WHATS_NEW_C_NOTES_021"] = "Alarmsymbole bei Spielern, NPCs, Zonen und Gegenstaenden behalten das Standard-Alarmbild. Der Icon-Designer bleibt bei Notiz, Kategorie, Checkliste und Pin.",
+    ["WHATS_NEW_C_NOTES_021"] = "Alarmsymbole bei Spielern, NPCs, Zonen und Gegenstaenden behalten das Standard-Alarmbild. Der Icon-Designer bleibt bei Notizen, Spielern, NPCs, Zonen, deren Kategorien, Checklisten und Pins.",
+    ["WHATS_NEW_C_NOTES_022"] = "Checklisten-Zeilen und Kategorie-Zeilen nutzen das Designer-Bild fuer den Icon-Designer. Nach der Wahl zeigt die Zeile weiter das gewaehlte Symbol.",
+    ["WHATS_NEW_C_NOTES_023"] = "Gegenstaende und Collectibles behalten das Gegenstands- oder Collectible-Symbol. Gegenstand hinzufuegen und Gegenstandseigenschaften zeigen dieses Symbol und oeffnen den Icon-Designer nicht.",
 
 })

@@ -1686,6 +1686,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Supprimer sur une note utilise l'image de poubelle. Épingler utilise l'image d'épingle, les propriétés de note utilisent l'image de réglages, et l'alerte utilise l'image d'alerte. Créer un point de repère sur un PNJ utilise l'image de chemin. Réinitialiser, ajouter et supprimer sur une tâche utilisent ces images. Gérer les catégories utilise l'image de gestion, l'aide utilise l'image d'aide, et le tri utilise l'image de tri.",
     ["WHATS_NEW_C_NOTES_020"] = "Les OneWay Pins ne listent plus que les paquets Midnight. Classic jusqu'à The War Within, et Other, ne sont plus inclus. Importe une chaîne de paquet si tu veux encore ces pins. Tes propres pins ne changent pas.",
-    ["WHATS_NEW_C_NOTES_021"] = "Les icones d'alerte des joueurs, PNJ, zones et objets gardent l'image d'alerte standard. Icon Designer reste sur la note, la categorie, la liste et le repere.",
+    ["WHATS_NEW_C_NOTES_021"] = "Les icones d'alerte des joueurs, PNJ, zones et objets gardent l'image d'alerte standard. Icon Designer reste sur les notes, joueurs, PNJ, zones, leurs categories, les listes et les reperes.",
+    ["WHATS_NEW_C_NOTES_022"] = "Les lignes de liste et les lignes de categorie utilisent l'image du designer pour Icon Designer. Apres avoir choisi une icone, la ligne montre encore l'icone choisie.",
+    ["WHATS_NEW_C_NOTES_023"] = "Les objets et les collectibles gardent l'icone de l'objet ou du collectible. Ajouter un objet et Proprietes de l'objet montrent cette icone et n'ouvrent pas Icon Designer.",
 
 })

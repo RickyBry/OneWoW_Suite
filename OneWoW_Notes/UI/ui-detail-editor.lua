@@ -70,7 +70,7 @@ function ns.UI.BindTodoRow(parent, index, opts)
             onClick = function(myself) row.task.onCheck(myself:GetChecked()) end,
         })
         row.check:SetPoint("LEFT", row, "LEFT", 5, 0)
-        row.picker = ns.UI.CreateNoteDesignButton(row, 20, ns.UI.Glyph.edit)
+        row.picker = ns.UI.CreateNoteDesignButton(row, 20)
         row.picker:SetPoint("LEFT", row.check, "RIGHT", 6, 0)
         row.edit = OneWoW_GUI:CreateEditBox(row, {
             height = 20,

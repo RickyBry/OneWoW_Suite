@@ -152,8 +152,6 @@ local function AddNotes()
         { "players", "TAB_PLAYERS" },
         { "npcs", "TAB_NPCS" },
         { "zones", "TAB_ZONES" },
-        { "items", "TAB_ITEMS" },
-        { "collectibles", "TAB_COLLECTIBLES" },
     }
     for i = 1, #cats do
         local spec = cats[i]
@@ -173,8 +171,6 @@ local function AddNotes()
         { "players", "TAB_PLAYERS" },
         { "npcs", "TAB_NPCS" },
         { "zones", "TAB_ZONES" },
-        { "items", "TAB_ITEMS" },
-        { "collectibles", "TAB_COLLECTIBLES" },
     }
     for i = 1, #details do
         local spec = details[i]

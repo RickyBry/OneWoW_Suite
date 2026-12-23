@@ -1022,7 +1022,7 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
         name            = "OneWoW_NotesItemProperties",
         title           = (L["DIALOG_ITEM_PROPERTIES"]) .. ": " .. (itemData.name or ""),
         width           = 450,
-        height          = 420,
+        height          = 384,
         destroyOnClose  = true,
         buttons = {
             { text = CLOSE, onClick = function(dlg) dlg:Hide() end },
@@ -1035,13 +1035,11 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     local content = dialog.content
     local yPos = -10
 
-    local refreshIcon
     local function SaveField(field, value)
         local d = ns.Items:GetItem(itemID)
         if d then
             d[field] = value
             ns.Items:SaveItem(itemID, d)
-            if field == "category" then refreshIcon() end
         end
         if refreshParent and refreshParent.RefreshItemsList then refreshParent.RefreshItemsList() end
     end
@@ -1129,13 +1127,6 @@ function ns.UI.ShowItemPropertiesDialog(itemID, refreshParent)
     })
     alertCB:SetPoint("TOPLEFT", content, "TOPLEFT", COL1_X, yPos)
     yPos = yPos - 30
-
-    refreshIcon = ns.UI.CreateNoteIconControls(content, {
-        section = "items", record = itemData, x = COL1_X, y = yPos, save = SaveField,
-        itemID = itemData.link or itemID,
-        fallback = itemData.icon or "Interface\\Icons\\INV_Misc_QuestionMark",
-    })
-    yPos = yPos - 36
 
     MakeItemLabel(content, L["LABEL_NOTE_PREVIEW"], COL1_X, yPos)
     yPos = yPos - LBL_GAP

@@ -17,6 +17,7 @@ OneWoW_GUI.MediaFiles = {
     ["icons\\_1wused\\copy.png"] = true,
     ["icons\\_1wused\\craft.png"] = true,
     ["icons\\_1wused\\craft2.png"] = true,
+    ["icons\\_1wused\\designer.png"] = true,
     ["icons\\_1wused\\edit.png"] = true,
     ["icons\\_1wused\\expand.png"] = true,
     ["icons\\_1wused\\export.png"] = true,

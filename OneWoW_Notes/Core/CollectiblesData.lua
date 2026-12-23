@@ -90,7 +90,6 @@ function Collectibles:UpsertCollectible(key, fields)
         key          = key,
         type         = descriptor.type,
         name         = fields.name or (display and display.name),
-        iconDesign   = fields.iconDesign and CopyTable(fields.iconDesign),
         category     = fields.category or "General",
         storage      = fields.storage or "account",
         content      = fields.content or "",

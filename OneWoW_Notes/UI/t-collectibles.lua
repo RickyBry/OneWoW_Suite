@@ -541,25 +541,7 @@ function ns.UI.CreateCollectiblesTab(parent)
     local function PaintEditorIcon(header, record, icon, link)
         local context = IconContext(record, link, OneWoW.Collectibles.ParseKey(selectedKey))
         header.iconTexture:SetTexture(icon)
-        ns.UI.PaintNoteIcon(header.iconFrame, header.iconTexture, ns.UI.NoteIconDesign("collectibles", record), context)
-    end
-
-    local function EditCollectibleIcon()
-        local key = selectedKey
-        local record = ns.Collectibles:GetCollectible(key)
-        if not record then return end
-        local _, _, link = ResolveRow(key, record)
-        OneWoW_GUI:ShowIconPickerDialog({
-            current = ns.UI.NoteIconDesign("collectibles", record),
-            context = IconContext(record, link, OneWoW.Collectibles.ParseKey(key)),
-            scene = "notes", allowClear = true,
-            onAccept = function(design)
-                if ns.Collectibles:GetCollectible(key) ~= record then return end
-                record.iconDesign = design
-                ns.Collectibles:SaveCollectible(key, record)
-                parent.RefreshCollectiblesList()
-            end,
-        })
+        ns.UI.PaintNoteIcon(header.iconFrame, header.iconTexture, nil, context)
     end
 
     -- Fills the (already-built) editor from the live record + core resolution.
@@ -768,13 +750,7 @@ function ns.UI.CreateCollectiblesTab(parent)
                 onClick = DeleteSelected,
             })
             editorHeader.deleteBtn = deleteBtn
-            local designBtn = ns.UI.CreateHeaderIconButton(editorHeader, {
-                texture = "icon-gears.png",
-                relativeTo = deleteBtn,
-                tooltipTitle = L["ICON_DESIGNER"],
-                onClick = EditCollectibleIcon,
-            })
-            nameText:SetPoint("RIGHT", designBtn, "LEFT", -6, 0)
+            nameText:SetPoint("RIGHT", deleteBtn, "LEFT", -6, 0)
 
             local infoBar = ns.UI.CreateThemedBar(nil, detailPanel)
             infoBar:SetHeight(40)
@@ -1238,7 +1214,7 @@ function ns.UI.CreateCollectiblesTab(parent)
         row.iconTexture:SetPoint("LEFT", row, "LEFT", iconX, 0)
         local context = IconContext(record, link, snap.descriptor)
         PaintListIcon(row.iconTexture, icon, context)
-        ns.UI.PaintNoteIcon(row, row.iconTexture, ns.UI.NoteIconDesign("collectibles", record), context)
+        ns.UI.PaintNoteIcon(row, row.iconTexture, nil, context)
         row.deleteBtn:Show()
 
         row.titleFS:ClearAllPoints()

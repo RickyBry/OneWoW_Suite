@@ -36,6 +36,7 @@ ns.UI.Glyph = {
     favorite = SYMBOLS .. "fav.png",
     favoriteFilled = SYMBOLS .. "fav-filled.png",
     edit = SYMBOLS .. "settings.png",
+    designer = SYMBOLS .. "designer.png",
     trash = SYMBOLS .. "trash.png",
     minimap = SYMBOLS .. "showpath.png",
     pin = SYMBOLS .. "pin.png",
@@ -250,6 +251,9 @@ ns.UI.NoteListRefresh = {}
 ---@param record table
 ---@return table|nil
 function ns.UI.NoteIconDesign(section, record)
+    if section == "items" or section == "collectibles" then
+        return nil
+    end
     if record.iconDesign and OneWoW_GUI:ResolveIconDesign(record.iconDesign) then
         return record.iconDesign
     end
@@ -481,12 +485,11 @@ end
 --- Bind a recycled category or checklist button to its current owner.
 ---@param parent Frame
 ---@param size number
----@param fallback string
 ---@return Button
-function ns.UI.CreateNoteDesignButton(parent, size, fallback)
+function ns.UI.CreateNoteDesignButton(parent, size)
     local btn = OneWoW_GUI:CreateIconButton(parent, {
         size = size,
-        iconTexture = fallback,
+        iconTexture = ns.UI.Glyph.designer,
         tooltipTitle = ns.L["ICON_DESIGNER"],
         onClick = function(myself)
             OneWoW_GUI:ShowIconPickerDialog({
@@ -518,7 +521,7 @@ function ns.UI.CreateNoteIconControls(parent, opts)
         onClick = function()
             OneWoW_GUI:ShowIconPickerDialog({
                 current = ns.UI.NoteIconDesign(section, record),
-                scene = section == "items" and "item" or "notes", allowClear = true,
+                scene = "notes", allowClear = true,
                 context = ns.UI.NoteIconContext(section, record, opts.itemID),
                 onAccept = function(design)
                     opts.save("iconDesign", design)

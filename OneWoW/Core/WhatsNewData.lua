@@ -397,6 +397,8 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_NOTES_019",
                 "WHATS_NEW_C_NOTES_020",
                 "WHATS_NEW_C_NOTES_021",
+                "WHATS_NEW_C_NOTES_022",
+                "WHATS_NEW_C_NOTES_023",
             },
         },
     },

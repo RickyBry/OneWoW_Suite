@@ -1686,6 +1686,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Elimina su una nota usa l'immagine del cestino. Fissa usa l'immagine del pin, le proprietà nota usano l'immagine impostazioni, e l'avviso usa l'immagine avviso. Crea punto di passaggio su un PNG usa l'immagine del percorso. Reimposta, aggiungi ed elimina su una cosa da fare usano quelle immagini. Gestisci categorie usa l'immagine gestisci, l'aiuto usa l'immagine aiuto, e l'ordinamento usa l'immagine ordina.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins ora elenca solo i pacchetti di Midnight. Da Classic a The War Within, e Other, non sono più inclusi. Importa una stringa pacchetto se vuoi ancora quei pin. I pin che hai salvato tu restano uguali.",
-    ["WHATS_NEW_C_NOTES_021"] = "Le icone di avviso su giocatori, PNG, zone e oggetti tengono l'immagine di avviso standard. Icon Designer resta su nota, categoria, elenco e pin.",
+    ["WHATS_NEW_C_NOTES_021"] = "Le icone di avviso su giocatori, PNG, zone e oggetti tengono l'immagine di avviso standard. Icon Designer resta su note, giocatori, PNG, zone, le loro categorie, elenchi e pin.",
+    ["WHATS_NEW_C_NOTES_022"] = "Le righe della lista e le righe di categoria usano l'immagine del designer per Icon Designer. Dopo aver scelto un'icona, la riga mostra ancora l'icona scelta.",
+    ["WHATS_NEW_C_NOTES_023"] = "Oggetti e collezionabili tengono l'icona dell'oggetto o del collezionabile. Aggiungi oggetto e Proprieta oggetto mostrano quell'icona e non aprono Icon Designer.",
 
 })

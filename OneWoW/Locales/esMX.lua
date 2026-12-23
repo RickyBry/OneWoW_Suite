@@ -1685,6 +1685,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Eliminar en una nota usa la imagen de papelera. Fijar usa la imagen de pin, las propiedades de nota usan la imagen de ajustes, y la alerta usa la imagen de alerta. Crear punto de ruta en un PNJ usa la imagen de ruta. Restablecer, añadir y eliminar en una tarea usan esas imágenes. Gestionar categorías usa la imagen de gestionar, la ayuda usa la imagen de ayuda, y ordenar usa la imagen de ordenar.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins ahora lista solo los paquetes de Midnight. Classic hasta The War Within, y Other, ya no están incluidos. Importa una cadena de paquete si aún quieres esos pines. Los pines que guardaste no cambian.",
-    ["WHATS_NEW_C_NOTES_021"] = "Los iconos de alerta de jugadores, PNJ, zonas y objetos conservan la imagen de alerta estandar. Icon Designer se queda en la nota, la categoria, la lista y la marca.",
+    ["WHATS_NEW_C_NOTES_021"] = "Los iconos de alerta de jugadores, PNJ, zonas y objetos conservan la imagen de alerta estandar. Icon Designer se queda en notas, jugadores, PNJ, zonas, sus categorias, listas y marcas.",
+    ["WHATS_NEW_C_NOTES_022"] = "Las filas de lista y las filas de categoria usan la imagen del disenador para Icon Designer. Tras elegir un icono, esa fila sigue mostrando el icono elegido.",
+    ["WHATS_NEW_C_NOTES_023"] = "Los objetos y los coleccionables conservan el icono del objeto o del coleccionable. Anadir objeto y Propiedades del objeto muestran ese icono y no abren Icon Designer.",
 
 })

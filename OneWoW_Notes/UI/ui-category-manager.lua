@@ -241,7 +241,7 @@ function ns.UI.ShowCategoryManager(initialSection)
                     shadow = true,
                 })
                 categoryRows[i] = row
-                row.picker = ns.UI.CreateNoteDesignButton(row, 22, ns.UI.Glyph.categories)
+                row.picker = ns.UI.CreateNoteDesignButton(row, 22)
                 row.picker:SetPoint("LEFT", row, "LEFT", 6, 0)
                 row.deleteBtn = OneWoW_GUI:CreateFitTextButton(row, {
                     text = DELETE,
@@ -275,19 +275,27 @@ function ns.UI.ShowCategoryManager(initialSection)
             row:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", -2, -yPos)
             OneWoW_GUI:ApplyListRowFill(row, { zebraIndex = i })
             row.deleteBtn:SetShown(not isBuiltin)
-            local design = DB:Read(ns.db, "global", "categoryIconDesigns", section, catName)
-            row.picker:BindDesign(design, nil, function(value)
-                if value then
-                    DB:Set(ns.db, "global", "categoryIconDesigns", section, catName, value)
-                else
-                    DB:Delete(ns.db, "global", "categoryIconDesigns", section, catName)
-                end
-                RefreshSection(section)
-                RefreshCategoryList(true)
-            end)
+            local allowDesign = section ~= "items" and section ~= "collectibles"
+            row.picker:SetShown(allowDesign)
+            if allowDesign then
+                local design = DB:Read(ns.db, "global", "categoryIconDesigns", section, catName)
+                row.picker:BindDesign(design, nil, function(value)
+                    if value then
+                        DB:Set(ns.db, "global", "categoryIconDesigns", section, catName, value)
+                    else
+                        DB:Delete(ns.db, "global", "categoryIconDesigns", section, catName)
+                    end
+                    RefreshSection(section)
+                    RefreshCategoryList(true)
+                end)
+            end
             local nameFS = row.nameFS
             nameFS:ClearAllPoints()
-            nameFS:SetPoint("LEFT", row.picker, "RIGHT", 8, 0)
+            if allowDesign then
+                nameFS:SetPoint("LEFT", row.picker, "RIGHT", 8, 0)
+            else
+                nameFS:SetPoint("LEFT", row, "LEFT", 8, 0)
+            end
             if not isBuiltin then
                 nameFS:SetPoint("RIGHT", row.deleteBtn, "LEFT", -6, 0)
             else

@@ -1388,7 +1388,9 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_C_NOTES_018"] = "Pinned notes, zone notes, the OneWay Pins list, and pinned trackers share the same minimize button, X, and double-click. Minimized, each window shows only the title bar.",
     ["WHATS_NEW_C_NOTES_019"] = "Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.",
     ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins now lists Midnight packs only. Classic through The War Within, and Other, are no longer included. Import a pack string if you still want those pins. Pins you saved yourself stay yours.",
-    ["WHATS_NEW_C_NOTES_021"] = "Alert icons on Players, NPCs, Zones, and Items keep the standard alert picture. Icon Designer stays on the note, category, checklist, and pin.",
+    ["WHATS_NEW_C_NOTES_021"] = "Alert icons on Players, NPCs, Zones, and Items keep the standard alert picture. Icon Designer stays on notes, players, NPCs, zones, their categories, checklists, and pins.",
+    ["WHATS_NEW_C_NOTES_022"] = "Checklist rows and category rows use the designer picture for Icon Designer. After you pick an icon, that row still shows the icon you chose.",
+    ["WHATS_NEW_C_NOTES_023"] = "Items and Collectibles keep the item or collectible icon. Add Item and Item Properties show that icon and do not open Icon Designer.",
 
 })
 

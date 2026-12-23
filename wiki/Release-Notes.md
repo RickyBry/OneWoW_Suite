@@ -14,7 +14,9 @@
 ---
 
 ### Notes
-- Alert icons on Players, NPCs, Zones, and Items keep the standard alert picture. Icon Designer stays on the note, category, checklist, and pin.
+- Alert icons on Players, NPCs, Zones, and Items keep the standard alert picture. Icon Designer stays on notes, players, NPCs, zones, their categories, checklists, and pins.
+- Checklist rows and category rows use the designer picture for Icon Designer. After you pick an icon, that row still shows the icon you chose.
+- Items and Collectibles keep the item or collectible icon. Add Item and Item Properties show that icon and do not open Icon Designer.
 
 ---
 
