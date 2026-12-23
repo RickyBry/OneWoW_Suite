@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 按钮收集器",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "已收集 %d 个按钮",
     ["MMBTNS_TOOLTIP_HINT"] = "左键点击以切换",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "悬停打开",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "右键点击打开菜单",
     ["MMBTNS_TOOLTIP_DRAG"] = "拖动以移动",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "收集器设置",
     ["MMBTNS_LAYOUT_HEADER"] = "布局",
+    ["MMBTNS_LAYOUT_FAN"] = "扇形布局",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "鼠标停在收集器图标上时，已收集的按钮会绕成一圈展开，指针离开后收起。",
     ["MMBTNS_BEHAVIOR_HEADER"] = "行为",
 
     ["MMBTNS_CONTEXT_LOCK"] = "锁定位置",

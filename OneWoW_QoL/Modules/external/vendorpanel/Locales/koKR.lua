@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["VENDOR_WHITES_NONE"] = "일반 품질 아이템이 없습니다.",
     ["VENDOR_MIGRATED"] = "아이템 상태 %d개를 OneWoW Core로 이전했습니다",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Shift-클릭으로 구매",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "상인 아이템을 Shift-클릭하면 한 묶음, 또는 골드, 재고, 가방 공간이 허용하는 만큼 구매합니다.",
+    ["VENDORPANEL_REFILL_AMMO"] = "탄약 보충",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "상인이 착용 중인 탄약을 팔면 저장된 보유량까지 구매합니다.",
+    ["VENDOR_BUY_TITLE"] = "아이템 구매",
+    ["VENDOR_BUY_STACK"] = "묶음 (%d)",
+    ["VENDOR_BUY_MAX"] = "최대 (%d)",
+    ["VENDOR_BUY_NONE"] = "골드, 재고 또는 가방 공간이 부족합니다.",
+    ["VENDOR_BUY_BOUGHT"] = "%d x %s 구매.",
+    ["VENDOR_EACH"] = "%s개",
+    ["VENDOR_AMMO_RESERVE"] = "탄약 보유량",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "착용 탄약을 이 수량까지 구매합니다.",
 })

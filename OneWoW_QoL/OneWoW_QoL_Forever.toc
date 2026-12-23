@@ -612,6 +612,7 @@ Modules\external\map_world_tools\map_world_tools-explore.lua
 Modules\external\map_world_tools\map_world_tools-battlefield.lua
 Modules\external\map_world_tools\map_world_tools-engine.lua
 Modules\external\map_world_tools\map_world_tools-ui.lua
+Modules\external\map_world_tools\map_world_tools-forever.lua
 
 Modules\external\autoinvite\module.lua
 Modules\external\autoinvite\Locales\enUS.lua

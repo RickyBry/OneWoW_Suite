@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 버튼 수집기",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "버튼 %d개 수집됨",
     ["MMBTNS_TOOLTIP_HINT"] = "왼쪽 클릭하여 전환",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "마우스를 올려 열기",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "오른쪽 클릭하여 메뉴 열기",
     ["MMBTNS_TOOLTIP_DRAG"] = "끌어서 이동",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "수집기 설정",
     ["MMBTNS_LAYOUT_HEADER"] = "배치",
+    ["MMBTNS_LAYOUT_FAN"] = "부채꼴 배치",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "마우스 포인터가 수집기 아이콘 위에 있는 동안 수집된 버튼이 고리 모양으로 펼쳐지고, 포인터가 벗어나면 접힙니다.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "동작",
 
     ["MMBTNS_CONTEXT_LOCK"] = "위치 잠금",

@@ -92,4 +92,11 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MAPWORLD_BLUE"] = "파랑",
 
     ["MAPWORLD_CURSOR"] = "커서",
+    ["MAPWORLD_GROUP_TRAVEL"] = "이동",
+    ["MAPWORLD_TRAVEL_PINS"] = "이동 핀",
+    ["MAPWORLD_TRAVEL_PINS_DESC"] = "세계 지도에 배, 비행선, 비행 조련사를 표시합니다.",
+    ["MAPWORLD_ZONE_LEVELS"] = "지역 레벨",
+    ["MAPWORLD_ZONE_LEVELS_DESC"] = "대륙 지도에 지역 레벨 범위와, 클라이언트가 알고 있으면 낚시 숙련도를 표시합니다.",
+    ["MAPWORLD_ZONE_LEVEL"] = "레벨 %d-%d",
+    ["MAPWORLD_FISHING_SKILL"] = "낚시 %d",
 })

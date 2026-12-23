@@ -37,4 +37,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "En combat",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restreintes",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "ETA du trajet aerien",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Pendant un trajet aerien, afficher la destination et le temps restant. Un trajet deja effectue reutilise sa duree. Survoler une destination sur la carte de vol montre la meme estimation.",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
 })

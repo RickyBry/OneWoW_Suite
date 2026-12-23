@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Raccoglitore di pulsanti",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d pulsante/i raccolto/i",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic sinistro per attivare/disattivare",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passa sopra per aprire",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic destro per il menu",
     ["MMBTNS_TOOLTIP_DRAG"] = "Trascina per spostare",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Impostazioni del raccoglitore",
     ["MMBTNS_LAYOUT_HEADER"] = "Disposizione",
+    ["MMBTNS_LAYOUT_FAN"] = "Disposizione a ventaglio",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "I pulsanti raccolti si aprono ad anello intorno all'icona del raccoglitore mentre il puntatore è sopra, e si richiudono quando il puntatore esce.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Comportamento",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Blocca posizione",

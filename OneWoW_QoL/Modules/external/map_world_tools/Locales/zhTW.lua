@@ -92,4 +92,11 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MAPWORLD_BLUE"] = "藍",
 
     ["MAPWORLD_CURSOR"] = "游標",
+    ["MAPWORLD_GROUP_TRAVEL"] = "旅行",
+    ["MAPWORLD_TRAVEL_PINS"] = "旅行標記",
+    ["MAPWORLD_TRAVEL_PINS_DESC"] = "在世界地圖上顯示船隻、飛艇和飛行管理員。",
+    ["MAPWORLD_ZONE_LEVELS"] = "地區等級",
+    ["MAPWORLD_ZONE_LEVELS_DESC"] = "在大陸地圖上顯示地區等級範圍，以及客戶端提供的釣魚技能。",
+    ["MAPWORLD_ZONE_LEVEL"] = "等級 %d-%d",
+    ["MAPWORLD_FISHING_SKILL"] = "釣魚 %d",
 })

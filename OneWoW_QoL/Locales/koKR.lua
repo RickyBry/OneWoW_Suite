@@ -110,6 +110,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "설정 보기",
     ["TIPS_TECHNICALIDS_TITLE"] = "기술 ID",
     ["TIPS_TECHNICALIDS_DESC"] = "아이템 ID 및 기술 정보를 표시합니다. 아래에서 각 ID 유형을 개별적으로 전환할 수 있습니다.",
+    ["TIPS_TECHID_ONE_LINE"] = "한 줄",
     ["TIPS_TECHID_SHOW_ITEMID"] = "아이템 ID",
     ["TIPS_TECHID_SHOW_SPELLID"] = "주문 ID",
     ["TIPS_TECHID_SHOW_NPCID"] = "NPC ID",

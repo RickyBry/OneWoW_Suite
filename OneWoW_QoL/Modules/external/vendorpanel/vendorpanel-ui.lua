@@ -743,6 +743,10 @@ function VendorPanel:CreateOptionsTabContent()
         VendorPanel:UpdatePreviewPanel()
     end)
 
+    d.shiftBuyToggle = CreateSettingToggleHost(L["VENDORPANEL_SHIFT_BUY"], ns.ModuleRegistry:GetToggleValue("vendorpanel", "shiftBuy") == true, function(newVal)
+        ns.ModuleRegistry:SetToggleValue("vendorpanel", "shiftBuy", newVal)
+    end)
+
     d.divider4 = OneWoW_GUI:CreateDivider(content, {})
 
     d.gearIlvlLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1625,6 +1629,162 @@ function VendorPanel:RelayoutAddTab()
     end
 
     content:SetHeight(math.max(-y, 1))
+end
+
+function VendorPanel:CreateBuyDialog()
+    if state.buyDialog then return end
+
+    local result = OneWoW_GUI:CreateDialog({
+        name = "OneWoW_QoL_VendorBuyDialog",
+        title = L["VENDOR_BUY_TITLE"],
+        width = 340,
+        height = 220,
+        strata = "DIALOG",
+        showBrand = true,
+        factionTheme = GetFactionTheme(),
+        onClose = function(frame) frame:Hide() end,
+        relayout = function() VendorPanel:RelayoutBuyDialog() end,
+        buttons = {
+            { text = CLOSE, onClick = function(frame) frame:Hide() end },
+        },
+    })
+    state.buyDialog = result.frame
+    local content = result.contentFrame
+    local d = { content = content, titleBar = result.titleBar }
+    state.buyDialogData = d
+
+    d.nameText = OneWoW_GUI:CreateFS(content, 12)
+    d.nameText:SetJustifyH("LEFT")
+    d.nameText:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(d.nameText, "text", "TEXT_PRIMARY")
+
+    d.priceText = OneWoW_GUI:CreateFS(content, 12)
+    d.priceText:SetJustifyH("LEFT")
+    OneWoW_GUI:BindThemeColor(d.priceText, "text", "TEXT_ACCENT")
+
+    d.noneText = OneWoW_GUI:CreateFS(content, 10)
+    d.noneText:SetJustifyH("LEFT")
+    d.noneText:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(d.noneText, "text", "TEXT_WARNING")
+    d.noneText:Hide()
+
+    d.stackBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = string.format(L["VENDOR_BUY_STACK"], 0),
+        height = 24,
+        onClick = function()
+            local caps = state.buyCaps
+            if not caps or caps.stackAmount < 1 then return end
+            local index, amount = caps.index, caps.stackAmount
+            state.buyDialog:Hide()
+            VendorPanel:BuyMerchantAmount(index, amount)
+        end,
+    })
+
+    d.maxBtn = OneWoW_GUI:CreateFitTextButton(content, {
+        text = string.format(L["VENDOR_BUY_MAX"], 0),
+        height = 24,
+        onClick = function()
+            local caps = state.buyCaps
+            if not caps or caps.maxAmount < 1 then return end
+            local index, amount = caps.index, caps.maxAmount
+            state.buyDialog:Hide()
+            VendorPanel:BuyMerchantAmount(index, amount)
+        end,
+    })
+
+    state.buyDialog:HookScript("OnShow", function()
+        if result.titleBar.brandIcon then
+            result.titleBar.brandIcon:SetTexture(GetBrandIcon())
+        end
+        VendorPanel:RelayoutBuyDialog()
+    end)
+    VendorPanel:RelayoutBuyDialog()
+    state.buyDialog:Hide()
+end
+
+function VendorPanel:RelayoutBuyDialog()
+    local d = state.buyDialogData
+    if not d or not d.nameText then return end
+    local content = d.content
+    local pad = OneWoW_GUI:GetSpacing("SM")
+    local y = -pad
+    local contentW = content:GetWidth()
+    if contentW < 1 then contentW = 300 end
+
+    d.nameText:ClearAllPoints()
+    d.nameText:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
+    d.nameText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -pad, y)
+    y = y - math.max(math.ceil(d.nameText:GetStringHeight() or 0), 16) - 6
+
+    if d.priceText:IsShown() then
+        d.priceText:ClearAllPoints()
+        d.priceText:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
+        d.priceText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -pad, y)
+        y = y - math.max(math.ceil(d.priceText:GetStringHeight() or 0), 14) - 6
+    end
+
+    if d.noneText:IsShown() then
+        d.noneText:ClearAllPoints()
+        d.noneText:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
+        d.noneText:SetPoint("TOPRIGHT", content, "TOPRIGHT", -pad, y)
+        y = y - math.max(math.ceil(d.noneText:GetStringHeight() or 0), 14) - 6
+    end
+
+    d.stackBtn:ClearAllPoints()
+    d.stackBtn:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
+    y = y - d.stackBtn:GetHeight() - 4
+
+    d.maxBtn:ClearAllPoints()
+    d.maxBtn:SetPoint("TOPLEFT", content, "TOPLEFT", pad, y)
+    y = y - d.maxBtn:GetHeight() - pad
+
+    local titleH = OneWoW_GUI.Constants.GUI.TITLEBAR_HEIGHT
+    if not titleH or titleH < 1 then titleH = 28 end
+    state.buyDialog:SetHeight(titleH + (-y) + 48)
+end
+
+--- Open the stack / max buy dialog for one merchant index.
+---@param index number
+function VendorPanel:ShowBuyDialog(index)
+    local caps = self:GetPurchaseCaps(index)
+    if not caps then return end
+    caps.index = index
+    state.buyCaps = caps
+    if not state.buyDialog then self:CreateBuyDialog() end
+    local d = state.buyDialogData
+    if d.titleBar and d.titleBar._titleText then
+        d.titleBar._titleText:SetText(L["VENDOR_BUY_TITLE"])
+    end
+
+    d.nameText:SetText(caps.link or caps.info.name)
+
+    local stack = caps.info.stackCount
+    if not stack or stack < 1 then stack = 1 end
+    local unit = 0
+    if caps.info.price and caps.info.price > 0 then
+        unit = math.floor(caps.info.price / stack)
+    end
+    if unit > 0 then
+        d.priceText:SetText(string.format(L["VENDOR_EACH"], OneWoW.Format.FormatGold(unit)))
+        d.priceText:Show()
+    else
+        d.priceText:Hide()
+    end
+
+    if caps.maxAmount < 1 then
+        d.noneText:SetText(L["VENDOR_BUY_NONE"])
+        d.noneText:Show()
+    else
+        d.noneText:Hide()
+    end
+
+    d.stackBtn:SetFitText(string.format(L["VENDOR_BUY_STACK"], caps.stackAmount))
+    d.maxBtn:SetFitText(string.format(L["VENDOR_BUY_MAX"], caps.maxAmount))
+    if caps.stackAmount < 1 then d.stackBtn:Disable() else d.stackBtn:Enable() end
+    if caps.maxAmount < 1 then d.maxBtn:Disable() else d.maxBtn:Enable() end
+
+    self:RelayoutBuyDialog()
+    state.buyDialog:Show()
 end
 
 function VendorPanel:CreateNeverSellDialog()

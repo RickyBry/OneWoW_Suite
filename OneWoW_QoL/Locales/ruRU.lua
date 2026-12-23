@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ruRU", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "Открыть настройки",
     ["TIPS_TECHNICALIDS_TITLE"] = "Технические ID",
     ["TIPS_TECHNICALIDS_DESC"] = "Показывает ID предметов и техническую информацию. Каждый тип ID можно переключить отдельно ниже.",
+    ["TIPS_TECHID_ONE_LINE"] = "В одну строку",
     ["TIPS_TECHID_SHOW_ITEMID"] = "ID предмета",
     ["TIPS_TECHID_SHOW_SPELLID"] = "ID заклинания",
     ["TIPS_TECHID_SHOW_NPCID"] = "ID НИП",

@@ -222,6 +222,52 @@ local ID_SETTING_KEYS = {
     visualID        = "showVisualID",
 }
 
+local function FormatOneLineSegment(idKey, idValue)
+    local label = ID_LABELS[idKey] or idKey
+    if idKey == "expansionID" and type(idValue) == "number" then
+        local expName = OneWoW:GetExpansionName(idValue)
+        local expVersion = GetExpansionVersion(idValue)
+        if expName then
+            return string.format(
+                "|cFFFFDD00%s|r |cFF6699FF%s|r |cFFB3B3B3(%s)|r |cFFFFFFFF%d|r",
+                label, expName, expVersion or "", idValue
+            )
+        end
+    end
+    return string.format("|cFFFFDD00%s|r |cFFFFFFFF%s|r", label, tostring(idValue))
+end
+
+local function BuildTechnicalIDLines(idMap)
+    local tid = OneWoW.SettingsFeatureRegistry:GetFeatureSettings("tooltips", "technicalids")
+    local oneLine = tid.oneLine == true
+    local lines = {}
+    local parts = {}
+    for _, idKey in ipairs(ID_ORDER) do
+        local idValue = idMap[idKey]
+        if idValue and IsIDEnabled(idKey) then
+            if oneLine then
+                table.insert(parts, FormatOneLineSegment(idKey, idValue))
+            else
+                table.insert(lines, FormatIDLine(idKey, idValue))
+            end
+        end
+    end
+    if oneLine then
+        if #parts == 0 then return nil, nil end
+        return nil, "  " .. table.concat(parts, " - ")
+    end
+    if #lines == 0 then return nil, nil end
+    return lines, nil
+end
+
+local function QueueOneLine(tooltip, text)
+    C_Timer.After(0, function()
+        if not tooltip or not tooltip.AddLine or not tooltip:IsVisible() then return end
+        tooltip:AddLine(text, 1, 1, 1, true)
+        tooltip:Show()
+    end)
+end
+
 local function IsIDEnabled(idKey)
     local settingKey = ID_SETTING_KEYS[idKey]
     if not settingKey then return true end
@@ -346,15 +392,12 @@ local function TechnicalIDsProvider(tooltip, context)
         detectedIDs.objectID = context.objectID
     end
 
-    local lines = {}
-    for _, idKey in ipairs(ID_ORDER) do
-        local idValue = detectedIDs[idKey]
-        if idValue and IsIDEnabled(idKey) then
-            table.insert(lines, FormatIDLine(idKey, idValue))
-        end
+    local lines, oneLineText = BuildTechnicalIDLines(detectedIDs)
+    if oneLineText then
+        QueueOneLine(tooltip, oneLineText)
+        return nil
     end
-
-    if #lines == 0 then return nil end
+    if not lines or #lines == 0 then return nil end
     return lines
 end
 
@@ -373,14 +416,12 @@ local function AddHookIDBlock(tooltip, idPairs)
     if not OneWoW.TooltipEngine:IsFeatureEnabled("technicalids") then return end
     if not tooltip or not tooltip.AddDoubleLine then return end
 
-    local lines = {}
-    for _, idKey in ipairs(ID_ORDER) do
-        local idValue = idPairs[idKey]
-        if idValue and IsIDEnabled(idKey) then
-            table.insert(lines, FormatIDLine(idKey, idValue))
-        end
+    local lines, oneLineText = BuildTechnicalIDLines(idPairs)
+    if oneLineText then
+        QueueOneLine(tooltip, oneLineText)
+        return
     end
-    if #lines == 0 then return end
+    if not lines or #lines == 0 then return end
 
     local hasSection = OneWoW.TooltipEngine:TooltipHasOneWoWSection(tooltip)
     if not hasSection then

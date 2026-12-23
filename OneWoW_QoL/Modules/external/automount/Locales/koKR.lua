@@ -36,4 +36,7 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "전투 중",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "오라 제한됨",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "비행 경로 ETA",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "비행 경로를 타는 동안 목적지와 남은 시간을 표시합니다. 이전에 이용한 경로는 그 비행 시간을 사용합니다. 비행 지도에서 목적지에 마우스를 올리면 같은 예상 시간이 표시됩니다.",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
 })

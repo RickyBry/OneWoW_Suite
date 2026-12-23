@@ -134,5 +134,28 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "왼쪽 클릭으로 끌어서 미니맵에 배치합니다.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "저장된 오프셋: %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "시선에 맞춰 회전",
+    ["MMSKIN_ROTATE_DESC"] = "미니맵을 바라보는 방향에 맞춰 돌립니다. 끄면 이전 회전 설정으로 돌아갑니다.",
+    ["MMSKIN_SUBZONE"] = "지역 아래 하위 지역",
+    ["MMSKIN_SUBZONE_DESC"] = "지역 이름이 켜져 있으면 지역 이름 아래 둘째 줄에 하위 지역을 표시합니다. 하위 지역이 없으면 지역 이름만 한 줄로 남습니다.",
+    ["MMSKIN_HOVER_BLIZZ"] = "마우스를 올리면 버튼 표시",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "마우스가 미니맵 위에 있을 때까지 추적, 우편, 달력을 숨깁니다.",
+    ["MMSKIN_DIFF_TEXT"] = "난이도 텍스트",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "난이도 아이콘을 숨기고 인스턴스 난이도 이름을 표시합니다.",
+    ["MMSKIN_PERF"] = "프레임과 지연 시간",
+    ["MMSKIN_PERF_DESC"] = "미니맵에 초당 프레임과 집, 서버 지연 시간을 표시합니다.",
+    ["MMSKIN_VAULT"] = "위대한 금고 버튼",
+    ["MMSKIN_VAULT_DESC"] = "위대한 금고를 여는 미니맵 버튼을 추가합니다.",
+    ["MMSKIN_VAULT_WAITING"] = "위대한 금고에 보상이 대기 중입니다.",
+    ["MMSKIN_VAULT_NONE"] = "위대한 금고에 대기 중인 보상이 없습니다.",
+    ["MMSKIN_CLICK_MICRO"] = "마이크로 메뉴 클릭",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "미니맵 클릭 동작에 마이크로 메뉴를 넣습니다. 마이크로 메뉴를 보이거나 숨깁니다.",
+    ["MMSKIN_ACTION_MICROMENU"] = "마이크로 메뉴",
+    ["MMSKIN_HIDE_MOUNTED"] = "탈것 탑승 시 숨김",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "탈것에 탄 동안 미니맵을 숨깁니다.",
+    ["MMSKIN_HIDE_HOUSING"] = "하우징에서 숨김",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "플레이어 하우징에 있는 동안 미니맵을 숨깁니다.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "미니맵 모양을 바꾸려면 UI를 다시 불러와야 합니다.\n지금 다시 불러올까요?",
 })

@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Button-Sammler",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d Button(s) gesammelt",
     ["MMBTNS_TOOLTIP_HINT"] = "Linksklick zum Umschalten",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Zum Öffnen darüberfahren",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Rechtsklick für Menü",
     ["MMBTNS_TOOLTIP_DRAG"] = "Ziehen zum Bewegen",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Sammler-Einstellungen",
     ["MMBTNS_LAYOUT_HEADER"] = "Anordnung",
+    ["MMBTNS_LAYOUT_FAN"] = "Fächerlayout",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Gesammelte Buttons fliegen in einem Ring um das Sammler-Symbol, solange der Zeiger darüber ist, und klappen sich zusammen, wenn der Zeiger weggeht.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Verhalten",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Position sperren",

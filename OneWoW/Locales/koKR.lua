@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     ["WHATS_NEW_C_QOL_010"] = "기능 세부 정보는 포함되지 않은 미리보기 그림을 더 이상 찾지 않습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "포털 탭이 포털 아이콘을 그릴 때 더 이상 오류가 나지 않습니다.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "퀘스트 도구",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "퀘스트 도구는 일일, 주간, 저레벨, 비용이 드는 퀘스트를 건너뛰고, 대화 창에서 퀘스트를 받으며, 현재 지역만 추적할 수 있습니다. 추적 중인 퀘스트를 오른쪽 클릭하면 고정합니다.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "미니맵 도구",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "미니맵 도구는 바라보는 방향으로 회전하고, 하위 지역을 표시하며, 추적, 우편, 달력을 마우스를 올릴 때까지 숨길 수 있습니다. 수집기에는 선택형 부채꼴 배치가 있습니다.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "상인 구매와 텍스트 복사",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "상인 아이템을 Shift-클릭하면 한 묶음 또는 들 수 있는 최대 수량을 구매합니다. 텍스트 복사는 대화 창을 복사하고, 웹 및 Discord 주소를 복사하며, 대화 아이템 링크에 아이템 레벨을 표시할 수 있습니다.",
+    ["WHATS_NEW_C_QOL_012"] = "퀘스트 도구는 일일, 주간, 저레벨, 골드나 화폐가 드는 퀘스트를 건너뛰고, 대화 창에서 퀘스트를 받으며, 게임이 이미 준 퀘스트를 닫고, 현재 지역 퀘스트만 추적할 수 있습니다. 추적 중인 퀘스트를 오른쪽 클릭하면 고정합니다.",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "미니맵 버튼 수집기에 선택형 부채꼴 배치가 있습니다.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "기술 ID를 줄바꿈되는 한 줄로 표시할 수 있습니다.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.

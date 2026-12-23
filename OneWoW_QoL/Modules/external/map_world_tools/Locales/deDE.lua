@@ -92,4 +92,11 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MAPWORLD_BLUE"] = "Blau",
 
     ["MAPWORLD_CURSOR"] = "Cursor",
+    ["MAPWORLD_GROUP_TRAVEL"] = "Reise",
+    ["MAPWORLD_TRAVEL_PINS"] = "Reisemarkierungen",
+    ["MAPWORLD_TRAVEL_PINS_DESC"] = "Boote, Zeppeline und Flugmeister auf der Weltkarte anzeigen.",
+    ["MAPWORLD_ZONE_LEVELS"] = "Zonenstufen",
+    ["MAPWORLD_ZONE_LEVELS_DESC"] = "Stufenbereich der Zone und, wenn der Client ihn hat, den Angelwert auf der Kontinentkarte anzeigen.",
+    ["MAPWORLD_ZONE_LEVEL"] = "Stufen %d-%d",
+    ["MAPWORLD_FISHING_SKILL"] = "Angeln %d",
 })

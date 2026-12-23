@@ -10,6 +10,7 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Button Collector",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d button(s) collected",
     ["MMBTNS_TOOLTIP_HINT"] = "Left-click to toggle",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Hover to open",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Right-click for menu",
     ["MMBTNS_TOOLTIP_DRAG"] = "Drag to move",
 
@@ -49,6 +50,8 @@ OneWoW.Locale:Register(M._scope, "enUS", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Collector Settings",
     ["MMBTNS_LAYOUT_HEADER"] = "Layout",
+    ["MMBTNS_LAYOUT_FAN"] = "Fan layout",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Collected buttons fly out in a ring around the collector icon while the pointer is over it, and fold away when the pointer leaves.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Behavior",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Lock Position",

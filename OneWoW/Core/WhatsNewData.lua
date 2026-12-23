@@ -144,6 +144,9 @@ ns.WhatsNewData = {
             notes = {
                 { titleKey = "WHATS_NEW_R7_REWRITE_TITLE", bodyKey = "WHATS_NEW_R7_QOL_BODY" },
                 { titleKey = "WHATS_NEW_R7_QOLFEAT_TITLE", bodyKey = "WHATS_NEW_R7_QOLFEAT_BODY" },
+                { titleKey = "WHATS_NEW_H_QOL_QUEST_TITLE", bodyKey = "WHATS_NEW_H_QOL_QUEST_BODY" },
+                { titleKey = "WHATS_NEW_H_QOL_MINIMAP_TITLE", bodyKey = "WHATS_NEW_H_QOL_MINIMAP_BODY" },
+                { titleKey = "WHATS_NEW_H_QOL_VENDOR_TITLE", bodyKey = "WHATS_NEW_H_QOL_VENDOR_BODY" },
             },
             changes = {
                 "WHATS_NEW_C_QOL_001",
@@ -157,6 +160,17 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_QOL_009",
                 "WHATS_NEW_C_QOL_010",
                 "WHATS_NEW_C_QOL_011",
+                "WHATS_NEW_C_QOL_012",
+                "WHATS_NEW_C_QOL_013",
+                "WHATS_NEW_C_QOL_014",
+                "WHATS_NEW_C_QOL_015",
+                "WHATS_NEW_C_QOL_016",
+                "WHATS_NEW_C_QOL_017",
+                "WHATS_NEW_C_QOL_018",
+                "WHATS_NEW_C_QOL_019",
+                "WHATS_NEW_C_QOL_020",
+                "WHATS_NEW_C_QOL_021",
+                "WHATS_NEW_C_QOL_022",
             },
         },
         OneWoW_Utility_DevTool = {

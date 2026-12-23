@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["VENDOR_WHITES_NONE"] = "Keine gewöhnlichen Gegenstände gefunden.",
     ["VENDOR_MIGRATED"] = "%d Gegenstandsstatus nach OneWoW Core migriert",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Umschalt-Klick zum Kaufen",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Umschalt-Klick auf einen Haendlergegenstand kauft einen Stapel oder so viele, wie Gold, Bestand und Taschenplatz erlauben.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Munition auffuellen",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "Wenn ein Haendler die angelegte Munition verkauft, bis zur gespeicherten Reserve kaufen.",
+    ["VENDOR_BUY_TITLE"] = "Gegenstaende kaufen",
+    ["VENDOR_BUY_STACK"] = "Stapel (%d)",
+    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_NONE"] = "Nicht genug Gold, Bestand oder Taschenplatz.",
+    ["VENDOR_BUY_BOUGHT"] = "%d x %s gekauft.",
+    ["VENDOR_EACH"] = "%s Stk.",
+    ["VENDOR_AMMO_RESERVE"] = "Munitionsreserve",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Angelegte Munition kaufen, bis du so viele hast.",
 })

@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic izquierdo y arrastrar para mover este icono en el minimapa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Desplazamiento guardado: %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "Girar con la orientación",
+    ["MMSKIN_ROTATE_DESC"] = "Gira el minimapa con tu orientación. El ajuste anterior se restaura al desactivar esto.",
+    ["MMSKIN_SUBZONE"] = "Subzona bajo la zona",
+    ["MMSKIN_SUBZONE_DESC"] = "Muestra la subzona en una segunda línea bajo el nombre de la zona cuando el texto de zona está activo. Sin subzona, el nombre de la zona queda en una línea.",
+    ["MMSKIN_HOVER_BLIZZ"] = "Botones al pasar el ratón",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "Mantiene ocultos el rastreo, el correo y el calendario hasta que el ratón está sobre el minimapa.",
+    ["MMSKIN_DIFF_TEXT"] = "Texto de dificultad",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "Oculta el icono de dificultad y muestra el nombre de la dificultad de la instancia.",
+    ["MMSKIN_PERF"] = "Imágenes y latencia",
+    ["MMSKIN_PERF_DESC"] = "Muestra los fotogramas por segundo y la latencia de hogar y mundo en el minimapa.",
+    ["MMSKIN_VAULT"] = "Botón de Gran cámara",
+    ["MMSKIN_VAULT_DESC"] = "Añade un botón del minimapa que abre la Gran cámara.",
+    ["MMSKIN_VAULT_WAITING"] = "Hay recompensas esperando en la Gran cámara.",
+    ["MMSKIN_VAULT_NONE"] = "No hay recompensas esperando en la Gran cámara.",
+    ["MMSKIN_CLICK_MICRO"] = "Clic de micromenú",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "Añade el micromenú a las acciones de clic del minimapa. Muestra u oculta el micromenú.",
+    ["MMSKIN_ACTION_MICROMENU"] = "Micromenú",
+    ["MMSKIN_HIDE_MOUNTED"] = "Ocultar al ir montado",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "Oculta el minimapa mientras vas montado.",
+    ["MMSKIN_HIDE_HOUSING"] = "Ocultar en un hogar",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "Oculta el minimapa mientras estás en una vivienda de jugador.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "Cambiar la forma del minimapa requiere recargar la interfaz.\n¿Recargar ahora?",
 })

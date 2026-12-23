@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["VENDOR_WHITES_NONE"] = "Nenhum item de qualidade comum encontrado.",
     ["VENDOR_MIGRATED"] = "%d status de item migrados para o OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Shift-clique para comprar",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Shift-clique em um item do mercador para comprar uma pilha, ou quantos ouro, estoque e espaco nas bolsas permitirem.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Reabastecer municao",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "Quando um mercador vende a municao equipada, comprar ate a reserva salva.",
+    ["VENDOR_BUY_TITLE"] = "Comprar itens",
+    ["VENDOR_BUY_STACK"] = "Pilha (%d)",
+    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_NONE"] = "Ouro, estoque ou espaco nas bolsas insuficiente.",
+    ["VENDOR_BUY_BOUGHT"] = "Comprou %d x %s.",
+    ["VENDOR_EACH"] = "%s cada",
+    ["VENDOR_AMMO_RESERVE"] = "Reserva de municao",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Comprar a municao equipada ate ter essa quantidade.",
 })

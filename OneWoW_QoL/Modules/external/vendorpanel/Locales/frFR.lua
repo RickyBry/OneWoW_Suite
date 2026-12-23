@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["VENDOR_WHITES_NONE"] = "Aucun objet de qualite commune trouve.",
     ["VENDOR_MIGRATED"] = "%d etats d'objet migres vers OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Maj-clic pour acheter",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Maj-clic sur un objet du marchand pour acheter une pile, ou autant que l'or, le stock et la place du sac le permettent.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Reapprovisionner les munitions",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "Quand un marchand vend les munitions equipees, acheter jusqu'a la reserve enregistree.",
+    ["VENDOR_BUY_TITLE"] = "Acheter des objets",
+    ["VENDOR_BUY_STACK"] = "Pile (%d)",
+    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_NONE"] = "Pas assez d'or, de stock ou de place dans les sacs.",
+    ["VENDOR_BUY_BOUGHT"] = "Achete %d x %s.",
+    ["VENDOR_EACH"] = "%s / u",
+    ["VENDOR_AMMO_RESERVE"] = "Reserve de munitions",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Acheter les munitions equipees jusqu'a en avoir autant.",
 })

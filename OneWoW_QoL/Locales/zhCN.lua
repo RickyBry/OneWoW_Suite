@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhCN", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "查看设置",
     ["TIPS_TECHNICALIDS_TITLE"] = "技术 ID",
     ["TIPS_TECHNICALIDS_DESC"] = "显示物品 ID 和技术信息。每种 ID 类型都可在下方单独切换。",
+    ["TIPS_TECHID_ONE_LINE"] = "单行",
     ["TIPS_TECHID_SHOW_ITEMID"] = "物品 ID",
     ["TIPS_TECHID_SHOW_SPELLID"] = "法术 ID",
     ["TIPS_TECHID_SHOW_NPCID"] = "NPC ID",

@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["VENDOR_WHITES_NONE"] = "Предметы обычного качества не найдены.",
     ["VENDOR_MIGRATED"] = "Перенесено %d статусов предметов в OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Shift-клик для покупки",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Shift-клик по товару торговца покупает стопку или столько, сколько позволяют золото, запас и место в сумках.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Пополнить боеприпасы",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "Если торговец продаёт надетые боеприпасы, докупать до сохранённого запаса.",
+    ["VENDOR_BUY_TITLE"] = "Купить предметы",
+    ["VENDOR_BUY_STACK"] = "Стопка (%d)",
+    ["VENDOR_BUY_MAX"] = "Макс. (%d)",
+    ["VENDOR_BUY_NONE"] = "Недостаточно золота, запаса или места в сумках.",
+    ["VENDOR_BUY_BOUGHT"] = "Куплено %d x %s.",
+    ["VENDOR_EACH"] = "%s шт.",
+    ["VENDOR_AMMO_RESERVE"] = "Запас боеприпасов",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Покупать надетые боеприпасы, пока их не станет столько.",
 })

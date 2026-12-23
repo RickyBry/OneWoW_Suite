@@ -2061,6 +2061,9 @@ end)
 Check("QOL-minimapbuttons-ui-K07", MB_UI_FILE, function()
     return MbL()["MMBTNS_SHOW_TOOLTIPS"]
 end, { checked = true })
+ToggleFace("QOL-minimapbuttons-ui-K22", MB_UI_FILE, function()
+    return MbL()["MMBTNS_LAYOUT_FAN"]
+end)
 
 Check("QOL-minimapbuttons-ui-K08", MB_UI_FILE, MbTileLabel("OneWoW"), { checked = true })
 Check("QOL-minimapbuttons-ui-K09", MB_UI_FILE, MbTileLabel("OneWoW_Notes"), { checked = true })

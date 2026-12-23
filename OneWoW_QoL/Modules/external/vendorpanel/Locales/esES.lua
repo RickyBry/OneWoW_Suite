@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "esES", {
     ["VENDOR_WHITES_NONE"] = "No se encontraron objetos de calidad común.",
     ["VENDOR_MIGRATED"] = "Se migraron %d estados de objeto a OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Mayus-clic para comprar",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Mayus-clic en un objeto del mercader para comprar una pila, o tantas como permitan el oro, el stock y el espacio de las bolsas.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Rellenar municion",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "Cuando un mercader vende la municion equipada, comprar hasta la reserva guardada.",
+    ["VENDOR_BUY_TITLE"] = "Comprar objetos",
+    ["VENDOR_BUY_STACK"] = "Pila (%d)",
+    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_NONE"] = "No hay suficiente oro, stock o espacio en las bolsas.",
+    ["VENDOR_BUY_BOUGHT"] = "Comprado %d x %s.",
+    ["VENDOR_EACH"] = "%s c/u",
+    ["VENDOR_AMMO_RESERVE"] = "Reserva de municion",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Comprar la municion equipada hasta tener esta cantidad.",
 })

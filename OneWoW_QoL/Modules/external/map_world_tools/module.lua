@@ -33,5 +33,7 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "tintMenuShortcut", games = { "retail", "forever" }, label = "MAPWORLD_TINT_MENU",           description = "MAPWORLD_TINT_MENU_DESC",           default = false, group = "MAPWORLD_GROUP_POLISH", detailOnly = true },
         { id = "canvasTint", games = { "retail", "forever" }, label = "MAPWORLD_CANVAS_TINT",         description = "MAPWORLD_CANVAS_TINT_DESC",         default = false, group = "MAPWORLD_GROUP_CANVAS", detailOnly = true },
         { id = "useMapFrameAlpha", games = { "retail", "forever" }, label = "MAPWORLD_MAP_ALPHA",           description = "MAPWORLD_MAP_ALPHA_DESC",           default = false, group = "MAPWORLD_GROUP_MAP", detailOnly = true },
+        { id = "travelPins", games = { "forever" }, label = "MAPWORLD_TRAVEL_PINS", description = "MAPWORLD_TRAVEL_PINS_DESC", default = true, group = "MAPWORLD_GROUP_TRAVEL", detailOnly = true },
+        { id = "zoneLevels", games = { "forever" }, label = "MAPWORLD_ZONE_LEVELS", description = "MAPWORLD_ZONE_LEVELS_DESC", default = true, group = "MAPWORLD_GROUP_TRAVEL", detailOnly = true },
     },
 })

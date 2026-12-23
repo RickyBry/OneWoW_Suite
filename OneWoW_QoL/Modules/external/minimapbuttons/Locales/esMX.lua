@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Colector de botones",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d botón(es) reunido(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic izquierdo para alternar",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Pasa el cursor para abrir",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic derecho para el menú",
     ["MMBTNS_TOOLTIP_DRAG"] = "Arrastra para mover",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Ajustes del colector",
     ["MMBTNS_LAYOUT_HEADER"] = "Disposición",
+    ["MMBTNS_LAYOUT_FAN"] = "Disposición en abanico",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Los botones recogidos salen en un anillo alrededor del icono del recolector mientras el puntero está encima, y se pliegan cuando el puntero se va.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Comportamiento",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Bloquear posición",

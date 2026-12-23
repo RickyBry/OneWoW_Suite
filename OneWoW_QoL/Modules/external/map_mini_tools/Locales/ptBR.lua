@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clique com o botão esquerdo e arraste para mover este ícone no minimapa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Deslocamento salvo: %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "Girar com a direção",
+    ["MMSKIN_ROTATE_DESC"] = "Gira o minimapa junto com a sua direção. A configuração anterior volta quando isto é desligado.",
+    ["MMSKIN_SUBZONE"] = "Subzona sob a zona",
+    ["MMSKIN_SUBZONE_DESC"] = "Mostra a subzona numa segunda linha sob o nome da zona quando o texto de zona está ativo. Sem subzona, o nome da zona fica em uma linha.",
+    ["MMSKIN_HOVER_BLIZZ"] = "Botões ao passar o mouse",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "Mantém rastreamento, correio e calendário ocultos até o mouse estar sobre o minimapa.",
+    ["MMSKIN_DIFF_TEXT"] = "Texto de dificuldade",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "Oculta o ícone de dificuldade e mostra o nome da dificuldade da instância.",
+    ["MMSKIN_PERF"] = "Quadros e latência",
+    ["MMSKIN_PERF_DESC"] = "Mostra quadros por segundo e a latência local e mundial no minimapa.",
+    ["MMSKIN_VAULT"] = "Botão do Grande Cofre",
+    ["MMSKIN_VAULT_DESC"] = "Adiciona um botão no minimapa que abre o Grande Cofre.",
+    ["MMSKIN_VAULT_WAITING"] = "Há recompensas esperando no Grande Cofre.",
+    ["MMSKIN_VAULT_NONE"] = "Nenhuma recompensa está esperando no Grande Cofre.",
+    ["MMSKIN_CLICK_MICRO"] = "Clique do micromenu",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "Adiciona o micromenu às ações de clique do minimapa. Mostra ou oculta o micromenu.",
+    ["MMSKIN_ACTION_MICROMENU"] = "Micromenu",
+    ["MMSKIN_HIDE_MOUNTED"] = "Ocultar montado",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "Oculta o minimapa enquanto você está montado.",
+    ["MMSKIN_HIDE_HOUSING"] = "Ocultar na moradia",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "Oculta o minimapa enquanto você está numa moradia.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "Mudar a forma do minimapa requer recarregar a interface.\nRecarregar agora?",
 })

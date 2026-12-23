@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Cliquez gauche et faites glisser pour déplacer cette icône sur la minicarte.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Décalage enregistré : %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "Tourner avec l'orientation",
+    ["MMSKIN_ROTATE_DESC"] = "Fait tourner la minicarte avec votre orientation. Le réglage précédent est rétabli lorsque cette option est désactivée.",
+    ["MMSKIN_SUBZONE"] = "Sous-zone sous la zone",
+    ["MMSKIN_SUBZONE_DESC"] = "Affiche la sous-zone sur une seconde ligne sous le nom de zone lorsque le texte de zone est actif. Sans sous-zone, le nom de zone reste sur une ligne.",
+    ["MMSKIN_HOVER_BLIZZ"] = "Boutons au survol",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "Masque le pistage, le courrier et le calendrier tant que la souris n'est pas sur la minicarte.",
+    ["MMSKIN_DIFF_TEXT"] = "Texte de difficulté",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "Masque l'icône de difficulté et affiche le nom de la difficulté de l'instance.",
+    ["MMSKIN_PERF"] = "Images et latence",
+    ["MMSKIN_PERF_DESC"] = "Affiche les images par seconde ainsi que la latence domicile et monde sur la minicarte.",
+    ["MMSKIN_VAULT"] = "Bouton grande chambre forte",
+    ["MMSKIN_VAULT_DESC"] = "Ajoute un bouton de minicarte qui ouvre la grande chambre forte.",
+    ["MMSKIN_VAULT_WAITING"] = "Des récompenses attendent dans la grande chambre forte.",
+    ["MMSKIN_VAULT_NONE"] = "Aucune récompense n'attend dans la grande chambre forte.",
+    ["MMSKIN_CLICK_MICRO"] = "Clic micro-menu",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "Ajoute le micro-menu aux actions de clic de la minicarte. Il affiche ou masque le micro-menu.",
+    ["MMSKIN_ACTION_MICROMENU"] = "Micro-menu",
+    ["MMSKIN_HIDE_MOUNTED"] = "Masquer en monture",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "Masque la minicarte tant que vous êtes sur une monture.",
+    ["MMSKIN_HIDE_HOUSING"] = "Masquer dans un logis",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "Masque la minicarte tant que vous êtes dans un logis.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "Changer la forme de la minicarte nécessite un rechargement de l'interface.\nRecharger maintenant ?",
 })

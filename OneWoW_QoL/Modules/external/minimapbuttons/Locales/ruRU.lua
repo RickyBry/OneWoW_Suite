@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Сборщик кнопок",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "Собрано кнопок: %d",
     ["MMBTNS_TOOLTIP_HINT"] = "Левый щелчок для переключения",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Наведите, чтобы открыть",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Правый щелчок для меню",
     ["MMBTNS_TOOLTIP_DRAG"] = "Перетащите, чтобы переместить",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Настройки сборщика",
     ["MMBTNS_LAYOUT_HEADER"] = "Раскладка",
+    ["MMBTNS_LAYOUT_FAN"] = "Веерная раскладка",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Собранные кнопки вылетают кольцом вокруг значка сборщика, пока указатель над ним, и складываются, когда указатель уходит.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Поведение",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Зафиксировать положение",

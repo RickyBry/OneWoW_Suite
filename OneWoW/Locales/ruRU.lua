@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "ruRU", {
     ["WHATS_NEW_C_QOL_010"] = "Сведения о функции больше не ищут картинку предпросмотра, которой никогда не было.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "Вкладка Порталы больше не вызывает ошибку при отрисовке значков порталов.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Инструменты заданий",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Инструменты заданий могут пропускать ежедневные, еженедельные, низкоуровневые и платные задания, брать задание из окна диалога и отслеживать только текущую зону. Щёлкните задание правой кнопкой, чтобы закрепить его.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Инструменты миникарты",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Инструменты миникарты могут вращаться по направлению взгляда, показывать подзону и скрывать отслеживание, почту и календарь до наведения. У сборщика есть необязательная веерная раскладка.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Покупка у торговца и копирование текста",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-клик по товару торговца покупает стопку или максимум, который вы можете нести. Копирование текста может скопировать окно чата, скопировать веб-адреса и Discord и показать уровень предмета на ссылках в чате.",
+    ["WHATS_NEW_C_QOL_012"] = "Инструменты заданий могут пропускать ежедневные, еженедельные, низкоуровневые задания и задания за золото или валюту, брать задание из окна диалога, закрывать уже выданное задание и отслеживать только задания текущей зоны. Щёлкните отслеживаемое задание правой кнопкой, чтобы закрепить его.",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "Сборщик кнопок миникарты получил необязательную веерную раскладку.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "Технические ID можно показывать одной переносимой строкой.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools переписан и оптимизирован. Он загружается на Retail и Forever и может работать при выключенном OneWoW.",
     -- Machine-drafted.

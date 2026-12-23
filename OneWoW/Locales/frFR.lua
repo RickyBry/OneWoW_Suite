@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_QOL_010"] = "Les détails des fonctionnalités ne cherchent plus une image d'aperçu qui n'a jamais été fournie.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "L'onglet Portails ne provoque plus d'erreur lorsqu'il affiche les icônes de portail.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Outils de quete",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Les outils de quete peuvent ignorer les quetes journalieres, hebdomadaires, de bas niveau et payantes, prendre une quete dans la fenetre de dialogue et ne suivre que la zone actuelle. Clic droit sur une quete suivie pour l'epingler.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Outils de minicarte",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Les outils de minicarte peuvent tourner avec l'orientation, afficher la sous-zone et masquer le suivi, le courrier et le calendrier jusqu'au survol. Le collecteur a une disposition en eventail optionnelle.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Achat marchand et copie de texte",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Maj-clic sur un objet du marchand pour acheter une pile ou le maximum que vous pouvez porter. Copier le texte peut copier une fenetre de discussion, copier les adresses web et Discord, et afficher le niveau d'objet sur les liens du chat.",
+    ["WHATS_NEW_C_QOL_012"] = "Les outils de quete peuvent ignorer les quetes journalieres, hebdomadaires, de bas niveau et celles qui coutent de l'or ou une monnaie, prendre une quete dans la fenetre de dialogue, fermer une quete deja donnee et ne suivre que les quetes de la zone actuelle. Clic droit sur une quete suivie pour l'epingler.",
+    ["WHATS_NEW_C_QOL_013"] = "Le butin rapide termine un cadavre en espacant les clics de case, et peut confirmer le butin lie quand vous etes seul.",
+    ["WHATS_NEW_C_QOL_014"] = "La reparation auto peut essayer votre or ou la banque de guilde si la premiere bourse ne peut pas payer.",
+    ["WHATS_NEW_C_QOL_015"] = "Copier le texte peut copier une fenetre de discussion, transformer les adresses web et Discord en liens de copie, et afficher le niveau d'objet sur les liens d'objet du chat.",
+    ["WHATS_NEW_C_QOL_016"] = "Avance rapide peut masquer ou couper le son de la tete parlante sur Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "Le collecteur de boutons de minicarte a une disposition en eventail optionnelle.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "Les ID techniques peuvent s'afficher sur une seule ligne qui se replie.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "La monte auto sur Forever peut afficher l'ETA du trajet aerien.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools a été réécrit et optimisé. Il se charge sur Retail et Forever, et il peut fonctionner avec OneWoW désactivé.",
     -- Machine-drafted.

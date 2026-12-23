@@ -484,6 +484,16 @@ local function BuildContent(container, onRelayout)
     stack:AddCard("mmbtns:layout", L["MMBTNS_LAYOUT_HEADER"], function(content, _)
         local cy = 0
 
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            label = L["MMBTNS_LAYOUT_FAN"],
+            value = ns.ModuleRegistry:GetToggleValue("minimapbuttons", "layoutFan") == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                ns.ModuleRegistry:SetToggleValue("minimapbuttons", "layoutFan", newVal)
+            end,
+        })
+
         local colsLabel
         colsLabel, cy = AddLabel(content, cy,
             string.format("%s: %d", L["MMBTNS_MAX_COLUMNS"], s.maxColumns))

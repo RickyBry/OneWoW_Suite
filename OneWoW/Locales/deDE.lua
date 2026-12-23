@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_QOL_010"] = "Die Funktionsdetails suchen nicht mehr nach einem Vorschaubild, das nie enthalten war.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "Der Reiter Portale verursacht keinen Fehler mehr, wenn er Portalsymbole zeichnet.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Quest-Werkzeuge",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Quest-Werkzeuge koennen taegliche, woechentliche, niedrigstufige und bezahlte Quests ueberspringen, eine Quest aus dem Gespraech nehmen und nur die aktuelle Zone verfolgen. Rechtsklick auf eine verfolgte Quest heftet sie an.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Minikartenwerkzeuge",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Kartenwerkzeuge (Mini) koennen mit der Blickrichtung drehen, die Unterzone zeigen und Tracking, Post und Kalender bis zum Ueberfahren ausblenden. Der Sammler hat ein optionales Faecherlayout.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Haendlerkauf und Text kopieren",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Umschalt-Klick auf einen Haendlergegenstand kauft einen Stapel oder das Maximum, das du tragen kannst. Text kopieren kann ein Chatfenster kopieren, Website- und Discord-Adressen kopieren und die Gegenstandsstufe an Chat-Gegenstandslinks zeigen.",
+    ["WHATS_NEW_C_QOL_012"] = "Quest-Werkzeuge koennen taegliche, woechentliche, niedrigstufige und Gold- oder Waehrungsquests ueberspringen, eine Quest aus dem Gespraechsfenster nehmen, eine bereits gegebene Quest schliessen und nur Quests der aktuellen Zone verfolgen. Rechtsklick auf eine verfolgte Quest heftet sie an.",
+    ["WHATS_NEW_C_QOL_013"] = "Schnelles Pluendern beendet eine Leiche, indem die Fachklicks zeitlich getrennt werden, und kann gebundenes Pluendergut allein bestaetigen.",
+    ["WHATS_NEW_C_QOL_014"] = "Automatische Reparatur kann dein Gold oder die Gildenbank versuchen, wenn die erste Boerse nicht zahlen kann.",
+    ["WHATS_NEW_C_QOL_015"] = "Text kopieren kann ein Chatfenster kopieren, Website- und Discord-Adressen in Kopierlinks verwandeln und die Gegenstandsstufe an Chat-Gegenstandslinks zeigen.",
+    ["WHATS_NEW_C_QOL_016"] = "Vorspulen kann den Sprechkopf auf Retail ausblenden oder stummschalten.",
+    ["WHATS_NEW_C_QOL_017"] = "Kartenwerkzeuge (Mini) koennen mit der Blickrichtung drehen, die Unterzone zeigen, Tracking, Post und Kalender bis zum Ueberfahren ausblenden, Schwierigkeit als Text zeigen, Bildrate und Latenz zeigen, einen Grossen-Tresor-Knopf hinzufuegen, das Mikromenue per Klick oeffnen und die Minikarte beim Reiten oder im Wohnen ausblenden.",
+    ["WHATS_NEW_C_QOL_018"] = "Der Minikarten-Knopfsammler hat ein optionales Faecherlayout.",
+    ["WHATS_NEW_C_QOL_019"] = "Das Haendlerfenster kann per Umschalt-Klick einen Stapel oder das Maximum kaufen, das du tragen kannst. Forever kann angelegte Munition auffuellen.",
+    ["WHATS_NEW_C_QOL_020"] = "Technische IDs koennen auf einer umbrechenden Zeile stehen.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever-Kartenwerkzeuge (Welt) koennen Reisemarkierungen und Zonenstufen zeigen.",
+    ["WHATS_NEW_C_QOL_022"] = "Automatisches Aufsitzen auf Forever kann die Flugrouten-ETA zeigen.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     -- Machine-drafted.

@@ -53,6 +53,26 @@ local lastFlyButtons   = {}
 local _compartmentHooksRegistered = false
 local _minimapFadeHooks = false
 
+-- Fan layout (toggle layoutFan). Off keeps the click-to-open grid. On, the
+-- same collected frames leave the hub in a ring and fold back when the
+-- pointer leaves that ring. No second window.
+local fanExpanded = false
+local fanClosing = false
+local fanButtons = {}
+local fanRadius = 0
+local fanCollapseTimer = nil
+local fanWatch = nil
+local NoteFanHover
+local NoteFanLeave
+local LayoutFan
+local CollapseFan
+local ExpandFan
+local ScheduleFanCollapse
+
+local function FanLayoutOn()
+    return ns.ModuleRegistry:GetToggleValue("minimapbuttons", "layoutFan") == true
+end
+
 -- ─── Blizzard frames that must never be collected ───────────────────────────
 
 local BLIZZARD_SKIP = {
@@ -607,6 +627,16 @@ local function CollectButton(frame)
             if not frame._OneWoWMBBCollected or _layouting or frame._OneWoWMBBInHide then
                 return
             end
+            if fanExpanded and hubButton and not (frame.db and frame.db.hide) then
+                if frame:GetParent() ~= UIParent then
+                    RawSetParent(frame, UIParent)
+                    if not fanClosing and frame._fanX ~= nil and frame._fanY ~= nil then
+                        RawClearAllPoints(frame)
+                        RawSetPoint(frame, "CENTER", hubButton, "CENTER", frame._fanX, frame._fanY)
+                    end
+                end
+                return
+            end
             if frame.db and frame.db.hide then
                 collectedMap[frame] = false
                 ScheduleRelayout()
@@ -629,6 +659,7 @@ local function CollectButton(frame)
         if not GetSettings().showTooltips then
             GameTooltip:Hide()
         end
+        NoteFanHover()
     end)
     frame:SetScript("OnLeave", function(self)
         if frame._OneWoWMBBOrigLeave then frame._OneWoWMBBOrigLeave(self) end
@@ -636,6 +667,7 @@ local function CollectButton(frame)
         if not GetSettings().showTooltips then
             GameTooltip:Hide()
         end
+        NoteFanLeave()
     end)
 
     table.insert(collectedButtons, frame)
@@ -1645,6 +1677,12 @@ end
 
 function MinimapButtonsModule:LayoutContainer()
     if not containerFrame then return end
+    if fanExpanded then
+        if not fanClosing then
+            LayoutFan(false)
+        end
+        return
+    end
     _layouting = true
     local s = GetSettings()
     local btnSize = s.buttonSize
@@ -1982,7 +2020,422 @@ local function FlyButtons(towardHub, onDone)
     end)
 end
 
+-- ─── Fan layout ─────────────────────────────────────────────────────────────
+
+local function CollectedForFan()
+    local list = {}
+    for _, btn in ipairs(collectedButtons) do
+        if btn and btn._OneWoWMBBCollected and collectedMap[btn] ~= false then
+            if not (btn.db and btn.db.hide) then
+                list[#list + 1] = btn
+            end
+        end
+    end
+    return list
+end
+
+local function FanRingRadius(count, visual, spacing)
+    local hubClear = 22 + visual * 0.5 + 4
+    if count <= 1 then
+        return hubClear
+    end
+    local gap = visual + spacing
+    local radius = gap / (2 * math.sin(math.pi / count))
+    if radius < hubClear then
+        return hubClear
+    end
+    return radius
+end
+
+local function FanSlot(i, count, radius)
+    local angle = (math.pi / 2) - ((i - 1) * (2 * math.pi / count))
+    return math.cos(angle) * radius, math.sin(angle) * radius
+end
+
+local function PlaceFanButton(btn, x, y)
+    RawClearAllPoints(btn)
+    RawSetPoint(btn, "CENTER", hubButton, "CENTER", x, y)
+end
+
+local function ReadFanPoint(btn)
+    local _, _, _, x, y = btn:GetPoint(1)
+    if x == nil or y == nil or ValueIsSecret(x) or ValueIsSecret(y) then
+        return nil
+    end
+    return x, y
+end
+
+local function PointerInFan()
+    if hubButton and hubButton:IsMouseOver() then
+        return true
+    end
+    for _, btn in ipairs(fanButtons) do
+        if btn:IsShown() and btn:IsMouseOver() then
+            return true
+        end
+    end
+    if GameTooltip:IsShown() and GameTooltip:IsMouseOver() then
+        return true
+    end
+    if not hubButton or fanRadius <= 0 then
+        return false
+    end
+    local hx, hy = hubButton:GetCenter()
+    if not hx or not hy or ValueIsSecret(hx) or ValueIsSecret(hy) then
+        return false
+    end
+    local scale = hubButton:GetEffectiveScale()
+    if not scale or scale == 0 or ValueIsSecret(scale) then
+        return false
+    end
+    local cx, cy = GetCursorPosition()
+    if ValueIsSecret(cx) or ValueIsSecret(cy) then
+        return false
+    end
+    cx, cy = cx / scale, cy / scale
+    local dx, dy = cx - hx, cy - hy
+    return (dx * dx + dy * dy) <= (fanRadius * fanRadius)
+end
+
+local function ParkFanButton(btn)
+    if not btn or not btn._OneWoWMBBCollected then
+        return
+    end
+    RawSetAlpha(btn, 1)
+    ApplyCollectedButtonScale(btn)
+    if containerFrame then
+        RawSetParent(btn, containerFrame)
+    end
+    RawHide(btn)
+end
+
+local function ParkFanButtons()
+    fanRadius = 0
+    local list = fanButtons
+    wipe(fanButtons)
+    for _, btn in ipairs(list) do
+        ParkFanButton(btn)
+    end
+    for _, btn in ipairs(collectedButtons) do
+        if btn and btn._OneWoWMBBCollected and btn:GetParent() == UIParent then
+            ParkFanButton(btn)
+        end
+    end
+end
+
+local function StopFanWatch()
+    if fanWatch then
+        fanWatch:Cancel()
+        fanWatch = nil
+    end
+end
+
+-- Eases the collected frames between the hub and the ring. towardHub folds
+-- them back; otherwise they fly out. onDone runs once the last slot settles.
+local function FanProgress(x, y, tx, ty)
+    local full = tx * tx + ty * ty
+    if full <= 1 then
+        return 0
+    end
+    local p = (x * tx + y * ty) / full
+    if p < 0 then
+        return 0
+    end
+    if p > 1 then
+        return 1
+    end
+    return p
+end
+
+local function FlyFan(towardHub, onDone)
+    local jobs = {}
+    local fromHub = true
+    for _, btn in ipairs(fanButtons) do
+        if btn and btn._fanX then
+            local cx, cy = ReadFanPoint(btn)
+            local x0, y0, x1, y1
+            if towardHub then
+                x0 = cx or btn._fanX
+                y0 = cy or btn._fanY
+                x1, y1 = 0, 0
+            else
+                x0 = cx or 0
+                y0 = cy or 0
+                x1, y1 = btn._fanX, btn._fanY
+            end
+            local along = FanProgress(x0, y0, btn._fanX, btn._fanY)
+            if along > 0.08 then
+                fromHub = false
+            end
+            local remain
+            if towardHub then
+                remain = along
+            else
+                remain = 1 - along
+            end
+            if remain < 0.05 then
+                remain = 0.05
+            end
+            jobs[#jobs + 1] = {
+                btn = btn,
+                x0 = x0, y0 = y0, x1 = x1, y1 = y1,
+                startShow = along,
+                delay = 0,
+                dur = (towardHub and 0.16 or 0.2) * remain,
+            }
+        end
+    end
+    if fromHub and not towardHub and #jobs > 1 then
+        local step = math.min(0.012, 0.08 / (#jobs - 1))
+        for i, job in ipairs(jobs) do
+            job.delay = (i - 1) * step
+        end
+    end
+    if #jobs == 0 then
+        if onDone then
+            onDone()
+        end
+        return
+    end
+    StopFly()
+    local token = flyToken
+    local elapsed = 0
+    ---@param dt number
+    flyDriver:SetScript("OnUpdate", function(_, dt)
+        if token ~= flyToken then
+            return
+        end
+        elapsed = elapsed + dt
+        local allDone = true
+        for _, job in ipairs(jobs) do
+            local t = elapsed - job.delay
+            local p
+            if t < 0 then
+                allDone = false
+                p = 0
+            elseif t >= job.dur then
+                p = 1
+            else
+                allDone = false
+                p = EaseOut(t / job.dur)
+            end
+            local showP = towardHub and (job.startShow * (1 - p))
+                or (job.startShow + (1 - job.startShow) * p)
+            local x = job.x0 + (job.x1 - job.x0) * p
+            local y = job.y0 + (job.y1 - job.y0) * p
+            RawShow(job.btn)
+            PlaceFanButton(job.btn, x, y)
+            ButtonFlyScale(job.btn, showP)
+            RawSetAlpha(job.btn, showP)
+        end
+        if allDone then
+            flyDriver:SetScript("OnUpdate", nil)
+            if not towardHub then
+                for _, job in ipairs(jobs) do
+                    PlaceFanButton(job.btn, job.btn._fanX or 0, job.btn._fanY or 0)
+                    ApplyCollectedButtonScale(job.btn)
+                    PinCollectedStacking(job.btn)
+                    RawShow(job.btn)
+                    RawSetAlpha(job.btn, 1)
+                end
+            end
+            if onDone then
+                onDone()
+            end
+        end
+    end)
+end
+
+LayoutFan = function(animate)
+    if not hubButton then
+        return
+    end
+    StopFly()
+    local list = CollectedForFan()
+    local keep = {}
+    wipe(fanButtons)
+    for _, btn in ipairs(list) do
+        fanButtons[#fanButtons + 1] = btn
+        keep[btn] = true
+    end
+    for _, btn in ipairs(collectedButtons) do
+        if btn and btn._OneWoWMBBCollected and not keep[btn] then
+            ParkFanButton(btn)
+        end
+    end
+    if #fanButtons == 0 then
+        fanRadius = 0
+        if fanExpanded then
+            CollapseFan(true)
+        end
+        return
+    end
+
+    local s = GetSettings()
+    local btnSize = s.buttonSize
+    local spacing = s.buttonSpacing
+    local scale = s.buttonScale / 10
+    local visual = btnSize * scale
+    local radius = FanRingRadius(#fanButtons, visual, spacing)
+    fanRadius = radius + visual * 0.5 + 8
+
+    _layouting = true
+    for i, btn in ipairs(fanButtons) do
+        local x, y = FanSlot(i, #fanButtons, radius)
+        btn._fanX, btn._fanY = x, y
+        btn._owFlyRaw = true
+        btn:SetSize(btnSize, btnSize)
+        btn:EnableMouse(true)
+        local already = btn:GetParent() == UIParent
+        if not already then
+            RawSetParent(btn, UIParent)
+        end
+        PinCollectedStacking(btn)
+        if not animate then
+            RawSetAlpha(btn, 1)
+            ApplyCollectedButtonScale(btn)
+            PlaceFanButton(btn, x, y)
+        elseif not already then
+            RawSetAlpha(btn, 0)
+            ButtonFlyScale(btn, 0)
+            PlaceFanButton(btn, 0, 0)
+        end
+        RawShow(btn)
+        if animate and not already then
+            RawSetAlpha(btn, 0)
+            PlaceFanButton(btn, 0, 0)
+        elseif animate then
+            local cx, cy = ReadFanPoint(btn)
+            local along = 0
+            if cx then
+                along = FanProgress(cx, cy, x, y)
+            end
+            RawSetAlpha(btn, along)
+            ButtonFlyScale(btn, along)
+        end
+    end
+    _layouting = false
+    if animate then
+        FlyFan(false)
+    end
+end
+
+local function CancelFanCollapseTimer()
+    if fanCollapseTimer then
+        fanCollapseTimer:Cancel()
+        fanCollapseTimer = nil
+    end
+end
+
+CollapseFan = function(immediate)
+    if not fanExpanded and not fanClosing then
+        return
+    end
+    CancelFanCollapseTimer()
+    if immediate then
+        StopFly()
+        StopFanWatch()
+        fanExpanded = false
+        fanClosing = false
+        ParkFanButtons()
+        return
+    end
+    if fanClosing then
+        return
+    end
+    fanClosing = true
+    FlyFan(true, function()
+        fanExpanded = false
+        fanClosing = false
+        StopFanWatch()
+        ParkFanButtons()
+    end)
+end
+
+ScheduleFanCollapse = function()
+    if fanCollapseTimer or fanClosing or not fanExpanded then
+        return
+    end
+    fanCollapseTimer = C_Timer.NewTimer(0.2, function()
+        fanCollapseTimer = nil
+        if not fanExpanded or fanClosing then
+            return
+        end
+        if PointerInFan() then
+            return
+        end
+        CollapseFan(false)
+    end)
+end
+
+local function StartFanWatch()
+    if fanWatch then
+        return
+    end
+    fanWatch = C_Timer.NewTicker(0.1, function()
+        if not fanExpanded then
+            StopFanWatch()
+            return
+        end
+        if PointerInFan() then
+            CancelFanCollapseTimer()
+            if fanClosing then
+                ExpandFan()
+            end
+            return
+        end
+        if not fanClosing then
+            ScheduleFanCollapse()
+        end
+    end)
+end
+
+ExpandFan = function()
+    if not FanLayoutOn() or not hubButton then
+        return
+    end
+    CancelFanCollapseTimer()
+    if fanExpanded and not fanClosing then
+        return
+    end
+    if #CollectedForFan() == 0 then
+        if fanExpanded then
+            CollapseFan(true)
+        end
+        return
+    end
+    fanExpanded = true
+    fanClosing = false
+    if containerFrame and containerFrame:IsShown() then
+        MinimapButtonsModule:CancelAutoCloseTimer()
+        StopFly()
+        containerFrame:Hide()
+    end
+    LayoutFan(true)
+    if fanExpanded then
+        StartFanWatch()
+    end
+end
+
+NoteFanHover = function()
+    if not FanLayoutOn() then
+        return
+    end
+    CancelFanCollapseTimer()
+    if fanClosing then
+        ExpandFan()
+    end
+end
+
+NoteFanLeave = function()
+    if not FanLayoutOn() or not fanExpanded then
+        return
+    end
+    ScheduleFanCollapse()
+end
+
 local function ShowContainer()
+    if FanLayoutOn() then return end
     if not containerFrame then return end
     -- Units that finish loading after the collector enables are missing from
     -- the row until the component count changes. Click actions are resolved
@@ -2097,11 +2550,18 @@ local function CreateHubButton()
 
     hubButton:SetScript("OnEnter", function(self)
         PaintLauncher(self, true)
+        if FanLayoutOn() then
+            ExpandFan()
+        end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(L["MMBTNS_TOOLTIP_LINE1"], 1, 0.82, 0)
         local count = #collectedButtons
         GameTooltip:AddLine(string.format(L["MMBTNS_TOOLTIP_BUTTONS"], count), 0.7, 0.7, 0.8)
-        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT"], 0.5, 0.5, 0.6)
+        if FanLayoutOn() then
+            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_FAN"], 0.5, 0.5, 0.6)
+        else
+            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT"], 0.5, 0.5, 0.6)
+        end
         GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_RIGHT"], 0.5, 0.5, 0.6)
         if not GetSettings().locked then
             GameTooltip:AddLine(L["MMBTNS_TOOLTIP_DRAG"], 0.5, 0.5, 0.6)
@@ -2111,11 +2571,16 @@ local function CreateHubButton()
     hubButton:SetScript("OnLeave", function(self)
         PaintLauncher(self, false)
         GameTooltip:Hide()
+        NoteFanLeave()
     end)
 
     hubButton:SetScript("OnClick", function(self, button)
         if button == "LeftButton" then
-            ToggleContainer()
+            if FanLayoutOn() then
+                ExpandFan()
+            else
+                ToggleContainer()
+            end
         elseif button == "RightButton" then
             MinimapButtonsModule:ShowContextMenu(self)
         end
@@ -2603,7 +3068,17 @@ function MinimapButtonsModule:OnDisable()
     C_Timer.After(0, ShowDisableReloadDialog)
 end
 
-function MinimapButtonsModule:OnToggle()
+function MinimapButtonsModule:OnToggle(toggleId, value)
+    if toggleId ~= "layoutFan" then
+        return
+    end
+    CollapseFan(true)
+    if containerFrame and containerFrame:IsShown() then
+        HideContainer(true)
+    end
+    if value and hubButton and hubButton:IsMouseOver() then
+        ExpandFan()
+    end
 end
 
 function MinimapButtonsModule:RegisterAddonCompartmentHooks()

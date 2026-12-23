@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Clic sinistro e trascina per spostare questa icona sulla minimappa.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Scostamento salvato: %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "Ruota con la direzione",
+    ["MMSKIN_ROTATE_DESC"] = "Ruota la minimappa insieme alla tua direzione. L'impostazione precedente torna quando disattivi questa opzione.",
+    ["MMSKIN_SUBZONE"] = "Sottozona sotto la zona",
+    ["MMSKIN_SUBZONE_DESC"] = "Mostra la sottozona su una seconda riga sotto il nome della zona quando il testo della zona è attivo. Senza sottozona, il nome della zona resta su una riga.",
+    ["MMSKIN_HOVER_BLIZZ"] = "Pulsanti al passaggio",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "Tiene nascosti tracciamento, posta e calendario finché il mouse non è sulla minimappa.",
+    ["MMSKIN_DIFF_TEXT"] = "Testo difficoltà",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "Nasconde l'icona della difficoltà e mostra il nome della difficoltà dell'istanza.",
+    ["MMSKIN_PERF"] = "Fotogrammi e latenza",
+    ["MMSKIN_PERF_DESC"] = "Mostra i fotogrammi al secondo e la latenza locale e del reame sulla minimappa.",
+    ["MMSKIN_VAULT"] = "Pulsante Gran Banca",
+    ["MMSKIN_VAULT_DESC"] = "Aggiunge un pulsante della minimappa che apre la Gran Banca.",
+    ["MMSKIN_VAULT_WAITING"] = "Ci sono ricompense in attesa nella Gran Banca.",
+    ["MMSKIN_VAULT_NONE"] = "Nessuna ricompensa è in attesa nella Gran Banca.",
+    ["MMSKIN_CLICK_MICRO"] = "Clic micro menu",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "Aggiunge il micro menu alle azioni di clic della minimappa. Mostra o nasconde il micro menu.",
+    ["MMSKIN_ACTION_MICROMENU"] = "Micro menu",
+    ["MMSKIN_HIDE_MOUNTED"] = "Nascondi in sella",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "Nasconde la minimappa mentre sei in sella a una cavalcatura.",
+    ["MMSKIN_HIDE_HOUSING"] = "Nascondi nell'alloggio",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "Nasconde la minimappa mentre sei in un alloggio.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "Cambiare la forma della minimappa richiede il ricaricamento dell'interfaccia.\nRicaricare ora?",
 })

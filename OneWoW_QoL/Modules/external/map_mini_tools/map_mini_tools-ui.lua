@@ -12,13 +12,14 @@ local SLIDER_HEIGHT = 42
 local INDENT_LABEL  = 24   -- indented label x for sub-settings
 local INDENT_SLIDER = 36   -- indented slider x for sub-settings
 
-local CLICK_OPTIONS = { "none", "calendar", "tracking", "missions", "map" }
+local CLICK_OPTIONS = { "none", "calendar", "tracking", "missions", "map", "micromenu" }
 local CLICK_LABEL_KEYS = {
     none     = "MMSKIN_ACTION_NONE",
     calendar = "MMSKIN_ACTION_CALENDAR",
     tracking = "MMSKIN_ACTION_TRACKING",
     missions = "MMSKIN_ACTION_MISSIONS",
     map      = "MMSKIN_ACTION_MAP",
+    micromenu = "MMSKIN_ACTION_MICROMENU",
 }
 
 -- Session-only collapse memory (survives tab switches; cleared on /reload)
@@ -404,6 +405,8 @@ local function BuildContent(container, onRelayout)
 
         -- Zone Text toggle + sub-settings
         _, cy = InlineToggle(content, cy, "showZoneText", "MMSKIN_ZONE_TEXT", contentWidth)
+        _, cy = InlineToggle(content, cy, "showSubzone", "MMSKIN_SUBZONE", contentWidth)
+        _, cy = InlineToggle(content, cy, "showPerf", "MMSKIN_PERF", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "showZoneText") then
             _, cy = AddLabelIndented(content, cy, L["MMSKIN_ZONE_FONT_LABEL"])
 
@@ -700,6 +703,7 @@ local function BuildContent(container, onRelayout)
         local cy = 0
 
         _, cy = InlineToggle(content, cy, "clickActions", "MMSKIN_CLICK_ACTIONS", contentWidth)
+        _, cy = InlineToggle(content, cy, "clickMicroMenu", "MMSKIN_CLICK_MICRO", contentWidth)
         if ns.ModuleRegistry:GetToggleValue("map_mini_tools", "clickActions") then
             local bindings = {
                 { key = "clickRight",  label = L["MMSKIN_CLICK_RIGHT"]  },

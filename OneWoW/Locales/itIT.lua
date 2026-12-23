@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_QOL_010"] = "I dettagli della funzione non cercano più un'immagine di anteprima che non è mai stata inclusa.",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "La scheda Portali non genera più un errore quando disegna le icone dei portali.",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Quest Tools",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Quest Tools can skip daily, weekly, low level, and paid quests, take a quest from gossip, and track only the current zone. Right-click a tracked quest to pin it.",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Strumenti minimappa",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Gli strumenti minimappa possono ruotare con lo sguardo, mostrare la sottozona e nascondere tracciamento, posta e calendario finche non passi il cursore. Il raccoglitore ha una disposizione a ventaglio opzionale.",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Acquisto dal mercante e copia testo",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Maiusc-clic su un oggetto del mercante per comprare una pila o il massimo che puoi portare. Copia testo puo copiare una finestra di chat, copiare indirizzi web e Discord e mostrare il livello oggetto sui link della chat.",
+    ["WHATS_NEW_C_QOL_012"] = "Quest Tools can skip daily, weekly, low level, and gold or currency quests, take a quest from the gossip window, close a quest the game already gave you, and track only quests for the current zone. Right-click a tracked quest to pin it.",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "Minimap Button Collector has an optional fan layout.",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "Technical IDs can show on one wrapping line.",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     -- Machine-drafted.

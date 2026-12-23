@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "Linksklick und ziehen, um dieses Symbol auf der Minikarte zu verschieben.",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "Gespeicherter Versatz: %.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "Mit Blickrichtung drehen",
+    ["MMSKIN_ROTATE_DESC"] = "Dreht die Minikarte mit deiner Blickrichtung. Die vorherige Einstellung wird wiederhergestellt, wenn du dies ausschaltest.",
+    ["MMSKIN_SUBZONE"] = "Unterzone unter der Zone",
+    ["MMSKIN_SUBZONE_DESC"] = "Zeigt die Unterzone in einer zweiten Zeile unter dem Zonennamen, wenn der Zonentext aktiv ist. Ohne Unterzone bleibt der Zonenname in einer Zeile.",
+    ["MMSKIN_HOVER_BLIZZ"] = "Schaltflächen bei Mauszeiger",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "Blendet Verfolgung, Post und den Kalender aus, bis die Maus über der Minikarte ist.",
+    ["MMSKIN_DIFF_TEXT"] = "Schwierigkeitstext",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "Blendet das Schwierigkeitssymbol aus und zeigt den Namen der Instanzschwierigkeit.",
+    ["MMSKIN_PERF"] = "Bildrate und Latenz",
+    ["MMSKIN_PERF_DESC"] = "Zeigt Bilder pro Sekunde sowie Standort- und Weltlatenz auf der Minikarte.",
+    ["MMSKIN_VAULT"] = "Schaltfläche Große Schatzkammer",
+    ["MMSKIN_VAULT_DESC"] = "Fügt eine Minikartenschaltfläche hinzu, die die Große Schatzkammer öffnet.",
+    ["MMSKIN_VAULT_WAITING"] = "In der Großen Schatzkammer warten Belohnungen.",
+    ["MMSKIN_VAULT_NONE"] = "In der Großen Schatzkammer warten keine Belohnungen.",
+    ["MMSKIN_CLICK_MICRO"] = "Mikromenü-Klick",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "Fügt das Mikromenü zu den Klickaktionen der Minikarte hinzu. Es zeigt das Mikromenü an oder blendet es aus.",
+    ["MMSKIN_ACTION_MICROMENU"] = "Mikromenü",
+    ["MMSKIN_HIDE_MOUNTED"] = "Beim Reiten ausblenden",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "Blendet die Minikarte aus, solange du auf einem Reittier bist.",
+    ["MMSKIN_HIDE_HOUSING"] = "In der Behausung ausblenden",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "Blendet die Minikarte aus, während du in einer Behausung bist.",
+
     ["MMSKIN_RELOAD_PROMPT"] = "Das Ändern der Minikartenform erfordert ein Neuladen der Benutzeroberfläche.\nJetzt neu laden?",
 })

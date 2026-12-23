@@ -1781,6 +1781,19 @@ function VendorPanel:OnMerchantShow()
         if not IsMerchantWorkAllowed() then return end
         VendorPanel:SyncMerchantSpecFilter()
     end)
+
+    if not state._shiftBuyHook then
+        state._shiftBuyHook = true
+        hooksecurefunc("MerchantItemButton_OnModifiedClick", function(button, mouseButton)
+            VendorPanel:HandleMerchantShiftClick(button, mouseButton)
+        end)
+    end
+
+    state.ammoRefillSeq = (state.ammoRefillSeq or 0) + 1
+    local refillSeq = state.ammoRefillSeq
+    C_Timer.After(0.3, function()
+        VendorPanel:TryRefillAmmo(0, refillSeq)
+    end)
 end
 
 function VendorPanel:OnMerchantClosed()
@@ -1799,6 +1812,9 @@ function VendorPanel:OnMerchantClosed()
     state._closingMerchant = false
     self:ManageBlizzardSellButton(false)
     if state.neverSellDialog then state.neverSellDialog:Hide() end
+    if state.buyDialog then state.buyDialog:Hide() end
+    state.buySeq = (state.buySeq or 0) + 1
+    state.ammoRefillSeq = (state.ammoRefillSeq or 0) + 1
     state.activePanelTab = "sell"
     state.currentVendorFilter = "Show All"
     wipe(state.availableFilters)
@@ -1806,6 +1822,371 @@ function VendorPanel:OnMerchantClosed()
     state.oneTimeItems.ilvlGear = {}
     state.oneTimeItems.reagents = {}
     state.oneTimeItems.custom = {}
+end
+
+-- Shift-click buy + Forever ammunition refill
+-- ============================================================
+local AMMO_RESERVE_DEFAULT = 200
+local AMMO_RESERVE_CAP = 999999
+
+--- Saved ammunition reserve. Lives on the module bucket, not a toggle.
+---@return number
+function VendorPanel:GetAmmoReserve()
+    local n = GetSettings().ammoReserve
+    if type(n) ~= "number" then
+        return AMMO_RESERVE_DEFAULT
+    end
+    n = math.floor(n)
+    if n < 1 then
+        return AMMO_RESERVE_DEFAULT
+    end
+    if n > AMMO_RESERVE_CAP then
+        return AMMO_RESERVE_CAP
+    end
+    return n
+end
+
+---@param n number|nil
+function VendorPanel:SetAmmoReserve(n)
+    if type(n) ~= "number" then
+        return
+    end
+    n = math.floor(n)
+    if n < 1 then
+        return
+    end
+    if n > AMMO_RESERVE_CAP then
+        n = AMMO_RESERVE_CAP
+    end
+    GetSettings().ammoReserve = n
+end
+
+--- True when this bag can hold the item. Empty bags report no slots.
+---@param itemID number
+---@param bag number
+---@return boolean
+local function ItemFitsBag(itemID, bag)
+    local slots = C_Container.GetContainerNumSlots(bag)
+    if not slots or slots < 1 then
+        return false
+    end
+    local itemFamily = C_Item.GetItemFamily(itemID) or 0
+    local _, bagFamily = C_Container.GetContainerNumFreeSlots(bag)
+    if not bagFamily or bagFamily == 0 then
+        return true
+    end
+    if itemFamily ~= 0 and bit.band(itemFamily, bagFamily) ~= 0 then
+        return true
+    end
+    return false
+end
+
+--- How many of itemID still fit in bags, including room in partial stacks.
+--- A stack size of 1 still counts one per free slot.
+---@param itemID number
+---@return number
+local function BagRoomForItem(itemID)
+    local maxStack = C_Item.GetItemMaxStackSizeByID(itemID)
+    if not maxStack or maxStack < 1 then
+        maxStack = 1
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+    local room = 0
+    for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS + 1 do
+        if ItemFitsBag(itemID, bag) then
+            local free = C_Container.GetContainerNumFreeSlots(bag) or 0
+            room = room + free * maxStack
+            local slots = C_Container.GetContainerNumSlots(bag)
+            for slot = 1, slots do
+                local itemInfo = C_Container.GetContainerItemInfo(bag, slot)
+                if itemInfo and itemInfo.itemID == itemID and not itemInfo.isLocked then
+                    local count = itemInfo.stackCount or 1
+                    if count < maxStack then
+                        room = room + (maxStack - count)
+                    end
+                end
+            end
+        end
+    end
+    return room
+end
+
+--- Item count still payable in gold and item costs. Currency costs are not capped here.
+---@param index number
+---@param info table
+---@return number
+local function AffordCount(index, info)
+    local stack = info.stackCount
+    if not stack or stack < 1 then
+        stack = 1
+    end
+    local afford = math.huge
+    if info.price and info.price > 0 then
+        afford = math.floor(GetMoney() / (info.price / stack))
+    end
+    if info.hasExtendedCost then
+        local n = GetMerchantItemCostInfo(index) or 0
+        for i = 1, n do
+            local _, itemValue, itemLink, currencyName = GetMerchantItemCostItem(index, i)
+            if itemLink and not currencyName and itemValue and itemValue > 0 then
+                local have = C_Item.GetItemCount(itemLink, false, false, true) or 0
+                afford = math.min(afford, math.floor(have / (itemValue / stack)))
+            end
+        end
+    end
+    return afford
+end
+
+--- Vendor stock. Negative numAvailable is unlimited.
+---@param info table
+---@return number
+local function StockCount(info)
+    if info.numAvailable and info.numAvailable >= 0 then
+        return info.numAvailable
+    end
+    return math.huge
+end
+
+--- Stack amount and max amount for one merchant row.
+--- Max is the least of gold, stock, and bag room. Non-stacking items still
+--- count one per free slot, so max can be higher than the vendor stack.
+---@param index number
+---@return table|nil caps
+function VendorPanel:GetPurchaseCaps(index)
+    local info = C_MerchantFrame.GetItemInfo(index)
+    if not info or not info.name then
+        return nil
+    end
+    local itemID = GetMerchantItemID(index)
+    local link = GetMerchantItemLink(index)
+    local bags = 0
+    if itemID then
+        bags = BagRoomForItem(itemID)
+    end
+    local afford = AffordCount(index, info)
+    local stock = StockCount(info)
+    local maxAmount = math.floor(math.min(afford, stock, bags))
+    if maxAmount < 0 then
+        maxAmount = 0
+    end
+    local stack = info.stackCount
+    if not stack or stack < 1 then
+        stack = 1
+    end
+    local stackAmount = math.min(stack, maxAmount)
+    return {
+        info = info,
+        link = link,
+        itemID = itemID,
+        stackAmount = stackAmount,
+        maxAmount = maxAmount,
+        afford = afford,
+        stock = stock,
+        bags = bags,
+    }
+end
+
+--- Buy `amount` items. One merchant batch is GetMerchantItemMaxStack; further
+--- batches wait so the server accepts each purchase.
+---@param index number
+---@param amount number
+function VendorPanel:BuyMerchantAmount(index, amount)
+    if not amount or amount < 1 then
+        return
+    end
+    if not MerchantFrame or not MerchantFrame:IsShown() then
+        return
+    end
+    state.buySeq = (state.buySeq or 0) + 1
+    local seq = state.buySeq
+    local left = math.floor(amount)
+    local link = GetMerchantItemLink(index)
+    local info = C_MerchantFrame.GetItemInfo(index)
+    local name = link or (info and info.name) or ""
+
+    local function report(bought)
+        if bought < 1 then
+            return
+        end
+        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["VENDOR_BUY_BOUGHT"], bought, name))
+    end
+
+    local function step(remain, bought)
+        if seq ~= state.buySeq or not MerchantFrame or not MerchantFrame:IsShown() then
+            report(bought)
+            return
+        end
+        if remain < 1 then
+            report(bought)
+            return
+        end
+        local batch = GetMerchantItemMaxStack(index)
+        if not batch or batch < 1 then
+            if bought == 0 then
+                BuyMerchantItem(index, remain)
+                report(remain)
+            else
+                report(bought)
+            end
+            return
+        end
+        if batch > remain then
+            batch = remain
+        end
+        BuyMerchantItem(index, batch)
+        local nextBought = bought + batch
+        local nextRemain = remain - batch
+        if nextRemain < 1 then
+            report(nextBought)
+            return
+        end
+        C_Timer.After(0.2, function()
+            step(nextRemain, nextBought)
+        end)
+    end
+
+    step(left, 0)
+end
+
+--- Shift-click opens the buy dialog. Chat-link and ctrl/alt clicks stay with Blizzard.
+---@param button Button
+---@param mouseButton string
+function VendorPanel:HandleMerchantShiftClick(button, mouseButton)
+    if not state.moduleActive then
+        return
+    end
+    if not ns.ModuleRegistry:GetToggleValue("vendorpanel", "shiftBuy") then
+        return
+    end
+    if mouseButton ~= "LeftButton" then
+        return
+    end
+    if not IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() then
+        return
+    end
+    if not MerchantFrame or MerchantFrame.selectedTab ~= 1 then
+        return
+    end
+    if ChatEdit_GetActiveWindow() then
+        return
+    end
+    local index = button:GetID()
+    if not index or index < 1 then
+        return
+    end
+    MerchantFrame_CloseStackSplitFrame()
+    C_Timer.After(0, function()
+        if state.moduleActive then
+            MerchantFrame_CloseStackSplitFrame()
+        end
+    end)
+    self:ShowBuyDialog(index)
+end
+
+--- Equipped ammo item. Slot 0 is valid. Returns nil slot when the name is unknown.
+---@return number|nil slotId
+---@return number|nil itemID
+---@return number count
+local function EquippedAmmo()
+    local slotId = C_PaperDollInfo.GetInventorySlotInfo("AmmoSlot")
+    if slotId == nil then
+        return nil, nil, 0
+    end
+    local itemID = GetInventoryItemID("player", slotId)
+    if not itemID then
+        return slotId, nil, 0
+    end
+    return slotId, itemID, GetInventoryItemCount("player", slotId) or 0
+end
+
+--- Bags only. The ammo slot is counted separately so it is not doubled.
+---@param itemID number
+---@return number
+local function CountInBags(itemID)
+    local n = 0
+    for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS + 1 do
+        local slots = C_Container.GetContainerNumSlots(bag)
+        if slots and slots > 0 then
+            for slot = 1, slots do
+                local itemInfo = C_Container.GetContainerItemInfo(bag, slot)
+                if itemInfo and itemInfo.itemID == itemID then
+                    n = n + (itemInfo.stackCount or 1)
+                end
+            end
+        end
+    end
+    return n
+end
+
+--- Buy the equipped ammo type up to the saved reserve when this merchant sells it.
+---@param attempt number
+---@param seq number
+function VendorPanel:TryRefillAmmo(attempt, seq)
+    if seq ~= state.ammoRefillSeq then
+        return
+    end
+    if not state.moduleActive or ns.Flavor ~= "forever" then
+        return
+    end
+    if not ns.ModuleRegistry:GetToggleValue("vendorpanel", "refillAmmo") then
+        return
+    end
+    if not MerchantFrame or not MerchantFrame:IsShown() then
+        return
+    end
+    if not UnitUsesAmmo("player") then
+        return
+    end
+    local slotId, ammoID, equippedCount = EquippedAmmo()
+    if slotId == nil or not ammoID then
+        return
+    end
+
+    local found
+    local pending = false
+    local num = GetMerchantNumItems() or 0
+    for i = 1, num do
+        local id = GetMerchantItemID(i)
+        if not id then
+            pending = true
+        elseif id == ammoID then
+            found = i
+            break
+        end
+    end
+    if not found then
+        if pending and attempt < 3 then
+            C_Timer.After(0.3, function()
+                VendorPanel:TryRefillAmmo(attempt + 1, seq)
+            end)
+        end
+        return
+    end
+
+    local caps = self:GetPurchaseCaps(found)
+    if not caps then
+        if attempt < 3 then
+            C_Timer.After(0.3, function()
+                VendorPanel:TryRefillAmmo(attempt + 1, seq)
+            end)
+        end
+        return
+    end
+
+    local reserve = self:GetAmmoReserve()
+    local owned = equippedCount + CountInBags(ammoID)
+    local need = reserve - owned
+    if need < 1 then
+        return
+    end
+    -- The ammo slot can take more of this item even when every bag is full.
+    local slotRoom = math.max(0, reserve - equippedCount)
+    local room = math.max(caps.bags, slotRoom)
+    local buy = math.floor(math.min(need, caps.afford, caps.stock, room))
+    if buy < 1 then
+        return
+    end
+    self:BuyMerchantAmount(found, buy)
 end
 
 -- ============================================================

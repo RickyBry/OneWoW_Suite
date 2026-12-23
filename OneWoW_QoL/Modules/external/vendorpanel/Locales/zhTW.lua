@@ -184,4 +184,16 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["VENDOR_WHITES_NONE"] = "未找到普通品質物品。",
     ["VENDOR_MIGRATED"] = "已將 %d 個物品狀態遷移到 OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Shift-點擊購買",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Shift-點擊商人物品可購買一組，或購買金幣、庫存和背包空間允許的數量。",
+    ["VENDORPANEL_REFILL_AMMO"] = "補充彈藥",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "當商人出售目前裝備的彈藥時，購買到保存的儲備數量。",
+    ["VENDOR_BUY_TITLE"] = "購買物品",
+    ["VENDOR_BUY_STACK"] = "一組 (%d)",
+    ["VENDOR_BUY_MAX"] = "最大 (%d)",
+    ["VENDOR_BUY_NONE"] = "金幣、庫存或背包空間不足。",
+    ["VENDOR_BUY_BOUGHT"] = "已購買 %d x %s。",
+    ["VENDOR_EACH"] = "%s 個",
+    ["VENDOR_AMMO_RESERVE"] = "彈藥儲備",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "購買裝備彈藥直到達到這個數量。",
 })

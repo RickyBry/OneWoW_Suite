@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 按鈕收集器",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "已收集 %d 個按鈕",
     ["MMBTNS_TOOLTIP_HINT"] = "左鍵點擊以切換",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "游標移上去開啟",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "右鍵點擊開啟選單",
     ["MMBTNS_TOOLTIP_DRAG"] = "拖曳以移動",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "收集器設定",
     ["MMBTNS_LAYOUT_HEADER"] = "佈局",
+    ["MMBTNS_LAYOUT_FAN"] = "扇形佈局",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "滑鼠停在收集器圖示上時，已收集的按鈕會繞成一圈展開，指標離開後收合。",
     ["MMBTNS_BEHAVIOR_HEADER"] = "行為",
 
     ["MMBTNS_CONTEXT_LOCK"] = "鎖定位置",

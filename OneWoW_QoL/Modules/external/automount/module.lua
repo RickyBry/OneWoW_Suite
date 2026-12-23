@@ -10,7 +10,9 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     author      = "Ricky",
     contact     = "ricky@onewow.net",
     link        = "https://www.onewow.net",
-    toggles     = {},
+    toggles     = {
+        { id = "flightEta", games = { "forever" }, label = "AUTOMOUNT_FLIGHT_ETA", description = "AUTOMOUNT_FLIGHT_ETA_DESC", default = true },
+    },
     preview     = false,
     _ticker     = nil,
     _eventFrame = nil,

@@ -37,4 +37,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "Em combate",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restritas",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "ETA da rota de voo",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Durante uma rota de voo, mostra o destino e o tempo restante. Uma rota ja voada usa o tempo daquele voo. Passar o cursor sobre um destino no mapa de voo mostra a mesma estimativa.",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
 })

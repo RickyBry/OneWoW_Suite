@@ -15,6 +15,8 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
         { id = "skip_cinematics", games = { "retail", "forever" }, label = "FASTFORWARD_TOGGLE_CINEMATICS",       description = "FASTFORWARD_TOGGLE_CINEMATICS_DESC",       default = true  },
         { id = "instance_only", games = { "retail", "forever" }, label = "FASTFORWARD_TOGGLE_INSTANCE",         description = "FASTFORWARD_TOGGLE_INSTANCE_DESC",         default = false },
         { id = "respect_uncancellable", games = { "retail", "forever" }, label = "FASTFORWARD_TOGGLE_UNCANCELLABLE",    description = "FASTFORWARD_TOGGLE_UNCANCELLABLE_DESC",    default = false },
+        { id = "hideTalkingHead", games = { "retail" }, label = "FASTFORWARD_TOGGLE_HIDE_TALKING_HEAD", description = "FASTFORWARD_TOGGLE_HIDE_TALKING_HEAD_DESC", default = false },
+        { id = "muteTalkingHead", games = { "retail" }, label = "FASTFORWARD_TOGGLE_MUTE_TALKING_HEAD", description = "FASTFORWARD_TOGGLE_MUTE_TALKING_HEAD_DESC", default = false },
     },
     preview = false,
     _frame = nil,

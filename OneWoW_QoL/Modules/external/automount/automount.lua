@@ -486,6 +486,434 @@ function AutoMountModule:UpdatePollingState()
     end
 end
 
+-- Forever flight-path ETA. A route already flown uses the duration stored on
+-- this module's bucket. Otherwise distance and speed are used when the client
+-- provides both. The flight map pin tooltip adds that same figure with
+-- GameTooltip:AddLine; it does not build its own tooltip.
+
+local flight
+local pendingRoute
+local landingEarly = false
+local etaFrame
+local etaTicker
+local etaArm
+local flightHooksInstalled
+local flightTooltipHooked
+local routeBySlot = {}
+
+local ETA_PAD = OneWoW_GUI.Constants.GUI.PADDING
+local ETA_GAP = OneWoW_GUI.Constants.SPACING.XS
+local ETA_MIN_WIDTH = 140
+local ETA_MAX_WIDTH = 320
+-- Farther than this from every straight segment means the map world position
+-- and UnitPosition are not the same space, so the live remainder is unused.
+local ETA_OFF_PATH = 2500
+
+local function FlightEtaWanted()
+    return ns.ModuleRegistry:IsEnabled(AM.id)
+        and ns.ModuleRegistry:GetToggleValue(AM.id, "flightEta")
+end
+
+local function FormatClock(seconds)
+    local total = math.floor(seconds + 0.5)
+    if total < 0 then total = 0 end
+    local minutes = math.floor(total / 60)
+    local secs = total % 60
+    if minutes >= 60 then
+        local hours = math.floor(minutes / 60)
+        minutes = minutes % 60
+        return string.format("%d:%02d:%02d", hours, minutes, secs)
+    end
+    return string.format("%d:%02d", minutes, secs)
+end
+
+local function EtaText(seconds)
+    return string.format(L["AUTOMOUNT_FLIGHT_ETA_LINE"], FormatClock(seconds))
+end
+
+local function Dist2D(ax, ay, bx, by)
+    local dx = bx - ax
+    local dy = by - ay
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function AddPathPoint(points, x, y)
+    if not x or not y then return end
+    local prev = points[#points]
+    if prev and prev.x == x and prev.y == y then return end
+    points[#points + 1] = { x = x, y = y }
+end
+
+local function PathLength(points)
+    if #points < 2 then return nil end
+    local total = 0
+    for i = 1, #points - 1 do
+        total = total + Dist2D(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y)
+    end
+    if total <= 0 then return nil end
+    return total
+end
+
+local function RemainingAlongPath(points, px, py)
+    if not px or not py then return nil end
+    local total = PathLength(points)
+    if not total then return nil end
+    local bestOff = math.huge
+    local bestRemain
+    local before = 0
+    for i = 1, #points - 1 do
+        local ax, ay = points[i].x, points[i].y
+        local bx, by = points[i + 1].x, points[i + 1].y
+        local dx, dy = bx - ax, by - ay
+        local len2 = dx * dx + dy * dy
+        local seg = math.sqrt(len2)
+        local t = 0
+        if len2 > 0 then
+            t = ((px - ax) * dx + (py - ay) * dy) / len2
+            if t < 0 then
+                t = 0
+            elseif t > 1 then
+                t = 1
+            end
+        end
+        local off = Dist2D(px, py, ax + dx * t, ay + dy * t)
+        if off < bestOff then
+            bestOff = off
+            bestRemain = total - (before + seg * t)
+        end
+        before = before + seg
+    end
+    if bestOff > ETA_OFF_PATH then return nil end
+    return bestRemain
+end
+
+local function SavedRouteSeconds(key)
+    local routes = ns.ModuleRegistry:GetModuleBucket("automount").flightRoutes
+    if not routes then return nil end
+    local saved = routes[key]
+    if saved and saved > 0 then return saved end
+    return nil
+end
+
+local function KnownFlightSpeed(live)
+    if live and live > 1 then return live end
+    local saved = ns.ModuleRegistry:GetModuleBucket("automount").flightSpeed
+    if saved and saved > 1 then return saved end
+    return nil
+end
+
+local function BuildRoute(slotIndex)
+    local mapID = GetTaxiMapID()
+    if not mapID then return nil end
+    local nodes = C_TaxiMap.GetAllTaxiNodes(mapID)
+    local bySlot = {}
+    local current
+    for _, node in ipairs(nodes) do
+        bySlot[node.slotIndex] = node
+        if not current and node.state == Enum.FlightPathState.Current then
+            current = node
+        end
+    end
+    local dest = bySlot[slotIndex]
+    if not dest or not current or dest.nodeID == current.nodeID then return nil end
+    if dest.isMapLayerTransition then return nil end
+
+    local points = {}
+    local function addSlot(slot)
+        local node = bySlot[slot]
+        if not node then return end
+        local _, world = C_Map.GetWorldPosFromMapPos(mapID, node.position)
+        if not world then return end
+        local x, y = world:GetXY()
+        AddPathPoint(points, x, y)
+    end
+
+    local hops = GetNumRoutes(slotIndex)
+    if hops and hops > 0 then
+        addSlot(TaxiGetNodeSlot(slotIndex, 1, true))
+        for i = 1, hops do
+            addSlot(TaxiGetNodeSlot(slotIndex, i, false))
+        end
+    else
+        addSlot(current.slotIndex)
+        addSlot(slotIndex)
+    end
+
+    local key = current.nodeID .. ":" .. dest.nodeID
+    return {
+        key = key,
+        name = dest.name,
+        points = points,
+        saved = SavedRouteSeconds(key),
+    }
+end
+
+-- TakeTaxiNode closes the flight map before a post-hook can read it, so the
+-- pin hover keeps the route that was built while the map was still open.
+local function RouteForSlot(slotIndex)
+    local route = BuildRoute(slotIndex)
+    if route then
+        routeBySlot[slotIndex] = route
+        return route
+    end
+    return routeBySlot[slotIndex]
+end
+
+local function EstimateTotalSeconds(route)
+    if route.saved then return route.saved end
+    local distance = PathLength(route.points)
+    local speed = KnownFlightSpeed(nil)
+    if not distance or not speed then return nil end
+    return distance / speed
+end
+
+local function EstimateRemaining(state, px, py, liveSpeed)
+    if state.saved then
+        return math.max(0, state.saved - (GetTime() - state.started))
+    end
+    local speed = KnownFlightSpeed(liveSpeed)
+    if not speed then return nil end
+    local remain = RemainingAlongPath(state.points, px, py)
+    if remain then return remain / speed end
+    local distance = PathLength(state.points)
+    if not distance then return nil end
+    return math.max(0, distance / speed - (GetTime() - state.started))
+end
+
+local function RelayoutFlightEta(frame)
+    local dest = frame.destText
+    local eta = frame.etaText
+    local destW = dest:GetUnboundedStringWidth()
+    local etaShown = eta:GetText()
+    local etaW = 0
+    if etaShown and etaShown ~= "" then
+        etaW = eta:GetUnboundedStringWidth()
+    end
+    local width = math.max(destW, etaW) + ETA_PAD * 2
+    if width < ETA_MIN_WIDTH then width = ETA_MIN_WIDTH end
+    if width > ETA_MAX_WIDTH then width = ETA_MAX_WIDTH end
+    frame:SetWidth(width)
+    local height = ETA_PAD + dest:GetStringHeight() + ETA_PAD
+    if etaShown and etaShown ~= "" then
+        height = height + ETA_GAP + eta:GetStringHeight()
+    end
+    frame:SetHeight(height)
+end
+
+local function EnsureFlightEtaFrame()
+    if etaFrame then return etaFrame end
+    local frame = OneWoW_GUI:CreateFrame(UIParent, {
+        name = "OneWoW_QoL_AutoMountFlightEta",
+        width = ETA_MIN_WIDTH,
+        height = 44,
+        backdrop = OneWoW_GUI.Constants.BACKDROP_SOFT,
+        shadow = true,
+        bgColor = "BG_PRIMARY",
+        borderColor = "BORDER_SUBTLE",
+    })
+    frame:SetFrameStrata("HIGH")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(false)
+    frame:SetPoint("TOP", UIParent, "TOP", 0, -80)
+    frame:Hide()
+
+    local dest = OneWoW_GUI:CreateFS(frame, 12)
+    dest:SetPoint("TOPLEFT", frame, "TOPLEFT", ETA_PAD, -ETA_PAD)
+    dest:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -ETA_PAD, -ETA_PAD)
+    dest:SetJustifyH("CENTER")
+    dest:SetWordWrap(true)
+    OneWoW_GUI:BindThemeColor(dest, "text", "TEXT_PRIMARY")
+
+    local eta = OneWoW_GUI:CreateFS(frame, 11)
+    eta:SetPoint("TOPLEFT", dest, "BOTTOMLEFT", 0, -ETA_GAP)
+    eta:SetPoint("TOPRIGHT", dest, "BOTTOMRIGHT", 0, -ETA_GAP)
+    eta:SetJustifyH("CENTER")
+    eta:SetWordWrap(false)
+    OneWoW_GUI:BindThemeColor(eta, "text", "TEXT_ACCENT")
+
+    frame.destText = dest
+    frame.etaText = eta
+    OneWoW_GUI:RegisterFontRoot(frame, function()
+        RelayoutFlightEta(frame)
+    end)
+    etaFrame = frame
+    return frame
+end
+
+local function StopFlightTimers()
+    if etaArm then
+        etaArm:Cancel()
+        etaArm = nil
+    end
+    if etaTicker then
+        etaTicker:Cancel()
+        etaTicker = nil
+    end
+end
+
+local function HideFlightEta()
+    flight = nil
+    pendingRoute = nil
+    landingEarly = false
+    StopFlightTimers()
+    if etaFrame then
+        etaFrame:Hide()
+    end
+end
+
+local function RememberFlight(state)
+    local bucket = ns.ModuleRegistry:GetModuleBucket("automount")
+    if not state.early and state.key then
+        local elapsed = GetTime() - state.started
+        if elapsed >= 1 then
+            if not bucket.flightRoutes then
+                bucket.flightRoutes = {}
+            end
+            bucket.flightRoutes[state.key] = elapsed
+        end
+    end
+    if state.speed and state.speed > 1 then
+        bucket.flightSpeed = state.speed
+    end
+end
+
+local function EndFlight()
+    local state = flight
+    if not state then return end
+    if UnitOnTaxi("player") then return end
+    flight = nil
+    RememberFlight(state)
+    pendingRoute = nil
+    landingEarly = false
+    StopFlightTimers()
+    if etaFrame then
+        etaFrame:Hide()
+    end
+end
+
+local function UpdateFlightEtaFrame()
+    if not flight then return end
+    if not FlightEtaWanted() then
+        HideFlightEta()
+        return
+    end
+    if not UnitOnTaxi("player") then
+        EndFlight()
+        return
+    end
+    local speed = GetUnitSpeed("player")
+    if speed > 1 then
+        flight.speed = speed
+    end
+    local px, py = UnitPosition("player")
+    local seconds = EstimateRemaining(flight, px, py, speed)
+    local frame = EnsureFlightEtaFrame()
+    frame.destText:SetText(flight.name)
+    if seconds then
+        frame.etaText:SetText(EtaText(seconds))
+    else
+        frame.etaText:SetText("")
+    end
+    RelayoutFlightEta(frame)
+    frame:Show()
+end
+
+local function BeginFlight()
+    if flight or not FlightEtaWanted() then return end
+    if not UnitOnTaxi("player") then return end
+    if not pendingRoute then return end
+    flight = {
+        key = pendingRoute.key,
+        name = pendingRoute.name,
+        points = pendingRoute.points,
+        saved = pendingRoute.saved,
+        started = GetTime(),
+        early = landingEarly,
+    }
+    StopFlightTimers()
+    etaTicker = C_Timer.NewTicker(0.5, UpdateFlightEtaFrame)
+    UpdateFlightEtaFrame()
+end
+
+local function ArmFlightWatch()
+    if flight or etaArm then return end
+    local tries = 0
+    etaArm = C_Timer.NewTicker(0.1, function()
+        tries = tries + 1
+        if flight then
+            if etaArm then
+                etaArm:Cancel()
+                etaArm = nil
+            end
+            return
+        end
+        if not FlightEtaWanted() then
+            HideFlightEta()
+            return
+        end
+        if UnitOnTaxi("player") then
+            BeginFlight()
+            return
+        end
+        if tries >= 50 then
+            if etaArm then
+                etaArm:Cancel()
+                etaArm = nil
+            end
+            pendingRoute = nil
+            landingEarly = false
+        end
+    end)
+end
+
+local function CapturePendingRoute(slotIndex)
+    if not FlightEtaWanted() then return end
+    -- Hover already stored this slot. TakeTaxiNode closes the map first, so
+    -- do not ask the client for nodes again unless that cache is empty.
+    local route = routeBySlot[slotIndex] or RouteForSlot(slotIndex)
+    if not route then return end
+    pendingRoute = route
+    ArmFlightWatch()
+end
+
+local function OnFlightPinEnter(pin)
+    if not FlightEtaWanted() then return end
+    local data = pin.taxiNodeData
+    if not data or data.state ~= Enum.FlightPathState.Reachable then return end
+    if data.isMapLayerTransition then return end
+    local route = RouteForSlot(data.slotIndex)
+    if not route then return end
+    local seconds = EstimateTotalSeconds(route)
+    if not seconds then return end
+    local r, g, b = OneWoW_GUI:GetThemeColor("TEXT_ACCENT")
+    GameTooltip:AddLine(EtaText(seconds), r, g, b, true)
+    GameTooltip:Show()
+end
+
+local function HookFlightMapTooltip()
+    if flightTooltipHooked then return end
+    -- Load-on-demand flight map. The mixin exists once that UI is open.
+    ---@diagnostic disable-next-line: undefined-global
+    if not FlightMap_FlightPointPinMixin then return end
+    flightTooltipHooked = true
+    ---@diagnostic disable-next-line: undefined-global
+    hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseEnter", OnFlightPinEnter)
+end
+
+local function InstallFlightHooks()
+    if flightHooksInstalled then return end
+    flightHooksInstalled = true
+    hooksecurefunc("TakeTaxiNode", function(slotIndex)
+        CapturePendingRoute(slotIndex)
+    end)
+    hooksecurefunc("TaxiRequestEarlyLanding", function()
+        landingEarly = true
+        if flight then
+            flight.early = true
+        end
+    end)
+end
+
 function AutoMountModule:OnEnable()
     InitializeMountData()
 
@@ -519,6 +947,17 @@ function AutoMountModule:OnEnable()
                 if GetPreferences().druidCancelTravelForm and UnitClassBase("player") == "DRUID" then
                     C_Timer.After(0.2, EvaluateDruidFlightForm)
                 end
+            elseif event == "TAXIMAP_OPENED" then
+                wipe(routeBySlot)
+                HookFlightMapTooltip()
+            elseif event == "PLAYER_CONTROL_LOST" then
+                if UnitOnTaxi("player") then
+                    BeginFlight()
+                end
+            elseif event == "PLAYER_CONTROL_GAINED" then
+                if not UnitOnTaxi("player") then
+                    EndFlight()
+                end
             end
         end)
     end
@@ -528,6 +967,12 @@ function AutoMountModule:OnEnable()
     self._eventFrame:RegisterEvent("LOOT_CLOSED")
     self._eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
     self._eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    self._eventFrame:RegisterEvent("TAXIMAP_OPENED")
+    self._eventFrame:RegisterEvent("PLAYER_CONTROL_LOST")
+    self._eventFrame:RegisterEvent("PLAYER_CONTROL_GAINED")
+
+    InstallFlightHooks()
+    HookFlightMapTooltip()
 
     OneWoW.Restriction.RegisterStateCallback("automount", function()
         AM:UpdatePollingState()
@@ -547,6 +992,7 @@ function AutoMountModule:OnEnable()
 end
 
 function AutoMountModule:OnDisable()
+    HideFlightEta()
     StopPollTicker()
     StopCombatClearRecheck()
     OneWoW.Restriction.UnregisterStateCallback("automount")
@@ -559,7 +1005,10 @@ function AutoMountModule:OnDisable()
     end
 end
 
-function AutoMountModule:OnToggle()
+function AutoMountModule:OnToggle(toggleId, value)
+    if toggleId == "flightEta" and not value then
+        HideFlightEta()
+    end
 end
 
 function AutoMountModule:CreateCustomDetail(detailScrollChild, yOffset, isEnabled, registerRefresh, rightStatusBar)

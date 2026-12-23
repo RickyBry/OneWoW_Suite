@@ -182,4 +182,16 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["VENDOR_WHITES_NONE"] = "No white quality items found.",
     ["VENDOR_MIGRATED"] = "Migrated %d item statuses to OneWoW Core",
 
+    ["VENDORPANEL_SHIFT_BUY"] = "Shift-Click to Buy",
+    ["VENDORPANEL_SHIFT_BUY_DESC"] = "Shift-click a merchant item to buy a stack, or as many as gold, stock, and bag space allow.",
+    ["VENDORPANEL_REFILL_AMMO"] = "Refill Ammunition",
+    ["VENDORPANEL_REFILL_AMMO_DESC"] = "When a merchant sells the ammunition this character has equipped, buy up to the saved reserve.",
+    ["VENDOR_BUY_TITLE"] = "Buy Items",
+    ["VENDOR_BUY_STACK"] = "Stack (%d)",
+    ["VENDOR_BUY_MAX"] = "Max (%d)",
+    ["VENDOR_BUY_NONE"] = "Not enough gold, stock, or bag space.",
+    ["VENDOR_BUY_BOUGHT"] = "Bought %d x %s.",
+    ["VENDOR_EACH"] = "%s ea",
+    ["VENDOR_AMMO_RESERVE"] = "Ammunition reserve",
+    ["VENDOR_AMMO_RESERVE_HINT"] = "Buy equipped ammunition until you have this many.",
 })

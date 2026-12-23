@@ -664,6 +664,7 @@ OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	5
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	6
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	7
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateToggleRow	8
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateConfirmDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons.lua	CreateEditBox	1
@@ -696,6 +697,7 @@ OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateCheckbox	5
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateConfirmDialog	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateDialog	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateDialog	2
+OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateDialog	3
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateEditBox	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateEditBox	2
@@ -705,6 +707,8 @@ OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	1
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	11
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	12
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	13
+OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	14
+OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	15
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	2
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	3
 OneWoW_QoL/Modules/external/vendorpanel/vendorpanel-ui.lua	CreateFitTextButton	4

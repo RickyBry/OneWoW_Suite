@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "左键点击并拖动以在小地图上移动此图标。",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "已保存偏移：%.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "随面向旋转",
+    ["MMSKIN_ROTATE_DESC"] = "小地图随你的面向转动。关闭后会恢复之前的旋转设置。",
+    ["MMSKIN_SUBZONE"] = "区域下方显示子区域",
+    ["MMSKIN_SUBZONE_DESC"] = "区域文字开启时，在区域名下方另起一行显示子区域。没有子区域时，区域名仍只占一行。",
+    ["MMSKIN_HOVER_BLIZZ"] = "悬停时显示按钮",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "鼠标移到小地图上之前，隐藏追踪、邮件和日历。",
+    ["MMSKIN_DIFF_TEXT"] = "难度文字",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "隐藏难度图标，改为显示副本难度名称。",
+    ["MMSKIN_PERF"] = "帧数与延迟",
+    ["MMSKIN_PERF_DESC"] = "在小地图上显示每秒帧数以及本地和世界延迟。",
+    ["MMSKIN_VAULT"] = "宏伟宝库按钮",
+    ["MMSKIN_VAULT_DESC"] = "添加一个打开宏伟宝库的小地图按钮。",
+    ["MMSKIN_VAULT_WAITING"] = "宏伟宝库中有奖励在等待。",
+    ["MMSKIN_VAULT_NONE"] = "宏伟宝库中没有等待领取的奖励。",
+    ["MMSKIN_CLICK_MICRO"] = "微型菜单点击",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "把微型菜单加进小地图点击动作。用来显示或隐藏微型菜单。",
+    ["MMSKIN_ACTION_MICROMENU"] = "微型菜单",
+    ["MMSKIN_HIDE_MOUNTED"] = "骑乘时隐藏",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "骑乘时隐藏小地图。",
+    ["MMSKIN_HIDE_HOUSING"] = "在住宅中隐藏",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "位于玩家住宅时隐藏小地图。",
+
     ["MMSKIN_RELOAD_PROMPT"] = "更改小地图形状需要重载界面。\n现在重载吗？",
 })

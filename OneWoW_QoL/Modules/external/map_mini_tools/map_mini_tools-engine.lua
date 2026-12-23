@@ -671,10 +671,30 @@ local function LayoutZoneFontString()
     zoneFontStr:SetWordWrap(false)
 end
 
+-- Zone text is one line from GetMinimapZoneText (subzone when you are in one).
+-- showSubzone keeps the zone name and adds the subzone under it when they differ.
+local function BuildZoneDisplayText()
+    if not GetToggle("showSubzone") then
+        return GetMinimapZoneText()
+    end
+    local zone = GetZoneText() or ""
+    local sub = GetSubZoneText() or ""
+    if sub ~= "" and sub ~= zone then
+        if zone == "" then
+            return sub
+        end
+        return zone .. "\n" .. sub
+    end
+    if zone ~= "" then
+        return zone
+    end
+    return GetMinimapZoneText()
+end
+
 local function UpdateZoneDisplay()
     if not zoneFontStr then return end
     local s = GetSettings()
-    local text = GetMinimapZoneText()
+    local text = BuildZoneDisplayText()
     local fontPath = ResolveFontPath(s.zoneFont) or OneWoW_GUI:GetFont()
     ApplyZoneFontSize(fontPath, "OUTLINE", s.zoneFontSize, text)
 
@@ -1135,6 +1155,19 @@ local CLICK_ACTIONS = {
     map = function()
         if not OneWoW.Restriction.IsProtectedActionBlocked() then ToggleWorldMap() end
     end,
+    micromenu = function()
+        if not GetToggle("clickMicroMenu") then return false end
+        if not MicroMenuContainer then return false end
+        if M._microMenuOrigShown == nil then
+            M._microMenuOrigShown = MicroMenuContainer:IsShown() and true or false
+        end
+        local show = not MicroMenuContainer:IsShown()
+        MicroMenuContainer:SetShown(show)
+        if show == M._microMenuOrigShown then
+            M._microMenuOrigShown = nil
+        end
+        return true
+    end,
 }
 
 local function IsMinimapClickInsideShape(minimap)
@@ -1323,13 +1356,118 @@ local function GetShowParent(frame)
     return frame:GetParent()
 end
 
+-- ─── Blizzard chrome hover (tracking, mail, calendar) ───────────────────────
+-- Addon-button collection is separate (hideAddonIcons / LibDBIcon).
+
+local blizzardHoverTimer
+
+local function HoverSuppressed()
+    return GetToggle("hoverBlizzard") and not M._blizzardHover
+end
+
+local function BlizzardHoverFrames()
+    return {
+        MinimapCluster and MinimapCluster.IndicatorFrame and MinimapCluster.IndicatorFrame.MailFrame,
+        MinimapCluster and MinimapCluster.Tracking,
+        GameTimeFrame,
+    }
+end
+
+local function IsBlizzardHoverTarget()
+    if MINIMAP and MINIMAP:IsMouseOver() then return true end
+    for _, frame in ipairs(BlizzardHoverFrames()) do
+        if frame and frame:IsShown() and frame:IsMouseOver() then
+            return true
+        end
+    end
+    return false
+end
+
+local function CancelBlizzardHoverTimer()
+    if blizzardHoverTimer then
+        blizzardHoverTimer:Cancel()
+        blizzardHoverTimer = nil
+    end
+end
+
+local function ScheduleBlizzardHoverRefresh()
+    if not GetToggle("hoverBlizzard") then return end
+    CancelBlizzardHoverTimer()
+    blizzardHoverTimer = C_Timer.NewTimer(0.1, function()
+        blizzardHoverTimer = nil
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") or not GetToggle("hoverBlizzard") then return end
+        local over = IsBlizzardHoverTarget()
+        if over == (M._blizzardHover and true or false) then return end
+        M._blizzardHover = over
+        if M.RefreshElements then M.RefreshElements() end
+    end)
+end
+
+local function HookHoverWatch(frame)
+    if not frame or frame._oneWoWHoverWatch then return end
+    frame._oneWoWHoverWatch = true
+    frame:HookScript("OnShow", function(self)
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
+        if not GetToggle("hoverBlizzard") or M._blizzardHover or self._oneWoWHoverHiding then return end
+        self._oneWoWHoverHiding = true
+        HideElement(self)
+        self._oneWoWHoverHiding = nil
+    end)
+    frame:HookScript("OnEnter", function()
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") or not GetToggle("hoverBlizzard") then return end
+        if M._blizzardHover then return end
+        M._blizzardHover = true
+        if M.RefreshElements then M.RefreshElements() end
+    end)
+    frame:HookScript("OnLeave", function()
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") or not GetToggle("hoverBlizzard") then return end
+        ScheduleBlizzardHoverRefresh()
+    end)
+end
+
+local function EnsureMinimapHoverHooks()
+    if not MINIMAP or M._minimapHoverHooked then return end
+    M._minimapHoverHooked = true
+    MINIMAP:HookScript("OnEnter", function()
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") or not GetToggle("hoverBlizzard") then return end
+        if M._blizzardHover then return end
+        M._blizzardHover = true
+        if M.RefreshElements then M.RefreshElements() end
+    end)
+    MINIMAP:HookScript("OnLeave", function()
+        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") or not GetToggle("hoverBlizzard") then return end
+        ScheduleBlizzardHoverRefresh()
+    end)
+end
+
+-- ─── Element Visibility ─────────────────────────────────────────────────────
+-- When detached, "visible" icons live on MINIMAP so they move with it.
+-- When attached, "visible" icons live on their original parent.
+
+local function GetShowParent(frame)
+    if M._detached then
+        return MINIMAP
+    end
+    -- iconMoveParents[frame] = { parent, points[] } — saved during detach
+    local moveSaved = iconMoveParents[frame]
+    if moveSaved then return moveSaved.parent end
+    -- savedParents[frame] = original parent saved by HideElement
+    -- Must use this when restoring a frame that was hidden, otherwise
+    -- frame:GetParent() returns GetHiddenFrame() and the icon stays invisible.
+    if savedParents[frame] then return savedParents[frame] end
+    return frame:GetParent()
+end
+
 local function ApplyElementVisibility()
+    EnsureMinimapHoverHooks()
     local mailFrame  = MinimapCluster and MinimapCluster.IndicatorFrame and MinimapCluster.IndicatorFrame.MailFrame
     local craftFrame = MinimapCluster and MinimapCluster.IndicatorFrame and MinimapCluster.IndicatorFrame.CraftingOrderFrame
     local diffFrame  = MinimapCluster and MinimapCluster.InstanceDifficulty
+    local hoverHide = HoverSuppressed()
 
     if mailFrame then
-        if GetToggle("showMail") then
+        HookHoverWatch(mailFrame)
+        if GetToggle("showMail") and not hoverHide then
             mailFrame:SetParent(GetShowParent(mailFrame))
             savedParents[mailFrame] = nil
         else
@@ -1345,7 +1483,7 @@ local function ApplyElementVisibility()
         end
     end
     if diffFrame then
-        if GetToggle("showDifficulty") then
+        if GetToggle("showDifficulty") and not GetToggle("difficultyText") then
             diffFrame:SetParent(GetShowParent(diffFrame))
             savedParents[diffFrame] = nil
         else
@@ -1355,7 +1493,8 @@ local function ApplyElementVisibility()
 
     local trackingCluster = MinimapCluster and MinimapCluster.Tracking
     if trackingCluster then
-        if GetToggle("showTracking") then
+        HookHoverWatch(trackingCluster)
+        if GetToggle("showTracking") and not hoverHide then
             trackingCluster:SetParent(GetShowParent(trackingCluster))
             savedParents[trackingCluster] = nil
             trackingCluster:Show()
@@ -1377,7 +1516,8 @@ local function ApplyElementVisibility()
     end
 
     if GameTimeFrame then
-        if GetToggle("showGameTime") then
+        HookHoverWatch(GameTimeFrame)
+        if GetToggle("showGameTime") and not hoverHide then
             GameTimeFrame:SetParent(GetShowParent(GameTimeFrame))
             savedParents[GameTimeFrame] = nil
             GameTimeFrame:Show()
@@ -2066,9 +2206,279 @@ local function RegisterAddonLoadHooks()
     end
 end
 
+-- ─── Lifecycle ──────────────────────────────────────────────────────────────
+
+-- ─── Rotate, perf, vault, hide ──────────────────────────────────────────────
+
+local difficultyTextFrame, difficultyTextFS
+local perfFrame, perfFS, perfTicker
+local vaultBtn
+
+local function ModuleLive()
+    return ns.ModuleRegistry:IsEnabled("map_mini_tools")
+end
+
+local function RestoreRotateMinimap()
+    if M._savedRotateMinimap == nil then return end
+    SetCVar("rotateMinimap", M._savedRotateMinimap)
+    M._savedRotateMinimap = nil
+end
+
+-- Retail's MinimapCluster:SetRotateMinimap and Forever's minimap both follow this CVar.
+local function ApplyRotateMinimap()
+    if not ModuleLive() then return end
+    if GetToggle("rotateMinimap") then
+        if M._savedRotateMinimap == nil then
+            local current = GetCVar("rotateMinimap")
+            if current == nil then return end
+            M._savedRotateMinimap = current
+        end
+        SetCVar("rotateMinimap", "1")
+        if GetToggle("squareShape") then
+            C_Timer.After(0, function()
+                if ModuleLive() and GetToggle("squareShape") and GetToggle("rotateMinimap") then
+                    ApplySquareMask()
+                end
+            end)
+        end
+    else
+        RestoreRotateMinimap()
+    end
+end
+
+local function HideDifficultyText()
+    if difficultyTextFrame then difficultyTextFrame:Hide() end
+end
+
+local function ApplyDifficultyText()
+    if not ModuleLive() or not GetToggle("difficultyText") or not MINIMAP then
+        HideDifficultyText()
+        return
+    end
+    local _, instanceType, difficultyID = GetInstanceInfo()
+    if instanceType == "none" or instanceType == "interior" or instanceType == "neighborhood"
+        or not difficultyID or difficultyID == 0 then
+        HideDifficultyText()
+        return
+    end
+    local name = GetDifficultyInfo(difficultyID)
+    if not name or name == "" then
+        HideDifficultyText()
+        return
+    end
+    if not difficultyTextFrame then
+        difficultyTextFrame = CreateFrame("Frame", nil, MINIMAP)
+        difficultyTextFrame:SetFrameStrata("HIGH")
+        difficultyTextFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 20)
+        difficultyTextFrame:EnableMouse(false)
+        difficultyTextFS = OneWoW_GUI:CreateFS(difficultyTextFrame, 12, "OVERLAY")
+        difficultyTextFS:SetPoint("TOPLEFT", difficultyTextFrame, "TOPLEFT", 0, 0)
+        difficultyTextFS:SetJustifyH("LEFT")
+        difficultyTextFS:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(difficultyTextFS, "text", "TEXT_PRIMARY")
+        difficultyTextFrame:SetPoint("TOPLEFT", MINIMAP, "TOPLEFT", 4, -4)
+    end
+    difficultyTextFS:SetText(name)
+    local w = difficultyTextFS.GetUnboundedStringWidth and difficultyTextFS:GetUnboundedStringWidth()
+        or difficultyTextFS:GetStringWidth()
+    local h = difficultyTextFS:GetStringHeight()
+    difficultyTextFrame:SetSize(math.max(w, 8), math.max(h, 12))
+    difficultyTextFrame:Show()
+end
+
+local function StopPerf()
+    if perfTicker then
+        perfTicker:Cancel()
+        perfTicker = nil
+    end
+    if perfFrame then perfFrame:Hide() end
+end
+
+local function UpdatePerfText()
+    if not perfFS then return end
+    local fps = math.floor(GetFramerate() + 0.5)
+    local _, _, latencyHome, latencyWorld = GetNetStats()
+    perfFS:SetText(string.format("%d %s\n%s", fps, FPS_ABBR, MAINMENUBAR_LATENCY_LABEL:format(latencyHome, latencyWorld)))
+    local w = perfFS.GetUnboundedStringWidth and perfFS:GetUnboundedStringWidth() or perfFS:GetStringWidth()
+    local h = perfFS:GetStringHeight()
+    perfFrame:SetSize(math.max(w, 8), math.max(h, 12))
+end
+
+local function LayoutPerfFrame()
+    if not perfFrame or not MINIMAP then return end
+    perfFrame:ClearAllPoints()
+    if GetToggle("showClock") and GetToggle("zoneClockInside") then
+        perfFrame:SetPoint("TOP", MINIMAP, "TOP", 0, -16)
+    else
+        perfFrame:SetPoint("BOTTOM", MINIMAP, "BOTTOM", 0, 6)
+    end
+end
+
+M.RefreshPerfLayout = LayoutPerfFrame
+
+local function ApplyPerf()
+    if not ModuleLive() or not GetToggle("showPerf") or not MINIMAP then
+        StopPerf()
+        return
+    end
+    if not perfFrame then
+        perfFrame = CreateFrame("Frame", nil, MINIMAP)
+        perfFrame:SetFrameStrata("HIGH")
+        perfFrame:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 20)
+        perfFrame:EnableMouse(false)
+        perfFS = OneWoW_GUI:CreateFS(perfFrame, 12, "OVERLAY")
+        perfFS:SetPoint("BOTTOM", perfFrame, "BOTTOM", 0, 0)
+        perfFS:SetJustifyH("CENTER")
+        perfFS:SetJustifyV("BOTTOM")
+        perfFS:SetWordWrap(false)
+        OneWoW_GUI:BindThemeColor(perfFS, "text", "TEXT_PRIMARY")
+    end
+    LayoutPerfFrame()
+    UpdatePerfText()
+    perfFrame:Show()
+    if not perfTicker then
+        perfTicker = C_Timer.NewTicker(1, UpdatePerfText)
+    end
+end
+
+local function VaultRewardsWaiting()
+    if not GetToggle("vaultButton") then return false end
+    return C_WeeklyRewards.HasAvailableRewards()
+end
+
+local function ShowVaultTooltip(self)
+    local waiting = VaultRewardsWaiting()
+    local line = waiting and L["MMSKIN_VAULT_WAITING"] or L["MMSKIN_VAULT_NONE"]
+    local col = waiting and GREEN_FONT_COLOR or NORMAL_FONT_COLOR
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText(DELVES_GREAT_VAULT_LABEL)
+    GameTooltip:AddLine(line, col.r, col.g, col.b, true)
+    GameTooltip:Show()
+end
+
+local function ApplyVaultButton()
+    if not ModuleLive() or not GetToggle("vaultButton") or not MINIMAP then
+        if vaultBtn then vaultBtn:Hide() end
+        return
+    end
+    if not vaultBtn then
+        vaultBtn = CreateFrame("Button", "OneWoW_QoL_MmSkinVaultBtn", MINIMAP)
+        vaultBtn:SetSize(20, 20)
+        vaultBtn:SetPoint("RIGHT", MINIMAP, "RIGHT", -4, 0)
+        vaultBtn:SetFrameStrata("HIGH")
+        vaultBtn:SetFrameLevel((MINIMAP:GetFrameLevel() or 2) + 30)
+        local icon = vaultBtn:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(16, 16)
+        icon:SetPoint("CENTER")
+        icon:SetAtlas("greatvault-dragonflight-32x32")
+        vaultBtn:SetScript("OnClick", function()
+            if not ModuleLive() or not GetToggle("vaultButton") then return end
+            if OneWoW.Restriction.IsProtectedActionBlocked() then return end
+            WeeklyRewards_ShowUI()
+        end)
+        vaultBtn:SetScript("OnEnter", ShowVaultTooltip)
+        vaultBtn:SetScript("OnLeave", GameTooltip_Hide)
+    end
+    vaultBtn:Show()
+end
+
+local function MinimapShouldHide()
+    if GetToggle("petBattleHide") and (M._inPetBattle or C_PetBattles.IsInBattle()) then
+        return true
+    end
+    if GetToggle("hideMounted") and IsMounted() then
+        return true
+    end
+    if GetToggle("hideHousing") and ns.ModuleRegistry:RunsOn({ "retail" }) and C_Housing.IsInsideHouseOrPlot() then
+        return true
+    end
+    return false
+end
+
+local function ApplyMinimapVisibility()
+    if not ModuleLive() or not MINIMAP then return end
+    if MinimapShouldHide() then
+        MINIMAP:Hide()
+        M._hidMinimap = true
+        return
+    end
+    if M._hidMinimap then
+        MINIMAP:Show()
+        M._hidMinimap = nil
+    end
+end
+
+local function SyncConditionalEvents()
+    if not eventFrame then return end
+    local housing = ModuleLive() and GetToggle("hideHousing")
+    if housing and not M._housingEvents then
+        eventFrame:RegisterEvent("HOUSE_PLOT_ENTERED")
+        eventFrame:RegisterEvent("HOUSE_PLOT_EXITED")
+        M._housingEvents = true
+    elseif not housing and M._housingEvents then
+        eventFrame:UnregisterEvent("HOUSE_PLOT_ENTERED")
+        eventFrame:UnregisterEvent("HOUSE_PLOT_EXITED")
+        M._housingEvents = nil
+    end
+    local vault = ModuleLive() and GetToggle("vaultButton")
+    if vault and not M._vaultEvents then
+        eventFrame:RegisterEvent("WEEKLY_REWARDS_UPDATE")
+        M._vaultEvents = true
+    elseif not vault and M._vaultEvents then
+        eventFrame:UnregisterEvent("WEEKLY_REWARDS_UPDATE")
+        M._vaultEvents = nil
+    end
+end
+
+local function OnMapMiniEnteringWorld()
+    if not ModuleLive() then return end
+    if zoneFrame and zoneFrame:IsShown() then UpdateZoneDisplay() end
+    ApplyMinimapVisibility()
+    ApplyDifficultyText()
+    if perfFrame and perfFrame:IsShown() then UpdatePerfText() end
+end
+
+local function RestoreMicroMenu()
+    if M._microMenuOrigShown ~= nil and MicroMenuContainer then
+        MicroMenuContainer:SetShown(M._microMenuOrigShown)
+    end
+    M._microMenuOrigShown = nil
+end
+
 local function RegisterEvents()
-    if eventFrame then return end
-    eventFrame = CreateFrame("Frame", "OneWoW_QoL_MmSkinEvents")
+    if not eventFrame then
+        eventFrame = CreateFrame("Frame", "OneWoW_QoL_MmSkinEvents")
+        eventFrame:SetScript("OnEvent", function(_, event)
+            if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
+
+            if event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "ZONE_CHANGED_NEW_AREA" then
+                if zoneFrame and zoneFrame:IsShown() then UpdateZoneDisplay() end
+                ApplyMinimapVisibility()
+                ApplyDifficultyText()
+            elseif event == "PLAYER_REGEN_DISABLED" then
+                ApplyCombatFadeState(true)
+            elseif event == "PLAYER_REGEN_ENABLED" then
+                ApplyCombatFadeState(false)
+            elseif event == "PET_BATTLE_OPENING_START" then
+                M._inPetBattle = true
+                ApplyMinimapVisibility()
+            elseif event == "PET_BATTLE_CLOSE" then
+                M._inPetBattle = false
+                ApplyMinimapVisibility()
+            elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "PLAYER_DIFFICULTY_CHANGED"
+                or event == "UPDATE_INSTANCE_INFO" then
+                ApplyMinimapVisibility()
+                ApplyDifficultyText()
+            elseif event == "HOUSE_PLOT_ENTERED" or event == "HOUSE_PLOT_EXITED" then
+                ApplyMinimapVisibility()
+            elseif event == "WEEKLY_REWARDS_UPDATE" then
+                if vaultBtn and vaultBtn:IsShown() and GameTooltip:IsOwned(vaultBtn) then
+                    ShowVaultTooltip(vaultBtn)
+                end
+            end
+        end)
+        RegisterAddonLoadHooks()
+    end
     eventFrame:RegisterEvent("ZONE_CHANGED")
     eventFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
     eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
@@ -2076,23 +2486,9 @@ local function RegisterEvents()
     eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     eventFrame:RegisterEvent("PET_BATTLE_OPENING_START")
     eventFrame:RegisterEvent("PET_BATTLE_CLOSE")
-
-    eventFrame:SetScript("OnEvent", function(_, event)
-        if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
-
-        if event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "ZONE_CHANGED_NEW_AREA" then
-            if zoneFrame and zoneFrame:IsShown() then UpdateZoneDisplay() end
-        elseif event == "PLAYER_REGEN_DISABLED" then
-            ApplyCombatFadeState(true)
-        elseif event == "PLAYER_REGEN_ENABLED" then
-            ApplyCombatFadeState(false)
-        elseif event == "PET_BATTLE_OPENING_START" then
-            if GetToggle("petBattleHide") then MINIMAP:Hide() end
-        elseif event == "PET_BATTLE_CLOSE" then
-            if GetToggle("petBattleHide") then MINIMAP:Show() end
-        end
-    end)
-    RegisterAddonLoadHooks()
+    eventFrame:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+    eventFrame:RegisterEvent("PLAYER_DIFFICULTY_CHANGED")
+    eventFrame:RegisterEvent("UPDATE_INSTANCE_INFO")
 end
 
 local function UnregisterEvents()
@@ -2113,6 +2509,15 @@ function M:ApplyTheme()
     if clockFontStr then
         ApplyClockFont()
         if clockFrame then ApplyClockLayout() end
+    end
+    if difficultyTextFS then
+        OneWoW_GUI:ApplyFont(difficultyTextFS, 12)
+        OneWoW_GUI:BindThemeColor(difficultyTextFS, "text", "TEXT_PRIMARY")
+    end
+    if perfFS then
+        OneWoW_GUI:ApplyFont(perfFS, 12)
+        OneWoW_GUI:BindThemeColor(perfFS, "text", "TEXT_PRIMARY")
+        if perfFrame and perfFrame:IsShown() then UpdatePerfText() end
     end
 end
 
@@ -2141,6 +2546,13 @@ function M:OnEnable()
     ShowClickOverlay()
     ApplyCombatFadeState(OneWoW.Restriction.IsInCombat())
     RegisterEvents()
+    ApplyRotateMinimap()
+    ApplyDifficultyText()
+    ApplyPerf()
+    ApplyVaultButton()
+    SyncConditionalEvents()
+    ApplyMinimapVisibility()
+    OneWoW_QoL:RegisterEnteringWorldHandler("map_mini_tools", OnMapMiniEnteringWorld)
 
     C_Timer.After(0, function()
         if not ns.ModuleRegistry:IsEnabled("map_mini_tools") then return end
@@ -2171,6 +2583,17 @@ end
 
 function M:OnDisable()
     if not MINIMAP then return end
+
+    OneWoW_QoL:UnregisterEnteringWorldHandler("map_mini_tools")
+    CancelBlizzardHoverTimer()
+    M._blizzardHover = false
+    RestoreRotateMinimap()
+    StopPerf()
+    HideDifficultyText()
+    if vaultBtn then vaultBtn:Hide() end
+    RestoreMicroMenu()
+    M._hidMinimap = nil
+    M._inPetBattle = nil
 
     if compartmentSquareActive then
         RestoreAddonCompartmentSnapshot()
@@ -2286,7 +2709,7 @@ function M:OnToggle(toggleId, value)
         ApplyElementVisibility()
     elseif toggleId == "lockPosition" then
         -- drag handler reads toggle live
-    elseif toggleId == "showZoneText" then
+    elseif toggleId == "showZoneText" or toggleId == "showSubzone" then
         ShowZoneText()
     elseif toggleId == "showClock" then
         ShowClock()
@@ -2301,16 +2724,30 @@ function M:OnToggle(toggleId, value)
     elseif toggleId == "showMail" or toggleId == "showCraftingOrder"
         or toggleId == "showDifficulty" or toggleId == "showTracking"
         or toggleId == "showMissions" or toggleId == "showGameTime"
-        or toggleId == "hideBlizzardExpansionWhenPlumber" then
+        or toggleId == "hideBlizzardExpansionWhenPlumber"
+        or toggleId == "hoverBlizzard" or toggleId == "difficultyText" then
+        if toggleId == "hoverBlizzard" and not value then
+            M._blizzardHover = false
+            CancelBlizzardHoverTimer()
+        end
         ApplyElementVisibility()
+        ApplyDifficultyText()
     elseif toggleId == "classClockColor" then
         ApplyClockFont()
     elseif toggleId == "hideAddonIcons" then
         ApplyHideAddonIcons()
     elseif toggleId == "combatFade" then
         ApplyCombatFadeState(OneWoW.Restriction.IsInCombat())
-    elseif toggleId == "petBattleHide" then
-        if not value and not MINIMAP:IsShown() then MINIMAP:Show() end
+    elseif toggleId == "rotateMinimap" then
+        ApplyRotateMinimap()
+    elseif toggleId == "showPerf" then
+        ApplyPerf()
+    elseif toggleId == "vaultButton" then
+        ApplyVaultButton()
+        SyncConditionalEvents()
+    elseif toggleId == "petBattleHide" or toggleId == "hideMounted" or toggleId == "hideHousing" then
+        SyncConditionalEvents()
+        ApplyMinimapVisibility()
     elseif toggleId == "hideWorldMapButton" then
         ApplyWorldMapButtonVisibility()
     end

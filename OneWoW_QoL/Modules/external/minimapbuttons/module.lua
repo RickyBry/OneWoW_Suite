@@ -10,7 +10,9 @@ ns.ModuleRegistry:Define(ADDON_NAME, {
     author         = "Ricky",
     contact        = "ricky@onewow.net",
     link           = "https://www.onewow.net",
-    toggles        = {},
+    toggles        = {
+        { id = "layoutFan", games = { "retail", "forever" }, label = "MMBTNS_LAYOUT_FAN", description = "MMBTNS_LAYOUT_FAN_DESC", default = false },
+    },
     preview        = false,
     defaultEnabled = true,
 })

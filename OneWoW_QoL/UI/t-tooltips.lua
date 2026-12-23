@@ -243,6 +243,7 @@ local function ShowCustomNotesDetail(split, dsc, feature, selectedRow)
 end
 
 local TECHID_TOGGLES = {
+    { key = "oneLine",              localeKey = "TIPS_TECHID_ONE_LINE" },
     { key = "showItemID",           localeKey = "TIPS_TECHID_SHOW_ITEMID" },
     { key = "showSpellID",          localeKey = "TIPS_TECHID_SHOW_SPELLID" },
     { key = "showNpcID",            localeKey = "TIPS_TECHID_SHOW_NPCID" },

@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "View Settings",
     ["TIPS_TECHNICALIDS_TITLE"] = "Technical IDs",
     ["TIPS_TECHNICALIDS_DESC"] = "Display item IDs and technical information. Each ID type can be individually toggled below.",
+    ["TIPS_TECHID_ONE_LINE"] = "One line",
     ["TIPS_TECHID_SHOW_ITEMID"] = "Item ID",
     ["TIPS_TECHID_SHOW_SPELLID"] = "Spell ID",
     ["TIPS_TECHID_SHOW_NPCID"] = "NPC ID",

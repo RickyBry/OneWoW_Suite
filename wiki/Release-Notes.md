@@ -15,6 +15,19 @@
 ---
 
 ### QoL
+#### Restored features
+- Quest Tools: skip daily, weekly, low level, and gold or currency quests. Take a quest from the gossip window. Close a quest the game already gave you. Track only current-zone quests, and right-click a tracked quest to pin it.
+- Fast Loot: finish a corpse by spacing the slot clicks. Optional solo confirm for bind-on-pickup loot.
+- Auto Repair: if the first purse cannot pay, try your gold or the guild bank.
+- Copy Text: copy a chat window, click website and Discord addresses to copy them, and show item level on chat item links.
+- Fast Forward: hide or mute the talking head on Retail.
+- Map (Mini) Tools: rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.
+- Minimap Button Collector: optional fan layout.
+- Vendor Panel: Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.
+- Technical IDs: optional one wrapping line.
+- Forever: Map (World) Tools can show travel pins and zone levels. Auto Mount can show flight-path ETA.
+
+#### Fixes
 - The Group Finder restore button shows the Group Finder icon.
 - Features details no longer look for a preview picture that was never included.
 - The Portals tab no longer errors when it draws portal icons.

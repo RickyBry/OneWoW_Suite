@@ -135,5 +135,28 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MMSKIN_DEBUG_TT_DRAG_HINT"] = "左鍵點擊並拖曳以在小地圖上移動此圖示。",
     ["MMSKIN_DEBUG_TT_POS_FMT"] = "已儲存偏移：%.0f, %.0f",
 
+    -- Machine-drafted.
+    ["MMSKIN_ROTATE"] = "隨面向旋轉",
+    ["MMSKIN_ROTATE_DESC"] = "小地圖跟著你的面向轉動。關閉後會還原先前的旋轉設定。",
+    ["MMSKIN_SUBZONE"] = "區域下方顯示子區域",
+    ["MMSKIN_SUBZONE_DESC"] = "區域文字開啟時，在區域名稱下方另起一行顯示子區域。沒有子區域時，區域名稱仍只佔一行。",
+    ["MMSKIN_HOVER_BLIZZ"] = "滑鼠移上時顯示按鈕",
+    ["MMSKIN_HOVER_BLIZZ_DESC"] = "滑鼠移到小地圖上之前，隱藏追蹤、郵件和行事曆。",
+    ["MMSKIN_DIFF_TEXT"] = "難度文字",
+    ["MMSKIN_DIFF_TEXT_DESC"] = "隱藏難度圖示，改為顯示副本難度名稱。",
+    ["MMSKIN_PERF"] = "幀數與延遲",
+    ["MMSKIN_PERF_DESC"] = "在小地圖上顯示每秒幀數以及本地與世界延遲。",
+    ["MMSKIN_VAULT"] = "寶庫按鈕",
+    ["MMSKIN_VAULT_DESC"] = "新增一個開啟寶庫的小地圖按鈕。",
+    ["MMSKIN_VAULT_WAITING"] = "寶庫中有獎勵在等待。",
+    ["MMSKIN_VAULT_NONE"] = "寶庫中沒有等待領取的獎勵。",
+    ["MMSKIN_CLICK_MICRO"] = "微型選單點擊",
+    ["MMSKIN_CLICK_MICRO_DESC"] = "把微型選單加進小地圖點擊動作。用來顯示或隱藏微型選單。",
+    ["MMSKIN_ACTION_MICROMENU"] = "微型選單",
+    ["MMSKIN_HIDE_MOUNTED"] = "騎乘時隱藏",
+    ["MMSKIN_HIDE_MOUNTED_DESC"] = "騎乘時隱藏小地圖。",
+    ["MMSKIN_HIDE_HOUSING"] = "在房屋中隱藏",
+    ["MMSKIN_HIDE_HOUSING_DESC"] = "位於玩家房屋時隱藏小地圖。",
+
     ["MMSKIN_RELOAD_PROMPT"] = "變更小地圖形狀需要重新載入介面。\n現在重新載入嗎？",
 })

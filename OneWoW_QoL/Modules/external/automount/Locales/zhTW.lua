@@ -37,4 +37,7 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "戰鬥中",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "光環受限",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "飛行路線預計到達",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "乘坐飛行路線時顯示目的地和剩餘時間。飛過的路線會使用那次飛行的時間。在飛行地圖上懸停目的地會顯示同樣的估計。",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "預計 %s",
 })

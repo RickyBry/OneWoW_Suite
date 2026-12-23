@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "檢視設定",
     ["TIPS_TECHNICALIDS_TITLE"] = "技術 ID",
     ["TIPS_TECHNICALIDS_DESC"] = "顯示物品 ID 和技術資訊。每種 ID 類型都可在下方單獨切換。",
+    ["TIPS_TECHID_ONE_LINE"] = "單行",
     ["TIPS_TECHID_SHOW_ITEMID"] = "物品 ID",
     ["TIPS_TECHID_SHOW_SPELLID"] = "法術 ID",
     ["TIPS_TECHID_SHOW_NPCID"] = "NPC ID",

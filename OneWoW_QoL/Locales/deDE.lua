@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "Einstellungen anzeigen",
     ["TIPS_TECHNICALIDS_TITLE"] = "Technische IDs",
     ["TIPS_TECHNICALIDS_DESC"] = "Zeigt Gegenstands-IDs und technische Informationen an. Jeder ID-Typ kann unten einzeln umgeschaltet werden.",
+    ["TIPS_TECHID_ONE_LINE"] = "Eine Zeile",
     ["TIPS_TECHID_SHOW_ITEMID"] = "Gegenstands-ID",
     ["TIPS_TECHID_SHOW_SPELLID"] = "Zauber-ID",
     ["TIPS_TECHID_SHOW_NPCID"] = "NSC-ID",

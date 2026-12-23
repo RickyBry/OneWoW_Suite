@@ -37,4 +37,7 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "Im Kampf",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auren eingeschränkt",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "Flugrouten-ETA",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "Auf einer Flugroute Ziel und Restzeit anzeigen. Eine schon geflogene Route nutzt deren Flugzeit. Das Ziel auf der Flugkarte zeigt dieselbe Schaetzung.",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
 })

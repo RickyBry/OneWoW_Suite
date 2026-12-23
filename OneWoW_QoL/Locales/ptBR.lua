@@ -111,6 +111,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TIPS_PLAYERMOUNTS_VIEW_BTN"] = "Ver configurações",
     ["TIPS_TECHNICALIDS_TITLE"] = "IDs técnicos",
     ["TIPS_TECHNICALIDS_DESC"] = "Mostra os IDs de item e informações técnicas. Cada tipo de ID pode ser alternado individualmente abaixo.",
+    ["TIPS_TECHID_ONE_LINE"] = "Uma linha",
     ["TIPS_TECHID_SHOW_ITEMID"] = "ID do item",
     ["TIPS_TECHID_SHOW_SPELLID"] = "ID da magia",
     ["TIPS_TECHID_SHOW_NPCID"] = "ID do PNJ",

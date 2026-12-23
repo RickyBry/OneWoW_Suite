@@ -36,4 +36,7 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["AUTOMOUNT_STATUS_IN_COMBAT"] = "In combat",
     ["AUTOMOUNT_STATUS_AURAS_RESTRICTED"] = "Auras restricted",
 
+    ["AUTOMOUNT_FLIGHT_ETA"] = "Flight Path ETA",
+    ["AUTOMOUNT_FLIGHT_ETA_DESC"] = "While on a flight path, show the destination and how long is left. A route you have flown before uses that flight's time. Hovering a destination on the flight map shows the same estimate.",
+    ["AUTOMOUNT_FLIGHT_ETA_LINE"] = "ETA %s",
 })

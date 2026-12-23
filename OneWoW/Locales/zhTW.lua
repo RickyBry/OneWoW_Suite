@@ -1313,6 +1313,23 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_QOL_010"] = "功能詳情不再尋找從未附上的預覽圖。",
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_011"] = "傳送門分頁在繪製傳送門圖示時不再報錯。",
+    ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "任務工具",
+    ["WHATS_NEW_H_QOL_QUEST_BODY"] = "任務工具可以跳過日常、週常、低等級和需要付費的任務，從對話視窗接取任務，並且只追蹤目前區域。右鍵點擊已追蹤任務即可固定。",
+    ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "小地圖工具",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "小地圖工具可以隨朝向旋轉、顯示子區域，並在懸停前隱藏追蹤、郵件和行事曆。收集器提供可選的扇形配置。",
+    ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "商人購買與複製文字",
+    ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-點擊商人物品可購買一組或你能攜帶的最大數量。複製文字可以複製聊天視窗、複製網站和 Discord 地址，並在聊天物品連結上顯示物品等級。",
+    ["WHATS_NEW_C_QOL_012"] = "任務工具可以跳過日常、週常、低等級以及需要金幣或貨幣的任務，從對話視窗接取任務，關閉遊戲已經給予的任務，並且只追蹤目前區域的任務。右鍵點擊已追蹤任務即可固定。",
+    ["WHATS_NEW_C_QOL_013"] = "Fast Loot finishes a corpse by spacing the slot clicks, and can confirm bind-on-pickup loot while you are solo.",
+    ["WHATS_NEW_C_QOL_014"] = "Auto Repair can try your gold or the guild bank when the first purse cannot pay.",
+    ["WHATS_NEW_C_QOL_015"] = "Copy Text can copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.",
+    ["WHATS_NEW_C_QOL_016"] = "Fast Forward can hide or mute the talking head on Retail.",
+    ["WHATS_NEW_C_QOL_017"] = "Map (Mini) Tools can rotate with facing, show the subzone, hide tracking mail and calendar until hover, show difficulty as text, show framerate and latency, add a Great Vault button, open the micro menu from a click, and hide the minimap while mounted or in housing.",
+    ["WHATS_NEW_C_QOL_018"] = "小地圖按鈕收集器提供可選的扇形配置。",
+    ["WHATS_NEW_C_QOL_019"] = "Vendor Panel can Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.",
+    ["WHATS_NEW_C_QOL_020"] = "技術 ID 可以顯示在一行可換行的文字上。",
+    ["WHATS_NEW_C_QOL_021"] = "Forever Map (World) Tools can show travel pins and zone levels.",
+    ["WHATS_NEW_C_QOL_022"] = "Auto Mount on Forever can show flight-path ETA.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重寫並優化。它會在 Retail 與 Forever 載入，而且可以在關閉 OneWoW 時執行。",
     -- Machine-drafted.

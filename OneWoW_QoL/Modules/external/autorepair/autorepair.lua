@@ -19,21 +19,74 @@ function AutoRepairModule:OnDisable()
     OneWoW.Merchant.UnregisterCallback(OWNER_ID)
 end
 
+-- Same funds the guild repair button tooltip uses: unlimited withdraw (-1)
+-- is the whole bank; otherwise the lesser of today's withdraw and the bank.
+local function GuildRepairMoney()
+    local withdraw = GetGuildBankWithdrawMoney()
+    local guildMoney = GetGuildBankMoney()
+    if withdraw == -1 then
+        return guildMoney
+    end
+    if withdraw < guildMoney then
+        return withdraw
+    end
+    return guildMoney
+end
+
+local function PrintGuild(cost)
+    print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_GUILD"], OneWoW.Format.FormatGold(cost)))
+end
+
+local function PrintPersonal(cost)
+    print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_DONE"], OneWoW.Format.FormatGold(cost)))
+end
+
+local function PrintInsufficient()
+    print(ns.L["ADDON_CHAT_PREFIX"] .. L["AUTOREPAIR_NO_FUNDS"])
+end
+
 function AutoRepairModule:OnMerchantShow()
     if not CanMerchantRepair() then return end
 
     local repairAllCost, canRepair = GetRepairAllCost()
     if not canRepair or repairAllCost <= 0 then return end
 
-    local useGuildBank = ns.ModuleRegistry:GetToggleValue("autorepair", "use_guild_bank") and CanGuildBankRepair()
+    local preferGuild = ns.ModuleRegistry:GetToggleValue("autorepair", "use_guild_bank") and CanGuildBankRepair()
+    local fallback = ns.ModuleRegistry:GetToggleValue("autorepair", "repairFallback")
 
-    if useGuildBank then
-        RepairAllItems(true)
-        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_GUILD"], OneWoW.Format.FormatGold(repairAllCost)))
-    elseif repairAllCost <= GetMoney() then
+    if not fallback then
+        if preferGuild then
+            RepairAllItems(true)
+            PrintGuild(repairAllCost)
+        elseif repairAllCost <= GetMoney() then
+            RepairAllItems(false)
+            PrintPersonal(repairAllCost)
+        else
+            PrintInsufficient()
+        end
+        return
+    end
+
+    local personalCanPay = repairAllCost <= GetMoney()
+    local guildCanPay = CanGuildBankRepair() and repairAllCost <= GuildRepairMoney()
+
+    if preferGuild then
+        if guildCanPay then
+            RepairAllItems(true)
+            PrintGuild(repairAllCost)
+        elseif personalCanPay then
+            RepairAllItems(false)
+            PrintPersonal(repairAllCost)
+        else
+            PrintInsufficient()
+        end
+    elseif personalCanPay then
         RepairAllItems(false)
-        print(ns.L["ADDON_CHAT_PREFIX"] .. string.format(L["AUTOREPAIR_DONE"], OneWoW.Format.FormatGold(repairAllCost)))
+        PrintPersonal(repairAllCost)
+    elseif guildCanPay then
+        RepairAllItems(true)
+        PrintGuild(repairAllCost)
     else
-        print(ns.L["ADDON_CHAT_PREFIX"] .. L["AUTOREPAIR_NO_FUNDS"])
+        PrintInsufficient()
     end
 end

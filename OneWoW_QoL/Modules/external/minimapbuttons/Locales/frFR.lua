@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Collecteur de boutons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d bouton(s) rassemblé(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic gauche pour afficher/masquer",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Survoler pour ouvrir",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic droit pour le menu",
     ["MMBTNS_TOOLTIP_DRAG"] = "Glisser pour déplacer",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Paramètres du collecteur",
     ["MMBTNS_LAYOUT_HEADER"] = "Disposition",
+    ["MMBTNS_LAYOUT_FAN"] = "Disposition en éventail",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Les boutons collectés se déploient en anneau autour de l'icône du collecteur tant que le pointeur est dessus, et se replient quand le pointeur s'en va.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Comportement",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Verrouiller la position",

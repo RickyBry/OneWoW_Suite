@@ -92,4 +92,11 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MAPWORLD_BLUE"] = "Azul",
 
     ["MAPWORLD_CURSOR"] = "Cursor",
+    ["MAPWORLD_GROUP_TRAVEL"] = "Viagem",
+    ["MAPWORLD_TRAVEL_PINS"] = "Marcadores de viagem",
+    ["MAPWORLD_TRAVEL_PINS_DESC"] = "Mostra barcos, zepelins e mestres de voo no mapa-mundi.",
+    ["MAPWORLD_ZONE_LEVELS"] = "Niveis da zona",
+    ["MAPWORLD_ZONE_LEVELS_DESC"] = "Mostra a faixa de nivel da zona e, se o cliente tiver, a pericia de pesca no mapa do continente.",
+    ["MAPWORLD_ZONE_LEVEL"] = "Niveis %d-%d",
+    ["MAPWORLD_FISHING_SKILL"] = "Pesca %d",
 })

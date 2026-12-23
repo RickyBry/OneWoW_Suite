@@ -48,6 +48,104 @@ local function ShouldAutomate()
     return not held
 end
 
+-- Gossip and greeting rows know frequency and trivial before the detail window opens.
+-- Gold and currency show up only on the offer, so those wait for QUEST_DETAIL.
+local function SkipPreview(frequency, isTrivial)
+    if GetToggle("skipDailies") and frequency == Enum.QuestFrequency.Daily then
+        return true
+    end
+    if GetToggle("skipWeeklies") and frequency == Enum.QuestFrequency.Weekly then
+        return true
+    end
+    if GetToggle("skipTrivial") and isTrivial then
+        return true
+    end
+    return false
+end
+
+local function OfferedQuestCosts()
+    local questID = GetQuestID()
+    if questID > 0 and C_QuestLog.GetRequiredMoney(questID) > 0 then
+        return true
+    end
+    if GetQuestMoneyToGet() > 0 then
+        return true
+    end
+    local numCurrencies = GetNumQuestCurrencies()
+    for i = 1, numCurrencies do
+        local info = C_QuestOffer.GetQuestRequiredCurrencyInfo(i)
+        if info and info.requiredAmount > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+local function SkipOfferedQuest()
+    if GetToggle("skipDailies") and QuestIsDaily() then
+        return true
+    end
+    if GetToggle("skipWeeklies") and QuestIsWeekly() then
+        return true
+    end
+    if GetToggle("skipTrivial") then
+        local questID = GetQuestID()
+        if questID > 0 and C_QuestLog.IsQuestTrivial(questID) then
+            return true
+        end
+    end
+    if GetToggle("skipCost") and OfferedQuestCosts() then
+        return true
+    end
+    return false
+end
+
+-- The game already accepted this quest (item or area discovery). Close the
+-- detail window. Do not call AcceptQuest.
+local function CloseAcceptedDetail()
+    if not ns.ModuleRegistry:IsEnabled("questtools") then return end
+    if not QuestFrame:IsShown() or not QuestFrameDetailPanel:IsShown() then return end
+    if not QuestGetAutoAccept() then return end
+    if QuestFrame.autoQuest then
+        AcknowledgeAutoAcceptQuest()
+    else
+        CloseQuest()
+    end
+    if QuestFrame:IsShown() then
+        HideUIPanel(QuestFrame)
+    end
+end
+
+local function SelectGossipOption(opt)
+    if opt.gossipOptionID ~= nil then
+        C_GossipInfo.SelectOption(opt.gossipOptionID)
+        return true
+    end
+    if opt.orderIndex ~= nil then
+        C_GossipInfo.SelectOptionByIndex(opt.orderIndex)
+        return true
+    end
+    return false
+end
+
+local function ActiveComplete(quests)
+    for _, questInfo in ipairs(quests) do
+        if questInfo.isComplete == true or questInfo.isComplete == 1 then
+            return questInfo
+        end
+    end
+    return nil
+end
+
+local function FirstAcceptableAvailable(quests)
+    for _, questInfo in ipairs(quests) do
+        if not SkipPreview(questInfo.frequency, questInfo.isTrivial) then
+            return questInfo
+        end
+    end
+    return nil
+end
+
 local function GetDisplayedTextFromGossipButton(btn)
     if not btn then return nil end
     if btn.GetText then
@@ -188,6 +286,49 @@ function QuestToolsModule:PickQuestGossipOption()
     return ResolveIndexedGossipHits(flagHits, texts, byOrder)
 end
 
+function QuestToolsModule:TryGossipWindow()
+    if not ns.ModuleRegistry:IsEnabled("questtools") then return false end
+    if not ShouldAutomate() then return false end
+    local gf = GossipFrame
+    if gf and not gf:IsShown() then return false end
+
+    local active = C_GossipInfo.GetActiveQuests()
+    local available = C_GossipInfo.GetAvailableQuests()
+
+    if GetToggle("auto_turnin") then
+        local complete = ActiveComplete(active)
+        if complete then
+            C_GossipInfo.SelectActiveQuest(complete.questID)
+            return true
+        end
+    end
+
+    if GetToggle("auto_accept") then
+        local offer = FirstAcceptableAvailable(available)
+        if offer then
+            C_GossipInfo.SelectAvailableQuest(offer.questID)
+            return true
+        end
+    end
+
+    if #active == 0 and #available == 0 then
+        local options = C_GossipInfo.GetOptions()
+        local only = nil
+        local count = 0
+        for _, opt in pairs(options) do
+            count = count + 1
+            only = opt
+            if count > 1 then
+                break
+            end
+        end
+        if count == 1 and only and only.selectOptionWhenOnlyOption and self:IsGossipOptionChoosable(only) then
+            return SelectGossipOption(only)
+        end
+    end
+    return false
+end
+
 function QuestToolsModule:TryAutoGossip()
     if not ns.ModuleRegistry:IsEnabled("questtools") or not GetToggle("auto_gossip") then return false end
     if not ShouldAutomate() then return false end
@@ -216,7 +357,7 @@ function QuestToolsModule:TryAutoGossip()
 end
 
 function QuestToolsModule:ScheduleGossipRetries()
-    if not ns.ModuleRegistry:IsEnabled("questtools") or not GetToggle("auto_gossip") then return end
+    if not ns.ModuleRegistry:IsEnabled("questtools") then return end
     if not ShouldAutomate() then return end
 
     self._gossipRetryToken = (self._gossipRetryToken or 0) + 1
@@ -226,11 +367,12 @@ function QuestToolsModule:ScheduleGossipRetries()
 
     local function step()
         if token ~= self._gossipRetryToken then return end
-        if not GetToggle("auto_gossip") then return end
+        if not ns.ModuleRegistry:IsEnabled("questtools") then return end
         if not ShouldAutomate() then return end
         local gf = GossipFrame
         if gf and not gf:IsShown() then return end
         attempt = attempt + 1
+        if self:TryGossipWindow() then return end
         if self:TryAutoGossip() then return end
         if attempt < maxAttempts then
             C_Timer.After(0.05, step)
@@ -241,7 +383,7 @@ function QuestToolsModule:ScheduleGossipRetries()
 end
 
 function QuestToolsModule:OnGossipOpen()
-    if not ns.ModuleRegistry:IsEnabled("questtools") or not GetToggle("auto_gossip") then return end
+    if not ns.ModuleRegistry:IsEnabled("questtools") then return end
     if not ShouldAutomate() then return end
     self:HookGossipFrameShow()
     self:ScheduleGossipRetries()
@@ -283,17 +425,35 @@ function QuestToolsModule:InitAccept()
     self._acceptFrame = CreateFrame("Frame", "OneWoW_QoL_QuestAccept")
     self._acceptFrame:SetScript("OnEvent", function(_, event)
         if event == "QUEST_DETAIL" then
+            if QuestGetAutoAccept() then
+                C_Timer.After(0, CloseAcceptedDetail)
+                return
+            end
             if not GetToggle("auto_accept") then return end
             if not ShouldAutomate() then return end
-            if QuestGetAutoAccept() then return end
+            if SkipOfferedQuest() then return end
             AcceptQuest()
         elseif event == "QUEST_GREETING" then
-            if not GetToggle("auto_accept") then return end
             if not ShouldAutomate() then return end
-            local numActive = C_GossipInfo.GetNumActiveQuests()
-            for i = 1, numActive do C_GossipInfo.SelectActiveQuest(i) end
-            local numAvail = C_GossipInfo.GetNumAvailableQuests()
-            for i = 1, numAvail do C_GossipInfo.SelectAvailableQuest(i) end
+            if GetToggle("auto_turnin") then
+                local numActive = GetNumActiveQuests()
+                for i = 1, numActive do
+                    local _, isComplete = GetActiveTitle(i)
+                    if isComplete == true or isComplete == 1 then
+                        SelectActiveQuest(i)
+                        return
+                    end
+                end
+            end
+            if not GetToggle("auto_accept") then return end
+            local numAvail = GetNumAvailableQuests()
+            for i = 1, numAvail do
+                local isTrivial, frequency = GetAvailableQuestInfo(i)
+                if not SkipPreview(frequency, isTrivial) then
+                    SelectAvailableQuest(i)
+                    return
+                end
+            end
         end
     end)
 end
@@ -648,6 +808,253 @@ function QuestToolsModule:UnregisterDialogKeyEvents()
     QueueDialogSync()
 end
 
+-- Zone watch: untrack quests whose next step is outside the current zone, remember
+-- that zone, and track them again on return. Pinned quests stay tracked.
+local zoneScanQueued = false
+
+local function ZoneMapForMap(mapID)
+    local guard = 0
+    while mapID and mapID > 0 and guard < 12 do
+        local info = C_Map.GetMapInfo(mapID)
+        if not info then return nil end
+        local mapType = info.mapType
+        if mapType == Enum.UIMapType.Zone or mapType == Enum.UIMapType.Dungeon or mapType == Enum.UIMapType.Orphan then
+            return info.mapID
+        end
+        if mapType == Enum.UIMapType.Micro then
+            local parentID = info.parentMapID
+            local parent = parentID and parentID > 0 and C_Map.GetMapInfo(parentID)
+            if parent and (parent.mapType == Enum.UIMapType.Zone or parent.mapType == Enum.UIMapType.Dungeon) then
+                return parent.mapID
+            end
+            return info.mapID
+        end
+        mapID = info.parentMapID
+        guard = guard + 1
+    end
+    return nil
+end
+
+local function PlayerZoneMap()
+    local mapID = C_Map.GetBestMapForUnit("player")
+    if not mapID or mapID == 0 then return nil end
+    local info = C_Map.GetMapInfo(mapID)
+    if not info then return nil end
+    if info.mapType == Enum.UIMapType.Continent or info.mapType == Enum.UIMapType.World or info.mapType == Enum.UIMapType.Cosmic then
+        return nil
+    end
+    return ZoneMapForMap(mapID)
+end
+
+local function QuestZoneMap(questID)
+    local mapID = C_QuestLog.GetNextWaypoint(questID)
+    if not mapID or mapID == 0 then return nil end
+    return ZoneMapForMap(mapID)
+end
+
+local function Pins()
+    local bucket = ns.ModuleRegistry:GetModuleBucket("questtools")
+    if type(bucket.pinnedQuests) ~= "table" then
+        bucket.pinnedQuests = {}
+    end
+    return bucket.pinnedQuests
+end
+
+local function PlayerHeld()
+    local guid = UnitGUID("player")
+    if not guid then return nil end
+    local bucket = ns.ModuleRegistry:GetModuleBucket("questtools")
+    if type(bucket.heldWatches) ~= "table" then
+        bucket.heldWatches = {}
+    end
+    if type(bucket.heldWatches[guid]) ~= "table" then
+        bucket.heldWatches[guid] = {}
+    end
+    return bucket.heldWatches[guid]
+end
+
+local function SetPinned(questID, pinnedOn)
+    local pins = Pins()
+    if pinnedOn then
+        pins[questID] = true
+    else
+        pins[questID] = nil
+    end
+end
+
+local function WatchedQuestUnderCursor()
+    local foci = GetMouseFoci()
+    for _, frame in ipairs(foci) do
+        local current = frame
+        local guard = 0
+        while current and guard < 16 do
+            local questID = current.id
+            if type(questID) == "number" and C_QuestLog.GetQuestWatchType(questID) then
+                return questID
+            end
+            current = current:GetParent()
+            guard = guard + 1
+        end
+    end
+    return nil
+end
+
+local function MenuQuestID(owner)
+    if owner and type(owner.questID) == "number" then
+        if C_QuestLog.GetQuestWatchType(owner.questID) then
+            return owner.questID
+        end
+        return nil
+    end
+    return WatchedQuestUnderCursor()
+end
+
+local function AddPinMenu(owner, root)
+    if not ns.ModuleRegistry:IsEnabled("questtools") or not GetToggle("zoneTracker") then return end
+    local questID = MenuQuestID(owner)
+    if not questID then return end
+    local pinned = Pins()[questID] and true or false
+    local label = pinned and RECENT_ALLIES_MENU_BUTTON_LABEL_UNPIN or RECENT_ALLIES_MENU_BUTTON_LABEL_PIN
+    local tip = pinned and L["QUESTTOOLS_UNPIN_TOOLTIP"] or L["QUESTTOOLS_PIN_TOOLTIP"]
+    root:CreateDivider()
+    local button = root:CreateButton(label, function()
+        SetPinned(questID, not pinned)
+        QuestToolsModule:ApplyZoneTracking()
+    end)
+    button:SetTooltip(function(tooltip)
+        GameTooltip_SetTitle(tooltip, label)
+        GameTooltip_AddNormalLine(tooltip, tip, true)
+    end)
+end
+
+local function QueueZoneScan()
+    if zoneScanQueued or not QuestToolsModule._zoneTrackerOn then return end
+    if not GetToggle("zoneTracker") or not ns.ModuleRegistry:IsEnabled("questtools") then return end
+    zoneScanQueued = true
+    C_Timer.After(0, function()
+        zoneScanQueued = false
+        QuestToolsModule:ApplyZoneTracking()
+    end)
+end
+
+function QuestToolsModule:ApplyZoneTracking()
+    if not self._zoneTrackerOn then return end
+    if not GetToggle("zoneTracker") or not ns.ModuleRegistry:IsEnabled("questtools") then return end
+    local playerZone = PlayerZoneMap()
+    if not playerZone then return end
+    local held = PlayerHeld()
+    if not held then return end
+    local pins = Pins()
+
+    local watched = {}
+    local numWatches = C_QuestLog.GetNumQuestWatches()
+    for i = 1, numWatches do
+        local questID = C_QuestLog.GetQuestIDForQuestWatchIndex(i)
+        if questID and questID > 0 then
+            watched[#watched + 1] = questID
+        end
+    end
+
+    for _, questID in ipairs(watched) do
+        if not pins[questID] and not C_QuestLog.IsOnMap(questID) then
+            C_QuestLog.RemoveQuestWatch(questID)
+            held[questID] = QuestZoneMap(questID) or playerZone or true
+        end
+    end
+
+    local heldIDs = {}
+    for questID in pairs(held) do
+        heldIDs[#heldIDs + 1] = questID
+    end
+    for _, questID in ipairs(heldIDs) do
+        if not C_QuestLog.IsOnQuest(questID) then
+            held[questID] = nil
+        elseif pins[questID] then
+            C_QuestLog.AddQuestWatch(questID)
+            held[questID] = nil
+        else
+            if C_QuestLog.IsOnMap(questID) then
+                C_QuestLog.AddQuestWatch(questID)
+                held[questID] = nil
+            else
+                local liveZone = QuestZoneMap(questID)
+                if liveZone then
+                    held[questID] = liveZone
+                end
+            end
+        end
+    end
+
+    for questID in pairs(pins) do
+        if C_QuestLog.IsOnQuest(questID) and not C_QuestLog.GetQuestWatchType(questID) then
+            C_QuestLog.AddQuestWatch(questID)
+            held[questID] = nil
+        end
+    end
+end
+
+function QuestToolsModule:RestoreHeldWatches()
+    local held = PlayerHeld()
+    if not held then return end
+    local heldIDs = {}
+    for questID in pairs(held) do
+        heldIDs[#heldIDs + 1] = questID
+    end
+    for _, questID in ipairs(heldIDs) do
+        if C_QuestLog.IsOnQuest(questID) then
+            C_QuestLog.AddQuestWatch(questID)
+        end
+        held[questID] = nil
+    end
+end
+
+function QuestToolsModule:EnableZoneTracker()
+    if self._zoneTrackerOn then
+        QueueZoneScan()
+        return
+    end
+    self._zoneTrackerOn = true
+    OneWoW_QoL:RegisterEnteringWorldHandler("questtools.zone", function()
+        QueueZoneScan()
+    end)
+    if not self._zoneFrame then
+        self._zoneFrame = OneWoW_GUI:CreateLayoutFrame(UIParent, { name = "OneWoW_QoL_QuestZoneTracker" })
+        self._zoneFrame:SetScript("OnEvent", function()
+            QueueZoneScan()
+        end)
+    end
+    self._zoneFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    self._zoneFrame:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
+    QueueZoneScan()
+end
+
+function QuestToolsModule:DisableZoneTracker(restore)
+    if self._zoneFrame then
+        self._zoneFrame:UnregisterAllEvents()
+    end
+    OneWoW_QoL:UnregisterEnteringWorldHandler("questtools.zone")
+    self._zoneTrackerOn = false
+    zoneScanQueued = false
+    if restore then
+        self:RestoreHeldWatches()
+    end
+end
+
+function QuestToolsModule:RegisterPinMenus()
+    if self._pinMenusRegistered then return end
+    self._pinMenusRegistered = true
+    OneWoW_GUI:ModifyMenu("MENU_QUEST_OBJECTIVE_TRACKER", function(root, contextData)
+        AddPinMenu(contextData or root, root)
+    end)
+    OneWoW_GUI:ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", function(root, contextData)
+        AddPinMenu(contextData or root, root)
+    end)
+end
+
+function QuestToolsModule:UnregisterPinMenus()
+    -- Menu hooks stay installed. AddPinMenu returns when the module or zone tracker is off.
+end
+
 function QuestToolsModule:OnEnable()
     self:InitAccept()
     self:InitTurnin()
@@ -666,8 +1073,10 @@ function QuestToolsModule:OnEnable()
     self._acceptFrame:RegisterEvent("QUEST_GREETING")
     self._turninFrame:RegisterEvent("QUEST_PROGRESS")
     self._turninFrame:RegisterEvent("QUEST_COMPLETE")
-    if GetToggle("auto_gossip") then
-        self:RegisterGossipEvents()
+    self:RegisterGossipEvents()
+    self:RegisterPinMenus()
+    if GetToggle("zoneTracker") then
+        self:EnableZoneTracker()
     end
 end
 
@@ -676,20 +1085,13 @@ function QuestToolsModule:OnDisable()
     if self._turninFrame then self._turninFrame:UnregisterAllEvents() end
     self:UnregisterGossipEvents()
     self:UnregisterDialogKeyEvents()
+    self:DisableZoneTracker(true)
+    self:UnregisterPinMenus()
     if self._goldIcon then self._goldIcon:Hide() end
 end
 
 function QuestToolsModule:OnToggle(toggleId, value)
-    if toggleId == "auto_accept" then
-        if self._acceptFrame then
-            if value then
-                self._acceptFrame:RegisterEvent("QUEST_DETAIL")
-                self._acceptFrame:RegisterEvent("QUEST_GREETING")
-            else
-                self._acceptFrame:UnregisterAllEvents()
-            end
-        end
-    elseif toggleId == "auto_turnin" then
+    if toggleId == "auto_turnin" then
         if self._turninFrame then
             if value then
                 self._turninFrame:RegisterEvent("QUEST_PROGRESS")
@@ -702,17 +1104,17 @@ function QuestToolsModule:OnToggle(toggleId, value)
         if not value and self._goldIcon then
             self._goldIcon:Hide()
         end
-    elseif toggleId == "auto_gossip" then
-        if value then
-            self:RegisterGossipEvents()
-        else
-            self:UnregisterGossipEvents()
-        end
     elseif toggleId == "dialog_keybinds" then
         if value then
             self:RegisterDialogKeyEvents()
         else
             self:UnregisterDialogKeyEvents()
+        end
+    elseif toggleId == "zoneTracker" then
+        if value then
+            self:EnableZoneTracker()
+        else
+            self:DisableZoneTracker(true)
         end
     end
 end

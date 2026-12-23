@@ -316,6 +316,15 @@ local function BuildContent(container, onRelayout)
         return math.max(1, math.abs(cy))
     end)
 
+    if ns.Flavor == "forever" then
+        stack:AddCard("travel", L["MAPWORLD_GROUP_TRAVEL"], function(content, contentWidth)
+            local cy = 0
+            cy = InlineToggle(content, cy, "travelPins", "MAPWORLD_TRAVEL_PINS", contentWidth)
+            cy = InlineToggle(content, cy, "zoneLevels", "MAPWORLD_ZONE_LEVELS", contentWidth)
+            return math.max(1, math.abs(cy))
+        end)
+    end
+
     stack:AddCard("map", L["MAPWORLD_GROUP_MAP"], function(content, contentWidth)
         local cy = 0
         cy = InlineToggle(content, cy, "useMapFrameAlpha", "MAPWORLD_MAP_ALPHA", contentWidth)

@@ -11,6 +11,7 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Coletor de botões",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d botão(ões) reunido(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clique esquerdo para alternar",
+    ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passe o mouse para abrir",
     ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clique direito para o menu",
     ["MMBTNS_TOOLTIP_DRAG"] = "Arraste para mover",
 
@@ -50,6 +51,8 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["MMBTNS_SETTINGS_HEADER"] = "Configurações do coletor",
     ["MMBTNS_LAYOUT_HEADER"] = "Disposição",
+    ["MMBTNS_LAYOUT_FAN"] = "Disposição em leque",
+    ["MMBTNS_LAYOUT_FAN_DESC"] = "Os botões coletados se abrem em um anel ao redor do ícone do coletor enquanto o ponteiro está sobre ele, e se recolhem quando o ponteiro sai.",
     ["MMBTNS_BEHAVIOR_HEADER"] = "Comportamento",
 
     ["MMBTNS_CONTEXT_LOCK"] = "Travar posição",
