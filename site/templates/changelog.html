@@ -1,0 +1,34 @@
+<article class="page wrap">
+  <header class="page-head">
+    <p class="eyebrow">{{changelog_eyebrow}}</p>
+    <h1>{{changelog_title}}</h1>
+    {{docs_note}}
+  </header>
+
+  <div class="cl-switch" role="tablist">
+    <button type="button" class="is-on" data-cl-tab="latest">{{latest_update}}</button>
+    <span class="cl-pipe" aria-hidden="true">|</span>
+    <button type="button" data-cl-tab="pending">{{pending_work}}</button>
+  </div>
+
+  <section class="cl-panel is-on" id="latest" data-cl-panel="latest">
+    <h2>{{latest_update}}</h2>
+    <div class="prose" data-live="latest">
+{{latest_html}}
+    </div>
+  </section>
+
+  <section class="cl-panel" id="pending" data-cl-panel="pending" hidden>
+    <h2>{{pending_work}}</h2>
+    <div class="prose" data-live="pending">
+{{pending_html}}
+    </div>
+  </section>
+
+  <section class="older">
+    <h2>{{older_releases}}</h2>
+    <div class="prose" data-live="older">
+{{older_html}}
+    </div>
+  </section>
+</article>

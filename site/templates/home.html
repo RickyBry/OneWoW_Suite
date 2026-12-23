@@ -1,0 +1,113 @@
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow" data-live="version" data-live-tpl="{{hero_eyebrow_tpl}}">{{hero_eyebrow}}</p>
+      <h1>{{hero_title}}<span class="hero-line2">{{hero_line2}}</span></h1>
+      <p class="lead">{{hero_pitch}}</p>
+    </div>
+    <div class="hero-mark">
+      <img src="{{root}}media/brand/onewow_icon.png" alt="OneWoW" width="220" height="220">
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="dl-grid hero-dl">
+      <section class="dl-card">
+        <p class="eyebrow">{{dl_recommended}}</p>
+        <h2>{{dl_current_title}}</h2>
+        <p class="dl-when muted" data-live="dl-when" data-live-kind="current">{{live_loading}}</p>
+        <p data-live="dl-current" data-live-tpl="{{dl_current_tpl}}">{{dl_current_body}}</p>
+        <a class="btn btn-primary" href="{{current_zip}}" data-live-zip="current">{{btn_download_zip}}</a>
+        {{curseforge_button}}
+      </section>
+      <section class="dl-card">
+        <p class="eyebrow">{{dl_in_progress}}</p>
+        <h2>{{dl_nightly_title}}</h2>
+        <p class="dl-when muted" data-live="dl-when" data-live-kind="nightly">{{live_loading}}</p>
+        <p data-live="dl-nightly" data-live-tpl="{{dl_nightly_tpl}}">{{dl_nightly_body}}</p>
+        <a class="btn btn-ghost" href="{{nightly_zip}}" data-live-zip="nightly">{{btn_nightly_zip}}</a>
+        <a class="btn btn-ghost" href="{{locale}}docs/install/index.html">{{btn_open_install}}</a>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="wrap stats-grid">
+    <div class="stat"><strong>{{stat_locales}}</strong><span>{{stat_locales_label}}</span></div>
+    <div class="stat"><strong>{{stat_modules}}</strong><span>{{stat_modules_label}}</span></div>
+    <div class="stat"><strong>{{stat_qol}}</strong><span>{{stat_qol_label}}</span></div>
+    <div class="stat"><strong>{{stat_hub}}</strong><span>{{stat_hub_label}}</span></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>{{shots_hub_heading}}</h2>
+    <p class="section-lead">{{shots_hub_lead}}</p>
+{{hub_gallery}}
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>{{what_you_get}}</h2>
+    <p class="section-lead">{{what_you_get_lead}}</p>
+    <div class="card-grid">
+{{feature_cards}}
+    </div>
+  </div>
+</section>
+
+<section class="band band-alt">
+  <div class="wrap split">
+    <div>
+      <h2>{{whats_new}}</h2>
+      <p class="section-lead">{{whats_new_lead}}</p>
+    </div>
+    <a class="btn btn-ghost" href="{{locale}}changelog/index.html">{{full_changelog}}</a>
+  </div>
+  <div class="wrap prose excerpt" data-live="excerpt">
+{{changelog_excerpt}}
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>{{support_title}}</h2>
+      <p class="section-lead">{{support_home_lead}}</p>
+    </div>
+    <a class="btn btn-ghost" href="{{locale}}support/index.html">{{nav_support}}</a>
+  </div>
+</section>
+
+<section class="band band-alt">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">{{app_eyebrow}}</p>
+      <h2>{{app_title}}</h2>
+      <p class="section-lead">{{app_lead}}</p>
+    </div>
+    <a class="btn btn-primary" href="{{app_url}}" rel="noopener">{{btn_open_app}}</a>
+  </div>
+  <div class="wrap">
+    <div class="card-grid">
+      <div class="card card-static">
+        <h3>{{app_card_roster_title}}</h3>
+        <p>{{app_card_roster}}</p>
+      </div>
+      <div class="card card-static">
+        <h3>{{app_card_progress_title}}</h3>
+        <p>{{app_card_progress}}</p>
+      </div>
+      <div class="card card-static">
+        <h3>{{app_card_storage_title}}</h3>
+        <p>{{app_card_storage}}</p>
+      </div>
+      <div class="card card-static">
+        <h3>{{app_card_collections_title}}</h3>
+        <p>{{app_card_collections}}</p>
+      </div>
+    </div>
+  </div>
+</section>

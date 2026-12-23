@@ -4,9 +4,11 @@ Install **OneWoW** (required) plus only the optional `OneWoW_*` folders you want
 
 | Source | Notes |
 |--------|--------|
-| **CurseForge** | Install and update like any other addon |
-| **Discord** | Community bot command that gives a zip in the same shape CurseForge would |
-| **GitHub** | Fine if you already clone repos — this page does not teach git |
+| **CurseForge** | Install and update individual addons like any other addon |
+| **Wago Addons** | Install and update individual addons via the Wago app or site |
+| **WoWInterface** | Download individual addons from WoWInterface |
+| **GitHub Releases** | **Full OneWoW Suite** zip (all 11 addons / 32 folders) — Current Release (stable) or Nightly (`main`) |
+| **Discord** | Use `/1w-download` for direct links to the Full Suite Current Release and Nightly zips |
 
 Site and community: [https://onewow.net/](https://onewow.net/)
 

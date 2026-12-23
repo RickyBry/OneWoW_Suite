@@ -50,7 +50,7 @@ jobs:
             echo "- Tip: \`${TIP}\`"
             echo "- Updated: ${STAMP}"
             echo
-            echo "Source: current \`main\` tip (not a CurseForge release)."
+            echo "Full OneWoW Suite — all 11 addons (32 folders), built from the latest \`main\` tip."
           } > "${RUNNER_TEMP}/nightly-notes.md"
           # Draft and republish so the release date shows this build. The tag stays put
           # (--target only sets the release field; it never moves an existing tag).

@@ -1,0 +1,36 @@
+{
+  "site_name": "OneWoW",
+  "tagline": "A modular World of Warcraft addon suite for Retail.",
+  "pitch": "One shared hub, unified themes, eleven locales, and optional features you turn on only when you need them.",
+  "discord_url": "https://discord.gg/6vnabDVnDu",
+  "app_url": "https://app.onewow.net",
+  "github_url": "https://github.com/RickyBry/OneWoW_Suite",
+  "github_issues_url": "https://github.com/RickyBry/OneWoW_Suite/issues",
+  "github_new_issue_url": "https://github.com/RickyBry/OneWoW_Suite/issues/new",
+  "github_wiki_url": "https://github.com/RickyBry/OneWoW_Suite/wiki",
+  "curseforge_url": "https://www.curseforge.com/wow/addons/onewow-core-notes-alt-tracker-qol",
+  "support_email": "support@onewow.net",
+  "site_origin": "https://onewow.net",
+  "downloads": {
+    "current": "https://github.com/RickyBry/OneWoW_Suite/releases/download/current-release/OneWoW-Suite-Current.zip",
+    "nightly": "https://github.com/RickyBry/OneWoW_Suite/releases/download/nightly/OneWoW-Suite-Nightly.zip"
+  },
+  "hosts": {
+    "curseforge": "https://www.curseforge.com/wow/addons/onewow-core-notes-alt-tracker-qol",
+    "github": "https://github.com/RickyBry/OneWoW_Suite/releases",
+    "wago": "https://addons.wago.io/addons/onewow",
+    "wowinterface": "https://www.wowinterface.com/downloads/fileinfo.php?id=27408"
+  },
+  "features": [
+    {"id": "bags", "title_key": "MODULE_BAGS", "icon": "bags.png", "wiki": "Bags.md", "blurb_key": "feat_bags"},
+    {"id": "qol", "title_key": "MODULE_QOL", "icon": "qol.png", "wiki": "QoL.md", "blurb_key": "feat_qol"},
+    {"id": "alttracker", "title_key": "MODULE_ALTTRACKER", "icon": "alttracker.png", "wiki": "AltTracker.md", "blurb_key": "feat_alttracker"},
+    {"id": "catalog", "title_key": "MODULE_CATALOG", "icon": "catalog.png", "wiki": "Catalog.md", "blurb_key": "feat_catalog"},
+    {"id": "trackers", "title_key": "MODULE_TRACKERS", "icon": "trackers.png", "wiki": "Trackers.md", "blurb_key": "feat_trackers"},
+    {"id": "notes", "title_key": "MODULE_NOTES", "icon": "notes.png", "wiki": "Notes.md", "blurb_key": "feat_notes"},
+    {"id": "shopping-list", "title_key": "MODULE_SHOPPINGLIST", "icon": "shoppinglist.png", "wiki": "Shopping-List.md", "blurb_key": "feat_shopping"},
+    {"id": "mail", "title_key": "MAIL", "icon": "mail.png", "wiki": "Mail.md", "blurb_key": "feat_mail"},
+    {"id": "direct-deposit", "title_key": "MODULE_DIRECTDEPOSIT", "icon": "directdeposit.png", "wiki": "Direct-Deposit.md", "blurb_key": "feat_deposit"},
+    {"id": "devtool", "title_key": "MODULE_DEVTOOLS", "icon": "devtools.png", "wiki": "DevTool.md", "blurb_key": "feat_devtool"}
+  ]
+}

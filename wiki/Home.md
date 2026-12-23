@@ -46,7 +46,7 @@ You do **not** need every folder. Catalog uses companion **CatDB** folders (one 
 * [FAQ](FAQ) — common install and setup questions
 * [About](About) — who ships it, public source, quality bar
 * [Compare](Compare) — vs Altoholic, All The Things, and Bagnon
-* Support (docs, email, Discord, CurseForge, GitHub): [https://onewow.net/support/](https://onewow.net/support/)
+* Support (docs, email, Discord, CurseForge, Wago, WoWInterface, GitHub): [https://onewow.net/support/](https://onewow.net/support/)
 
 ## Related
 

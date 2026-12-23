@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="{{html_lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{canonical}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OneWoW">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:image" content="{{og_image}}">
+  <meta property="og:locale" content="{{og_locale}}">
+{{og_locales}}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{description}}">
+  <meta name="twitter:image" content="{{og_image}}">
+  <link rel="icon" href="{{root}}media/brand/neutral-mini.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{root}}css/site.css">
+{{hreflang}}
+{{json_ld}}
+</head>
+<body data-locale="{{locale}}" data-root="{{root}}" data-live-loading="{{live_loading}}" data-live-error="{{live_error}}">
+  <a class="skip" href="#main">{{skip}}</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="{{home}}">
+        <img class="brand-logo" src="{{root}}media/brand/neutral-mini.png" alt="" width="36" height="36">
+        <span class="brand-name">OneWoW</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="{{home}}"{{on_home}}>{{nav_home_label}}</a>
+        <a href="{{locale}}features/index.html"{{on_features}}>{{nav_features}}</a>
+        <a class="nav-ext" href="{{app_url}}" rel="noopener">{{nav_app}}</a>
+        <a href="{{locale}}docs/install/index.html"{{on_docs}}>{{nav_docs}}</a>
+        <a href="{{locale}}changelog/index.html"{{on_changelog}}>{{nav_changelog}}</a>
+        <a href="{{locale}}download/index.html"{{on_download}}>{{nav_download}}</a>
+        <a href="{{locale}}support/index.html"{{on_support}}>{{nav_support}}</a>
+      </nav>
+      {{lang_switcher}}
+    </div>
+  </header>
+  <main id="main">
+{{body}}
+  </main>
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <div class="foot-brand-row">
+        <img src="{{root}}media/brand/neutral-mini.png" alt="" width="28" height="28">
+        <div>
+          <p class="foot-brand">OneWoW</p>
+          <p class="muted">{{footer_tag}}</p>
+          <p class="muted footer-legal">Copyright 2026 Ignored Society LLC. All rights reserved. OneWoW is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+        </div>
+      </div>
+      <div class="foot-links">
+        <a href="{{locale}}about/index.html">{{nav_about}}</a>
+        <a href="{{app_url}}" rel="noopener">{{nav_app}}</a>
+        <a href="{{locale}}compare/index.html">{{nav_compare}}</a>
+        <a href="{{locale}}support/index.html">{{nav_support}}</a>
+        <a href="{{locale}}download/index.html">{{nav_download}}</a>
+        <a href="{{discord_url}}" rel="noopener">{{nav_discord}}</a>
+        {{curseforge_link}}
+        <a href="{{github_url}}" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+  <script src="{{root}}js/site.js"></script>
+</body>
+</html>

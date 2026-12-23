@@ -1,0 +1,32 @@
+<article class="page wrap">
+  <header class="page-head">
+    <p class="eyebrow">{{download_eyebrow}}</p>
+    <h1>{{download_title}}</h1>
+    <p class="lead">{{download_lead}}</p>
+    {{docs_note}}
+  </header>
+
+  <div class="dl-grid">
+    <section class="dl-card">
+      <p class="eyebrow">{{dl_recommended}}</p>
+      <h2>{{dl_current_title}}</h2>
+      <p class="dl-when muted" data-live="dl-when" data-live-kind="current">{{live_loading}}</p>
+      <p data-live="dl-current" data-zip-version="1" data-live-tpl="{{dl_current_tpl}}">{{dl_current_body}}</p>
+      <a class="btn btn-primary" href="{{current_zip}}" data-live-zip="current">{{btn_download_zip}}</a>
+      {{curseforge_button}}
+    </section>
+    <section class="dl-card">
+      <p class="eyebrow">{{dl_in_progress}}</p>
+      <h2>{{dl_nightly_title}}</h2>
+      <p class="dl-when muted" data-live="dl-when" data-live-kind="nightly">{{live_loading}}</p>
+      <p data-live="dl-nightly" data-live-tpl="{{dl_nightly_tpl}}">{{dl_nightly_body}}</p>
+      <a class="btn btn-ghost" href="{{nightly_zip}}" data-live-zip="nightly">{{btn_nightly_zip}}</a>
+    </section>
+  </div>
+
+  {{download_hosts}}
+
+  <div class="prose">
+{{content}}
+  </div>
+</article>

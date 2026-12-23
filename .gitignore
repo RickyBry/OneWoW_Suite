@@ -56,3 +56,6 @@ devconfig/
 website/
 AGENTS.md
 CLAUDE.md
+
+# Generated website output (built by CI for GitHub Pages)
+site/_site/
