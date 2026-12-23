@@ -487,6 +487,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog carica solo l'espansione in cui ti trovi, così le schede si aprono più in fretta e usano meno memoria. Scegli un'espansione o Tutte in un filtro, oppure scrivi almeno due lettere in Ricerca oggetti, per caricare il resto. In questa zona elenca ancora ogni spedizione, incursione e Scorribanda della tua mappa.",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Segnaposto sulla mappa",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins mette tesori, rari, venditori, glifi, festività, portali e gli altri tipi di pin di ogni espansione nel proprio pacchetto. Attiva o disattiva un pacchetto nella scheda Pins. I pacchetti delle espansioni che non usavi già partono spenti. I pin che hai salvato tu restano uguali. Trascina l'elenco degli spilli per sganciarlo e salvarne la posizione. Passa il mouse sull'elenco per riattivare Aggancia alle note di zona.",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - Pacchetti pin di Midnight",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins ora elenca solo i pacchetti di Midnight. Gli elenchi delle espansioni precedenti non sono inclusi. Importa una stringa pacchetto se vuoi ancora quei pin. I pin che hai salvato tu restano uguali.",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "Configura gli altri personaggi senza disconnetterti. Nelle impostazioni, scegli un ruolo o un personaggio in Applica a. Puoi anche impostare la priorità dei ruoli e vedere in anteprima gli elenchi dei personaggi.",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "Crea icone per note, segnaposto sulla mappa, sovrapposizioni e altro. Arrotonda, anima e colora separatamente lo sfondo, la cornice e l'icona. Collega più icone a un modello per aggiornarle insieme oppure usa una copia che puoi modificare separatamente. L'elenco delle immagini ora include le cartelle di icone organizzate.",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "Cerca",
@@ -1587,4 +1589,5 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_NOTES_018"] = "Note fissate, note di zona, l'elenco OneWay Pins e i tracker fissati condividono lo stesso pulsante minimizza, la stessa X e lo stesso doppio clic. Minimizzata, ogni finestra mostra solo la barra del titolo.",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Elimina su una nota usa l'immagine del cestino. Fissa usa l'immagine del pin, le proprietà nota usano l'immagine impostazioni, e l'avviso usa l'immagine avviso. Crea punto di passaggio su un PNG usa l'immagine del percorso. Reimposta, aggiungi ed elimina su una cosa da fare usano quelle immagini. Gestisci categorie usa l'immagine gestisci, l'aiuto usa l'immagine aiuto, e l'ordinamento usa l'immagine ordina.",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins ora elenca solo i pacchetti di Midnight. Da Classic a The War Within, e Other, non sono più inclusi. Importa una stringa pacchetto se vuoi ancora quei pin. I pin che hai salvato tu restano uguali.",
 })

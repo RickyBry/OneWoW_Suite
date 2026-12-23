@@ -1177,9 +1177,15 @@ local function EachPin(pins, fn)
     end
 end
 
---- Load every wanted expansion's map-pin topic. Pin rows live in those
---- addons, so a set cannot be listed until its addon has loaded. Only the
---- mappin topic is activated.
+-- Retail Midnight is pack 12. Older expansion pin lists are import-only.
+local SHIPPED_MAPPIN_EXPANSION_ID = 12
+
+local function EraShipsMapPins(era)
+    return era.expansionID == SHIPPED_MAPPIN_EXPANSION_ID
+end
+
+--- Load Midnight map-pin packs. Older expansion lists are not shipped.
+--- Only the mappin topic is activated.
 ---@return table wasLoaded [addon] = true when it was already loaded
 function CatalogData:EnsureMapPinPacks()
     ScanInstalled()
@@ -1189,7 +1195,7 @@ function CatalogData:EnsureMapPinPacks()
         local era = eras[i]
         local loaded = C_AddOns.IsAddOnLoaded(era.addon)
         wasLoaded[era.addon] = loaded and true or false
-        if ns:IsFeatureWanted(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
+        if EraShipsMapPins(era) and ns:IsFeatureWanted(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
             if not loaded or not self:IsTopicActivated(era.addon, "mappin") then
                 need = true
             end
@@ -1201,7 +1207,7 @@ function CatalogData:EnsureMapPinPacks()
     mapPinPackCache = nil
     for i = 1, #eras do
         local era = eras[i]
-        if ns:IsFeatureWanted(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
+        if EraShipsMapPins(era) and ns:IsFeatureWanted(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
             if not wasLoaded[era.addon] then
                 ns:EnsureLoaded(era.addon, { deferInCombat = true })
             end
@@ -1222,48 +1228,50 @@ function CatalogData:GetMapPinPacks()
     local out = {}
     for i = 1, #eras do
         local era = eras[i]
-        if C_AddOns.IsAddOnLoaded(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
-            self:ActivateTopic(era.addon, "mappin")
-        end
-        local pins = self.shippedPins[era.addon]
-        if type(pins) == "table" then
-            local groups = {}
-            local order = {}
-            EachPin(pins, function(pin)
-                if type(pin) ~= "table" then
-                    return
+        if EraShipsMapPins(era) then
+            if C_AddOns.IsAddOnLoaded(era.addon) and self:IsTopicEnabled(era.addon, "mappin") then
+                self:ActivateTopic(era.addon, "mappin")
+            end
+            local pins = self.shippedPins[era.addon]
+            if type(pins) == "table" then
+                local groups = {}
+                local order = {}
+                EachPin(pins, function(pin)
+                    if type(pin) ~= "table" then
+                        return
+                    end
+                    CleanPinNote(pin)
+                    local set = PinSet(pin)
+                    local list = groups[set]
+                    if not list then
+                        list = {}
+                        groups[set] = list
+                        tinsert(order, set)
+                    end
+                    tinsert(list, pin)
+                end)
+                sort(order, function(a, b)
+                    local oa = PIN_SET_ORDER[a] or 50
+                    local ob = PIN_SET_ORDER[b] or 50
+                    if oa == ob then
+                        return a < b
+                    end
+                    return oa < ob
+                end)
+                local expansion = SUITE_TO_LE[era.expansionID]
+                for s = 1, #order do
+                    local set = order[s]
+                    tinsert(out, {
+                        id = "catdb:" .. era.addon .. ":" .. set,
+                        eraTitle = era.title,
+                        set = set,
+                        setOrder = PIN_SET_ORDER[set] or 50,
+                        expansion = expansion,
+                        pins = groups[set],
+                        shipped = true,
+                        addon = era.addon,
+                    })
                 end
-                CleanPinNote(pin)
-                local set = PinSet(pin)
-                local list = groups[set]
-                if not list then
-                    list = {}
-                    groups[set] = list
-                    tinsert(order, set)
-                end
-                tinsert(list, pin)
-            end)
-            sort(order, function(a, b)
-                local oa = PIN_SET_ORDER[a] or 50
-                local ob = PIN_SET_ORDER[b] or 50
-                if oa == ob then
-                    return a < b
-                end
-                return oa < ob
-            end)
-            local expansion = SUITE_TO_LE[era.expansionID]
-            for s = 1, #order do
-                local set = order[s]
-                tinsert(out, {
-                    id = "catdb:" .. era.addon .. ":" .. set,
-                    eraTitle = era.title,
-                    set = set,
-                    setOrder = PIN_SET_ORDER[set] or 50,
-                    expansion = expansion,
-                    pins = groups[set],
-                    shipped = true,
-                    addon = era.addon,
-                })
             end
         end
     end

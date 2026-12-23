@@ -345,6 +345,7 @@ ns.WhatsNewData = {
             notes = {
                 { titleKey = "WHATS_NEW_R7_REWRITE_TITLE", bodyKey = "WHATS_NEW_R7_NOTES_BODY" },
                 { titleKey = "WHATS_NEW_R7_NOTESFEAT_TITLE", bodyKey = "WHATS_NEW_R7_NOTESFEAT_BODY" },
+                { titleKey = "WHATS_NEW_H_MIDNIGHTPACKS_TITLE", bodyKey = "WHATS_NEW_H_MIDNIGHTPACKS_BODY" },
             },
             changes = {
                 "WHATS_NEW_C_NOTES_001",
@@ -366,6 +367,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_NOTES_017",
                 "WHATS_NEW_C_NOTES_018",
                 "WHATS_NEW_C_NOTES_019",
+                "WHATS_NEW_C_NOTES_020",
             },
         },
     },

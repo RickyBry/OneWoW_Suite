@@ -487,6 +487,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只加载你所在的资料片，因此标签打开更快、占用内存更少。在筛选中选择资料片或全部，或在物品搜索中输入两个及以上字母，即可加载其余资料片。本区域仍会列出地图上的所有地下城、团队副本和地下堡。",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地图标记",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins 把每个资料片的宝藏、稀有、商人、雕文、节日、传送门和其他种类的地图钉各自做成一个包。在 Pins 标签里打开或关闭一个包。你还没用过的资料片包默认是关的。你自己保存的钉不会变。拖动标记列表即可取消停靠并保存位置。将鼠标移到列表上即可重新开启「停靠到区域笔记」。",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - 至暗之夜地图钉包",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins 现在只列出至暗之夜包。旧资料片列表不再包含。如果还需要那些钉，请导入包字符串。你自己保存的钉不会变。",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "无需切换角色即可设置其他角色。在设置的应用对象中选择分组或角色。你还可以调整分组优先级并预览角色列表。",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "为笔记、地图标记、叠加层等设计图标。你可以分别设置背景、边框和图标的圆角、动画和颜色。将多个图标关联到同一预设即可一起更新，也可以使用副本单独编辑。图案列表现在包含整理后的图标文件夹。",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "搜索",
@@ -1587,4 +1589,5 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_NOTES_018"] = "已固定的笔记、区域笔记、OneWay Pins 列表和已固定的追踪器共用同一个最小化按钮、X 和双击。最小化后，每个窗口只显示标题栏。",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "笔记上的删除使用垃圾桶图片。固定使用图钉图片，笔记属性使用设置图片，提醒使用提醒图片。NPC 上的创建路径点使用路径图片。待办上的重置、添加和删除使用这些图片。管理分类使用管理图片，帮助使用帮助图片，排序使用排序图片。",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins 现在只列出至暗之夜包。经典旧世到地心之战，以及其他，不再包含。如果还需要那些钉，请导入包字符串。你自己保存的钉不会变。",
 })

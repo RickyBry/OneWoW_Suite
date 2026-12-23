@@ -487,6 +487,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "O Catalog carrega só a expansão em que você está, então as abas abrem mais rápido e usam menos memória. Escolha uma expansão ou Todas em um filtro, ou digite duas ou mais letras na Busca de itens, para carregar o resto. Nesta zona continua listando todas as masmorras, raides e Imersões do seu mapa.",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Marcadores do mapa",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins coloca os tesouros, raros, vendedores, glifos, feriados, portais e os outros tipos de pin de cada expansão no próprio pacote. Ligue ou desligue um pacote na aba Pins. Pacotes de expansões que você ainda não usava começam desligados. Os pins que você salvou não mudam. Arraste a lista de alfinetes para soltá-la e salvar sua posição. Passe o mouse sobre a lista para reativar Encaixar nas notas da zona.",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - Pacotes de pins de Midnight",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins agora lista só os pacotes de Midnight. As listas de expansões anteriores não estão incluídas. Importe uma string de pacote se ainda quiser esses pins. Os pins que você salvou não mudam.",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "Configure outros personagens sem sair do jogo. Nas configurações, escolha uma função ou um personagem em Aplicar a. Você também pode definir a prioridade das funções e visualizar as listas de personagens.",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "Crie ícones para notas, marcadores do mapa, sobreposições e muito mais. Arredonde, anime e pinte o fundo, a moldura e o ícone separadamente. Vincule vários ícones a um modelo para atualizar todos de uma vez ou use uma cópia que você possa editar à parte. A lista de artes agora inclui as pastas de ícones organizadas.",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "Procurar",
@@ -1587,4 +1589,5 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_NOTES_018"] = "Notas fixadas, notas de zona, a lista de OneWay Pins e rastreadores fixados compartilham o mesmo botão de minimizar, o X e o clique duplo. Minimizada, cada janela mostra só a barra de título.",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "Excluir numa nota usa a imagem da lixeira. Fixar usa a imagem do pin, propriedades da nota usa a imagem de configurações, e alerta usa a imagem de alerta. Criar ponto de rota num PNJ usa a imagem do caminho. Redefinir, adicionar e excluir numa tarefa usam essas imagens. Gerenciar categorias usa a imagem de gerenciar, ajuda usa a imagem de ajuda, e ordenar usa a imagem de ordenar.",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins agora lista só os pacotes de Midnight. De Classic até The War Within, e Other, não estão mais incluídos. Importe uma string de pacote se ainda quiser esses pins. Os pins que você salvou não mudam.",
 })

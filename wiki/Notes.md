@@ -36,7 +36,7 @@ The note text and to-do list both scroll with the mouse wheel. Their scrollbars 
 
 OneWay Pins are custom map landmarks: banks, craft tables, vendors, and anything you come back to. They stay on the world map and minimap with your own icons until you delete them. Click a pin for a **live waypoint** that clears when you arrive; the icon stays. That live waypoint follows **Waypoint arrow** under Settings.
 
-Each expansion's treasures, rares, vendors, glyphs, holidays, portals, and the other pin kinds are their own pack on the Pins tab. Turn a pack on or off there. Packs for expansions you were not already using start off. Pins you saved yourself stay yours.
+Midnight treasures, rares, vendors, glyphs, holidays, portals, housing, decor, and the other pin kinds are their own pack on the Pins tab. Turn a pack on or off there. Older expansion lists are not included. Use **Import** and paste a pack string to add one. Pins you saved yourself stay yours.
 
 Turn **OneWay Pins** off in **Manage Features** (Settings) under Notes to hide the tab, map icons, map click, lists, and add menus. Saved pins stay. Journal notes, zone notes, NPC notes, and the rest of Notes keep working. Open **OneWay Pins settings** from Notes settings, the Pins tab, or the world-map pin button for map, click, size, and animation options.
 

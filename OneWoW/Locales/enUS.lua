@@ -484,6 +484,8 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog loads only the expansion you are in, so its tabs open faster and use less memory. Pick an expansion or All in a filter, or type two or more letters in Item Search, to load the rest. In This Zone still lists every dungeon, raid, and Delve on your map.",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - Map pins",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins lists each expansion's treasures, rares, vendors, glyphs, holidays, portals, and the other pin kinds as their own pack. Turn a pack on or off on the Pins tab. Packs for expansions you were not already using start off. Pins you saved yourself are unchanged. Drag the pin list to detach it and save its position. Hover over the list to turn Dock to Zone Notes back on.",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - Midnight pin packs",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins now lists Midnight packs only. Older expansion lists are not included. Import a pack string if you still want those pins. Pins you saved yourself stay yours.",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "Set up any alt from the character you are playing. In Settings, choose a role or character under Apply to. Set role priority and preview character lists in Roles & Alts.",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "Design icons for notes, map pins, overlays, and more. Round, animate, and color the background, frame, and icon separately. Link icons to a preset to update them together, or use a copy you can edit on its own. The artwork list now includes the organized icon folders.",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "Search",
@@ -1290,6 +1292,7 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_C_NOTES_017"] = "A pinned note's collapse and open-out buttons match Close: same size, and they follow the theme instead of staying bright.",
     ["WHATS_NEW_C_NOTES_018"] = "Pinned notes, zone notes, the OneWay Pins list, and pinned trackers share the same minimize button, X, and double-click. Minimized, each window shows only the title bar.",
     ["WHATS_NEW_C_NOTES_019"] = "Delete on a note uses the trash picture. Pin uses the pin picture, note properties uses the settings picture, and alert uses the alert picture. Create waypoint on an NPC uses the path picture. Reset, add, and delete on a to-do use those pictures. Manage categories uses the manage picture, help uses the help picture, and sort uses the sort picture.",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins now lists Midnight packs only. Classic through The War Within, and Other, are no longer included. Import a pack string if you still want those pins. Pins you saved yourself stay yours.",
 })
 
 ns.L = ns.Locale:GetTable(ADDON_NAME)

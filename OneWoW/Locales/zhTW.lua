@@ -487,6 +487,8 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_H_CATALOG_ERA_BODY"] = "Catalog 只載入你所在的資料片，因此分頁開啟更快、佔用記憶體更少。在篩選中選擇資料片或全部，或在物品搜尋中輸入兩個以上字母，即可載入其餘資料片。本區域仍會列出地圖上的所有地城、團隊副本和探究。",
     ["WHATS_NEW_H_MAPPINS_TITLE"] = "Notes - 地圖標記",
     ["WHATS_NEW_H_MAPPINS_BODY"] = "OneWay Pins 把每個資料片的寶藏、稀有、商人、雕紋、節慶、傳送門和其他種類的地圖釘各自做成一個包。在 Pins 標籤裡打開或關閉一個包。你還沒用過的資料片包預設是關的。你自己儲存的釘不會變。拖曳標記清單即可取消停靠並儲存位置。將滑鼠移到清單上即可重新開啟「停靠至區域筆記」。",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_TITLE"] = "Notes - 至暗之夜地圖釘包",
+    ["WHATS_NEW_H_MIDNIGHTPACKS_BODY"] = "OneWay Pins 現在只列出至暗之夜包。舊資料片清單不再包含。如果還需要那些釘，請匯入包字串。你自己儲存的釘不會變。",
     ["WHATS_NEW_H_CHARACTER_LISTS_BODY"] = "不必切換角色就能設定其他角色。在設定的套用對象中選擇群組或角色。你也可以調整群組優先順序並預覽角色清單。",
     ["WHATS_NEW_H_ICONDESIGN_BODY"] = "為筆記、地圖標記、覆蓋層等設計圖示。你可以分別設定背景、外框和圖示的圓角、動畫與顏色。將多個圖示連結至同一個預設即可一起更新，也可以使用副本單獨編輯。圖案清單現在包含整理後的圖示資料夾。",
     ["WHATS_NEW_H_SEARCH_TITLE"] = "搜尋",
@@ -1587,4 +1589,5 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_NOTES_018"] = "釘選筆記、區域筆記、OneWay Pins 清單與釘選追蹤器共用相同的最小化按鈕、X 與雙擊。最小化後，每個視窗只顯示標題列。",
     -- Machine-drafted.
     ["WHATS_NEW_C_NOTES_019"] = "筆記上的刪除使用垃圾桶圖片。釘選使用圖釘圖片，筆記屬性使用設定圖片，提醒使用提醒圖片。NPC 上的建立路徑點使用路徑圖片。待辦上的重設、新增與刪除使用那些圖片。管理分類使用管理圖片，說明使用說明圖片，排序使用排序圖片。",
+    ["WHATS_NEW_C_NOTES_020"] = "OneWay Pins 現在只列出至暗之夜包。艾澤拉斯到地心之戰，以及其他，不再包含。如果還需要那些釘，請匯入包字串。你自己儲存的釘不會變。",
 })

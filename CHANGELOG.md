@@ -30,7 +30,12 @@
 
 ---
 
-*No user-facing changes this release for Catalog, Bags, Mail, Shopping List, Direct Deposit, Trackers, or Notes.*
+# Notes
+- OneWay Pins now lists Midnight packs only. Classic through The War Within, and Other, are no longer included. Import a pack string if you still want those pins. Pins you saved yourself stay yours.
+
+---
+
+*No user-facing changes this release for Catalog, Bags, Mail, Shopping List, Direct Deposit, or Trackers.*
 
 ---
 
