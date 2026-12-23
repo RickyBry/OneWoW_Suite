@@ -1341,6 +1341,7 @@ OneWoW.Locale:Register("OneWoW", "frFR", {
     ["WHATS_NEW_C_MAIL_012"] = "Rédiger vous donne plus de place pour écrire. Les pièces jointes utilisent les mêmes emplacements que Bags, et le bouton Envoyer montre l'affranchissement.",
     ["WHATS_NEW_C_MAIL_013"] = "Survoler un envoi ne provoque plus d'erreur.",
     ["WHATS_NEW_C_MAIL_014"] = "Les reglages du courrier n'ouvrent plus Icon Designer pour les sources d'adresse ou les marques d'activite. Les icones d'envoi restent. Les icones de role gardent seulement le nom du role.",
+    ["WHATS_NEW_C_MAIL_015"] = "Le tri par expiration de la boîte de réception est de nouveau à droite de la barre Récupérer.",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List a été réécrit et optimisé. Il fonctionne avec Core seulement, sur Retail et Forever.",
     ["WHATS_NEW_C_SL_002"] = "Ouvrez Réglages depuis l'engrenage à côté de Fermer. Si vous masquez la barre de titre, l'engrenage passe à côté des onglets.",

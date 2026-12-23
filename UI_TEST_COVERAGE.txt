@@ -357,7 +357,7 @@ OneWoW_Mail/UI/Compose.lua	CreateToggleRow	1
 OneWoW_Mail/UI/Inbox.lua	CreateCheckbox	1
 OneWoW_Mail/UI/Inbox.lua	CreateDropdown	1
 OneWoW_Mail/UI/Inbox.lua	CreateFitTextButton	1
-OneWoW_Mail/UI/Inbox.lua	CreateToggleRow	1
+OneWoW_Mail/UI/Inbox.lua	CreateOnOffToggleButtons	1
 OneWoW_Mail/UI/QuickShipment.lua	CreateCheckbox	1
 OneWoW_Mail/UI/QuickShipment.lua	CreateCheckbox	2
 OneWoW_Mail/UI/QuickShipment.lua	CreateDropdown	1

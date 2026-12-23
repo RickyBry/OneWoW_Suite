@@ -1341,6 +1341,7 @@ OneWoW.Locale:Register("OneWoW", "itIT", {
     ["WHATS_NEW_C_MAIL_012"] = "Scrivi ti dà più spazio per scrivere. Gli allegati usano gli stessi scomparti di Bags, e il pulsante Invia mostra l'affrancatura.",
     ["WHATS_NEW_C_MAIL_013"] = "Passare il mouse su una spedizione non causa più un errore.",
     ["WHATS_NEW_C_MAIL_014"] = "Le impostazioni posta non aprono piu Icon Designer per fonti indirizzo o segni attivita. Le icone spedizione restano. Le icone ruolo tengono solo il nome del ruolo.",
+    ["WHATS_NEW_C_MAIL_015"] = "L'ordinamento Scadenza della posta in arrivo è di nuovo a destra della barra Raccogli.",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List è stato riscritto e ottimizzato. Funziona solo con Core, su Retail e Forever.",
     ["WHATS_NEW_C_SL_002"] = "Apri Impostazioni dall'ingranaggio accanto a Chiudi. Se nascondi la barra del titolo, l'ingranaggio si sposta accanto alle schede.",

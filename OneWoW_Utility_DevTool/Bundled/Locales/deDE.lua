@@ -1341,6 +1341,7 @@ OneWoW.Locale:Register("OneWoW", "deDE", {
     ["WHATS_NEW_C_MAIL_012"] = "Schreiben gibt dir mehr Platz zum Schreiben. Anhänge nutzen dieselben Plätze wie Bags, und die Schaltfläche Senden zeigt das Porto.",
     ["WHATS_NEW_C_MAIL_013"] = "Über eine Sendung zu fahren verursacht keinen Fehler mehr.",
     ["WHATS_NEW_C_MAIL_014"] = "Die Post-Einstellungen oeffnen den Icon-Designer nicht mehr fuer Adressquellen oder Aktivitaetsmarken. Sendungssymbole bleiben. Rollensymbole zeigen nur den Rollennamen.",
+    ["WHATS_NEW_C_MAIL_015"] = "Die Ablaufsortierung im Posteingang sitzt wieder rechts auf der Einsammeln-Leiste.",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List wurde neu geschrieben und optimiert. Es läuft nur mit Core, auf Retail und Forever.",
     ["WHATS_NEW_C_SL_002"] = "Öffne Einstellungen über das Zahnrad neben Schließen. Wenn du die Titelleiste ausblendest, wandert das Zahnrad neben die Reiter.",

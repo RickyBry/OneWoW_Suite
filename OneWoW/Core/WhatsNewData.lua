@@ -316,6 +316,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_MAIL_012",
                 "WHATS_NEW_C_MAIL_013",
                 "WHATS_NEW_C_MAIL_014",
+                "WHATS_NEW_C_MAIL_015",
             },
         },
         OneWoW_ShoppingList = {

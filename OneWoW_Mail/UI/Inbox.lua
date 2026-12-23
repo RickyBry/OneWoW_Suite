@@ -769,15 +769,14 @@ function Inbox:Create(parent)
     local cancelBtn = Action(CANCEL, L["TT_BTN_CANCEL"], function() ns.Collect:Cancel() end)
     local buttons = { all, gold, items, collectBy, selectedBtn, returnBtn, deleteBtn, cancelBtn }
 
-    local sortWidth = parent:GetWidth()
-    if sortWidth < 50 then
-        sortWidth = ns.Constants.GUI.WINDOW_WIDTH
-    end
-    local sortNextY, _, sortRefs = OneWoW_GUI:CreateToggleRow(header, {
-        yOffset = 0,
-        contentWidth = sortWidth,
-        label = L["SORT_BY_EXPIRY"],
-        description = L["TT_SORT_BY_EXPIRY"],
+    local sortLabel = OneWoW_GUI:CreateFS(btnBar, 12)
+    sortLabel:SetText(L["SORT_BY_EXPIRY"])
+    OneWoW_GUI:BindThemeColor(sortLabel, "text", "TEXT_PRIMARY")
+    local hubL = OneWoW.Locale:GetTable("OneWoW")
+    local sortBtn = OneWoW_GUI:CreateOnOffToggleButtons(btnBar, {
+        onLabel = hubL["GUI_TOGGLE_ON"],
+        offLabel = hubL["GUI_TOGGLE_OFF"],
+        height = btnH,
         isEnabled = true,
         value = ns.db.global.mail.sortByExpiry == true,
         onValueChange = function(newVal)
@@ -785,7 +784,11 @@ function Inbox:Create(parent)
             Inbox:Refresh()
         end,
     })
-    local sortRow = { refs = sortRefs, nextY = sortNextY, y = 0 }
+    OneWoW_GUI:AttachPlatedTooltip(sortBtn, {
+        tooltipTitle = L["SORT_BY_EXPIRY"],
+        tooltipText = L["TT_SORT_BY_EXPIRY"],
+        tooltipAnchor = "ANCHOR_BOTTOM",
+    })
     local hint = OneWoW_GUI:CreateFS(header, 11)
     hint:SetPoint("TOPLEFT", btnBar, "BOTTOMLEFT", 0, -gap)
     hint:SetPoint("TOPRIGHT", btnBar, "BOTTOMRIGHT", 0, -gap)
@@ -797,8 +800,10 @@ function Inbox:Create(parent)
     local function LayoutActions()
         local width = parent:GetWidth() - 2 * inset
         if width <= 1 then return end
-        local height = math.max(all:GetHeight(), collectLabel:GetStringHeight())
-        local x, y, limit = collectLabel:GetStringWidth() + inset, 0, width
+        local sortW = sortLabel:GetStringWidth() + gap + sortBtn:GetWidth()
+        local sortX = width - sortW
+        local height = math.max(all:GetHeight(), sortBtn:GetHeight(), collectLabel:GetStringHeight(), sortLabel:GetStringHeight())
+        local x, y, limit = collectLabel:GetStringWidth() + inset, 0, sortX - gap
         collectLabel:SetPoint("LEFT", btnBar, "TOPLEFT", inset, -inset - height / 2)
         local selectionWidth = selectedBtn:GetWidth() + returnBtn:GetWidth() + deleteBtn:GetWidth() + 2 * gap
         for _, button in ipairs(buttons) do
@@ -813,22 +818,22 @@ function Inbox:Create(parent)
                 x = x + w + gap
             end
         end
+        sortBtn:ClearAllPoints()
+        sortBtn:SetPoint("TOPRIGHT", btnBar, "TOPRIGHT", -inset, -inset - (height - sortBtn:GetHeight()) / 2)
+        sortLabel:ClearAllPoints()
+        sortLabel:SetPoint("RIGHT", sortBtn, "LEFT", -gap, 0)
         local barHeight = y + height + 2 * inset
         btnBar:SetHeight(barHeight)
-        sortRow.refs.label:ClearAllPoints()
-        sortRow.refs.label:SetPoint("TOPLEFT", header, "TOPLEFT", 12, -barHeight)
-        sortRow.refs.button:ClearAllPoints()
-        sortRow.refs.button:SetPoint("TOPRIGHT", header, "TOPRIGHT", -12, -barHeight)
-        local sortH = -(sortRow.nextY)
         hint:ClearAllPoints()
-        hint:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -barHeight - sortH - gap)
-        hint:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, -barHeight - sortH - gap)
-        header:SetHeight(barHeight + sortH + (hint:IsShown() and gap + hint:GetStringHeight() or 0))
+        hint:SetPoint("TOPLEFT", btnBar, "BOTTOMLEFT", 0, -gap)
+        hint:SetPoint("TOPRIGHT", btnBar, "BOTTOMRIGHT", 0, -gap)
+        header:SetHeight(barHeight + (hint:IsShown() and gap + hint:GetStringHeight() or 0))
     end
     local function FitActions()
         for _, button in ipairs(buttons) do
             button:FitToFont()
         end
+        sortBtn:FitToFont()
         collectBy:SetWidth(OneWoW_GUI:MeasureStringWidth(L["COLLECT_BY"], 10) + 40)
         collectBy:SetHeight(all:GetHeight())
         LayoutActions()

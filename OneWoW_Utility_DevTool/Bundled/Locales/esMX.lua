@@ -1341,6 +1341,7 @@ OneWoW.Locale:Register("OneWoW", "esMX", {
     ["WHATS_NEW_C_MAIL_012"] = "Redactar te da más espacio para escribir. Los adjuntos usan las mismas ranuras que Bags, y el botón Enviar muestra el franqueo.",
     ["WHATS_NEW_C_MAIL_013"] = "Pasar el mouse por un envío ya no provoca un error.",
     ["WHATS_NEW_C_MAIL_014"] = "Los ajustes de correo ya no abren Icon Designer para fuentes de direccion o marcas de actividad. Los iconos de envio se quedan. Los iconos de rol conservan solo el nombre del rol.",
+    ["WHATS_NEW_C_MAIL_015"] = "El orden por caducidad de la bandeja de entrada vuelve a estar a la derecha de la barra Recoger.",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List se reescribió y se optimizó. Funciona solo con Core, en Retail y Forever.",
     ["WHATS_NEW_C_SL_002"] = "Abre Ajustes desde el engranaje junto a Cerrar. Si ocultas la barra de título, el engranaje se mueve junto a las pestañas.",

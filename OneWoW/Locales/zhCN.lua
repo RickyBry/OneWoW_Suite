@@ -1338,6 +1338,7 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     ["WHATS_NEW_C_MAIL_012"] = "撰写给你更多书写空间。附件使用与 Bags 相同的栏位，发送按钮会显示邮资。",
     ["WHATS_NEW_C_MAIL_013"] = "将鼠标悬停在货运上不再导致错误。",
     ["WHATS_NEW_C_MAIL_014"] = "邮件设置不再为地址来源或活动标记打开图标设计器。运送图标保留。角色图标只保留角色名称。",
+    ["WHATS_NEW_C_MAIL_015"] = "收件箱按到期排序重新回到收取栏右侧。",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List 已重写并优化。它只需 Core 即可运行，适用于 Retail 和 Forever。",
     ["WHATS_NEW_C_SL_002"] = "从关闭旁的齿轮打开设置。如果隐藏标题栏，齿轮会移到标签旁。",

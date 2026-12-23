@@ -1338,6 +1338,7 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_C_MAIL_012"] = "Compose gives you more room to write. Attachments use the same slots as Bags, and the Send button shows the postage.",
     ["WHATS_NEW_C_MAIL_013"] = "Hovering over a shipment no longer causes an error.",
     ["WHATS_NEW_C_MAIL_014"] = "Mail settings no longer open Icon Designer for address sources or Activity marks. Shipment icons stay. Role icons keep the role name only.",
+    ["WHATS_NEW_C_MAIL_015"] = "Inbox Expiry sort sits on the right of the Collect bar again.",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List was rewritten and optimized. It runs with Core only, on Retail and Forever.",
     ["WHATS_NEW_C_SL_002"] = "Open Settings from the gear beside Close. If you hide the title bar, the gear moves beside the tabs.",

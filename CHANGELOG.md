@@ -47,6 +47,7 @@
 
 # Mail
 - Mail settings no longer open Icon Designer for address sources or Activity marks. Shipment icons stay. Role icons keep the role name only.
+- Inbox Expiry sort sits on the right of the Collect bar again.
 
 ---
 

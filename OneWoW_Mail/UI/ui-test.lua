@@ -181,7 +181,20 @@ end
 Check("wow-ui", SHELL, function() return L["SETTINGS_USE_WOWUI"] end)
 Check("auto-gold", SHELL, function() return L["FILTER_GOLD"] end)
 Check("auto-items", SHELL, function() return L["FILTER_ITEMS"] end)
-Check("expiry", INBOX_FILE, function() return L["SORT_BY_EXPIRY"] end)
+local function ExpiryLabel() return L["SORT_BY_EXPIRY"] end
+Register("MAIL-expiry", "controls", ExpiryLabel, {
+    file = INBOX_FILE,
+    show = function(parent)
+        local hubL = OneWoW.Locale:GetTable("OneWoW")
+        return OneWoW_GUI:CreateOnOffToggleButtons(parent, {
+            onLabel = hubL["GUI_TOGGLE_ON"],
+            offLabel = hubL["GUI_TOGGLE_OFF"],
+            value = true,
+            isEnabled = true,
+            onValueChange = function() end,
+        })
+    end,
+})
 Check("safe-mode", COMPOSE, function() return L["SAFE_MODE"] end)
 Check("quick-restock", QUICK, function() return L["FARM_MAIL_RESTOCK"] end)
 Check("quick-review", QUICK, function() return L["SHIPMENT_REVIEW"] end)

@@ -1338,6 +1338,7 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     ["WHATS_NEW_C_MAIL_012"] = "Escrever dá mais espaço para redigir. Os anexos usam os mesmos espaços do Bags, e o botão Enviar mostra o custo.",
     ["WHATS_NEW_C_MAIL_013"] = "Passar o mouse sobre uma remessa não causa mais um erro.",
     ["WHATS_NEW_C_MAIL_014"] = "As configuracoes de correio nao abrem mais o Icon Designer para fontes de endereco ou marcas de atividade. Os icones de envio permanecem. Os icones de funcao mantem so o nome da funcao.",
+    ["WHATS_NEW_C_MAIL_015"] = "Ordenar por expiração da caixa de entrada fica de novo à direita da barra Coletar.",
 
     ["WHATS_NEW_C_SL_001"] = "O Shopping List foi reescrito e otimizado. Ele roda só com o Core, no Retail e no Forever.",
     ["WHATS_NEW_C_SL_002"] = "Abra Configurações pela engrenagem ao lado de Fechar. Se você ocultar a barra de título, a engrenagem vai para o lado das abas.",

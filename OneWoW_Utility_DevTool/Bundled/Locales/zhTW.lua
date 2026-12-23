@@ -1341,6 +1341,7 @@ OneWoW.Locale:Register("OneWoW", "zhTW", {
     ["WHATS_NEW_C_MAIL_012"] = "撰寫提供更多書寫空間。附件使用與 Bags 相同的格子，發送按鈕會顯示郵資。",
     ["WHATS_NEW_C_MAIL_013"] = "將滑鼠移到貨運上不再造成錯誤。",
     ["WHATS_NEW_C_MAIL_014"] = "郵件設定不再為地址來源或活動標記開啟圖示設計器。運送圖示保留。角色圖示只保留角色名稱。",
+    ["WHATS_NEW_C_MAIL_015"] = "收件箱依到期排序重新回到收取列右側。",
 
     ["WHATS_NEW_C_SL_001"] = "Shopping List 已重寫並優化。只需 Core 即可執行，適用於 Retail 與 Forever。",
     ["WHATS_NEW_C_SL_002"] = "可從關閉旁的齒輪開啟設定。若隱藏標題列，齒輪會移到分頁旁。",
