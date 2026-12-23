@@ -1,6 +1,6 @@
 # OneWoW Bags API & Integration Guide
 
-Welcome! This folder contains everything you need to integrate your addon with OneWoW Bags.
+This folder is the OneWoW Bags integration API for overlays and decorations on item buttons.
 
 ## Quick Navigation
 

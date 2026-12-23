@@ -1,6 +1,6 @@
 # OneWoW Bags API - Complete Index
 
-Welcome to the OneWoW Bags integration API! This folder contains everything you need to integrate your addon with OneWoW Bags to add custom overlays and decorations to item buttons.
+OneWoW Bags integration API for custom overlays and decorations on item buttons.
 
 ## Start Here
 

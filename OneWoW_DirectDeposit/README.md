@@ -1,6 +1,6 @@
 # OneWoW - Direct Deposit
 
-**Automatic gold and item management for your Warband Bank. Simplify managing gold across all your characters with smart automatic transfers.**
+**Moves gold and selected items between your characters and the Warband Bank when you open the bank.**
 
 ---
 

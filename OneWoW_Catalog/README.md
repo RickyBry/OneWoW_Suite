@@ -1,6 +1,6 @@
 # OneWoW - Catalog
 
-**A complete reference database for World of Warcraft content. Look up instances, encounters, vendors, professions, crafting recipes, quests, collectibles, and housing decor.**
+**In-game lookup for instances, encounters, vendors, professions, recipes, quests, collectibles, and housing decor.**
 
 ---
 

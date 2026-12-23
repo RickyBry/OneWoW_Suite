@@ -1,6 +1,6 @@
 # OneWoW - Bags
 
-**A complete bag organization and inventory management system. Replace or enhance the default bag interface with powerful organization tools.**
+**One bag window for backpack, bags, and reagent bag, with categories and search. Use it in place of the default bags, or keep both.**
 
 ---
 

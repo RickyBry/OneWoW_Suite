@@ -1,6 +1,6 @@
 # OneWoW - Quality of Life
 
-**Quality of life features and automation tools that make gameplay smoother. Enable or disable each feature independently in the QoL Features UI.**
+**Toggleable helpers for automation, UI, social, and vendors. Turn each one on or off in QoL Features.**
 
 Open **OneWoW → Quality of Life** or type `/1wqol`. Full module catalog: [MODULES.md](MODULES.md).
 

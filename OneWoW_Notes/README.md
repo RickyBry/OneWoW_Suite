@@ -1,6 +1,6 @@
 # OneWoW - Notes
 
-**A comprehensive note-taking system for World of Warcraft. Record information about players, NPCs, zones, items, collectibles, and quests. Everything stays organized and searchable.**
+**Notes for players, NPCs, zones, items, collectibles, and quests, plus OneWay Pins on the map.**
 
 ---
 

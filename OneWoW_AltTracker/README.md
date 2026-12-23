@@ -1,6 +1,6 @@
 # OneWoW - AltTracker
 
-**Comprehensive character management system. Track all your characters' progress, gold, professions, equipment, auctions, and more across your entire account.**
+**Account-wide view of your alts: gold, storage, professions, equipment, auctions, and progress.**
 
 ---
 

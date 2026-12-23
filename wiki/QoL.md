@@ -24,37 +24,80 @@ QoL has a **Toggles** tab (not a module). It is a searchable list of current gam
 
 ## Tooltips
 
-QoL has a **Tooltips** tab (not a module toggle). **Collections** puts Collected or Not Collected on the item type line. Optionally turn on Show status for non-collectable items to also show gold Not Collectable on items that are not a collectible. **Item Tracker** adds two blocks on item tooltips: **Where it is** (bags, bank, alts, and so on) and **Where to get it** (quest, vendor, instance, profession). Those source lines appear only when that Catalog pack is already loaded this session. Hovering an item does not load packs. Turn individual lines on or off under QoL → Tooltips → Item Tracker.
+QoL has a **Tooltips** tab (not a module toggle).
+
+* **Collections** puts Collected or Not Collected on the item type line. Show status for non-collectable items also marks items that are not a collectible.
+* **Item Tracker** adds **Where it is** (bags, bank, alts, and so on) and **Where to get it** (quest, vendor, instance, profession). Source lines appear only when that Catalog pack is already loaded this session. Hovering an item does not load packs.
+* Turn individual lines on or off under QoL → Tooltips → Item Tracker.
 
 ## Waypoints
 
-**Waypoint arrow** is in Settings (not a QoL tab). It chooses where a click sends a coordinate: the Blizzard map pin, or TomTom when that addon is enabled. TomTom shows Not Detected until it is loaded, and cannot be turned on then. One row is Enabled. Turning TomTom off uses the Blizzard map pin again. The same choice covers tracker steps, OneWay Pins, vendors, NPCs, and hearth. The arrow name is the step, pin, vendor, NPC, or place you clicked.
+**Waypoint arrow** is in Settings (not a QoL tab). It chooses where a click sends a coordinate: the Blizzard map pin, or TomTom when that addon is enabled.
+
+* TomTom shows Not Detected until it is loaded, and cannot be turned on then.
+* Turning TomTom off uses the Blizzard map pin again.
+* The same choice covers tracker steps, OneWay Pins, vendors, NPCs, and hearth.
+* The arrow name is the step, pin, vendor, NPC, or place you clicked.
 
 ---
 
 ## Module categories (overview)
 
+Open a module in QoL Features for its own options. The list below is the short version.
+
 ### Automation
 
-Hands-off helpers: **Auto Repair** (optional fallback to the other purse), **Fast Loot** (optional Hide loot window keeps the loot window from flashing and shows it if something can't be looted; optional solo bind-on-pickup confirm), **Auto Mount** (Forever can show flight-path ETA), **Auto Open** (containers; skips bank/mail/vendor and locked items; blacklist sortable by name or item ID), **Fast Forward** (skip cinematics; hold a modifier to watch; Retail can hide or mute the talking head), **Quest Tools** (accept/turn-in/gossip; skip daily, weekly, low level, or gold or currency quests; take a quest from the gossip window; close a quest the game already gave you; optional current-zone tracking with right-click pin; hold a modifier to skip, or require that modifier first; optional Dialog keybinds: 1-9 pick a gossip or quest line and Space accepts, continues, or completes, rebindable in Key Bindings), **Untrack Completed Achievements**, **Screenshot On Achievement**.
+* **Auto Repair** — repair at a merchant. Optional fallback to the other purse.
+* **Fast Loot** — loot as soon as the window opens. Optional hide of the loot window, and a solo bind-on-pickup confirm.
+* **Auto Mount** — mount when you start moving. Forever can show flight-path ETA.
+* **Auto Open** — open containers from your bags. Skips bank, mail, vendor, and locked items.
+* **Fast Forward** — skip movies and cinematics. Hold a modifier to watch. Retail can hide or mute the talking head.
+* **Quest Tools** — accept, turn in, and handle quest gossip. Hold a modifier to skip, or require that modifier first.
+* **Untrack Completed Achievements** — clear stuck completed achievements on login.
+* **Screenshot On Achievement** — save a screenshot when an achievement toast appears.
 
 ### Interface
 
-UI and map tools: **AFK Panel** (same Character Card and Zone Card as ESC, plus an Info card in the same style: summary strip, icons, and bars for alerts, reset timers, profession weeklies, and more; optional dock background; Show character can hide your character, and Character action picks Default (wave, then dance), Dance, Sit, Stand, or Wave; if Zones Catalog is not loaded the Zone Card says so), **Auto Delete**, **ESC Menu Panel** (Character Card with portrait and faction badge, mail, durability, auction attention, Great Vault, Trading Post, and Housing Endeavors; gold can be shown without silver or copper; Zone Card with this place's collections and Item Alert icons; hover mail, durability, or the cart for details and click to open; hover Notes for the zone note; click an Item Alert icon to open that window; click the Character Card to open the character screen, or the Zone Card to open that zone in Catalog; if Zones Catalog is not loaded the card says so and right-click loads it), **Bag Bar** (items matched by [search expressions](Bags-Search-Syntax); manual and blacklist lists sortable by name or item ID), **Quest Item Bar**, **Professions Panel**, **Crafting Orders** (on by default; Craftable now / Missing mats / Recipe Unlearned; Compact View on by default to match Blizzard's original row height; default columns You Provide, Cart, Profit / Loss, Time, and Craft; You Provide shows reagents you already have, and Only show mats I still need hides them; the Gold column can show gold only, and hovering a row shows silver and copper (under Columns); Features sliders set the width of each shown column, and columns shrink to fit beside the order name; Hide list scrollbar keeps mouse-wheel scrolling; hover Gold or Profit / Loss on a row for the full breakdown; Time Left is abbreviated; Cart hides when every row is already craftable; Craftable now rows can Start, apply Concentration when the order requires it, craft, and complete from the list, or cancel with X; starting an order keeps that row in place; click Order, Gold, Profit / Loss, or Time to sort; starts off if No Mats No Make or PatronOffers is enabled, and you can still turn One UI on; WoW UI switch and a gear to Features on the order tabs), **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, combat-error spam filter, **Icon Designer Button** (search and filter game icons for macros, bank tabs, guild bank tabs, equipment sets, and transmog outfits), **Inspect Gear**, **LFG Lockouts**, minimap/world map tools, **Minimap Button Collector** (on a new setup it asks before gathering addon buttons and remembers that choice; opening it flies them out into your columns and direction; optional fan layout with its own settings for direction, fan or ring, OneWoW icons, button size, icon scale, spacing, and close delay up to 30 seconds; grid layout options turn off while Fan is on; detected minimap icons list Enabled first, then Disabled (Installed), in two columns), **Player Mounts** (optional Hold Shift for Full Details keeps mount tooltips to the mount name until you hold Shift), **Prey Hunt Bar**, **Reputation Tracker** (off until you turn it on: session total and reputation left in faction gain chat, optional bar switch, other characters on reputation tooltips when AltTracker has saved them), and more.
+* **AFK Panel** — full-screen AFK overlay with the same Character Card and Zone Card as ESC, plus an Info card.
+* **Auto Delete** — skip typing DELETE when destroying items.
+* **ESC Menu Panel** — Character Card, Zone Card, and a portal strip beside the ESC menu.
+* **Bag Bar** — movable bar of bag items matched by [search expressions](Bags-Search-Syntax).
+* **Quest Item Bar** — clickable quest-item buttons.
+* **Professions Panel** — expansion skills, recipe counts, and first-craft tracking beside the profession window.
+* **Crafting Orders** — Craftable now, Missing mats, and Recipe Unlearned on the profession orders page. On by default.
+* **Character Info Sheet** — item level, enchants, gems, and durability on the character sheet.
+* **Coords Display** — map coordinates near the minimap. Right-click to copy.
+* **Cursor Enhancer** — ring around the cursor, with an optional trail.
+* **Frame Mover** — drag Blizzard frames. Ctrl+Scroll scales them.
+* **Hide Combat Error Spam** — hide common red combat error text.
+* **Icon Designer Button** — Icon Designer on the Blizzard picker for macros, bank tabs, equipment sets, and transmog outfits.
+* **Inspect Gear** — gear list on inspect. Save it to Notes.
+* **LFG Lockouts** — raid and dungeon lockouts beside Group Finder.
+* **Map (Mini) Tools** — minimap shape, border, clock, zoom, and layout.
+* **Map (World) Tools** — world map reveal, tints, coordinates, and comfort options.
+* **Minimap Button Collector** — gather addon minimap buttons into one container. Grid or fan layout.
+* **Player Mounts** — show the mount or form another player is using.
+* **Prey Hunt Bar** — prey hunt progress for the current zone.
+* **Reputation Tracker** — session total and reputation left on faction gain chat. Off until you turn it on.
 
 ### Social
 
-**Auto-Accept** party invites (trusted sources), ready checks, resurrections (out of combat), and summons; **Auto-Decline Duels**.
+* **Auto-Accept Party Invites** — from trusted sources you choose.
+* **Auto-Accept Ready Check**
+* **Auto-Accept Resurrection** — skipped in combat.
+* **Auto-Accept Summon**
+* **Auto-Decline Duels**
 
 ### Economy
 
-**Auction House — Current Expansion** filter on open; **Vendor Panel** for junk filters and quick sell. Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.
+* **Auction House — Current Expansion** — filter to current expansion items when the Auction House opens.
+* **Vendor Panel** — junk filters and quick sell. Shift-click a merchant item to buy a stack or the max you can carry. Forever can refill equipped ammunition.
 
 ### Utility
 
-**Copy Text** — copy tooltip or UI text under the cursor, copy a chat window, turn website and Discord addresses into copy links, and show item level on chat item links.
+* **Copy Text** — copy tooltip or UI text under the cursor, copy a chat window, and turn website and Discord addresses into copy links.
 
-Built-in with QoL (not separate toggles): toast-style alerts (New Collections when you loot something you do not have yet, Upgrade Alerts when a gear upgrade hits your bags, instance and note alerts) and the Portals hub / ESC strip. Mages get separate Teleport and Portal flyouts on ESC; show or hide each set in Portals settings. ESC portal icons use short destination names; Portals settings can enlarge that text or hide it so you use the icon and tooltip only. You can pick a specific hearthstone toy, show only this season's Hero's Path flyouts, let new dungeon teleports come from the game, and turn on a Group Finder teleport prompt after you join a dungeon.
+Built-in with QoL, not separate toggles: collection and upgrade toasts, instance and note alerts, and the Portals hub / ESC strip. Portals settings cover hearthstone toy, season flyouts, and a Group Finder teleport prompt after you join a dungeon.
 
 There are **37** external modules. The full labeled catalog lives in the repo ([MODULES.md](https://github.com/RickyBry/OneWoW_Suite/blob/main/OneWoW_QoL/MODULES.md)).
 

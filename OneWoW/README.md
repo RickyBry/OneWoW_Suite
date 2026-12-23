@@ -1,6 +1,6 @@
 # OneWoW - Central Hub
 
-**The foundation for all OneWoW addons. A unified portal, smart tooltips, and everything you need to organize your World of Warcraft experience.**
+**Hub for the OneWoW suite. Portals, item tooltips, collection toasts, search, and Manage Features.**
 
 ---
 
