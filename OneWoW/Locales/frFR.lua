@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "Les détails des fonctionnalités ne cherchent plus une image d'aperçu qui n'a jamais été fournie.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "L'onglet Portails ne provoque plus d'erreur lorsqu'il affiche les icônes de portail.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools a été réécrit et optimisé. Il se charge sur Retail et Forever, et il peut fonctionner avec OneWoW désactivé.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "Test de l'interface liste les écrans Core, les fenêtres et les boîtes de confirmation. Ouvrez-le avec /1wdt test, ou l'onglet Test de l'interface. Les aperçus de confirmation ne font que se fermer. Bienvenue est la vraie fenêtre.",

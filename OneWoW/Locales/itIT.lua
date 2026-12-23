@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "I dettagli della funzione non cercano più un'immagine di anteprima che non è mai stata inclusa.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "La scheda Portali non genera più un errore quando disegna le icone dei portali.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "Prova interfaccia elenca schermate Core, popup e finestre di conferma. Aprila con /1wdt test, o dalla scheda Prova interfaccia. Le anteprime di conferma si limitano a chiudere. Benvenuto è la finestra vera.",

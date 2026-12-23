@@ -17,6 +17,7 @@
 ### QoL
 - The Group Finder restore button shows the Group Finder icon.
 - Features details no longer look for a preview picture that was never included.
+- The Portals tab no longer errors when it draws portal icons.
 
 ---
 
@@ -35,7 +36,7 @@
 
 ---
 
-- **Last Updated**: Dec 22, 2026
+- **Last Updated**: Dec 23, 2026
 
 ## R6.2609.1519
 

@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "zhCN", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "功能详情不再查找从未附带的预览图。",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "传送门标签在绘制传送门图标时不再报错。",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重写并优化。它可在 Retail 和 Forever 上加载，并且可以在关闭 OneWoW 时运行。",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "界面测试列出 Core 页面、弹出窗口和确认框。可用 /1wdt test 或界面测试标签打开。确认预览只会关闭。欢迎是真正的窗口。",

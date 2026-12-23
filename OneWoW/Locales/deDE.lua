@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "Die Funktionsdetails suchen nicht mehr nach einem Vorschaubild, das nie enthalten war.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "Der Reiter Portale verursacht keinen Fehler mehr, wenn er Portalsymbole zeichnet.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "UI-Test listet Core-Seiten, Popups und Bestätigungsfenster. Öffne es mit /1wdt test oder dem Reiter UI-Test. Bestätigungsvorschauen schließen nur. Willkommen ist das echte Fenster.",

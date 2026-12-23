@@ -253,7 +253,7 @@ function ns.UI.CreatePortalsTab(parent)
 		button:SetParent(secureScrollChild)
 		button:SetSize(size, size)
 		button.portalData = portal
-		button:SetNormalTexture(nil)
+		button:ClearNormalTexture()
 		button:Show()
 		button._onewowHousingRequestToken = (button._onewowHousingRequestToken or 0) + 1
 

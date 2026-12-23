@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "ptBR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "Os detalhes do recurso não procuram mais uma imagem de prévia que nunca foi incluída.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "A aba Portais não gera mais erro ao desenhar os ícones de portal.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "O Dev Tools foi reescrito e otimizado. Ele carrega no Retail e no Forever e pode rodar com o OneWoW desligado.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "O Teste de interface lista telas do Core, janelas e caixas de confirmação. Abra com /1wdt test, ou a aba Teste de interface. As prévias de confirmação só fecham. Bem-vindo é a janela real.",

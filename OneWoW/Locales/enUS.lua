@@ -1151,6 +1151,7 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_C_QOL_008"] = "Turning off Item Types now hides the item type in tooltips even when Collections is on. Collection status still shows.",
     ["WHATS_NEW_C_QOL_009"] = "The Group Finder restore button shows the Group Finder icon.",
     ["WHATS_NEW_C_QOL_010"] = "Features details no longer look for a preview picture that was never included.",
+    ["WHATS_NEW_C_QOL_011"] = "The Portals tab no longer errors when it draws portal icons.",
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools was rewritten and optimized. It loads on Retail and Forever, and it can run with OneWoW turned off.",
     ["WHATS_NEW_C_DEV_002"] = "UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.",
     ["WHATS_NEW_C_DEV_003"] = "The window uses the same title bar as the main OneWoW window. Tabs sit under that bar, and the resize grip follows the round corner.",

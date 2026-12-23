@@ -1309,6 +1309,8 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "Los detalles de funciones ya no buscan una imagen de vista previa que nunca se incluyó.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "La pestaña Portales ya no da error al dibujar los iconos de portal.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "Prueba de interfaz lista pantallas de Core, ventanas emergentes y cuadros de confirmación. Ábrela con /1wdt test, o con la pestaña Prueba de interfaz. Las vistas previas de confirmación solo se cierran. Bienvenida es la ventana real.",

@@ -1310,6 +1310,8 @@ ns.Locale:Register(ADDON_NAME, "koKR", {
     -- Machine-drafted.
     ["WHATS_NEW_C_QOL_010"] = "기능 세부 정보는 포함되지 않은 미리보기 그림을 더 이상 찾지 않습니다.",
     -- Machine-drafted.
+    ["WHATS_NEW_C_QOL_011"] = "포털 탭이 포털 아이콘을 그릴 때 더 이상 오류가 나지 않습니다.",
+    -- Machine-drafted.
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools를 다시 작성하고 최적화했습니다. Retail과 Forever에서 로드되며, OneWoW를 끈 상태에서도 실행할 수 있습니다.",
     -- Machine-drafted.
     ["WHATS_NEW_C_DEV_002"] = "UI 테스트는 Core 화면, 팝업, 확인 창을 나열합니다. /1wdt test 또는 UI 테스트 탭으로 여세요. 확인 미리보기는 닫기만 합니다. 환영은 실제 창입니다.",
