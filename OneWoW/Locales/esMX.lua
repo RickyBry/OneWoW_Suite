@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Herramientas de mision",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Herramientas de mision puede omitir misiones diarias, semanales, de nivel bajo y de pago, tomar una mision del dialogo y seguir solo la zona actual. Clic derecho en una mision seguida para fijarla.",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Herramientas del minimapa",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "El colector de addons del minimapa oculta el boton extra del minimapa de OneWoW, lista solo botones del minimapa y muestra los iconos del menu OneWoW mejorado en tres columnas. Las herramientas del minimapa pueden girar con la orientacion, mostrar la subzona y ocultar el rastreo, el correo y el calendario hasta pasar el cursor.",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Pasa el cursor por el colector de addons del minimapa para abrir el abanico o la cuadricula. El clic izquierdo abre OneWoW. El clic derecho abre Addons, con las unidades de OneWoW y los demas addons de este personaje. El abanico se abre hacia el centro de la pantalla.",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Compra al mercader y copiar texto",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Mayus-clic en un objeto del mercader para comprar una pila o el maximo que puedas llevar. Copiar texto puede copiar una ventana de chat, copiar direcciones web y de Discord, y mostrar el nivel de objeto en los enlaces del chat.",
     ["WHATS_NEW_C_QOL_012"] = "Herramientas de mision puede omitir misiones diarias, semanales, de nivel bajo y las que cuestan oro o una moneda, tomar una mision de la ventana de dialogo, cerrar una mision que el juego ya te dio y seguir solo las misiones de la zona actual. Clic derecho en una mision seguida para fijarla.",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "esMX", {
     ["WHATS_NEW_C_QOL_026"] = "El colector de addons del minimapa oculta el boton del minimapa de OneWoW mientras esta activo, para que solo veas un icono 1W. Activa Mostrar el boton del minimapa de OneWoW en los ajustes del colector si quieres ambos.",
     ["WHATS_NEW_C_QOL_027"] = "El colector de addons del minimapa lista solo botones del minimapa. Los addons sin boton del minimapa, como Shared Media, ya no aparecen como un signo de interrogacion. Cada icono listado esta en Iconos del minimapa, donde puedes enviarlo al colector, al mapa u ocultarlo.",
     ["WHATS_NEW_C_QOL_028"] = "Los iconos del menu OneWoW mejorado en los ajustes del colector van en tres columnas.",
+    ["WHATS_NEW_C_QOL_029"] = "Colector de addons del minimapa: pasar el cursor abre el abanico o la cuadricula, el clic izquierdo abre OneWoW, manten el clic izquierdo para arrastrar y el clic derecho abre Addons.",
+    ["WHATS_NEW_C_QOL_030"] = "Addons lista primero las unidades de OneWoW y luego los demas addons de este personaje, con version, estado de carga y donde esta el boton del minimapa. Haz clic en una fila para abrir ese addon. Mostrar 1W, Mostrar base de datos 1W y Mostrar desactivados estan bajo la barra de busqueda.",
+    ["WHATS_NEW_C_QOL_031"] = "La disposicion en abanico se abre en abanico hacia el centro de la pantalla.",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools se reescribió y se optimizó. Se carga en Retail y Forever, y puede funcionar con OneWoW desactivado.",
     ["WHATS_NEW_C_DEV_002"] = "Prueba de interfaz lista pantallas de Core, ventanas emergentes y cuadros de confirmación. Ábrela con /1wdt test, o con la pestaña Prueba de interfaz. Las vistas previas de confirmación solo se cierran. Bienvenida es la ventana real.",

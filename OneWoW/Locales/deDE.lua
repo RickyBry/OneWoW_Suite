@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Quest-Werkzeuge",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Quest-Werkzeuge koennen taegliche, woechentliche, niedrigstufige und bezahlte Quests ueberspringen, eine Quest aus dem Gespraech nehmen und nur die aktuelle Zone verfolgen. Rechtsklick auf eine verfolgte Quest heftet sie an.",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Minikartenwerkzeuge",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Der Minimap-Addon-Sammler blendet den extra OneWoW-Minikartenbutton aus, listet nur Minikartenbuttons und zeigt die Symbole des erweiterten OneWoW-Menues in drei Spalten. Kartenwerkzeuge (Mini) koennen mit der Blickrichtung drehen, die Unterzone zeigen und Tracking, Post und Kalender bis zum Ueberfahren ausblenden.",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Fahre ueber den Minimap-Addon-Sammler, um den Faecher oder das Raster zu oeffnen. Linksklick oeffnet OneWoW. Rechtsklick oeffnet Addons, mit OneWoW-Einheiten und den anderen Addons dieses Charakters. Der Faecher oeffnet sich zur Bildschirmmitte.",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Haendlerkauf und Text kopieren",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Umschalt-Klick auf einen Haendlergegenstand kauft einen Stapel oder das Maximum, das du tragen kannst. Text kopieren kann ein Chatfenster kopieren, Website- und Discord-Adressen kopieren und die Gegenstandsstufe an Chat-Gegenstandslinks zeigen.",
     ["WHATS_NEW_C_QOL_012"] = "Quest-Werkzeuge koennen taegliche, woechentliche, niedrigstufige und Gold- oder Waehrungsquests ueberspringen, eine Quest aus dem Gespraechsfenster nehmen, eine bereits gegebene Quest schliessen und nur Quests der aktuellen Zone verfolgen. Rechtsklick auf eine verfolgte Quest heftet sie an.",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "deDE", {
     ["WHATS_NEW_C_QOL_026"] = "Der Minimap-Addon-Sammler blendet den OneWoW-Minikartenbutton aus, solange er an ist, damit du nur ein 1W-Symbol siehst. Schalte OneWoW-Minikartenbutton zeigen in den Sammlereinstellungen ein, wenn du beide willst.",
     ["WHATS_NEW_C_QOL_027"] = "Der Minimap-Addon-Sammler listet nur Minikartenbuttons. Addons ohne Minikartenbutton, etwa Shared Media, erscheinen nicht mehr als Fragezeichen. Jedes gelistete Symbol steht unter Minikarten-Symbole, wo du es zum Sammler, zur Karte oder auf Ausblenden setzen kannst.",
     ["WHATS_NEW_C_QOL_028"] = "Die Symbole des erweiterten OneWoW-Menues in den Sammlereinstellungen stehen in drei Spalten.",
+    ["WHATS_NEW_C_QOL_029"] = "Minimap-Addon-Sammler: Ueberfahren oeffnet den Faecher oder das Raster, Linksklick oeffnet OneWoW, Linksklick halten zieht, und Rechtsklick oeffnet Addons.",
+    ["WHATS_NEW_C_QOL_030"] = "Addons listet zuerst die OneWoW-Einheiten, dann die anderen Addons dieses Charakters, mit Version, Ladestatus und Ort des Minikartenbuttons. Klicke eine Zeile, um dieses Addon zu oeffnen. 1W zeigen, 1W-Datenbank zeigen und Deaktivierte zeigen sitzen unter der Suchleiste.",
+    ["WHATS_NEW_C_QOL_031"] = "Die Faecher-Anordnung oeffnet sich als Faecher zur Bildschirmmitte.",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools wurde neu geschrieben und optimiert. Es lädt auf Retail und Forever und kann laufen, wenn OneWoW aus ist.",
     ["WHATS_NEW_C_DEV_002"] = "UI-Test listet Core-Seiten, Popups und Bestätigungsfenster. Öffne es mit /1wdt test oder dem Reiter UI-Test. Bestätigungsvorschauen schließen nur. Willkommen ist das echte Fenster.",

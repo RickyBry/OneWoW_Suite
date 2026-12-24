@@ -651,6 +651,9 @@ OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	8
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateSlider	9
 OneWoW_QoL/Modules/external/map_world_tools/map_world_tools-ui.lua	CreateToggleRow	1
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-panel.lua	CreateCheckbox	1
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-panel.lua	CreateEditBox	1
+OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-panel.lua	GetOrCreateDialog	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateCheckbox	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	1
 OneWoW_QoL/Modules/external/minimapbuttons/minimapbuttons-ui.lua	CreateDropdown	2

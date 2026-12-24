@@ -196,6 +196,9 @@ local function GetSettings()
     if s.alsoShowOnMinimap == nil then s.alsoShowOnMinimap = false    end
     if s.proxyPos        == nil then s.proxyPos        = {}          end
     if s.showTooltips    == nil then s.showTooltips    = true        end
+    if s.panelShow1W     == nil then s.panelShow1W     = true        end
+    if s.panelShow1WDatabase == nil then s.panelShow1WDatabase = false end
+    if s.panelShowDisabled == nil then s.panelShowDisabled = false   end
     s.showDisabled = nil
 
     -- The old text-input whitelist / blacklist never worked reliably (see the
@@ -2108,78 +2111,91 @@ local FAN_DIR_ANGLE = {
     down = -math.pi / 2,
 }
 
-local function ResolveFanDirection()
+-- Auto aims at the middle of the screen, so a corner hub opens on a diagonal.
+-- Manual directions stay on the four compass points.
+local function ResolveFanAxis()
     local dir = GetSettings().fanDirection or "auto"
     if dir ~= "auto" and FAN_DIR_ANGLE[dir] then
-        return dir
+        return FAN_DIR_ANGLE[dir]
     end
     if not hubButton then
-        return "left"
+        return math.pi
     end
     local hx, hy = hubButton:GetCenter()
     local ux, uy = UIParent:GetCenter()
     if not hx or not hy or not ux or not uy
         or ValueIsSecret(hx) or ValueIsSecret(hy)
         or ValueIsSecret(ux) or ValueIsSecret(uy) then
-        return "left"
+        return math.pi
     end
     local dx, dy = ux - hx, uy - hy
-    if math.abs(dx) >= math.abs(dy) then
-        return dx >= 0 and "right" or "left"
+    if dx == 0 and dy == 0 then
+        return math.pi
     end
-    return dy >= 0 and "up" or "down"
-end
-
-local function FanArcWidth()
-    if (GetSettings().fanShape or "fan") == "ring" then
-        return math.pi * 2
-    end
-    return math.pi
+    return math.atan2(dy, dx)
 end
 
 local function FanHubClear(visual)
-    return 22 + visual * 0.5 + 4
-end
-
-local function FanSlot(i, count, radius, dirAngle, arc)
-    if count <= 1 then
-        return math.cos(dirAngle) * radius, math.sin(dirAngle) * radius
+    local hub = 18
+    if hubButton then
+        local w = hubButton:GetWidth()
+        if w and not ValueIsSecret(w) then
+            hub = w * 0.5
+        end
     end
-    local ring = arc >= (math.pi * 2 - 0.01)
-    local start = ring and dirAngle or (dirAngle + arc / 2)
-    local step = ring and (arc / count) or (arc / (count - 1))
-    local angle = start - ((i - 1) * step)
-    return math.cos(angle) * radius, math.sin(angle) * radius
+    return hub + visual * 0.5 + 6
 end
 
+-- Ring: icons all the way around the hub.
+-- Fan: rings of 3, then 5, then 7, each about 115 degrees wide, packed so
+-- the next ring sits between the last. That is the fan the player sees.
 local function FanSlots(count, visual, spacing)
     local slots = {}
-    local dirAngle = FAN_DIR_ANGLE[ResolveFanDirection()] or math.pi
-    local arc = FanArcWidth()
-    local gap = visual + spacing
+    local axis = ResolveFanAxis()
+    local gap = visual + math.max(spacing, 2)
+    local minR = FanHubClear(visual)
+    local ringShape = (GetSettings().fanShape or "fan") == "ring"
     local remaining = count
     local placed = 0
-    local ring = 0
-    local maxRadius = FanHubClear(visual)
+    local row = 0
+    local maxRadius = minR
     while remaining > 0 do
-        local radius = FanHubClear(visual) + ring * gap
-        local capacity
-        if arc >= (math.pi * 2 - 0.01) then
-            capacity = math.max(1, math.floor((2 * math.pi * radius) / gap))
+        local radius = minR + row * gap
+        local n, step, k
+        if ringShape then
+            n = math.min(remaining, math.max(1, math.floor((2 * math.pi * radius) / gap)))
+            step = (2 * math.pi) / n
+            k = 0
         else
-            capacity = math.max(1, math.floor((arc * radius) / gap) + 1)
+            local full = 2 * row + 3
+            n = math.min(remaining, full)
+            step = gap / radius
+            k = (n - 1) / 2
         end
-        local n = math.min(remaining, capacity)
+        local order = {}
+        if ringShape then
+            for i = 1, n do
+                order[i] = i - 1
+            end
+        else
+            local down = math.sin(axis - k * step) >= math.sin(axis + k * step)
+            for j = -k, k do
+                order[#order + 1] = down and -j or j
+            end
+        end
         for i = 1, n do
-            local x, y = FanSlot(i, n, radius, dirAngle, arc)
-            slots[placed + i] = { x = x, y = y }
+            local angle = axis + order[i] * step
+            slots[placed + i] = {
+                x = math.cos(angle) * radius,
+                y = math.sin(angle) * radius,
+            }
         end
         placed = placed + n
         remaining = remaining - n
         if radius > maxRadius then
             maxRadius = radius
         end
-        ring = ring + 1
+        row = row + 1
     end
     return slots, maxRadius
 end
@@ -2702,19 +2718,21 @@ local function CreateHubButton()
         PaintLauncher(self)
         if FanLayoutOn() then
             ExpandFan()
+        elseif not containerFrame or not containerFrame:IsShown() then
+            ShowContainer()
         end
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_LINE1"], 1, 0.82, 0)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        local ar, ag, ab = OneWoW_GUI:GetThemeColor("ACCENT_PRIMARY")
+        local sr, sg, sb = OneWoW_GUI:GetThemeColor("TEXT_SECONDARY")
+        local mr, mg, mb = OneWoW_GUI:GetThemeColor("TEXT_MUTED")
+        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_LINE1"], ar, ag, ab)
         local count = #collectedButtons
-        GameTooltip:AddLine(string.format(L["MMBTNS_TOOLTIP_BUTTONS"], count), 0.7, 0.7, 0.8)
-        if FanLayoutOn() then
-            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_FAN"], 0.5, 0.5, 0.6)
-        else
-            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT"], 0.5, 0.5, 0.6)
-        end
-        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_RIGHT"], 0.5, 0.5, 0.6)
+        GameTooltip:AddLine(string.format(L["MMBTNS_TOOLTIP_BUTTONS"], count), sr, sg, sb)
+        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_FAN"], mr, mg, mb)
+        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT"], mr, mg, mb)
+        GameTooltip:AddLine(L["MMBTNS_TOOLTIP_HINT_RIGHT"], mr, mg, mb)
         if not GetSettings().locked then
-            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_DRAG"], 0.5, 0.5, 0.6)
+            GameTooltip:AddLine(L["MMBTNS_TOOLTIP_DRAG"], mr, mg, mb)
         end
         GameTooltip:Show()
     end)
@@ -2722,22 +2740,26 @@ local function CreateHubButton()
         PaintLauncher(self)
         GameTooltip:Hide()
         NoteFanLeave()
+        if not FanLayoutOn() then
+            MinimapButtonsModule:StartAutoCloseTimer()
+        end
     end)
 
     hubButton:SetScript("OnClick", function(self, button)
         if button == "LeftButton" then
-            if FanLayoutOn() then
-                ExpandFan()
-            else
-                ToggleContainer()
-            end
+            MinimapButtonsModule:HideFlyouts()
+            OneWoW.UI:Toggle()
         elseif button == "RightButton" then
-            MinimapButtonsModule:ShowContextMenu(self)
+            MinimapButtonsModule:HideFlyouts()
+            MinimapButtonsModule:ToggleAddonPanel()
         end
     end)
 
     OneWoW_GUI:BindWindowDrag(hubButton, {
         canStart = function() return not GetSettings().locked end,
+        onStart = function()
+            MinimapButtonsModule:HideFlyouts()
+        end,
         onStop = SaveHubPosition,
     })
 
@@ -2766,6 +2788,36 @@ function MinimapButtonsModule:UpdateBadge()
 end
 
 -- ─── Context Menu ───────────────────────────────────────────────────────────
+
+function MinimapButtonsModule:HideFlyouts()
+    CollapseFan(true)
+    HideContainer(true)
+end
+
+function MinimapButtonsModule:GetHubButton()
+    return hubButton
+end
+
+function MinimapButtonsModule:FindButtonFrame(frameName)
+    if not frameName then
+        return nil
+    end
+    for frame in pairs(rememberedButtons) do
+        if frame.GetName and frame:GetName() == frameName then
+            return frame
+        end
+    end
+    for _, btn in ipairs(collectedButtons) do
+        if btn.GetName and btn:GetName() == frameName then
+            return btn
+        end
+    end
+    return nil
+end
+
+function MinimapButtonsModule:ClickButtonFrame(frame, button)
+    ClickCollectedButton(frame, button)
+end
 
 function MinimapButtonsModule:ShowContextMenu(anchor)
     local s = GetSettings()
@@ -3193,6 +3245,7 @@ function MinimapButtonsModule:OnDisable()
     if hubButton then
         hubButton:Hide()
     end
+    MinimapButtonsModule:HideAddonPanel()
 
     OneWoW_GUI:UnregisterSettingsCallback("OnMinimapChanged", self)
     self:ApplyHubMinimapVisibility()

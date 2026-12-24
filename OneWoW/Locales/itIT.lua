@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Strumenti missione",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Gli strumenti missione possono saltare missioni giornaliere, settimanali, di basso livello e a pagamento, prendere una missione dal dialogo e tracciare solo la zona attuale. Clic destro su una missione tracciata per fissarla.",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Strumenti minimappa",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Il raccoglitore di addon della minimappa nasconde il pulsante minimappa OneWoW in piu, elenca solo i pulsanti della minimappa e mostra le icone del menu OneWoW migliorato in tre colonne. Gli strumenti minimappa possono ruotare con lo sguardo, mostrare la sottozona e nascondere tracciamento, posta e calendario finche non passi il cursore.",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Passa il cursore sul raccoglitore di addon della minimappa per aprire il ventaglio o la griglia. Il clic sinistro apre OneWoW. Il clic destro apre Add-on, con le unita OneWoW e gli altri add-on di questo personaggio. Il ventaglio si apre verso il centro dello schermo.",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Acquisto dal mercante e copia testo",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Maiusc-clic su un oggetto del mercante per comprare una pila o il massimo che puoi portare. Copia testo puo copiare una finestra di chat, copiare indirizzi web e Discord e mostrare il livello oggetto sui link della chat.",
     ["WHATS_NEW_C_QOL_012"] = "Gli strumenti missione possono saltare missioni giornaliere, settimanali, di basso livello e quelle che costano oro o una valuta, prendere una missione dalla finestra di dialogo, chiudere una missione che il gioco ti ha gia dato e tracciare solo le missioni della zona attuale. Clic destro su una missione tracciata per fissarla.",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "itIT", {
     ["WHATS_NEW_C_QOL_026"] = "Il raccoglitore di addon della minimappa nasconde il pulsante minimappa di OneWoW mentre e attivo, cosi vedi una sola icona 1W. Attiva Mostra il pulsante minimappa di OneWoW nelle impostazioni del raccoglitore se li vuoi entrambi.",
     ["WHATS_NEW_C_QOL_027"] = "Il raccoglitore di addon della minimappa elenca solo i pulsanti della minimappa. Gli addon senza pulsante della minimappa, come Shared Media, non compaiono piu come punto interrogativo. Ogni icona elencata e in Icone della minimappa, dove puoi mandarla al raccoglitore, alla mappa o nasconderla.",
     ["WHATS_NEW_C_QOL_028"] = "Le icone del menu OneWoW migliorato nelle impostazioni del raccoglitore stanno in tre colonne.",
+    ["WHATS_NEW_C_QOL_029"] = "Raccoglitore di addon della minimappa: passare sopra apre il ventaglio o la griglia, il clic sinistro apre OneWoW, tieni premuto il clic sinistro per trascinare e il clic destro apre Add-on.",
+    ["WHATS_NEW_C_QOL_030"] = "Add-on elenca prima le unita OneWoW, poi gli altri add-on di questo personaggio, con versione, stato di caricamento e dove si trova il pulsante della minimappa. Clicca una riga per aprire quell'add-on. Mostra 1W, Mostra database 1W e Mostra disattivati stanno sotto la barra di ricerca.",
+    ["WHATS_NEW_C_QOL_031"] = "Il layout a ventaglio si apre a ventaglio verso il centro dello schermo.",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools è stato riscritto e ottimizzato. Si carica su Retail e Forever, e può funzionare con OneWoW disattivato.",
     ["WHATS_NEW_C_DEV_002"] = "Prova interfaccia elenca schermate Core, popup e finestre di conferma. Aprila con /1wdt test, o dalla scheda Prova interfaccia. Le anteprime di conferma si limitano a chiudere. Benvenuto è la finestra vera.",

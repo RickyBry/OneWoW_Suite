@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Coletor de addons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d botão(ões) reunido(s)",
-    ["MMBTNS_TOOLTIP_HINT"] = "Clique esquerdo para alternar",
+    ["MMBTNS_TOOLTIP_HINT"] = "Clique esquerdo para abrir o OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passe o mouse para abrir",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clique direito para o menu",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Arraste para mover",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clique direito para os addons",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Segure o clique esquerdo para arrastar",
 
     ["MMBTNS_CLOSE_MODE"] = "Comportamento de fechamento",
     ["MMBTNS_STAY_OPEN"] = "Permanecer aberto",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desativar o Coletor de addons do minimapa deixa o LibDBIcon e outros ganchos do minimapa em mau estado até a interface recarregar (os ícones podem não arrastar em um mapa quadrado, e reativar pode não mostrar o contêiner).\n\nRecarregar a interface agora para restaurar os botões normais do minimapa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recarregar IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Recarregue mais tarde com |cFFFFD100/reload|r para restaurar totalmente os botões do minimapa.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "Sem botão do minimapa",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Erro de carga",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Desatualizado",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Clique para abrir este addon",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Clique para abrir. Clique direito para mover o botão do minimapa.",
+    ["MMBTNS_PANEL_NOTHING"] = "Este addon não tem janela nem comando para abrir.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "Mostrar 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "Mostrar as unidades OneWoW na lista.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "Mostrar banco 1W",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "Mostrar os pacotes de dados do AltTracker e do Catalog.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Mostrar desativados",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Mostrar addons desligados.",
+    ["MMBTNS_PANEL_EMPTY"] = "Nenhum addon corresponde a estes filtros.",
 })

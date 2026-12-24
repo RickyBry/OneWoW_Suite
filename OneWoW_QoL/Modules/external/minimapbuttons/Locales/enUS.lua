@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "enUS", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Addon Collector",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d button(s) collected",
-    ["MMBTNS_TOOLTIP_HINT"] = "Left-click to toggle",
+    ["MMBTNS_TOOLTIP_HINT"] = "Left-click to open OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Hover to open",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Right-click for menu",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Drag to move",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Right-click for addons",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Hold left-click to drag",
 
     ["MMBTNS_CLOSE_MODE"] = "Close Behavior",
     ["MMBTNS_STAY_OPEN"] = "Stay Open",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Turning off the Minimap Addon Collector leaves LibDBIcon and other minimap hooks in a bad state until the UI reloads (icons may not drag on a square map, and re-enabling may not show the container).\n\nReload the interface now to restore normal minimap buttons?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Reload UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Reload later with |cFFFFD100/reload|r to fully restore minimap buttons.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "No minimap button",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Load error",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Out of date",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Click to open this addon",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Click to open. Right-click to move the minimap button.",
+    ["MMBTNS_PANEL_NOTHING"] = "This addon has no window or command to open.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "Show 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "Show OneWoW units in the list.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "Show 1W Database",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "Show AltTracker and Catalog data packs.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Show Disabled",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Show addons that are switched off.",
+    ["MMBTNS_PANEL_EMPTY"] = "No addons match these filters.",
 })

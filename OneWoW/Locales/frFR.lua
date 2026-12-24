@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Outils de quete",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Les outils de quete peuvent ignorer les quetes journalieres, hebdomadaires, de bas niveau et payantes, prendre une quete dans la fenetre de dialogue et ne suivre que la zone actuelle. Clic droit sur une quete suivie pour l'epingler.",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Outils de minicarte",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Le collecteur d'addons de minicarte masque le bouton de minicarte OneWoW en trop, ne liste que les boutons de minicarte et affiche les icones du menu OneWoW ameliore en trois colonnes. Les outils de minicarte peuvent tourner avec l'orientation, afficher la sous-zone et masquer le suivi, le courrier et le calendrier jusqu'au survol.",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Survolez le collecteur d'addons de minicarte pour ouvrir l'eventail ou la grille. Le clic gauche ouvre OneWoW. Le clic droit ouvre Add-ons, avec les unites OneWoW et les autres add-ons de ce personnage. L'eventail s'ouvre vers le milieu de l'ecran.",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Achat marchand et copie de texte",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Maj-clic sur un objet du marchand pour acheter une pile ou le maximum que vous pouvez porter. Copier le texte peut copier une fenetre de discussion, copier les adresses web et Discord, et afficher le niveau d'objet sur les liens du chat.",
     ["WHATS_NEW_C_QOL_012"] = "Les outils de quete peuvent ignorer les quetes journalieres, hebdomadaires, de bas niveau et celles qui coutent de l'or ou une monnaie, prendre une quete dans la fenetre de dialogue, fermer une quete deja donnee et ne suivre que les quetes de la zone actuelle. Clic droit sur une quete suivie pour l'epingler.",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "frFR", {
     ["WHATS_NEW_C_QOL_026"] = "Le collecteur d'addons de minicarte masque le bouton de minicarte OneWoW tant qu'il est actif, pour n'avoir qu'une icone 1W. Activez Afficher le bouton de minicarte OneWoW dans les reglages du collecteur si vous voulez les deux.",
     ["WHATS_NEW_C_QOL_027"] = "Le collecteur d'addons de minicarte ne liste que les boutons de minicarte. Les addons sans bouton de minicarte, comme Shared Media, n'apparaissent plus en point d'interrogation. Chaque icone listee est dans Icones de minicarte, ou vous pouvez l'envoyer au collecteur, a la carte, ou la masquer.",
     ["WHATS_NEW_C_QOL_028"] = "Les icones du menu OneWoW ameliore dans les reglages du collecteur sont en trois colonnes.",
+    ["WHATS_NEW_C_QOL_029"] = "Collecteur d'addons de minicarte : le survol ouvre l'eventail ou la grille, le clic gauche ouvre OneWoW, maintenez le clic gauche pour deplacer, et le clic droit ouvre Add-ons.",
+    ["WHATS_NEW_C_QOL_030"] = "Add-ons liste d'abord les unites OneWoW, puis les autres add-ons de ce personnage, avec la version, l'etat de chargement et l'emplacement du bouton de minicarte. Cliquez une ligne pour ouvrir cet add-on. Afficher 1W, Afficher la base 1W et Afficher desactives sont sous la barre de recherche.",
+    ["WHATS_NEW_C_QOL_031"] = "La disposition en eventail s'ouvre en eventail vers le milieu de l'ecran.",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools a été réécrit et optimisé. Il se charge sur Retail et Forever, et il peut fonctionner avec OneWoW désactivé.",
     ["WHATS_NEW_C_DEV_002"] = "Test de l'interface liste les écrans Core, les fenêtres et les boîtes de confirmation. Ouvrez-le avec /1wdt test, ou l'onglet Test de l'interface. Les aperçus de confirmation ne font que se fermer. Bienvenue est la vraie fenêtre.",

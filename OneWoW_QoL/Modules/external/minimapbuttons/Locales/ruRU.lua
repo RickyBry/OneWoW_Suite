@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Сборщик аддонов",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "Собрано кнопок: %d",
-    ["MMBTNS_TOOLTIP_HINT"] = "Левый щелчок для переключения",
+    ["MMBTNS_TOOLTIP_HINT"] = "Левый щелчок открывает OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Наведите, чтобы открыть",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Правый щелчок для меню",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Перетащите, чтобы переместить",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Правый щелчок для модификаций",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Удерживайте левую кнопку, чтобы переместить",
 
     ["MMBTNS_CLOSE_MODE"] = "Поведение закрытия",
     ["MMBTNS_STAY_OPEN"] = "Оставаться открытым",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "ruRU", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Отключение Сборщика аддонов мини-карты оставляет LibDBIcon и другие перехватчики мини-карты в плохом состоянии до перезагрузки интерфейса (значки могут не перетаскиваться на квадратной карте, а повторное включение может не показать контейнер).\n\nПерезагрузить интерфейс сейчас, чтобы восстановить обычные кнопки мини-карты?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Перезагрузить интерфейс",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Перезагрузите позже командой |cFFFFD100/reload|r, чтобы полностью восстановить кнопки мини-карты.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "Нет кнопки мини-карты",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Ошибка загрузки",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Устарело",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Щелкните, чтобы открыть эту модификацию",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Щелкните, чтобы открыть. Правый щелчок перемещает кнопку мини-карты.",
+    ["MMBTNS_PANEL_NOTHING"] = "У этой модификации нет окна или команды для открытия.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "Показать 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "Показывать модули OneWoW в списке.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "Показать базу 1W",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "Показывать пакеты данных AltTracker и Catalog.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Показать отключённые",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Показывать выключенные модификации.",
+    ["MMBTNS_PANEL_EMPTY"] = "Нет модификаций по этим фильтрам.",
 })

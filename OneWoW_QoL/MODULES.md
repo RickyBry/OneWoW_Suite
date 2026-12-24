@@ -162,7 +162,7 @@ World map: reveal unexplored terrain from client data, optional tints, battlefie
 
 ### Minimap Addon Collector
 
-Collects minimap addon buttons into a single themed container. Uses the OneWoW brand icon and supports grid layout, auto-close, and an enhanced OneWoW quick-launch row with optional Mail, Settings, and Portals tiles. While it is on, the OneWoW minimap button stays hidden unless you turn that option back on.
+Collects minimap addon buttons into a single themed container. Hover opens the grid or fan, left-click opens OneWoW, and right-click opens AddOns. Uses the OneWoW brand icon and supports grid layout, auto-close, and an enhanced OneWoW quick-launch row with optional Mail, Settings, and Portals tiles. While it is on, the OneWoW minimap button stays hidden unless you turn that option back on.
 
 - **Module id:** `minimapbuttons` · **Folder:** `Modules/external/minimapbuttons/`
 

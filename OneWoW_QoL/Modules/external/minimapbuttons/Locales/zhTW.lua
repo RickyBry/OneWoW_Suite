@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 插件收集器",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "已收集 %d 個按鈕",
-    ["MMBTNS_TOOLTIP_HINT"] = "左鍵點擊以切換",
+    ["MMBTNS_TOOLTIP_HINT"] = "左鍵點擊開啟 OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "游標移上去開啟",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "右鍵點擊開啟選單",
-    ["MMBTNS_TOOLTIP_DRAG"] = "拖曳以移動",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "右鍵點擊查看插件",
+    ["MMBTNS_TOOLTIP_DRAG"] = "按住左鍵拖曳",
 
     ["MMBTNS_CLOSE_MODE"] = "關閉行為",
     ["MMBTNS_STAY_OPEN"] = "保持開啟",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "zhTW", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "關閉小地圖插件收集器會使 LibDBIcon 和其他小地圖掛勾在介面重新載入前處於異常狀態（在方形地圖上圖示可能無法拖曳，重新啟用時可能不顯示容器）。\n\n現在重新載入介面以恢復正常的小地圖按鈕嗎？",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "重新載入介面",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "稍後用 |cFFFFD100/reload|r 重新載入以完全恢復小地圖按鈕。",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "無小地圖按鈕",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "載入錯誤",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "已過期",
+    ["MMBTNS_PANEL_ROW_HINT"] = "點擊開啟此插件",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "點擊開啟。右鍵點擊可移動小地圖按鈕。",
+    ["MMBTNS_PANEL_NOTHING"] = "此插件沒有可開啟的視窗或指令。",
+    ["MMBTNS_PANEL_SHOW_1W"] = "顯示 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "在清單中顯示 OneWoW 單元。",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "顯示 1W 資料庫",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "顯示 AltTracker 與 Catalog 資料包。",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "顯示已停用",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "顯示已關閉的插件。",
+    ["MMBTNS_PANEL_EMPTY"] = "沒有符合這些篩選的插件。",
 })

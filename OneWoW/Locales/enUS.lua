@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "Quest Tools",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "Quest Tools can skip daily, weekly, low level, and paid quests, take a quest from gossip, and track only the current zone. Right-click a tracked quest to pin it.",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "Minimap tools",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "The Minimap Addon Collector hides the extra OneWoW minimap button, lists only minimap buttons, and shows Enhanced OneWoW Menu icons in three columns. Map (Mini) Tools can rotate with facing, show the subzone, and hide tracking, mail, and calendar until you hover.",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "Hover the Minimap Addon Collector to open the fan or grid. Left-click opens OneWoW. Right-click opens AddOns, with OneWoW units and the other addons on this character. The fan opens toward the middle of the screen.",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "Vendor buy and Copy Text",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-click a merchant item to buy a stack or the max you can carry. Copy Text can copy a chat window, copy website and Discord addresses, and show item level on chat item links.",
     ["WHATS_NEW_C_QOL_012"] = "Quest Tools can skip daily, weekly, low level, and gold or currency quests, take a quest from the gossip window, close a quest the game already gave you, and track only quests for the current zone. Right-click a tracked quest to pin it.",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "enUS", {
     ["WHATS_NEW_C_QOL_026"] = "Minimap Addon Collector hides the OneWoW minimap button while it is on, so you only see one 1W icon. Turn Show OneWoW minimap button on in the collector settings if you want both.",
     ["WHATS_NEW_C_QOL_027"] = "Minimap Addon Collector lists minimap buttons only. Addons with no minimap button, such as Shared Media, no longer show as a question mark. Each listed icon is in Minimap Icons, where you can send it to the collector, the map, or hide it.",
     ["WHATS_NEW_C_QOL_028"] = "Enhanced OneWoW Menu icons in the collector settings sit in three columns.",
+    ["WHATS_NEW_C_QOL_029"] = "Minimap Addon Collector: hover opens the fan or grid, left-click opens OneWoW, hold left-click to drag, and right-click opens AddOns.",
+    ["WHATS_NEW_C_QOL_030"] = "AddOns lists OneWoW units first, then the other addons on this character, with version, load state, and where the minimap button lives. Click a row to open that addon. Show 1W, Show 1W Database, and Show Disabled sit under the search bar.",
+    ["WHATS_NEW_C_QOL_031"] = "Fan layout opens as a fan toward the middle of the screen.",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools was rewritten and optimized. It loads on Retail and Forever, and it can run with OneWoW turned off.",
     ["WHATS_NEW_C_DEV_002"] = "UI Test lists Core screens, popups, and confirmation boxes. Open it with /1wdt test, or the UI Test tab. Confirmation previews only close. Welcome is the real window.",

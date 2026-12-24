@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Raccoglitore di addon",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d pulsante/i raccolto/i",
-    ["MMBTNS_TOOLTIP_HINT"] = "Clic sinistro per attivare/disattivare",
+    ["MMBTNS_TOOLTIP_HINT"] = "Clic sinistro per aprire OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passa sopra per aprire",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic destro per il menu",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Trascina per spostare",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic destro per gli add-on",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Tieni premuto il clic sinistro per trascinare",
 
     ["MMBTNS_CLOSE_MODE"] = "Comportamento di chiusura",
     ["MMBTNS_STAY_OPEN"] = "Resta aperto",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Disattivare il Raccoglitore di addon della minimappa lascia LibDBIcon e altri hook della minimappa in uno stato errato fino al ricaricamento dell'interfaccia (le icone potrebbero non trascinarsi su una mappa quadrata e la riattivazione potrebbe non mostrare il contenitore).\n\nRicaricare ora l'interfaccia per ripristinare i normali pulsanti della minimappa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Ricarica IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Ricarica più tardi con |cFFFFD100/reload|r per ripristinare completamente i pulsanti della minimappa.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "Nessun pulsante della minimappa",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Errore di caricamento",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Non aggiornato",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Clic per aprire questo add-on",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Clic per aprire. Clic destro per spostare il pulsante della minimappa.",
+    ["MMBTNS_PANEL_NOTHING"] = "Questo add-on non ha una finestra o un comando da aprire.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "Mostra 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "Mostra le unità OneWoW nell'elenco.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "Mostra database 1W",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "Mostra i pacchetti dati di AltTracker e Catalog.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Mostra disattivati",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Mostra gli add-on spenti.",
+    ["MMBTNS_PANEL_EMPTY"] = "Nessun add-on corrisponde a questi filtri.",
 })

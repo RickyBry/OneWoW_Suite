@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Addon-Sammler",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d Button(s) gesammelt",
-    ["MMBTNS_TOOLTIP_HINT"] = "Linksklick zum Umschalten",
+    ["MMBTNS_TOOLTIP_HINT"] = "Linksklick öffnet OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Zum Öffnen darüberfahren",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Rechtsklick für Menü",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Ziehen zum Bewegen",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Rechtsklick für Addons",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Linksklick halten zum Ziehen",
 
     ["MMBTNS_CLOSE_MODE"] = "Schließverhalten",
     ["MMBTNS_STAY_OPEN"] = "Offen bleiben",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Das Ausschalten des Minimap-Addon-Sammlers lässt LibDBIcon und andere Minikarten-Hooks bis zum Neuladen der Benutzeroberfläche in einem fehlerhaften Zustand (Symbole lassen sich auf einer quadratischen Karte evtl. nicht ziehen, und das erneute Aktivieren zeigt den Container evtl. nicht).\n\nDie Benutzeroberfläche jetzt neu laden, um normale Minikarten-Buttons wiederherzustellen?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI neu laden",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Lade später mit |cFFFFD100/reload|r neu, um die Minikarten-Buttons vollständig wiederherzustellen.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "Kein Minikartenbutton",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Ladefehler",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Veraltet",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Klicken, um dieses Addon zu öffnen",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Klicken zum Öffnen. Rechtsklick verschiebt den Minikartenbutton.",
+    ["MMBTNS_PANEL_NOTHING"] = "Dieses Addon hat kein Fenster und keinen Befehl zum Öffnen.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "1W zeigen",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "OneWoW-Einheiten in der Liste zeigen.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "1W-Datenbank zeigen",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "AltTracker- und Catalog-Datenpakete zeigen.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Deaktivierte zeigen",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Ausgeschaltete Addons zeigen.",
+    ["MMBTNS_PANEL_EMPTY"] = "Keine Addons passen zu diesen Filtern.",
 })

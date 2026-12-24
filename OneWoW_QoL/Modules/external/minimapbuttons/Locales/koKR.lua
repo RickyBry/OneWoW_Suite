@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 애드온 수집기",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "버튼 %d개 수집됨",
-    ["MMBTNS_TOOLTIP_HINT"] = "왼쪽 클릭하여 전환",
+    ["MMBTNS_TOOLTIP_HINT"] = "왼쪽 클릭하여 OneWoW 열기",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "마우스를 올려 열기",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "오른쪽 클릭하여 메뉴 열기",
-    ["MMBTNS_TOOLTIP_DRAG"] = "끌어서 이동",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "오른쪽 클릭하여 애드온 보기",
+    ["MMBTNS_TOOLTIP_DRAG"] = "왼쪽 클릭을 누른 채 끌어 이동",
 
     ["MMBTNS_CLOSE_MODE"] = "닫기 동작",
     ["MMBTNS_STAY_OPEN"] = "열린 상태 유지",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "미니맵 애드온 수집기를 끄면 UI를 다시 불러올 때까지 LibDBIcon과 다른 미니맵 후크가 잘못된 상태로 남습니다(정사각형 지도에서 아이콘이 끌리지 않을 수 있고, 다시 켜도 컨테이너가 표시되지 않을 수 있음).\n\n일반 미니맵 버튼을 복원하기 위해 지금 인터페이스를 다시 불러올까요?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI 다시 불러오기",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "나중에 |cFFFFD100/reload|r로 다시 불러와 미니맵 버튼을 완전히 복원하세요.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "미니맵 버튼 없음",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "불러오기 오류",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "오래됨",
+    ["MMBTNS_PANEL_ROW_HINT"] = "클릭하여 이 애드온 열기",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "클릭하여 엽니다. 오른쪽 클릭하여 미니맵 버튼을 옮깁니다.",
+    ["MMBTNS_PANEL_NOTHING"] = "이 애드온에는 열 창이나 명령어가 없습니다.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "1W 표시",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "목록에 OneWoW 구성 요소를 표시합니다.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "1W 데이터베이스 표시",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "AltTracker 및 Catalog 데이터 팩을 표시합니다.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "사용 안 함 표시",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "꺼져 있는 애드온을 표시합니다.",
+    ["MMBTNS_PANEL_EMPTY"] = "이 필터에 맞는 애드온이 없습니다.",
 })

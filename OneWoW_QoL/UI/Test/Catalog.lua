@@ -1926,6 +1926,7 @@ end)
 
 local MB_FILE = "Modules/external/minimapbuttons/minimapbuttons.lua"
 local MB_UI_FILE = "Modules/external/minimapbuttons/minimapbuttons-ui.lua"
+local MB_PANEL_FILE = "Modules/external/minimapbuttons/minimapbuttons-panel.lua"
 
 local function MbL()
     return OneWoW.Locale:GetTable("OneWoW_QoL.minimapbuttons")
@@ -1991,6 +1992,38 @@ end, {
         })
     end,
 })
+
+Row("QOL-minimapbuttons-panel-D01", MB_PANEL_FILE, "dialogs", function()
+    return ADDONS
+end, function()
+    MinimapButtons():ShowAddonPanel()
+end)
+
+ns.UITest("QOL-minimapbuttons-panel-K01", "controls", function()
+    return SEARCH
+end, {
+    file = MB_PANEL_FILE,
+    show = function(parent)
+        return OneWoW_GUI:CreateEditBox(parent, {
+            width = 220,
+            height = 26,
+            maxLetters = 40,
+            placeholderText = SEARCH,
+        })
+    end,
+})
+
+Check("QOL-minimapbuttons-panel-K02", MB_PANEL_FILE, function()
+    return MbL()["MMBTNS_PANEL_SHOW_1W"]
+end, { checked = true })
+
+Check("QOL-minimapbuttons-panel-K03", MB_PANEL_FILE, function()
+    return MbL()["MMBTNS_PANEL_SHOW_1W_DB"]
+end, { checked = false })
+
+Check("QOL-minimapbuttons-panel-K04", MB_PANEL_FILE, function()
+    return MbL()["MMBTNS_PANEL_SHOW_DISABLED"]
+end, { checked = false })
 
 local function MbUiSlider(id, label, minVal, maxVal, step, currentVal, fmt)
     ns.UITest(id, "controls", label, {

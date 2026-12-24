@@ -9,10 +9,10 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Collecteur d'addons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d bouton(s) rassemblé(s)",
-    ["MMBTNS_TOOLTIP_HINT"] = "Clic gauche pour afficher/masquer",
+    ["MMBTNS_TOOLTIP_HINT"] = "Clic gauche pour ouvrir OneWoW",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Survoler pour ouvrir",
-    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic droit pour le menu",
-    ["MMBTNS_TOOLTIP_DRAG"] = "Glisser pour déplacer",
+    ["MMBTNS_TOOLTIP_HINT_RIGHT"] = "Clic droit pour les add-ons",
+    ["MMBTNS_TOOLTIP_DRAG"] = "Maintenir le clic gauche pour déplacer",
 
     ["MMBTNS_CLOSE_MODE"] = "Comportement de fermeture",
     ["MMBTNS_STAY_OPEN"] = "Rester ouvert",
@@ -87,4 +87,19 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Désactiver le Collecteur d'addons de minicarte laisse LibDBIcon et d'autres accroches de minicarte dans un mauvais état jusqu'au rechargement de l'interface (les icônes peuvent ne pas se déplacer sur une carte carrée, et la réactivation peut ne pas afficher le conteneur).\n\nRecharger l'interface maintenant pour restaurer les boutons de minicarte normaux ?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recharger l'UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Rechargez plus tard avec |cFFFFD100/reload|r pour restaurer entièrement les boutons de minicarte.",
+
+    ["MMBTNS_PANEL_ONEWOW"] = "OneWoW",
+    ["MMBTNS_PANEL_NO_BUTTON"] = "Pas de bouton de minicarte",
+    ["MMBTNS_PANEL_LOAD_ERROR"] = "Erreur de chargement",
+    ["MMBTNS_PANEL_OUT_OF_DATE"] = "Obsolète",
+    ["MMBTNS_PANEL_ROW_HINT"] = "Cliquer pour ouvrir cet add-on",
+    ["MMBTNS_PANEL_ROW_HINT_BUTTON"] = "Cliquer pour ouvrir. Clic droit pour déplacer le bouton de minicarte.",
+    ["MMBTNS_PANEL_NOTHING"] = "Cet add-on n'a pas de fenêtre ni de commande à ouvrir.",
+    ["MMBTNS_PANEL_SHOW_1W"] = "Afficher 1W",
+    ["MMBTNS_PANEL_SHOW_1W_TIP"] = "Afficher les unités OneWoW dans la liste.",
+    ["MMBTNS_PANEL_SHOW_1W_DB"] = "Afficher la base 1W",
+    ["MMBTNS_PANEL_SHOW_1W_DB_TIP"] = "Afficher les packs de données AltTracker et Catalog.",
+    ["MMBTNS_PANEL_SHOW_DISABLED"] = "Afficher désactivés",
+    ["MMBTNS_PANEL_SHOW_DISABLED_TIP"] = "Afficher les add-ons désactivés.",
+    ["MMBTNS_PANEL_EMPTY"] = "Aucun add-on ne correspond à ces filtres.",
 })

@@ -548,6 +548,7 @@ Modules\external\minimapbuttons\Locales\ruRU.lua
 Modules\external\minimapbuttons\Locales\ptBR.lua
 Modules\external\minimapbuttons\Locales\itIT.lua
 Modules\external\minimapbuttons\minimapbuttons.lua
+Modules\external\minimapbuttons\minimapbuttons-panel.lua
 Modules\external\minimapbuttons\minimapbuttons-ui.lua
 
 Modules\external\map_mini_tools\module.lua

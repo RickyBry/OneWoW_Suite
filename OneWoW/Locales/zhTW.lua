@@ -1252,7 +1252,7 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_H_QOL_QUEST_TITLE"] = "任務工具",
     ["WHATS_NEW_H_QOL_QUEST_BODY"] = "任務工具可以跳過日常、週常、低等級和需要付費的任務，從對話視窗接取任務，並且只追蹤目前區域。右鍵點擊已追蹤任務即可固定。",
     ["WHATS_NEW_H_QOL_MINIMAP_TITLE"] = "小地圖工具",
-    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "小地圖插件收集器會隱藏多餘的 OneWoW 小地圖按鈕，只列出小地圖按鈕，並以三欄顯示增強 OneWoW 選單圖示。小地圖工具可以隨朝向旋轉、顯示子區域，並在懸停前隱藏追蹤、郵件和行事曆。",
+    ["WHATS_NEW_H_QOL_MINIMAP_BODY"] = "將游標移到小地圖插件收集器上可開啟扇形或格狀。左鍵點擊開啟 OneWoW。右鍵點擊開啟插件，其中先列出 OneWoW 單元，再列出此角色的其他插件。扇形朝螢幕中央開啟。",
     ["WHATS_NEW_H_QOL_VENDOR_TITLE"] = "商人購買與複製文字",
     ["WHATS_NEW_H_QOL_VENDOR_BODY"] = "Shift-點擊商人物品可購買一組或你能攜帶的最大數量。複製文字可以複製聊天視窗、複製網站和 Discord 地址，並在聊天物品連結上顯示物品等級。",
     ["WHATS_NEW_C_QOL_012"] = "任務工具可以跳過日常、週常、低等級以及需要金幣或貨幣的任務，從對話視窗接取任務，關閉遊戲已經給予的任務，並且只追蹤目前區域的任務。右鍵點擊已追蹤任務即可固定。",
@@ -1272,6 +1272,9 @@ ns.Locale:Register(ADDON_NAME, "zhTW", {
     ["WHATS_NEW_C_QOL_026"] = "小地圖插件收集器開啟時會隱藏 OneWoW 小地圖按鈕，因此只會看到一個 1W 圖示。如果兩個都要，請在收集器設定中開啟顯示 OneWoW 小地圖按鈕。",
     ["WHATS_NEW_C_QOL_027"] = "小地圖插件收集器只列出小地圖按鈕。像 Shared Media 這樣沒有小地圖按鈕的插件不會再顯示為問號。列出的每個圖示都在小地圖圖示中，可以送到收集器、地圖，或隱藏。",
     ["WHATS_NEW_C_QOL_028"] = "收集器設定中的增強 OneWoW 選單圖示以三欄顯示。",
+    ["WHATS_NEW_C_QOL_029"] = "小地圖插件收集器：游標移上去開啟扇形或格狀，左鍵點擊開啟 OneWoW，按住左鍵拖曳，右鍵點擊開啟插件。",
+    ["WHATS_NEW_C_QOL_030"] = "插件先列出 OneWoW 單元，再列出此角色的其他插件，並顯示版本、載入狀態和小地圖按鈕位置。點擊一列即可開啟該插件。搜尋列下方有顯示 1W、顯示 1W 資料庫和顯示已停用。",
+    ["WHATS_NEW_C_QOL_031"] = "扇形配置會朝螢幕中央呈扇形開啟。",
 
     ["WHATS_NEW_C_DEV_001"] = "Dev Tools 已重寫並優化。它會在 Retail 與 Forever 載入，而且可以在關閉 OneWoW 時執行。",
     ["WHATS_NEW_C_DEV_002"] = "介面測試列出 Core 畫面、彈出視窗與確認框。可用 /1wdt test 或介面測試分頁開啟。確認預覽只會關閉。歡迎是真正的視窗。",
