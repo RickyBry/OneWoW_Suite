@@ -3,7 +3,7 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
 ## ExcludeLoadGameType: classic
-## Version: R7.2612.2321
+## Version: R7.2612.2421
 ## Title: |cFF00FF00OneWoW|r
 ## Notes: OneWoW - Central Hub for all OneWoW addons
 ## Author: Ignored Society LLC
