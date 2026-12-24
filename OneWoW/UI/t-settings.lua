@@ -77,6 +77,12 @@ local coreSettingsTabs = {
     { name = "managefeatures", displayName = function() return ns.L["MANAGE_FEATURES_SUBTAB"] end, create = function(parent) UI:CreateManageFeaturesTab(parent) end },
 }
 
+local bugReportTab = {
+    name = "bugreport",
+    displayName = function() return ns.L["BUG_REPORT_SUBTAB"] end,
+    create = function(parent) UI:CreateBugReportTab(parent) end,
+}
+
 function UI:BuildSettingsTabs()
     local tabs = {}
     for _, tab in ipairs(coreSettingsTabs) do
@@ -91,6 +97,7 @@ function UI:BuildSettingsTabs()
             create      = capturedCreate,
         })
     end
+    tinsert(tabs, bugReportTab)
     UI.settingsTabs = tabs
 end
 
@@ -100,6 +107,7 @@ local CORE_NAV = {
     searchshortcuts = true,
     profiles = true,
     managefeatures = true,
+    bugreport = true,
 }
 
 --- Settings page: catalog-style split. Left lists the pages. Right hosts the
@@ -167,12 +175,17 @@ function UI:BuildSettingsShell(parent)
             y = y - headerH - 6
         end
         local sawAddon = false
+        local sawHelp = false
         local rowI = 0
         if UI.settingsTabs and #UI.settingsTabs > 0 then
             Header(ns.L["ADDON_TITLE"])
         end
         for _, tab in ipairs(UI.settingsTabs or {}) do
             if not tab.disabled then
+                if tab.name == "bugreport" and not sawHelp then
+                    sawHelp = true
+                    Header(ns.L["BUG_REPORT_HELP_HEADER"])
+                end
                 if not CORE_NAV[tab.name] and not sawAddon then
                     sawAddon = true
                     Header(ADDONS)
@@ -200,6 +213,19 @@ function UI:BuildSettingsShell(parent)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, y)
                 row:SetPoint("TOPRIGHT", listChild, "TOPRIGHT", -4, y)
+                if tab.name == "bugreport" then
+                    local r, g, b = OneWoW_GUI:GetThemeColor("BTN_DANGER_NORMAL")
+                    row:SetFrameStyle({
+                        background = { r, g, b },
+                        hover = { r, g, b },
+                        highlight = { r, g, b },
+                    })
+                    local tr, tg, tb = OneWoW_GUI:GetThemeColor("TEXT_FEATURES_DISABLED")
+                    row:SetTitleColor(tr, tg, tb)
+                else
+                    row._titleRGB = nil
+                    row:SetFrameStyle(nil)
+                end
                 PaintRow(row, row.tabName == selectedName)
                 y = y - rowH - 4
             end

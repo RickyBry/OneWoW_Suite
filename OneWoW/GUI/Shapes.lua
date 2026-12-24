@@ -325,7 +325,8 @@ end
 
 local function ShadowGeometry(frame, spread)
     local w, h = frame:GetWidth(), frame:GetHeight()
-    if w and h and w > 4 and h > 4 then
+    if not OneWoW.Restriction.IsSecretValue(w) and not OneWoW.Restriction.IsSecretValue(h)
+        and w and h and w > 4 and h > 4 then
         local maxSpread = math.floor((math.min(w, h) - 2) / 4)
         if maxSpread < 1 then maxSpread = 1 end
         if spread > maxSpread then spread = maxSpread end
@@ -353,6 +354,10 @@ end
 
 local function FitRadius(frame, want)
     local w, h = frame:GetWidth(), frame:GetHeight()
+    -- Restricted content can make tooltip size secret. Keep the suite corner.
+    if OneWoW.Restriction.IsSecretValue(w) or OneWoW.Restriction.IsSecretValue(h) then
+        return want
+    end
     if not w or not h or w < 4 or h < 4 then return want end
     local limit = math.floor(math.min(w, h) / 2) - 1
     if limit < 2 then limit = 2 end
@@ -385,7 +390,7 @@ function OneWoW_GUI:LayoutCornerCap(frame, box, inset)
     local inner = outer - pad
     if inner < 1 then inner = 1 end
     local h = frame:GetHeight()
-    if h and h > 0 then
+    if h and not OneWoW.Restriction.IsSecretValue(h) and h > 0 then
         inner = math.min(inner, math.max(1, math.floor(h) - 2))
     end
     box:Layout(inner, 0, 0, 0)

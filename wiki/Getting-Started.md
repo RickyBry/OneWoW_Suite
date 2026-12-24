@@ -59,6 +59,7 @@ Even with no optional modules, **OneWoW** includes:
 * **Update notice** — if someone near you has a newer OneWoW, chat, a popup, and Home Needs attention tell you. Update via [CurseForge](Install) or [onewow.net](https://onewow.net/).
 * **Back and Forward** — title-bar arrows remember the last few sections and tabs you opened this session, plus the quest, NPC, or vendor you were on. Closing the window starts a fresh trail.
 * **Favorite pages** — click the star to save a page or remove it. Choose **Favorites** in the first dropdown and a saved page in the second. In tab mode, open **Favs** after Settings. Drag a page there to reorder it or right-click to change its icon. Favorites appears only when at least one saved page is available. Pages from unloaded addons reappear when those addons load.
+* **Bug Report** — Settings lists **BUG REPORT** at the bottom of the left list. Press here to report copies everything needed. The last three reports stay on that page. See [Bug Report](Bug-Report).
 
 ## Suggested first session
 
@@ -70,6 +71,7 @@ Even with no optional modules, **OneWoW** includes:
 ## Related
 
 * [Slash commands](Slash-Commands)
+* [Bug Report](Bug-Report)
 * [Release notes](Release-Notes)
 * [FAQ](FAQ)
 * Feature pages in the sidebar

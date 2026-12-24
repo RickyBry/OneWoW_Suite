@@ -5,7 +5,7 @@ Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 `OneWoW_GUI.DB:RegisterSlashCommand(...)` calls (excluding `Libs/` and
 `.wow_docs_retail/`).
 
-**Last audited:** 2026-12-23
+**Last audited:** 2026-12-24
 
 > When you add, rename, or remove a slash command (or a subcommand), update
 > this file in the same change. See **Keeping this file current** at the bottom.
@@ -21,7 +21,7 @@ Scanned from `SLASH_*` assignments, `SlashCmdList[...]` handlers, and
 
 | Addon / unit | Aliases |
 |---|---|
-| OneWoW (core) | `/1w` · debug: `/1wtrace` · `/1wlocale` · `/1wpetooltip` · `/1wsc` · `/1wpunch` `/1wpunchlist` · `/1wdebug` · `/1wicons` |
+| OneWoW (core) | `/1w` · `/1wbug` · debug: `/1wtrace` · `/1wlocale` · `/1wpetooltip` · `/1wsc` · `/1wpunch` `/1wpunchlist` · `/1wdebug` · `/1wicons` |
 | OneWoW_Notes | `/1wn` |
 | OneWoW_AltTracker | `/1wat` |
 | OneWoW_Catalog | `/1wcat` |
@@ -49,6 +49,7 @@ Load units with **no** slash commands: `OneWoW_AltTracker_*` and
 | Command | Kind | Description |
 |---|---|---|
 | `/1w` | User | Toggle the OneWoW hub window |
+| `/1wbug` | User | Open Settings on the BUG REPORT page |
 | `/1wtrace` | Debug | Lifecycle trace ring buffer |
 | `/1wlocale` | Debug | Print locale coverage report to chat |
 | `/1wpetooltip` | Debug | Dump PredicateEngine tooltip debug for hovered / cursor / linked item |

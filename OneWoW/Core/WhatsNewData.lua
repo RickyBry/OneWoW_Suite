@@ -24,6 +24,7 @@ ns.WhatsNewData = {
                 { titleKey = "WHATS_NEW_H_ICONTRIM_TITLE", bodyKey = "WHATS_NEW_H_ICONTRIM_BODY" },
                 { titleKey = "MANAGE_FEATURES_SUBTAB", bodyKey = "WHATS_NEW_R7_ALTS_BODY" },
                 { titleKey = "WHATS_NEW_H_GETADDON_TITLE", bodyKey = "WHATS_NEW_H_GETADDON_BODY" },
+                { titleKey = "BUG_REPORT_TITLE", bodyKey = "WHATS_NEW_H_BUGREPORT_BODY" },
             },
             changes = {
                 "WHATS_NEW_C_CORE_001",
@@ -142,6 +143,7 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_CORE_114",
                 "WHATS_NEW_C_CORE_115",
                 "WHATS_NEW_C_CORE_116",
+                "WHATS_NEW_C_CORE_117",
             },
         },
         OneWoW_QoL = {

@@ -4,6 +4,7 @@
 * [Install](Install)
 * [Getting started](Getting-Started)
 * [Slash commands](Slash-Commands)
+* [Bug Report](Bug-Report)
 * [Release notes](Release-Notes)
 
 ### Features

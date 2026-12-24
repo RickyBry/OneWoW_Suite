@@ -104,6 +104,12 @@ local coreTabs = {
         tags = { "manage features", "enable", "disable", "load", "opt out" },
         subtab = "managefeatures",
     },
+    {
+        id = "settings:bugreport",
+        title = Label("BUG_REPORT_SUBTAB"),
+        tags = { "bug report", "bug", "taint", "debug", "copy report" },
+        subtab = "bugreport",
+    },
 }
 
 for i = 1, #coreTabs do

@@ -9,6 +9,7 @@ Debug and developer-only commands are omitted here.
 | Command | What it does |
 |---------|----------------|
 | `/1w` | Toggle the OneWoW hub |
+| `/1wbug` | Open Settings on BUG REPORT |
 
 Re-open the feature picker anytime from **Settings → Manage Features** (link on the Home tab).
 
@@ -58,6 +59,7 @@ These require **QoL** loaded. Some only exist while that module is enabled.
 ## Related
 
 * [Getting started](Getting-Started)
+* [Bug Report](Bug-Report)
 * [Install](Install)
 * [Release notes](Release-Notes)
 * [Bags search syntax](Bags-Search-Syntax) — expressions used in Bags search (and related suite search UIs), not slash commands

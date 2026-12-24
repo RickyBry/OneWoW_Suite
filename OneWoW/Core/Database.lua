@@ -74,6 +74,23 @@ local DEFAULTS = {
     remoteUpdatePopupDismissedVersion = "",
     -- Account-dismissed FeatureHealth attention ids (load_pending / diminished).
     featureHealthDismissed = {},
+    -- Bug Report: last three paste dumps, last errors, debug CVar restore, form.
+    bugReport = {
+        history = {},
+        errors = {},
+        debugActive = false,
+        taintOwned = false,
+        taintPrevious = "0",
+        scriptErrorsOwned = false,
+        scriptErrorsPrevious = "0",
+        form = {
+            feature = "core",
+            frequency = "once",
+            steps = "",
+            expected = "",
+            actual = "",
+        },
+    },
     -- Named search expressions (#token, SAVED) for suite-wide SearchExpand.
     -- Bags contributes CATEGORY entries from its own SV via a catalog provider.
     searchCatalog = {

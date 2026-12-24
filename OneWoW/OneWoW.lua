@@ -53,6 +53,10 @@ local function RegisterSlashCommands()
     SlashCmdList["ONEWOW"] = function()
         ns.UI:Toggle()
     end
+    SLASH_ONEWOWBUG1 = "/1wbug"
+    SlashCmdList["ONEWOWBUG"] = function()
+        ns.UI:Show("settings", "bugreport")
+    end
 end
 
 function ns:OnAddonLoaded(loadedAddon)

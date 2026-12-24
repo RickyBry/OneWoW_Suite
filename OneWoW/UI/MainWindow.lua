@@ -111,6 +111,7 @@ local CORE_SETTINGS_TABS = {
     searchshortcuts = true,
     profiles = true,
     managefeatures = true,
+    bugreport = true,
 }
 
 local function GetFavoritesList()

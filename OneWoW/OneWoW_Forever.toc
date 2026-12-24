@@ -141,6 +141,7 @@ Core\FeatureHealth.lua
 Core\WhatsNewData.lua
 Core\WhatsNew.lua
 Core\VersionCheck.lua
+Core\BugReport.lua
 
 # Services (shared OneWoW.* engines/utilities consumed cross-unit â€” see ARCHITECTURE Â§6).
 # DO NOT reorder within this block: TooltipScanner before PredicateEngine (PE
@@ -233,6 +234,7 @@ UI\Minimap.lua
 UI\t-home.lua
 UI\settings-shared-panel.lua
 UI\t-settings.lua
+UI\t-bugreport.lua
 UI\t-rolesandalts.lua
 UI\t-searchshortcuts.lua
 UI\t-profiles.lua

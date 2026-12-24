@@ -5,6 +5,24 @@ local pairs = pairs
 -- Public, cross-addon read surface for the QoL hub. ns stays private.
 OneWoW_QoL_API = {}
 
+--- Enabled state for every registered QoL module. Used by Core bug reports.
+---@return { id: string, enabled: boolean }[]
+function OneWoW_QoL_API.GetModuleSnapshot()
+    local out = {}
+    if not ns.ModuleRegistry then
+        return out
+    end
+    local all = ns.ModuleRegistry:GetAll()
+    for i = 1, #all do
+        local mod = all[i]
+        out[#out + 1] = {
+            id = mod.id,
+            enabled = OneWoW_QoL_API.IsModuleEnabled(mod.id) and true or false,
+        }
+    end
+    return out
+end
+
 --- Returns a registered external module table by id.
 ---@param moduleId string
 ---@return table|nil module

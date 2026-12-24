@@ -76,6 +76,10 @@ Enable only one primary bag UI you intend to use, or expect overlapping keybinds
 
 [https://onewow.net/support/](https://onewow.net/support/) lists every channel: this site's docs, email, Discord, CurseForge comments, and GitHub issues. Pick one. Prefer those over editing the GitHub wiki UI.
 
+### How do I send a bug report?
+
+Open **Settings >> BUG REPORT**, or type `/1wbug`. Press here to report copies everything needed. Paste that text in Discord or GitHub. The last three reports stay on that page. See [Bug Report](Bug-Report).
+
 ## Related
 
 * [About](About)
@@ -83,6 +87,7 @@ Enable only one primary bag UI you intend to use, or expect overlapping keybinds
 * [Install](Install)
 * [Getting started](Getting-Started)
 * [Slash commands](Slash-Commands)
+* [Bug Report](Bug-Report)
 
 ### Sources
 
