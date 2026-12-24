@@ -463,6 +463,33 @@ local function ToggleRow(row)
     end
 end
 
+--- Plain click expands. Shift collects. Ctrl returns. Right-click is unused.
+---@param row table
+---@param button string
+local function HandleMailClick(row, button)
+    if button == "RightButton" then
+        return
+    end
+    local index = row.mailIndex
+    if IsShiftKeyDown() then
+        if row.codAmount == 0 and not row.isGM then
+            -- Mark read so the minimap mail icon clears (Collect does the same;
+            -- Blizzard's modified click opens the letter, which also marks read).
+            GetInboxText(index)
+            AutoLootMailItem(index)
+        end
+        return
+    end
+    if IsControlKeyDown() then
+        local _, _, _, _, _, cod, _, _, _, wasReturned, _, canReply = GetInboxHeaderInfo(index)
+        if canReply and not wasReturned and (cod or 0) == 0 then
+            ReturnInboxItem(index)
+        end
+        return
+    end
+    ToggleRow(row)
+end
+
 local function SetExpandEnabled(row, enabled)
     row.canExpand = enabled and true or false
     local btn = row.expandBtn
@@ -539,6 +566,9 @@ local function AcquireRow(parent)
         GameTooltip:Show()
     end)
     row.expireHit:SetScript("OnLeave", GameTooltip_Hide)
+    row.expireHit:SetScript("OnClick", function(_, button)
+        HandleMailClick(row, button)
+    end)
 
     row.expire = OneWoW_GUI:CreateFS(row.expireHit, 11)
     row.expire:SetPoint("RIGHT")
@@ -568,6 +598,9 @@ local function AcquireRow(parent)
         end
     end)
     row.iconHit:SetScript("OnLeave", GameTooltip_Hide)
+    row.iconHit:SetScript("OnClick", function(_, button)
+        HandleMailClick(row, button)
+    end)
 
     row.sender = OneWoW_GUI:CreateFS(row, 12)
     row.sender:SetPoint("BOTTOMLEFT", row.icon, "RIGHT", 8, 0)
@@ -588,6 +621,11 @@ local function AcquireRow(parent)
     row.badge:SetPoint("RIGHT", row.money, "LEFT", -8, 0)
     row.sender:SetPoint("BOTTOMRIGHT", row.badge, "LEFT", -8, 0)
     row.subject:SetPoint("TOPRIGHT", row.badge, "LEFT", -8, 0)
+
+    row:SetScript("OnClick", function(_, button)
+        HandleMailClick(row, button)
+    end)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     rowPool[#rowPool + 1] = row
     return row
@@ -932,9 +970,10 @@ function Inbox:Refresh()
         local row = AcquireRow(scrollChild)
         row.mailIndex = i
         row.mailKey = MailKey(sender, subject, money, attachments, CODAmount)
+        row.codAmount = CODAmount or 0
+        row.isGM = isGM
 
         row.check:SetChecked(selected[i] == true)
-        local index = i
 
         local tex
         if attachments > 0 then
@@ -968,24 +1007,6 @@ function Inbox:Refresh()
         SetRowExpire(row, i, daysLeft or entry.daysLeft)
 
         SetExpandEnabled(row, MailCanExpand(i, attachments, CODAmount))
-
-        row:SetScript("OnClick", function(_, button)
-            if button == "RightButton" then
-                return
-            end
-            if IsShiftKeyDown() and (CODAmount or 0) == 0 and not isGM then
-                -- Mark read so the minimap mail icon clears (Collect does the same;
-                -- Blizzard's modified click opens the letter, which also marks read).
-                GetInboxText(index)
-                AutoLootMailItem(index)
-            elseif IsControlKeyDown() then
-                local _, _, _, _, _, cod, _, _, _, wasReturned, _, canReply = GetInboxHeaderInfo(index)
-                if canReply and not wasReturned and (cod or 0) == 0 then
-                    ReturnInboxItem(index)
-                end
-            end
-        end)
-        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     end
 
     RelayoutRows()

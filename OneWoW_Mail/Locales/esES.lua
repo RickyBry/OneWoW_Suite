@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "esES", {
     ["TT_BTN_RETURN"] = "Devuelve el correo marcado al remitente.\nRequiere casillas. Omite contrarreembolso y correo no devolvible.",
     ["TT_BTN_DELETE"] = "Elimina el correo marcado vacío (sin oro ni objetos).\nRequiere casillas.",
     ["TT_BTN_CANCEL"] = "Detiene la recogida en curso.",
-    ["INBOX_ROW_HINT"] = "Mayús+clic en un correo para recogerlo. Ctrl+clic para devolverlo.",
+    ["INBOX_ROW_HINT"] = "Haz clic en un correo para ver los detalles. Mayús+clic para recogerlo. Ctrl+clic para devolverlo.",
     ["INBOX_EXPAND"] = "Detalles",
     ["TT_INBOX_EXPAND"] = "Muestra el cuerpo del correo y todos los adjuntos.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Nada que previsualizar (sin mensaje y como máximo un adjunto).",

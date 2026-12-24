@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "ptBR", {
     ["TT_BTN_RETURN"] = "Devolve o correio marcado ao remetente.\nExige caixas. Ignora COD e correio não devolvível.",
     ["TT_BTN_DELETE"] = "Exclui o correio marcado vazio (sem ouro nem itens).\nExige caixas.",
     ["TT_BTN_CANCEL"] = "Interrompe a coleta em andamento.",
-    ["INBOX_ROW_HINT"] = "Shift+clique em um correio para coletá-lo. Ctrl+clique para devolvê-lo.",
+    ["INBOX_ROW_HINT"] = "Clique em um correio para mostrar os detalhes. Shift+clique para coletá-lo. Ctrl+clique para devolvê-lo.",
     ["INBOX_EXPAND"] = "Detalhes",
     ["TT_INBOX_EXPAND"] = "Mostra o corpo do correio e todos os anexos.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Nada para visualizar (sem mensagem e no máximo um anexo).",

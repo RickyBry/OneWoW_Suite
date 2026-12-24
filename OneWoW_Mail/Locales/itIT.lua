@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "itIT", {
     ["TT_BTN_RETURN"] = "Restituisce la posta selezionata al mittente.\nRichiede caselle. Salta COD e posta non restituibile.",
     ["TT_BTN_DELETE"] = "Elimina la posta selezionata vuota (senza oro né oggetti).\nRichiede caselle.",
     ["TT_BTN_CANCEL"] = "Interrompe la raccolta in corso.",
-    ["INBOX_ROW_HINT"] = "Maiusc+clic su un messaggio per ritirarlo. Ctrl+clic per restituirlo.",
+    ["INBOX_ROW_HINT"] = "Clic su un messaggio per mostrarne i dettagli. Maiusc+clic per ritirarlo. Ctrl+clic per restituirlo.",
     ["INBOX_EXPAND"] = "Dettagli",
     ["TT_INBOX_EXPAND"] = "Mostra il corpo del messaggio e tutti gli allegati.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Niente da mostrare (nessun messaggio e al massimo un allegato).",

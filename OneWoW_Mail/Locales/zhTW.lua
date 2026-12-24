@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "zhTW", {
     ["TT_BTN_RETURN"] = "將已勾選的郵件退回寄件者。\n需要勾選。略過貨到付款和不可退回郵件。",
     ["TT_BTN_DELETE"] = "刪除已勾選的空郵件（無金幣、無物品）。\n需要勾選。",
     ["TT_BTN_CANCEL"] = "停止目前的收取作業。",
-    ["INBOX_ROW_HINT"] = "Shift+點擊郵件以收取。Ctrl+點擊以退回。",
+    ["INBOX_ROW_HINT"] = "點擊郵件以顯示詳細資料。Shift+點擊以收取。Ctrl+點擊以退回。",
     ["INBOX_EXPAND"] = "詳細資料",
     ["TT_INBOX_EXPAND"] = "顯示郵件本文與全部附件。",
     ["TT_INBOX_EXPAND_DISABLED"] = "無可預覽內容（無本文且附件不超過1個）。",

@@ -68,7 +68,7 @@ ns.L = OneWoW.Locale:Register(ADDON_NAME, "enUS", {
     ["TT_BTN_DELETE"] = "Delete checked mail that is empty (no gold, no items).\nRequires checkboxes.",
     ["TT_BTN_CANCEL"] = "Stop the collect operation currently in progress.",
 
-    ["INBOX_ROW_HINT"] = "Shift-click a mail to collect it. Ctrl-click to return it.",
+    ["INBOX_ROW_HINT"] = "Click a mail to show details. Shift-click to collect it. Ctrl-click to return it.",
     ["INBOX_EXPAND"] = "Details",
     ["TT_INBOX_EXPAND"] = "Show the mail body and all attachments.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Nothing to preview (no message body and at most one attachment).",

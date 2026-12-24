@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "deDE", {
     ["TT_BTN_RETURN"] = "Angekreuzte Post an den Absender zurücksenden.\nAuswahl nötig. Überspringt Nachnahme und nicht rücksendbare Post.",
     ["TT_BTN_DELETE"] = "Angekreuzte leere Post löschen (kein Gold, keine Gegenstände).\nAuswahl nötig.",
     ["TT_BTN_CANCEL"] = "Den laufenden Einsammelvorgang abbrechen.",
-    ["INBOX_ROW_HINT"] = "Umschalt-Klick auf eine Post, um sie einzusammeln. Strg-Klick zum Zurücksenden.",
+    ["INBOX_ROW_HINT"] = "Klick auf eine Post zeigt die Details. Umschalt-Klick sammelt sie ein. Strg-Klick sendet sie zurück.",
     ["INBOX_EXPAND"] = "Details",
     ["TT_INBOX_EXPAND"] = "Nachrichtentext und alle Anhänge anzeigen.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Nichts anzuzeigen (kein Text und höchstens ein Anhang).",

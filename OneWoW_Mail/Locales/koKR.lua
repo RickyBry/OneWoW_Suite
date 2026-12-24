@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "koKR", {
     ["TT_BTN_RETURN"] = "체크한 우편을 발신자에게 반송합니다.\n체크 필요. COD 및 반송 불가 우편은 건너뜁니다.",
     ["TT_BTN_DELETE"] = "비어 있는(골드 | 아이템 없음) 체크 우편을 삭제합니다.\n체크 필요.",
     ["TT_BTN_CANCEL"] = "진행 중인 수령을 중단합니다.",
-    ["INBOX_ROW_HINT"] = "우편을 Shift+클릭하면 수령합니다. Ctrl+클릭하면 반송합니다.",
+    ["INBOX_ROW_HINT"] = "우편을 클릭하면 상세 내용을 표시합니다. Shift+클릭하면 수령합니다. Ctrl+클릭하면 반송합니다.",
     ["INBOX_EXPAND"] = "상세",
     ["TT_INBOX_EXPAND"] = "우편 본문과 모든 첨부 아이템을 표시합니다.",
     ["TT_INBOX_EXPAND_DISABLED"] = "미리볼 내용이 없습니다 (본문 없음, 첨부 1개 이하).",

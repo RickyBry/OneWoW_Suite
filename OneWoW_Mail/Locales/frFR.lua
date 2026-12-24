@@ -60,7 +60,7 @@ OneWoW.Locale:Register(ADDON_NAME, "frFR", {
     ["TT_BTN_RETURN"] = "Renvoie le courrier coché à l'expéditeur.\nCases requises. Ignore COD et courrier non renvoyable.",
     ["TT_BTN_DELETE"] = "Supprime le courrier coché vide (sans or ni objets).\nCases requises.",
     ["TT_BTN_CANCEL"] = "Arrête la récupération en cours.",
-    ["INBOX_ROW_HINT"] = "Maj+clic sur un courrier pour le récupérer. Ctrl+clic pour le renvoyer.",
+    ["INBOX_ROW_HINT"] = "Cliquez sur un courrier pour afficher les détails. Maj+clic pour le récupérer. Ctrl+clic pour le renvoyer.",
     ["INBOX_EXPAND"] = "Détails",
     ["TT_INBOX_EXPAND"] = "Affiche le corps du courrier et toutes les pièces jointes.",
     ["TT_INBOX_EXPAND_DISABLED"] = "Rien à afficher (pas de message et au plus une pièce jointe).",

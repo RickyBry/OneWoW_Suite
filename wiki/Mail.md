@@ -11,7 +11,7 @@
 ### Mailbox shell
 
 * **Inbox** — in the **Collect** bar, choose **All**, **Gold**, or **Items**. Choosing an auction category or **Other** under **Collect By** collects matching mail immediately. Use **Cancel** to stop a collection.
-* Check a letter to see **Collect Selected**, **Return**, and **Delete**. Shift-click collects one letter, and Ctrl-click returns it. Delete says why a checked letter stayed (item, gold, or C.O.D.).
+* Click a letter to open its details. Check a letter to see **Collect Selected**, **Return**, and **Delete**. Shift-click collects one letter, and Ctrl-click returns it. Delete says why a checked letter stayed (item, gold, or C.O.D.).
 * Use **Expiry sort** to see expiring mail first. Set automatic gold and item collection in **Mail Settings**.
 * Richer Auction House invoice breakdown when recognized
 * **Compose** — browse recipients with the arrow beside **To**. Drag items into the attachment slots. Mail blocks sends to your own character.

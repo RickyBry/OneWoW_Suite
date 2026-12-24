@@ -9,7 +9,7 @@
 ### Mailbox shell
 Replaces the default mailbox UI while you are at a mailbox:
 - **Inbox** — in the **Collect** bar, choose **All**, **Gold**, or **Items**. **Collect By** immediately collects mail from the category you choose: AH Sold, AH Bought, AH Cancelled, AH Expired, or Other. It doesn't filter the list.
-- Select mail to show **Collect Selected**, **Return**, and **Delete**. **Cancel** appears during collection. Shift-click a letter to collect it or Ctrl-click to return it. Turn on **Expiry sort** above the list to see expiring mail first.
+- Select mail to show **Collect Selected**, **Return**, and **Delete**. **Cancel** appears during collection. Click a letter to open its details. Shift-click a letter to collect it or Ctrl-click to return it. Turn on **Expiry sort** above the list to see expiring mail first.
 - Expandable mail details (body and attachments) where there is something to preview
 - Richer Auction House invoice breakdown when that mail type is recognized
 - **Compose** — browse recipients beside **To** and drag items into Bags-style attachment slots. Mail blocks self-mail and records rejections in Activity.
