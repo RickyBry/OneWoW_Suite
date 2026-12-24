@@ -31,34 +31,28 @@ local wipe = wipe
 local date = date
 local time = time
 local collectgarbage = collectgarbage
+local GetTime = GetTime
 
 local HISTORY_MAX = 3
 local ERROR_MAX = 20
+local BLOCK_MAX = 10
+local BUGGRABBER_MAX = 5
+local MEM_TOP = 12
 local REPORT_MAX = 150000
 local TAINT_DEBUG_LEVEL = "1"
 
 local BugReport = {}
 ns.BugReport = BugReport
 
+local sessionStart = GetTime()
 local sessionErrors = {}
+local sessionBlocks = {}
+local savedErrorsAtLogin = nil
+local savedBlocksAtLogin = nil
 local debugBefore = nil
 local debugAfter = nil
 local errorHooked = false
 local originalErrorHandler = nil
-
-local FEATURES = {
-    { id = "core", key = "ADDON_TITLE" },
-    { id = "bags", key = "WIZARD_FEATURE_BAGS" },
-    { id = "mail", key = "WIZARD_FEATURE_MAIL" },
-    { id = "notes", key = "WIZARD_FEATURE_NOTES" },
-    { id = "alttracker", key = "WIZARD_FEATURE_ALTTRACKER" },
-    { id = "catalog", key = "WIZARD_FEATURE_CATALOG" },
-    { id = "trackers", key = "WIZARD_FEATURE_TRACKERS" },
-    { id = "qol", key = "WIZARD_FEATURE_QOL" },
-    { id = "shoppinglist", key = "WIZARD_FEATURE_SHOPPINGLIST" },
-    { id = "directdeposit", key = "WIZARD_FEATURE_DIRECTDEPOSIT" },
-    { id = "other", blizzard = "OTHER" },
-}
 
 local INTEGRATIONS = {
     "ElvUI",
@@ -142,6 +136,37 @@ local function PushError(kind, message, extra)
         wipe(saved)
         for i = 1, #sessionErrors do
             saved[i] = sessionErrors[i]
+        end
+    end
+end
+
+---@param kind string
+---@param addonName string
+---@param funcName string|nil
+local function PushBlock(kind, addonName, funcName)
+    addonName = Scrub(SafeText(addonName))
+    funcName = funcName and Scrub(SafeText(funcName)) or ""
+    local last = sessionBlocks[#sessionBlocks]
+    if last and last.kind == kind and last.addon == addonName and last.funcName == funcName then
+        last.count = last.count + 1
+        last.at = time()
+    else
+        tinsert(sessionBlocks, {
+            at = time(),
+            kind = kind,
+            addon = addonName,
+            funcName = funcName,
+            count = 1,
+        })
+        while #sessionBlocks > BLOCK_MAX do
+            tremove(sessionBlocks, 1)
+        end
+    end
+    if ns.db then
+        local saved = Store().blocks
+        wipe(saved)
+        for i = 1, #sessionBlocks do
+            saved[i] = sessionBlocks[i]
         end
     end
 end
@@ -281,24 +306,64 @@ local function CapturePerf()
     }
 end
 
+---@param row table
+---@param lines string[]
+local function WritePerfRow(row, lines)
+    Add(lines, format(
+        "%s | mem=%.1fKB recent=%.3fms peak=%.3fms over10ms=%d",
+        row.name,
+        row.mem,
+        row.recent,
+        row.peak,
+        row.over10
+    ))
+end
+
 ---@param snap table
 ---@param lines string[]
 ---@param title string
 local function WritePerf(snap, lines, title)
     Section(lines, title)
     Add(lines, format("luaKB=%.1f addonKB=%.1f fps=%.1f", snap.luaKB, snap.addonKB, snap.fps))
-    local limit = math.min(25, #snap.rows)
+    local listed = {}
+    local limit = math.min(MEM_TOP, #snap.rows)
     for i = 1, limit do
         local row = snap.rows[i]
-        Add(lines, format(
-            "%s | mem=%.1fKB recent=%.3fms peak=%.3fms over10ms=%d",
-            row.name,
-            row.mem,
-            row.recent,
-            row.peak,
-            row.over10
-        ))
+        listed[row.name] = true
+        WritePerfRow(row, lines)
     end
+    for i = limit + 1, #snap.rows do
+        local row = snap.rows[i]
+        if row.over10 > 0 and not listed[row.name] then
+            WritePerfRow(row, lines)
+        end
+    end
+end
+
+---@param name string
+---@return boolean
+local function IsSuiteAddon(name)
+    return name == "OneWoW" or name:sub(1, 7) == "OneWoW_"
+end
+
+---@return string
+local function BagsMode()
+    if C_AddOns.IsAddOnLoaded("OneWoW_Bags") then
+        return "OneWoW"
+    end
+    if C_AddOns.IsAddOnLoaded("BetterBags") then
+        return "BetterBags"
+    end
+    if C_AddOns.IsAddOnLoaded("Baganator") then
+        return "Baganator"
+    end
+    if C_AddOns.IsAddOnLoaded("ArkInventory") then
+        return "ArkInventory"
+    end
+    if C_AddOns.IsAddOnLoaded("Bagnon") then
+        return "Bagnon"
+    end
+    return "Blizzard"
 end
 
 ---@param lines string[]
@@ -318,6 +383,7 @@ local function WriteGame(lines)
     end
     Add(lines, "os=" .. osName)
     Add(lines, "handheld=" .. (PlatformIsHandheld() and "yes" or "no"))
+    Add(lines, format("sessionUptime=%d", math.floor(GetTime() - sessionStart)))
     local _, _, _, _, _, buildInfo = GetBuildInfo()
     Add(lines, "buildInfo=" .. SafeText(buildInfo))
 end
@@ -394,9 +460,27 @@ local function WriteSuite(lines)
     Add(lines, "fontSizeOffset=" .. SafeText(OneWoW_GUI:GetSetting("fontSizeOffset")))
     Add(lines, "hubNav=" .. SafeText(OneWoW_GUI:GetSetting("hubNav")))
     Add(lines, "schemaVersion=" .. SafeText(ns.db.global.searchCatalog.schemaVersion))
+    Add(lines, format(
+        "overlays=%s bags=%s",
+        ns.SettingsFeatureRegistry:IsEnabled("overlays", "general") and "on" or "off",
+        BagsMode()
+    ))
     local names = SuiteAddonNames()
+    local coreVer = C_AddOns.GetAddOnMetadata("OneWoW", "Version") or "?"
+    local catdbUnloaded = {}
     for i = 1, #names do
-        Add(lines, SuiteUnitLine(names[i]))
+        local name = names[i]
+        local isCatDB = name:sub(1, 13) == "OneWoW_CatDB_"
+        if isCatDB and C_AddOns.DoesAddOnExist(name) and not C_AddOns.IsAddOnLoaded(name)
+            and not C_AddOns.DoesAddOnHaveLoadError(name)
+            and (C_AddOns.GetAddOnMetadata(name, "Version") or "?") == coreVer then
+            catdbUnloaded[#catdbUnloaded + 1] = name:sub(14)
+        else
+            Add(lines, SuiteUnitLine(name))
+        end
+    end
+    if #catdbUnloaded > 0 then
+        Add(lines, "CatDB_unloaded=" .. table.concat(catdbUnloaded, ","))
     end
 end
 
@@ -413,10 +497,17 @@ local function WriteQoL(lines)
         return
     end
     local snap = OneWoW_QoL_API.GetModuleSnapshot()
+    local enabled, disabled = {}, {}
     for i = 1, #snap do
         local row = snap[i]
-        Add(lines, format("%s | enabled=%s", row.id, row.enabled and "yes" or "no"))
+        if row.enabled then
+            enabled[#enabled + 1] = row.id
+        else
+            disabled[#disabled + 1] = row.id
+        end
     end
+    Add(lines, "enabled=" .. (#enabled > 0 and table.concat(enabled, ",") or "none"))
+    Add(lines, "disabled=" .. (#disabled > 0 and table.concat(disabled, ",") or "none"))
 end
 
 ---@param lines string[]
@@ -456,46 +547,87 @@ end
 local function WriteAddons(lines)
     Section(lines, "addons")
     local count = C_AddOns.GetNumAddOns()
-    Add(lines, "count=" .. tostring(count))
+    local listed = 0
+    local off = {}
+    local player = UnitName("player")
     for i = 1, count do
-        local name, title = C_AddOns.GetAddOnInfo(i)
-        if name then
+        local name = C_AddOns.GetAddOnInfo(i)
+        if name and not IsSuiteAddon(name) then
             local loaded = C_AddOns.IsAddOnLoaded(name)
-            local enable = EnableLabel(C_AddOns.GetAddOnEnableState(name, UnitName("player")))
-            local version = C_AddOns.GetAddOnMetadata(name, "Version") or "?"
-            local toc = C_AddOns.GetAddOnInterfaceVersion(name)
-            local lod = C_AddOns.IsAddOnLoadOnDemand(name) and "lod" or "login"
-            local loadable, reason = C_AddOns.IsAddOnLoadable(name, UnitName("player"))
-            local extra = ""
-            if not loadable and reason and reason ~= "DEMAND_LOADED" and reason ~= "DISABLED" then
-                extra = " reason=" .. reason
+            local enableState = C_AddOns.GetAddOnEnableState(name, player)
+            local enabled = enableState ~= 0
+            local loadError = C_AddOns.DoesAddOnHaveLoadError(name)
+            local blizzard = name:sub(1, 9) == "Blizzard_"
+            if blizzard and not loadError then
+                -- skip healthy Blizzard folders
+            elseif loaded or enabled or loadError then
+                listed = listed + 1
+                local extra = ""
+                local loadable, reason = C_AddOns.IsAddOnLoadable(name, player)
+                if not loadable and reason and reason ~= "DEMAND_LOADED" and reason ~= "DISABLED" then
+                    extra = " reason=" .. reason
+                end
+                if loadError then
+                    extra = extra .. " loadError"
+                end
+                Add(lines, format(
+                    "%s | ver=%s enable=%s loaded=%s%s",
+                    name,
+                    C_AddOns.GetAddOnMetadata(name, "Version") or "?",
+                    EnableLabel(enableState),
+                    loaded and "yes" or "no",
+                    extra
+                ))
+            else
+                off[#off + 1] = name
             end
-            if C_AddOns.DoesAddOnHaveLoadError(name) then
-                extra = extra .. " loadError"
-            end
-            Add(lines, format(
-                "%s | %s | ver=%s toc=%s enable=%s loaded=%s %s%s",
-                name,
-                SafeText(title),
-                version,
-                tostring(toc),
-                enable,
-                loaded and "yes" or "no",
-                lod,
-                extra
-            ))
         end
     end
+    Add(lines, "count=" .. tostring(count) .. " listed=" .. tostring(listed))
+    if #off > 0 then
+        Add(lines, "off=" .. table.concat(off, ","))
+    end
+end
+
+---@param lines string[]
+---@return boolean
+local function WriteBugGrabber(lines)
+    if not C_AddOns.IsAddOnLoaded("!BugGrabber") then
+        return false
+    end
+    local db = BugGrabber:GetDB()
+    local session = BugGrabber:GetSessionId()
+    local picked = {}
+    for i = 1, #db do
+        local err = db[i]
+        if err.session == session then
+            picked[#picked + 1] = err
+        end
+    end
+    if #picked == 0 then
+        return false
+    end
+    Add(lines, "buggrabber:")
+    local first = math.max(1, #picked - BUGGRABBER_MAX + 1)
+    for i = first, #picked do
+        local err = picked[i]
+        Add(lines, format(
+            "%s | buggrabber | session=%s | x%s | %s",
+            SafeText(err.time),
+            SafeText(err.session),
+            SafeText(err.counter or 1),
+            Scrub(SafeText(err.message))
+        ))
+    end
+    return true
 end
 
 ---@param lines string[]
 local function WriteErrors(lines)
     Section(lines, "errors")
-    if #sessionErrors == 0 then
-        Add(lines, "none")
-        return
-    end
+    local wrote = false
     for i = 1, #sessionErrors do
+        wrote = true
         local err = sessionErrors[i]
         local stamp = date("%Y-%m-%d %H:%M:%S", err.at)
         if err.extra then
@@ -504,17 +636,39 @@ local function WriteErrors(lines)
             Add(lines, format("%s | %s | x%d | %s", stamp, err.kind, err.count, err.message))
         end
     end
+    for i = 1, #sessionBlocks do
+        wrote = true
+        local row = sessionBlocks[i]
+        local stamp = date("%Y-%m-%d %H:%M:%S", row.at)
+        Add(lines, format("%s | %s | x%d | %s | %s", stamp, row.kind, row.count, row.addon, row.funcName))
+    end
+    if WriteBugGrabber(lines) then
+        wrote = true
+    end
+    if not wrote then
+        Add(lines, "none")
+    end
 end
 
 ---@param lines string[]
 local function WriteForm(lines)
     local form = Store().form
+    local details = form.details
+    if (not details or details == "") then
+        local parts = {}
+        if form.steps and form.steps ~= "" then
+            parts[#parts + 1] = form.steps
+        end
+        if form.expected and form.expected ~= "" then
+            parts[#parts + 1] = form.expected
+        end
+        if form.actual and form.actual ~= "" then
+            parts[#parts + 1] = form.actual
+        end
+        details = table.concat(parts, "\n")
+    end
     Section(lines, "user")
-    Add(lines, "feature=" .. SafeText(form.feature))
-    Add(lines, "frequency=" .. SafeText(form.frequency))
-    Add(lines, "steps=" .. Scrub(SafeText(form.steps)))
-    Add(lines, "expected=" .. Scrub(SafeText(form.expected)))
-    Add(lines, "actual=" .. Scrub(SafeText(form.actual)))
+    Add(lines, "details=" .. Scrub(SafeText(details)))
 end
 
 ---@param kind string
@@ -570,10 +724,6 @@ local function PushHistory(kind, text)
     end
 end
 
-function BugReport:GetFeatures()
-    return FEATURES
-end
-
 ---@return string
 function BugReport:GetTaintLogValue()
     return C_CVar.GetCVar("taintLog") or "0"
@@ -596,7 +746,15 @@ function BugReport:GetErrorCount()
     for i = 1, #sessionErrors do
         n = n + sessionErrors[i].count
     end
+    for i = 1, #sessionBlocks do
+        n = n + sessionBlocks[i].count
+    end
     return n
+end
+
+---@return boolean
+function BugReport:HasDebugSnapshot()
+    return debugBefore ~= nil
 end
 
 ---@return table
@@ -606,7 +764,23 @@ end
 
 ---@return table
 function BugReport:GetForm()
-    return Store().form
+    local form = Store().form
+    if not form.details or form.details == "" then
+        local parts = {}
+        if form.steps and form.steps ~= "" then
+            parts[#parts + 1] = form.steps
+        end
+        if form.expected and form.expected ~= "" then
+            parts[#parts + 1] = form.expected
+        end
+        if form.actual and form.actual ~= "" then
+            parts[#parts + 1] = form.actual
+        end
+        if #parts > 0 then
+            form.details = table.concat(parts, "\n")
+        end
+    end
+    return form
 end
 
 ---@param key string
@@ -635,8 +809,6 @@ function BugReport:RestoreOwnedCVars(endSession)
     end
     if endSession then
         db.debugActive = false
-        debugBefore = nil
-        debugAfter = nil
     end
 end
 
@@ -677,10 +849,15 @@ function BugReport:StopDebug()
     self:RestoreOwnedCVars(true)
 end
 
----@param kind string
+---@param kind string|nil
 ---@return string
 function BugReport:MakeReport(kind)
-    kind = kind or "quick"
+    if self:IsDebugActive() then
+        self:StopDebug()
+    end
+    if not kind then
+        kind = self:HasDebugSnapshot() and "debug" or "quick"
+    end
     local text = BuildText(kind)
     PushHistory(kind, text)
     return text
@@ -696,14 +873,66 @@ function BugReport:GetHistoryText(index)
     return row.text
 end
 
-local function OnLogin()
-    HookErrors()
+local function PersistCapture()
     local db = Store()
-    if #sessionErrors == 0 and db.errors then
+    wipe(db.errors)
+    wipe(db.blocks)
+    for i = 1, #sessionErrors do
+        db.errors[i] = sessionErrors[i]
+    end
+    for i = 1, #sessionBlocks do
+        db.blocks[i] = sessionBlocks[i]
+    end
+end
+
+---@param saved table|nil
+---@param live table
+local function MergeSavedCapture(saved, live)
+    if not saved or #saved == 0 then
+        return
+    end
+    local merged = {}
+    for i = 1, #saved do
+        merged[i] = saved[i]
+    end
+    for i = 1, #live do
+        merged[#merged + 1] = live[i]
+    end
+    wipe(live)
+    local start = math.max(1, #merged - ERROR_MAX + 1)
+    if live == sessionBlocks then
+        start = math.max(1, #merged - BLOCK_MAX + 1)
+    end
+    for i = start, #merged do
+        live[#live + 1] = merged[i]
+    end
+end
+
+local function SnapshotSavedCapture()
+    local db = Store()
+    savedErrorsAtLogin = {}
+    savedBlocksAtLogin = {}
+    if db.errors then
         for i = 1, #db.errors do
-            sessionErrors[i] = db.errors[i]
+            savedErrorsAtLogin[i] = db.errors[i]
         end
     end
+    if db.blocks then
+        for i = 1, #db.blocks do
+            savedBlocksAtLogin[i] = db.blocks[i]
+        end
+    end
+end
+
+local function RestoreSavedCapture()
+    MergeSavedCapture(savedErrorsAtLogin, sessionErrors)
+    MergeSavedCapture(savedBlocksAtLogin, sessionBlocks)
+    PersistCapture()
+end
+
+local function OnLogin()
+    HookErrors()
+    SnapshotSavedCapture()
 end
 
 ---@param isLogin boolean
@@ -711,22 +940,27 @@ end
 local function OnEnteringWorld(isLogin, isReload)
     local db = Store()
     if isReload then
+        -- Same play session: keep errors captured before the reload.
+        RestoreSavedCapture()
         if db.debugActive then
             BugReport:ResumeDebugCVars()
         end
         return
     end
-    if isLogin and (db.debugActive or db.taintOwned or db.scriptErrorsOwned) then
-        -- Fresh login: never leave taint logging on from a previous session.
-        BugReport:RestoreOwnedCVars(true)
+    if isLogin then
+        PersistCapture()
+        if db.debugActive or db.taintOwned or db.scriptErrorsOwned then
+            -- Never leave taint logging on from a previous session.
+            BugReport:RestoreOwnedCVars(true)
+        end
     end
 end
 
 ns.RegisterEvent("ADDON_ACTION_BLOCKED", "BugReport.blocked", function(_, addonName, funcName)
-    PushError("blocked", addonName, funcName)
+    PushBlock("blocked", addonName, funcName)
 end)
 ns.RegisterEvent("ADDON_ACTION_FORBIDDEN", "BugReport.forbidden", function(_, addonName, funcName)
-    PushError("forbidden", addonName, funcName)
+    PushBlock("forbidden", addonName, funcName)
 end)
 ns.RegisterEvent("LUA_WARNING", "BugReport.warning", function(_, warning)
     PushError("warning", warning)

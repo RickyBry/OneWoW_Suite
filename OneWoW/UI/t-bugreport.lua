@@ -9,20 +9,6 @@ local format = string.format
 local DISCORD_URL = "https://discord.gg/6vnabDVnDu"
 local GITHUB_URL = "https://github.com/RickyBry/OneWoW_Suite/issues"
 
-local function FeatureLabel(id)
-    local L = ns.L
-    local features = ns.BugReport:GetFeatures()
-    for i = 1, #features do
-        if features[i].id == id then
-            if features[i].blizzard == "OTHER" then
-                return OTHER
-            end
-            return L[features[i].key]
-        end
-    end
-    return OTHER
-end
-
 local function MakeCard(parent)
     return OneWoW_GUI:CreateFrame(parent, {
         backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
@@ -51,15 +37,13 @@ local function OpenCopy(text)
     ns.CopyPaste:Copy(ns.L["BUG_REPORT_COPY_TITLE"], text, { readOnly = true })
 end
 
-local function FreqLabel(value)
-    if value == "always" then
-        return ALWAYS
-    end
-    return ns.L["BUG_REPORT_FREQ_" .. string.upper(value or "once")]
+local function CopyReport()
+    OpenCopy(ns.BugReport:MakeReport())
+    UI:RefreshBugReportTab()
 end
 
---- Settings >> BUG REPORT. Collects a paste-ready dump, runs a debug session,
---- and keeps the last three reports.
+--- Settings >> BUG REPORT. One description box, a paste-ready dump, an
+--- advanced debug session, and the last three reports.
 ---@param parent Frame
 function UI:CreateBugReportTab(parent)
     local L = ns.L
@@ -89,127 +73,49 @@ function UI:CreateBugReportTab(parent)
     privacyLine:SetText(L["BUG_REPORT_PRIVACY"])
     cards[#cards + 1] = statusCard
 
-    local formCard = MakeCard(content)
-    local formTitle = MakeTitle(formCard, 16)
-    formTitle:SetText(L["BUG_REPORT_FORM_TITLE"])
-    local featureLabel = MakeBody(formCard, 12)
-    featureLabel:SetText(L["BUG_REPORT_FEATURE"])
-    local featureDrop, featureText = OneWoW_GUI:CreateDropdown(formCard, {
-        width = 220,
-        height = 26,
-        text = FeatureLabel(ns.BugReport:GetForm().feature),
+    local reportCard = MakeCard(content)
+    local reportTitle = MakeTitle(reportCard, 16)
+    reportTitle:SetText(L["BUG_REPORT_QUICK_TITLE"])
+    local reportDesc = MakeBody(reportCard, 12)
+    reportDesc:SetText(L["BUG_REPORT_QUICK_DESC"])
+    local detailsHost = OneWoW_GUI:CreateFrame(reportCard, {
+        backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
+        bgColor = "BG_TERTIARY",
     })
-    OneWoW_GUI:AttachFilterMenu(featureDrop, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            local features = ns.BugReport:GetFeatures()
-            for i = 1, #features do
-                local text = features[i].blizzard == "OTHER" and OTHER or L[features[i].key]
-                items[#items + 1] = {
-                    value = features[i].id,
-                    text = text,
-                }
+    detailsHost:SetHeight(96)
+    local _, detailsBox = OneWoW_GUI:CreateScrollEditBox(detailsHost, {
+        maxLetters = 2000,
+        onTextChanged = function(myself, userInput)
+            if userInput then
+                ns.BugReport:SetFormField("details", myself:GetText() or "")
             end
-            return items
-        end,
-        onSelect = function(value)
-            ns.BugReport:SetFormField("feature", value)
-            featureText:SetText(FeatureLabel(value))
-        end,
-        getActiveValue = function()
-            return ns.BugReport:GetForm().feature
         end,
     })
-    local freqLabel = MakeBody(formCard, 12)
-    freqLabel:SetText(L["BUG_REPORT_FREQ"])
-    local freqDrop, freqText = OneWoW_GUI:CreateDropdown(formCard, {
-        width = 220,
-        height = 26,
-        text = FreqLabel(ns.BugReport:GetForm().frequency),
-    })
-    local FREQS = {
-        { value = "once", key = "BUG_REPORT_FREQ_ONCE" },
-        { value = "sometimes", key = "BUG_REPORT_FREQ_SOMETIMES" },
-        { value = "always", blizzard = "ALWAYS" },
-    }
-    OneWoW_GUI:AttachFilterMenu(freqDrop, {
-        searchable = false,
-        menuWidth = 220,
-        buildItems = function()
-            local items = {}
-            for i = 1, #FREQS do
-                local text = FREQS[i].blizzard == "ALWAYS" and ALWAYS or L[FREQS[i].key]
-                items[#items + 1] = { value = FREQS[i].value, text = text }
-            end
-            return items
-        end,
-        onSelect = function(value)
-            ns.BugReport:SetFormField("frequency", value)
-            freqText:SetText(FreqLabel(value))
-        end,
-        getActiveValue = function()
-            return ns.BugReport:GetForm().frequency
-        end,
-    })
-
-    local function MakeArea(labelKey, field)
-        local label = MakeBody(formCard, 12)
-        label:SetText(L[labelKey])
-        local host = OneWoW_GUI:CreateFrame(formCard, {
-            backdrop = OneWoW_GUI.Constants.BACKDROP_INNER_NO_INSETS,
-            bgColor = "BG_TERTIARY",
-        })
-        host:SetHeight(72)
-        local _, box = OneWoW_GUI:CreateScrollEditBox(host, {
-            maxLetters = 2000,
-            onTextChanged = function(myself, userInput)
-                if userInput then
-                    ns.BugReport:SetFormField(field, myself:GetText() or "")
-                end
-            end,
-        })
-        local saved = ns.BugReport:GetForm()[field]
-        if saved and saved ~= "" then
-            box:SetText(saved)
-        end
-        return label, host, box
+    local saved = ns.BugReport:GetForm().details
+    if saved and saved ~= "" then
+        detailsBox:SetText(saved)
     end
-
-    local stepsLabel, stepsHost = MakeArea("BUG_REPORT_STEPS", "steps")
-    local expectedLabel, expectedHost = MakeArea("BUG_REPORT_EXPECTED", "expected")
-    local actualLabel, actualHost = MakeArea("BUG_REPORT_ACTUAL", "actual")
-    cards[#cards + 1] = formCard
-
-    local quickCard = MakeCard(content)
-    local quickTitle = MakeTitle(quickCard, 16)
-    quickTitle:SetText(L["BUG_REPORT_QUICK_TITLE"])
-    local quickDesc = MakeBody(quickCard, 12)
-    quickDesc:SetText(L["BUG_REPORT_QUICK_DESC"])
-    local copyBtn = OneWoW_GUI:CreateFitTextButton(quickCard, {
+    local copyBtn = OneWoW_GUI:CreateFitTextButton(reportCard, {
         text = L["BUG_REPORT_COPY_BTN"],
         height = 28,
-        onClick = function()
-            OpenCopy(ns.BugReport:MakeReport("quick"))
-            UI:RefreshBugReportTab()
-        end,
+        danger = true,
+        onClick = CopyReport,
     })
-    local discordBtn = OneWoW_GUI:CreateFitTextButton(quickCard, {
+    local discordBtn = OneWoW_GUI:CreateFitTextButton(reportCard, {
         text = L["BUG_REPORT_COPY_DISCORD"],
-        height = 26,
+        height = 28,
         onClick = function()
             ns.CopyPaste:Copy(L["BUG_REPORT_COPY_DISCORD"], DISCORD_URL, { readOnly = true })
         end,
     })
-    local githubBtn = OneWoW_GUI:CreateFitTextButton(quickCard, {
+    local githubBtn = OneWoW_GUI:CreateFitTextButton(reportCard, {
         text = L["BUG_REPORT_COPY_GITHUB"],
-        height = 26,
+        height = 28,
         onClick = function()
             ns.CopyPaste:Copy(L["BUG_REPORT_COPY_GITHUB"], GITHUB_URL, { readOnly = true })
         end,
     })
-    cards[#cards + 1] = quickCard
+    cards[#cards + 1] = reportCard
 
     local debugCard = MakeCard(content)
     local debugTitle = MakeTitle(debugCard, 16)
@@ -220,7 +126,6 @@ function UI:CreateBugReportTab(parent)
     local startBtn = OneWoW_GUI:CreateFitTextButton(debugCard, {
         text = L["BUG_REPORT_START_DEBUG"],
         height = 28,
-        danger = true,
         onClick = function()
             ns.BugReport:StartDebug()
             UI:RefreshBugReportTab()
@@ -237,13 +142,7 @@ function UI:CreateBugReportTab(parent)
     local makeBtn = OneWoW_GUI:CreateFitTextButton(debugCard, {
         text = L["BUG_REPORT_MAKE_REPORT"],
         height = 28,
-        onClick = function()
-            if ns.BugReport:IsDebugActive() then
-                ns.BugReport:StopDebug()
-            end
-            OpenCopy(ns.BugReport:MakeReport("debug"))
-            UI:RefreshBugReportTab()
-        end,
+        onClick = CopyReport,
     })
     cards[#cards + 1] = debugCard
 
@@ -348,56 +247,23 @@ function UI:CreateBugReportTab(parent)
             + 8 + privacyLine:GetStringHeight() + 14
     end
 
-    function formCard:Measure()
+    function reportCard:Measure()
         local width = CardWidth(self)
-        formTitle:SetWidth(width)
-        formTitle:SetPoint("TOPLEFT", self, "TOPLEFT", 15, -14)
-        featureLabel:SetWidth(width)
-        featureLabel:SetPoint("TOPLEFT", formTitle, "BOTTOMLEFT", 0, -10)
-        featureDrop:ClearAllPoints()
-        featureDrop:SetPoint("TOPLEFT", featureLabel, "BOTTOMLEFT", 0, -4)
-        freqLabel:SetWidth(width)
-        freqLabel:SetPoint("TOPLEFT", featureDrop, "BOTTOMLEFT", 0, -10)
-        freqDrop:ClearAllPoints()
-        freqDrop:SetPoint("TOPLEFT", freqLabel, "BOTTOMLEFT", 0, -4)
-        stepsLabel:SetWidth(width)
-        stepsLabel:SetPoint("TOPLEFT", freqDrop, "BOTTOMLEFT", 0, -10)
-        stepsHost:ClearAllPoints()
-        stepsHost:SetPoint("TOPLEFT", stepsLabel, "BOTTOMLEFT", 0, -4)
-        stepsHost:SetPoint("TOPRIGHT", self, "TOPRIGHT", -15, 0)
-        expectedLabel:SetWidth(width)
-        expectedLabel:SetPoint("TOPLEFT", stepsHost, "BOTTOMLEFT", 0, -10)
-        expectedHost:ClearAllPoints()
-        expectedHost:SetPoint("TOPLEFT", expectedLabel, "BOTTOMLEFT", 0, -4)
-        expectedHost:SetPoint("TOPRIGHT", self, "TOPRIGHT", -15, 0)
-        actualLabel:SetWidth(width)
-        actualLabel:SetPoint("TOPLEFT", expectedHost, "BOTTOMLEFT", 0, -10)
-        actualHost:ClearAllPoints()
-        actualHost:SetPoint("TOPLEFT", actualLabel, "BOTTOMLEFT", 0, -4)
-        actualHost:SetPoint("TOPRIGHT", self, "TOPRIGHT", -15, 0)
-        return 14 + formTitle:GetStringHeight()
-            + 10 + featureLabel:GetStringHeight() + 4 + featureDrop:GetHeight()
-            + 10 + freqLabel:GetStringHeight() + 4 + freqDrop:GetHeight()
-            + 10 + stepsLabel:GetStringHeight() + 4 + 72
-            + 10 + expectedLabel:GetStringHeight() + 4 + 72
-            + 10 + actualLabel:GetStringHeight() + 4 + 72
-            + 14
-    end
-
-    function quickCard:Measure()
-        local width = CardWidth(self)
-        quickTitle:SetWidth(width)
-        quickTitle:SetPoint("TOPLEFT", self, "TOPLEFT", 15, -14)
-        quickDesc:SetWidth(width)
-        quickDesc:SetPoint("TOPLEFT", quickTitle, "BOTTOMLEFT", 0, -6)
+        reportTitle:SetWidth(width)
+        reportTitle:SetPoint("TOPLEFT", self, "TOPLEFT", 15, -14)
+        reportDesc:SetWidth(width)
+        reportDesc:SetPoint("TOPLEFT", reportTitle, "BOTTOMLEFT", 0, -6)
+        detailsHost:ClearAllPoints()
+        detailsHost:SetPoint("TOPLEFT", reportDesc, "BOTTOMLEFT", 0, -8)
+        detailsHost:SetPoint("TOPRIGHT", self, "TOPRIGHT", -15, 0)
         copyBtn:ClearAllPoints()
-        copyBtn:SetPoint("TOPLEFT", quickDesc, "BOTTOMLEFT", 0, -10)
+        copyBtn:SetPoint("TOPLEFT", detailsHost, "BOTTOMLEFT", 0, -10)
         discordBtn:ClearAllPoints()
-        discordBtn:SetPoint("TOPLEFT", copyBtn, "BOTTOMLEFT", 0, -8)
+        discordBtn:SetPoint("LEFT", copyBtn, "RIGHT", 8, 0)
         githubBtn:ClearAllPoints()
         githubBtn:SetPoint("LEFT", discordBtn, "RIGHT", 8, 0)
-        return 14 + quickTitle:GetStringHeight() + 6 + quickDesc:GetStringHeight()
-            + 10 + copyBtn:GetHeight() + 8 + discordBtn:GetHeight() + 14
+        return 14 + reportTitle:GetStringHeight() + 6 + reportDesc:GetStringHeight()
+            + 8 + 96 + 10 + copyBtn:GetHeight() + 14
     end
 
     function debugCard:Measure()

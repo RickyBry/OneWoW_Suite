@@ -67,8 +67,6 @@ OneWoW/UI/settings-shared-panel.lua	CreateToggleRow	6
 OneWoW/UI/settings-shared-panel.lua	CreateToggleRow	7
 OneWoW/UI/settings-shared-panel.lua	CreateToggleRow	8
 OneWoW/UI/settings-shared-panel.lua	CreateToggleRow	9
-OneWoW/UI/t-bugreport.lua	CreateDropdown	1
-OneWoW/UI/t-bugreport.lua	CreateDropdown	2
 OneWoW/UI/t-bugreport.lua	CreateFitTextButton	1
 OneWoW/UI/t-bugreport.lua	CreateFitTextButton	2
 OneWoW/UI/t-bugreport.lua	CreateFitTextButton	3

@@ -83,12 +83,9 @@ local DEFAULTS = {
         taintPrevious = "0",
         scriptErrorsOwned = false,
         scriptErrorsPrevious = "0",
+        blocks = {},
         form = {
-            feature = "core",
-            frequency = "once",
-            steps = "",
-            expected = "",
-            actual = "",
+            details = "",
         },
     },
     -- Named search expressions (#token, SAVED) for suite-wide SearchExpand.

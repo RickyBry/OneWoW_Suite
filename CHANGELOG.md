@@ -2,6 +2,9 @@
 
 ## Interface
 - Settings has a BUG REPORT page at the bottom of the left list. Press here to report copies everything needed. The last three reports stay so you can copy one again.
+- BUG REPORT now asks for one note about what happened. Advanced Report is the debug path. The paste is shorter for Discord.
+- BUG REPORT now shows time since login or reload, folds unloaded Catalog packs into one line, and keeps only this session's BugGrabber errors.
+- Press here to report is the red button on the BUG REPORT page. Start debug uses the normal button color.
 - Tooltips no longer error when OneWoW rounds them in neighborhoods and other restricted areas.
 
 ---

@@ -2,22 +2,22 @@ Settings has a **BUG REPORT** page for filing a OneWoW bug. Open the hub with `/
 
 The report leaves out your character name, realm, guild, and account.
 
-## Press here to report
+## Report
 
-1. Optionally fill in what happened.
-2. Press **Press here to report**.
-3. Paste that text where you file the bug (Discord or GitHub).
+1. In the Report box, write what happened, what you were doing, and how to reproduce it if you can.
+2. Press the red **Press here to report** button. The copy window opens with the report selected. Press Ctrl+C, or Cmd+C on Mac.
+3. Paste that text where you file the bug (Discord or GitHub). **Copy Discord link** and **Copy GitHub link** sit on the same row.
 
 The paste includes WoW version, region, OneWoW versions, other addons, memory, and errors from this session.
 
-## Reproduce with debug
+## Advanced Report
 
-Use this when the bug only happens after a certain action.
+Use this when you can reproduce the error.
 
 1. Press **Start debug**. Taint logging turns on.
-2. Close Settings and reproduce the bug. A `/reload` keeps debug on.
+2. Close Settings and reproduce the error. A `/reload` keeps debug on.
 3. Come back and press **Stop debug**.
-4. Press **Press here to report**, then paste the text where you file the bug.
+4. Press **Make report** or **Press here to report**, then paste the text where you file the bug.
 
 If the bug was a blocked action, also attach `World of Warcraft\_retail_\Logs\taint.log` (or the matching Forever Logs folder). A screenshot helps. Leave names out of it if you can.
 
