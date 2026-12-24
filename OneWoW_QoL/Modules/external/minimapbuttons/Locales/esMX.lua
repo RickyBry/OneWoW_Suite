@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "esMX", {
 
-    ["MMBTNS_TITLE"] = "Colector de botones del minimapa",
+    ["MMBTNS_TITLE"] = "Colector de addons del minimapa",
     ["MMBTNS_DESC"] = "Reúne los botones de addons del minimapa en un único contenedor con tema. Usa el icono de marca OneWoW y admite disposición en cuadrícula, cierre automático y una fila de inicio rápido de OneWoW mejorada.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Colector de botones",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Colector de addons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d botón(es) reunido(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic izquierdo para alternar",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Pasa el cursor para abrir",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "esMX", {
     ["MMBTNS_GROW_LEFT"] = "Izquierda",
     ["MMBTNS_GROW_RIGHT"] = "Derecha",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "Mostrar el botón del minimapa de OneWoW",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Mantiene el botón del minimapa de OneWoW mientras el colector está activo. Desactivado deja solo el icono del colector.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Mostrar también en el minimapa",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Mantiene los botones reunidos también en el minimapa, mostrados como copias en las que se puede hacer clic dentro del colector.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Mantiene los botones de addons reunidos también en el borde del minimapa, como copias en las que se puede hacer clic.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Mostrar información",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Muestra la información original de los addons al pasar el cursor por los botones del contenedor.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "esMX", {
 
     ["MMBTNS_COLLECT"] = "Recoger botones del minimapa",
     ["MMBTNS_COLLECT_DESC"] = "Los iconos en Colector pasan al botón de OneWoW. Desactívalo para devolverlos al minimapa. Se conserva el ajuste de cada icono.",
-    ["MMBTNS_SHOW_DISABLED"] = "Mostrar addons desactivados",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Lista tambien los addons apagados. Se quedan tenues hasta que actives uno.",
     ["MMBTNS_SHOW_PANEL"] = "Mostrar fondo",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Desactivalo para dejar solo los iconos y la busqueda.",
-    ["MMBTNS_ADDON_OFF"] = "Apagado",
-    ["MMBTNS_ADDON_RUNNING"] = "En marcha",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "No esta en marcha",
-    ["MMBTNS_ADDON_CLICK"] = "Clic para abrir",
-    ["MMBTNS_ADDON_RIGHT"] = "Clic derecho para activarlo o desactivarlo",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "Esto se aplica despues de recargar la interfaz.",
     ["MMBTNS_PROMPT_TITLE"] = "Botones del minimapa",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d botón de addon sigue en tu minimapa. ¿Moverlo a OneWoW?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d botones de addon siguen en tu minimapa. ¿Moverlos a OneWoW?",
     ["MMBTNS_PROMPT_COLLECT"] = "Recoger",
     ["MMBTNS_PROMPT_LATER"] = "Ahora no",
     ["MMBTNS_PROMPT_NEVER"] = "No volver a preguntar",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Aún puedes recogerlos en los ajustes del Colector de botones del minimapa.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Aún puedes recogerlos en los ajustes del Colector de addons del minimapa.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desactivar el Colector de botones del minimapa deja LibDBIcon y otros enganches del minimapa en mal estado hasta que se recargue la interfaz (los iconos pueden no arrastrarse en un mapa cuadrado, y reactivarlo puede no mostrar el contenedor).\n\n¿Recargar la interfaz ahora para restaurar los botones normales del minimapa?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desactivar el Colector de addons del minimapa deja LibDBIcon y otros enganches del minimapa en mal estado hasta que se recargue la interfaz (los iconos pueden no arrastrarse en un mapa cuadrado, y reactivarlo puede no mostrar el contenedor).\n\n¿Recargar la interfaz ahora para restaurar los botones normales del minimapa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recargar IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Recarga más tarde con |cFFFFD100/reload|r para restaurar por completo los botones del minimapa.",
 })

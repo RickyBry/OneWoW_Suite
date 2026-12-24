@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "ptBR", {
 
-    ["MMBTNS_TITLE"] = "Coletor de botões do minimapa",
+    ["MMBTNS_TITLE"] = "Coletor de addons do minimapa",
     ["MMBTNS_DESC"] = "Reúne os botões de addons do minimapa em um único contêiner com tema. Usa o ícone da marca OneWoW e oferece suporte a disposição em grade, fechamento automático e uma linha de início rápido OneWoW aprimorada.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Coletor de botões",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Coletor de addons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d botão(ões) reunido(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clique esquerdo para alternar",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passe o mouse para abrir",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
     ["MMBTNS_GROW_LEFT"] = "Esquerda",
     ["MMBTNS_GROW_RIGHT"] = "Direita",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "Mostrar o botão do minimapa do OneWoW",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Mantem o botao do minimapa do OneWoW enquanto o coletor esta ligado. Desligado deixa so o icone do coletor.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Mostrar também no minimapa",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Mantém os botões reunidos também no minimapa, exibidos como cópias clicáveis no coletor.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Mantem os botoes de addons reunidos tambem na borda do minimapa, como copias clicaveis.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Mostrar dicas",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Exibe as dicas originais dos addons ao passar o cursor pelos botões no contêiner.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "ptBR", {
 
     ["MMBTNS_COLLECT"] = "Recolher botões do minimapa",
     ["MMBTNS_COLLECT_DESC"] = "Ícones definidos como Coletor vão para o botão do OneWoW. Desligue para devolvê-los ao minimapa. A escolha de cada ícone é mantida.",
-    ["MMBTNS_SHOW_DISABLED"] = "Mostrar addons desativados",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Lista tambem os addons desligados. Eles ficam esmaecidos ate voce ligar um.",
     ["MMBTNS_SHOW_PANEL"] = "Mostrar fundo",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Desligue para deixar so os icones e a busca.",
-    ["MMBTNS_ADDON_OFF"] = "Desligado",
-    ["MMBTNS_ADDON_RUNNING"] = "Em execucao",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "Nao esta em execucao",
-    ["MMBTNS_ADDON_CLICK"] = "Clique para abrir",
-    ["MMBTNS_ADDON_RIGHT"] = "Clique com o direito para ligar ou desligar",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "Isso vale depois que voce recarregar a interface.",
     ["MMBTNS_PROMPT_TITLE"] = "Botões do minimapa",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d botão de addon ainda está no seu minimapa. Mover para o OneWoW?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d botões de addon ainda estão no seu minimapa. Mover para o OneWoW?",
     ["MMBTNS_PROMPT_COLLECT"] = "Recolher",
     ["MMBTNS_PROMPT_LATER"] = "Agora não",
     ["MMBTNS_PROMPT_NEVER"] = "Não perguntar de novo",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Você ainda pode recolhê-los nas configurações do Coletor de botões do minimapa.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Você ainda pode recolhê-los nas configurações do Coletor de addons do minimapa.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desativar o Coletor de botões do minimapa deixa o LibDBIcon e outros ganchos do minimapa em mau estado até a interface recarregar (os ícones podem não arrastar em um mapa quadrado, e reativar pode não mostrar o contêiner).\n\nRecarregar a interface agora para restaurar os botões normais do minimapa?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Desativar o Coletor de addons do minimapa deixa o LibDBIcon e outros ganchos do minimapa em mau estado até a interface recarregar (os ícones podem não arrastar em um mapa quadrado, e reativar pode não mostrar o contêiner).\n\nRecarregar a interface agora para restaurar os botões normais do minimapa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recarregar IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Recarregue mais tarde com |cFFFFD100/reload|r para restaurar totalmente os botões do minimapa.",
 })

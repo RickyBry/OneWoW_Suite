@@ -103,6 +103,18 @@ local BLIZZARD_SKIP = {
 }
 
 local OWN_BUTTON_NAME = "OneWoW_QoL_MMBtnCollector"
+local HUB_MINIMAP_SKIP = {
+    OneWoW_MinimapButton = true,
+    LibDBIcon10_OneWoW = true,
+}
+
+local function IsHubMinimapButton(frame, frameName)
+    if frameName and HUB_MINIMAP_SKIP[frameName] then
+        return true
+    end
+    local hubBtn = OneWoW_GUI:GetMinimapButton()
+    return hubBtn ~= nil and frame == hubBtn
+end
 
 -- ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -148,8 +160,8 @@ local function GetSettings()
     if s.closeMode       == nil then s.closeMode       = "autoclose" end
     if s.autoCloseDelay  == nil then s.autoCloseDelay  = 3           end
     if s.enhancedMenu    == nil then s.enhancedMenu    = false       end
-    if s.showDisabled   == nil then s.showDisabled   = false       end
     if s.showPanel      == nil then s.showPanel      = true        end
+    if s.showHubMinimap == nil then s.showHubMinimap = false       end
     if s.enhancedMail     == nil then s.enhancedMail     = true        end
     if s.enhancedSettings == nil then s.enhancedSettings = true        end
     if s.enhancedPortals  == nil then s.enhancedPortals  = true        end
@@ -184,6 +196,7 @@ local function GetSettings()
     if s.alsoShowOnMinimap == nil then s.alsoShowOnMinimap = false    end
     if s.proxyPos        == nil then s.proxyPos        = {}          end
     if s.showTooltips    == nil then s.showTooltips    = true        end
+    s.showDisabled = nil
 
     -- The old text-input whitelist / blacklist never worked reliably (see the
     -- bug report that triggered this rewrite). Drop them on first load so
@@ -226,6 +239,33 @@ local function GetSettings()
 end
 
 MinimapButtonsModule.GetSettings = GetSettings
+
+-- The collector hub already uses the OneWoW brand icon. Hide the suite
+-- minimap button while the collector is on, unless the player asks to keep it.
+function MinimapButtonsModule:ApplyHubMinimapVisibility()
+    local collectorOn = ns.ModuleRegistry:IsEnabled("minimapbuttons")
+    local keepHub = GetSettings().showHubMinimap == true
+    local hideForCollector = collectorOn and not keepHub
+    local libDBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
+    local ldbBtn = libDBIcon and libDBIcon:GetMinimapButton("OneWoW")
+
+    if hideForCollector then
+        OneWoW.Minimap:Hide()
+        if ldbBtn then
+            ldbBtn:Hide()
+        end
+        return
+    end
+
+    if OneWoW_GUI:GetSetting("minimap.hide") then
+        OneWoW.Minimap:Hide()
+    else
+        OneWoW.Minimap:Show()
+        if ldbBtn then
+            ldbBtn:Show()
+        end
+    end
+end
 
 -- Disabling tears down hooks/parenting; LibDBIcon + square minimap need a full UI reload to behave (same class of issue as Leatrix/minimap shape).
 local disableReloadConfirm
@@ -278,6 +318,7 @@ local VALID_PREFS = { mini = true, map = true, hide = true }
 local function RegisterDetectedButton(frameName, hint)
     if not frameName or frameName == "" then return end
     if BLIZZARD_SKIP[frameName] or frameName == OWN_BUTTON_NAME then return end
+    if HUB_MINIMAP_SKIP[frameName] then return end
     local s = GetSettings()
     local info = s.buttons[frameName]
     if not info then
@@ -396,6 +437,9 @@ local function isMinimapButton(frame)
     if issecurevariable and _G[frameName] and issecurevariable(_G, frameName) then
         return false
     end
+    if IsHubMinimapButton(frame, frameName) then
+        return false
+    end
 
     if isTomCatsButton(frameName) then return true end
     if nameEndsWithNumber(frameName) then return false end
@@ -427,6 +471,7 @@ local function isHandMadeMinimapButton(frame)
     local frameName = frame and frame.GetName and frame:GetName()
     if not frameName or frameName == "" then return false end
     if BLIZZARD_SKIP[frameName] or frameName == OWN_BUTTON_NAME then return false end
+    if IsHubMinimapButton(frame, frameName) then return false end
     if nameEndsWithNumber(frameName) then return false end
     if issecurevariable and _G[frameName] and issecurevariable(_G, frameName) then
         return false
@@ -1079,7 +1124,8 @@ local function ConsiderButton(frame, hint)
     local frameName = frame:GetName()
     if not frameName
         or BLIZZARD_SKIP[frameName]
-        or frameName == OWN_BUTTON_NAME then
+        or frameName == OWN_BUTTON_NAME
+        or IsHubMinimapButton(frame, frameName) then
         return
     end
     rememberedButtons[frame] = true
@@ -1133,6 +1179,9 @@ end
 -- listing rows so "Enabled/Disabled" status is always current.
 function MinimapButtonsModule:DiscoverButtons()
     ResetAllSeenFlags()
+    local s = GetSettings()
+    s.buttons.OneWoW_MinimapButton = nil
+    s.buttons.LibDBIcon10_OneWoW = nil
     ScanLibDBIcon()
     ScanLibMapButton()
     ScanMinimapChildren()
@@ -1494,52 +1543,18 @@ local function FilteredButtons()
     return filtered
 end
 
-local addonIconPool = {}
+local minimapIconPool = {}
 
-local function PlainAddonTitle(title, name)
-    local text = tostring(title or name or "")
-    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
-    text = text:gsub("^%s+", ""):gsub("%s+$", "")
-    if text == "" then text = name end
-    return text
-end
-
-local function IsOneWoWAddon(name)
-    return name == "OneWoW" or name:find("^OneWoW_") ~= nil or name:find("^OneWoW%-") ~= nil
-end
-
-local function IsChildAddon(name, installed)
-    local parent = name:match("^(.-)[_%-]")
-    return parent and parent ~= "" and parent ~= name and installed[parent] or false
-end
-
-local function ClickCollectedButton(frame)
+local function ClickCollectedButton(frame, button)
     if not frame then return end
     local click = frame.GetScript and frame:GetScript("OnClick")
     if click then
-        click(frame, "LeftButton", true)
+        click(frame, button or "LeftButton", true)
         return
     end
     local up = frame.GetScript and frame:GetScript("OnMouseUp")
     if up then
-        up(frame, "LeftButton")
-    end
-end
-
-local function LauncherForAddon(addonName)
-    local want = addonName:lower()
-    local function matches(frame)
-        local n = frame and frame.GetName and frame:GetName()
-        if not n then return false end
-        local ldb = n:match("^LibDBIcon10_(.+)$")
-        if ldb and ldb:lower() == want then return true end
-        return n:lower():find(want, 1, true) ~= nil
-    end
-    for _, frame in ipairs(collectedButtons) do
-        if matches(frame) then return frame end
-    end
-    for frame in pairs(rememberedButtons) do
-        if matches(frame) then return frame end
+        up(frame, button or "LeftButton")
     end
 end
 
@@ -1568,147 +1583,109 @@ local function ButtonArt(frame)
     end
 end
 
--- Live minimap art first, then the TOC icon the addon list uses.
-local function AddonIconArt(addonName)
-    local launcher = LauncherForAddon(addonName)
-    if launcher then
-        local art = ButtonArt(launcher)
-        if art then
-            return art, nil
+-- Collector copies of detected minimap buttons. Addons with no minimap
+-- button stay out of this list, and every listed icon has a settings row.
+local function ListedMinimapFrames()
+    local s = GetSettings()
+    local entries = {}
+    local seen = {}
+
+    local function consider(frame)
+        if not frame or seen[frame] then return end
+        local name = frame.GetName and frame:GetName()
+        if not name or name == "" then return end
+        if BLIZZARD_SKIP[name] or name == OWN_BUTTON_NAME then return end
+        if IsHubMinimapButton(frame, name) then return end
+        if GetButtonPref(name) ~= "mini" then return end
+        local info = s.buttons[name]
+        if info and info.seen == false then return end
+        seen[frame] = true
+        entries[#entries + 1] = {
+            frame = frame,
+            name = name,
+            label = (info and info.displayName) or MakeDisplayName(name),
+        }
+    end
+
+    for _, btn in ipairs(collectedButtons) do
+        consider(btn)
+    end
+    for frame in pairs(rememberedButtons) do
+        consider(frame)
+    end
+    for name, info in pairs(s.buttons) do
+        if info.seen and (info.pref or "mini") == "mini" then
+            consider(FindButtonFrame(name))
         end
     end
-    local texture = C_AddOns.GetAddOnMetadata(addonName, "IconTexture")
-    local atlas = C_AddOns.GetAddOnMetadata(addonName, "IconAtlas")
-    if texture and texture ~= "" then
-        return texture, nil
-    end
-    if atlas and atlas ~= "" then
-        return nil, atlas
-    end
-    return nil, nil
-end
 
--- Good Addons draws every installed addon, including ones that are off.
--- This panel used to draw only grabbed minimap frames plus the OneWoW tile,
--- so Pawn, Shared Media, and disabled addons never appeared.
-local function BuildAddonGridButtons()
-    local installed = {}
-    local count = C_AddOns.GetNumAddOns()
-    for i = 1, count do
-        local name = C_AddOns.GetAddOnInfo(i)
-        if name then installed[name] = true end
-    end
-
-    local entries = {}
     local query = searchFilter ~= "" and searchFilter:lower() or nil
-    for i = 1, count do
-        local name, title, _, _, reason = C_AddOns.GetAddOnInfo(i)
-        if name and not IsChildAddon(name, installed) and not IsOneWoWAddon(name) then
-            local loaded = C_AddOns.IsAddOnLoaded(name) and true or false
-            local lod = C_AddOns.IsAddOnLoadOnDemand(name)
-            local disabled = reason == "DISABLED"
-            if (loaded or not lod) and (not disabled or GetSettings().showDisabled) then
-                local label = PlainAddonTitle(title, name)
-                local notes = PlainAddonTitle(C_AddOns.GetAddOnMetadata(name, "Notes"), "")
-                local version = C_AddOns.GetAddOnMetadata(name, "Version") or ""
-                local blob = (label .. " " .. name):lower()
-                if not query or blob:find(query, 1, true) then
-                    entries[#entries + 1] = {
-                        name = name,
-                        label = label,
-                        notes = notes,
-                        version = version,
-                        loaded = loaded,
-                        disabled = disabled,
-                    }
-                end
+    if query then
+        local filtered = {}
+        for _, entry in ipairs(entries) do
+            local blob = ((entry.label or "") .. " " .. (entry.name or "")):lower()
+            if blob:find(query, 1, true) then
+                filtered[#filtered + 1] = entry
             end
         end
+        entries = filtered
     end
-    sort(entries, function(a, b)
-        if a.loaded ~= b.loaded then return a.loaded end
-        return a.label:lower() < b.label:lower()
-    end)
 
-    for i = #entries + 1, #addonIconPool do
-        addonIconPool[i]:Hide()
+    sort(entries, function(a, b)
+        return (a.label or ""):lower() < (b.label or ""):lower()
+    end)
+    return entries
+end
+
+local function BuildMinimapGridButtons()
+    local entries = ListedMinimapFrames()
+
+    for i = #entries + 1, #minimapIconPool do
+        minimapIconPool[i]:Hide()
     end
 
     local buttons = {}
     for i, entry in ipairs(entries) do
-        local texture, atlas = AddonIconArt(entry.name)
-        local off = not entry.loaded
-        local btn = addonIconPool[i]
+        local texture = ButtonArt(entry.frame)
+        local btn = minimapIconPool[i]
         local iconOptions = {
             size = 34,
-            texture = (texture and texture ~= "") and texture or nil,
-            atlas = (atlas and atlas ~= "") and atlas or nil,
-            desaturate = off,
-            alpha = off and 0.45 or 1,
+            texture = (texture and texture ~= "") and texture or ExtractButtonIcon(entry.frame),
         }
         if not btn then
             btn = OneWoW_GUI:CreateRoundIcon(containerFrame, iconOptions)
-            addonIconPool[i] = btn
+            minimapIconPool[i] = btn
         else
             btn:SetRoundIcon(iconOptions)
         end
         btn._owFlyRaw = false
-        btn._addonName = entry.name
-        local function BindAddonIcon(entry, off)
-            btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            btn:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(entry.label, 1, 0.82, 0)
-                if entry.version ~= "" then
-                    GameTooltip:AddLine(entry.version, 0.7, 0.7, 0.7)
-                end
-                if entry.notes ~= "" then
-                    local notes = entry.notes
-                    if #notes > 160 then
-                        notes = notes:sub(1, 157) .. "..."
-                    end
-                    GameTooltip:AddLine(notes, 1, 1, 1, true)
-                end
-                if entry.disabled then
-                    GameTooltip:AddLine(L["MMBTNS_ADDON_OFF"], 0.85, 0.65, 0.2)
-                elseif entry.loaded then
-                    GameTooltip:AddLine(L["MMBTNS_ADDON_RUNNING"], 0.4, 0.8, 0.4)
-                    if LauncherForAddon(entry.name) then
-                        GameTooltip:AddLine(L["MMBTNS_ADDON_CLICK"], 0.6, 0.6, 0.6)
-                    end
-                else
-                    GameTooltip:AddLine(L["MMBTNS_ADDON_NOT_RUNNING"], 0.6, 0.6, 0.6)
-                end
-                GameTooltip:AddLine(L["MMBTNS_ADDON_RIGHT"], 0.6, 0.6, 0.6)
-                GameTooltip:Show()
-            end)
-            btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            btn:SetScript("OnClick", function(self, button)
-                if button == "RightButton" then
-                    local entries = {
-                        { kind = "title", label = entry.label },
-                    }
-                    if entry.disabled then
-                        tinsert(entries, { label = ENABLE, action = function()
-                            C_AddOns.EnableAddOn(entry.name)
-                            print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_ADDON_AFTER_RELOAD"])
-                            MinimapButtonsModule:LayoutContainer()
-                        end })
-                    else
-                        tinsert(entries, { label = DISABLE, action = function()
-                            C_AddOns.DisableAddOn(entry.name)
-                            print(ns.L["ADDON_CHAT_PREFIX"] .. L["MMBTNS_ADDON_AFTER_RELOAD"])
-                            MinimapButtonsModule:LayoutContainer()
-                        end })
-                    end
-                    OneWoW_GUI:ShowContextMenu(self, entries)
+        btn._mmFrame = entry.frame
+        btn._mmName = entry.name
+        local capturedFrame = entry.frame
+        local capturedLabel = entry.label
+        btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        btn:SetScript("OnEnter", function(self)
+            if GetSettings().showTooltips then
+                local onEnter = capturedFrame.GetScript and capturedFrame:GetScript("OnEnter")
+                if onEnter then
+                    onEnter(capturedFrame)
                     return
                 end
-                if off then return end
-                ClickCollectedButton(LauncherForAddon(entry.name))
-            end)
-        end
-        BindAddonIcon(entry, off)
+            end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(capturedLabel, 1, 0.82, 0)
+            GameTooltip:Show()
+        end)
+        btn:SetScript("OnLeave", function()
+            local onLeave = capturedFrame.GetScript and capturedFrame:GetScript("OnLeave")
+            if onLeave then
+                onLeave(capturedFrame)
+            end
+            GameTooltip:Hide()
+        end)
+        btn:SetScript("OnClick", function(_, button)
+            ClickCollectedButton(capturedFrame, button)
+        end)
         btn:Show()
         buttons[#buttons + 1] = btn
     end
@@ -1815,7 +1792,7 @@ function MinimapButtonsModule:LayoutContainer()
         if containerFrame._divider then containerFrame._divider:Hide() end
     end
 
-    local showSearch = C_AddOns.GetNumAddOns() > 12 or #collectedButtons > 12 or searchFilter ~= ""
+    local showSearch = #ListedMinimapFrames() > 12 or searchFilter ~= ""
     if showSearch then
         if not searchBox then
             searchBox = OneWoW_GUI:CreateEditBox(containerFrame, {
@@ -1849,8 +1826,7 @@ function MinimapButtonsModule:LayoutContainer()
         end
     end
 
-    local addonButtons = BuildAddonGridButtons()
-    local gridButtons = #addonButtons > 0 and addonButtons or visibleButtons
+    local gridButtons = BuildMinimapGridButtons()
     local cols = math.min(#gridButtons, maxCols)
     if cols < 1 then cols = 1 end
     local rows = math.ceil(#gridButtons / cols)
@@ -1864,7 +1840,7 @@ function MinimapButtonsModule:LayoutContainer()
             local bSize = btnSize
             local x = 4 + col * (bSize + spacing)
             local y = -(4 + yOff + row * (bSize + spacing))
-            local raw = btn._owFlyRaw ~= false and not btn._addonName
+            local raw = btn._owFlyRaw ~= false and not btn._mmName
             btn._owFlyX, btn._owFlyY, btn._owFlyRaw = x, y, raw
             btn:SetSize(bSize, bSize)
             if raw then
@@ -1887,7 +1863,7 @@ function MinimapButtonsModule:LayoutContainer()
                 btn:Show()
             end
             lastFlyButtons[#lastFlyButtons + 1] = btn
-        elseif btn._addonName then
+        elseif btn._mmName then
             btn:Hide()
         end
     end
@@ -2118,7 +2094,7 @@ local function IconsForFan()
             list[#list + 1] = coreBtn
         end
     end
-    local addons = BuildAddonGridButtons()
+    local addons = BuildMinimapGridButtons()
     for _, btn in ipairs(addons) do
         list[#list + 1] = btn
     end
@@ -2277,7 +2253,7 @@ local function ParkFanButtons()
             ParkFanButton(btn)
         end
     end
-    for _, btn in ipairs(addonIconPool) do
+    for _, btn in ipairs(minimapIconPool) do
         if btn and btn:GetParent() == UIParent then
             ParkFanButton(btn)
         end
@@ -2432,7 +2408,7 @@ LayoutFan = function(animate)
             ParkFanButton(btn)
         end
     end
-    for _, btn in ipairs(addonIconPool) do
+    for _, btn in ipairs(minimapIconPool) do
         if btn and not keep[btn] then
             ParkFanButton(btn)
         end
@@ -3159,6 +3135,10 @@ function MinimapButtonsModule:OnEnable()
     OneWoW_GUI:RegisterSettingsCallback("OnIconThemeChanged", self, function()
         MinimapButtonsModule:UpdateIcon()
     end)
+    OneWoW_GUI:RegisterSettingsCallback("OnMinimapChanged", self, function()
+        MinimapButtonsModule:ApplyHubMinimapVisibility()
+    end)
+    self:ApplyHubMinimapVisibility()
 
     local alertEvent = OneWoW:GetFeatureIconAlertEvent()
     EventRegistry:UnregisterCallback(alertEvent, self)
@@ -3213,6 +3193,9 @@ function MinimapButtonsModule:OnDisable()
     if hubButton then
         hubButton:Hide()
     end
+
+    OneWoW_GUI:UnregisterSettingsCallback("OnMinimapChanged", self)
+    self:ApplyHubMinimapVisibility()
 
     C_Timer.After(0, ShowDisableReloadDialog)
 end

@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "koKR", {
 
-    ["MMBTNS_TITLE"] = "미니맵 버튼 수집기",
+    ["MMBTNS_TITLE"] = "미니맵 애드온 수집기",
     ["MMBTNS_DESC"] = "미니맵 애드온 버튼을 테마가 적용된 단일 컨테이너로 모읍니다. OneWoW 브랜드 아이콘을 사용하며 격자 배치, 자동 닫기, 향상된 OneWoW 빠른 실행 줄을 지원합니다.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 버튼 수집기",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 애드온 수집기",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "버튼 %d개 수집됨",
     ["MMBTNS_TOOLTIP_HINT"] = "왼쪽 클릭하여 전환",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "마우스를 올려 열기",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "koKR", {
     ["MMBTNS_GROW_LEFT"] = "왼쪽",
     ["MMBTNS_GROW_RIGHT"] = "오른쪽",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "OneWoW 미니맵 버튼 표시",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "수집기가 켜져 있는 동안 OneWoW 미니맵 버튼을 유지합니다. 끄면 수집기 아이콘만 남습니다.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "미니맵에도 표시",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "수집된 버튼을 미니맵에도 유지하고, 수집기 안에 클릭 가능한 복사본으로 표시합니다.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "수집된 애드온 버튼을 미니맵 가장자리에 클릭 가능한 복사본으로도 유지합니다.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "툴팁 표시",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "컨테이너의 버튼 위에 마우스를 올리면 원래 애드온 툴팁을 표시합니다.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "koKR", {
 
     ["MMBTNS_COLLECT"] = "미니맵 버튼 모으기",
     ["MMBTNS_COLLECT_DESC"] = "수집기로 설정된 아이콘을 OneWoW 버튼 안으로 옮깁니다. 끄면 미니맵으로 돌아갑니다. 아이콘마다 고른 설정은 그대로 남습니다.",
-    ["MMBTNS_SHOW_DISABLED"] = "꺼진 애드온 표시",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "꺼 둔 애드온도 목록에 넣습니다. 하나를 켜기 전까지는 흐리게 보입니다.",
     ["MMBTNS_SHOW_PANEL"] = "배경 표시",
     ["MMBTNS_SHOW_PANEL_DESC"] = "끄면 아이콘과 검색창만 남습니다.",
-    ["MMBTNS_ADDON_OFF"] = "꺼짐",
-    ["MMBTNS_ADDON_RUNNING"] = "실행 중",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "실행 중이 아님",
-    ["MMBTNS_ADDON_CLICK"] = "클릭하여 열기",
-    ["MMBTNS_ADDON_RIGHT"] = "오른쪽 클릭으로 켜거나 끕니다",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "인터페이스를 다시 불러온 뒤에 적용됩니다.",
     ["MMBTNS_PROMPT_TITLE"] = "미니맵 버튼",
     ["MMBTNS_PROMPT_ASK_ONE"] = "애드온 버튼 %d개가 아직 미니맵에 있습니다. OneWoW로 옮길까요?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "애드온 버튼 %d개가 아직 미니맵에 있습니다. OneWoW로 옮길까요?",
     ["MMBTNS_PROMPT_COLLECT"] = "모으기",
     ["MMBTNS_PROMPT_LATER"] = "나중에",
     ["MMBTNS_PROMPT_NEVER"] = "다시 묻지 않기",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "미니맵 버튼 수집기 설정에서 언제든 다시 모을 수 있습니다.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "미니맵 애드온 수집기 설정에서 언제든 다시 모을 수 있습니다.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "미니맵 버튼 수집기를 끄면 UI를 다시 불러올 때까지 LibDBIcon과 다른 미니맵 후크가 잘못된 상태로 남습니다(정사각형 지도에서 아이콘이 끌리지 않을 수 있고, 다시 켜도 컨테이너가 표시되지 않을 수 있음).\n\n일반 미니맵 버튼을 복원하기 위해 지금 인터페이스를 다시 불러올까요?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "미니맵 애드온 수집기를 끄면 UI를 다시 불러올 때까지 LibDBIcon과 다른 미니맵 후크가 잘못된 상태로 남습니다(정사각형 지도에서 아이콘이 끌리지 않을 수 있고, 다시 켜도 컨테이너가 표시되지 않을 수 있음).\n\n일반 미니맵 버튼을 복원하기 위해 지금 인터페이스를 다시 불러올까요?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI 다시 불러오기",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "나중에 |cFFFFD100/reload|r로 다시 불러와 미니맵 버튼을 완전히 복원하세요.",
 })

@@ -42,7 +42,7 @@ UI panels, map tools, bars, and screen customization.
 - **LFG Lockouts** — raid and dungeon lockouts beside Group Finder (Retail)
 - **Map (Mini) Tools** — minimap shape, border, clock, zoom, and layout
 - **Map (World) Tools** — world map reveal, tints, coordinates, and comfort options
-- **Minimap Button Collector** — themed container for minimap addon buttons
+- **Minimap Addon Collector** — themed container for minimap addon buttons
 - **Player Mounts** — show mounts/forms other players are using
 - **Prey Hunt Bar** — prey hunt progress bar for the current zone (Retail)
 - **Reputation Tracker** — session total and reputation left on faction gain chat; off until you turn it on

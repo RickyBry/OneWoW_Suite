@@ -77,7 +77,7 @@ Open a module in QoL Features for its own options. The list below is the short v
 * **LFG Lockouts** — raid and dungeon lockouts beside Group Finder. Retail.
 * **Map (Mini) Tools** — minimap shape, border, clock, zoom, and layout.
 * **Map (World) Tools** — world map reveal, tints, coordinates, and comfort options.
-* **Minimap Button Collector** — gather addon minimap buttons into one container. Grid or fan layout.
+* **Minimap Addon Collector** — gather addon minimap buttons into one container. Grid or fan layout. While it is on, the OneWoW minimap button stays hidden unless you turn Show OneWoW minimap button on.
 * **Player Mounts** — show the mount or form another player is using.
 * **Prey Hunt Bar** — prey hunt progress for the current zone. Retail.
 * **Reputation Tracker** — session total and reputation left on faction gain chat. Off until you turn it on.

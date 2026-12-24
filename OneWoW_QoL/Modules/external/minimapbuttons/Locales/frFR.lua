@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "frFR", {
 
-    ["MMBTNS_TITLE"] = "Collecteur de boutons de minicarte",
+    ["MMBTNS_TITLE"] = "Collecteur d'addons de minicarte",
     ["MMBTNS_DESC"] = "Rassemble les boutons d'addons de la minicarte dans un seul conteneur thématisé. Utilise l'icône de marque OneWoW et prend en charge la disposition en grille, la fermeture automatique et une rangée de lancement rapide OneWoW améliorée.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Collecteur de boutons",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Collecteur d'addons",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d bouton(s) rassemblé(s)",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic gauche pour afficher/masquer",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Survoler pour ouvrir",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "frFR", {
     ["MMBTNS_GROW_LEFT"] = "Gauche",
     ["MMBTNS_GROW_RIGHT"] = "Droite",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "Afficher le bouton de minicarte OneWoW",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Garde le bouton de minicarte OneWoW tant que le collecteur est actif. Decoche pour ne laisser que l'icone du collecteur.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Afficher aussi sur la minicarte",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Conserve les boutons rassemblés également sur la minicarte, affichés comme des copies cliquables dans le conteneur.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Conserve les boutons d'addons rassembles aussi sur la minicarte, comme copies cliquables au bord de la minicarte.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Afficher les infobulles",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Affiche les infobulles d'origine des addons en survolant les boutons dans le conteneur.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "frFR", {
 
     ["MMBTNS_COLLECT"] = "Rassembler les boutons de minicarte",
     ["MMBTNS_COLLECT_DESC"] = "Les icônes réglées sur Collecteur passent dans le bouton OneWoW. Décochez pour les remettre sur la minicarte. Le réglage de chaque icône est conservé.",
-    ["MMBTNS_SHOW_DISABLED"] = "Afficher les addons desactives",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Liste aussi les addons eteints. Ils restent ternes jusqu'a ce que vous en activiez un.",
     ["MMBTNS_SHOW_PANEL"] = "Afficher le fond",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Decochez pour ne garder que les icones et la recherche.",
-    ["MMBTNS_ADDON_OFF"] = "Desactive",
-    ["MMBTNS_ADDON_RUNNING"] = "En cours",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "Ne tourne pas",
-    ["MMBTNS_ADDON_CLICK"] = "Clic pour ouvrir",
-    ["MMBTNS_ADDON_RIGHT"] = "Clic droit pour l'activer ou le desactiver",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "Cela s'applique apres un rechargement de l'interface.",
     ["MMBTNS_PROMPT_TITLE"] = "Boutons de minicarte",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d bouton d'addon est encore sur votre minicarte. Le déplacer dans OneWoW ?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d boutons d'addon sont encore sur votre minicarte. Les déplacer dans OneWoW ?",
     ["MMBTNS_PROMPT_COLLECT"] = "Rassembler",
     ["MMBTNS_PROMPT_LATER"] = "Pas maintenant",
     ["MMBTNS_PROMPT_NEVER"] = "Ne plus demander",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Vous pouvez toujours les rassembler dans les paramètres du Collecteur de boutons de minicarte.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Vous pouvez toujours les rassembler dans les paramètres du Collecteur d'addons de minicarte.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Désactiver le Collecteur de boutons de minicarte laisse LibDBIcon et d'autres accroches de minicarte dans un mauvais état jusqu'au rechargement de l'interface (les icônes peuvent ne pas se déplacer sur une carte carrée, et la réactivation peut ne pas afficher le conteneur).\n\nRecharger l'interface maintenant pour restaurer les boutons de minicarte normaux ?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Désactiver le Collecteur d'addons de minicarte laisse LibDBIcon et d'autres accroches de minicarte dans un mauvais état jusqu'au rechargement de l'interface (les icônes peuvent ne pas se déplacer sur une carte carrée, et la réactivation peut ne pas afficher le conteneur).\n\nRecharger l'interface maintenant pour restaurer les boutons de minicarte normaux ?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Recharger l'UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Rechargez plus tard avec |cFFFFD100/reload|r pour restaurer entièrement les boutons de minicarte.",
 })

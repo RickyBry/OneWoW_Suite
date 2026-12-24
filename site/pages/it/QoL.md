@@ -28,7 +28,7 @@ Aiuti automatici: **Auto Repair**, **Fast Loot**, **Auto Mount**, **Auto Open** 
 
 ### Interface
 
-Strumenti UI e mappa: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (oggetti abbinati da [espressioni di ricerca](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, filtro spam errori di combattimento, **Icon Browser** (selettore icone ricercabile per macro, schede della banca e set di trasmogrificazione), **Inspect Gear**, **LFG Lockouts**, strumenti minimappa/mappa, **Minimap Button Collector**, **Player Mounts**, **Prey Hunt Bar** e altro.
+Strumenti UI e mappa: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (oggetti abbinati da [espressioni di ricerca](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, filtro spam errori di combattimento, **Icon Browser** (selettore icone ricercabile per macro, schede della banca e set di trasmogrificazione), **Inspect Gear**, **LFG Lockouts**, strumenti minimappa/mappa, **Minimap Addon Collector**, **Player Mounts**, **Prey Hunt Bar** e altro.
 
 ### Social
 

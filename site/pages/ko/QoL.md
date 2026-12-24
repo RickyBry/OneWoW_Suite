@@ -28,7 +28,7 @@
 
 ### 인터페이스
 
-UI와 지도 도구: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar**([검색 식](Bags-Search-Syntax)으로 아이템 매칭), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, 전투 오류 스팸 필터, **Icon Browser**(매크로, 은행 탭, 형상변환 복장용 검색 가능한 아이콘 고르기), **Inspect Gear**, **LFG Lockouts**, 미니맵/세계 지도 도구, **Minimap Button Collector**, **Player Mounts**, **Prey Hunt Bar** 등.
+UI와 지도 도구: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar**([검색 식](Bags-Search-Syntax)으로 아이템 매칭), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, 전투 오류 스팸 필터, **Icon Browser**(매크로, 은행 탭, 형상변환 복장용 검색 가능한 아이콘 고르기), **Inspect Gear**, **LFG Lockouts**, 미니맵/세계 지도 도구, **Minimap Addon Collector**, **Player Mounts**, **Prey Hunt Bar** 등.
 
 ### 소셜
 

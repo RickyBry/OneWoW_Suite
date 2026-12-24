@@ -28,7 +28,7 @@ Helfer ohne Handarbeit: **Auto Repair**, **Fast Loot**, **Auto Mount**, **Auto O
 
 ### Oberfläche
 
-UI- und Kartenwerkzeuge: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (Gegenstände nach [Suchausdrücken](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, Filter für Kampffehlerspam, **Icon Browser** (durchsuchbarer Symbolwähler für Makros, Bankfächer und Transmog-Outfits), **Inspect Gear**, **LFG Lockouts**, Minikarten-/Weltkarten-Werkzeuge, **Minimap Button Collector**, **Player Mounts**, **Prey Hunt Bar** und mehr.
+UI- und Kartenwerkzeuge: **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (Gegenstände nach [Suchausdrücken](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, Filter für Kampffehlerspam, **Icon Browser** (durchsuchbarer Symbolwähler für Makros, Bankfächer und Transmog-Outfits), **Inspect Gear**, **LFG Lockouts**, Minikarten-/Weltkarten-Werkzeuge, **Minimap Addon Collector**, **Player Mounts**, **Prey Hunt Bar** und mehr.
 
 ### Soziales
 

@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "deDE", {
 
-    ["MMBTNS_TITLE"] = "Minimap-Button-Sammler",
-    ["MMBTNS_DESC"] = "Sammelt Addon-Buttons der Minikarte in einem einzigen themenbasierten Container. Verwendet das OneWoW-Markensymbol und unterstützt Rasteranordnung, automatisches Schließen und eine erweiterte OneWoW-Schnellstartzeile.",
+    ["MMBTNS_TITLE"] = "Minimap-Addon-Sammler",
+    ["MMBTNS_DESC"] = "Sammelt Addon-Minikartenbuttons in einem einzigen themenbasierten Container. Verwendet das OneWoW-Markensymbol und unterstützt Rasteranordnung, automatisches Schließen und eine erweiterte OneWoW-Schnellstartzeile.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Button-Sammler",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Addon-Sammler",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d Button(s) gesammelt",
     ["MMBTNS_TOOLTIP_HINT"] = "Linksklick zum Umschalten",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Zum Öffnen darüberfahren",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "deDE", {
     ["MMBTNS_GROW_LEFT"] = "Links",
     ["MMBTNS_GROW_RIGHT"] = "Rechts",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "OneWoW-Minikartenbutton zeigen",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Den OneWoW-Minikartenbutton behalten, solange der Sammler an ist. Aus laesst nur das Sammler-Symbol.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Auch auf Minikarte anzeigen",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Behält gesammelte Buttons zusätzlich auf der Minikarte und zeigt sie als anklickbare Kopien im Sammler.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Gesammelte Addon-Buttons zusaetzlich auf der Minikarte lassen, als anklickbare Kopien am Minikartenrand.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Tooltips anzeigen",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Zeigt die ursprünglichen Addon-Tooltips an, wenn du im Container über Buttons fährst.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "deDE", {
 
     ["MMBTNS_COLLECT"] = "Minikarten-Buttons sammeln",
     ["MMBTNS_COLLECT_DESC"] = "Symbole mit der Einstellung Sammler wandern in den OneWoW-Button. Schalte es aus, um sie wieder auf die Minikarte zu legen. Die Einstellung jedes Symbols bleibt erhalten.",
-    ["MMBTNS_SHOW_DISABLED"] = "Deaktivierte Addons zeigen",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Auch ausgeschaltete Addons auflisten. Sie bleiben gedimmt, bis du eines einschaltest.",
     ["MMBTNS_SHOW_PANEL"] = "Hintergrund zeigen",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Aus blendet die Flaeche aus. Es bleiben die Symbole und das Suchfeld.",
-    ["MMBTNS_ADDON_OFF"] = "Ausgeschaltet",
-    ["MMBTNS_ADDON_RUNNING"] = "Laeuft",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "Laeuft nicht",
-    ["MMBTNS_ADDON_CLICK"] = "Klick zum Oeffnen",
-    ["MMBTNS_ADDON_RIGHT"] = "Rechtsklick zum Ein- oder Ausschalten",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "Das gilt erst nach einem Neuladen der Oberflaeche.",
     ["MMBTNS_PROMPT_TITLE"] = "Minikarten-Buttons",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d Addon-Button liegt noch auf deiner Minikarte. In OneWoW verschieben?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d Addon-Buttons liegen noch auf deiner Minikarte. In OneWoW verschieben?",
     ["MMBTNS_PROMPT_COLLECT"] = "Sammeln",
     ["MMBTNS_PROMPT_LATER"] = "Nicht jetzt",
     ["MMBTNS_PROMPT_NEVER"] = "Nicht mehr fragen",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Du kannst sie weiterhin in den Einstellungen des Minimap-Button-Sammlers sammeln.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Du kannst sie weiterhin in den Einstellungen des Minimap-Addon-Sammlers sammeln.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Das Ausschalten des Minimap-Button-Sammlers lässt LibDBIcon und andere Minikarten-Hooks bis zum Neuladen der Benutzeroberfläche in einem fehlerhaften Zustand (Symbole lassen sich auf einer quadratischen Karte evtl. nicht ziehen, und das erneute Aktivieren zeigt den Container evtl. nicht).\n\nDie Benutzeroberfläche jetzt neu laden, um normale Minikarten-Buttons wiederherzustellen?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Das Ausschalten des Minimap-Addon-Sammlers lässt LibDBIcon und andere Minikarten-Hooks bis zum Neuladen der Benutzeroberfläche in einem fehlerhaften Zustand (Symbole lassen sich auf einer quadratischen Karte evtl. nicht ziehen, und das erneute Aktivieren zeigt den Container evtl. nicht).\n\nDie Benutzeroberfläche jetzt neu laden, um normale Minikarten-Buttons wiederherzustellen?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "UI neu laden",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Lade später mit |cFFFFD100/reload|r neu, um die Minikarten-Buttons vollständig wiederherzustellen.",
 })

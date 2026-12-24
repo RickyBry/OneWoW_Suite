@@ -725,23 +725,6 @@ Search:RegisterSettings({
         end,
     },
     {
-        id = "qol-mod:minimapbuttons:show-disabled",
-        title = "MMBTNS_SHOW_DISABLED",
-        description = "MMBTNS_SHOW_DISABLED_DESC",
-        scope = mmScope,
-        tags = { "minimap buttons", "disabled addons" },
-        addonKey = "OneWoW_QoL",
-        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_SHOW_DISABLED"),
-        nav = FeatureNav("minimapbuttons"),
-        get = function()
-            return MMSettings().showDisabled == true
-        end,
-        set = function(on)
-            MMSettings().showDisabled = on and true or false
-            Mod("minimapbuttons"):LayoutContainer()
-        end,
-    },
-    {
         id = "qol-mod:minimapbuttons:show-panel",
         title = "MMBTNS_SHOW_PANEL",
         description = "MMBTNS_SHOW_PANEL_DESC",
@@ -773,6 +756,23 @@ Search:RegisterSettings({
         set = function(on)
             MMSettings().enhancedMenu = on and true or false
             Mod("minimapbuttons"):Refresh()
+        end,
+    },
+    {
+        id = "qol-mod:minimapbuttons:show-hub-minimap",
+        title = "MMBTNS_SHOW_HUB_MINIMAP",
+        description = "MMBTNS_SHOW_HUB_MINIMAP_DESC",
+        scope = mmScope,
+        tags = { "minimap buttons", "onewow minimap", "1w icon", "collector" },
+        addonKey = "OneWoW_QoL",
+        path = ModulePath(mmScope, "MMBTNS_TITLE", "MMBTNS_SHOW_HUB_MINIMAP"),
+        nav = FeatureNav("minimapbuttons"),
+        get = function()
+            return MMSettings().showHubMinimap == true
+        end,
+        set = function(on)
+            MMSettings().showHubMinimap = on and true or false
+            Mod("minimapbuttons"):ApplyHubMinimapVisibility()
         end,
     },
     {

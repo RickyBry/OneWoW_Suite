@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "enUS", {
 
-    ["MMBTNS_TITLE"] = "Minimap Button Collector",
-    ["MMBTNS_DESC"] = "Collects minimap addon buttons into a single themed container. Uses the OneWoW brand icon and supports grid layout, auto-close, and an enhanced OneWoW quick-launch row.",
+    ["MMBTNS_TITLE"] = "Minimap Addon Collector",
+    ["MMBTNS_DESC"] = "Collects addon minimap buttons into a single themed container. Uses the OneWoW brand icon and supports grid layout, auto-close, and an enhanced OneWoW quick-launch row.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Button Collector",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Addon Collector",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d button(s) collected",
     ["MMBTNS_TOOLTIP_HINT"] = "Left-click to toggle",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Hover to open",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "enUS", {
     ["MMBTNS_GROW_LEFT"] = "Left",
     ["MMBTNS_GROW_RIGHT"] = "Right",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "Show OneWoW minimap button",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Keep the OneWoW minimap button while the collector is on. Off leaves only the collector icon.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Also Show on Minimap",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Keep collected buttons on the minimap as well, shown as click-through copies inside the collector.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Keep collected addon buttons on the minimap as well, shown as click-through copies on the minimap edge.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Show Tooltips",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Display original addon tooltips when hovering buttons in the container.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "enUS", {
 
     ["MMBTNS_COLLECT"] = "Collect minimap buttons",
     ["MMBTNS_COLLECT_DESC"] = "Moves icons set to Collector into the OneWoW button. Turn this off to put them back on the minimap. Each icon's own setting is kept.",
-    ["MMBTNS_SHOW_DISABLED"] = "Show disabled addons",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Also list addons that are turned off. They stay dimmed until you turn one on.",
     ["MMBTNS_SHOW_PANEL"] = "Show background",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Turn this off to leave only the icons and the search bar.",
-    ["MMBTNS_ADDON_OFF"] = "Switched off",
-    ["MMBTNS_ADDON_RUNNING"] = "Running",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "Not running",
-    ["MMBTNS_ADDON_CLICK"] = "Click to open",
-    ["MMBTNS_ADDON_RIGHT"] = "Right-click to turn it on or off",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "This takes effect after you reload the interface.",
     ["MMBTNS_PROMPT_TITLE"] = "Minimap buttons",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d addon button is still on your minimap. Move it into OneWoW?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d addon buttons are still on your minimap. Move them into OneWoW?",
     ["MMBTNS_PROMPT_COLLECT"] = "Collect",
     ["MMBTNS_PROMPT_LATER"] = "Not now",
     ["MMBTNS_PROMPT_NEVER"] = "Don't ask again",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "You can still collect them in the Minimap Button Collector settings.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "You can still collect them in the Minimap Addon Collector settings.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Turning off the Minimap Button Collector leaves LibDBIcon and other minimap hooks in a bad state until the UI reloads (icons may not drag on a square map, and re-enabling may not show the container).\n\nReload the interface now to restore normal minimap buttons?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Turning off the Minimap Addon Collector leaves LibDBIcon and other minimap hooks in a bad state until the UI reloads (icons may not drag on a square map, and re-enabling may not show the container).\n\nReload the interface now to restore normal minimap buttons?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Reload UI",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Reload later with |cFFFFD100/reload|r to fully restore minimap buttons.",
 })

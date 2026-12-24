@@ -328,19 +328,6 @@ local function BuildContent(container, onRelayout)
         cy = OneWoW_GUI:CreateToggleRow(content, {
             yOffset = cy,
             contentWidth = contentWidth,
-            label = L["MMBTNS_SHOW_DISABLED"],
-            description = L["MMBTNS_SHOW_DISABLED_DESC"],
-            value = s.showDisabled == true,
-            isEnabled = true,
-            onValueChange = function(newVal)
-                s.showDisabled = newVal and true or false
-                MinimapButtonsModule:LayoutContainer()
-            end,
-        })
-
-        cy = OneWoW_GUI:CreateToggleRow(content, {
-            yOffset = cy,
-            contentWidth = contentWidth,
             label = L["MMBTNS_SHOW_PANEL"],
             description = L["MMBTNS_SHOW_PANEL_DESC"],
             value = s.showPanel ~= false,
@@ -440,21 +427,36 @@ local function BuildContent(container, onRelayout)
             local _, extrasCy = AddDescription(content, cy, L["MMBTNS_ENHANCED_EXTRAS_DESC"], contentWidth)
             cy = extrasCy
 
-            for _, tile in ipairs(MinimapButtonsModule:GetEnhancedTileCatalog()) do
+            local tiles = MinimapButtonsModule:GetEnhancedTileCatalog()
+            local cols = 3
+            local left = 36
+            local right = 12
+            local width = tonumber(contentWidth) or 0
+            if width < 1 then
+                width = content:GetWidth() or 0
+            end
+            if width < 1 then
+                width = 400
+            end
+            local colW = math.floor((width - left - right) / cols)
+            for i, tile in ipairs(tiles) do
                 local capturedId = tile.id
+                local col = (i - 1) % cols
+                local row = math.floor((i - 1) / cols)
                 local cb = OneWoW_GUI:CreateCheckbox(content, {
                     label   = tile.label,
                     checked = tile.shown,
+                    labelMaxWidth = math.max(40, colW - 32),
                     onClick = function(myself)
                         MinimapButtonsModule:SetEnhancedTileShown(capturedId, myself:GetChecked())
                     end,
                 })
-                cb:SetPoint("TOPLEFT", content, "TOPLEFT", 36, cy)
+                cb:SetPoint("TOPLEFT", content, "TOPLEFT", left + col * colW, cy - row * ROW_HEIGHT)
                 if not tile.available then
                     cb.label:SetTextColor(OneWoW_GUI:GetThemeColor("TEXT_MUTED"))
                 end
-                cy = cy - ROW_HEIGHT
             end
+            cy = cy - math.ceil(#tiles / cols) * ROW_HEIGHT
         end
 
         cy = OneWoW_GUI:CreateToggleRow(content, {
@@ -465,6 +467,19 @@ local function BuildContent(container, onRelayout)
             isEnabled = true,
             onValueChange = function(newVal)
                 s.locked = newVal
+            end,
+        })
+
+        cy = OneWoW_GUI:CreateToggleRow(content, {
+            yOffset = cy,
+            contentWidth = contentWidth,
+            label = L["MMBTNS_SHOW_HUB_MINIMAP"],
+            description = L["MMBTNS_SHOW_HUB_MINIMAP_DESC"],
+            value = s.showHubMinimap == true,
+            isEnabled = true,
+            onValueChange = function(newVal)
+                s.showHubMinimap = newVal and true or false
+                MinimapButtonsModule:ApplyHubMinimapVisibility()
             end,
         })
 

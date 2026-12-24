@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "zhCN", {
 
-    ["MMBTNS_TITLE"] = "小地图按钮收集器",
+    ["MMBTNS_TITLE"] = "小地图插件收集器",
     ["MMBTNS_DESC"] = "将小地图插件按钮收集到一个带主题的容器中。使用 OneWoW 品牌图标，支持网格布局、自动关闭以及增强的 OneWoW 快速启动栏。",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 按钮收集器",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r 插件收集器",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "已收集 %d 个按钮",
     ["MMBTNS_TOOLTIP_HINT"] = "左键点击以切换",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "悬停打开",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
     ["MMBTNS_GROW_LEFT"] = "左",
     ["MMBTNS_GROW_RIGHT"] = "右",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "显示 OneWoW 小地图按钮",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "收集器开启时仍保留 OneWoW 小地图按钮。关闭后只留下收集器图标。",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "同时显示在小地图上",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "在收集器中以可点击的副本显示已收集的按钮，同时将其保留在小地图上。",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "将已收集的插件按钮也留在小地图边缘，显示为可点击的副本。",
     ["MMBTNS_SHOW_TOOLTIPS"] = "显示工具提示",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "将鼠标悬停在容器中的按钮上时显示原始插件的工具提示。",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "zhCN", {
 
     ["MMBTNS_COLLECT"] = "收纳小地图按钮",
     ["MMBTNS_COLLECT_DESC"] = "设为收集器的图标会移入 OneWoW 按钮。关掉后它们回到小地图。每个图标自己的设置会保留。",
-    ["MMBTNS_SHOW_DISABLED"] = "显示已禁用的插件",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "也列出关掉的插件。在你启用之前，它们会变暗。",
     ["MMBTNS_SHOW_PANEL"] = "显示背景",
     ["MMBTNS_SHOW_PANEL_DESC"] = "关掉后只留下图标和搜索栏。",
-    ["MMBTNS_ADDON_OFF"] = "已关闭",
-    ["MMBTNS_ADDON_RUNNING"] = "正在运行",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "未在运行",
-    ["MMBTNS_ADDON_CLICK"] = "点击打开",
-    ["MMBTNS_ADDON_RIGHT"] = "右键单击以启用或禁用",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "重新加载界面后才会生效。",
     ["MMBTNS_PROMPT_TITLE"] = "小地图按钮",
     ["MMBTNS_PROMPT_ASK_ONE"] = "还有 %d 个插件按钮在小地图上。把它收进 OneWoW？",
     ["MMBTNS_PROMPT_ASK_MANY"] = "还有 %d 个插件按钮在小地图上。把它们收进 OneWoW？",
     ["MMBTNS_PROMPT_COLLECT"] = "收纳",
     ["MMBTNS_PROMPT_LATER"] = "以后再说",
     ["MMBTNS_PROMPT_NEVER"] = "不再询问",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "之后仍可在小地图按钮收集器的设置里收纳它们。",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "之后仍可在小地图插件收集器的设置里收纳它们。",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "关闭小地图按钮收集器会使 LibDBIcon 和其他小地图挂钩在界面重载前处于异常状态（在方形地图上图标可能无法拖动，重新启用时可能不显示容器）。\n\n现在重载界面以恢复正常的小地图按钮吗？",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "关闭小地图插件收集器会使 LibDBIcon 和其他小地图挂钩在界面重载前处于异常状态（在方形地图上图标可能无法拖动，重新启用时可能不显示容器）。\n\n现在重载界面以恢复正常的小地图按钮吗？",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "重载界面",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "稍后用 |cFFFFD100/reload|r 重载以完全恢复小地图按钮。",
 })

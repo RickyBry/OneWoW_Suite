@@ -4,10 +4,10 @@ if not M then return end
 
 OneWoW.Locale:Register(M._scope, "itIT", {
 
-    ["MMBTNS_TITLE"] = "Raccoglitore di pulsanti della minimappa",
+    ["MMBTNS_TITLE"] = "Raccoglitore di addon della minimappa",
     ["MMBTNS_DESC"] = "Raccoglie i pulsanti degli addon della minimappa in un unico contenitore a tema. Usa l'icona del marchio OneWoW e supporta la disposizione a griglia, la chiusura automatica e una riga di avvio rapido OneWoW migliorata.",
 
-    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Raccoglitore di pulsanti",
+    ["MMBTNS_TOOLTIP_LINE1"] = "|cFFFFD100OneWoW|r Raccoglitore di addon",
     ["MMBTNS_TOOLTIP_BUTTONS"] = "%d pulsante/i raccolto/i",
     ["MMBTNS_TOOLTIP_HINT"] = "Clic sinistro per attivare/disattivare",
     ["MMBTNS_TOOLTIP_HINT_FAN"] = "Passa sopra per aprire",
@@ -33,8 +33,10 @@ OneWoW.Locale:Register(M._scope, "itIT", {
     ["MMBTNS_GROW_LEFT"] = "Sinistra",
     ["MMBTNS_GROW_RIGHT"] = "Destra",
 
+    ["MMBTNS_SHOW_HUB_MINIMAP"] = "Mostra il pulsante minimappa di OneWoW",
+    ["MMBTNS_SHOW_HUB_MINIMAP_DESC"] = "Tiene il pulsante minimappa di OneWoW mentre il raccoglitore e attivo. Disattivato lascia solo l'icona del raccoglitore.",
     ["MMBTNS_ALSO_SHOW_ON_MINIMAP"] = "Mostra anche sulla minimappa",
-    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Mantiene i pulsanti raccolti anche sulla minimappa, mostrati come copie cliccabili nel contenitore.",
+    ["MMBTNS_ALSO_SHOW_ON_MINIMAP_DESC"] = "Tiene i pulsanti addon raccolti anche sul bordo della minimappa, come copie cliccabili.",
     ["MMBTNS_SHOW_TOOLTIPS"] = "Mostra descrizioni",
     ["MMBTNS_SHOW_TOOLTIPS_DESC"] = "Mostra le descrizioni originali degli addon passando il cursore sui pulsanti nel contenitore.",
 
@@ -72,25 +74,17 @@ OneWoW.Locale:Register(M._scope, "itIT", {
 
     ["MMBTNS_COLLECT"] = "Raccogli i pulsanti della minimappa",
     ["MMBTNS_COLLECT_DESC"] = "Le icone impostate su Raccoglitore vanno nel pulsante di OneWoW. Disattiva per rimetterle sulla minimappa. L'impostazione di ogni icona resta salvata.",
-    ["MMBTNS_SHOW_DISABLED"] = "Mostra addon disattivati",
-    ["MMBTNS_SHOW_DISABLED_DESC"] = "Elenca anche gli addon spenti. Restano sbiaditi finche non ne attivi uno.",
     ["MMBTNS_SHOW_PANEL"] = "Mostra sfondo",
     ["MMBTNS_SHOW_PANEL_DESC"] = "Disattiva per lasciare solo le icone e la ricerca.",
-    ["MMBTNS_ADDON_OFF"] = "Spento",
-    ["MMBTNS_ADDON_RUNNING"] = "In esecuzione",
-    ["MMBTNS_ADDON_NOT_RUNNING"] = "Non in esecuzione",
-    ["MMBTNS_ADDON_CLICK"] = "Clic per aprire",
-    ["MMBTNS_ADDON_RIGHT"] = "Clic destro per attivarlo o disattivarlo",
-    ["MMBTNS_ADDON_AFTER_RELOAD"] = "Vale dopo aver ricaricato l'interfaccia.",
     ["MMBTNS_PROMPT_TITLE"] = "Pulsanti della minimappa",
     ["MMBTNS_PROMPT_ASK_ONE"] = "%d pulsante di un addon è ancora sulla minimappa. Spostarlo in OneWoW?",
     ["MMBTNS_PROMPT_ASK_MANY"] = "%d pulsanti di addon sono ancora sulla minimappa. Spostarli in OneWoW?",
     ["MMBTNS_PROMPT_COLLECT"] = "Raccogli",
     ["MMBTNS_PROMPT_LATER"] = "Non ora",
     ["MMBTNS_PROMPT_NEVER"] = "Non chiedere più",
-    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Puoi ancora raccoglierli nelle impostazioni del Raccoglitore di pulsanti della minimappa.",
+    ["MMBTNS_PROMPT_SETTINGS_HINT"] = "Puoi ancora raccoglierli nelle impostazioni del Raccoglitore di addon della minimappa.",
 
-    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Disattivare il Raccoglitore di pulsanti della minimappa lascia LibDBIcon e altri hook della minimappa in uno stato errato fino al ricaricamento dell'interfaccia (le icone potrebbero non trascinarsi su una mappa quadrata e la riattivazione potrebbe non mostrare il contenitore).\n\nRicaricare ora l'interfaccia per ripristinare i normali pulsanti della minimappa?",
+    ["MMBTNS_DISABLE_RELOAD_TEXT"] = "Disattivare il Raccoglitore di addon della minimappa lascia LibDBIcon e altri hook della minimappa in uno stato errato fino al ricaricamento dell'interfaccia (le icone potrebbero non trascinarsi su una mappa quadrata e la riattivazione potrebbe non mostrare il contenitore).\n\nRicaricare ora l'interfaccia per ripristinare i normali pulsanti della minimappa?",
     ["MMBTNS_DISABLE_RELOAD_BTN"] = "Ricarica IU",
     ["MMBTNS_DISABLE_RELOAD_CHAT"] = "Ricarica più tardi con |cFFFFD100/reload|r per ripristinare completamente i pulsanti della minimappa.",
 })

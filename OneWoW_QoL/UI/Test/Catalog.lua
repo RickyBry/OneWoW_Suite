@@ -2044,7 +2044,7 @@ Check("QOL-minimapbuttons-ui-K01", MB_UI_FILE, function()
     return MbL()["MMBTNS_COLLECT"]
 end)
 Check("QOL-minimapbuttons-ui-K02", MB_UI_FILE, function()
-    return MbL()["MMBTNS_SHOW_DISABLED"]
+    return MbL()["MMBTNS_SHOW_HUB_MINIMAP"]
 end)
 Check("QOL-minimapbuttons-ui-K03", MB_UI_FILE, function()
     return MbL()["MMBTNS_SHOW_PANEL"]

@@ -178,6 +178,9 @@ ns.WhatsNewData = {
                 "WHATS_NEW_C_QOL_023",
                 "WHATS_NEW_C_QOL_024",
                 "WHATS_NEW_C_QOL_025",
+                "WHATS_NEW_C_QOL_026",
+                "WHATS_NEW_C_QOL_027",
+                "WHATS_NEW_C_QOL_028",
             },
         },
         OneWoW_Utility_DevTool = {

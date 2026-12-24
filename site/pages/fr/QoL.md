@@ -28,7 +28,7 @@ Aides sans les mains : **Auto Repair**, **Fast Loot**, **Auto Mount**, **Auto Op
 
 ### Interface
 
-Outils d'UI et de carte : **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (objets selon des [expressions de recherche](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, filtre du spam d'erreurs de combat, **Icon Browser** (sélecteur d'icônes consultable pour macros, onglets de banque et tenues de transmogrification), **Inspect Gear**, **LFG Lockouts**, outils minicarte/carte du monde, **Minimap Button Collector**, **Player Mounts**, **Prey Hunt Bar**, et plus.
+Outils d'UI et de carte : **AFK Panel**, **Auto Delete**, **ESC Menu Panel**, **Bag Bar** (objets selon des [expressions de recherche](Bags-Search-Syntax)), **Quest Item Bar**, **Professions Panel**, **Character Info Sheet**, **Coords Display**, **Cursor Enhancer**, **Frame Mover**, filtre du spam d'erreurs de combat, **Icon Browser** (sélecteur d'icônes consultable pour macros, onglets de banque et tenues de transmogrification), **Inspect Gear**, **LFG Lockouts**, outils minicarte/carte du monde, **Minimap Addon Collector**, **Player Mounts**, **Prey Hunt Bar**, et plus.
 
 ### Social
 
