@@ -13110,6 +13110,8 @@ return {
 	[284134]={itemID=284134,name="Incineratus Grass Patch",quality=2,bindType=1},
 	[284194]={itemID=284194,name="Everbloom Forest Floor",quality=2,bindType=1},
 	[284263]={itemID=284263,name="Pattern: Beloved Murloc Plushie",quality=1,bindType=1,expansion=6},
+	[284602]={itemID=284602,name="Ayada's Candillusions",quality=2,bindType=1},
+	[285174]={itemID=285174,name="Ayada's Enchanted Worktable",quality=2,bindType=1},
 	[285179]={itemID=285179,name="Ritual Embaari Arch",quality=2,bindType=1},
 }
 end)

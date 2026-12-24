@@ -2416,6 +2416,8 @@ encounters={
 			{itemID=142514,diffs={},faction=-1},
 			{itemID=142431,diffs={},faction=-1},
 			{itemID=142421,diffs={},faction=-1},
+			{itemID=140658,diffs={42270,112},faction=-1,questIDs={42270,112}},
+			{itemID=140659,diffs={42779,112},faction=-1,questIDs={42779,112}},
 			{itemID=142104,diffs={109},faction=-1},
 			{itemID=142110,diffs={109},faction=-1},
 		},

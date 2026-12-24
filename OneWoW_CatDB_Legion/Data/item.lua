@@ -100,6 +100,7 @@ return {
 	[44401]={itemID=44401,name="Hundred Tooth Necklace",quality=3,bindType=1,expansion=3},
 	[44402]={itemID=44402,name="Tiled-Stone Pendant",quality=3,bindType=1,expansion=3},
 	[44403]={itemID=44403,name="Amulet of Constrained Power",quality=3,bindType=1,expansion=3},
+	[44435]={itemID=44435,name="Windle's Lighter",quality=2,bindType=1,expansion=1},
 	[44692]={itemID=44692,name="Dalaran Nurse's Gown",quality=1,bindType=2,isTransmog=true,expansion=1},
 	[44693]={itemID=44693,name="Wound Dressing",quality=2,bindType=2,isTransmog=true,expansion=1},
 	[44694]={itemID=44694,name="Antiseptic-Soaked Dressing",quality=2,bindType=2,isTransmog=true,expansion=1},

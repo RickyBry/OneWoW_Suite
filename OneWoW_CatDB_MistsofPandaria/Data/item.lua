@@ -1593,6 +1593,7 @@ return {
 	[79011]={itemID=79011,name="Fool's Cap",quality=1,bindType=0,expansion=5},
 	[79021]={itemID=79021,name="Ken-Ken's Mask",quality=1,bindType=4,expansion=1},
 	[79025]={itemID=79025,name="Slitherscale Harpoon",quality=1,bindType=4,expansion=5},
+	[79027]={itemID=79027,name="Saltback Meat",quality=1,bindType=4,expansion=1},
 	[79028]={itemID=79028,name="Saltback Meat Scrap",quality=1,bindType=4,expansion=1},
 	[79030]={itemID=79030,name="Honeycomb",quality=1,bindType=4,expansion=5},
 	[79046]={itemID=79046,name="Sugar Minnow",quality=1,bindType=4,expansion=5},
@@ -6736,6 +6737,7 @@ return {
 	[89424]={itemID=89424,name="Fan of Fiery Winds",quality=4,bindType=1,isTransmog=true,expansion=5},
 	[89425]={itemID=89425,name="Fan of Fiery Winds",quality=4,bindType=1,isTransmog=true,expansion=5},
 	[89426]={itemID=89426,name="Fan of Fiery Winds",quality=4,bindType=1,isTransmog=true,expansion=5},
+	[89427]={itemID=89427,name="Ancient Mogu Treasure",quality=2,bindType=1,expansion=1},
 	[89428]={itemID=89428,name="Ancient Mogu Treasure",quality=2,bindType=1,expansion=1},
 	[89429]={itemID=89429,name="Robes of the Setting Sun",quality=4,bindType=1,isTransmog=true,expansion=5},
 	[89430]={itemID=89430,name="Breastplate of the Golden Pagoda",quality=4,bindType=1,isTransmog=true,expansion=5},
@@ -8137,6 +8139,7 @@ return {
 	[92019]={itemID=92019,name="The Bilgewater Molotov",quality=1,bindType=4,expansion=1},
 	[92072]={itemID=92072,name="Korune Codex",quality=1,bindType=4,expansion=5},
 	[92425]={itemID=92425,name="Ancient Korune Tablet",quality=1,bindType=4,expansion=5},
+	[92431]={itemID=92431,name="Portal Reagents: Stormwind",quality=1,bindType=0,expansion=1},
 	[92471]={itemID=92471,name="Jubeka's Journal",quality=1,bindType=1,expansion=1},
 	[92474]={itemID=92474,name="Extra-Waxy Alliance Ears",quality=1,bindType=4,expansion=5},
 	[92484]={itemID=92484,name="Sealed Missive",quality=1,bindType=4,expansion=5},
@@ -20234,5 +20237,6 @@ return {
 	[283453]={itemID=283453,name="Tome of the Sea",quality=2,bindType=1},
 	[283463]={itemID=283463,name="Origin of the Silver Hand",quality=2,bindType=1},
 	[283475]={itemID=283475,name="A Brief History of the Titans",quality=2,bindType=1},
+	[285166]={itemID=285166,name="Zen Fountain of Pandaria",quality=2,bindType=1},
 }
 end)

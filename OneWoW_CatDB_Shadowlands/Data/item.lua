@@ -12734,6 +12734,7 @@ return {
 	[201667]={itemID=201667,name="Crimson Gladiator's Plate Warboots",quality=4,bindType=1,isTransmog=true,expansion=10},
 	[201668]={itemID=201668,name="Crimson Gladiator's Plate Stompers",quality=4,bindType=1,isTransmog=true,expansion=10},
 	[201669]={itemID=201669,name="Crimson Gladiator's Plate Gauntlets",quality=4,bindType=1,isTransmog=true,expansion=10},
+	[201722]={itemID=201722,name="Edicts of the Prime Designate, Volume 742",quality=3,bindType=1,expansion=9},
 	[201727]={itemID=201727,name="To My Staunchest Allies",quality=3,bindType=1,expansion=9},
 	[201841]={itemID=201841,name="Ensemble: Cosmic Aspirant's Plate Armor",quality=3,bindType=1,expansion=9},
 	[201842]={itemID=201842,name="Ensemble: Cosmic Aspirant's Mail Armor",quality=3,bindType=1,expansion=9},
@@ -13054,5 +13055,9 @@ return {
 	[284566]={itemID=284566,name="Venthyr Fencepost",quality=2,bindType=1},
 	[284568]={itemID=284568,name="Sinfall Dining Table",quality=2,bindType=1},
 	[284570]={itemID=284570,name="Small Darkhaven Window",quality=2,bindType=1},
+	[287741]={itemID=287741,name="Kyrian Aspirant's Training Dummy",quality=3,bindType=1},
+	[287743]={itemID=287743,name="Maldraxxian Necrolord Arch",quality=3,bindType=1},
+	[287745]={itemID=287745,name="Runed Night Fae Font",quality=2,bindType=1},
+	[287747]={itemID=287747,name="Anima-Infused Venthyr Lamppost",quality=2,bindType=1},
 }
 end)

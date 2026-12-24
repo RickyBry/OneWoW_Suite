@@ -323,8 +323,8 @@ places={
 		order=3,
 		instanceType="party",
 		difficultyIDs={1,2,8,23,205},
-		encounterIDs={2679,2680,2681,2682,10236076,10236078,10236079,10236080,10236861,10236866,10236872},
-		npcIDs={55659,95841,99737,122027,134468,143622,230873,234649,236076,236078,236079,236080,236861,236866,236872},
+		encounterIDs={2679,2680,2681,2682,10236076,10236078,10236079,10236080,10236861,10236866,10236872,10252858},
+		npcIDs={55659,95841,99737,122027,134468,143622,230873,234649,236076,236078,236079,236080,236861,236866,236872,252858},
 		achievementIDs={41960,41961,41962,62440},
 	},
 	["instance:1308"]={
@@ -1648,6 +1648,7 @@ encounters={
 			{itemID=271475,diffs={17,14,15,16},faction=-1},
 			{itemID=271484,diffs={17,14,15,16},faction=-1},
 			{itemID=271493,diffs={17,14,15,16},faction=-1},
+			{itemID=271502,diffs={17,14,15,16},faction=-1},
 			{itemID=271504,diffs={17,14,15,16},faction=-1},
 			{itemID=271511,diffs={17,14,15,16},faction=-1},
 			{itemID=271520,diffs={17,14,15,16},faction=-1},
@@ -1759,6 +1760,7 @@ encounters={
 			{itemID=271486,diffs={17,14,15,16},faction=-1},
 			{itemID=271495,diffs={17,14,15,16},faction=-1},
 			{itemID=271502,diffs={17,14,15,16},faction=-1},
+			{itemID=271504,diffs={17,14,15,16},faction=-1},
 			{itemID=271513,diffs={17,14,15,16},faction=-1},
 			{itemID=271522,diffs={17,14,15,16},faction=-1},
 			{itemID=271531,diffs={17,14,15,16},faction=-1},
@@ -2075,6 +2077,17 @@ encounters={
 		npcIDs={251885},
 		loot={
 			{itemID=251903,diffs={92518,101},faction=-1},
+		},
+	},
+	[10252858]={
+		encounterID=10252858,
+		instanceID=1304,
+		order=0,
+		npcIDs={252858},
+		loot={
+			{itemID=153418,diffs={101},faction=-1},
+			{itemID=163070,diffs={101},faction=-1},
+			{itemID=253706,diffs={101},faction=-1},
 		},
 	},
 	[10256567]={

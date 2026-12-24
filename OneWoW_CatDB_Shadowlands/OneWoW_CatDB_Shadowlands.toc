@@ -13,7 +13,7 @@
 ## Category: OneWoW
 ## Group: OneWoW_Catalog
 
-## IconTexture: Interface\AddOns\OneWoW\Media\Icons\Crests\Crests-Other\OneWoW-Crest-Gold.png
+## IconTexture: Interface\AddOns\OneWoW\Media\neutral-mini.png
 
 ## X-Website: https://onewow.net/
 ## X-Category: |cFFFFD100OneWoW|r

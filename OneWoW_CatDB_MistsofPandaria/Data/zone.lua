@@ -3583,6 +3583,8 @@ encounters={
 		npcIDs={59822},
 		loot={
 			{itemID=80313,diffs={},faction=-1},
+			{itemID=81923,diffs={},faction=-1},
+			{itemID=81924,diffs={},faction=-1},
 			{itemID=88490,diffs={},faction=-1},
 			{itemID=88492,diffs={},faction=-1},
 			{itemID=88529,diffs={},faction=-1},

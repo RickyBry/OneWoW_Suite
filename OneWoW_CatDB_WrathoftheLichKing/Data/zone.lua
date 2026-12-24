@@ -6191,6 +6191,7 @@ encounters={
 			{itemID=138955,diffs={3,4,5,6},faction=-1},
 			{itemID=142098,diffs={3,4},faction=-1},
 			{itemID=142099,diffs={5,6},faction=-1},
+			{itemID=51315,diffs={4,6},faction=-1},
 			{itemID=122229,diffs={38092,116},faction=-1,questIDs={38092,116}},
 			{itemID=139547,diffs={116},faction=-1},
 		},
