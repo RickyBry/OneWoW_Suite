@@ -5,6 +5,18 @@
 ---
 
 - **Last Updated**: Dec 24, 2026
+## R7.2612.2421
+
+Released Dec 24, 2026. Settings BUG REPORT page, Minimap Addon Collector AddOns window and single 1W icon, and Inbox letter details.
+
+[Read full release notes](Release-Notes-R7.2612.2421)
+
+## R7.2612.2321
+
+Released Dec 23, 2026. Icon Designer stays on notes, pins, and similar places, leftover English labels follow your language, and Minimap Button Collector, Bags, and Mail fixes.
+
+[Read full release notes](Release-Notes-R7.2612.2321)
+
 ## R7.2612.2315
 
 Released Dec 23, 2026. Restored QoL tools, Home get-addon and reload prompts, /1wshots screenshots, and Midnight-only OneWay Pin packs.
